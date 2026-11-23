@@ -2,10 +2,10 @@
 
 ## En Progreso
 
-- [ ] TASK-20261122-lara-openrouter-model - Lara fallaba en cada consulta: Moonshot retiró kimi-k2-thinking
+- [x] TASK-20261122-lara-openrouter-model - Lara fallaba en cada consulta: Moonshot retiró kimi-k2-thinking ✅ COMPLETADO 2026-11-22
   - **Priority**: P0 | **Estimate**: S | **Area**: infra/ai
   - **Status**: código listo en `fix/lara-openrouter-model`. Nuevo proveedor `openrouter` con `anthropic/claude-fable-5.2` (BYOK, coste 0 en OpenRouter) en razonamiento alto. Probado contra la API real: consulta en 3 s y acción `update_service_price` correcta.
-  - **Falta para producción**: `AI_LLM_PROVIDER=openrouter` y `OPENROUTER_API_KEY` en Vercel, más el deploy.
+  - **Desplegado**: v0.7.4 (commit 7b990d1) en producción con `AI_LLM_PROVIDER=openrouter` y `OPENROUTER_API_KEY`. Verificado en vivo: Lara respondió en producción y el deploy no registró errores.
   - Ver: `docs/devlog/2026-11-22-fix-lara-retired-kimi-model.md`
 
 - [x] TASK-20260731-middleware-supabase-timeout - Quitar del camino crítico la espera sin límite a Supabase ✅ COMPLETADO 2026-07-31

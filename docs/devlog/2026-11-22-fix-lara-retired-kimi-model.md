@@ -1,7 +1,7 @@
 # Fix P0: Lara fallaba en cada consulta porque Moonshot retiró Kimi K2 Thinking
 
 **TASK**: TASK-20261122-lara-openrouter-model
-**PR**: pendiente
+**Commit**: 7b990d1 (directo a main, desplegado y verificado en producción)
 **Versión**: 0.7.4
 
 ## Contexto
