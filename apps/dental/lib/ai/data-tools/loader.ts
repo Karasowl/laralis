@@ -1,0 +1,157 @@
+/**
+ * Loads clinic rows for Lara's data tools.
+ *
+ * SECURITY: the clinic comes from the authenticated request, never from the model, and
+ * is enforced twice: in the backend query and again on every returned row.
+ */
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { decodeConvexValue, listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { shouldReturnConvexData } from '@/lib/data-backend'
+import type { Permission } from '@/lib/permissions'
+import { DATA_CATALOG, isHiddenField, type DataRow, type DataTableName } from './catalog'
+import { isEmpty } from './values'
+
+// Upper bound of the Convex listByClinic query
+export const SOURCE_ROW_CAP = 10_000
+const SUPABASE_PAGE = 1000
+
+const CONVEX_META_FIELDS = new Set([
+  '_id',
+  '_creationTime',
+  'legacyId',
+  'legacyTable',
+  'convex_created_at',
+  'convex_updated_at',
+  'convex_snapshot_source',
+])
+
+export interface LoadedTable {
+  rows: DataRow[]
+  /** Every column a query may use on this table */
+  available: Set<string>
+  /** The source hit its row cap: totals may be incomplete */
+  truncated: boolean
+}
+
+export interface ClinicDataLoaderOptions {
+  clinicId: string
+  supabase?: SupabaseClient
+  can: (permission: Permission) => Promise<boolean>
+}
+
+export class ClinicDataLoader {
+  private raw = new Map<DataTableName, Promise<{ rows: DataRow[]; truncated: boolean }>>()
+  private loaded = new Map<DataTableName, Promise<LoadedTable>>()
+  private permissions = new Map<Permission, Promise<boolean>>()
+
+  constructor(private options: ClinicDataLoaderOptions) {}
+
+  canRead(table: DataTableName): Promise<boolean> {
+    const permission = DATA_CATALOG[table].permission
+    let check = this.permissions.get(permission)
+    if (!check) {
+      check = this.options.can(permission)
+      this.permissions.set(permission, check)
+    }
+    return check
+  }
+
+  load(table: DataTableName): Promise<LoadedTable> {
+    let pending = this.loaded.get(table)
+    if (!pending) {
+      pending = this.enrich(table)
+      this.loaded.set(table, pending)
+    }
+    return pending
+  }
+
+  private loadRaw(table: DataTableName) {
+    let pending = this.raw.get(table)
+    if (!pending) {
+      pending = this.fetchRaw(table)
+      this.raw.set(table, pending)
+    }
+    return pending
+  }
+
+  private async fetchRaw(table: DataTableName) {
+    const { clinicId, supabase } = this.options
+    let source: DataRow[]
+
+    if (shouldReturnConvexData(table)) {
+      source = (await listConvexDocumentsByClinic(table, clinicId, SOURCE_ROW_CAP)) as DataRow[]
+    } else {
+      if (!supabase) throw new Error('No data backend available for Lara data tools')
+      source = []
+      while (source.length < SOURCE_ROW_CAP) {
+        const { data, error } = await supabase
+          .from(table)
+          .select('*')
+          .eq('clinic_id', clinicId)
+          .order('id', { ascending: true })
+          .range(source.length, source.length + SUPABASE_PAGE - 1)
+        if (error) throw new Error(`Failed to read ${table}: ${error.message}`)
+        source.push(...((data ?? []) as DataRow[]))
+        if (!data || data.length < SUPABASE_PAGE) break
+      }
+    }
+
+    const rows = source.filter((row) => row.clinic_id === clinicId).map((row) => cleanRow(row, table))
+    return { rows, truncated: source.length >= SOURCE_ROW_CAP }
+  }
+
+  private async enrich(table: DataTableName): Promise<LoadedTable> {
+    const { rows: rawRows, truncated } = await this.loadRaw(table)
+    const spec = DATA_CATALOG[table]
+    const rows = rawRows.map((row) => ({ ...row }))
+    const available = new Set(spec.fields)
+    rows.forEach((row) => Object.keys(row).forEach((field) => available.add(field)))
+
+    for (const join of spec.joins ?? []) {
+      // Joined labels obey the permission of the table they come from
+      if (!(await this.canRead(join.table))) {
+        Object.keys(join.copy).forEach((field) => {
+          available.delete(field)
+          rows.forEach((row) => delete row[field])
+        })
+        continue
+      }
+
+      const self = join.table === table
+      const joined = self ? null : await this.load(join.table)
+      const target = joined ? joined.rows : rawRows
+      // A label the user may not see is removed, so it never looks like missing data
+      const copy = Object.entries(join.copy).filter(([field, sourceField]) => {
+        if (!joined || joined.available.has(sourceField)) return true
+        available.delete(field)
+        return false
+      })
+      const byId = new Map(target.map((row) => [String(row.id), row]))
+      for (const row of rows) {
+        const match = isEmpty(row[join.key]) ? undefined : byId.get(String(row[join.key]))
+        for (const [field, sourceField] of copy) {
+          const value = match?.[sourceField]
+          // Some tables also store a plain text label: keep it when there is no match
+          if (!isEmpty(value)) row[field] = value
+        }
+      }
+    }
+
+    return { rows, available, truncated }
+  }
+}
+
+function cleanRow(row: DataRow, table: DataTableName): DataRow {
+  const clean: DataRow = {}
+  for (const [field, value] of Object.entries(row)) {
+    if (CONVEX_META_FIELDS.has(field) || isHiddenField(field)) continue
+    clean[field] = value
+  }
+  const decoded = decodeConvexValue(clean) as DataRow
+  if (isEmpty(decoded.id) && !isEmpty(row.legacyId)) decoded.id = row.legacyId
+  if (table === 'patients') {
+    decoded.full_name = [decoded.first_name, decoded.last_name].filter(Boolean).join(' ')
+  }
+  return decoded
+}

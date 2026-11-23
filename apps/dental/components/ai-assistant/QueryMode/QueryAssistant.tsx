@@ -71,6 +71,7 @@ function updateAssistantMessage(
 
 export function QueryAssistant({ onClose, currentClinic: providedClinic, sessionId, onSessionCreated }: QueryAssistantProps) {
   const t = useTranslations('aiAssistant.query')
+  const tErrors = useTranslations('aiAssistant.errors')
   const tMessages = useTranslations('aiAssistant.messages')
   const tCommon = useTranslations('common')
   const { currentClinic: detectedClinic } = useCurrentClinic()
@@ -294,11 +295,11 @@ export function QueryAssistant({ onClose, currentClinic: providedClinic, session
   const handleQuery = async (query: string) => {
     if (!query.trim() || isProcessing) return
     if (!currentClinic?.id) {
-      setError(t('errors.noClinicSelected'))
+      setError(tErrors('noClinicSelected'))
       return
     }
     if (!tokenUsage.canSendMessage) {
-      setError(t('errors.tokenLimitReached'))
+      setError(tErrors('tokenLimitReached'))
       return
     }
 
@@ -358,9 +359,11 @@ export function QueryAssistant({ onClose, currentClinic: providedClinic, session
 
         // Set specific error message based on error type
         if (errorData.error === 'overloaded') {
-          setError(t('errors.overloaded'))
+          setError(tErrors('overloaded'))
+        } else if (errorData.error === 'content_blocked') {
+          setError(tErrors('contentBlocked'))
         } else if (errorData.retryable) {
-          setError(t('errors.serverError'))
+          setError(tErrors('serverError'))
         } else {
           setError(t('queryError'))
         }
@@ -397,8 +400,13 @@ export function QueryAssistant({ onClose, currentClinic: providedClinic, session
             if (data === '[DONE]') {
               // Calculate response time when done
               const responseTimeMs = Date.now() - startTime
+              // The model may suggest an action without writing any text
+              if (!accumulatedText.trim() && metadata?.suggestedAction) {
+                accumulatedText = t('actionReady')
+              }
               setConversation((prev) => {
                 return updateAssistantMessage(prev, assistantMessageId, {
+                  text: accumulatedText,
                   responseTimeMs,
                   thinking: metadata?.thinking,
                   data: metadata?.data,

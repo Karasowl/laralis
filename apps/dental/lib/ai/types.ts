@@ -21,6 +21,8 @@ export interface Message {
     arguments: string
   }
   tool_call_id?: string // Required for tool role - ID from the original tool call
+  /** Provider reasoning blocks. Must be sent back untouched with tool results */
+  reasoning_details?: unknown
   tool_calls?: Array<{
     // New format for function calling (assistant response)
     id: string
@@ -68,6 +70,10 @@ export interface LLMOptions {
   maxTokens?: number
   topP?: number
   stream?: boolean
+  /** 'none' keeps the tools declared but forces a text answer */
+  toolChoice?: 'auto' | 'none'
+  /** Abort the request after this time */
+  timeoutMs?: number
 }
 
 export interface AIFunction {
@@ -80,6 +86,17 @@ export interface AIFunction {
   }
 }
 
+/** Argument key set when the model sent malformed JSON, so the call is rejected */
+export const INVALID_ARGUMENTS_KEY = '__invalid_arguments'
+
+/** The provider blocked the request under its usage policy */
+export class LLMRefusalError extends Error {
+  constructor(message = 'The provider blocked this request') {
+    super(message)
+    this.name = 'LLMRefusalError'
+  }
+}
+
 export interface FunctionCall {
   name: string
   arguments: Record<string, unknown>
@@ -89,6 +106,10 @@ export interface FunctionCall {
 export interface LLMResponse {
   content: string | null
   functionCall?: FunctionCall
+  /** Every call of the turn, for providers that can ask for several at once */
+  functionCalls?: FunctionCall[]
+  /** Assistant message to append before the tool results */
+  assistantMessage?: Message
   thinkingProcess?: string // Only for models with thinking capability (e.g., Kimi K2)
 }
 
@@ -193,6 +214,7 @@ export interface QueryContext {
   availableFunctions: AIFunction[]
   locale: string
   supabase?: SupabaseClient // Supabase client for direct queries
+  userId?: string // Authenticated user, required for the live data tools
   conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>
   model?: 'kimi-k2-thinking' | 'moonshot-v1-32k'
   /** Multi-turn conversation context for entity tracking and pronoun resolution */

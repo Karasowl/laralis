@@ -29,6 +29,16 @@ import { AIProviderFactory } from './factory'
 import { ClinicSnapshotService } from './ClinicSnapshotService'
 import { ACTION_FUNCTIONS, isActionFunction } from './actions-functions'
 import { snapshotCache } from './cache/snapshot-cache'
+import {
+  ClinicDataLoader,
+  DATA_FUNCTIONS,
+  buildDataToolsPrompt,
+  executeDataFunction,
+  isDataFunction,
+} from './data-tools'
+import { toDay } from './data-tools/values'
+import { answeredTurns, runQueryLoop } from './query-loop'
+import { userHasPermission } from '@/lib/permissions/check'
 import { createMirroredSupabaseClient } from '@/lib/convex/supabase-runtime-mirror'
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
@@ -156,36 +166,36 @@ export class AIService implements ActionExecutor {
 
     // Check if LLM supports function calling
     if (llm.supportsFunctionCalling) {
-      // Use function calling with ACTION_FUNCTIONS
+      const loader = this.createDataLoader(context)
+      const today = toDay(new Date().toISOString()) ?? ''
       const messages: Message[] = [
-        { role: 'system', content: systemPrompt },
+        {
+          role: 'system',
+          content: loader ? systemPrompt + buildDataToolsPrompt(today) : systemPrompt,
+        },
+        ...answeredTurns(context.conversationHistory || []),
         { role: 'user', content: query },
       ]
 
-      const llmResponse = await llm.chatWithFunctions(messages, ACTION_FUNCTIONS)
+      const result = await runQueryLoop({
+        llm,
+        messages,
+        functions: loader ? [...ACTION_FUNCTIONS, ...DATA_FUNCTIONS] : ACTION_FUNCTIONS,
+        isAction: isActionFunction,
+        isData: (name) => Boolean(loader) && isDataFunction(name),
+        executeData: (call) =>
+          loader
+            ? executeDataFunction(call.name, call.arguments, loader)
+            : Promise.resolve(JSON.stringify({ error: 'Live data is not available.' })),
+      })
 
-      // Check if LLM wants to execute an action
-      if (llmResponse.functionCall && isActionFunction(llmResponse.functionCall.name)) {
-        // Convert function call to ActionSuggestion
-        const actionSuggestion = this.convertFunctionCallToActionSuggestion(
-          llmResponse.functionCall,
-          llmResponse.content || '',
-          clinicSnapshot
-        )
-
-        return {
-          answer: llmResponse.content || '',
-          data: clinicSnapshot,
-          thinking: llmResponse.thinkingProcess,
-          suggestedAction: actionSuggestion,
-        }
-      }
-
-      // No action suggested, return normal response
       return {
-        answer: llmResponse.content || '',
+        answer: result.answer,
         data: clinicSnapshot,
-        thinking: llmResponse.thinkingProcess,
+        thinking: result.thinking,
+        suggestedAction: result.action
+          ? this.convertFunctionCallToActionSuggestion(result.action, result.answer, clinicSnapshot)
+          : undefined,
       }
     } else {
       // Fallback: LLM doesn't support function calling
@@ -370,6 +380,19 @@ export class AIService implements ActionExecutor {
     const model = context.model || 'kimi-k2-thinking'
 
     return kimiProvider.chatStream(messages, { model })
+  }
+
+  /**
+   * Live data access for one request, limited to the user's clinic and permissions
+   */
+  private createDataLoader(context: QueryContext): ClinicDataLoader | null {
+    const { clinicId, userId, supabase } = context
+    if (!userId) return null
+    return new ClinicDataLoader({
+      clinicId,
+      supabase,
+      can: (permission) => userHasPermission(userId, clinicId, permission),
+    })
   }
 
   /**

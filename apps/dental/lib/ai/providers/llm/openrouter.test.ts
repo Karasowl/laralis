@@ -89,6 +89,47 @@ describe('OpenRouterLLM', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('returns every tool call with the message to send back', async () => {
+    const tool_calls = [
+      { id: 'a', function: { name: 'query_clinic_data', arguments: '{"table":"patients"}' } },
+      { id: 'b', function: { name: 'query_clinic_data', arguments: '{broken' } },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(okResponse({ content: null, tool_calls, reasoning_details: [{ signature: 's' }] }))
+    )
+    const { OpenRouterLLM } = await loadProvider()
+    const result = await new OpenRouterLLM().chatWithFunctions([{ role: 'user', content: 'x' }], [])
+
+    expect(result.functionCalls?.map((call) => call.arguments)).toEqual([
+      { table: 'patients' },
+      { __invalid_arguments: true },
+    ])
+    expect(result.assistantMessage).toMatchObject({ tool_calls, reasoning_details: [{ signature: 's' }] })
+  })
+
+  it('caches the system prompt on Anthropic models', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ content: 'ok' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { OpenRouterLLM } = await loadProvider()
+    await new OpenRouterLLM().chat([
+      { role: 'system', content: 'largo' },
+      { role: 'user', content: 'x' },
+    ])
+    const [system, user] = JSON.parse(fetchMock.mock.calls[0][1].body).messages
+    expect(system.content[0]).toMatchObject({ text: 'largo', cache_control: { type: 'ephemeral' } })
+    expect(user.content).toBe('x')
+  })
+
+  it('reports a request blocked by the provider as a refusal', async () => {
+    const body = { choices: [{ finish_reason: 'content_filter', message: { content: null, refusal: 'blocked' } }] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 })))
+    const { OpenRouterLLM } = await loadProvider()
+    await expect(
+      new OpenRouterLLM().chatWithFunctions([{ role: 'user', content: 'x' }], [])
+    ).rejects.toMatchObject({ name: 'LLMRefusalError' })
+  })
+
   it('falls back to high for unknown reasoning effort values', async () => {
     const { resolveReasoningEffort } = await loadProvider()
     expect(resolveReasoningEffort('medium')).toBe('medium')

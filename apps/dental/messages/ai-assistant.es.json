@@ -47,6 +47,7 @@
       "analyzing": "Analizando datos...",
       "thinking": "Razonando...",
       "queryError": "Error al procesar la consulta",
+      "actionReady": "Preparé esta acción. Revísala y confírmala si estás de acuerdo.",
       "noData": "No hay datos suficientes para responder",
       "speak": "Presiona para hablar",
       "stopRecording": "Detener grabación",
@@ -116,7 +117,8 @@
       "unauthorized": "No autorizado",
       "tokenLimitReached": "Has alcanzado el límite de tokens para esta conversación. Por favor, inicia una nueva conversación.",
       "overloaded": "El servidor está sobrecargado. Por favor, inténtalo de nuevo en unos momentos.",
-      "serverError": "Error del servidor. Por favor, inténtalo de nuevo."
+      "serverError": "Error del servidor. Por favor, inténtalo de nuevo.",
+      "contentBlocked": "La IA bloqueó esta pregunta por sus políticas de seguridad. Reformúlala o pregunta otra cosa."
     },
     "status": {
       "idle": "Listo",

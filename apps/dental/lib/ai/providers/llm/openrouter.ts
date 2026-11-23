@@ -15,6 +15,7 @@ import type {
   AIFunction,
   LLMResponse,
 } from '../../types'
+import { INVALID_ARGUMENTS_KEY, LLMRefusalError } from '../../types'
 import { getAIConfig, PROVIDER_ENDPOINTS, DEFAULT_MODELS } from '../../config'
 
 const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const
@@ -24,6 +25,30 @@ export function resolveReasoningEffort(value: string | undefined): ReasoningEffo
   return REASONING_EFFORTS.includes(value as ReasoningEffort)
     ? (value as ReasoningEffort)
     : 'high'
+}
+
+/**
+ * Marks the system prompt (and the tools before it) as cacheable. Lara sends the same
+ * long prompt on every search of a question, and Anthropic only caches it on request.
+ */
+function withPromptCache(message: Message) {
+  if (message.role !== 'system' || !message.content) return message
+  return {
+    ...message,
+    content: [{ type: 'text', text: message.content, cache_control: { type: 'ephemeral' } }],
+  }
+}
+
+type ToolCall = NonNullable<Message['tool_calls']>[number]
+
+function parseArguments(raw: string | undefined): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw || '{}')
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+  } catch {
+    // Reported to the model below
+  }
+  return { [INVALID_ARGUMENTS_KEY]: true }
 }
 
 export class OpenRouterLLM implements LLMProvider {
@@ -37,9 +62,10 @@ export class OpenRouterLLM implements LLMProvider {
 
   private buildBody(messages: Message[], options?: LLMOptions, extra?: Record<string, unknown>) {
     const config = getAIConfig()
+    const model = config.llm.defaultModel || DEFAULT_MODELS.llm.openrouter
     return JSON.stringify({
-      model: config.llm.defaultModel || DEFAULT_MODELS.llm.openrouter,
-      messages,
+      model,
+      messages: model.startsWith('anthropic/') ? messages.map(withPromptCache) : messages,
       reasoning: { effort: resolveReasoningEffort(config.llm.reasoningEffort) },
       ...(options?.maxTokens ? { max_tokens: options.maxTokens } : {}),
       ...extra,
@@ -50,7 +76,7 @@ export class OpenRouterLLM implements LLMProvider {
    * Fetch with retry for temporary errors (429, 502, 503).
    * Backoff: 2s -> 4s.
    */
-  private async request(body: string, maxRetries = 3): Promise<Response> {
+  private async request(body: string, timeoutMs?: number, maxRetries = 3): Promise<Response> {
     const config = getAIConfig()
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       const response = await fetch(this.url, {
@@ -61,6 +87,7 @@ export class OpenRouterLLM implements LLMProvider {
           'X-Title': 'Laralis',
         },
         body,
+        ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       })
 
       if (response.ok) return response
@@ -119,7 +146,8 @@ export class OpenRouterLLM implements LLMProvider {
       }))
 
       const response = await this.request(
-        this.buildBody(messages, options, { tools, tool_choice: 'auto' })
+        this.buildBody(messages, options, { tools, tool_choice: options?.toolChoice ?? 'auto' }),
+        options?.timeoutMs
       )
       const data = await response.json()
       const message = data.choices?.[0]?.message
@@ -127,17 +155,26 @@ export class OpenRouterLLM implements LLMProvider {
       if (!message) {
         throw new Error('No message returned from OpenRouter')
       }
+      if (data.choices[0].finish_reason === 'content_filter' || message.refusal) {
+        throw new LLMRefusalError()
+      }
 
       const result: LLMResponse = {
         content: message.content || '',
       }
 
       if (message.tool_calls && message.tool_calls.length > 0) {
-        const toolCall = message.tool_calls[0]
-        result.functionCall = {
+        result.functionCalls = message.tool_calls.map((toolCall: ToolCall) => ({
           name: toolCall.function.name,
-          arguments: JSON.parse(toolCall.function.arguments || '{}'),
+          arguments: parseArguments(toolCall.function.arguments),
           toolCallId: toolCall.id,
+        }))
+        result.functionCall = result.functionCalls?.[0]
+        result.assistantMessage = {
+          role: 'assistant',
+          content: message.content ?? null,
+          tool_calls: message.tool_calls,
+          ...(message.reasoning_details ? { reasoning_details: message.reasoning_details } : {}),
         }
       }
 
@@ -147,6 +184,7 @@ export class OpenRouterLLM implements LLMProvider {
 
       return result
     } catch (error) {
+      if (error instanceof LLMRefusalError) throw error
       console.error('[OpenRouterLLM] Function calling error:', error)
       throw new Error(
         `Failed to get response from OpenRouter with functions: ${error instanceof Error ? error.message : 'Unknown error'}`

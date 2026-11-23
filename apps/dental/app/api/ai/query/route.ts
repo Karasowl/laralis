@@ -14,6 +14,7 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { cookies } from 'next/headers'
 import { aiService } from '@/lib/ai'
 import type { QueryContext, QueryResult, ConversationContextData } from '@/lib/ai'
+import { LLMRefusalError } from '@/lib/ai/types'
 import { hasAIConfig, validateAIConfig } from '@/lib/ai/config'
 import { ConversationContextManager } from '@/lib/ai/context'
 import { z } from 'zod'
@@ -32,7 +33,8 @@ const queryRequestSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string().min(1),
+        // Older action suggestions carry no text; empty turns are dropped in the service
+        content: z.string(),
       })
     )
     .optional(),
@@ -336,6 +338,7 @@ export async function POST(request: NextRequest) {
     // Build context for AI
     const context: QueryContext = {
       clinicId,
+      userId,
       locale,
       availableFunctions: [], // Will be filled by aiService
       supabase, // Pass authenticated Supabase client
@@ -349,6 +352,14 @@ export async function POST(request: NextRequest) {
 
     return streamQueryResult(result, userId, clinicId)
   } catch (error) {
+    if (error instanceof LLMRefusalError) {
+      console.warn('[API /ai/query] Request blocked by the provider')
+      return new Response(
+        JSON.stringify({ error: 'content_blocked', message: error.message, retryable: false }),
+        { status: 422, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
     console.error('[API /ai/query] Error:', error)
 
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
