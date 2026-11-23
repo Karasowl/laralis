@@ -14,6 +14,7 @@ import { DeepgramSTT } from './providers/stt/deepgram'
 import { WhisperSTT } from './providers/stt/whisper'
 
 // LLM Providers
+import { OpenRouterLLM } from './providers/llm/openrouter'
 import { KimiLLM } from './providers/llm/kimi'
 import { OpenAILLM } from './providers/llm/openai'
 import { DeepSeekLLM } from './providers/llm/deepseek'
@@ -69,6 +70,9 @@ export class AIProviderFactory {
     const provider = config.llm.provider
 
     switch (provider) {
+      case 'openrouter':
+        this.llmInstance = new OpenRouterLLM()
+        break
       case 'kimi':
         this.llmInstance = new KimiLLM()
         break

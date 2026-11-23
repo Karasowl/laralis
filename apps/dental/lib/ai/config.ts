@@ -15,9 +15,10 @@ export interface AIConfig {
     defaultLanguage: string
   }
   llm: {
-    provider: 'kimi' | 'openai' | 'deepseek'
+    provider: 'openrouter' | 'kimi' | 'openai' | 'deepseek'
     apiKey: string
     defaultModel?: string
+    reasoningEffort?: string
     temperature: number
   }
   tts: {
@@ -41,8 +42,9 @@ function getOptionalEnv(key: string, defaultValue: string): string {
  */
 export function hasAIConfig(): boolean {
   // Check for at least one required API key
-  const provider = getOptionalEnv('AI_LLM_PROVIDER', 'kimi')
+  const provider = getOptionalEnv('AI_LLM_PROVIDER', 'openrouter')
   const keyMap: Record<string, string> = {
+    openrouter: 'OPENROUTER_API_KEY',
     kimi: 'KIMI_API_KEY',
     openai: 'OPENAI_API_KEY',
     deepseek: 'DEEPSEEK_API_KEY',
@@ -76,7 +78,7 @@ export function getAIConfig(): AIConfig {
     // Build the configuration object
     // We don't validate required fields here - that happens at runtime
     const sttProvider = getOptionalEnv('AI_STT_PROVIDER', 'deepgram') as 'deepgram' | 'whisper'
-    const llmProvider = getOptionalEnv('AI_LLM_PROVIDER', 'kimi') as 'kimi' | 'openai' | 'deepseek'
+    const llmProvider = getOptionalEnv('AI_LLM_PROVIDER', 'openrouter') as AIConfig['llm']['provider']
     const ttsProvider = getOptionalEnv('AI_TTS_PROVIDER', 'deepgram') as 'deepgram' | 'fishaudio' | 'openai'
 
     // Map providers to their required API key env vars
@@ -86,6 +88,7 @@ export function getAIConfig(): AIConfig {
     }
 
     const llmKeyMap: Record<string, string> = {
+      openrouter: 'OPENROUTER_API_KEY',
       kimi: 'KIMI_API_KEY',
       openai: 'OPENAI_API_KEY',
       deepseek: 'DEEPSEEK_API_KEY',
@@ -112,6 +115,7 @@ export function getAIConfig(): AIConfig {
         provider: llmProvider,
         apiKey: llmApiKey,
         defaultModel: getOptionalEnv('AI_LLM_MODEL', ''),
+        reasoningEffort: getOptionalEnv('AI_LLM_REASONING_EFFORT', 'high'),
         temperature: parseFloat(getOptionalEnv('AI_LLM_TEMPERATURE', '0.3')),
       },
       tts: {
@@ -184,6 +188,10 @@ export const PROVIDER_ENDPOINTS = {
     chat: '/chat/completions',
     tts: '/audio/speech',
   },
+  openrouter: {
+    base: 'https://openrouter.ai/api/v1',
+    chat: '/chat/completions',
+  },
   kimi: {
     base: 'https://api.moonshot.ai/v1',
     chat: '/chat/completions',
@@ -208,8 +216,8 @@ export const DEFAULT_MODELS = {
     whisper: 'whisper-1',
   },
   llm: {
-    kimi: 'kimi-k2-thinking', // K2 Thinking model - better reasoning for analytics queries (slower but more accurate)
-    // kimi: 'moonshot-v1-32k', // Legacy: faster but less reasoning power
+    openrouter: 'anthropic/claude-fable-5.2', // Default for Lara (Anthropic BYOK on OpenRouter), reasoning via AI_LLM_REASONING_EFFORT (high)
+    kimi: 'kimi-k2-thinking', // Retired by Moonshot (404 since 2026). Kept only for legacy configs
     openai: 'gpt-4o-mini',
     deepseek: 'deepseek-chat',
   },

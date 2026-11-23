@@ -2,6 +2,12 @@
 
 ## En Progreso
 
+- [ ] TASK-20261122-lara-openrouter-model - Lara fallaba en cada consulta: Moonshot retiró kimi-k2-thinking
+  - **Priority**: P0 | **Estimate**: S | **Area**: infra/ai
+  - **Status**: código listo en `fix/lara-openrouter-model`. Nuevo proveedor `openrouter` con `anthropic/claude-fable-5.2` (BYOK, coste 0 en OpenRouter) en razonamiento alto. Probado contra la API real: consulta en 3 s y acción `update_service_price` correcta.
+  - **Falta para producción**: `AI_LLM_PROVIDER=openrouter` y `OPENROUTER_API_KEY` en Vercel, más el deploy.
+  - Ver: `docs/devlog/2026-11-22-fix-lara-retired-kimi-model.md`
+
 - [x] TASK-20260731-middleware-supabase-timeout - Quitar del camino crítico la espera sin límite a Supabase ✅ COMPLETADO 2026-07-31
   - **Priority**: P0 | **Estimate**: S | **Area**: infra/seguridad
   - **Status**: ✅ Producción devolvía `504 MIDDLEWARE_INVOCATION_TIMEOUT` en cada carga a los usuarios con sesión. El proyecto de Supabase dejó de resolver en DNS (NXDOMAIN) y `middleware.ts`, con `AUTH_BACKEND=dual`, esperaba a `getUser()` hasta pasar los 25 s de límite de Vercel.

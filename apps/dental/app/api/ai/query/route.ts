@@ -353,8 +353,8 @@ export async function POST(request: NextRequest) {
 
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
 
-    // Extract status code from Kimi error message (e.g., "Kimi API error: 429 - ...")
-    const statusMatch = errorMessage.match(/Kimi API error: (\d+)/)
+    // Extract provider status code (e.g., "OpenRouter API error: 429 - ...")
+    const statusMatch = errorMessage.match(/API error: (\d+)/)
     const status = statusMatch ? parseInt(statusMatch[1]) : 500
 
     // Determine error type for client

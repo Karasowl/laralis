@@ -79,6 +79,13 @@ Hallazgos que NO entraron en el cierre P0 del 2026-07-28. Ver
 - [ ] TASK-20260728-qa-bypass-flag - Los bypass de QA en webhooks y rutas de IA dependen de un substring de `NEXT_PUBLIC_SUPABASE_URL`. Cambiar a un flag explícito de servidor.
 - [ ] TASK-20260728-whisperall-build-cost - Fuera de Laralis pero puede tumbarlo: `whisperall-web` consumió 189 horas de CPU de build en un ciclo (39,22 USD de 40,33 del equipo), lo que pausó los 24 proyectos por Spend Management.
 
+## Lara tras el cambio de modelo (2026-11-22)
+
+Ver `docs/devlog/2026-11-22-fix-lara-retired-kimi-model.md`.
+
+- [ ] TASK-20261122-lara-model-selector - El selector "Razonamiento Profundo / Rápido" del chat de Lara no cambia nada en el camino de consulta. Quitarlo o conectarlo a `reasoning.effort`. Es una decisión de producto.
+- [ ] TASK-20261122-lara-query-history - `aiService.queryDatabase` descarta el `conversationHistory` que manda la UI: el modelo solo ve el prompt de sistema y la pregunta actual. Por eso Lara pierde el hilo entre mensajes.
+
 ## P3 - Futuro
 
 ### Mejoras a Lara

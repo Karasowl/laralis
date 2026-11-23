@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-11-22
+
+- **[2026-11-22-fix-lara-retired-kimi-model.md](2026-11-22-fix-lara-retired-kimi-model.md)** - Fix P0: Lara respondía "Error al procesar la consulta" a todo porque Moonshot retiró `kimi-k2-thinking` (404). Nuevo proveedor `openrouter` con `anthropic/claude-fable-5.2` por BYOK en razonamiento alto. Probado contra la API real: 3 s por consulta y function calling correcto. Para producción faltan las variables de entorno en Vercel. Bump 0.7.4.
+
 ### 2026-07-31
 
 - **[2026-07-31-fix-middleware-timeout-dead-supabase.md](2026-07-31-fix-middleware-timeout-dead-supabase.md)** - Fix P0: producción devolvía `504 MIDDLEWARE_INVOCATION_TIMEOUT` en cada carga a los usuarios con sesión iniciada. El proyecto de Supabase dejó de existir en DNS (NXDOMAIN) y el middleware, con `AUTH_BACKEND=dual`, lo esperaba sin límite en `getUser()` hasta pasar los 25 s de Vercel. Los datos llevaban 54 días en Convex, así que la dependencia ya era innecesaria. Ahora la sesión de Convex se resuelve primero (HMAC local, cero red), toda llamada a Supabase tiene techo de 2.5 s y un fallo al resolver workspaces ya no expulsa a onboarding a un usuario válido. Verificado contra un backend que acepta y nunca responde: de más de 120 s a 2.5 s. Bump 0.7.1.
@@ -168,6 +172,6 @@ Cada entrada sigue la estructura:
 
 ## Stats
 
-- **Total entradas**: 29
-- **Ultima actualizacion**: 2026-07-31
+- **Total entradas**: 30
+- **Ultima actualizacion**: 2026-11-22
 - **Archivos documentados**: 235+
