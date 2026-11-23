@@ -2,6 +2,11 @@
 
 ## En Progreso
 
+- [ ] TASK-20261122-lara-data-tools - Darle a Lara acceso de solo lectura a todos los registros
+  - **Priority**: P1 | **Estimate**: M | **Area**: ai
+  - **Status**: código listo y probado en `feat/lara-data-tools` (0.8.0). Incluye TASK-20261122-lara-query-history y TASK-20261122-export-fixes. Falta desplegar y probar con los datos de producción.
+  - Ver: `docs/devlog/2026-11-22-lara-data-tools-and-exports.md`
+
 - [x] TASK-20261122-lara-openrouter-model - Lara fallaba en cada consulta: Moonshot retiró kimi-k2-thinking ✅ COMPLETADO 2026-11-22
   - **Priority**: P0 | **Estimate**: S | **Area**: infra/ai
   - **Status**: código listo en `fix/lara-openrouter-model`. Nuevo proveedor `openrouter` con `anthropic/claude-fable-5.2` (BYOK, coste 0 en OpenRouter) en razonamiento alto. Probado contra la API real: consulta en 3 s y acción `update_service_price` correcta.

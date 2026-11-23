@@ -84,7 +84,10 @@ Hallazgos que NO entraron en el cierre P0 del 2026-07-28. Ver
 Ver `docs/devlog/2026-11-22-fix-lara-retired-kimi-model.md`.
 
 - [ ] TASK-20261122-lara-model-selector - El selector "Razonamiento Profundo / Rápido" del chat de Lara no cambia nada en el camino de consulta. Quitarlo o conectarlo a `reasoning.effort`. Es una decisión de producto.
-- [ ] TASK-20261122-lara-query-history - `aiService.queryDatabase` descarta el `conversationHistory` que manda la UI: el modelo solo ve el prompt de sistema y la pregunta actual. Por eso Lara pierde el hilo entre mensajes.
+- [x] ~~TASK-20261122-lara-query-history~~ - Lara recibe el historial de la conversación ✅ Implementado 2026-11-22 (0.8.0)
+- [ ] TASK-20261122-lara-sse-buffer - `QueryAssistant` parte el SSE por fragmentos de red sin buffer. Una línea grande cortada se descarta y podría perderse la tarjeta de acción o parte del texto. Detectado leyendo el código, no reproducido.
+- [ ] TASK-20261122-lara-snapshot-cancelled - El resumen de 30 días suma tratamientos sin filtrar cancelados ni reembolsados, a diferencia de `summary-configs`.
+- [ ] TASK-20261122-backup-tokens - El respaldo del workspace incluye la fila de Google Calendar con sus tokens. Decidir si se quitan.
 
 ## P3 - Futuro
 

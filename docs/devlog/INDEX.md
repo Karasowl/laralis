@@ -19,6 +19,7 @@ Cada entrada sigue la estructura:
 
 ### 2026-11-22
 
+- **[2026-11-22-lara-data-tools-and-exports.md](2026-11-22-lara-data-tools-and-exports.md)** - Lara pasa de un resumen de 30 días a buscar en todos los registros con herramientas de solo lectura, filtradas por clínica y permisos en el servidor, y ya recibe el historial. Respaldo y exportación para IA arreglados: uno se cancelaba por costos ausentes en Convex, la otra leía de Supabase muerto y salía vacía con código 200. Bump 0.8.0.
 - **[2026-11-22-fix-lara-retired-kimi-model.md](2026-11-22-fix-lara-retired-kimi-model.md)** - Fix P0: Lara respondía "Error al procesar la consulta" a todo porque Moonshot retiró `kimi-k2-thinking` (404). Nuevo proveedor `openrouter` con `anthropic/claude-fable-5.2` por BYOK en razonamiento alto. Probado contra la API real: 3 s por consulta y function calling correcto. Para producción faltan las variables de entorno en Vercel. Bump 0.7.4.
 
 ### 2026-07-31
@@ -172,6 +173,6 @@ Cada entrada sigue la estructura:
 
 ## Stats
 
-- **Total entradas**: 30
+- **Total entradas**: 31
 - **Ultima actualizacion**: 2026-11-22
 - **Archivos documentados**: 235+

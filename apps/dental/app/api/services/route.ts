@@ -215,6 +215,9 @@ async function createServiceInConvex(
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const serviceDocument = {
+    // Column defaults Postgres used to apply
+    fixed_cost_per_minute_cents: 0,
+    variable_cost_cents: 0,
     ...service,
     id,
     clinic_id: clinicId,

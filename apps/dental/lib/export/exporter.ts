@@ -41,6 +41,16 @@ const CONVEX_META_FIELDS = [
   'convex_snapshot_source',
 ];
 
+// Postgres filled these with DEFAULT 0. Services created directly in Convex may lack them.
+export function withServiceCostDefaults<T extends object>(row: T): T {
+  const costs = row as Record<string, unknown>;
+  return {
+    ...row,
+    fixed_cost_per_minute_cents: costs.fixed_cost_per_minute_cents ?? 0,
+    variable_cost_cents: costs.variable_cost_cents ?? 0,
+  };
+}
+
 function stripConvexRow(row: Record<string, unknown>): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(row)) {
@@ -751,7 +761,10 @@ export class WorkspaceExporter {
   }
 
   private async fetchServices(clinicId: string) {
-    if (this.convexRead) return this.fetchConvexRowsByClinic('services', clinicId);
+    if (this.convexRead) {
+      const rows = await this.fetchConvexRowsByClinic('services', clinicId);
+      return rows.map(withServiceCostDefaults);
+    }
     const { data, error } = await this.supabase.from('services').select('*').eq('clinic_id', clinicId);
     if (error) console.error('[Regular Export] Services error:', error);
     this.recordCount('services', data?.length || 0);

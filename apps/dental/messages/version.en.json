@@ -15,6 +15,24 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_8_0": {
+        "date": "2026-11-22",
+        "title": "Lara searches all your records",
+        "added": [
+          "Lara can search all the clinic records, from any date: patients, treatments, expenses, campaigns, leads and more. Read-only and according to each user's permissions."
+        ],
+        "improved": [
+          "Lara remembers what was said earlier in the same conversation.",
+          "Lara's error messages explain what happened."
+        ],
+        "fixed": [
+          "The workspace backup is no longer cancelled by services without stored costs.",
+          "The AI export is no longer empty, and it warns when the data cannot be read."
+        ],
+        "security": [
+          "The AI export no longer includes tokens or credentials."
+        ]
+      },
       "v0_7_4": {
         "date": "2026-11-22",
         "title": "Lara answers queries again",
