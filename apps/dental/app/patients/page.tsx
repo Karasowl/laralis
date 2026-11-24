@@ -14,6 +14,8 @@ import { ActionDropdown, createEditAction, createDeleteAction } from '@/componen
 import { SmartFilters, useSmartFilter, FilterConfig, FilterValues } from '@/components/ui/smart-filters'
 import { PatientFormUnified } from './components/PatientFormUnified'
 import { PatientDetails } from './components/PatientDetails'
+import { PatientOriginBadge } from './components/PatientOriginBadge'
+import { patientToFormValues } from './patient-form-values'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { usePatients } from '@/hooks/use-patients' 
 import { useTreatments } from '@/hooks/use-treatments'
@@ -236,7 +238,8 @@ export default function PatientsPage() {
     notes: '',
     referred_by_patient_id: '',
     campaign_id: '',
-    platform_id: ''
+    platform_id: '',
+    acquisition_type: ''
   }
 
   const form = useForm<ZPatientForm>({
@@ -507,25 +510,7 @@ export default function PatientsPage() {
       className: 'hidden lg:table-cell min-w-[100px]',
       render: (_value: any, patient: Patient) => {
         if (!patient) return null;
-
-        // Campaña publicitaria -> nombre de la campaña
-        if (patient.campaign_id && patient.campaign?.name) {
-          return <Badge variant="outline" className="text-xs whitespace-nowrap">{patient.campaign.name}</Badge>
-        }
-
-        // Referencia -> nombre de quien refirio
-        if (patient.referred_by_patient_id && patient.referred_by) {
-          const name = `${patient.referred_by.first_name} ${patient.referred_by.last_name}`
-          return <Badge variant="outline" className="text-xs whitespace-nowrap">{name}</Badge>
-        }
-
-        // Redes organico -> nombre de la plataforma
-        if (patient.platform_id && patient.platform) {
-          return <Badge variant="outline" className="text-xs whitespace-nowrap">{patient.platform.display_name || patient.platform.name}</Badge>
-        }
-
-        // Directo (default)
-        return <Badge variant="outline" className="text-xs whitespace-nowrap">{t('acquisition.direct')}</Badge>
+        return <PatientOriginBadge patient={patient} className="whitespace-nowrap" />
       }
     },
     {
@@ -553,22 +538,7 @@ export default function PatientsPage() {
                   onClick: () => setTimeout(() => router.push(`/treatments?patient_id=${patient.id}`), 0),
                 },
                 createEditAction(() => {
-                  form.reset({
-                    first_name: patient.first_name,
-                    last_name: patient.last_name,
-                    email: patient.email || '',
-                    phone: patient.phone || '',
-                    birth_date: patient.birth_date || '',
-                    first_visit_date: patient.first_visit_date || '',
-                    gender: patient.gender || '',
-                    address: patient.address || '',
-                    city: patient.city || '',
-                    postal_code: patient.postal_code || '',
-                    notes: patient.notes || '',
-                    referred_by_patient_id: patient.referred_by_patient_id || '',
-                    campaign_id: patient.campaign_id || '',
-                    platform_id: patient.platform_id || ''
-                  })
+                  form.reset(patientToFormValues(patient))
                   // Delay opening to avoid immediate close when triggered from DropdownMenu
                   setTimeout(() => setEditPatient(patient), 0)
                 }, tCommon('edit')),
@@ -593,22 +563,7 @@ export default function PatientsPage() {
     form.reset(initialValues); setCreateOpen(true)
   }
   const openEdit = (patient: Patient) => {
-    form.reset({
-      first_name: patient.first_name || '',
-      last_name: patient.last_name || '',
-      email: patient.email || '',
-      phone: patient.phone || '',
-      birth_date: patient.birth_date || '',
-      first_visit_date: patient.first_visit_date || '',
-      gender: patient.gender || '',
-      address: patient.address || '',
-      city: patient.city || '',
-      postal_code: patient.postal_code || '',
-      notes: patient.notes || '',
-      referred_by_patient_id: patient.referred_by_patient_id || '',
-      campaign_id: patient.campaign_id || '',
-      platform_id: patient.platform_id || ''
-    })
+    form.reset(patientToFormValues(patient))
     setEditPatient(patient)
   }
 
@@ -687,21 +642,7 @@ export default function PatientsPage() {
           key: '_mobile_source',
           label: tFields('source'),
           render: (_: any, patient: Patient) => {
-            // Campana publicitaria
-            if (patient.campaign_id && patient.campaign?.name) {
-              return <Badge variant="outline" className="text-xs">{patient.campaign.name}</Badge>
-            }
-            // Referencia
-            if (patient.referred_by_patient_id && patient.referred_by) {
-              const name = `${patient.referred_by.first_name} ${patient.referred_by.last_name}`
-              return <Badge variant="outline" className="text-xs">{name}</Badge>
-            }
-            // Redes organico
-            if (patient.platform_id && patient.platform) {
-              return <Badge variant="outline" className="text-xs">{patient.platform.display_name || patient.platform.name}</Badge>
-            }
-            // Directo
-            return <Badge variant="outline" className="text-xs">{t('acquisition.direct')}</Badge>
+            return <PatientOriginBadge patient={patient} />
           }
         },
         {
@@ -741,22 +682,7 @@ export default function PatientsPage() {
                     onClick: () => setTimeout(() => router.push(`/treatments?patient_id=${patient.id}`), 0),
                   },
                   createEditAction(() => {
-                    form.reset({
-                      first_name: patient.first_name,
-                      last_name: patient.last_name,
-                      email: patient.email || '',
-                      phone: patient.phone || '',
-                      birth_date: patient.birth_date || '',
-                      first_visit_date: patient.first_visit_date || '',
-                      gender: patient.gender || '',
-                      address: patient.address || '',
-                      city: patient.city || '',
-                      postal_code: patient.postal_code || '',
-                      notes: patient.notes || '',
-                      referred_by_patient_id: patient.referred_by_patient_id || '',
-                      campaign_id: patient.campaign_id || '',
-                      platform_id: patient.platform_id || ''
-                    })
+                    form.reset(patientToFormValues(patient))
                     setTimeout(() => setEditPatient(patient), 0)
                   }, tCommon('edit')),
                   createDeleteAction(() => setDeletePatientData(patient), tCommon('delete'))

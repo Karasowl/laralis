@@ -7,6 +7,7 @@ import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
 import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { ACQUISITION_TYPES, buildAcquisitionUpdate } from '@/lib/patients/acquisition';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 
@@ -28,6 +29,8 @@ const patientSchema = z.object({
   source_id: z.string().optional().nullable(),
   referred_by_patient_id: z.string().optional().nullable(),
   campaign_id: z.string().optional().nullable(),
+  platform_id: z.string().optional().nullable(),
+  acquisition_type: z.enum(ACQUISITION_TYPES).optional().nullable(),
   acquisition_date: z.string().optional().nullable(),
 });
 
@@ -47,6 +50,8 @@ type PatientRequestBody = {
   source_id?: string | null
   referred_by_patient_id?: string | null
   campaign_id?: string | null
+  platform_id?: string | null
+  acquisition_type?: string | null
   acquisition_date?: string | null
 }
 
@@ -299,8 +304,7 @@ export async function POST(request: NextRequest) {
         ...(body.postal_code && { postal_code: body.postal_code }),
         ...(body.notes && { notes: body.notes }),
         ...(body.source_id && { source_id: body.source_id }),
-        ...(body.referred_by_patient_id && { referred_by_patient_id: body.referred_by_patient_id }),
-        ...(body.campaign_id && { campaign_id: body.campaign_id }),
+        ...buildAcquisitionUpdate(body),
         ...(
           (body.acquisition_date || body.first_visit_date)
             ? { acquisition_date: (body.acquisition_date || body.first_visit_date) }
@@ -352,9 +356,12 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      // acquisition_type only exists in Convex
+      const { acquisition_type: _acquisitionType, ...supabaseRow } = patientData;
+      void _acquisitionType;
       const { data, error } = await supabaseAdmin
         .from('patients')
-        .insert(patientData)
+        .insert(supabaseRow)
         .select()
         .single();
 

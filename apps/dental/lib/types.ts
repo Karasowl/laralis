@@ -176,6 +176,7 @@ export interface Patient {
   referred_by_patient_id?: string;
   campaign_id?: string;
   platform_id?: string;
+  acquisition_type?: 'campaign' | 'referral' | 'organic' | 'direct' | null;
   created_at: string;
   updated_at?: string;
   // Relations (populated via joins)

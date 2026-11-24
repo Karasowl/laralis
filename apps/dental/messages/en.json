@@ -2605,6 +2605,8 @@
       "campaigns": "Advertising Campaigns",
       "referrals": "Referrals",
       "organic": "Social Organic",
+      "direct": "Direct",
+      "not_recorded": "Not recorded",
       "other": "Other",
       "direct_visit": "Direct Visit",
       "referred_by_patient": "Referred by Patient",

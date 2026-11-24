@@ -5,6 +5,7 @@ import { readJson } from '@/lib/validation';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { ACQUISITION_TYPES, buildAcquisitionUpdate } from '@/lib/patients/acquisition';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 
@@ -27,6 +28,8 @@ const updatePatientSchema = z.object({
   source_id: z.string().optional().nullable(),
   referred_by_patient_id: z.string().optional().nullable(),
   campaign_id: z.string().optional().nullable(),
+  platform_id: z.string().optional().nullable(),
+  acquisition_type: z.enum(ACQUISITION_TYPES).optional().nullable(),
   acquisition_date: z.string().optional().nullable()
 });
 
@@ -180,8 +183,7 @@ export async function PUT(
       ...(body.notes && { notes: body.notes }),
       ...(body.active !== undefined && { active: body.active }),
       ...(body.source_id && { source_id: body.source_id }),
-      ...(body.referred_by_patient_id && { referred_by_patient_id: body.referred_by_patient_id }),
-      ...(body.campaign_id && { campaign_id: body.campaign_id }),
+      ...buildAcquisitionUpdate(body),
       ...(
         (body.acquisition_date || body.first_visit_date)
           ? { acquisition_date: (body.acquisition_date || body.first_visit_date) }
@@ -245,10 +247,13 @@ export async function PUT(
       });
     }
 
+    // acquisition_type only exists in Convex
+    const { acquisition_type: _acquisitionType, ...supabasePatch } = validationResult.data;
+    void _acquisitionType;
     const { data, error } = await supabaseAdmin
       .from('patients')
       .update({
-        ...validationResult.data,
+        ...supabasePatch,
         updated_at: new Date().toISOString(),
       })
       .eq('id', params.id)

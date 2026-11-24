@@ -1,0 +1,33 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
+import { resolveAcquisitionType } from '@/lib/patients/acquisition'
+import type { Patient } from '@/lib/types'
+
+/** Origin of a patient: its detail when there is one, otherwise the type */
+export function PatientOriginBadge({ patient, className = '' }: { patient: Patient; className?: string }) {
+  const t = useTranslations('patients.acquisition')
+  const type = resolveAcquisitionType(patient)
+
+  const label = () => {
+    switch (type) {
+      case 'campaign':
+        return patient.campaign?.name || t('campaigns')
+      case 'referral':
+        return patient.referred_by
+          ? `${patient.referred_by.first_name} ${patient.referred_by.last_name}`
+          : t('referrals')
+      case 'organic':
+        return patient.platform?.display_name || patient.platform?.name || t('organic')
+      case 'direct':
+        return t('direct')
+      default:
+        return null
+    }
+  }
+
+  const text = label()
+  if (!text) return <span className="text-xs text-muted-foreground">{t('not_recorded')}</span>
+  return <Badge variant="outline" className={`text-xs ${className}`}>{text}</Badge>
+}

@@ -215,6 +215,7 @@ export const zPatientForm = z.object({
   referred_by_patient_id: z.string().optional(),
   campaign_id: z.string().optional(),
   platform_id: z.string().optional(),
+  acquisition_type: z.enum(['campaign', 'referral', 'organic', 'direct', '']).optional(),
 });
 
 export type ZPatient = z.infer<typeof zPatient>;

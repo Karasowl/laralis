@@ -6,9 +6,10 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { decodeConvexValue, listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { decodeConvexValue, listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import type { Permission } from '@/lib/permissions'
+import { resolveAcquisitionType } from '@/lib/patients/acquisition'
 import { DATA_CATALOG, isHiddenField, type DataRow, type DataTableName } from './catalog'
 import { isEmpty } from './values'
 
@@ -44,6 +45,7 @@ export class ClinicDataLoader {
   private raw = new Map<DataTableName, Promise<{ rows: DataRow[]; truncated: boolean }>>()
   private loaded = new Map<DataTableName, Promise<LoadedTable>>()
   private permissions = new Map<Permission, Promise<boolean>>()
+  private labels?: Promise<DataRow[]>
 
   constructor(private options: ClinicDataLoaderOptions) {}
 
@@ -101,6 +103,31 @@ export class ClinicDataLoader {
     return { rows, truncated: source.length >= SOURCE_ROW_CAP }
   }
 
+  /** Categories of the clinic plus the shared ones, reduced to a label */
+  private loadLabels(): Promise<DataRow[]> {
+    this.labels ??= this.fetchLabels()
+    return this.labels
+  }
+
+  private async fetchLabels(): Promise<DataRow[]> {
+    const { clinicId, supabase } = this.options
+    let source: DataRow[]
+    if (shouldReturnConvexData('categories')) {
+      source = (await listConvexTable('categories', SOURCE_ROW_CAP)) as DataRow[]
+    } else {
+      if (!supabase) return []
+      const { data, error } = await supabase
+        .from('categories')
+        .select('id, clinic_id, name, display_name')
+        .or(`clinic_id.is.null,clinic_id.eq.${clinicId}`)
+      if (error) throw new Error(`Failed to read categories: ${error.message}`)
+      source = (data ?? []) as DataRow[]
+    }
+    return source
+      .filter((row) => isEmpty(row.clinic_id) || row.clinic_id === clinicId)
+      .map((row) => ({ id: row.id ?? row.legacyId, label: row.display_name || row.name }))
+  }
+
   private async enrich(table: DataTableName): Promise<LoadedTable> {
     const { rows: rawRows, truncated } = await this.loadRaw(table)
     const spec = DATA_CATALOG[table]
@@ -110,7 +137,7 @@ export class ClinicDataLoader {
 
     for (const join of spec.joins ?? []) {
       // Joined labels obey the permission of the table they come from
-      if (!(await this.canRead(join.table))) {
+      if (join.table !== 'categories' && !(await this.canRead(join.table))) {
         Object.keys(join.copy).forEach((field) => {
           available.delete(field)
           rows.forEach((row) => delete row[field])
@@ -118,9 +145,10 @@ export class ClinicDataLoader {
         continue
       }
 
-      const self = join.table === table
-      const joined = self ? null : await this.load(join.table)
-      const target = joined ? joined.rows : rawRows
+      const joined =
+        join.table === 'categories' || join.table === table ? null : await this.load(join.table)
+      const target =
+        join.table === 'categories' ? await this.loadLabels() : joined ? joined.rows : rawRows
       // A label the user may not see is removed, so it never looks like missing data
       const copy = Object.entries(join.copy).filter(([field, sourceField]) => {
         if (!joined || joined.available.has(sourceField)) return true
@@ -152,6 +180,7 @@ function cleanRow(row: DataRow, table: DataTableName): DataRow {
   if (isEmpty(decoded.id) && !isEmpty(row.legacyId)) decoded.id = row.legacyId
   if (table === 'patients') {
     decoded.full_name = [decoded.first_name, decoded.last_name].filter(Boolean).join(' ')
+    decoded.acquisition_type = resolveAcquisitionType(decoded)
   }
   return decoded
 }

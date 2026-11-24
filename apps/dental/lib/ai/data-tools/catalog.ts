@@ -12,8 +12,8 @@ export type DataRow = Record<string, unknown>
 export interface JoinSpec {
   /** Foreign key on this table */
   key: string
-  /** Target table (must be in the catalog) */
-  table: DataTableName
+  /** Target table: one of the catalog, or the shared categories, only used as labels */
+  table: DataTableName | 'categories'
   /** Output field -> field of the joined row */
   copy: Record<string, string>
 }
@@ -58,6 +58,12 @@ const patientNameJoin: JoinSpec = {
   copy: { patient_name: 'full_name' },
 }
 
+const platformJoin: JoinSpec = {
+  key: 'platform_id',
+  table: 'categories',
+  copy: { platform_name: 'label' },
+}
+
 const serviceNameJoin: JoinSpec = {
   key: 'service_id',
   table: 'services',
@@ -68,14 +74,16 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   patients: {
     permission: 'patients.view',
     description:
-      'Patients. created_at = when the record was captured; first_visit_date = first visit; acquisition_date = when they were acquired. Attribution: campaign_name, source_name, referred_by_name.',
+      'Patients. created_at = when the record was captured; first_visit_date = first visit; acquisition_date = when they were acquired. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
     fields: [
       'id', 'first_name', 'last_name', 'full_name', 'phone', 'email', 'birth_date', 'gender', 'city',
       'created_at', 'first_visit_date', 'acquisition_date', 'campaign_id', 'campaign_name', 'source_id',
-      'source_name', 'platform_id', 'referred_by_patient_id', 'referred_by_name', 'notes',
+      'source_name', 'platform_id', 'platform_name', 'referred_by_patient_id', 'referred_by_name',
+      'acquisition_type', 'notes',
     ],
     joins: [
       campaignJoin,
+      platformJoin,
       { key: 'source_id', table: 'patient_sources', copy: { source_name: 'name' } },
       { key: 'referred_by_patient_id', table: 'patients', copy: { referred_by_name: 'full_name' } },
     ],
@@ -85,7 +93,8 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
     description:
       'Treatments and appointments (past and future). Revenue = sum price_cents where status=completed and is_refunded is not true. To count patients who actually came, use count_distinct patient_id with status=completed.',
     fields: [
-      'id', 'patient_id', 'patient_name', 'patient_campaign_name', 'patient_source_name', 'service_id',
+      'id', 'patient_id', 'patient_name', 'patient_acquisition_type', 'patient_campaign_name', 'patient_platform_name',
+      'patient_referred_by_name', 'patient_source_name', 'service_id',
       'service_name', 'treatment_date', 'treatment_time', 'duration_minutes', 'status', 'price_cents',
       'variable_cost_cents', 'fixed_cost_per_minute_cents', 'margin_pct', 'amount_paid_cents',
       'pending_balance_cents', 'is_paid', 'is_refunded', 'lead_id', 'tooth_number', 'notes', 'created_at',
@@ -96,7 +105,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
         table: 'patients',
         copy: {
           patient_name: 'full_name',
+          patient_acquisition_type: 'acquisition_type',
           patient_campaign_name: 'campaign_name',
+          patient_platform_name: 'platform_name',
+          patient_referred_by_name: 'referred_by_name',
           patient_source_name: 'source_name',
         },
       },
@@ -145,9 +157,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
     permission: 'campaigns.view',
     description: 'Marketing campaigns, including archived ones.',
     fields: [
-      'id', 'name', 'code', 'description', 'platform_id', 'is_active', 'is_archived', 'start_date',
-      'end_date', 'created_at',
+      'id', 'name', 'code', 'description', 'platform_id', 'platform_name', 'is_active', 'is_archived',
+      'start_date', 'end_date', 'created_at',
     ],
+    joins: [platformJoin],
   },
   patient_sources: {
     permission: 'patients.view',

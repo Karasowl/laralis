@@ -6,6 +6,7 @@ import { InputField, FormGrid, TextareaField, FormSection } from '@/components/u
 import { TouchRadioGroup } from '@/components/ui/mobile-form-advanced'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
 import { Users, Megaphone, Globe } from 'lucide-react'
+import { resolveAcquisitionType } from '@/lib/patients/acquisition'
 
 interface PatientFormUnifiedProps {
   form: any
@@ -58,7 +59,9 @@ export function PatientFormUnified({
 
   // Cambio de tipo de adquisición: limpia campos y muestra controles específicos
   const handleAcquisitionTypeChange = (value: string) => {
+    if (value === acquisitionType) return
     setAcquisitionType(value)
+    form.setValue('acquisition_type', value, { shouldDirty: true })
     // Limpiar campos relacionados
     form.setValue('campaign_id', '')
     form.setValue('referred_by_patient_id', '')
@@ -91,18 +94,9 @@ export function PatientFormUnified({
 
   // Inicializar el valor del selector desde los campos si ya vienen con datos
   useEffect(() => {
-    const campaign = form.getValues?.('campaign_id')
-    const refBy = form.getValues?.('referred_by_patient_id')
-    const platform = form.getValues?.('platform_id')
-    if (campaign) {
-      setAcquisitionType('campaign')
-    } else if (refBy) {
-      setAcquisitionType('referral')
-    } else if (platform) {
-      setAcquisitionType('organic')
-    } else {
-      setAcquisitionType('direct')
-    }
+    // Sin origen registrado no se marca ninguno: preseleccionar "directo" lo daria por hecho
+    const values = form.getValues?.() ?? {}
+    setAcquisitionType(resolveAcquisitionType(values) ?? '')
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -6,6 +6,7 @@ const listByClinic = vi.fn(async (...args: [table: string, clinicId: string, lim
 vi.mock('@/lib/convex/server', () => ({
   listConvexDocumentsByClinic: (table: string, clinicId: string, limit?: number) => listByClinic(table, clinicId, limit),
   decodeConvexValue: (value: unknown) => value,
+  listConvexTable: async (table: string) => tables[table] ?? [],
 }))
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true }))
 
@@ -27,6 +28,11 @@ beforeEach(() => {
     marketing_campaigns: [
       { id: 'c1', clinic_id: A, name: 'Meta Octubre' },
       { id: 'c2', clinic_id: B, name: 'Ajena' },
+    ],
+    categories: [
+      { id: 'fb', name: 'facebook', display_name: 'Facebook' },
+      { id: 'own', clinic_id: A, name: 'Radio local' },
+      { id: 'fx', clinic_id: B, name: 'Plataforma Ajena' },
     ],
     patient_sources: [{ id: 's1', clinic_id: A, name: 'Referido' }],
     services: [{ id: 'v1', clinic_id: A, name: 'Resina' }],
@@ -110,6 +116,39 @@ describe('queries over joined data', () => {
     const all = JSON.stringify([await query({ table: 'treatments' }), await query({ table: 'patients' })])
     expect(all).not.toContain('snapshot_costs')
     expect(all).not.toContain('"_id"')
+  })
+})
+
+describe('patient origin', () => {
+  const origin = (extra: Record<string, unknown>) => ({ clinic_id: A, first_name: 'X', ...extra })
+
+  it('separates the four origins from records without one', async () => {
+    tables.patients = [
+      origin({ id: '1', campaign_id: 'c1' }),
+      origin({ id: '2', referred_by_patient_id: '1' }),
+      origin({ id: '3', platform_id: 'fb' }),
+      origin({ id: '4', acquisition_type: 'direct' }),
+      origin({ id: '5' }),
+    ]
+    const { results } = await query({ table: 'patients', group_by: ['acquisition_type'] })
+    expect(results.map((row: { acquisition_type: string }) => row.acquisition_type)).toEqual([
+      'campaign', 'referral', 'organic', 'direct', '(sin dato)',
+    ])
+  })
+
+  it('names shared and own platforms, never those of another clinic', async () => {
+    tables.patients = [
+      origin({ id: '1', platform_id: 'fb' }),
+      origin({ id: '2', platform_id: 'own' }),
+      origin({ id: '3', platform_id: 'fx' }),
+    ]
+    const { results } = await query({ table: 'patients', fields: ['id', 'platform_name'], order_by: { field: 'id' } })
+    expect(results.map((row: { platform_name: string | null }) => row.platform_name)).toEqual(['Facebook', 'Radio local', null])
+  })
+
+  it('gives treatments the origin of their patient', async () => {
+    const { results } = await query({ table: 'treatments', group_by: ['patient_acquisition_type'] })
+    expect(results).toEqual([{ patient_acquisition_type: 'campaign', count: 2 }])
   })
 })
 
