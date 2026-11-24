@@ -1,15 +1,21 @@
 # Current Database Schema
 
-**Current Version:** v6
-**Date:** 2026-04-25
-**File:** [SCHEMA-v6-2026-04-25.md](schemas/SCHEMA-v6-2026-04-25.md)
-**Previous Version:** [v5 (2025-12-31)](schemas/SCHEMA-v5-2025-12-31.md)
+**Current Version:** v7
+**Date:** 2026-11-23
+**File:** [SCHEMA-v7-2026-11-23.md](schemas/SCHEMA-v7-2026-11-23.md)
+**Previous Version:** [v6 (2026-04-25)](schemas/SCHEMA-v6-2026-04-25.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v6
+## What's New in v7
+
+**Patient origin** (Convex only, no migration):
+- `patients.acquisition_type` stores campaign, referral, organic or direct. Missing means not recorded.
+- `patients.platform_id` is now written by the API.
+
+## What was New in v6
 
 **Lead attribution + Treatment link** (Migration 77):
 - `leads.ctwa_clid` and 7 sibling columns capture Click-to-WhatsApp ad metadata from the webhook (first-touch attribution).
@@ -46,10 +52,10 @@ This file always points to the most recent schema version. When the schema chang
 
 ## Quick Links
 
-- 📄 [Current Schema (v6)](schemas/SCHEMA-v6-2026-04-25.md)
+- 📄 [Current Schema (v7)](schemas/SCHEMA-v7-2026-11-23.md)
 - 📋 [Schema Changelog](SCHEMA-CHANGELOG.md)
 - 🔄 [All Schema Versions](schemas/)
-- 📜 [Previous Version (v5)](schemas/SCHEMA-v5-2025-12-31.md)
+- 📜 [Previous Version (v6)](schemas/SCHEMA-v6-2026-04-25.md)
 
 ## How to Update Schema
 
@@ -79,3 +85,4 @@ Examples:
 - `SCHEMA-v4-2025-12-06.md` - After adding AI assistant tables
 - `SCHEMA-v5-2025-12-31.md` - After adding explicit pending balance
 - `SCHEMA-v6-2026-04-25.md` - After adding lead attribution (CTWA) + treatment link
+- `SCHEMA-v7-2026-11-23.md` - After adding patient acquisition type

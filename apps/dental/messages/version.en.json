@@ -15,6 +15,18 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_8_1": {
+        "date": "2026-11-23",
+        "title": "Patient origin is fully saved",
+        "fixed": [
+          "The platform of patients who arrive through organic social media is now saved.",
+          "Changing a patient's origin removes the previous one."
+        ],
+        "improved": [
+          "\"Direct\" is saved as an origin. Records without one show \"Not recorded\" instead of \"Direct\".",
+          "Lara tells campaign, referral, organic and direct apart."
+        ]
+      },
       "v0_8_0": {
         "date": "2026-11-22",
         "title": "Lara searches all your records",

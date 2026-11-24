@@ -15,6 +15,18 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_8_1": {
+        "date": "2026-11-23",
+        "title": "El origen del paciente se guarda completo",
+        "fixed": [
+          "La plataforma de los pacientes que llegan por redes orgánicas ahora se guarda.",
+          "Al cambiar el origen de un paciente se borra el anterior."
+        ],
+        "improved": [
+          "\"Directo\" se guarda como origen. Las fichas sin origen se muestran como \"Sin registrar\" en vez de \"Directo\".",
+          "Lara distingue campaña, referido, orgánico y directo."
+        ]
+      },
       "v0_8_0": {
         "date": "2026-11-22",
         "title": "Lara busca en todos tus registros",

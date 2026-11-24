@@ -89,6 +89,15 @@ Ver `docs/devlog/2026-11-22-fix-lara-retired-kimi-model.md`.
 - [ ] TASK-20261122-lara-snapshot-cancelled - El resumen de 30 días suma tratamientos sin filtrar cancelados ni reembolsados, a diferencia de `summary-configs`.
 - [ ] TASK-20261122-backup-tokens - El respaldo del workspace incluye la fila de Google Calendar con sus tokens. Decidir si se quitan.
 
+## Origen del paciente (2026-11-23)
+
+Ver `docs/devlog/2026-11-23-fix-patient-acquisition.md`.
+
+- [ ] TASK-20261123-patient-clear-fields - `PUT /api/patients/[id]` descarta las cadenas vacías: no se puede borrar un teléfono, correo, dirección o nota.
+- [ ] TASK-20261123-import-acquisition - El importador de respaldos no restaura campaña, referido, plataforma, notas ni fecha de adquisición del paciente.
+- [ ] TASK-20261123-source-filter - El filtro de pacientes por fuente usa `source_id`, que el formulario ya no llena. Cambiarlo por origen.
+- [ ] TASK-20261123-dev-test-user - El usuario de prueba de `CLAUDE.md` no existe en el Convex de desarrollo, así que no se puede probar la app local.
+
 ## P3 - Futuro
 
 ### Mejoras a Lara

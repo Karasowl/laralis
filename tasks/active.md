@@ -2,9 +2,14 @@
 
 ## En Progreso
 
+- [ ] TASK-20261123-patient-acquisition - Guardar los cuatro orígenes del paciente
+  - **Priority**: P1 | **Estimate**: S | **Area**: data/ui/ai
+  - **Status**: código listo y probado en `fix/patient-acquisition` (0.8.1). Falta desplegar y probar en la app.
+  - Ver: `docs/devlog/2026-11-23-fix-patient-acquisition.md`
+
 - [ ] TASK-20261122-lara-data-tools - Darle a Lara acceso de solo lectura a todos los registros
   - **Priority**: P1 | **Estimate**: M | **Area**: ai
-  - **Status**: código listo y probado en `feat/lara-data-tools` (0.8.0). Incluye TASK-20261122-lara-query-history y TASK-20261122-export-fixes. Falta desplegar y probar con los datos de producción.
+  - **Status**: desplegado en 0.8.0 (86c09dc). Incluye TASK-20261122-lara-query-history y TASK-20261122-export-fixes. Lara verificada en producción el 2026-11-23. Falta probar las dos exportaciones con datos reales.
   - Ver: `docs/devlog/2026-11-22-lara-data-tools-and-exports.md`
 
 - [x] TASK-20261122-lara-openrouter-model - Lara fallaba en cada consulta: Moonshot retiró kimi-k2-thinking ✅ COMPLETADO 2026-11-22

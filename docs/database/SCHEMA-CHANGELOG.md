@@ -4,9 +4,20 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 6 (2026-04-25)
+## Version 7 (2026-11-23)
 
 **Status:** ✅ Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v7-2026-11-23.md](schemas/SCHEMA-v7-2026-11-23.md)
+
+- `patients.acquisition_type`: campaign, referral, organic or direct. Missing means not recorded.
+- `patients.platform_id`: existing column, written by the API since 0.8.1.
+
+---
+
+## Version 6 (2026-04-25)
+
+**Status:** Superseded by v7
 **Migration:** 77 (Lead attribution + Treatment link)
 **File:** [SCHEMA-v6-2026-04-25.md](schemas/SCHEMA-v6-2026-04-25.md)
 

@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-11-23
+
+- **[2026-11-23-fix-patient-acquisition.md](2026-11-23-fix-patient-acquisition.md)** - El origen del paciente se perdía: la API descartaba la plataforma de los orgánicos, "directo" no guardaba nada y cambiar de origen no borraba el anterior. Nuevo `patients.acquisition_type` en Convex, regla única en `lib/patients/acquisition.ts` y los cuatro orígenes visibles para Lara. Bump 0.8.1.
+
 ### 2026-11-22
 
 - **[2026-11-22-lara-data-tools-and-exports.md](2026-11-22-lara-data-tools-and-exports.md)** - Lara pasa de un resumen de 30 días a buscar en todos los registros con herramientas de solo lectura, filtradas por clínica y permisos en el servidor, y ya recibe el historial. Respaldo y exportación para IA arreglados: uno se cancelaba por costos ausentes en Convex, la otra leía de Supabase muerto y salía vacía con código 200. Bump 0.8.0.
@@ -173,6 +177,6 @@ Cada entrada sigue la estructura:
 
 ## Stats
 
-- **Total entradas**: 31
-- **Ultima actualizacion**: 2026-11-22
+- **Total entradas**: 32
+- **Ultima actualizacion**: 2026-11-23
 - **Archivos documentados**: 235+
