@@ -32,8 +32,8 @@ const appointment = (id: string, treatment_date: string, extra: Row = {}): Row =
 beforeEach(() => {
   vi.stubEnv('CRON_SECRET', 'secret')
   vi.useFakeTimers()
-  // The hour the task runs: 19:00 on the 9th in Mexico, already the 10th in UTC
-  vi.setSystemTime(new Date('2026-06-10T01:00:00Z'))
+  // The hour the task runs: 18:01 on the 9th in Mexico, already the 10th in UTC
+  vi.setSystemTime(new Date('2026-06-10T00:01:00Z'))
   tables.clinics = [{ id: 'on', auto_complete_appointments: true }, { id: 'off', auto_complete_appointments: false }]
 })
 
