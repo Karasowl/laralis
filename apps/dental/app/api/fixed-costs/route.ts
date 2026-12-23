@@ -1,31 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
-import { zFixedCost } from '@/lib/zod';
-import type { FixedCost, ApiResponse } from '@/lib/types';
-import { readJson } from '@/lib/validation';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { normalizeFixedCostRecord, type ImportedRecord } from './fixed-cost-record';
+import { fixedCostError, readFixedCostRequest } from './fixed-cost-request';
 
 export const dynamic = 'force-dynamic'
 
-type ImportedRecord = Record<string, any>;
+const DEFAULT_PAGE_SIZE = 50;
 
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row;
-  return rest;
-}
-
-async function getFixedCostsFromConvex(clinicId: string, category: string | null, page: number, limit: number) {
-  let rows = await listConvexDocumentsByClinic('fixed_costs', clinicId, 1000) as ImportedRecord[];
+async function getFixedCostsFromConvex(clinicId: string, searchParams: URLSearchParams) {
+  const category = searchParams.get('category');
+  let rows = await listConvexDocumentsByClinic('fixed_costs', clinicId) as ImportedRecord[];
 
   if (category) {
     rows = rows.filter((row) => row.category === category);
   }
 
   rows = rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  const from = (Math.max(1, page) - 1) * Math.max(1, limit);
-  return rows.slice(from, from + Math.max(1, limit)).map(normalizeConvexRecord);
+
+  // The screens add up what they receive, so the list is only cut when the caller asks for pages
+  if (searchParams.has('limit') || searchParams.has('page')) {
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.max(1, parseInt(searchParams.get('limit') || '', 10) || DEFAULT_PAGE_SIZE);
+    rows = rows.slice((page - 1) * limit, page * limit);
+  }
+  return rows.map(normalizeFixedCostRecord);
 }
 
 async function createFixedCostInConvex(row: Record<string, unknown>) {
@@ -33,6 +34,8 @@ async function createFixedCostInConvex(row: Record<string, unknown>) {
   const id = crypto.randomUUID();
   const document = {
     ...row,
+    // Default that the database no longer sets. The initial setup looks for active costs.
+    is_active: true,
     id,
     created_at: now,
     updated_at: now,
@@ -53,16 +56,15 @@ export const GET = withPermission(
   async (request, context): Promise<NextResponse> => {
     try {
       const searchParams = request.nextUrl.searchParams;
-      const page = parseInt(searchParams.get('page') || '1', 10);
-      const limit = parseInt(searchParams.get('limit') || '50', 10);
-      const category = searchParams.get('category');
-
       const { clinicId } = context;
 
       if (shouldReturnConvexData('fixed_costs')) {
-        const data = await getFixedCostsFromConvex(clinicId, category, page, limit);
-        return NextResponse.json({ data });
+        return NextResponse.json({ data: await getFixedCostsFromConvex(clinicId, searchParams) });
       }
+
+      const page = parseInt(searchParams.get('page') || '1', 10);
+      const limit = parseInt(searchParams.get('limit') || String(DEFAULT_PAGE_SIZE), 10);
+      const category = searchParams.get('category');
 
       let query = supabaseAdmin
         .from('fixed_costs')
@@ -82,100 +84,50 @@ export const GET = withPermission(
 
       if (error) {
         console.error('Error fetching fixed costs:', error);
-        return NextResponse.json(
-          { error: 'Failed to fetch fixed costs', message: error.message },
-          { status: 500 }
-        );
+        return fixedCostError('fixedCosts.messages.loadError', 500);
       }
 
       return NextResponse.json({ data: data || [] });
     } catch (error) {
       console.error('Unexpected error in GET /api/fixed-costs:', error);
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+      return fixedCostError('fixedCosts.messages.loadError', 500);
     }
   }
 );
 
-export const POST = withPermission(
-  'fixed_costs.create',
-  async (request, context): Promise<NextResponse> => {
-    try {
-      const bodyResult = await readJson(request);
-      if ('error' in bodyResult) {
-        return bodyResult.error as NextResponse<ApiResponse<FixedCost>>;
-      }
-      const body = bodyResult.data as Record<string, unknown>;
-      const { clinicId } = context;
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  try {
+    const received = await readFixedCostRequest(request, 'fixed_costs.create');
+    if ('response' in received) return received.response as NextResponse;
+    const row = { clinic_id: received.clinicId, ...received.cost };
 
-      const { amount_pesos, ...bodyWithoutPesos } = body as {
-        amount_pesos?: number;
-      } & Record<string, unknown>;
-
-      const dataToValidate: Record<string, unknown> = {
-        ...bodyWithoutPesos,
-        clinic_id: clinicId,
-      };
-
-      if (typeof amount_pesos === 'number') {
-        dataToValidate.amount_cents = Math.round(amount_pesos * 100);
-      }
-
-      const validationResult = zFixedCost.safeParse(dataToValidate);
-      if (!validationResult.success) {
-        return NextResponse.json(
-          {
-            error: 'Validation failed',
-            message: validationResult.error.errors.map(e => e.message).join(', '),
-          },
-          { status: 400 }
-        );
-      }
-
-      const { clinic_id, category, concept, amount_cents } = validationResult.data;
-
-      if (shouldUseConvexOnlyWritePath('fixed_costs')) {
-        const data = await createFixedCostInConvex({ clinic_id, category, concept, amount_cents });
-        return NextResponse.json({
-          data,
-          message: 'Fixed cost created successfully',
-        }, { status: 201 });
-      }
-
-      const { data, error } = await supabaseAdmin
-        .from('fixed_costs')
-        .insert({ clinic_id, category, concept, amount_cents })
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating fixed cost:', error);
-        return NextResponse.json(
-          { error: 'Failed to create fixed cost', message: error.message },
-          { status: 500 }
-        );
-      }
-
-      if (data && shouldWriteConvexData('fixed_costs')) {
-        try {
-          await mirrorFixedCostToConvex(data as Record<string, unknown>);
-        } catch (convexError) {
-          console.error('[fixed-costs POST] Convex dual-write failed:', convexError);
-        }
-      }
-
-      return NextResponse.json({
-        data,
-        message: 'Fixed cost created successfully',
-      }, { status: 201 });
-    } catch (error) {
-      console.error('Unexpected error in POST /api/fixed-costs:', error);
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+    if (shouldUseConvexOnlyWritePath('fixed_costs')) {
+      const data = await createFixedCostInConvex(row);
+      return NextResponse.json({ data, message: 'Fixed cost created successfully' }, { status: 201 });
     }
+
+    const { data, error } = await supabaseAdmin
+      .from('fixed_costs')
+      .insert(row)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating fixed cost:', error);
+      return fixedCostError('fixedCosts.messages.saveError', 500);
+    }
+
+    if (data && shouldWriteConvexData('fixed_costs')) {
+      try {
+        await mirrorFixedCostToConvex(data as Record<string, unknown>);
+      } catch (convexError) {
+        console.error('[fixed-costs POST] Convex dual-write failed:', convexError);
+      }
+    }
+
+    return NextResponse.json({ data, message: 'Fixed cost created successfully' }, { status: 201 });
+  } catch (error) {
+    console.error('Unexpected error in POST /api/fixed-costs:', error);
+    return fixedCostError('fixedCosts.messages.saveError', 500);
   }
-);
+}

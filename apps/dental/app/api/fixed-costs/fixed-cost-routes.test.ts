@@ -1,0 +1,165 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const OPEN_CLINIC = '11111111-1111-4111-8111-111111111111'
+const OTHER_TAB_CLINIC = '22222222-2222-4222-8222-222222222222'
+
+type Row = Record<string, any>
+let costs: Row[] = []
+let denied: string | null = null
+
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('@/lib/auth/convex-session', () => ({ getAuthBackend: () => 'convex' }))
+// The cookie is the one of the last tab that was used
+vi.mock('@/lib/clinic', () => ({
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
+    clinicId: requestedClinicId || OTHER_TAB_CLINIC,
+    userId: 'u',
+  }),
+}))
+vi.mock('@/lib/permissions/check', () => ({
+  userHasPermission: async (_user: string, _clinic: string, permission: string) => permission !== denied,
+  forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
+    permission === denied ? Response.json({ error: 'Forbidden' }, { status: 403 }) : null,
+}))
+vi.mock('@/lib/data-backend', () => ({
+  shouldReturnConvexData: () => true,
+  shouldUseConvexOnlyWritePath: () => true,
+  shouldWriteConvexData: () => true,
+}))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async (_table: string, clinicId: string, limit = 10000) =>
+    costs.filter((row) => row.clinic_id === clinicId).slice(0, limit),
+  getConvexDocumentByLegacyId: async (table: string, id: string) =>
+    table === 'clinics' ? { id, workspace_id: 'w' } : costs.find((row) => row.id === id) ?? null,
+  upsertConvexDocumentByLegacyId: async (_table: string, _id: string, row: Row) => { costs.push({ ...row }) },
+  patchConvexDocumentByLegacyId: async (_table: string, id: string, patch: Row) => {
+    Object.assign(costs.find((row) => row.id === id)!, patch)
+  },
+  deleteConvexDocumentByLegacyId: async (_table: string, id: string) => {
+    costs = costs.filter((row) => row.id !== id)
+  },
+}))
+
+import { GET as LIST, POST } from './route'
+import { DELETE, GET, PUT } from './[id]/route'
+
+const send = (path: string, method = 'GET', body?: object) =>
+  new NextRequest(`http://localhost/api/fixed-costs${path}`, { method, body: body && JSON.stringify(body) })
+const list = async (query = '') => (await (await LIST(send(`?clinicId=${OPEN_CLINIC}${query}`))).json()).data as Row[]
+
+const RENT = { category: 'rent', concept: 'Renta', amount_cents: 1850000 }
+const create = async (body: object) => {
+  const response = await POST(send('', 'POST', { clinic_id: OPEN_CLINIC, ...body }))
+  return { status: response.status, json: await response.json() }
+}
+const edit = async (id: string, body: object) => {
+  const response = await PUT(send(`/${id}`, 'PUT', { clinic_id: OPEN_CLINIC, ...body }))
+  return { status: response.status, json: await response.json() }
+}
+const remove = (id: string) => DELETE(send(`/${id}?clinicId=${OPEN_CLINIC}`, 'DELETE'))
+
+beforeEach(() => {
+  costs = []
+  denied = null
+})
+
+describe('fixed costs list', () => {
+  it('returns every cost unless a limit is asked for', async () => {
+    costs = Array.from({ length: 1200 }, (_, index) => ({
+      id: `c${index}`, clinic_id: OPEN_CLINIC, category: index < 5 ? 'rent' : 'other', concept: `C${index}`, amount_cents: 100,
+    }))
+    expect(await list()).toHaveLength(1200)
+    expect(await list('&limit=200')).toHaveLength(200)
+    expect(await list('&page=2')).toHaveLength(50)
+    expect(await list('&category=rent')).toHaveLength(5)
+  })
+
+  it('gives a number even when the import left a text or nothing', async () => {
+    costs = [
+      { id: 'text', clinic_id: OPEN_CLINIC, category: 'rent', concept: 'Texto', amount_cents: '1850000' },
+      { id: 'empty', clinic_id: OPEN_CLINIC, category: 'rent', concept: 'Vacío' },
+    ]
+    expect((await list()).map((row) => row.amount_cents)).toEqual([1850000, 0])
+  })
+})
+
+describe('create a fixed cost', () => {
+  it('stores it active, so the initial setup recognizes it', async () => {
+    expect((await create({ ...RENT, concept: '  Renta  ' })).status).toBe(201)
+    expect(costs[0]).toMatchObject({ ...RENT, clinic_id: OPEN_CLINIC, is_active: true })
+  })
+
+  it('goes to the clinic of the screen, not to the one of another open tab', async () => {
+    await create(RENT)
+    expect(costs[0].clinic_id).toBe(OPEN_CLINIC)
+  })
+
+  it('turns the payment into a monthly amount when the frequency comes with it', async () => {
+    await create({ category: 'salaries', concept: 'Asistente', amount_pesos: 1000, frequency: 'weekly' })
+    await create({ category: 'insurance', concept: 'Seguro', amount_pesos: 12000, frequency: 'yearly' })
+    await create({ category: 'rent', concept: 'Renta', amount_pesos: 18500.55 })
+    expect(costs.map((row) => row.amount_cents)).toEqual([433333, 100000, 1850055])
+    expect(costs[0]).not.toHaveProperty('frequency')
+  })
+
+  it('needs the permission', async () => {
+    denied = 'fixed_costs.create'
+    expect((await create(RENT)).status).toBe(403)
+    expect(costs).toHaveLength(0)
+  })
+
+  it.each([
+    ['only spaces as concept', { ...RENT, concept: '   ' }, 't:fixedCosts.validation.concept'],
+    ['no concept', { ...RENT, concept: undefined }, 't:fixedCosts.validation.concept'],
+    ['no category', { ...RENT, category: '' }, 't:fixedCosts.validation.category'],
+    ['a negative amount', { ...RENT, amount_cents: -1 }, 't:fixedCosts.validation.amount'],
+    ['no amount', { ...RENT, amount_cents: undefined }, 't:fixedCosts.validation.amount'],
+    ['an amount that does not fit', { ...RENT, amount_cents: 1e18 }, 't:fixedCosts.validation.amount_max'],
+    ['an unknown frequency', { ...RENT, frequency: 'daily' }, 't:validation.invalid'],
+  ])('rejects %s and says why', async (_case, body, message) => {
+    const { status, json } = await create(body)
+    expect(status).toBe(400)
+    expect(json).toMatchObject({ error: message, message })
+    expect(costs).toHaveLength(0)
+  })
+})
+
+describe('edit and delete a fixed cost', () => {
+  beforeEach(() => {
+    costs = [
+      { id: 'mine', clinic_id: OPEN_CLINIC, ...RENT, is_active: true },
+      { id: 'other', clinic_id: '33333333-3333-4333-8333-333333333333', ...RENT, concept: 'Ajeno' },
+    ]
+  })
+
+  it('changes the cost of the screen even if the cookie is of another clinic', async () => {
+    expect((await edit('mine', { ...RENT, concept: ' Renta nueva ', amount_cents: 1900000 })).status).toBe(200)
+    expect(costs[0]).toMatchObject({ concept: 'Renta nueva', amount_cents: 1900000, is_active: true })
+  })
+
+  it('never touches a cost of another clinic', async () => {
+    const { status, json } = await edit('other', { ...RENT, amount_cents: 1 })
+    expect(status).toBe(404)
+    expect(json.message).toBe('t:fixedCosts.messages.notFound')
+    expect((await remove('other')).status).toBe(404)
+    expect((await GET(send(`/other?clinicId=${OPEN_CLINIC}`))).status).toBe(404)
+    expect(costs[1]).toMatchObject({ concept: 'Ajeno', amount_cents: 1850000 })
+  })
+
+  it('needs the permission', async () => {
+    denied = 'fixed_costs.edit'
+    expect((await edit('mine', RENT)).status).toBe(403)
+    denied = 'fixed_costs.delete'
+    expect((await remove('mine')).status).toBe(403)
+    expect(costs).toHaveLength(2)
+  })
+
+  it('deletes the cost', async () => {
+    expect((await remove('mine')).status).toBe(200)
+    expect(costs.map((row) => row.id)).toEqual(['other'])
+  })
+})
