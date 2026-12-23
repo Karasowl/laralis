@@ -35,6 +35,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 
@@ -264,5 +265,21 @@ describe('stock of the supply that an expense buys', () => {
     expect(last()).toEqual([5000, '2026-03-01'])
     await update(late, { related_supply_id: null, quantity: null })
     expect(last()).toEqual([null, null])
+  })
+})
+
+describe('asset created from an expense', () => {
+  it('stores what the assets screen and the depreciation read', async () => {
+    const { data } = await create({ category: 'Equipos', amount_cents: 1200000, create_asset: true, asset_name: 'Lámpara', asset_useful_life_years: 5 })
+    const asset = table('assets')[0]
+
+    expect(data).toMatchObject({ related_asset_id: asset.id, auto_processed: true })
+    expect(asset).toMatchObject({
+      clinic_id: 'a', name: 'Lámpara', category: 'Equipos', is_active: true,
+      purchase_price_cents: 1200000, purchase_date: '2026-12-10', depreciation_months: 60, depreciation_years: 5,
+      acquisition_cost_cents: 1200000, acquisition_date: '2026-12-10', useful_life_years: 5,
+    })
+    // 12,000.00 over 60 months
+    expect(calculateMonthlyDepreciation(asset.purchase_price_cents, asset.depreciation_months)).toBe(20000)
   })
 })

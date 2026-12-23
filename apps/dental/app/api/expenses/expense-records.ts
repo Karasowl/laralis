@@ -183,6 +183,12 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
       clinic_id: clinicId,
       name: asset_name,
       category: expenseData.subcategory || expenseData.category,
+      is_active: true,
+      purchase_price_cents: amountCents,
+      purchase_date: expenseData.expense_date,
+      depreciation_months: asset_useful_life_years * 12,
+      depreciation_years: asset_useful_life_years,
+      // Lara still reads these names
       acquisition_cost_cents: amountCents,
       useful_life_years: asset_useful_life_years,
       acquisition_date: expenseData.expense_date,
