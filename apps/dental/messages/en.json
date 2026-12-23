@@ -1286,7 +1286,9 @@
     },
     "min_hours_help": "The hours your clinic is open each day, for example 7.5",
     "refreshed": "The data is up to date",
-    "refresh_error": "Some data could not be updated. Try again"
+    "refresh_error": "Some data could not be updated. Try again",
+    "costs_hidden": "Your role cannot see the fixed costs or the assets, so the cost per minute is not shown",
+    "costs_failed": "The costs could not be loaded. Tap Refresh to try again"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
@@ -1655,7 +1657,7 @@
       "quantity": "Quantity",
       "unit": "Unit",
       "cost_per_unit": "Cost per Unit",
-      "base_price_auto": "Base Price (auto)",
+      "base_price_auto": "Base cost (automatic)",
       "margin_pct": "Markup on cost (%)",
       "discount_type": "Discount Type",
       "discount_percentage": "Discount %",
@@ -1664,7 +1666,7 @@
     },
     "margin_pct_helper": "Percentage added to base cost. Example: cost 100 plus 30% gives a price of 130.",
     "target_price": "Target Price",
-    "target_price_helper": "Desired final price - utility adjusts automatically",
+    "target_price_helper": "Type the price and the markup adjusts by itself.",
     "discount_section": "Discounts (Optional)",
     "discount_section_hint": "Apply discounts to this service. The final price will be calculated automatically.",
     "discount_types": {
@@ -1682,7 +1684,8 @@
     "select_category": "Select a category",
     "entities": {
       "category": "Category",
-      "supply": "Supply"
+      "supply": "Supply",
+      "service": "Service"
     },
     "categories": {
       "preventivo": "Preventive",
@@ -1701,9 +1704,9 @@
       "create_title": "Create Supply",
       "create_quick_description": "Enter basic information to create a new supply"
     },
-    "cost_summary_note": "Laralis combines fixed time cost (minutes x fixed cost per minute) and variable supply cost to derive the financial base cost (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Complete Time configuration to unlock the real fixed cost per minute (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "auto_base_price_hint": "Base price is calculated automatically from your fixed cost per minute plus the supplies you add. To adjust what the patient pays, use the tariff module.",
+    "cost_summary_note": "The base cost adds up the time of the service (minutes by your fixed cost per minute) and the supplies.",
+    "time_settings_warning": "Your fixed cost per minute is zero. Fill in your fixed costs and your working time to get a real base cost.",
+    "auto_base_price_hint": "Worked out from your fixed cost per minute and the supplies you add.",
     "unknown_cost": "No cost",
     "durationPlaceholder": "e.g. 45",
     "additional_details": "Additional details",
@@ -1751,8 +1754,13 @@
       "in_use_patients_more": "Patients: {names} and {count} more.",
       "in_use_bookings": "You cannot delete this service. It has {count, plural, one {# pending booking request} other {# pending booking requests}}.",
       "not_found": "That service no longer exists. Reload the page",
-      "load": "The services could not be loaded"
-    }
+      "load": "The services could not be loaded",
+      "price_missing": "Enter the price of the service",
+      "discount_some": "The discount could not be applied to {count, plural, one {# service} other {# services}}: {names}. Try again."
+    },
+    "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
+    "remove_supply": "Remove supply",
+    "final_price_after_discount": "With the discount of {discount}, the patient pays {price}."
   },
   "assets": {
     "entity": "Asset",

@@ -140,9 +140,12 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     return !failed
   }, [resolvedClinicId, readSettings, readFixedCosts, readAssets])
 
+  // Only the clinic matters: useApi gives new functions whenever the texts change, and that would
+  // read everything again
   useEffect(() => {
-    if (autoLoad) void refreshData()
-  }, [autoLoad, refreshData])
+    if (autoLoad && resolvedClinicId) void refreshData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoLoad, resolvedClinicId])
 
   const settings = data?.settings ?? EMPTY_SETTINGS
   const fixedCosts = data?.fixedCosts ?? NO_COSTS

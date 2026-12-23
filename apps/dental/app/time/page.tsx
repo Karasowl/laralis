@@ -6,12 +6,14 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Clock, Calendar, Settings, RefreshCw, TrendingUp } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
+import { usePermissions } from '@/hooks/use-permissions'
 import { useTimeSettings, type TimeSettings } from '@/hooks/use-time-settings'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -25,6 +27,7 @@ export default function TimeSettingsPage() {
   const t = useTranslations('time')
   const locale = useLocale() === 'en' ? 'en' : 'es'
   const { currentClinic, clinics, setCurrentClinic, workspace, loading: workspaceLoading } = useWorkspace()
+  const { can } = usePermissions()
   const router = useRouter()
 
   const {
@@ -90,17 +93,19 @@ export default function TimeSettingsPage() {
   if (!ready && (loading || workspaceLoading)) {
     return (
       <AppLayout>
-        <div className="p-4 lg:p-8 max-w-7xl mx-auto">
-          <PageHeader
-            title={t('title')}
-            subtitle={t('subtitle')}
-          />
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mt-6">
-            {[1, 2, 3, 4].map(i => (
-              <Skeleton key={i} className="h-32" />
-            ))}
+        <PermissionGate permission="settings.view" fallbackType="message">
+          <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+            <PageHeader
+              title={t('title')}
+              subtitle={t('subtitle')}
+            />
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mt-6">
+              {[1, 2, 3, 4].map(i => (
+                <Skeleton key={i} className="h-32" />
+              ))}
+            </div>
           </div>
-        </div>
+        </PermissionGate>
       </AppLayout>
     )
   }
@@ -108,186 +113,193 @@ export default function TimeSettingsPage() {
   if (ready && !settingsRead) {
     return (
       <AppLayout>
-        <div className="p-4 lg:p-8 max-w-7xl mx-auto">
-          <PageHeader title={t('title')} subtitle={t('subtitle')} />
-          <ErrorState error={error} retry={refreshData} />
-        </div>
+        <PermissionGate permission="settings.view" fallbackType="message">
+          <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+            <PageHeader title={t('title')} subtitle={t('subtitle')} />
+            <ErrorState error={error} retry={refreshData} />
+          </div>
+        </PermissionGate>
       </AppLayout>
     )
   }
 
   return (
     <AppLayout>
-      <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
-        <PageHeader
-          title={t('title')}
-          subtitle={t('subtitle')}
-          actions={
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setSettingsModalOpen(true)}
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                {t('adjust_settings')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleRefresh}
-                disabled={refreshing}
-              >
-                <RefreshCw className={cn('h-4 w-4 mr-2', refreshing && 'animate-spin')} />
-                {t('refresh')}
-              </Button>
-            </div>
-          }
-        />
-
-        {/* Current Settings */}
-        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          <TimeMetricCard
-            icon={Calendar}
-            title={t('work_days')}
-            value={amount(settings.work_days)}
-            subtitle={t('per_month')}
-            variant="primary"
+      <PermissionGate permission="settings.view" fallbackType="message">
+        <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
+          <PageHeader
+            title={t('title')}
+            subtitle={t('subtitle')}
+            actions={
+              <div className="flex flex-wrap justify-end gap-2">
+                {can('settings.edit') && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setSettingsModalOpen(true)}
+                  >
+                    <Settings className="h-4 w-4 mr-2" />
+                    {t('adjust_settings')}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                >
+                  <RefreshCw className={cn('h-4 w-4 mr-2', refreshing && 'animate-spin')} />
+                  {t('refresh')}
+                </Button>
+              </div>
+            }
           />
+
+          {/* Current Settings */}
+          <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <TimeMetricCard
+              icon={Calendar}
+              title={t('work_days')}
+              value={amount(settings.work_days)}
+              subtitle={t('per_month')}
+              variant="primary"
+            />
           
-          <TimeMetricCard
-            icon={Clock}
-            title={t('hours_per_day')}
-            value={amount(settings.hours_per_day)}
-            subtitle={t('scheduled')}
-            variant="primary"
-          />
+            <TimeMetricCard
+              icon={Clock}
+              title={t('hours_per_day')}
+              value={amount(settings.hours_per_day)}
+              subtitle={t('scheduled')}
+              variant="primary"
+            />
           
-          <TimeMetricCard
-            icon={TrendingUp}
-            title={t('productivity')}
-            value={hasRecord ? `${amount(settings.real_pct)}%` : NO_VALUE}
-            subtitle={t('real_time')}
-            variant="success"
-          />
-        </div>
+            <TimeMetricCard
+              icon={TrendingUp}
+              title={t('productivity')}
+              value={hasRecord ? `${amount(settings.real_pct)}%` : NO_VALUE}
+              subtitle={t('real_time')}
+              variant="success"
+            />
+          </div>
 
-        {/* Time Calculations */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base sm:text-lg">{t('time_calculations')}</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">{t('based_on_settings')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_month')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursMonth)}</p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_year')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursYear)}</p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_month')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursMonth)}</p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_year')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursYear)}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Cost Analysis */}
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-          <CostBreakdown
-            costs={fixedCosts}
-            depreciation={assetsDepreciation}
-            total={totalFixedCosts}
-          />
-
+          {/* Time Calculations */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base sm:text-lg">{t('cost_per_time')}</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">{t('fixed_cost_allocation')}</CardDescription>
+              <CardTitle className="text-base sm:text-lg">{t('time_calculations')}</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">{t('based_on_settings')}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-4">
-              <div className="p-3 sm:p-4 bg-primary/10 dark:bg-primary/20/30 border border-primary/30 dark:border-blue-900/50 rounded-lg transition-colors">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_minute')}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_minute')}</p>
-                  </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-primary dark:text-primary/80 tabular-nums shrink-0">{cost(calculations.fixedCostPerMinuteCents)}</p>
+            <CardContent>
+              <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_month')}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursMonth)}</p>
                 </div>
-              </div>
 
-              <div className="p-3 sm:p-4 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/50 rounded-lg transition-colors">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_hour')}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_hour')}</p>
-                  </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums shrink-0">{cost(calculations.fixedCostPerHourCents)}</p>
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_year')}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursYear)}</p>
                 </div>
-              </div>
 
-              <div className="pt-3 border-t">
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  {t('cost_explanation')}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_month')}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursMonth)}</p>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_year')}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursYear)}</p>
+                </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Cost Analysis */}
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+            <CostBreakdown
+              costs={fixedCosts}
+              depreciation={assetsDepreciation}
+              total={totalFixedCosts}
+              unavailableText={costsAvailable ? undefined : t(error ? 'costs_failed' : 'costs_hidden')}
+            />
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base sm:text-lg">{t('cost_per_time')}</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">{t('fixed_cost_allocation')}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="p-3 sm:p-4 bg-primary/10 dark:bg-primary/20/30 border border-primary/30 dark:border-blue-900/50 rounded-lg transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_minute')}</p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_minute')}</p>
+                    </div>
+                    <p className="text-lg sm:text-xl lg:text-2xl font-bold text-primary dark:text-primary/80 tabular-nums shrink-0">{cost(calculations.fixedCostPerMinuteCents)}</p>
+                  </div>
+                </div>
+
+                <div className="p-3 sm:p-4 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/50 rounded-lg transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_hour')}</p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_hour')}</p>
+                    </div>
+                    <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums shrink-0">{cost(calculations.fixedCostPerHourCents)}</p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {t('cost_explanation')}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Minutes Summary */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base sm:text-lg">{t('minutes_summary')}</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">{t('total_productive_time')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+                <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_month')}</p>
+                  <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesMonth)}</p>
+                </div>
+
+                <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_year')}</p>
+                  <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesYear)}</p>
+                </div>
+
+                <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_month')}</p>
+                  <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
+                    {amount(calculations.realMinutesMonth)}
+                  </p>
+                </div>
+
+                <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
+                  <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_year')}</p>
+                  <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
+                    {amount(calculations.realMinutesYear)}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <TimeSettingsDialog
+            open={settingsModalOpen}
+            onOpenChange={setSettingsModalOpen}
+            settings={settings}
+            clinicId={currentClinic?.id}
+            canDetectDays={can('break_even.view')}
+            onSave={handleSave}
+          />
         </div>
-
-        {/* Minutes Summary */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base sm:text-lg">{t('minutes_summary')}</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">{t('total_productive_time')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-              <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_month')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesMonth)}</p>
-              </div>
-
-              <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_year')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesYear)}</p>
-              </div>
-
-              <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_month')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
-                  {amount(calculations.realMinutesMonth)}
-                </p>
-              </div>
-
-              <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
-                <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_year')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
-                  {amount(calculations.realMinutesYear)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <TimeSettingsDialog
-          open={settingsModalOpen}
-          onOpenChange={setSettingsModalOpen}
-          settings={settings}
-          clinicId={currentClinic?.id}
-          canDetectDays
-          onSave={handleSave}
-        />
-      </div>
+      </PermissionGate>
     </AppLayout>
   )
 }

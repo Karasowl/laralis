@@ -1400,7 +1400,9 @@
     },
     "min_hours_help": "Las horas que tu consultorio está abierto al día, por ejemplo 7.5",
     "refreshed": "Los datos están al día",
-    "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo"
+    "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo",
+    "costs_hidden": "Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto",
+    "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo"
   },
   "supplies": {
     "title": "Insumos",
@@ -1689,7 +1691,7 @@
       "quantity": "Cantidad",
       "unit": "Unidad",
       "cost_per_unit": "Costo por Unidad",
-      "base_price_auto": "Precio base (auto)",
+      "base_price_auto": "Costo base (automático)",
       "margin_pct": "Recargo sobre costo (%)",
       "discount_type": "Tipo de Descuento",
       "discount_percentage": "Descuento %",
@@ -1698,7 +1700,7 @@
     },
     "margin_pct_helper": "Porcentaje que se suma al costo base. Ejemplo: costo 100 más 30% da precio 130.",
     "target_price": "Precio Deseado",
-    "target_price_helper": "Precio final deseado - la utilidad se ajusta automáticamente",
+    "target_price_helper": "Escribe el precio y el recargo se ajusta solo.",
     "discount_section": "Descuentos (Opcional)",
     "discount_section_hint": "Aplica descuentos a este servicio. El precio final se calculará automáticamente.",
     "discount_types": {
@@ -1716,7 +1718,8 @@
     "select_category": "Selecciona una categoría",
     "entities": {
       "category": "Categoría",
-      "supply": "Insumo"
+      "supply": "Insumo",
+      "service": "Servicio"
     },
     "categories": {
       "preventivo": "Preventivo",
@@ -1735,9 +1738,9 @@
       "create_title": "Crear Insumo",
       "create_quick_description": "Ingresa la información básica para crear un nuevo insumo"
     },
-    "cost_summary_note": "Laralis combina el costo fijo (minutos x costo fijo/minuto) y el costo variable de insumos para guardar el costo base financiero (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Configura la sección de Tiempo para obtener un costo fijo por minuto real (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "auto_base_price_hint": "El precio base se calcula automáticamente con tu costo fijo por minuto y los insumos agregados. Ajusta lo que paga el paciente desde el módulo de tarifario.",
+    "cost_summary_note": "El costo base suma el tiempo del servicio (minutos por tu costo fijo por minuto) y los insumos.",
+    "time_settings_warning": "Tu costo fijo por minuto está en cero. Completa tus costos fijos y tu tiempo de trabajo para que el costo base sea real.",
+    "auto_base_price_hint": "Se calcula con tu costo fijo por minuto y los insumos que agregues.",
     "unknown_cost": "Sin costo",
     "please_import_supplies": "Importa insumos para crear servicios",
     "durationPlaceholder": "ej. 45",
@@ -1786,8 +1789,13 @@
       "in_use_patients_more": "Pacientes: {names} y {count} más.",
       "in_use_bookings": "No puedes eliminar este servicio. Tiene {count, plural, one {# solicitud de cita pendiente} other {# solicitudes de cita pendientes}}.",
       "not_found": "Ese servicio ya no existe. Recarga la página",
-      "load": "No se pudieron cargar los servicios"
-    }
+      "load": "No se pudieron cargar los servicios",
+      "price_missing": "Escribe el precio del servicio",
+      "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo."
+    },
+    "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
+    "remove_supply": "Quitar insumo",
+    "final_price_after_discount": "Con el descuento de {discount}, el paciente paga {price}."
   },
   "businessSetup": {
     "assets": {
