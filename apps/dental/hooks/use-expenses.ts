@@ -265,7 +265,10 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
       setIsSubmitting(true)
       try {
-        await handleRequest('PUT', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`, data)
+        // JSON leaves out undefined and the server keeps what it does not receive,
+        // so a field that the person cleared travels as null
+        const body = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value ?? null]))
+        await handleRequest('PUT', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`, body)
         await refresh()
         toast.success(t('messages.updateSuccess', { entity: t('entity') }))
         return true

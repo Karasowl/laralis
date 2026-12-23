@@ -6,7 +6,7 @@ import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { type ExpenseFormData, ALL_EXPENSE_CATEGORIES } from '@/lib/types/expenses'
+import { type ExpenseFormData, ALL_EXPENSE_CATEGORIES, EXPENSE_CATEGORIES } from '@/lib/types/expenses'
 import {
   getDefaultRecurrenceDay,
   RECURRENCE_INTERVAL_VALUES,
@@ -151,7 +151,12 @@ export function ExpenseForm({
           <SelectField
             label={t('form.fields.category')}
             value={form.watch('category')}
-            onChange={(value) => form.setValue('category', value)}
+            onChange={(value) => {
+              form.setValue('category', value)
+              // They belong to the category that was chosen before
+              form.setValue('subcategory', '')
+              if (value !== EXPENSE_CATEGORIES.MARKETING) form.setValue('campaign_id', undefined)
+            }}
             options={categoryOptions}
             required
             error={form.formState.errors.category?.message}
@@ -162,7 +167,7 @@ export function ExpenseForm({
             onChange={(value) => form.setValue('subcategory', value)}
             options={subcategoryOptions}
           />
-          {selectedCategory === 'Marketing' && (
+          {selectedCategory === EXPENSE_CATEGORIES.MARKETING && (
             <SelectField
               label={t('form.fields.campaign')}
               value={selectedCampaign}
@@ -310,6 +315,7 @@ export function ExpenseForm({
             value={selectedSupply}
             onChange={(value) => {
               form.setValue('related_supply_id', value === 'none' ? undefined : value)
+              if (value === 'none') form.setValue('quantity', undefined)
             }}
             options={supplyOptions}
           />
