@@ -1,0 +1,109 @@
+'use client'
+
+import { useMemo } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useTranslations } from 'next-intl'
+import { FormProvider, useForm } from 'react-hook-form'
+import { FormModal } from '@/components/ui/form-modal'
+import { EMPTY_LINE } from './RecipeLines'
+import {
+  draftFromService,
+  newServiceDraft,
+  serviceDraftSchema,
+  serviceFigures,
+  servicePayload,
+  type EditableService,
+  type ServiceDraft,
+} from './service-draft'
+import { ServiceForm } from './ServiceForm'
+import { SupplyMultiSelector } from './SupplyMultiSelector'
+import { useRecipeSupplies, useSeveralSupplies } from './use-recipe-supplies'
+
+interface CategoryOption {
+  id?: string
+  code?: string | null
+  name?: string | null
+  display_name?: string | null
+}
+
+interface ServiceEditorModalProps {
+  /** Null to create a new one */
+  service: EditableService | null
+  supplies: any[]
+  categories: CategoryOption[]
+  /** Undefined while it is being read, null when it cannot be known */
+  costPerMinuteCents: number | null | undefined
+  onClose: () => void
+  onSave: (payload: Record<string, unknown>) => Promise<boolean>
+}
+
+const NEW_SERVICE_CATEGORY = 'otros'
+
+/** Services keep the code or the name of their category. The selector only knows the name. */
+function categoryName(categories: CategoryOption[], stored: string): string {
+  const wanted = stored.trim().toLowerCase()
+  const match = categories.find((category) =>
+    [category.display_name, category.name, category.code, category.id].some((key) => key?.toLowerCase() === wanted)
+  )
+  return match?.display_name || match?.name || stored
+}
+
+/** It is mounted when it opens, so each service starts with its own data. */
+export function ServiceEditorModal({ service, supplies, categories, costPerMinuteCents, onClose, onSave }: ServiceEditorModalProps) {
+  const t = useTranslations('services')
+  const tCommon = useTranslations('common')
+  const initialDraft = useMemo(() => {
+    const draft = service ? draftFromService(service) : newServiceDraft(NEW_SERVICE_CATEGORY)
+    return draft.supplies.length > 0 ? draft : { ...draft, supplies: [EMPTY_LINE] }
+  }, [service])
+  const form = useForm<ServiceDraft>({ resolver: zodResolver(serviceDraftSchema), defaultValues: initialDraft })
+  const { prices, options } = useRecipeSupplies(supplies, service as any)
+  const several = useSeveralSupplies(form)
+
+  const draft = form.watch()
+  const figures = serviceFigures(draft, costPerMinuteCents ?? 0, prices)
+
+  const submit = form.handleSubmit(async () => {
+    // Nobody typed a price, and it cannot be worked out without a cost. That is not a free service.
+    if (!draft.priceRules && (figures.priceCents === 0 || costPerMinuteCents === null)) {
+      form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
+      return
+    }
+    if (await onSave(servicePayload(draft, figures, service ?? undefined))) onClose()
+  })
+
+  return (
+    <>
+      <FormModal
+        open
+        onOpenChange={(open) => !open && onClose()}
+        title={service ? t('edit_service') : t('create_service')}
+        description={service ? t('editServiceDesc') : t('addServiceDesc')}
+        onSubmit={submit}
+        isSubmitting={costPerMinuteCents === undefined}
+        maxWidth="2xl"
+        cancelLabel={tCommon('cancel')}
+        submitLabel={tCommon('save')}
+      >
+        <FormProvider {...form}>
+          <ServiceForm
+            service={service}
+            categoryLabel={categoryName(categories, draft.category)}
+            supplyOptions={options}
+            onAddSeveral={() => several.setOpen(true)}
+            figures={figures}
+            costPerMinuteCents={costPerMinuteCents}
+          />
+        </FormProvider>
+      </FormModal>
+      <SupplyMultiSelector
+        open={several.open}
+        onOpenChange={several.setOpen}
+        supplies={supplies}
+        onConfirm={several.add}
+        alreadySelectedIds={draft.supplies.map((line) => line.supply_id).filter(Boolean)}
+        t={t}
+      />
+    </>
+  )
+}

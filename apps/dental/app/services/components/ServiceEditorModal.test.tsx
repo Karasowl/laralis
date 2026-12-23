@@ -1,0 +1,121 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ServiceEditorModal } from './ServiceEditorModal'
+
+vi.mock('next-intl', () => {
+  const t = Object.assign((key: string) => key, { has: () => true })
+  return { useTranslations: () => t, useLocale: () => 'es' }
+})
+vi.mock('@/components/ui/category-select', () => ({
+  CategorySelect: ({ value }: { value: string }) => <output data-testid="category">{value}</output>,
+}))
+
+const supplies = [
+  { id: 'guantes', name: 'Guantes', price_cents: 19000, portions: 100, cost_per_portion_cents: 190 },
+  { id: 'resina', name: 'Resina', price_cents: 65000, portions: 20, cost_per_portion_cents: 3250 },
+]
+const categories = [{ id: 'c1', code: 'otros', name: 'Otros', display_name: 'Otros' }]
+const service = {
+  id: 's1',
+  name: 'Resina simple',
+  category: 'otros',
+  est_minutes: 60,
+  description: 'Una cara',
+  original_price_cents: 89950,
+  price_cents: 80955,
+  discount_type: 'percentage' as const,
+  discount_value: 10,
+  service_supplies: [{ supply_id: 'guantes', qty: 2 }, { supply_id: 'resina', qty: 1 }],
+}
+
+function open(props: Partial<React.ComponentProps<typeof ServiceEditorModal>> = {}) {
+  const onSave = vi.fn(async () => true)
+  const onClose = vi.fn()
+  render(
+    <ServiceEditorModal
+      service={null}
+      supplies={supplies}
+      categories={categories}
+      costPerMinuteCents={424}
+      onClose={onClose}
+      onSave={onSave}
+      {...props}
+    />
+  )
+  const field = (label: string | RegExp) => screen.getByLabelText(label) as HTMLInputElement
+  return {
+    onSave,
+    onClose,
+    field,
+    type: (label: string | RegExp, value: string) => fireEvent.change(field(label), { target: { value } }),
+    save: () => fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0]),
+  }
+}
+
+describe('ServiceEditorModal', () => {
+  it('sends nothing that was not touched, so the discount and the recipe stay', async () => {
+    const { onSave, onClose, field, save } = open({ service })
+    expect(field('price_before_discount').value).toBe('899.50')
+    expect(screen.getByTestId('category').textContent).toBe('Otros')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Resina simple' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('works out the price from the markup and the markup from the price, on each key', () => {
+    const { field, type } = open()
+    expect(field('target_price').value).toBe('165.36')
+    type(/fields\.duration/, '60')
+    expect(field('target_price').value).toBe('330.72')
+    type('fields.margin_pct', '0')
+    expect(field('target_price').value).toBe('254.40')
+    type('target_price', '508.80')
+    expect(field('fields.margin_pct').value).toBe('100')
+    type('target_price', '200')
+    expect(field('fields.margin_pct').value).toBe('-21.4')
+    expect(screen.getByText('margin_warning')).toBeTruthy()
+    // The price that was typed stays, whatever the cost does
+    type(/fields\.duration/, '30')
+    expect(field('target_price').value).toBe('200')
+  })
+
+  it('stores the numbers that are on the screen', async () => {
+    const { onSave, type, save } = open()
+    type(/fields\.name/, 'Corona')
+    type('fields.margin_pct', '50')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 19080, supplies: [],
+    }))
+  })
+
+  it('says what is wrong and saves nothing', async () => {
+    const { onSave, type, save } = open()
+    type(/fields\.duration/, '')
+    save()
+    await waitFor(() => expect(screen.getByText('services.errors.name')).toBeTruthy())
+    expect(screen.getByText('services.errors.minutes')).toBeTruthy()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('asks for the price when it cannot be worked out', async () => {
+    const { onSave, type, save } = open({ costPerMinuteCents: null })
+    type(/fields\.name/, 'Corona')
+    save()
+    await waitFor(() => expect(screen.getByText('services.errors.price_missing')).toBeTruthy())
+    expect(onSave).not.toHaveBeenCalled()
+    type('target_price', '300')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ original_price_cents: 30000 })))
+  })
+
+  it('stays open with what was typed when it could not be saved', async () => {
+    const onSave = vi.fn(async () => false)
+    const { onClose, field, type, save } = open({ service, onSave })
+    type(/fields\.name/, 'Resina compuesta')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(field(/fields\.name/).value).toBe('Resina compuesta')
+  })
+})

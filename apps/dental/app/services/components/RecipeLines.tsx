@@ -1,0 +1,110 @@
+'use client'
+
+import * as React from 'react'
+import { ListChecks, Plus, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Controller, useFieldArray, useFormContext } from 'react-hook-form'
+import { useFieldError } from '@/components/pricing/use-field-error'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { SelectWithCreate } from '@/components/ui/select-with-create'
+import { cn } from '@/lib/utils'
+import type { RecipeDraftLine } from './service-draft'
+
+export const EMPTY_LINE: RecipeDraftLine = { supply_id: '', quantity: '1' }
+
+interface RecipeLinesProps {
+  options: Array<{ value: string; label: string }>
+  onAddSeveral: () => void
+}
+
+/** Supplies of a service. The form around it keeps them in its "supplies" field. */
+export const RecipeLines = React.memo(function RecipeLines({ options, onAddSeveral }: RecipeLinesProps) {
+  const t = useTranslations('services')
+  const tSupplies = useTranslations('supplies')
+  const fieldError = useFieldError()
+  const { control } = useFormContext<{ supplies: RecipeDraftLine[] }>()
+  const { fields, append, remove } = useFieldArray({ control, name: 'supplies' })
+
+  return (
+    <div className="space-y-3">
+      {fields.map((field, index) => {
+        const quantityId = `recipe-quantity-${index}`
+        const labelClass = cn('mb-2 block', index > 0 && 'sr-only')
+        return (
+          <div key={field.id} className="space-y-2">
+            <div role="group" aria-label={t('fields.supply')}>
+              {index === 0 && <span className="text-sm font-medium mb-2 block">{t('fields.supply')}</span>}
+              <Controller
+                control={control}
+                name={`supplies.${index}.supply_id`}
+                render={({ field: { value, onChange } }) => (
+                  <SelectWithCreate
+                    value={value}
+                    onValueChange={onChange}
+                    options={options}
+                    placeholder={t('select_supply')}
+                    searchPlaceholder={tSupplies('search_supply')}
+                    emptyText={tSupplies('no_supplies_found')}
+                    className="min-h-11 h-auto whitespace-normal text-left"
+                  />
+                )}
+              />
+            </div>
+            <Controller
+              control={control}
+              name={`supplies.${index}.quantity`}
+              render={({ field: quantity, fieldState }) => (
+                <div>
+                  <Label htmlFor={quantityId} className={labelClass}>{t('fields.quantity')}</Label>
+                  <div className="flex gap-2 items-center">
+                    <Input
+                      id={quantityId}
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      className={cn('max-w-[120px] h-11', fieldState.error && 'border-destructive')}
+                      aria-invalid={Boolean(fieldState.error)}
+                      aria-describedby={fieldState.error ? `${quantityId}-error` : undefined}
+                      {...quantity}
+                      onFocus={(event) => event.target.select()}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11"
+                      aria-label={t('remove_supply')}
+                      onClick={() => remove(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {fieldState.error && (
+                    <p id={`${quantityId}-error`} className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>
+                  )}
+                </div>
+              )}
+            />
+          </div>
+        )
+      })}
+      <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <Button type="button" variant="default" onClick={onAddSeveral} className="flex-1 h-12 px-4 py-3">
+          <ListChecks className="h-4 w-4 mr-2" />
+          {t('add_multiple_supplies_button')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => append(EMPTY_LINE, { shouldFocus: false })}
+          className="flex-1 h-12 px-4 py-3"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          {t('add_single_supply')}
+        </Button>
+      </div>
+    </div>
+  )
+})
