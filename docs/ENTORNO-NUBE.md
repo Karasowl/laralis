@@ -60,7 +60,8 @@ CYPRESS_TEST_PASSWORD='<DEFAULT_PASSWORD>' \
 npx cypress run --spec cypress/e2e/stage/01-readonly-dental-flow.cy.ts
 ```
 
-Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran.
+Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Las que usan `cy.task`
+para preparar sus datos necesitan el Supabase de pruebas y su llave, así que en la nube fallan.
 
 ## Fallos que ya estaban en `main`
 
