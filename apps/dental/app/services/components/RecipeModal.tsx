@@ -61,11 +61,9 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
         className="flex flex-col"
       >
         <div className="space-y-4">
-          <Card>
-            <div className="p-4 bg-muted flex justify-between items-center gap-2">
-              <span className="text-sm font-medium">{t('variableCost')}</span>
-              <span className="text-lg font-bold">{formatCurrency(recipeDraftCostCents(lines, prices))}</span>
-            </div>
+          <Card className="p-4 bg-muted flex justify-between items-center gap-2">
+            <span className="text-sm font-medium">{t('variableCost')}</span>
+            <span className="text-lg font-bold">{formatCurrency(recipeDraftCostCents(lines, prices))}</span>
           </Card>
           <FormProvider {...form}>
             <RecipeLines options={options} onAddSeveral={() => several.setOpen(true)} />
