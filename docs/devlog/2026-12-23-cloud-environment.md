@@ -97,5 +97,12 @@ El sembrado local solo acepta direcciones de la propia máquina, y los dos coman
 ## Siguientes pasos
 
 Comprobado en sesiones reales de C1 y C3 con el entorno de fábrica: arranque en 35 segundos, login, alta de paciente,
-las pantallas del menú y las mismas pruebas que en local. Falta llevarlo a `main` para que las sesiones nuevas lo
+las pantallas del menú y las mismas pruebas que en local.
+
+Comprobado también en C1 y C3 con "Laralis completo": la copia de los datos reales abre en 30 a 47 segundos, Lara cuenta los
+mismos pacientes que la app, tres pruebas de Cypress pasan igual que en local y `convex:prod` enseña los cambios sin publicar.
+El candado bloqueó un número ajeno. El correo y el WhatsApp permitidos salieron hacia Resend y Twilio, que los rechazaron por
+el estado de sus cuentas (TASK-20261223-sender-accounts).
+
+Falta llevarlo a `main` para que las sesiones nuevas lo
 tengan sin elegir rama.

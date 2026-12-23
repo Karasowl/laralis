@@ -93,6 +93,9 @@ app le muestra el error "dev:cloud blocked this message". El candado solo existe
 Las credenciales de Twilio y 360dialog no quedan en la base de la sesión. En su lugar hay un texto `dev-cloud-...`, y el
 candado pone la credencial en el mensaje después de aprobarlo. Otro Next.js abierto a mano no puede enviar nada.
 
+Al 2026-12-23 ningún envío llega: Resend dice que `laralis.com` no está verificado y Twilio que la cuenta no está activa.
+Se arregla en sus paneles (TASK-20261223-sender-accounts). Un cambio de llave hay que ponerlo también en el entorno.
+
 No se puede recibir. Twilio y Resend no pueden llamar a una máquina de la nube, así que las respuestas de un paciente se
 prueban con las pruebas de Cypress o en producción.
 

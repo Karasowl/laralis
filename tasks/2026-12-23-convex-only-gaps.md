@@ -14,7 +14,9 @@ links: [TASK-20260731-supabase-dependency-sweep, TASK-20260728-supabase-raw-clie
 El 2026-12-23 se corrieron los 43 archivos de `cypress/e2e/stage` contra un Convex local, sin Supabase, que es como corre
 producción. Pasan completos 20. Los otros 23 ya fallaban antes. Aquí está la causa de cada uno.
 
-Las causas salen de las pruebas y del código. No se comprobaron en producción.
+Las causas salen de las pruebas y del código. No se comprobaron en producción, salvo la de los recordatorios: en la copia
+de los datos reales del 2026-12-23 hay 3 y los 3 están cancelados, así que hoy no se está repitiendo ninguno. Las 4 clínicas
+tienen los recordatorios activados, por lo que puede pasar con la próxima cita que genere uno.
 
 ## Fallos de la app
 
