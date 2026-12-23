@@ -10,7 +10,7 @@ import {
 } from '@/lib/convex/server'
 import { findLinkError, getClinicRecord } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
-import { portionsPerPresentation } from './supply-inventory'
+import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
 
 type ImportedRecord = Record<string, any>
 
@@ -199,24 +199,10 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     await patchConvexDocumentByLegacyId('expenses', expenseId, expense)
   }
 
-  if (expenseData.related_supply_id && expenseData.quantity) {
-    const supply = await getClinicRecord('supplies', expenseData.related_supply_id, clinicId)
-    if (supply) {
-      const totalPortions = expenseData.quantity * portionsPerPresentation(supply)
-      const updatedSupply = {
-        stock_quantity: (Number(supply.stock_quantity) || 0) + totalPortions,
-        last_purchase_price_cents: Math.round(amountCents / expenseData.quantity),
-        last_purchase_date: expenseData.expense_date,
-        updated_at: now,
-      }
-      await patchConvexDocumentByLegacyId('supplies', expenseData.related_supply_id, updatedSupply)
-      expense = {
-        ...expense,
-        auto_processed: true,
-        updated_at: now,
-      }
-      await patchConvexDocumentByLegacyId('expenses', expenseId, expense)
-    }
+  if (await movePurchasedStock(clinicId, null, expenseData)) {
+    expense = { ...expense, auto_processed: true, updated_at: now }
+    await patchConvexDocumentByLegacyId('expenses', expenseId, expense)
+    await refreshLastPurchase(clinicId, [expenseData.related_supply_id])
   }
 
   return NextResponse.json({ data: expense }, { status: 201 })
@@ -234,7 +220,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
     amountCents = Math.round(amount_pesos * 100)
   }
 
-  const validationResult = expenseDbSchema.partial().safeParse({ ...bodyWithoutPesos, amount_cents: amountCents })
+  const validationResult = expenseDbSchema.partial().safeParse(
+    amountCents === undefined ? bodyWithoutPesos : { ...bodyWithoutPesos, amount_cents: amountCents }
+  )
   if (!validationResult.success) {
     return NextResponse.json(
       { error: 'Invalid input', details: validationResult.error.flatten() },
@@ -272,41 +260,16 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
     : dueDateAfterEdit(currentExpense, nextExpense, await lastCreatedDate(expenseId, clinicId))
   updateData.updated_at = new Date().toISOString()
 
-  if (updateData.related_supply_id || updateData.quantity) {
-    const oldSupplyId = currentExpense.related_supply_id
-    const newSupplyId = updateData.related_supply_id || currentExpense.related_supply_id
-    const oldQuantity = currentExpense.quantity || 0
-    const newQuantity = updateData.quantity || currentExpense.quantity || 0
-
-    if (oldSupplyId !== newSupplyId || oldQuantity !== newQuantity) {
-      if (oldSupplyId && oldQuantity > 0) {
-        const oldSupply = await getClinicRecord('supplies', oldSupplyId, clinicId)
-        if (oldSupply) {
-          const oldPortions = oldQuantity * portionsPerPresentation(oldSupply)
-          await patchConvexDocumentByLegacyId('supplies', oldSupplyId, {
-            stock_quantity: Math.max(0, (Number(oldSupply.stock_quantity) || 0) - oldPortions),
-            updated_at: new Date().toISOString(),
-          })
-        }
-      }
-
-      if (newSupplyId && newQuantity > 0) {
-        const newSupply = await getClinicRecord('supplies', newSupplyId, clinicId)
-        if (newSupply) {
-          const newPortions = newQuantity * portionsPerPresentation(newSupply)
-          const pricePerUnit = Math.round(Number(updateData.amount_cents || currentExpense.amount_cents || 0) / newQuantity)
-          await patchConvexDocumentByLegacyId('supplies', newSupplyId, {
-            stock_quantity: (Number(newSupply.stock_quantity) || 0) + newPortions,
-            last_purchase_price_cents: pricePerUnit,
-            last_purchase_date: updateData.expense_date || currentExpense.expense_date,
-            updated_at: new Date().toISOString(),
-          })
-        }
-      }
-    }
+  if (!buysTheSame(currentExpense, nextExpense)) {
+    const inStock = await movePurchasedStock(clinicId, currentExpense, nextExpense)
+    updateData.auto_processed = inStock || Boolean(currentExpense.related_asset_id)
   }
 
   await patchConvexDocumentByLegacyId('expenses', expenseId, updateData)
+  if (!buysTheSame(currentExpense, nextExpense) || !paysTheSame(currentExpense, nextExpense)) {
+    await refreshLastPurchase(clinicId, [currentExpense.related_supply_id, nextExpense.related_supply_id])
+  }
+
   const updatedExpense = await getExpenseFromConvex(expenseId, clinicId)
   return NextResponse.json({ data: updatedExpense })
 }
@@ -317,17 +280,8 @@ export async function deleteExpenseInConvex(expenseId: string, clinicId: string)
     return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
   }
 
-  if (expense.related_supply_id && expense.quantity && expense.auto_processed) {
-    const supply = await getClinicRecord('supplies', expense.related_supply_id, clinicId)
-    if (supply) {
-      const portions = expense.quantity * portionsPerPresentation(supply)
-      await patchConvexDocumentByLegacyId('supplies', expense.related_supply_id, {
-        stock_quantity: Math.max(0, (Number(supply.stock_quantity) || 0) - portions),
-        updated_at: new Date().toISOString(),
-      })
-    }
-  }
-
+  await movePurchasedStock(clinicId, expense, null)
   await deleteConvexDocumentByLegacyId('expenses', expenseId)
+  await refreshLastPurchase(clinicId, [expense.related_supply_id])
   return NextResponse.json({ message: 'Expense deleted successfully' })
 }

@@ -154,32 +154,33 @@ export const expenseFormSchema = z.object({
 export type ExpenseFormData = z.infer<typeof expenseFormSchema>
 
 // Database validation schema (for API with amount_cents)
+// Optional fields accept null, which is how the screen clears a value on edit
 export const expenseDbSchema = z.object({
   expense_date: z.string().min(1, 'La fecha es requerida'),
-  category_id: z.string().uuid().optional(),
+  category_id: z.string().uuid().nullish(),
   category: z.string().min(1, 'La categoría es requerida'),
-  subcategory: z.string().optional(),
-  description: z.string().optional(),
-  notes: z.string().optional(),
+  subcategory: z.string().nullish(),
+  description: z.string().nullish(),
+  notes: z.string().nullish(),
   amount_cents: z.number().int().positive('El monto debe ser mayor a 0'),
-  vendor: z.string().optional(),
-  invoice_number: z.string().optional(),
+  vendor: z.string().nullish(),
+  invoice_number: z.string().nullish(),
   is_recurring: z.boolean().default(false),
   is_variable: z.boolean().default(false),  // For financial analysis categorization
-  expense_category: z.string().optional(),  // materials, lab_fees, rent, salaries, etc.
-  campaign_id: z.string().uuid().optional(),
-  quantity: z.number().int().positive().optional(),
-  related_supply_id: z.string().optional(),
+  expense_category: z.string().nullish(),  // materials, lab_fees, rent, salaries, etc.
+  campaign_id: z.string().uuid().nullish(),
+  quantity: z.number().int().positive().nullish(),
+  related_supply_id: z.string().nullish(),
   create_asset: z.boolean().default(false),
-  asset_name: z.string().optional(),
-  asset_useful_life_years: z.number().int().positive().optional(),
+  asset_name: z.string().nullish(),
+  asset_useful_life_years: z.number().int().positive().nullish(),
   // Recurring expense configuration
-  recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).optional(),
-  recurrence_day: z.number().int().min(1).max(31).optional(),
-  next_recurrence_date: z.string().optional(),
-  parent_expense_id: z.string().uuid().optional(),
+  recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).nullish(),
+  recurrence_day: z.number().int().min(1).max(31).nullish(),
+  next_recurrence_date: z.string().nullish(),
+  parent_expense_id: z.string().uuid().nullish(),
   // Budget tracking
-  related_fixed_cost_id: z.string().uuid().optional()
+  related_fixed_cost_id: z.string().uuid().nullish()
 })
 
 // API request/response types

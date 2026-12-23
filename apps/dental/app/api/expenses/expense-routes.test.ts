@@ -182,3 +182,87 @@ describe('records linked to an expense', () => {
     expect(row('supplies', 'theirs').stock_quantity).toBe(5)
   })
 })
+
+describe('stock of the supply that an expense buys', () => {
+  // A box of gloves has 10 portions, a syringe of resin has 20. The stock is counted in portions.
+  beforeEach(() => {
+    db.tables.supplies = [
+      { id: 'gloves', clinic_id: 'a', portions: 10, stock_quantity: 5 },
+      { id: 'resin', clinic_id: 'a', portions: 20, stock_quantity: 40 },
+    ]
+  })
+  const stock = (id: string) => row('supplies', id).stock_quantity
+  const buy = async (body: Row = {}) => (await create({ related_supply_id: 'gloves', quantity: 2, ...body })).data.id as string
+
+  it('adds the portions and takes them back when the expense is deleted', async () => {
+    const id = await buy()
+    expect(row('expenses', id).auto_processed).toBe(true)
+    expect(stock('gloves')).toBe(25)
+    await remove(id)
+    expect(stock('gloves')).toBe(5)
+  })
+
+  it('moves only the difference when part of the purchase was already used', async () => {
+    const id = await buy()
+    row('supplies', 'gloves').stock_quantity = 3 // 22 portions were used
+    await update(id, { related_supply_id: 'gloves', quantity: 3 })
+    expect(stock('gloves')).toBe(13)
+    await update(id, { related_supply_id: 'gloves', quantity: 2 })
+    expect(stock('gloves')).toBe(3)
+  })
+
+  it('never leaves a negative stock', async () => {
+    const id = await buy()
+    row('supplies', 'gloves').stock_quantity = 3
+    await update(id, { quantity: 1 })
+    expect(stock('gloves')).toBe(0)
+  })
+
+  it('moves the purchase to another supply', async () => {
+    const id = await buy()
+    await update(id, { related_supply_id: 'resin', quantity: 2 })
+    expect([stock('gloves'), stock('resin')]).toEqual([5, 80])
+  })
+
+  it('gives the portions back when the supply is removed from the expense', async () => {
+    const id = await buy()
+    const { data } = await update(id, { related_supply_id: null, quantity: null })
+    expect(data).toMatchObject({ related_supply_id: null, quantity: null, auto_processed: false })
+    expect(stock('gloves')).toBe(5)
+    await remove(id)
+    expect(stock('gloves')).toBe(5)
+  })
+
+  it('does not move anything when the purchase stays the same', async () => {
+    const id = await buy()
+    await update(id, { related_supply_id: 'gloves', quantity: 2, description: 'Guantes de nitrilo' })
+    expect(stock('gloves')).toBe(25)
+  })
+
+  it('adds the whole purchase when the expense had not touched the stock', async () => {
+    table('expenses').push({ id: 'child', clinic_id: 'a', amount_cents: 100, expense_date: '2026-12-01', related_supply_id: 'gloves', quantity: 2, auto_processed: false, parent_expense_id: 't' })
+    await update('child', { related_supply_id: 'gloves', quantity: 2, description: 'Guantes' })
+    expect(stock('gloves')).toBe(5)
+    await update('child', { quantity: 3 })
+    expect(stock('gloves')).toBe(35)
+    await remove('child')
+    expect(stock('gloves')).toBe(5)
+  })
+
+  it('keeps the price and the date of the newest purchase', async () => {
+    const last = () => [row('supplies', 'gloves').last_purchase_price_cents, row('supplies', 'gloves').last_purchase_date]
+    const id = await buy({ amount_cents: 40000, expense_date: '2026-12-10' })
+    expect(last()).toEqual([20000, '2026-12-10'])
+
+    await update(id, { amount_cents: 60000 })
+    expect(last()).toEqual([30000, '2026-12-10'])
+
+    const late = await buy({ amount_cents: 10000, expense_date: '2026-03-01' })
+    expect(last()).toEqual([30000, '2026-12-10'])
+
+    await remove(id)
+    expect(last()).toEqual([5000, '2026-03-01'])
+    await update(late, { related_supply_id: null, quantity: null })
+    expect(last()).toEqual([null, null])
+  })
+})
