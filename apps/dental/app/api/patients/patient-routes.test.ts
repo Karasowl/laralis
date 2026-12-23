@@ -1,0 +1,152 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+type Row = Record<string, unknown>
+
+const tables: Record<string, Row[]> = {}
+let denied: string[] = []
+
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
+vi.mock('@/lib/clinic', () => ({ resolveClinicContext: async () => ({ clinicId: 'a', userId: 'u' }) }))
+vi.mock('@/lib/permissions', () => ({
+  forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
+    denied.includes(permission) ? new Response(null, { status: 403 }) : null,
+}))
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('@/lib/data-backend', () => ({
+  shouldCompareConvexData: () => false,
+  shouldReturnConvexData: () => true,
+  shouldUseConvexOnlyWritePath: () => true,
+  shouldWriteConvexData: () => true,
+}))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async (table: string, clinicId: string, limit = 10000) =>
+    (tables[table] ?? []).filter((row) => row.clinic_id === clinicId).slice(0, limit),
+  listConvexTable: async (table: string) => tables[table] ?? [],
+  getConvexDocumentByLegacyId: async (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id) ?? null,
+  upsertConvexDocumentByLegacyId: async (table: string, _id: string, row: Row) => { (tables[table] ??= []).push(row) },
+  patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
+    Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
+  },
+  deleteConvexDocumentByLegacyId: async (table: string, id: string) => {
+    tables[table] = (tables[table] ?? []).filter((row) => row.id !== id)
+  },
+}))
+
+import { GET, POST } from './route'
+import { DELETE, PUT } from './[id]/route'
+
+const request = (method: string, body?: unknown, query = '') =>
+  new NextRequest(`http://localhost/api/patients${query}`, { method, body: body ? JSON.stringify(body) : undefined })
+const list = async (query = '') => (await (await GET(request('GET', undefined, query))).json()).data as Row[]
+const create = (body: object) => POST(request('POST', body))
+const update = (id: string, body: object) => PUT(request('PUT', body), { params: { id } })
+const remove = (id: string) => DELETE(request('DELETE'), { params: { id } })
+const saved = (id: string) => tables.patients.find((row) => row.id === id)
+
+const patient = (id: string, extra: Row = {}): Row => ({ id, clinic_id: 'a', first_name: 'Ana', last_name: id, ...extra })
+
+beforeEach(() => {
+  denied = []
+  for (const table of Object.keys(tables)) delete tables[table]
+  tables.patients = [patient('p1', { phone: '7221234567', notes: 'Alergia', email: 'ana@demo.test' })]
+})
+
+describe('editing a patient', () => {
+  it('clears a phone, an email or a note', async () => {
+    const response = await update('p1', { phone: '', email: '', notes: '' })
+    expect(response.status).toBe(200)
+    expect(saved('p1')).toMatchObject({ phone: null, email: null, notes: null, first_name: 'Ana' })
+  })
+
+  it('refuses to clear the name and says which field is wrong', async () => {
+    const response = await update('p1', { first_name: ' ' })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ code: 'invalid_data', field: 'first_name' })
+    expect(saved('p1')).toMatchObject({ first_name: 'Ana' })
+  })
+
+  it('refuses a date that is not a date', async () => {
+    expect((await update('p1', { birth_date: 'hola' })).status).toBe(400)
+    expect((await create({ first_name: 'Eva', last_name: 'Sol', birth_date: 'hola' })).status).toBe(400)
+    expect(tables.patients).toHaveLength(1)
+  })
+
+  it('edits a patient that already shared its name with another', async () => {
+    tables.patients.push(patient('p2', { last_name: 'p1' }))
+    expect((await update('p2', { first_name: 'Ana', last_name: 'p1', phone: '555' })).status).toBe(200)
+    expect(saved('p2')).toMatchObject({ phone: '555' })
+  })
+
+  it('refuses the name or the email of another patient', async () => {
+    tables.patients.push(patient('p2'))
+    const byName = await update('p2', { last_name: 'P1' })
+    expect(byName.status).toBe(409)
+    expect(await byName.json()).toMatchObject({ code: 'DUPLICATE_PATIENT_NAME', data: { name: 'Ana p1' } })
+    expect(await (await update('p2', { email: 'ANA@demo.test' })).json()).toMatchObject({ code: 'DUPLICATE_PATIENT_EMAIL' })
+  })
+
+  it('finds the repeated name among more than 500 patients', async () => {
+    tables.patients = Array.from({ length: 620 }, (_, index) => patient(`p${index}`))
+    expect((await create({ first_name: 'ana', last_name: 'P610' })).status).toBe(409)
+    expect(await list()).toHaveLength(620)
+  })
+
+  it('moves the arrival date with the first visit unless somebody recorded another one', async () => {
+    tables.patients = [
+      patient('p1', { first_visit_date: '2026-01-10', acquisition_date: '2026-01-10' }),
+      patient('p2', { first_visit_date: '2026-01-10', acquisition_date: '2025-12-01' }),
+    ]
+    await update('p1', { first_visit_date: '2026-01-12' })
+    await update('p2', { first_visit_date: '2026-01-12' })
+    expect(saved('p1')).toMatchObject({ first_visit_date: '2026-01-12', acquisition_date: '2026-01-12' })
+    expect(saved('p2')).toMatchObject({ first_visit_date: '2026-01-12', acquisition_date: '2025-12-01' })
+  })
+
+  it('does not let a patient refer themselves', async () => {
+    expect((await update('p1', { acquisition_type: 'referral', referred_by_patient_id: 'p1' })).status).toBe(400)
+  })
+})
+
+describe('deleting a patient', () => {
+  it('does not touch patients of another clinic', async () => {
+    tables.patients.push(patient('other', { clinic_id: 'b' }))
+    expect((await remove('other')).status).toBe(404)
+    expect(saved('other')).toBeDefined()
+  })
+
+  it('counts the treatments and prescriptions that would be left without a patient', async () => {
+    tables.treatments = Array.from({ length: 7 }, (_, index) => ({ id: `t${index}`, clinic_id: 'a', patient_id: 'p1' }))
+    tables.prescriptions = [{ id: 'r1', clinic_id: 'a', patient_id: 'p1' }]
+    const response = await remove('p1')
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: 'patient_in_use', records: { treatments: 7, prescriptions: 1 } })
+    expect(saved('p1')).toBeDefined()
+  })
+
+  it('deletes a patient without records', async () => {
+    expect((await remove('p1')).status).toBe(200)
+    expect(saved('p1')).toBeUndefined()
+  })
+})
+
+describe('listing patients', () => {
+  beforeEach(() => {
+    tables.treatments = [
+      { id: 't1', clinic_id: 'a', patient_id: 'p1', status: 'completed', treatment_date: '2026-12-01', price_cents: 50000, pending_balance_cents: 10000 },
+    ]
+  })
+
+  it('brings what each one did and owes when it is asked for', async () => {
+    expect((await list('?include_activity=true'))[0].activity).toEqual({
+      treatments: 1, visits: 1, spent_cents: 50000, balance_cents: 10000,
+    })
+    expect((await list())[0]).not.toHaveProperty('activity')
+  })
+
+  it('keeps the money away from who cannot see treatments', async () => {
+    denied = ['treatments.view']
+    expect((await list('?include_activity=true'))[0]).not.toHaveProperty('activity')
+  })
+})
