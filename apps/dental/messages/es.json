@@ -2636,7 +2636,8 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Revisa este dato"
   },
   "settings_duplicate1": {
     "reports": {

@@ -3161,7 +3161,8 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Check this value"
   },
   "equilibrium": {
     "title": "Break-even Point",
