@@ -1,8 +1,9 @@
 import { defineConfig } from 'cypress';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { connectLocalConvex, createLocalConvexSeedClient } from './scripts/cloud/local-convex.mjs';
 
 const baseUrl =
   process.env.CYPRESS_BASE_URL ||
@@ -120,7 +121,21 @@ export default defineConfig({
           .digest('base64');
       };
 
+      // True when .env.local points to a Convex on this machine, which is what "npm run dev:cloud" writes.
+      const usesLocalConvex = () => {
+        try {
+          connectLocalConvex(config.projectRoot);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
       const adminClient = () => {
+        if (usesLocalConvex()) {
+          return createLocalConvexSeedClient(config.projectRoot) as unknown as SupabaseClient;
+        }
+
         if (!stageUrl.includes('kafbqdliromcveojtdar')) {
           throw new Error('QA Supabase tasks are stage-only and require CYPRESS_SUPABASE_URL for kafbqdliromcveojtdar');
         }
@@ -661,7 +676,7 @@ export default defineConfig({
           threshold?: number;
         }) {
           try {
-          if (!baseUrl.includes('laralis-monorepo-preview')) {
+          if (!usesLocalConvex() && !baseUrl.includes('laralis-monorepo-preview')) {
             throw new Error('Visual regression snapshots are stage-only and require CYPRESS_BASE_URL for preview.');
           }
 
@@ -1774,6 +1789,7 @@ export default defineConfig({
               sent_at: now,
               provider: 'twilio',
               provider_message_id: smsProviderMessageId,
+              error_message: null,
               cost_cents: 0,
             })
             .select('id')
@@ -2110,6 +2126,15 @@ export default defineConfig({
           };
         },
 
+        // DELETE /api/clinics/[id] still looks for the clinic in Supabase and answers 404 with Convex.
+        async qaDeleteLeftoverClinic(clinicId: string) {
+          if (!usesLocalConvex()) return null;
+
+          await adminClient().from('clinic_users').delete().eq('clinic_id', clinicId);
+          await deleteByIds('clinics', [clinicId]);
+          return null;
+        },
+
         async qaDeleteUserByEmail(email: string) {
           const client = adminClient();
           const user = await findAuthUserByEmail(email);
@@ -2372,6 +2397,9 @@ export default defineConfig({
           const booking = await insertOneTolerant('public_bookings', {
             clinic_id: clinic.id,
             service_id: service.id,
+            // Convex has no column defaults, so empty columns are explicit, as in the app.
+            patient_id: null,
+            treatment_id: null,
             patient_name: `QA Booking ${patientLabel} ${stamp}`,
             patient_email: `${patientLabel.toLowerCase()}-${stamp}@laralis.test`,
             patient_phone: '+15555550277',
@@ -2604,6 +2632,7 @@ export default defineConfig({
             clinic_id: clinic.id,
             service_id: service.id,
             patient_id: null,
+            treatment_id: null,
             patient_name: `QA Conflict Booking ${stamp}`,
             patient_email: `booking-${stamp}@laralis.test`,
             patient_phone: '+15555550311',
@@ -2623,6 +2652,7 @@ export default defineConfig({
             clinic_id: clinic.id,
             service_id: service.id,
             patient_id: null,
+            treatment_id: null,
             patient_name: `QA Conflict Confirm Booking ${stamp}`,
             patient_email: `confirm-booking-${stamp}@laralis.test`,
             patient_phone: '+15555550312',
@@ -2983,6 +3013,22 @@ export default defineConfig({
             }
             await deleteByIds('treatments', treatmentIds);
             await deleteByIds('patients', patientIds);
+          }
+
+          if (usesLocalConvex()) {
+            // The cron also processed the recurring expense of the QA dataset. Undo it for the next specs.
+            const { data: generated } = await client
+              .from('expenses')
+              .select('id, parent_expense_id, expense_date')
+              .ilike('notes', '%[Auto-generated from recurring expense]')
+              .order('expense_date', { ascending: false });
+            for (const row of generated || []) {
+              await client
+                .from('expenses')
+                .update({ next_recurrence_date: row.expense_date })
+                .eq('id', row.parent_expense_id);
+            }
+            await deleteByIds('expenses', (generated || []).map((row) => row.id));
           }
 
           if (context?.clinicId) {
