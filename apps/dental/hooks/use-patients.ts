@@ -64,7 +64,9 @@ export function usePatients() {
         credentials: 'include',
         body: body && JSON.stringify({ ...body, clinic_id: clinicId }),
       })
-      if (!response.ok) {
+      // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
+      const alreadyDeleted = method === 'DELETE' && response.status === 404
+      if (!response.ok && !alreadyDeleted) {
         const error = await response.json().catch(() => ({}))
         toast.error(describePatientError(t, response.status, error, messages.failed))
         // It may have been changed from another tab: bring what is saved now
@@ -74,7 +76,9 @@ export function usePatients() {
       toast.success(messages.saved)
     } catch (error) {
       console.error('Error saving patient:', error)
-      toast.error(t('auth.errors.networkError'))
+      toast.error(t('treatments.errors.connectionLost'))
+      // It may have been saved before the connection was lost
+      void refresh()
       return { ok: false }
     }
 
