@@ -51,7 +51,7 @@ export default function PatientsPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-8" data-testid="patients-page">
+      <div className="mx-auto max-w-[1600px] space-y-6 p-4 sm:pb-24 lg:p-8 lg:pb-24" data-testid="patients-page">
         <PageHeader title={t('patients.title')} subtitle={t('patients.subtitle')} />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

@@ -76,7 +76,7 @@ export default function PatientDetailPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-8" data-testid="patient-detail-page">
+      <div className="mx-auto max-w-[1600px] space-y-6 p-4 sm:pb-24 lg:p-8 lg:pb-24" data-testid="patient-detail-page">
         <PageHeader
           title={`${patient.first_name} ${patient.last_name ?? ''}`.trim()}
           description={t('patients.detail_description')}

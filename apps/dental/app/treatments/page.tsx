@@ -112,7 +112,7 @@ export default function TreatmentsPage() {
 
   return (
     <AppLayout>
-      <div className="container mx-auto max-w-7xl space-y-6 p-4 sm:p-6" data-testid="treatments-page">
+      <div className="container mx-auto max-w-7xl space-y-6 p-4 sm:p-6 sm:pb-24" data-testid="treatments-page">
         <PageHeader
           title={t('treatments.title')}
           subtitle={t('treatments.subtitle')}
