@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServicesTable } from './ServicesTable'
 
@@ -49,6 +49,11 @@ function show(props: Partial<React.ComponentProps<typeof ServicesTable>> = {}) {
   return { ...handlers, again: (extra?: typeof props) => view.rerender(table(extra)) }
 }
 
+const menuOf = (name: string) => {
+  fireEvent.keyDown(screen.getByRole('button', { name: `actions: ${name}` }), { key: 'Enter' })
+  return screen.getAllByRole('menuitem').map((item) => item.textContent)
+}
+
 const breakdown = async (name: RegExp) => {
   fireEvent.click(screen.getByRole('button', { name }))
   return (await screen.findByRole('dialog')).textContent
@@ -88,5 +93,30 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     const text = await breakdown(/100\.00/)
     expect(text).toContain('configured_margin:0%')
     expect(text).toContain('suggested_price_for_margin: $198.40')
+  })
+
+  it('offers in the menu only what the role can do', () => {
+    const { again } = show()
+    expect(menuOf('Extracción')).toEqual(['manage_supplies', 'apply_discount', 'edit', 'delete'])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    again({ canDelete: false })
+    expect(menuOf('Extracción')).toEqual(['manage_supplies', 'apply_discount', 'edit'])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    again({ canEdit: false })
+    expect(menuOf('Extracción')).toEqual(['delete'])
+  })
+
+  it('has no menu for a role that can only look', () => {
+    show({ canEdit: false, canDelete: false })
+    expect(screen.getByText('Extracción')).not.toBeNull()
+    expect(document.querySelector('[aria-haspopup=menu]')).toBeNull()
+    expect(screen.queryByText('actions')).toBeNull()
+  })
+
+  it('opens each action for its own service', async () => {
+    const { onApplyDiscount } = show()
+    menuOf('Extracción')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'apply_discount' }))
+    await waitFor(() => expect(onApplyDiscount).toHaveBeenCalledWith(extraction))
   })
 })

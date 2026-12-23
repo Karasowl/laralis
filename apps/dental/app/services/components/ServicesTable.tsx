@@ -24,6 +24,9 @@ interface ServicesTableProps<T extends ListedService> {
   services: T[]
   loading: boolean
   categories?: CategoryOption[]
+  /** Without them the menu leaves out what the role cannot do */
+  canEdit?: boolean
+  canDelete?: boolean
   /** Not read any more, each service brings its own cost */
   fixedCostPerMinuteCents?: number
   onManageSupplies: (service: T) => void
@@ -43,6 +46,8 @@ export function ServicesTable<T extends ListedService>({
   services,
   loading,
   categories = [],
+  canEdit = true,
+  canDelete = true,
   onManageSupplies,
   onEdit,
   onDelete,
@@ -138,12 +143,23 @@ export function ServicesTable<T extends ListedService>({
     )
   }, [smartFiltered, searchValue, categoryLookup])
 
-  const actionsOf = (service: T): ActionItem[] => [
-    { label: t('manage_supplies'), icon: <Package className="h-4 w-4" />, onClick: () => onManageSupplies(service) },
-    { label: t('apply_discount'), icon: <Percent className="h-4 w-4" />, onClick: () => onApplyDiscount(service) },
-    createEditAction(() => onEdit(service), tCommon('edit')),
-    createDeleteAction(() => onDelete(service), tCommon('delete')),
-  ]
+  const actionsOf = (service: T): ActionItem[] => {
+    const edit = [
+      { label: t('manage_supplies'), icon: <Package className="h-4 w-4" />, onClick: () => onManageSupplies(service) },
+      { label: t('apply_discount'), icon: <Percent className="h-4 w-4" />, onClick: () => onApplyDiscount(service) },
+      createEditAction(() => onEdit(service), tCommon('edit')),
+    ]
+    return [...(canEdit ? edit : []), ...(canDelete ? [createDeleteAction(() => onDelete(service), tCommon('delete'))] : [])]
+  }
+  const actionsColumn: Column<T> = {
+    key: 'actions',
+    label: tCommon('actions'),
+    sortable: false,
+    className: 'w-[60px]',
+    render: (_value, service) => (
+      <ActionDropdown actions={actionsOf(service)} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+    ),
+  }
 
   // On a tablet the category, the cost and the discount give their room to the other columns
   const columns: Column<T>[] = [
@@ -205,13 +221,7 @@ export function ServicesTable<T extends ListedService>({
         )
       },
     },
-    {
-      key: 'actions',
-      label: tCommon('actions'),
-      sortable: false,
-      className: 'w-[60px]',
-      render: (_value, service) => <ActionDropdown actions={actionsOf(service)} />,
-    },
+    ...(canEdit || canDelete ? [actionsColumn] : []),
   ]
 
   // Loading state

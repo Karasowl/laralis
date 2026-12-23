@@ -39,7 +39,9 @@ export function ServiceMobileCard({ service, categoryLabel, actions }: ServiceMo
               <p className="text-sm text-muted-foreground line-clamp-2 mt-0.5">{service.description}</p>
             )}
           </div>
-          <ActionDropdown actions={actions} />
+          {actions.length > 0 && (
+            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
