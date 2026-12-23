@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { zServiceSupply } from '@/lib/zod';
-import type { ServiceSupply, Supply, ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { readJson } from '@/lib/validation';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import type { ImportedRecord } from '../../clinic-costs';
+import { describeInputProblem, recipeLineSchema } from '../../service-input';
+import { byId, hasUnknownSupply, listRecipeRows, normalizeConvexRecord } from '../../service-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -16,28 +18,6 @@ interface RouteParams {
   params: {
     id: string;
   };
-}
-
-type ImportedRecord = Record<string, any>
-
-function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
-  if (!row) return null
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
-}
-
-function byId(rows: ImportedRecord[]) {
-  return new Map(
-    rows.flatMap((row) => {
-      const ids = [row.id, row.legacyId].filter(Boolean).map((id) => String(id))
-      return ids.map((id) => [id, row] as const)
-    })
-  )
-}
-
-async function listConvexServiceSupplies(serviceId: string) {
-  const rows = await listConvexTable('service_supplies')
-  return rows.filter((row: any) => row.service_id === serviceId || row.serviceId === serviceId)
 }
 
 export async function GET(
@@ -61,7 +41,7 @@ export async function GET(
       }
 
       const [recipeRows, supplies] = await Promise.all([
-        listConvexServiceSupplies(params.id),
+        listRecipeRows(params.id),
         listConvexDocumentsByClinic('supplies', clinicId),
       ])
       const suppliesById = byId(supplies as ImportedRecord[])
@@ -182,31 +162,19 @@ export async function POST(
       );
     }
 
-    // Add service_id and clinic_id to body for validation
-    const dataWithContext = {
-      ...body,
-      service_id: params.id,
-      clinic_id: clinicId
-    };
+    const t = await getTranslations();
+    const invalid = (message: string) => NextResponse.json({ error: 'Validation failed', message }, { status: 400 });
+    const parsed = recipeLineSchema.safeParse(body);
+    if (!parsed.success) return invalid(describeInputProblem(t, parsed.error));
 
-    // Validate request body
-    const validationResult = zServiceSupply.safeParse(dataWithContext);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Validation failed',
-          message: validationResult.error.errors.map(e => e.message).join(', ')
-        },
-        { status: 400 }
-      );
-    }
-
-    const { clinic_id, service_id, supply_id, qty } = validationResult.data;
-    // Use 'quantity' as our standard name, but the API uses 'qty'
-    const quantity = qty;
+    const { supply_id, qty: quantity } = parsed.data;
+    const clinic_id = clinicId;
+    const service_id = params.id;
 
     if (shouldUseConvexOnlyWritePath('services')) {
-      const existing = (await listConvexServiceSupplies(service_id))
+      if (await hasUnknownSupply(clinicId, [parsed.data])) return invalid(t('services.errors.supply_missing'));
+
+      const existing = (await listRecipeRows(service_id))
         .find((row: any) => row.supply_id === supply_id || row.supplyId === supply_id)
       const rowId = String(existing?.id || existing?.legacyId || crypto.randomUUID())
       const payload = {
@@ -323,7 +291,7 @@ export async function DELETE(
         return NextResponse.json({ error: 'Service not found' }, { status: 404 })
       }
 
-      const row = (await listConvexServiceSupplies(params.id))
+      const row = (await listRecipeRows(params.id))
         .find((item: any) => item.supply_id === supply_id || item.supplyId === supply_id)
       if (row) {
         const rowId = String(row.id || row.legacyId || '')
@@ -353,7 +321,7 @@ export async function DELETE(
 
     if (shouldWriteConvexData('services')) {
       try {
-        const row = (await listConvexServiceSupplies(params.id))
+        const row = (await listRecipeRows(params.id))
           .find((item: any) => item.supply_id === supply_id || item.supplyId === supply_id)
         const rowId = String(row?.id || row?.legacyId || '')
         if (rowId) await deleteConvexDocumentByLegacyId('service_supplies', rowId)
