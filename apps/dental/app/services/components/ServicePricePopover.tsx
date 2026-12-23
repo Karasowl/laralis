@@ -6,14 +6,14 @@ import { BreakdownLine, BreakdownPopover } from './BreakdownPopover'
 import type { PriceFigures, ProfitStatus } from './service-row'
 
 const PRICE_COLOR: Record<ProfitStatus, string> = {
-  loss: 'text-destructive dark:text-destructive/80',
+  loss: 'text-destructive dark:text-red-400',
   low: 'text-amber-600 dark:text-amber-400',
   ok: 'text-emerald-600 dark:text-emerald-400',
 }
 
 /** The strip with the profit, here and in the card of the phone */
 export const PROFIT_STRIP: Record<ProfitStatus, string> = {
-  loss: 'bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-destructive/90',
+  loss: 'bg-destructive/10 dark:bg-destructive/20 text-destructive dark:text-red-300',
   low: 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
   ok: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300',
 }
@@ -69,7 +69,7 @@ export function ServicePricePopover({ figures, large = false }: ServicePricePopo
         <span className="font-bold">{formatCurrency(figures.profitCents)}</span>
       </div>
       {status === 'loss' && (
-        <div className="bg-destructive/10 dark:bg-destructive/20 border border-destructive/30 dark:border-destructive/40 p-3 rounded-md space-y-2 text-xs text-destructive dark:text-destructive/90">
+        <div className="bg-destructive/10 dark:bg-destructive/20 border border-destructive/30 dark:border-destructive/40 p-3 rounded-md space-y-2 text-xs text-destructive dark:text-red-300">
           <p className="font-semibold">{t('margin_warning')}</p>
           {configuredMarkup !== null && suggestedPriceCents !== null && (
             <p>
