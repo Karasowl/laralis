@@ -37,6 +37,12 @@ export const basicsSchema = z.object({
   markup: z.string().refine((typed) => isBetween(typed, 0, 999.99), 'services.errors.margin'),
 })
 
+export const isQuantity = (typed: string) => isBetween(typed, 0.0001, 99_999_999.99)
+
+/** Accents, capital letters and repeated spaces make no difference for the person who searches. */
+export const foldText = (text: string) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
 const positiveOrZero = (typed: string): number => {
   const value = Number(typed)
   return Number.isFinite(value) ? Math.max(0, value) : 0

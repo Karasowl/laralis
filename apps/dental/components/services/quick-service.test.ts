@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basicsSchema, serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
+import { basicsSchema, foldText, isQuantity, serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
 
 const SUPPLIES: CatalogSupply[] = [
   { id: 'anesthesia', name: 'Anestesia local', price_cents: 115000, portions: 50 }, // 23.00 a portion
@@ -68,6 +68,19 @@ describe('basicsSchema', () => {
     expect(problems({ name: '   ' })).toEqual(['services.errors.name'])
     for (const minutes of ['', '0', '-5', '45.5', '1441']) expect(problems({ minutes })).toEqual(['services.errors.minutes'])
     for (const markup of ['', '-1', '1000']) expect(problems({ markup })).toEqual(['services.errors.margin'])
+  })
+})
+
+describe('isQuantity', () => {
+  it('takes fractions and refuses what is empty, zero, negative or huge', () => {
+    for (const typed of ['0.25', '1', '12.5', '99999999.99']) expect(isQuantity(typed)).toBe(true)
+    for (const typed of ['', ' ', '0', '-3', '100000000', 'abc']) expect(isQuantity(typed)).toBe(false)
+  })
+})
+
+describe('foldText', () => {
+  it('forgets accents, capital letters and extra spaces', () => {
+    expect(foldText('  Algodón   en RAMA ')).toBe('algodon en rama')
   })
 })
 

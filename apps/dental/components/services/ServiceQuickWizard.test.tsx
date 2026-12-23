@@ -15,8 +15,8 @@ type Sent = { method: string; url: string; body?: unknown }
 const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
 const COSTS = { per_minute_cents: 424, monthly_fixed_cents: 3585050, effective_minutes_per_month: 8448 }
 const SUPPLIES = [
-  { id: 'anesthesia', name: 'Anestesia local', price_cents: 115000, portions: 50, cost_per_portion_cents: 2300 },
-  { id: 'gloves', name: 'Guantes', price_cents: 18990, portions: 100, cost_per_portion_cents: 190 },
+  { id: 'anesthesia', name: 'Anestesia lidocaína', price_cents: 115000, portions: 50 },
+  { id: 'gloves', name: 'Guantes', price_cents: 18990, portions: 100 },
 ]
 
 const onDone = vi.fn()
@@ -144,7 +144,7 @@ describe('ServiceQuickWizard', () => {
     setup()
 
     await fillBasics()
-    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '2' } })
+    type('Cantidad de Anestesia lidocaína', '2')
     press('Siguiente')
 
     // 30 x 4.24 = 127.20 and 2 x 23.00 = 46.00, 173.20 x 1.6 = 277.12, to the nearest 50 pesos
@@ -161,6 +161,53 @@ describe('ServiceQuickWizard', () => {
       original_price_cents: 30000,
       supplies: [{ supply_id: 'anesthesia', qty: 2 }],
     })
+  })
+
+  it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {
+    setup()
+    await fillBasics()
+    type('Cantidad de Anestesia lidocaína', '0.25')
+    type('Cantidad de Guantes', '2')
+    type('Cantidad de Guantes', '')
+    // The wrong one is out of sight
+    type('Insumos del Servicio', 'anestesia LIDOCAINA')
+    expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull()
+
+    press('Siguiente')
+    expect(await screen.findByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Cantidad de Guantes'))
+    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    type('Cantidad de Guantes', '0')
+    press('Siguiente')
+    expect(screen.getByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
+
+    press('Quitar Guantes de la receta')
+    expect(screen.queryByText(/Escribe una cantidad mayor que cero/)).toBeNull()
+    expect(screen.getByText('$5.75')).toBeTruthy()
+    press('Siguiente')
+    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
+  })
+
+  it('lists every supply of the clinic, also the ones that share a name', async () => {
+    api['GET /api/supplies'] = { body: { data: [...SUPPLIES, { ...SUPPLIES[1], id: 'other-gloves', price_cents: 25000 }] } }
+    setup()
+    await fillBasics()
+    expect(requests.find(({ url }) => url.startsWith('/api/supplies'))?.url).toBe('/api/supplies')
+    expect(screen.getAllByLabelText('Cantidad de Guantes')).toHaveLength(2)
+    expect(screen.getByText('Costo por porción: $2.50')).toBeTruthy()
+  })
+
+  it('offers to load the supplies again when it failed', async () => {
+    api['GET /api/supplies'] = { status: 500, body: { message: 'Convex exploded' } }
+    setup()
+    await fillBasics()
+    expect(await screen.findByText('No se pudieron cargar los insumos')).toBeTruthy()
+    expect(screen.queryByText(/exploded/)).toBeNull()
+
+    api['GET /api/supplies'] = { body: { data: SUPPLIES } }
+    press('Intentar de nuevo')
+    expect(await screen.findByLabelText('Cantidad de Guantes')).toBeTruthy()
   })
 
   it('says when the fixed costs are missing', async () => {

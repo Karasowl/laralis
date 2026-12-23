@@ -1,0 +1,103 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { Loading } from '@/components/ui/loading'
+import { formatCurrency } from '@/lib/money'
+import { foldText, isQuantity, type CatalogSupply } from './quick-service'
+import { SupplyRow } from './SupplyRow'
+import { useProblemText } from './use-problem-text'
+import type { Recipe } from './use-recipe'
+import { WizardField } from './WizardField'
+
+const NO_SUPPLIES: CatalogSupply[] = []
+
+interface RecipeStepProps {
+  recipe: Recipe
+  variableCostCents: number
+  onDelete?: (supply: CatalogSupply) => void
+  onBack: () => void
+  onNext: () => void
+  children?: ReactNode
+}
+
+/** Supplies that the new service uses, with their quantities in portions. */
+export function RecipeStep({ recipe, variableCostCents, onDelete, onBack, onNext, children }: RecipeStepProps) {
+  const t = useTranslations('services')
+  const tCommon = useTranslations('common')
+  const problemText = useProblemText()
+  const [search, setSearch] = useState('')
+  const [refusals, setRefusals] = useState(0)
+  const list = useRef<HTMLUListElement>(null)
+
+  const { catalog, quantities } = recipe
+  const supplies = catalog?.ok ? catalog.data : NO_SUPPLIES
+  const found = useMemo(() => {
+    const words = foldText(search).split(' ')
+    return supplies.filter(({ name }) => words.every((word) => foldText(name).includes(word)))
+  }, [supplies, search])
+
+  // The wrong quantity may be out of sight in a long list
+  useEffect(() => {
+    if (refusals === 0) return
+    const input = list.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')
+    input?.focus({ preventScroll: true })
+    input?.closest('li')?.scrollIntoView?.({ block: 'center' })
+  }, [refusals])
+
+  const goOn = () => {
+    if (Object.values(quantities).every(isQuantity)) return onNext()
+    setSearch('')
+    setRefusals((count) => count + 1)
+  }
+
+  return (
+    <div className="space-y-4">
+      <WizardField
+        label={t('supplies_section')}
+        placeholder={t('searchSupplyPlaceholder')}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <div className="max-h-72 overflow-y-auto rounded-md border border-border">
+        {!catalog && <Loading compact message={tCommon('loading')} />}
+        {catalog && !catalog.ok && (
+          <div className="p-4 space-y-3">
+            <p role="alert" className="text-sm text-destructive">{problemText(catalog, t('wizard.supplies_error'))}</p>
+            <Button type="button" variant="outline" onClick={recipe.reload}>{t('wizard.retry')}</Button>
+          </div>
+        )}
+        {found.length > 0 && <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground bg-muted/40">{t('wizard.recipe_hint')}</p>}
+        {catalog?.ok && found.length === 0 && (
+          <p className="p-4 text-sm text-muted-foreground">{t(supplies.length > 0 ? 'no_supplies_found' : 'noSuppliesAvailable')}</p>
+        )}
+        <ul ref={list} className="divide-y divide-border">
+          {found.map((supply) => (
+            <SupplyRow
+              key={supply.id}
+              supply={supply}
+              quantity={quantities[supply.id]}
+              wrong={refusals > 0 && supply.id in quantities && !isQuantity(quantities[supply.id])}
+              onQuantity={recipe.setQuantity}
+              onRemove={recipe.removeLine}
+              onDelete={onDelete}
+            />
+          ))}
+        </ul>
+      </div>
+
+      {catalog?.ok && children}
+
+      <div className="flex justify-between text-sm border border-border rounded-md px-3 py-2">
+        <span className="text-muted-foreground">{t('variable_cost_label')}</span>
+        <span className="font-medium">{formatCurrency(variableCostCents)}</span>
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onBack}>{tCommon('back')}</Button>
+        <Button type="button" onClick={goOn}>{tCommon('next')}</Button>
+      </div>
+    </div>
+  )
+}

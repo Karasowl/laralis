@@ -10,19 +10,18 @@ import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useTranslations } from 'next-intl'
 import { formatCurrency } from '@/lib/money'
-import { Trash2 } from 'lucide-react'
 import { BasicsStep } from './BasicsStep'
-import { serviceFigures, servicePayload, type CatalogSupply, type QuickService, type ServiceBasics } from './quick-service'
+import { serviceFigures, servicePayload, type QuickService, type ServiceBasics } from './quick-service'
+import { RecipeStep } from './RecipeStep'
 import { ScheduleStep } from './ScheduleStep'
 import { useClinicCosts } from './use-clinic-costs'
+import { useRecipe } from './use-recipe'
 import { WizardNotice } from './WizardNotice'
 
 interface WizardProps {
   onDone: (opt: { value: string; label: string }) => void
   onCancel: () => void
 }
-
-type SupplyRow = CatalogSupply & { cost_per_portion_cents: number }
 
 const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
 const ROUND_TO_PESOS = 50
@@ -38,49 +37,15 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const [step, setStep] = React.useState<1 | 2 | 3>(1)
   const [basics, setBasics] = React.useState(NEW_SERVICE)
 
-  const [supplies, setSupplies] = React.useState<SupplyRow[]>([])
-  const [search, setSearch] = React.useState('')
-  const [selected, setSelected] = React.useState<Record<string, number>>({}) // supplyId -> qty
+  const recipe = useRecipe()
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  // Load initial supplies
-  React.useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const url = '/api/supplies?limit=200'
-        const res = await fetch(url, { credentials: 'include' })
-        const js = await res.json()
-        if (!cancelled) {
-          const list = (js?.data || []) as any[]
-          // De-dup by case-insensitive name, keep the first
-          const seen = new Set<string>()
-          const deduped: SupplyRow[] = []
-          for (const s of list) {
-            const key = String(s.name || '').trim().toLowerCase()
-            if (key && !seen.has(key)) {
-              seen.add(key)
-              deduped.push({ id: s.id, name: s.name, price_cents: s.price_cents, portions: s.portions, cost_per_portion_cents: Math.round(s.cost_per_portion_cents || (s.price_cents / Math.max(1, s.portions))) })
-            }
-          }
-          setSupplies(deduped)
-        }
-      } catch {}
-    }
-    load()
-    return () => { cancelled = true }
-  }, [])
-
-  const filteredSupplies = React.useMemo(() => {
-    const q = search.toLowerCase()
-    return supplies.filter(s => !q || s.name.toLowerCase().includes(q))
-  }, [supplies, search])
-
+  const supplies = recipe.catalog?.ok ? recipe.catalog.data : []
   const service: QuickService = {
     basics,
-    quantities: Object.fromEntries(Object.entries(selected).filter(([, qty]) => qty > 0).map(([id, qty]) => [id, String(qty)])),
+    quantities: recipe.quantities,
     roundTo: ROUND_TO_PESOS,
   }
   const { fixedCostCents, variableCostCents, priceCents } = serviceFigures(service, supplies, costs?.perMinuteCents ?? 0)
@@ -116,7 +81,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       // If a supply with same (case-insensitive) name already exists, avoid duplicate creation
       const existing = supplies.find(s => s.name.trim().toLowerCase() === form.name.trim().toLowerCase())
       if (existing) {
-        setSelected(prev => ({ ...prev, [existing.id]: (prev[existing.id] || 0) + 1 }))
+        recipe.addSupply(existing)
         setLoading(false)
         return
       }
@@ -128,10 +93,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       })
       if (!res.ok) throw new Error('No se pudo crear el insumo')
       const js = await res.json()
-      const s = js?.data
-      const row: SupplyRow = { id: s.id, name: s.name, price_cents: s.price_cents, portions: s.portions, cost_per_portion_cents: Math.round(s.cost_per_portion_cents) }
-      setSupplies(prev => [row, ...prev])
-      setSelected(prev => ({ ...prev, [row.id]: 1 }))
+      recipe.addSupply(js.data)
     } catch (e: any) {
       setError(e?.message || 'Error al crear insumo')
     } finally {
@@ -145,8 +107,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     try {
       const res = await fetch(`/api/supplies/${id}`, { method: 'DELETE', credentials: 'include' })
       if (!res.ok) throw new Error('No se pudo eliminar el insumo')
-      setSupplies(prev => prev.filter(s => s.id !== id))
-      setSelected(prev => { const c = { ...prev }; delete c[id]; return c })
+      recipe.dropSupply(id)
     } catch (e: any) {
       setError(e?.message || 'Error al eliminar insumo')
     } finally {
@@ -181,71 +142,20 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       )}
 
       {step === 2 && (
-        <div className="space-y-4">
-          <div className="grid gap-2">
-            <Label>Insumos (receta clínica)</Label>
-            <Input placeholder={t('searchSupplyPlaceholder')} value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          <div className="max-h-72 overflow-y-auto rounded-md border divide-y">
-            {filteredSupplies.length > 0 && (
-              <div className="px-3 py-2 text-xs text-muted-foreground bg-muted/40 flex justify-between">
-                <span>Insumo / Costo por porción</span>
-                <span>Cant.</span>
-              </div>
-            )}
-            {filteredSupplies.length === 0 && (
-              <div className="p-4 text-sm text-muted-foreground">Sin insumos. Crea uno abajo.</div>
-            )}
-            {filteredSupplies.map((s) => {
-              const qty = selected[s.id] || 0
-              return (
-                <div key={s.id} className="flex items-center justify-between gap-3 p-3">
-                  <div className="min-w-0">
-                    <div className="font-medium truncate">{s.name}</div>
-                    <div className="text-xs text-muted-foreground">Costo por porción: {formatCurrency(s.cost_per_portion_cents)}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Input aria-label="Cantidad" placeholder={t('quantityPlaceholder')} type="number" className="w-24 sm:w-28" value={qty} onChange={e => setSelected(prev => ({ ...prev, [s.id]: Math.max(0, Number(e.target.value || 0)) }))} />
-                    {qty > 0 && (
-                      <Button type="button" variant="ghost" size="icon" title="Quitar de la receta" onClick={() => setSelected(prev => ({ ...prev, [s.id]: 0 }))}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        if (confirm('¿Eliminar este insumo del catálogo? Esta acción no se puede deshacer.')) {
-                          deleteSupplyFromCatalog(s.id)
-                        }
-                      }}
-                      title="Eliminar del catálogo"
-                    >
-                      Eliminar
-                    </Button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Inline supply creation */}
+        <RecipeStep
+          recipe={recipe}
+          variableCostCents={variableCostCents}
+          onDelete={(supply) => {
+            if (confirm('¿Eliminar este insumo del catálogo? Esta acción no se puede deshacer.')) deleteSupplyFromCatalog(supply.id)
+          }}
+          onBack={() => setStep(1)}
+          onNext={() => setStep(3)}
+        >
           <div className="pt-2 border-t">
             <div className="text-sm font-medium mb-2">Crear insumo rápido</div>
             <InlineSupplyCreate onCreate={handleCreateSupplyInline} loading={loading} />
           </div>
-
-          <div className="flex justify-between text-sm border rounded-md px-3 py-2">
-            <span className="text-muted-foreground">{t('variable_cost_label')}</span>
-            <span className="font-medium">{formatCurrency(variableCostCents)}</span>
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setStep(1)}>{tCommon('back')}</Button>
-            <Button onClick={() => setStep(3)}>{tCommon('next')}</Button>
-          </div>
-        </div>
+        </RecipeStep>
       )}
 
       {step === 3 && (
