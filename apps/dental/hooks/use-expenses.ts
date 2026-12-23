@@ -125,12 +125,10 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
   const statsEndpoint = useMemo(() => {
     if (!effectiveClinicId) return null
-    const params = new URLSearchParams()
+    const params = new URLSearchParams(queryString)
     params.set('clinic_id', effectiveClinicId)
-    if (filters.start_date) params.set('start_date', filters.start_date)
-    if (filters.end_date) params.set('end_date', filters.end_date)
     return `/api/expenses/stats?${params.toString()}`
-  }, [effectiveClinicId, filters.end_date, filters.start_date])
+  }, [effectiveClinicId, queryString])
 
   const alertsEndpoint = useMemo(() => {
     if (!effectiveClinicId) return null

@@ -40,3 +40,6 @@ export function matchesExpenseFilters(row: ImportedRecord, filters: ExpenseFilte
   if (filters.auto_processed !== undefined && Boolean(row.auto_processed) !== filters.auto_processed) return false
   return true
 }
+
+/** An expense without the mark is fixed, which is how the form shows it */
+export const isFixedExpense = (row: ImportedRecord) => !row.is_variable || row.is_variable === 'false'

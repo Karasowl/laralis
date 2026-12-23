@@ -6,6 +6,7 @@ import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
+import { isFixedExpense, matchesExpenseFilters, readExpenseFilters } from '../expense-filters'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +33,10 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const startDate = searchParams.get('start_date')
       const endDate = searchParams.get('end_date')
 
+      // The charts follow every filter of the list. The plan covers all the fixed costs of the
+      // clinic, so it can only be compared with all the expenses of those dates.
       let expenses: any[] = []
+      let periodExpenses: any[] = []
       let fixedCosts: any[] = []
 
       if (shouldReturnConvexData('expenses')) {
@@ -40,10 +44,9 @@ export const GET = withPermission('expenses.view', async (request, context) =>
           listConvexDocumentsByClinic('expenses', clinicId),
           listConvexDocumentsByClinic('fixed_costs', clinicId),
         ])
-        expenses = convexExpenses.filter((expense: any) => {
-          const expenseDate = String(expense.expense_date || '')
-          return (!startDate || expenseDate >= startDate) && (!endDate || expenseDate <= endDate)
-        })
+        const { start_date, end_date, ...otherFilters } = readExpenseFilters(searchParams)
+        periodExpenses = convexExpenses.filter((expense: any) => matchesExpenseFilters(expense, { start_date, end_date }))
+        expenses = periodExpenses.filter((expense: any) => matchesExpenseFilters(expense, otherFilters))
         fixedCosts = convexFixedCosts
       } else {
         // Build expenses query within date range
@@ -62,6 +65,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         }
 
         expenses = data || []
+        periodExpenses = expenses
 
         const { data: fixedCostRows, error: fcError } = await supabaseAdmin
           .from('fixed_costs')
@@ -115,8 +119,8 @@ export const GET = withPermission('expenses.view', async (request, context) =>
 
       // CRITICAL: Only compare FIXED expenses against planned fixed costs
       // Variable expenses are excluded because they are tied to treatments.
-      const fixedExpensesCents = expenses
-        .filter(e => e.is_variable === false || e.is_variable === 0 || e.is_variable === 'false')
+      const fixedExpensesCents = periodExpenses
+        .filter(isFixedExpense)
         .reduce((sum, e) => sum + (e.amount_cents || 0), 0)
 
       const varianceCents = fixedExpensesCents - plannedCents
