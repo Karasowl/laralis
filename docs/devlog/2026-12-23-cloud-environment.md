@@ -104,5 +104,4 @@ mismos pacientes que la app, tres pruebas de Cypress pasan igual que en local y 
 El candado bloqueó un número ajeno. El correo y el WhatsApp permitidos salieron hacia Resend y Twilio, que los rechazaron por
 el estado de sus cuentas (TASK-20261223-sender-accounts).
 
-Falta llevarlo a `main` para que las sesiones nuevas lo
-tengan sin elegir rama.
+Ya está en `main`, así que las sesiones nuevas lo tienen sin elegir rama.

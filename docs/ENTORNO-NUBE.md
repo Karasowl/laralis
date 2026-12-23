@@ -9,8 +9,7 @@ Hay dos entornos. Se elige uno al abrir la sesión en claude.ai/code, con el rep
 
 ## Cómo se usa
 
-Al abrir la sesión, `.claude/settings.json` corre `scripts/cloud-setup.sh`, que instala las dependencias. Mientras este
-cambio no esté en `main`, hay que elegir la rama `chore/cloud-environment`.
+Al abrir la sesión, `.claude/settings.json` corre `scripts/cloud-setup.sh`, que instala las dependencias.
 
 Desde una terminal, con la rama ya subida a GitHub, `claude --cloud "<tarea>"` usa el entorno que la cuenta tenga como
 predeterminado.

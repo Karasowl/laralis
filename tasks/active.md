@@ -2,9 +2,9 @@
 
 ## En Progreso
 
-- [ ] TASK-20261223-cloud-environment - Poder desarrollar Laralis en la nube de Claude Code
+- [x] TASK-20261223-cloud-environment - Poder desarrollar Laralis en la nube de Claude Code ✅ COMPLETADO 2026-12-23
   - **Priority**: P1 | **Estimate**: M | **Area**: infra
-  - **Status**: funciona con el entorno que viene de fábrica, sin crear nada a mano. El entorno "Laralis completo" (datos y servicios reales, Cypress) existe en C1 y C3 y está probado en los dos: copia de los datos reales, Lara, Cypress y `convex:prod` sin publicar. El correo y WhatsApp llegan a Resend y Twilio, que los rechazan por el estado de sus cuentas (TASK-20261223-sender-accounts). Falta llevar todo a `main`.
+  - **Status**: funciona con el entorno que viene de fábrica, sin crear nada a mano. El entorno "Laralis completo" (datos y servicios reales, Cypress) existe en C1 y C3 y está probado en los dos: copia de los datos reales, Lara, Cypress y `convex:prod` sin publicar. El correo y WhatsApp llegan a Resend y Twilio, que los rechazan por el estado de sus cuentas (TASK-20261223-sender-accounts). Integrado en `main` el 2026-12-23.
   - Ver: `docs/ENTORNO-NUBE.md`, `docs/devlog/2026-12-23-cloud-environment.md`
 
 - [ ] TASK-20261123-patient-acquisition - Guardar los cuatro orígenes del paciente
