@@ -1,8 +1,10 @@
 import { markupPercent, priceBeforeDiscount, type ServicePricing } from '@/components/pricing/service-price'
+import { normalizeText } from '@/lib/ai/data-tools/values'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { formatCurrency, pesosToCents } from '@/lib/money'
 
 const LOW_MARKUP_PCT = 10
+const LOOKS_LIKE_ID = /^[0-9a-f-]{10,}$/i
 
 /** What the list reads of a service. A stored row may lack any of these fields. */
 export interface ListedService extends ServicePricing {
@@ -18,6 +20,13 @@ export interface ListedService extends ServicePricing {
   fixed_cost_cents?: number | null
   variable_cost_cents?: number | null
   total_cost_cents?: number | null
+}
+
+export interface CategoryOption {
+  id?: string | null
+  code?: string | null
+  name?: string | null
+  display_name?: string | null
 }
 
 export type ProfitStatus = 'loss' | 'low' | 'ok'
@@ -68,3 +77,44 @@ export function priceFigures(service: ListedService) {
 }
 
 export type PriceFigures = ReturnType<typeof priceFigures>
+
+/**
+ * Names of the categories. Each service keeps the id, the code or the name of its own, depending on
+ * the screen that saved it. Null when there is no name to show.
+ */
+export function categoryLabeler(categories: CategoryOption[]) {
+  const labels = new Map<string, string>()
+  for (const { id, code, name, display_name } of categories) {
+    const label = display_name || name || code
+    for (const key of [id, code, name, display_name].map(normalizeText)) {
+      if (label && key && !labels.has(key)) labels.set(key, label)
+    }
+  }
+  return (stored?: string | null): string | null => {
+    const text = stored?.trim()
+    if (!text) return null
+    return labels.get(normalizeText(text)) ?? (LOOKS_LIKE_ID.test(text) ? null : text)
+  }
+}
+
+/** A service with the values that the list sorts and filters by. */
+export function serviceRow<T extends ListedService>(service: T, category: string) {
+  const figures = priceFigures(service)
+  return {
+    id: service.id,
+    service,
+    figures,
+    category,
+    // The table compares letter by letter, so an accent or a lower case would send a name to the end
+    nameOrder: normalizeText(service.name),
+    categoryOrder: normalizeText(category),
+    minutes: figures.minutes,
+    cost: figures.costCents,
+    // In pesos, the way the filter is typed
+    price: figures.priceCents / 100,
+    takenOff: figures.priceBeforeDiscountCents - figures.priceCents,
+    hasDiscount: figures.discount ? 'yes' : 'no',
+  }
+}
+
+export type ServiceRow<T extends ListedService> = ReturnType<typeof serviceRow<T>>

@@ -54,6 +54,11 @@ const menuOf = (name: string) => {
   return screen.getAllByRole('menuitem').map((item) => item.textContent)
 }
 
+const search = (text: string) => fireEvent.change(screen.getByPlaceholderText('search_services'), { target: { value: text } })
+
+const names = () =>
+  ['Extracción', 'Limpieza dental'].filter((name) => screen.queryByText(name) !== null)
+
 const breakdown = async (name: RegExp) => {
   fireEvent.click(screen.getByRole('button', { name }))
   return (await screen.findByRole('dialog')).textContent
@@ -118,5 +123,59 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     menuOf('Extracción')
     fireEvent.click(screen.getByRole('menuitem', { name: 'apply_discount' }))
     await waitFor(() => expect(onApplyDiscount).toHaveBeenCalledWith(extraction))
+  })
+
+  it('finds a service typed without accents, or by its category', () => {
+    show()
+    search('extraccion')
+    expect(names()).toEqual(['Extracción'])
+    search('otros')
+    expect(names()).toEqual(['Extracción', 'Limpieza dental'])
+  })
+
+  it('says that nothing was found, not that there are no services', () => {
+    show()
+    search('ortodoncia')
+    expect(screen.getByText('no_results')).not.toBeNull()
+    expect(screen.queryByText('no_services')).toBeNull()
+  })
+
+  it('offers each category once, whatever each service keeps of it', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'filters.category' }))
+    const options = Array.from(screen.getByRole('dialog').querySelectorAll('button'), (option) => option.textContent)
+    expect(options).toEqual(['Otros'])
+    fireEvent.click(screen.getByRole('button', { name: 'Otros' }))
+    expect(names()).toEqual(['Extracción', 'Limpieza dental'])
+  })
+
+  it('filters by price with cents and by discount', () => {
+    show({ services: [{ ...cleaning, price_cents: 1999 }, extraction] })
+    fireEvent.click(screen.getByRole('button', { name: 'filters.priceRange' }))
+    fireEvent.change(screen.getByPlaceholderText('∞'), { target: { value: '19.99' } })
+    expect(names()).toEqual(['Limpieza dental'])
+    fireEvent.change(screen.getByPlaceholderText('∞'), { target: { value: '' } })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'discount' }))
+    fireEvent.click(screen.getByRole('button', { name: 'filters.hasDiscount' }))
+    expect(names()).toEqual(['Extracción'])
+  })
+})
+
+describe('order of the ServicesTable', () => {
+  const firstColumn = () => Array.from(document.querySelectorAll('tbody tr td:nth-child(2)'), (cell) => cell.textContent)
+
+  it('sorts names as a person would, and discounts by what they take off', () => {
+    screenIs('desktop')
+    const filling = { ...cleaning, id: 's3', name: 'Resina', price_cents: 58500, discount_type: 'percentage', discount_value: 10 }
+    show({ services: [filling, { ...cleaning, name: 'Óxido nitroso' }, { ...extraction, name: 'extracción' }] })
+
+    fireEvent.click(screen.getByRole('columnheader', { name: 'name' }))
+    expect(firstColumn()).toEqual(['extracción', 'Óxido nitroso', 'Resina'])
+
+    // 10% of 650 pesos is less than 150 pesos
+    fireEvent.click(screen.getByRole('columnheader', { name: 'discount' }))
+    expect(firstColumn()).toEqual(['Óxido nitroso', 'Resina', 'extracción'])
   })
 })

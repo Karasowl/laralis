@@ -6,7 +6,7 @@ import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { PROFIT_STRIP, ServicePricePopover } from './ServicePricePopover'
-import { priceFigures, type ListedService, type ProfitStatus } from './service-row'
+import type { ListedService, ProfitStatus, ServiceRow } from './service-row'
 
 const MARKUP_BADGE: Record<ProfitStatus, string> = {
   loss: 'border-destructive/50 text-destructive',
@@ -17,16 +17,14 @@ const MARKUP_BADGE: Record<ProfitStatus, string> = {
 const LABEL = 'text-xs text-muted-foreground uppercase tracking-wide font-medium'
 
 interface ServiceMobileCardProps {
-  service: ListedService
-  categoryLabel: string
+  row: ServiceRow<ListedService>
   actions: ActionItem[]
 }
 
 /** One service of the list on a phone. */
-export function ServiceMobileCard({ service, categoryLabel, actions }: ServiceMobileCardProps) {
+export function ServiceMobileCard({ row: { service, category, figures }, actions }: ServiceMobileCardProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
-  const figures = priceFigures(service)
   const { status, markup, discount } = figures
 
   return (
@@ -47,7 +45,7 @@ export function ServiceMobileCard({ service, categoryLabel, actions }: ServiceMo
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant="outline" className="text-xs">
             <Tag className="h-3 w-3 mr-1" />
-            {categoryLabel}
+            {category}
           </Badge>
           <Badge variant="secondary" className="text-xs">
             <Clock className="h-3 w-3 mr-1" />

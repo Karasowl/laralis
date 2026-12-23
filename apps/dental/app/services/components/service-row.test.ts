@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasDiscount, priceFigures } from './service-row'
+import { categoryLabeler, hasDiscount, priceFigures } from './service-row'
 
 const cleaning = {
   id: 's1',
@@ -85,5 +85,29 @@ describe('priceFigures', () => {
   it('does not break with a stored row that lacks its fields', () => {
     expect(priceFigures({ id: 'old', name: 'Viejo' })).toMatchObject({ minutes: 0, costCents: 0, priceCents: 0, profitCents: 0, discount: null })
     expect(priceFigures({ id: 'old', name: 'Viejo', duration_minutes: 25 }).minutes).toBe(25)
+  })
+})
+
+describe('categoryLabeler', () => {
+  const labelOf = categoryLabeler([
+    { id: '4ad937b9-708b-42b8-97ca-b07c0849f222', code: 'otros', name: 'otros', display_name: 'Otros' },
+    { id: 'c2', code: 'cirugia_oral', name: 'cirugia_oral', display_name: 'Cirugía oral' },
+    { id: 'c3', name: 'Estética' },
+  ])
+
+  it('gives the same name to everything that a service may keep of its category', () => {
+    for (const stored of ['otros', 'Otros', ' OTROS ', '4ad937b9-708b-42b8-97ca-b07c0849f222']) expect(labelOf(stored)).toBe('Otros')
+    for (const stored of ['cirugia_oral', 'Cirugía oral', 'cirugia oral', 'c2']) expect(labelOf(stored)).toBe('Cirugía oral')
+    expect(labelOf('estetica')).toBe('Estética')
+  })
+
+  it('keeps the text of a category that is not in the list any more', () => {
+    expect(labelOf('Ortodoncia')).toBe('Ortodoncia')
+  })
+
+  it('has no name without a category, or with an id that nobody knows', () => {
+    expect(labelOf(null)).toBeNull()
+    expect(labelOf('  ')).toBeNull()
+    expect(labelOf('0c9f8d11-aaaa-4bbb-8ccc-1234567890ab')).toBeNull()
   })
 })

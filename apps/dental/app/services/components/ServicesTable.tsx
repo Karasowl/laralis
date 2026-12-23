@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { Badge } from '@/components/ui/badge'
@@ -8,17 +8,13 @@ import { createDeleteAction, createEditAction, ActionDropdown, type ActionItem }
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { Briefcase, Clock, Package, Percent, Search } from 'lucide-react'
+import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { ServiceMobileCard } from './ServiceMobileCard'
 import { ServicePricePopover } from './ServicePricePopover'
-import { priceFigures, type ListedService } from './service-row'
+import { categoryLabeler, serviceRow, type CategoryOption, type ListedService, type ServiceRow } from './service-row'
 
-interface CategoryOption {
-  id?: string
-  code?: string
-  name?: string
-  display_name?: string
-}
+const NO_CATEGORIES: CategoryOption[] = []
 
 interface ServicesTableProps<T extends ListedService> {
   services: T[]
@@ -35,17 +31,10 @@ interface ServicesTableProps<T extends ListedService> {
   onApplyDiscount: (service: T) => void
 }
 
-function getCategoryLabel(service: ListedService, categoryLookup: Map<string, string>, fallback: string): string {
-  const raw = service.category?.trim()
-  if (!raw) return fallback
-  const looksLikeId = /^[0-9a-f-]{10,}$/.test(raw)
-  return categoryLookup.get(raw) ?? (looksLikeId ? fallback : raw)
-}
-
 export function ServicesTable<T extends ListedService>({
   services,
   loading,
-  categories = [],
+  categories = NO_CATEGORIES,
   canEdit = true,
   canDelete = true,
   onManageSupplies,
@@ -57,91 +46,45 @@ export function ServicesTable<T extends ListedService>({
   const tCommon = useTranslations('common')
   const tFields = useTranslations('fields')
   const isPhone = useMediaQuery('(max-width: 767px)')
-  const [searchValue, setSearchValue] = useState('')
+  const [search, setSearch] = useState('')
   const [filterValues, setFilterValues] = useState<FilterValues>({})
 
-  const categoryLookup = useMemo(() => {
-    const map = new Map<string, string>()
-    categories.forEach(cat => {
-      const key = (cat.id || cat.code || cat.name || '').trim()
-      if (!key) return
-      const label = cat.display_name || cat.name || cat.code || key
-      map.set(key, label)
-    })
-    return map
-  }, [categories])
+  // Each layout has its own box, so what was typed in one cannot stay hiding services in the other
+  useEffect(() => setSearch(''), [isPhone])
 
-  // Get unique categories for filter options
-  const categoryOptions = useMemo(() => {
-    const categorySet = new Set<string>()
-    ;(services || []).forEach((s) => {
-      if (s.category) categorySet.add(s.category)
-    })
-    return Array.from(categorySet).map(cat => {
-      const label = categoryLookup.get(cat) || cat
-      return { value: cat, label }
-    })
-  }, [services, categoryLookup])
+  const rows = useMemo(() => {
+    const labelOf = categoryLabeler(categories)
+    return services.map((service) => serviceRow(service, labelOf(service.category) ?? t('no_category')))
+  }, [services, categories, t])
 
-  // Filter configuration
-  const filterConfigs: FilterConfig[] = useMemo(() => [
-    {
-      key: 'category',
-      label: t('filters.category'),
-      type: 'multi-select',
-      options: categoryOptions
-    },
-    {
-      key: 'price_cents',
-      label: t('filters.priceRange'),
-      type: 'number-range',
-      multiplier: 100 // User inputs pesos, data is in cents
-    },
-    {
-      key: 'est_minutes',
-      label: t('filters.durationRange'),
-      type: 'number-range'
-    },
-    {
-      key: 'has_discount',
-      label: t('filters.hasDiscount'),
-      type: 'select',
-      options: [
-        { value: 'yes', label: tCommon('yes') },
-        { value: 'no', label: tCommon('no') }
-      ]
-    }
-  ], [categoryOptions, t, tCommon])
+  const filterConfigs = useMemo((): FilterConfig[] => {
+    const shownCategories = Array.from(new Set(rows.map((row) => row.category))).sort((a, b) => a.localeCompare(b))
+    return [
+      {
+        key: 'category',
+        label: t('filters.category'),
+        type: 'multi-select',
+        options: shownCategories.map((name) => ({ value: name, label: name })),
+      },
+      { key: 'price', label: t('filters.priceRange'), type: 'number-range' },
+      { key: 'minutes', label: t('filters.durationRange'), type: 'number-range' },
+      {
+        key: 'hasDiscount',
+        label: t('discount'),
+        type: 'select',
+        options: [
+          { value: 'yes', label: t('filters.hasDiscount') },
+          { value: 'no', label: t('discount_types.none') },
+        ],
+      },
+    ]
+  }, [rows, t])
 
-  // Standard filters (category, price, duration)
-  const standardFilterConfigs = useMemo(() =>
-    filterConfigs.filter(f => f.key !== 'has_discount'),
-    [filterConfigs]
+  const filteredRows = useSmartFilter(rows, filterValues, filterConfigs)
+  const shownRows = useMemo(
+    () => filteredRows.filter((row) => matchesSearch(search, row.service.name, row.category)),
+    [filteredRows, search]
   )
-
-  // Apply standard filters using useSmartFilter
-  const standardFiltered = useSmartFilter(services || [], filterValues, standardFilterConfigs)
-
-  // Apply custom has_discount filter
-  const smartFiltered = useMemo(() => {
-    const discountFilter = filterValues.has_discount
-    if (!discountFilter || discountFilter === '') return standardFiltered
-
-    return standardFiltered.filter((service) => {
-      const hasDiscount = service.discount_type && service.discount_type !== 'none'
-      return discountFilter === 'yes' ? hasDiscount : !hasDiscount
-    })
-  }, [standardFiltered, filterValues.has_discount])
-
-  // Filter services for mobile search (combines smart filters + search)
-  const filteredServices = useMemo(() => {
-    if (!searchValue) return smartFiltered
-    const query = searchValue.toLowerCase()
-    return smartFiltered.filter((service) =>
-      service.name?.toLowerCase().includes(query) ||
-      getCategoryLabel(service, categoryLookup, '').toLowerCase().includes(query)
-    )
-  }, [smartFiltered, searchValue, categoryLookup])
 
   const actionsOf = (service: T): ActionItem[] => {
     const edit = [
@@ -151,24 +94,24 @@ export function ServicesTable<T extends ListedService>({
     ]
     return [...(canEdit ? edit : []), ...(canDelete ? [createDeleteAction(() => onDelete(service), tCommon('delete'))] : [])]
   }
-  const actionsColumn: Column<T> = {
+  const actionsColumn: Column<ServiceRow<T>> = {
     key: 'actions',
     label: tCommon('actions'),
     sortable: false,
     sticky: 'right',
     className: 'w-[60px] lg:px-3',
-    render: (_value, service) => (
+    render: (_value, { service }) => (
       <ActionDropdown actions={actionsOf(service)} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
     ),
   }
 
   // The side menu leaves room for every column only from xl on. Before that, the cost is in the price breakdown.
-  const columns: Column<T>[] = [
+  const columns: Column<ServiceRow<T>>[] = [
     {
-      key: 'name',
+      key: 'nameOrder',
       label: tFields('name'),
       className: 'min-w-[180px]',
-      render: (_value, service) => (
+      render: (_value, { service }) => (
         <div>
           <div className="font-medium">{service.name}</div>
           {service.description && (
@@ -178,49 +121,46 @@ export function ServicesTable<T extends ListedService>({
       ),
     },
     {
-      key: 'category',
+      key: 'categoryOrder',
       label: tFields('category'),
       className: 'hidden xl:table-cell lg:px-3',
-      render: (_value, service) => (
-        <Badge variant="outline">{getCategoryLabel(service, categoryLookup, t('no_category'))}</Badge>
-      ),
+      render: (_value, { category }) => <Badge variant="outline">{category}</Badge>,
     },
     {
-      key: 'est_minutes',
+      key: 'minutes',
       label: tFields('duration'),
       className: 'w-[100px] lg:px-3',
-      render: (_value, service) => (
+      render: (_value, { minutes }) => (
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-muted-foreground" />
-          <span>{priceFigures(service).minutes} {tCommon('minutes')}</span>
+          <span>{minutes} {tCommon('minutes')}</span>
         </div>
       ),
     },
     {
-      key: 'total_cost_cents',
+      key: 'cost',
       label: t('base_cost'),
       className: 'hidden xl:table-cell lg:px-3',
-      render: (_value, service) => <ServiceCostPopover figures={priceFigures(service)} />,
+      render: (_value, { figures }) => <ServiceCostPopover figures={figures} />,
     },
     {
-      key: 'price_cents',
+      key: 'price',
       label: t('price_with_margin'),
       className: 'min-w-[120px]',
-      render: (_value, service) => <ServicePricePopover figures={priceFigures(service)} />,
+      render: (_value, { figures }) => <ServicePricePopover figures={figures} />,
     },
     {
-      key: 'discount_value',
+      key: 'takenOff',
       label: t('discount'),
       className: 'hidden xl:table-cell lg:px-3',
-      render: (_value, service) => {
-        const { discount } = priceFigures(service)
-        if (!discount) return <span className="text-xs text-muted-foreground">{t('discount_types.none')}</span>
-        return (
+      render: (_value, { figures: { discount } }) =>
+        discount ? (
           <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800 w-fit">
             {discount}
           </Badge>
-        )
-      },
+        ) : (
+          <span className="text-xs text-muted-foreground">{t('discount_types.none')}</span>
+        ),
     },
     ...(canEdit || canDelete ? [actionsColumn] : []),
   ]
@@ -241,7 +181,7 @@ export function ServicesTable<T extends ListedService>({
   }
 
   // Empty state
-  if (!services || services.length === 0) {
+  if (services.length === 0) {
     return (
       <div className="rounded-xl border bg-card shadow-sm p-12 text-center">
         <div className="flex flex-col items-center space-y-3">
@@ -274,13 +214,13 @@ export function ServicesTable<T extends ListedService>({
               <input
                 type="text"
                 placeholder={t('search_services')}
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 className="w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
               />
-              {searchValue && (
+              {search && (
                 <button
-                  onClick={() => setSearchValue('')}
+                  onClick={() => setSearch('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -291,42 +231,31 @@ export function ServicesTable<T extends ListedService>({
             </div>
             <div className="shrink-0 text-sm text-muted-foreground">
               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                {filteredServices.length}
+                {shownRows.length}
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            {filteredServices.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm text-muted-foreground">{t('no_results')}</p>
+            {shownRows.length === 0 ? (
+              <div className="p-8 text-center space-y-1">
+                <p className="text-sm font-medium">{t('no_results')}</p>
+                <p className="text-sm text-muted-foreground">{t('no_results_hint')}</p>
               </div>
             ) : (
-              filteredServices.map((service) => (
-                <ServiceMobileCard
-                  key={service.id}
-                  service={service}
-                  categoryLabel={getCategoryLabel(service, categoryLookup, t('no_category'))}
-                  actions={actionsOf(service)}
-                />
-              ))
+              shownRows.map((row) => <ServiceMobileCard key={row.id} row={row} actions={actionsOf(row.service)} />)
             )}
           </div>
         </>
       ) : (
         <DataTable
           columns={columns}
-          data={filteredServices}
-          loading={loading}
+          data={shownRows}
           searchPlaceholder={t('search_services')}
-          searchKey="name"
-          showCount={true}
+          onSearch={setSearch}
+          showCount
           countLabel={t('title').toLowerCase()}
-          emptyState={{
-            icon: Briefcase,
-            title: t('no_services'),
-            description: t('no_services_description')
-          }}
+          emptyState={{ icon: Briefcase, title: t('no_results'), description: t('no_results_hint') }}
         />
       )}
     </div>

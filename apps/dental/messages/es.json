@@ -1792,9 +1792,9 @@
     "apply_discount": "Aplicar Descuento",
     "variable_cost": "Costo Variable",
     "filters": {
-      "category": "Categoria",
+      "category": "Categoría",
       "priceRange": "Rango de precio",
-      "durationRange": "Duracion (minutos)",
+      "durationRange": "Duración (minutos)",
       "hasDiscount": "Con descuento"
     },
     "errors": {
@@ -1836,7 +1836,8 @@
       "quantity_error": "Escribe una cantidad mayor que cero o quita el insumo de la receta",
       "remove_from_recipe": "Quitar {name} de la receta",
       "supplies_error": "No se pudieron cargar los insumos"
-    }
+    },
+    "no_results_hint": "Cambia la búsqueda o quita algún filtro"
   },
   "businessSetup": {
     "assets": {

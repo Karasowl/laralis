@@ -1814,7 +1814,8 @@
       "quantity_error": "Enter a quantity greater than zero or remove the supply from the recipe",
       "remove_from_recipe": "Remove {name} from the recipe",
       "supplies_error": "The supplies could not be loaded"
-    }
+    },
+    "no_results_hint": "Change the search or remove a filter"
   },
   "assets": {
     "entity": "Asset",
