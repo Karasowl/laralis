@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { marginFromPrice, priceFromMargin, type TreatmentFormData } from '../treatment-form-values'
-import { FIELD_HEIGHT, readNumber } from './ScheduleFields'
+import { FIELD_HEIGHT } from './PickerField'
+import { readNumber } from './ScheduleFields'
 
 interface MoneyFieldsProps {
   form: UseFormReturn<TreatmentFormData>

@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { describePatientError } from '@/app/patients/error-messages'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
@@ -27,6 +28,7 @@ import {
   type TreatmentFormData,
 } from '../treatment-form-values'
 import { DiscardDialog } from './DiscardDialog'
+import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
 
 export type TreatmentDialogTarget =
@@ -51,17 +53,6 @@ const FIELD_ORDER = [
   'patient_id', 'service_id', 'treatment_date', 'treatment_time', 'minutes', 'quantity',
   'sale_price', 'status', 'pending_balance',
 ] as const
-
-function showFirstError(errors: FieldErrors<TreatmentFormData>) {
-  const field = FIELD_ORDER.find((name) => errors[name])
-  // After the messages are painted, which move everything below them
-  requestAnimationFrame(() => {
-    const element = document.getElementById(`treatment-${field}`)
-    const control = element?.matches('div') ? element.querySelector('button') : element
-    element?.scrollIntoView({ block: 'center' })
-    control?.focus({ preventScroll: true })
-  })
-}
 
 export function TreatmentDialog({
   target,
@@ -111,11 +102,11 @@ export function TreatmentDialog({
   )
 
   const patientOptions = useMemo(
-    () => withCurrent(patients.map(toPatientOption), editing?.patient && toPatientOption(editing.patient)),
+    () => withCurrentOption(patients.map(toPatientOption), editing?.patient && toPatientOption(editing.patient)),
     [patients, editing]
   )
   const serviceOptions = useMemo(
-    () => withCurrent(services.map(toServiceOption), editing?.service && toServiceOption(editing.service)),
+    () => withCurrentOption(services.map(toServiceOption), editing?.service && toServiceOption(editing.service)),
     [services, editing]
   )
 
@@ -149,10 +140,9 @@ export function TreatmentDialog({
   }
 
   const createPatient = async (data: any) => {
-    const patient = await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (error) => {
-      if (error.error === 'DUPLICATE_PATIENT_NAME') {
-        toast.error(t('patients.errors.duplicate_name_detail', { name: error.data?.name ?? '' }))
-      }
+    const patient = await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (status, error) => {
+      const reason = describePatientError(t, status, error, '')
+      if (reason) toast.error(reason)
     })
     await loadRelatedData()
     return toPatientOption(patient)
@@ -175,6 +165,9 @@ export function TreatmentDialog({
     const changes = toUpdatePayload(values, opened.current)
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
   }
+
+  const showFirstError = (errors: object) =>
+    focusField(`treatment-${FIELD_ORDER.find((name) => name in errors)}`)
 
   const submit = form.handleSubmit(async (values) => {
     const result = await save(values)
@@ -275,13 +268,8 @@ const toServiceOption = (service: Pick<Service, 'id' | 'name'>): SelectOption =>
   label: service.name,
 })
 
-/** The one already chosen is always in the list, even while the rest arrives */
-function withCurrent(options: SelectOption[], current: SelectOption | undefined | null) {
-  return current && !options.some((option) => option.value === current.value) ? [current, ...options] : options
-}
-
 /** Throws when it is not created, which is how the picker knows it has to stay open */
-async function quickCreate(endpoint: string, body: unknown, onError?: (error: any) => void) {
+async function quickCreate(endpoint: string, body: unknown, onError?: (status: number, error: any) => void) {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -289,7 +277,7 @@ async function quickCreate(endpoint: string, body: unknown, onError?: (error: an
   })
   const result = await response.json().catch(() => ({}))
   if (!response.ok) {
-    onError?.(result)
+    onError?.(response.status, result)
     throw new Error(`${endpoint} answered ${response.status}`)
   }
   return result.data ?? result

@@ -1,317 +1,269 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useEffect, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { AppLayout } from '@/components/layouts/AppLayout'
-import { PageHeader } from '@/components/ui/PageHeader'
-import { Card } from '@/components/ui/card'
-import { DataTable } from '@/components/ui/DataTable'
-import { Badge } from '@/components/ui/badge'
-import { SummaryCards } from '@/components/ui/summary-cards'
-import { Button } from '@/components/ui/button'
-import { useCurrentClinic } from '@/hooks/use-current-clinic'
-import { formatCurrency } from '@/lib/money'
-import { formatDate } from '@/lib/format'
 import {
+  Activity,
   ArrowLeft,
   Calendar,
-  DollarSign,
-  Activity,
   CheckCircle,
-  XCircle,
-  Phone,
-  Mail,
-  User,
+  Clock,
+  DollarSign,
   FileText,
+  Mail,
+  Phone,
   TrendingUp,
-  Clock
+  User,
+  type LucideIcon,
 } from 'lucide-react'
-
-interface Patient {
-  id: string
-  first_name: string
-  last_name: string
-  phone: string
-  email: string
-  notes: string | null
-  created_at: string
-  first_visit_date: string | null
-}
-
-interface Treatment {
-  id: string
-  treatment_date: string
-  price_cents: number
-  status: 'pending' | 'completed' | 'cancelled'
-  duration_minutes: number
-  notes: string | null
-  service: {
-    name: string
-  }
-}
+import { AppLayout } from '@/components/layouts/AppLayout'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { DataTable, type Column } from '@/components/ui/DataTable'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SummaryCards } from '@/components/ui/summary-cards'
+import { useApi } from '@/hooks/use-api'
+import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { formatCurrency } from '@/lib/money'
+import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
+import type { Patient } from '@/lib/types'
+import { cn, getLocalDateISO } from '@/lib/utils'
+import { usePatientDate } from '../use-patient-date'
 
 export default function PatientDetailPage() {
-  const params = useParams()
-  const router = useRouter()
   const t = useTranslations()
-  const { currentClinic } = useCurrentClinic()
-  const patientId = params?.id as string
-
-  const [patient, setPatient] = useState<Patient | null>(null)
-  const [treatments, setTreatments] = useState<Treatment[]>([])
-  const [loading, setLoading] = useState(true)
+  const patientId = String(useParams()?.id ?? '')
+  const endpoint = withClinic(`/api/patients/${patientId}`, useClinicId())
+  const { data, error, execute } = useApi<{ data: Patient }>(endpoint)
+  const history = useTreatments({ autoLoad: false, patientId })
 
   useEffect(() => {
-    if (!currentClinic?.id || !patientId) return
-    const clinicId = currentClinic.id
+    void execute({ showErrorToast: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endpoint])
 
-    async function loadData() {
-      setLoading(true)
-      try {
-        // Load patient info
-        const patientRes = await fetch(`/api/patients/${patientId}?clinicId=${clinicId}`)
-        if (patientRes.ok) {
-          const patientData = await patientRes.json()
-          setPatient(patientData.data || patientData)
-        }
-
-        // Load patient treatments
-        const treatmentsRes = await fetch(`/api/treatments?patient_id=${patientId}&clinicId=${clinicId}`)
-        if (treatmentsRes.ok) {
-          const treatmentsData = await treatmentsRes.json()
-          setTreatments(treatmentsData.data || [])
-        }
-      } catch (error) {
-        console.error('Error loading patient data:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadData()
-  }, [currentClinic?.id, patientId])
-
-  // Calculate statistics
-  const completedTreatments = treatments.filter(t => t.status === 'completed')
-  const cancelledTreatments = treatments.filter(t => t.status === 'cancelled')
-  const totalRevenue = completedTreatments.reduce((sum, t) => sum + (t.price_cents || 0), 0)
-  const avgTreatmentPrice = completedTreatments.length > 0
-    ? totalRevenue / completedTreatments.length
-    : 0
-
-  // Unique services
-  const uniqueServices = new Set(treatments.map(t => t.service?.name).filter(Boolean))
-
-  // Table columns for treatments
-  const columns = [
-    {
-      key: 'treatment_date',
-      label: t('treatments.fields.date'),
-      render: (_value: any, treatment: Treatment) => (
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          {formatDate(treatment.treatment_date)}
-        </div>
-      )
-    },
-    {
-      key: 'service',
-      label: t('treatments.fields.service'),
-      render: (_value: any, treatment: Treatment) => (
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-muted-foreground" />
-          {treatment.service?.name || t('common.notAvailable')}
-        </div>
-      )
-    },
-    {
-      key: 'duration_minutes',
-      label: t('treatments.fields.duration'),
-      render: (_value: any, treatment: Treatment) => (
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          {treatment.duration_minutes || 0} {t('common.minutes')}
-        </div>
-      )
-    },
-    {
-      key: 'price',
-      label: t('treatments.fields.price'),
-      render: (_value: any, treatment: Treatment) => (
-        <div className="text-right font-semibold">
-          {formatCurrency(treatment.price_cents || 0)}
-        </div>
-      )
-    },
-    {
-      key: 'status',
-      label: t('treatments.fields.status'),
-      render: (_value: any, treatment: Treatment) => {
-        const statusColors = {
-          completed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-          cancelled: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-          pending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-        }
-        return (
-          <Badge className={statusColors[treatment.status] || statusColors.pending}>
-            {t(`treatments.status.${treatment.status}`)}
-          </Badge>
-        )
-      }
-    },
-  ]
-
-  if (loading) {
+  if (!data && !error) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center h-96">
-          <div className="text-muted-foreground">{t('common.loading')}</div>
-        </div>
+        <div className="flex h-96 items-center justify-center text-muted-foreground">{t('common.loading')}</div>
       </AppLayout>
     )
   }
 
-  if (!patient) {
+  if (!data) {
+    const isGone = error === 'patient_not_found'
     return (
       <AppLayout>
-        <div className="flex flex-col items-center justify-center h-96 gap-4">
-          <div className="text-muted-foreground">{t('patients.notFound')}</div>
-          <Button onClick={() => router.push('/patients')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            {t('common.back')}
-          </Button>
-        </div>
+        <EmptyState
+          role="alert"
+          className="h-96"
+          icon={<User />}
+          title={t(isGone ? 'patients.notFound' : 'patients.load_failed_title')}
+          description={t(isGone ? 'patients.errors.not_found' : 'treatments.loadFailedDescription')}
+          action={isGone ? <BackButton /> : (
+            <Button onClick={() => execute({ showErrorToast: false })}>{t('treatments.retry')}</Button>
+          )}
+        />
       </AppLayout>
     )
   }
+
+  const patient = data.data
 
   return (
     <AppLayout>
-      <div className="space-y-6" data-testid="patient-detail-page">
-        {/* Header */}
+      <div className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-8" data-testid="patient-detail-page">
         <PageHeader
-          title={`${patient.first_name} ${patient.last_name}`}
+          title={`${patient.first_name} ${patient.last_name ?? ''}`.trim()}
           description={t('patients.detail_description')}
-          actions={
-            <Button variant="outline" onClick={() => router.push('/patients')}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              {t('common.back')}
-            </Button>
-          }
+          actions={<BackButton />}
         />
-
-        {/* Patient Info Card */}
-        <Card className="p-6" data-testid="patient-detail-info">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {patient.phone && (
-              <div className="flex items-start gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div>
-                  <div className="text-sm font-medium">{t('patients.fields.phone')}</div>
-                  <div className="text-sm text-muted-foreground">{patient.phone}</div>
-                </div>
-              </div>
-            )}
-            {patient.email && (
-              <div className="flex items-start gap-3">
-                <Mail className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div>
-                  <div className="text-sm font-medium">{t('patients.fields.email')}</div>
-                  <div className="text-sm text-muted-foreground">{patient.email}</div>
-                </div>
-              </div>
-            )}
-            <div className="flex items-start gap-3">
-              <User className="h-5 w-5 text-muted-foreground mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">{t('patients.fields.created_at')}</div>
-                <div className="text-sm text-muted-foreground">
-                  {formatDate(patient.created_at)}
-                </div>
-              </div>
-            </div>
-            {patient.first_visit_date && (
-              <div className="flex items-start gap-3">
-                <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div>
-                  <div className="text-sm font-medium">{t('patients.fields.first_visit_date')}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {formatDate(patient.first_visit_date)}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {patient.notes && (
-            <div className="mt-6 pt-6 border-t">
-              <div className="flex items-start gap-3">
-                <FileText className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div className="flex-1">
-                  <div className="text-sm font-medium mb-2">{t('patients.fields.notes')}</div>
-                  <div className="text-sm text-muted-foreground whitespace-pre-wrap">
-                    {patient.notes}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* Statistics Cards */}
-        <div data-testid="patient-detail-summary">
-          <SummaryCards
-            cards={[
-              {
-                label: t('patients.stats.total_revenue'),
-                value: formatCurrency(totalRevenue),
-                icon: DollarSign,
-                subtitle: `${completedTreatments.length} ${t('patients.stats.completed_treatments')}`,
-              },
-              {
-                label: t('patients.stats.avg_treatment_price'),
-                value: formatCurrency(avgTreatmentPrice),
-                icon: TrendingUp,
-                subtitle: t('patients.stats.per_treatment'),
-              },
-              {
-                label: t('patients.stats.total_treatments'),
-                value: String(treatments.length),
-                icon: Activity,
-                subtitle: `${uniqueServices.size} ${t('patients.stats.different_services')}`,
-              },
-              {
-                label: t('patients.stats.completion_rate'),
-                value: treatments.length > 0
-                  ? `${Math.round((completedTreatments.length / treatments.length) * 100)}%`
-                  : '0%',
-                icon: CheckCircle,
-                subtitle: `${cancelledTreatments.length} ${t('patients.stats.cancelled')}`,
-              },
-            ]}
-          />
-        </div>
-
-        {/* Treatments Table */}
-        <Card className="p-6" data-testid="patient-treatment-history">
-          <h2 className="text-lg font-semibold mb-4">{t('patients.treatment_history')}</h2>
-          <DataTable
-            columns={columns}
-            mobileColumns={[columns[0], columns[1], columns[3], columns[4]]}
-            data={treatments}
-            loading={loading}
-            searchPlaceholder={t('treatments.searchPlaceholder')}
-            showCount={true}
-            countLabel={t('treatments.title').toLowerCase()}
-            emptyState={{
-              icon: Activity,
-              title: t('patients.no_treatments_title'),
-              description: t('patients.no_treatments_description'),
-            }}
-          />
-        </Card>
+        <PatientInfo patient={patient} />
+        <HistorySummary treatments={history.treatments} summary={history.summary} loading={history.loading} />
+        <TreatmentHistory {...history} />
       </div>
     </AppLayout>
+  )
+}
+
+function BackButton() {
+  const t = useTranslations('common')
+
+  return (
+    <Button variant="outline" asChild>
+      <Link href="/patients">
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        {t('back')}
+      </Link>
+    </Button>
+  )
+}
+
+function PatientInfo({ patient }: { patient: Patient }) {
+  const t = useTranslations('patients.fields')
+  const formatDay = usePatientDate()
+  const hasCreationDate = !Number.isNaN(Date.parse(patient.created_at))
+
+  return (
+    <Card className="p-6" data-testid="patient-detail-info">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Info icon={Phone} label={t('phone')}>{patient.phone}</Info>
+        <Info icon={Mail} label={t('email')}>{patient.email}</Info>
+        <Info icon={User} label={t('created_at')}>
+          {hasCreationDate && formatDay(getLocalDateISO(patient.created_at))}
+        </Info>
+        <Info icon={Calendar} label={t('first_visit_date')}>{formatDay(patient.first_visit_date)}</Info>
+      </div>
+      {patient.notes && (
+        <div className="mt-6 border-t pt-6">
+          <Info icon={FileText} label={t('notes')}>{patient.notes}</Info>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/** Nothing at all when the clinic does not have it */
+function Info({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+  if (!children) return null
+
+  return (
+    <div className="flex items-start gap-3">
+      <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
+      <div className="min-w-0">
+        <div className="text-sm font-medium">{label}</div>
+        <div className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+type History = ReturnType<typeof useTreatments>
+
+/** Same account as the list of treatments: what was refunded is not income, and what was cancelled does not count as undone */
+function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatments' | 'summary' | 'loading'>) {
+  const t = useTranslations('patients.stats')
+  const services = new Set(treatments.map(({ service }) => service?.name).filter(Boolean))
+  const show = (value: string) => (loading && treatments.length === 0 ? '...' : value)
+
+  return (
+    <div data-testid="patient-detail-summary">
+      <SummaryCards
+        cards={[
+          {
+            label: t('total_revenue'),
+            value: show(formatCurrency(summary.totalRevenue)),
+            icon: DollarSign,
+            subtitle: `${summary.successfulTreatments} ${t('completed_treatments')}`,
+          },
+          {
+            label: t('avg_treatment_price'),
+            value: show(formatCurrency(Math.round(summary.averagePrice))),
+            icon: TrendingUp,
+            subtitle: t('per_treatment'),
+          },
+          {
+            label: t('total_treatments'),
+            value: show(String(treatments.length)),
+            icon: Activity,
+            subtitle: `${services.size} ${t('different_services')}`,
+          },
+          {
+            label: t('completion_rate'),
+            value: show(`${Math.round(summary.completionRate)}%`),
+            icon: CheckCircle,
+            subtitle: `${treatments.length - summary.totalTreatments} ${t('cancelled')}`,
+          },
+        ]}
+      />
+    </div>
+  )
+}
+
+const STATUS_COLORS = {
+  completed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+  cancelled: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  pending: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  refunded: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+} as const
+
+function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: History) {
+  const t = useTranslations()
+  const formatDay = usePatientDate()
+
+  // The keys are the ones of the data, which is what the arrows of the table sort by
+  const date: Column<Treatment> = {
+    key: 'treatment_date',
+    label: t('treatments.fields.date'),
+    render: (value) => <Cell icon={Calendar}>{formatDay(value)}</Cell>,
+  }
+  const service: Column<Treatment> = {
+    key: 'service.name',
+    label: t('treatments.fields.service'),
+    render: (value) => <Cell icon={Activity}>{value || t('common.notAvailable')}</Cell>,
+  }
+  const minutes: Column<Treatment> = {
+    key: 'minutes',
+    label: t('treatments.fields.duration'),
+    render: (value) => <Cell icon={Clock}>{value ?? 0} {t('common.minutes')}</Cell>,
+  }
+  const price: Column<Treatment> = {
+    key: 'price_cents',
+    label: t('treatments.fields.price'),
+    render: (value) => <div className="whitespace-nowrap text-right font-semibold">{formatCurrency(value || 0)}</div>,
+  }
+  const status: Column<Treatment> = {
+    key: 'status',
+    label: t('treatments.fields.status'),
+    render: (_value, treatment) => {
+      const shown = treatment.is_refunded ? 'refunded' : treatment.status
+      return (
+        <Badge className={cn('whitespace-nowrap', STATUS_COLORS[shown as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.pending)}>
+          {t(`treatments.status.${shown}`)}
+        </Badge>
+      )
+    },
+  }
+
+  return (
+    <Card className="p-4 sm:p-6" data-testid="patient-treatment-history">
+      <h2 className="mb-4 text-lg font-semibold">{t('patients.treatment_history')}</h2>
+      {loadFailed ? (
+        <EmptyState
+          role="alert"
+          icon={<FileText />}
+          title={t('treatments.loadFailedTitle')}
+          description={t('treatments.loadFailedDescription')}
+          action={<Button onClick={() => fetchTreatments()}>{t('treatments.retry')}</Button>}
+        />
+      ) : (
+        <DataTable
+          columns={[date, service, minutes, price, status]}
+          mobileColumns={[date, service, price, status]}
+          data={treatments}
+          loading={loading && treatments.length === 0}
+          showCount
+          countLabel={t('treatments.title').toLowerCase()}
+          emptyState={{
+            icon: Activity,
+            title: t('patients.no_treatments_title'),
+            description: t('patients.no_treatments_description'),
+          }}
+        />
+      )}
+    </Card>
+  )
+}
+
+function Cell({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-end gap-2 md:justify-start">
+      <Icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+      <span className="[overflow-wrap:anywhere]">{children}</span>
+    </div>
   )
 }

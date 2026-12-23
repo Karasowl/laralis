@@ -1,0 +1,170 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useWatch, type UseFormReturn } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
+import { Globe, Megaphone, Users } from 'lucide-react'
+import { PICKER_CLASS, PickerField, withCurrentOption } from '@/app/treatments/components/PickerField'
+import { Button } from '@/components/ui/button'
+import { TouchRadioGroup } from '@/components/ui/mobile-form-advanced'
+import { SelectWithCreate } from '@/components/ui/select-with-create'
+import type { PatientOrigins, Platform } from '@/hooks/use-patients'
+import { ACQUISITION_TYPES, resolveAcquisitionType, type AcquisitionType } from '@/lib/patients/acquisition'
+import type { Patient } from '@/lib/types'
+import type { ZPatientForm } from '@/lib/zod'
+import { NewCampaignFields } from './NewCampaignFields'
+
+interface PatientOriginFieldsProps {
+  form: UseFormReturn<ZPatientForm>
+  patients: Patient[]
+  origins: PatientOrigins
+  /** The patient being edited: keeps an origin that is no longer offered, and did not refer themself */
+  patient?: Patient
+  campaignError?: string
+}
+
+const DETAILS = ['campaign_id', 'referred_by_patient_id', 'platform_id'] as const
+
+const LABELS: Record<AcquisitionType, string> = {
+  campaign: 'patients.acquisition.campaigns',
+  referral: 'patients.acquisition.referrals',
+  organic: 'patients.acquisition.organic',
+  direct: 'patients.acquisition.direct',
+}
+
+const EXPLANATIONS = {
+  campaign: { icon: <Megaphone className="h-4 w-4 text-primary" />, text: 'patients.acquisition.campaign_selected' },
+  referral: { icon: <Users className="h-4 w-4 text-green-500" />, text: 'patients.acquisition.referral_selected' },
+  organic: { icon: <Globe className="h-4 w-4 text-purple-500" />, text: 'patients.acquisition.organic_selected' },
+}
+
+const toOption = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name })
+const toPlatformOption = (platform: Platform) => ({ value: platform.id, label: platform.display_name || platform.name })
+const toPatientOption = (patient: Pick<Patient, 'id' | 'first_name' | 'last_name'>) => ({
+  value: patient.id,
+  label: `${patient.first_name} ${patient.last_name ?? ''}`.trim(),
+})
+
+export function PatientOriginFields({ form, patients, origins, patient, campaignError }: PatientOriginFieldsProps) {
+  const t = useTranslations()
+  const [isAddingCampaign, setIsAddingCampaign] = useState(false)
+  const [acquisition_type, campaign_id, referred_by_patient_id, platform_id] = useWatch({
+    control: form.control,
+    name: ['acquisition_type', ...DETAILS],
+  })
+  // Without a recorded origin none is marked: choosing one for the person would take it for granted
+  const type = resolveAcquisitionType({ acquisition_type, campaign_id, referred_by_patient_id, platform_id })
+
+  const campaignOptions = useMemo(() => withCurrentOption(
+    origins.campaigns.filter((campaign) => campaign.is_active).map(toOption),
+    patient?.campaign && toOption(patient.campaign)
+  ), [origins.campaigns, patient])
+  const platformOptions = useMemo(() => withCurrentOption(
+    origins.platforms.map(toPlatformOption),
+    patient?.platform && toPlatformOption(patient.platform)
+  ), [origins.platforms, patient])
+  const referrerOptions = useMemo(() => withCurrentOption(
+    patients.filter(({ id }) => id !== patient?.id).map(toPatientOption),
+    patient?.referred_by && toPatientOption(patient.referred_by)
+  ), [patients, patient])
+
+  const setDetail = (field: (typeof DETAILS)[number]) => (value: string) =>
+    form.setValue(field, value, { shouldDirty: true, shouldValidate: true })
+
+  const changeType = (value: string) => {
+    if (value === type) return
+    form.setValue('acquisition_type', value as AcquisitionType, { shouldDirty: true })
+    DETAILS.forEach((field) => form.setValue(field, ''))
+    form.clearErrors('campaign_id')
+    setIsAddingCampaign(false)
+  }
+
+  const hasNoCampaigns = origins.status === 'ready' && campaignOptions.length === 0
+  const explanation = type && type !== 'direct' ? EXPLANATIONS[type] : null
+  const needsList = type === 'campaign' || type === 'organic'
+
+  return (
+    <>
+      <TouchRadioGroup
+        label={t('patients.fields.acquisition_source')}
+        value={type ?? ''}
+        onChange={changeType}
+        options={ACQUISITION_TYPES.map((value) => ({ value, label: t(LABELS[value]) }))}
+      />
+
+      {type === 'campaign' && (
+        <div className="grid items-end gap-3 sm:col-span-2 sm:grid-cols-2">
+          <PickerField
+            id="patient-campaign_id"
+            label={t('patients.fields.campaign')}
+            error={campaignError}
+            required={origins.status !== 'unavailable'}
+          >
+            <SelectWithCreate
+              value={campaign_id}
+              onValueChange={setDetail('campaign_id')}
+              options={campaignOptions}
+              placeholder={origins.status === 'loading' ? t('common.loading') : t('patients.select_campaign')}
+              searchPlaceholder={t('patients.search_campaign')}
+              emptyText={t('patients.no_campaigns_found')}
+              className={PICKER_CLASS}
+            />
+          </PickerField>
+          {origins.status === 'ready' && !hasNoCampaigns && !isAddingCampaign && (
+            <Button type="button" variant="outline" className="h-auto min-h-[44px] whitespace-normal" onClick={() => setIsAddingCampaign(true)}>
+              {t('patients.create_new_campaign')}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {type === 'campaign' && (isAddingCampaign || hasNoCampaigns) && (
+        <NewCampaignFields
+          platforms={platformOptions}
+          onCreate={async (campaign) => {
+            const created = await origins.createCampaign(campaign)
+            if (!created) return
+            setDetail('campaign_id')(created.id)
+            setIsAddingCampaign(false)
+          }}
+          onCancel={hasNoCampaigns ? undefined : () => setIsAddingCampaign(false)}
+        />
+      )}
+
+      {type === 'referral' && (
+        <PickerField id="patient-referred_by_patient_id" label={t('patients.fields.select_referrer')}>
+          <SelectWithCreate
+            value={referred_by_patient_id}
+            onValueChange={setDetail('referred_by_patient_id')}
+            options={referrerOptions}
+            placeholder={t('patients.select_referrer_patient')}
+            searchPlaceholder={t('patients.search_patient')}
+            emptyText={t('patients.no_patients_found')}
+            className={PICKER_CLASS}
+          />
+        </PickerField>
+      )}
+
+      {type === 'organic' && (
+        <PickerField id="patient-platform_id" label={t('patients.fields.platform')}>
+          <SelectWithCreate
+            value={platform_id}
+            onValueChange={setDetail('platform_id')}
+            options={platformOptions}
+            placeholder={origins.status === 'loading' ? t('common.loading') : t('patients.select_platform')}
+            searchPlaceholder={t('patients.search_platform')}
+            emptyText={t('patients.no_platforms_found')}
+            className={PICKER_CLASS}
+          />
+        </PickerField>
+      )}
+
+      {explanation && (
+        <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-4 text-sm font-medium sm:col-span-2">
+          {explanation.icon}
+          {t(needsList && origins.status === 'unavailable' ? 'patients.origins_unavailable' : explanation.text)}
+        </div>
+      )}
+    </>
+  )
+}

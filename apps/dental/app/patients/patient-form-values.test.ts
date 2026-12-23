@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import type { Patient } from '@/lib/types'
+import { zPatientForm } from '@/lib/zod'
+import { emptyPatientForm, isMissingCampaign, patientToFormValues, toPatientChanges } from './patient-form-values'
+
+const patient = (extra: Partial<Patient> = {}) =>
+  ({ id: 'p1', first_name: 'Ana', last_name: 'Luz', phone: '7225550101', notes: 'Prefiere la tarde', ...extra }) as Patient
+
+const opened = patientToFormValues(patient({ acquisition_type: 'campaign', campaign_id: 'c1' }))
+
+describe('emptyPatientForm', () => {
+  it('starts today, without inventing a birth date', () => {
+    expect(emptyPatientForm('2026-12-23')).toMatchObject({ first_visit_date: '2026-12-23', birth_date: '' })
+  })
+})
+
+describe('patientToFormValues', () => {
+  it('leaves a date that cannot be read empty, so it does not stop the person from saving', () => {
+    expect(patientToFormValues(patient({ birth_date: 'hola' })).birth_date).toBe('')
+    expect(patientToFormValues(patient({ first_visit_date: '2026-03-04T00:00:00Z' })).first_visit_date).toBe('2026-03-04')
+  })
+})
+
+describe('toPatientChanges', () => {
+  it('sends an emptied field, which is how it is deleted', () => {
+    expect(toPatientChanges({ ...opened, phone: '' }, opened)).toEqual({ phone: '' })
+  })
+
+  it('sends nothing when nothing was touched', () => {
+    expect(toPatientChanges({ ...opened, first_name: 'Ana ' }, opened)).toEqual({})
+  })
+
+  it('sends the origin whole, because its parts depend on each other', () => {
+    expect(toPatientChanges({ ...opened, acquisition_type: 'organic', campaign_id: '', platform_id: 'fb' }, opened)).toEqual({
+      acquisition_type: 'organic',
+      campaign_id: '',
+      referred_by_patient_id: '',
+      platform_id: 'fb',
+    })
+  })
+})
+
+describe('isMissingCampaign', () => {
+  const withoutCampaign = { ...opened, campaign_id: '' }
+
+  it('asks for the campaign of a patient who came from one', () => {
+    expect(isMissingCampaign(withoutCampaign, emptyPatientForm('2026-12-23'))).toBe(true)
+    expect(isMissingCampaign(opened, emptyPatientForm('2026-12-23'))).toBe(false)
+  })
+
+  it('does not stop the edition of a patient that was already saved without it', () => {
+    expect(isMissingCampaign({ ...withoutCampaign, phone: '' }, withoutCampaign)).toBe(false)
+  })
+})
+
+describe('zPatientForm', () => {
+  const problems = (changes: object) => {
+    const result = zPatientForm.safeParse({ ...opened, ...changes })
+    return result.success ? [] : result.error.issues.map((issue) => issue.message)
+  }
+
+  it('accepts a patient with only a name', () => {
+    expect(problems({ ...emptyPatientForm('2026-12-23'), first_name: 'Ana', last_name: 'Luz' })).toEqual([])
+  })
+
+  it('explains what is wrong with words the screen can translate', () => {
+    expect(problems({ first_name: '  ' })).toEqual(['patients.errors.first_name_required'])
+    expect(problems({ last_name: '' })).toEqual(['patients.errors.last_name_required'])
+    expect(problems({ email: 'ana@' })).toEqual(['patients.errors.email_invalid'])
+    expect(problems({ birth_date: '0202-05-01' })).toEqual(['patients.errors.birth_date_invalid'])
+    expect(problems({ birth_date: '2999-01-01' })).toEqual(['patients.errors.birth_date_invalid'])
+    expect(problems({ first_visit_date: '20266-01-01' })).toEqual(['patients.errors.first_visit_date_invalid'])
+  })
+})

@@ -1,5 +1,33 @@
+import { isPatientDate } from '@/lib/patients/patient-fields'
 import type { Patient } from '@/lib/types'
 import type { ZPatientForm } from '@/lib/zod'
+
+const ORIGIN_FIELDS = ['acquisition_type', 'campaign_id', 'referred_by_patient_id', 'platform_id'] as const
+
+export function emptyPatientForm(today: string): ZPatientForm {
+  return {
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    birth_date: '',
+    first_visit_date: today,
+    gender: '',
+    address: '',
+    city: '',
+    postal_code: '',
+    notes: '',
+    referred_by_patient_id: '',
+    campaign_id: '',
+    platform_id: '',
+    acquisition_type: '',
+  }
+}
+
+function toDateValue(date: string | null | undefined): string {
+  const day = date?.slice(0, 10)
+  return isPatientDate(day) ? day : ''
+}
 
 /** Form values to edit an existing patient */
 export function patientToFormValues(patient: Patient): ZPatientForm {
@@ -8,8 +36,8 @@ export function patientToFormValues(patient: Patient): ZPatientForm {
     last_name: patient.last_name || '',
     email: patient.email || '',
     phone: patient.phone || '',
-    birth_date: patient.birth_date || '',
-    first_visit_date: patient.first_visit_date || '',
+    birth_date: toDateValue(patient.birth_date),
+    first_visit_date: toDateValue(patient.first_visit_date),
     gender: (patient.gender || '') as ZPatientForm['gender'],
     address: patient.address || '',
     city: patient.city || '',
@@ -21,4 +49,26 @@ export function patientToFormValues(patient: Patient): ZPatientForm {
     // Only the stored value: an inferred one must not be saved unless the user picks it
     acquisition_type: patient.acquisition_type || '',
   }
+}
+
+const text = (value: unknown) => String(value ?? '').trim()
+
+const originChanged = (values: ZPatientForm, opened: ZPatientForm) =>
+  ORIGIN_FIELDS.some((field) => text(values[field]) !== text(opened[field]))
+
+/** Only what the person touched, so an edit made meanwhile in another tab is not undone */
+export function toPatientChanges(values: ZPatientForm, opened: ZPatientForm): Partial<ZPatientForm> {
+  const changed = originChanged(values, opened)
+  return Object.fromEntries(
+    Object.entries(values).filter(([field, value]) =>
+      (ORIGIN_FIELDS as readonly string[]).includes(field)
+        ? changed
+        : text(value) !== text(opened[field as keyof ZPatientForm])
+    )
+  )
+}
+
+/** Saying that a patient came from a campaign without saying which one leaves the reports without the answer */
+export function isMissingCampaign(values: ZPatientForm, opened: ZPatientForm): boolean {
+  return values.acquisition_type === 'campaign' && !values.campaign_id && originChanged(values, opened)
 }

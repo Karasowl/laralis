@@ -12,11 +12,12 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
-import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
-import { DeleteTreatmentDialog } from './components/DeleteTreatmentDialog'
-import { PatientBanner, TreatmentSearch, TreatmentTabs } from './components/ListControls'
+import { DeleteDialog } from './components/DeleteDialog'
+import { PatientBanner, TreatmentTabs } from './components/ListControls'
+import { ListSearch } from './components/ListSearch'
 import { PaymentDialog } from './components/PaymentDialog'
 import { useTreatmentColumns } from './components/treatment-columns'
 import { TreatmentDialog, type TreatmentDialogTarget } from './components/TreatmentDialog'
@@ -27,7 +28,7 @@ const PAGE_SIZE = 50
 
 export default function TreatmentsPage() {
   const t = useTranslations()
-  const { currentClinic } = useCurrentClinic()
+  const clinicId = useClinicId()
   const searchParams = useSearchParams()
   const patientFilter = searchParams?.get('patient_id') || searchParams?.get('patient') || ''
   const [listState, updateList] = useTreatmentListState()
@@ -72,7 +73,7 @@ export default function TreatmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Treatment | null>(null)
   const [refundTarget, setRefundTarget] = useState<Treatment | null>(null)
   const [paymentTarget, setPaymentTarget] = useState<Treatment | null>(null)
-  useDialogFromAddress(setDialogTarget)
+  useDialogFromAddress(clinicId, setDialogTarget)
 
   const { columns, mobileColumns } = useTreatmentColumns({
     onEdit: useCallback((treatment) => setDialogTarget({ kind: 'edit', treatment }), []),
@@ -161,10 +162,12 @@ export default function TreatmentsPage() {
           </div>
         )}
 
-        <TreatmentSearch
+        <ListSearch
           search={listState.search}
           onSearch={(search) => updateList({ search })}
+          placeholder={t('treatments.searchBy')}
           total={paginationReady ? pagination.total : undefined}
+          noun={t('treatments.title')}
         />
 
         {loadFailed ? (
@@ -201,7 +204,7 @@ export default function TreatmentsPage() {
         <TreatmentDialog
           target={dialogTarget}
           onClose={() => setDialogTarget(null)}
-          clinicId={currentClinic?.id}
+          clinicId={clinicId}
           patients={patients}
           services={services}
           loadingOptions={loadingOptions}
@@ -210,10 +213,12 @@ export default function TreatmentsPage() {
           onUpdate={updateTreatment}
         />
 
-        <DeleteTreatmentDialog
-          treatment={deleteTarget}
+        <DeleteDialog
+          open={deleteTarget !== null}
+          title={t('treatments.deleteTreatment')}
+          description={t('treatments.deleteDescription')}
           onClose={() => setDeleteTarget(null)}
-          onDelete={deleteTreatment}
+          onDelete={async () => deleteTarget ? deleteTreatment(deleteTarget.id) : { ok: true }}
         />
 
         <RefundDialog
@@ -237,7 +242,7 @@ export default function TreatmentsPage() {
 }
 
 /** The calendar opens the form through the address: a new appointment at a time, or one to edit */
-function useDialogFromAddress(open: (target: TreatmentDialogTarget) => void) {
+function useDialogFromAddress(clinicId: string | undefined, open: (target: TreatmentDialogTarget) => void) {
   const t = useTranslations()
   const searchParams = useSearchParams()
 
@@ -258,7 +263,7 @@ function useDialogFromAddress(open: (target: TreatmentDialogTarget) => void) {
         },
       })
     } else {
-      fetch(`/api/treatments/${editId}`)
+      fetch(withClinic(`/api/treatments/${editId}`, clinicId))
         .then(async (response) => {
           if (!response.ok) throw new Error(`Treatment answered ${response.status}`)
           open({ kind: 'edit', treatment: (await response.json()).data })
@@ -269,5 +274,5 @@ function useDialogFromAddress(open: (target: TreatmentDialogTarget) => void) {
     for (const key of ['create', 'date', 'time', 'edit']) params.delete(key)
     const query = params.toString()
     window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
-  }, [open, searchParams, t])
+  }, [clinicId, open, searchParams, t])
 }

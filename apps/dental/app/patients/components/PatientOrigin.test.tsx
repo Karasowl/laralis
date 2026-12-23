@@ -1,9 +1,10 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { NextIntlClientProvider, useTranslations, type AbstractIntlMessages } from 'next-intl'
+import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it, vi } from 'vitest'
+import type { PatientOrigins } from '@/hooks/use-patients'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
 import type { Patient } from '@/lib/types'
 import { zPatientForm, type ZPatientForm } from '@/lib/zod'
@@ -31,18 +32,31 @@ vi.mock('@/components/ui/select-with-create', () => ({
 
 const patient = (extra: Partial<Patient>) => ({ id: 'p1', first_name: 'Ana', last_name: 'Luz', ...extra }) as Patient
 
-function Form({ initial, onSave }: { initial: Patient; onSave: (data: ZPatientForm) => void }) {
-  const t = useTranslations('patients')
+const origins: PatientOrigins = {
+  campaigns: [
+    { id: 'c1', name: 'Campaña Demo', is_active: true },
+    { id: 'c2', name: 'Campaña vieja', is_active: false },
+  ],
+  platforms: [{ id: 'fb', name: 'facebook', display_name: 'Facebook' }],
+  status: 'ready',
+  createCampaign: vi.fn(),
+}
+
+interface FormProps {
+  initial: Patient
+  onSave: (data: ZPatientForm) => void
+  offered?: Partial<PatientOrigins>
+}
+
+function Form({ initial, onSave, offered }: FormProps) {
   const form = useForm<ZPatientForm>({ resolver: zodResolver(zPatientForm), defaultValues: patientToFormValues(initial) })
   return (
     <form onSubmit={form.handleSubmit(onSave)}>
       <PatientFormUnified
         form={form}
-        campaigns={[{ id: 'c1', name: 'Campaña Demo', is_active: true }]}
-        platforms={[{ id: 'fb', name: 'facebook', display_name: 'Facebook' }]}
-        patients={[{ id: 'p2', first_name: 'Beto', last_name: 'Sol' }]}
-        patientSources={[]}
-        t={t}
+        patients={[patient({ id: 'p1' }), patient({ id: 'p2', first_name: 'Beto', last_name: 'Sol' })]}
+        origins={{ ...origins, ...offered }}
+        patient={initial}
       />
       <button type="submit">GUARDAR</button>
     </form>
@@ -90,6 +104,36 @@ describe('patient origin form', () => {
 
   it('keeps the campaign when the same origin is clicked again', async () => {
     expect(await save(patient({ campaign_id: 'c1' }), ['Campañas Publicitarias'])).toMatchObject({ campaign_id: 'c1' })
+  })
+})
+
+describe('what the origin offers', () => {
+  const open = (initial: Partial<Patient>, offered?: Partial<PatientOrigins>) =>
+    render(wrap(<Form initial={patient(initial)} onSave={vi.fn()} offered={offered} />))
+  const button = (name: string) => screen.queryByRole('button', { name })
+
+  it('does not let a patient refer themself', () => {
+    open({ acquisition_type: 'referral' })
+    expect(button('Beto Sol')).toBeTruthy()
+    expect(button('Ana Luz')).toBeNull()
+  })
+
+  it('keeps the campaign of the patient after it ended, and does not offer the others that ended', () => {
+    open({ campaign_id: 'c9', campaign: { id: 'c9', name: 'Campaña de enero' } })
+    expect(button('Campaña de enero')).toBeTruthy()
+    expect(button('Campaña vieja')).toBeNull()
+  })
+
+  it('asks for the first campaign when there is none, without a way back to an empty list', () => {
+    open({ acquisition_type: 'campaign' }, { campaigns: [] })
+    expect(screen.getByLabelText(/Plataforma/)).toBeTruthy()
+    expect(button('Cancelar')).toBeNull()
+  })
+
+  it('says that the lists are not available instead of asking to create one', () => {
+    open({ acquisition_type: 'campaign' }, { campaigns: [], platforms: [], status: 'unavailable' })
+    expect(screen.getByText(es.patients.origins_unavailable)).toBeTruthy()
+    expect(button('Crear nueva campaña')).toBeNull()
   })
 })
 

@@ -2529,9 +2529,19 @@
       "description": "Add your first patient to start recording treatments"
     },
     "searchPlaceholder": "Search by name or email...",
+    "searchBy": "Search by name, email or phone",
     "search_patients": "Search patients...",
     "search_patient": "Search patient...",
+    "search_campaign": "Search campaign...",
+    "no_campaigns_found": "No campaigns found",
+    "search_platform": "Search platform...",
+    "no_platforms_found": "No platforms found",
+    "origins_unavailable": "Campaigns and platforms are not available right now. You can save without choosing one.",
     "no_patients_found": "No patients found",
+    "no_matches_description": "Try another search or remove a filter.",
+    "emptyTitle": "No patients yet",
+    "emptyDescription": "Add the first one to keep their appointments, treatments and prescriptions.",
+    "load_failed_title": "Patients could not be loaded",
     "no_patients": "No patients",
     "no_patients_description": "Add your first patient to get started",
     "addPatient": "Add Patient",
@@ -2595,6 +2605,7 @@
     "edit_patient": "Edit Patient",
     "delete_patient": "Delete Patient",
     "delete_patient_confirm": "Are you sure you want to delete this patient?",
+    "delete_description": "{name} will be deleted from your patient list. This cannot be undone.",
     "patient_details": "Patient Details",
     "view": "View",
     "entities": {
@@ -2629,6 +2640,7 @@
     "important_dates": "Important Dates",
     "clinic_information": "Clinic Information",
     "notes_placeholder": "Additional notes about the patient...",
+    "no_phone": "No phone",
     "fields": {
       "name": "Name",
       "first_name": "First Name",
@@ -2661,12 +2673,24 @@
       "duplicate_name": "A patient with this name already exists",
       "duplicate_name_detail": "A patient named \"{name}\" already exists in this clinic. If they are different people, add something to differentiate them (e.g., \"Jr\", \"Sr\", middle initial).",
       "duplicate_email": "A patient with this email already exists",
-      "duplicate_email_detail": "A patient with this email is already registered in this clinic. You can leave the email empty or use a different one."
+      "duplicate_email_detail": "A patient with this email is already registered in this clinic. You can leave the email empty or use a different one.",
+      "first_name_required": "Enter the first name",
+      "last_name_required": "Enter the last name",
+      "email_invalid": "This email is not complete. Example: name@mail.com",
+      "birth_date_invalid": "This birth date is not valid",
+      "first_visit_date_invalid": "This date is not valid",
+      "in_use": "It cannot be deleted because it has {treatments, plural, one {# treatment} other {# treatments}} and {prescriptions, plural, one {# prescription} other {# prescriptions}} in its history.",
+      "not_found": "This patient no longer exists. Someone may have deleted it."
     },
     "activity": {
       "visits": "Visits",
       "treatments": "Treat.",
       "spent": "Spent"
+    },
+    "whatsapp": {
+      "label": "Write on WhatsApp",
+      "greeting": "Hi {name}, this is {clinic}.",
+      "greeting_short": "Hi {name}"
     },
     "select_gender": "Select gender",
     "acquisition_information": "Acquisition Information",

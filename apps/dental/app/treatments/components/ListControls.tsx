@@ -1,11 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Activity, Calendar, Clock, List } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { SearchInput } from '@/components/ui/search-input'
 import type { Patient } from '@/hooks/use-treatments'
 import { cn } from '@/lib/utils'
 import type { TreatmentTypeFilter } from '../list-query'
@@ -79,46 +77,6 @@ export function PatientBanner({ patient, count }: { patient: Patient; count: num
           <Link href="/treatments">{t('treatments.removeFilter')}</Link>
         </Button>
       </div>
-    </div>
-  )
-}
-
-interface TreatmentSearchProps {
-  search: string
-  onSearch: (search: string) => void
-  /** Undefined while the list has not arrived */
-  total: number | undefined
-}
-
-export function TreatmentSearch({ search, onSearch, total }: TreatmentSearchProps) {
-  const t = useTranslations()
-  // Kept here so that typing repaints this box and not the whole table
-  const [text, setText] = useState(search)
-
-  // Going back or clearing the address changes the search from outside
-  useEffect(() => {
-    setText((current) => (current.trim() === search ? current : search))
-  }, [search])
-
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <SearchInput
-        value={text}
-        onChange={setText}
-        onSearch={onSearch}
-        placeholder={t('treatments.searchBy')}
-        containerClassName="max-w-md flex-1"
-      />
-      <p className="shrink-0 text-sm text-muted-foreground" aria-live="polite">
-        {total !== undefined && (
-          <>
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
-              {total}
-            </span>{' '}
-            {t('treatments.title').toLowerCase()}
-          </>
-        )}
-      </p>
     </div>
   )
 }

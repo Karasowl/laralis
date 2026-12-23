@@ -6,10 +6,9 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { FormGrid, InputField } from '@/components/ui/form-field'
 import { isOnlineRequest, type ConflictDetail } from '@/lib/calendar/conflict-detection'
+import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { isFutureDate, type TreatmentFormData } from '../treatment-form-values'
-
-/** Taller than the shared default on the phone, where a finger needs 44 px */
-export const FIELD_HEIGHT = 'h-11 sm:h-12'
+import { FIELD_HEIGHT } from './PickerField'
 
 /** An empty box is a missing number, not a zero */
 export const readNumber = (value: unknown) => (value === '' ? undefined : Number(value))
@@ -140,6 +139,7 @@ interface Schedule {
 
 /** Asks who already has that time, half a second after the person stops typing */
 function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
+  const clinicId = useClinicId()
   const [state, setState] = useState<{ checking: boolean; conflicts: ConflictDetail[] }>({
     checking: false,
     conflicts: [],
@@ -163,6 +163,7 @@ function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            clinic_id: clinicId,
             date,
             time,
             duration_minutes: Math.max(1, Math.round(minutes || 30)),
@@ -181,7 +182,7 @@ function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [date, time, minutes, treatmentId])
+  }, [clinicId, date, time, minutes, treatmentId])
 
   return state
 }

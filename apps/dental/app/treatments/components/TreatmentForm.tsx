@@ -1,16 +1,14 @@
 'use client'
 
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { FormGrid, FormSection, SelectField, TextareaField } from '@/components/ui/form-field'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 import type { TreatmentFormData } from '../treatment-form-values'
+import { FIELD_HEIGHT, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
-import { FIELD_HEIGHT, ScheduleFields } from './ScheduleFields'
-
-/** A long name takes two lines instead of leaving the screen */
-const SELECT_CLASS = 'mt-1 h-auto min-h-[44px] whitespace-normal text-left sm:min-h-[48px]'
+import { ScheduleFields } from './ScheduleFields'
 
 interface TreatmentFormProps {
   form: UseFormReturn<TreatmentFormData>
@@ -64,14 +62,14 @@ export function TreatmentForm({
     <div className="space-y-6">
       <FormSection title={t('treatments.patientAndService')}>
         <FormGrid columns={2}>
-          <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')}>
+          <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
             <SelectWithCreate
               value={patientId}
               onValueChange={(value) => form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
               options={patients}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectPatient')}
               disabled={loadingOptions && patients.length === 0}
-              className={SELECT_CLASS}
+              className={PICKER_CLASS}
               canCreate
               createLabel={t('patients.addPatient')}
               entityName={t('entities.patient')}
@@ -86,14 +84,14 @@ export function TreatmentForm({
             />
           </PickerField>
 
-          <PickerField id="treatment-service_id" label={t('treatments.fields.service')} error={errorText('service_id')}>
+          <PickerField id="treatment-service_id" label={t('treatments.fields.service')} error={errorText('service_id')} required>
             <SelectWithCreate
               value={serviceId}
               onValueChange={onServiceChange}
               options={services}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectService')}
               disabled={isEditing || (loadingOptions && services.length === 0)}
-              className={SELECT_CLASS}
+              className={PICKER_CLASS}
               canCreate={!isEditing}
               createLabel={t('services.addService')}
               entityName={t('entities.service')}
@@ -154,20 +152,6 @@ export function TreatmentForm({
           rows={3}
         />
       </FormSection>
-    </div>
-  )
-}
-
-/** The picker has no label of its own, so the label names the group it lives in */
-function PickerField({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
-  return (
-    <div id={id} role="group" aria-labelledby={`${id}-label`}>
-      <p id={`${id}-label`} className="text-xs font-medium sm:text-sm">
-        {label}
-        <span className="ml-1 text-destructive">*</span>
-      </p>
-      {children}
-      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
     </div>
   )
 }
