@@ -42,6 +42,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { sendLowStockAlertPush } from '@/lib/notifications/product-push'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 
@@ -67,6 +68,7 @@ beforeEach(() => {
   ]
   tables.services = []
   tables.service_supplies = []
+  vi.mocked(sendLowStockAlertPush).mockReset()
 })
 
 describe('what a supply accepts', () => {
@@ -180,5 +182,35 @@ describe('delete a supply', () => {
     expect((await remove('other')).status).toBe(404)
     expect((await edit('other')).status).toBe(404)
     expect(saved('other')).toMatchObject({ name: 'Guantes de nitrilo' })
+  })
+})
+
+describe('low stock notice', () => {
+  const noticed = () => vi.mocked(sendLowStockAlertPush).mock.calls.map(([, clinicId, supply]) => [clinicId, supply.id, supply.stock_quantity])
+
+  it('goes out when an edit changes the stock or its minimum', async () => {
+    await edit('gloves', { name: gloves.name, stock_quantity: 3, min_stock_alert: 5 })
+    await edit('gloves', { name: gloves.name, stock_quantity: 3, min_stock_alert: 8 })
+    expect(noticed()).toEqual([[A, 'gloves', 3], [A, 'gloves', 3]])
+  })
+
+  it('stays quiet when an edit changes something else', async () => {
+    await edit('gloves', { name: 'Guantes', price_cents: 20000, stock_quantity: 40, min_stock_alert: 5 })
+    await edit('gloves', { name: 'Guantes', price_cents: 21000 })
+    expect(noticed()).toEqual([])
+  })
+
+  it('goes out for a new supply only when its stock was counted', async () => {
+    await create({ stock_quantity: 0, min_stock_alert: 10 })
+    expect(noticed()).toEqual([])
+    await create({ name: 'Baberos', stock_quantity: 1, min_stock_alert: 2 })
+    expect(noticed()).toEqual([[A, expect.any(String), 1]])
+  })
+
+  it('never breaks the save', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(sendLowStockAlertPush).mockRejectedValue(new Error('offline'))
+    expect((await edit('gloves', { name: gloves.name, stock_quantity: 1 })).status).toBe(200)
+    expect(saved('gloves')).toMatchObject({ stock_quantity: 1 })
   })
 })

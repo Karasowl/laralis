@@ -8,6 +8,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
 import { patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { noticeLowStock } from '../low-stock-notice';
 import { readSupplyInput, refuse } from '../supply-input';
 import { findSupply, isSupplyNameTaken, servicesUsingSupply, updateSupply } from '../supply-store';
 
@@ -105,7 +106,11 @@ export async function PUT(
       const current = await findSupply(params.id, clinicId);
       if (!current) return refuse(t('supplies.errors.not_found'), 404);
       if (await isSupplyNameTaken(clinicId, input.data.name, current)) return refuse(t('supplies.errors.duplicate'), 409);
-      return NextResponse.json({ data: await updateSupply(params.id, current, input.data) });
+      const data = await updateSupply(params.id, current, input.data);
+      if (data.stock_quantity !== current.stock_quantity || data.min_stock_alert !== current.min_stock_alert) {
+        await noticeLowStock(request, clinicId, data);
+      }
+      return NextResponse.json({ data });
     }
 
     const { name, category, presentation, price_cents, portions, stock_quantity, min_stock_alert } = input.data;

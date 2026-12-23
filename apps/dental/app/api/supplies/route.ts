@@ -8,6 +8,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { noticeLowStock } from './low-stock-notice';
 import { readSupplyInput, refuse } from './supply-input';
 import { createSupply, isSupplyNameTaken, listSupplies } from './supply-store';
 
@@ -112,7 +113,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
       if (await isSupplyNameTaken(clinicId, input.data.name)) return refuse(t('supplies.errors.duplicate'), 409);
-      return NextResponse.json({ data: await createSupply(clinicId, input.data) }, { status: 201 });
+      const data = await createSupply(clinicId, input.data);
+      // With no stock yet there is nothing to run out of
+      if (data.stock_quantity > 0) await noticeLowStock(request, clinicId, data);
+      return NextResponse.json({ data }, { status: 201 });
     }
 
     const { name, category, presentation, price_cents, portions, stock_quantity = 0, min_stock_alert = 10 } = input.data;
