@@ -77,6 +77,7 @@ describe('Stage multi-clinic isolation', () => {
       }).then((response) => {
         expect([200, 404], 'cleanup created clinic').to.include(response.status)
       })
+      cy.task('qaDeleteLeftoverClinic', createdClinicId)
       createdClinicId = undefined
     }
   })

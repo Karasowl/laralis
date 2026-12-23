@@ -2126,6 +2126,15 @@ export default defineConfig({
           };
         },
 
+        // DELETE /api/clinics/[id] still looks for the clinic in Supabase and answers 404 with Convex.
+        async qaDeleteLeftoverClinic(clinicId: string) {
+          if (!usesLocalConvex()) return null;
+
+          await adminClient().from('clinic_users').delete().eq('clinic_id', clinicId);
+          await deleteByIds('clinics', [clinicId]);
+          return null;
+        },
+
         async qaDeleteUserByEmail(email: string) {
           const client = adminClient();
           const user = await findAuthUserByEmail(email);

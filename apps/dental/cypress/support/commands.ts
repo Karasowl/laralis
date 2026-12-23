@@ -29,11 +29,19 @@ function stageCredentials() {
   }
 }
 
+/**
+ * Convex Auth replaces its refresh token on every page load, so a session saved earlier stops working.
+ * Outside stage, a unique id makes each login a real one instead of restoring the saved cookies.
+ */
+function sessionId(...parts: unknown[]) {
+  return isStageRun() ? parts : [...parts, Date.now()]
+}
+
 Cypress.Commands.add('loginAsDoctor', () => {
   const { email, password } = stageCredentials()
 
   cy.session(
-    ['doctor', Cypress.config('baseUrl'), email],
+    sessionId('doctor', Cypress.config('baseUrl'), email),
     () => {
       cy.visit('/auth/login')
       cy.get('input[type="email"]').should('be.visible').clear().type(email)
@@ -56,7 +64,7 @@ Cypress.Commands.add('loginAsStageUser', (email: string, password?: string, opti
   const resolvedPassword = password || envOrDefault('STAGE_TEST_PASSWORD', 'LaralisQA!2026')
 
   cy.session(
-    ['stage-user', Cypress.config('baseUrl'), email],
+    sessionId('stage-user', Cypress.config('baseUrl'), email),
     () => {
       cy.visit('/auth/login')
       cy.get('input[type="email"]').should('be.visible').clear().type(email)
