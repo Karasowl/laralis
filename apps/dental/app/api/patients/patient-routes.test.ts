@@ -8,7 +8,11 @@ const tables: Record<string, Row[]> = {}
 let denied: string[] = []
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
-vi.mock('@/lib/clinic', () => ({ resolveClinicContext: async () => ({ clinicId: 'a', userId: 'u' }) }))
+vi.mock('@/lib/clinic', () => ({
+  // Without a clinic in the request it is the one of the cookie
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    ({ clinicId: requestedClinicId || 'a', userId: 'u' }),
+}))
 vi.mock('@/lib/permissions', () => ({
   forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
     denied.includes(permission) ? new Response(null, { status: 403 }) : null,
@@ -42,7 +46,7 @@ const request = (method: string, body?: unknown, query = '') =>
 const list = async (query = '') => (await (await GET(request('GET', undefined, query))).json()).data as Row[]
 const create = (body: object) => POST(request('POST', body))
 const update = (id: string, body: object) => PUT(request('PUT', body), { params: { id } })
-const remove = (id: string) => DELETE(request('DELETE'), { params: { id } })
+const remove = (id: string, query = '') => DELETE(request('DELETE', undefined, query), { params: { id } })
 const saved = (id: string) => tables.patients.find((row) => row.id === id)
 
 const patient = (id: string, extra: Row = {}): Row => ({ id, clinic_id: 'a', first_name: 'Ana', last_name: id, ...extra })
@@ -114,6 +118,12 @@ describe('deleting a patient', () => {
     tables.patients.push(patient('other', { clinic_id: 'b' }))
     expect((await remove('other')).status).toBe(404)
     expect(saved('other')).toBeDefined()
+  })
+
+  it('deletes in the clinic of the screen when another tab opened a different one', async () => {
+    tables.patients.push(patient('other', { clinic_id: 'b' }))
+    expect((await remove('other', '?clinicId=b')).status).toBe(200)
+    expect(saved('other')).toBeUndefined()
   })
 
   it('counts the treatments and prescriptions that would be left without a patient', async () => {

@@ -74,7 +74,10 @@ export async function GET(
 ) {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore,
+    });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }
@@ -195,13 +198,13 @@ export async function PUT(
 
             if (currentPatient) {
               // Merge: use updated values if provided, otherwise use current values
-              const firstName = validationResult.data.first_name || currentPatient.first_name || '';
-              const lastName = validationResult.data.last_name || currentPatient.last_name || '';
+              const firstName = read.update.first_name || currentPatient.first_name || '';
+              const lastName = read.update.last_name || currentPatient.last_name || '';
               fullName = `${firstName} ${lastName}`.trim();
             }
           } catch {
             // Fallback to just the update data
-            fullName = `${validationResult.data.first_name || ''} ${validationResult.data.last_name || ''}`.trim();
+            fullName = `${read.update.first_name || ''} ${read.update.last_name || ''}`.trim();
           }
 
           return NextResponse.json(
@@ -220,7 +223,7 @@ export async function PUT(
             {
               error: 'DUPLICATE_PATIENT_EMAIL',
               data: {
-                email: validationResult.data.email || 'Unknown'
+                email: read.update.email || 'Unknown'
               }
             },
             { status: 409 }
@@ -261,7 +264,10 @@ export async function DELETE(
 ) {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore,
+    });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }

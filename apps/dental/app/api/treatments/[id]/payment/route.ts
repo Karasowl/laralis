@@ -17,6 +17,7 @@ interface RouteParams {
 }
 
 const paymentSchema = z.object({
+  clinic_id: z.string().optional(),
   amount_cents: z.coerce.number().int().positive('Amount must be positive'),
 });
 
@@ -44,9 +45,9 @@ export async function POST(
       );
     }
 
-    const { amount_cents } = parsed.data;
+    const { amount_cents, clinic_id } = parsed.data;
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({ requestedClinicId: clinic_id, cookieStore });
 
     if ('error' in clinicContext) {
       return NextResponse.json(

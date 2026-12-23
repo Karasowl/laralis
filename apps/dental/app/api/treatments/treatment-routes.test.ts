@@ -1,0 +1,238 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+type Row = Record<string, any>
+
+const tables: Record<string, Row[]> = {}
+let clock = 0
+
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
+vi.mock('@/lib/clinic', () => ({
+  // Without a clinic in the request it is the one of the cookie
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    ({ clinicId: requestedClinicId || CLINIC, userId: 'u' }),
+}))
+vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({}) }))
+vi.mock('@/lib/google-calendar', () => ({}))
+vi.mock('@/lib/email/service', () => ({}))
+vi.mock('@/lib/sms/service', () => ({}))
+vi.mock('@/lib/notifications/qa', () => ({}))
+vi.mock('@/lib/data-backend', () => ({
+  shouldReturnConvexData: () => true,
+  shouldUseConvexOnlyWritePath: () => true,
+  shouldWriteConvexData: () => true,
+}))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async (table: string, clinicId: string) =>
+    (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
+  listConvexTable: async (table: string) => tables[table] ?? [],
+  getConvexDocumentByLegacyId: async (table: string, id: string) => {
+    const row = (tables[table] ?? []).find((candidate) => candidate.id === id)
+    return row ? { ...row } : null
+  },
+  getConvexTreatmentsPage: async () => ({ data: [] }),
+  upsertConvexDocumentByLegacyId: async (table: string, _id: string, row: Row) => {
+    (tables[table] ??= []).push({ ...row, _creationTime: ++clock })
+  },
+  patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
+    Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
+  },
+  deleteConvexDocumentByLegacyId: async (table: string, id: string) => {
+    tables[table] = (tables[table] ?? []).filter((row) => row.id !== id)
+  },
+}))
+
+import { POST } from './route'
+import { DELETE, PUT } from './[id]/route'
+import { POST as PAY } from './[id]/payment/route'
+import { PATCH as REFUND } from './[id]/refund/route'
+
+const CLINIC = '11111111-1111-4111-8111-111111111111'
+const OTHER_CLINIC = '22222222-2222-4222-8222-222222222222'
+const PATIENT = '33333333-3333-4333-8333-333333333333'
+const FOREIGN_PATIENT = '44444444-4444-4444-8444-444444444444'
+
+const request = (method: string, body?: unknown, query = '') =>
+  new NextRequest(`http://localhost/api/treatments${query}`, { method, body: body ? JSON.stringify(body) : undefined })
+const on = (id: string) => ({ params: { id } })
+const saved = (id: string) => tables.treatments.find((row) => row.id === id)
+
+const appointment = (id: string, extra: Row = {}): Row => ({
+  id,
+  clinic_id: CLINIC,
+  patient_id: PATIENT,
+  service_id: 'cleaning',
+  treatment_date: '2026-06-20',
+  treatment_time: '10:00',
+  duration_minutes: 60,
+  status: 'scheduled',
+  price_cents: 100000,
+  amount_paid_cents: 40000,
+  pending_balance_cents: 60000,
+  is_paid: false,
+  ...extra,
+})
+const create = (body: Row) => POST(request('POST', {
+  patient_id: PATIENT,
+  service_id: 'cleaning',
+  treatment_date: '2026-06-20',
+  treatment_time: '12:00',
+  minutes: 30,
+  price_cents: 90000,
+  pending_balance_cents: 45000,
+  amount_paid_cents: 45000,
+  status: 'pending',
+  ...body,
+}))
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
+  for (const table of Object.keys(tables)) delete tables[table]
+  tables.patients = [
+    { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
+    { id: FOREIGN_PATIENT, clinic_id: OTHER_CLINIC, first_name: 'Luz', last_name: 'Vega' },
+  ]
+  tables.services = [{ id: 'cleaning', clinic_id: CLINIC, name: 'Limpieza', est_minutes: 30 }]
+  // 160 hours a month, all of them real, for 9,600.00: 1.00 a minute. Two gloves of 5.00: 10.00
+  tables.settings_time = [{ clinic_id: CLINIC, work_days: 20, hours_per_day: 8, real_pct: 1 }]
+  tables.fixed_costs = [{ clinic_id: CLINIC, amount_cents: 960000 }]
+  tables.supplies = [{ id: 'gloves', clinic_id: CLINIC, name: 'Guantes', price_cents: 50000, portions: 100 }]
+  tables.service_supplies = [{ id: 'r1', service_id: 'cleaning', supply_id: 'gloves', qty: 2 }]
+  tables.treatments = [appointment('booked')]
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('creating a treatment', () => {
+  it('saves the cost of the day, whatever the browser believes it is', async () => {
+    const response = await create({ fixed_per_minute_cents: 1, variable_cost_cents: 1 })
+
+    expect(response.status).toBe(200)
+    const { data } = await response.json()
+    expect(saved(data.id)).toMatchObject({
+      clinic_id: CLINIC,
+      status: 'scheduled',
+      fixed_cost_per_minute_cents: 100,
+      variable_cost_cents: 1000,
+      price_cents: 90000,
+      amount_paid_cents: 45000,
+      pending_balance_cents: 45000,
+      is_paid: false,
+    })
+  })
+
+  it('refuses an appointment that starts before the previous one ends', async () => {
+    const response = await create({ treatment_time: '10:30' })
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({
+      error: 'appointment_conflict',
+      conflicts: [{ appointmentId: 'booked', patientName: 'Ana Ruiz' }],
+    })
+    expect(tables.treatments).toHaveLength(1)
+  })
+
+  it('accepts the one that starts right when it ends', async () => {
+    expect((await create({ treatment_time: '11:00' })).status).toBe(200)
+  })
+
+  it('refuses a patient of another clinic', async () => {
+    const response = await create({ patient_id: FOREIGN_PATIENT })
+
+    expect(response.status).toBe(404)
+    expect(tables.treatments).toHaveLength(1)
+  })
+})
+
+describe('editing a treatment', () => {
+  it('refuses to move it over another one, and saves nothing', async () => {
+    tables.treatments.push(appointment('later', { treatment_time: '15:00' }))
+
+    const response = await PUT(request('PUT', { treatment_time: '10:30' }), on('later'))
+
+    expect(response.status).toBe(409)
+    expect(saved('later')).toMatchObject({ treatment_time: '15:00' })
+  })
+
+  it('reads what was paid from the price and the balance', async () => {
+    await PUT(request('PUT', { price_cents: 120000, pending_balance_cents: 30000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 90000, pending_balance_cents: 30000, is_paid: false })
+
+    await PUT(request('PUT', { pending_balance_cents: 0 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 120000, pending_balance_cents: 0, is_paid: true })
+  })
+
+  it('refuses to owe more than the price', async () => {
+    const response = await PUT(request('PUT', { price_cents: 50000 }), on('booked'))
+
+    expect(response.status).toBe(400)
+    expect(saved('booked')).toMatchObject({ price_cents: 100000, pending_balance_cents: 60000 })
+  })
+})
+
+describe('charging and refunding', () => {
+  it('takes a payment, and then the rest', async () => {
+    await PAY(request('POST', { amount_cents: 25000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 65000, pending_balance_cents: 35000, is_paid: false })
+
+    await PAY(request('POST', { amount_cents: 35000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+  })
+
+  it('refuses more than what is owed', async () => {
+    const response = await PAY(request('POST', { amount_cents: 60001 }), on('booked'))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'Payment exceeds balance' })
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 40000 })
+  })
+
+  it.each([['cancelled', { status: 'cancelled' }], ['refunded', { is_refunded: true }]])(
+    'refuses a payment for a %s treatment',
+    async (_name, state) => {
+      Object.assign(saved('booked')!, state)
+
+      const response = await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
+
+      expect(response.status).toBe(409)
+      expect(saved('booked')).toMatchObject({ amount_paid_cents: 40000, pending_balance_cents: 60000 })
+    }
+  )
+
+  it('refunds only once', async () => {
+    const refund = () => REFUND(request('PATCH', { refund_reason: 'No quedó conforme' }), on('booked'))
+
+    expect((await refund()).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ is_refunded: true, refund_reason: 'No quedó conforme' })
+    expect(await (await refund()).json()).toMatchObject({ code: 'ALREADY_REFUNDED' })
+  })
+})
+
+describe('with another clinic open in a second tab', () => {
+  beforeEach(() => {
+    tables.treatments.push(appointment('north', { clinic_id: OTHER_CLINIC }))
+  })
+
+  it.each([
+    ['charges', () => PAY(request('POST', { clinic_id: OTHER_CLINIC, amount_cents: 60000 }), on('north')), { is_paid: true }],
+    ['refunds', () => REFUND(request('PATCH', { clinic_id: OTHER_CLINIC, refund_reason: 'Error' }), on('north')), { is_refunded: true }],
+    ['edits', () => PUT(request('PUT', { clinic_id: OTHER_CLINIC, notes: 'Llamar antes' }), on('north')), { notes: 'Llamar antes' }],
+    ['deletes', () => DELETE(request('DELETE', undefined, `?clinicId=${OTHER_CLINIC}`), on('north')), undefined],
+  ])('%s in the clinic of the screen, not in the one of the cookie', async (_name, change, expected) => {
+    expect((await change()).status).toBe(200)
+
+    if (expected) expect(saved('north')).toMatchObject(expected)
+    else expect(saved('north')).toBeUndefined()
+  })
+
+  it('does not reach a treatment of the other clinic', async () => {
+    expect((await DELETE(request('DELETE'), on('north'))).status).toBe(404)
+    expect(saved('north')).toBeDefined()
+  })
+})

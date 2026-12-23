@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { TreatmentChanges, toCreatePayload } from '@/app/treatments/treatment-form-values'
+import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 import { summarizeTreatments } from '@/convex/treatmentList'
@@ -123,8 +124,9 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   const { autoLoad = true, patientId, listQuery } = options
   const t = useTranslations()
 
-  const patientsApi = useApi<{ data: Patient[] }>('/api/patients')
-  const servicesApi = useApi<{ data: Service[] }>('/api/services')
+  const clinicId = useClinicId()
+  const patientsApi = useApi<{ data: Patient[] }>(withClinic('/api/patients', clinicId))
+  const servicesApi = useApi<{ data: Service[] }>(withClinic('/api/services', clinicId))
   const { get: loadPatients } = patientsApi
   const { get: loadServices } = servicesApi
   const patients = useMemo<Patient[]>(() => patientsApi.data?.data ?? [], [patientsApi.data])
@@ -196,7 +198,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       loadServices()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLoad])
+  }, [autoLoad, clinicId])
 
   const uniqueTreatments = useMemo(() => {
     const patientsById = new Map<string, Patient>(
@@ -241,15 +243,15 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   const save = useCallback(async (
     path: string,
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-    body: unknown,
+    body: object | undefined,
     messages: { failed: string; saved: (result: any) => string }
   ): Promise<SaveResult> => {
     try {
-      const response = await fetch(`/api/treatments${path}`, {
+      const response = await fetch(withClinic(`/api/treatments${path}`, clinicId), {
         method,
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body && JSON.stringify({ clinic_id: clinicId, ...body }),
       })
       const result = await response.json().catch(() => ({}))
 
@@ -270,7 +272,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
     await refresh()
     return { ok: true }
-  }, [refresh, t])
+  }, [clinicId, refresh, t])
 
   const entity = t('entities.treatment')
 

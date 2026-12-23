@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
 
 type ImportedRecord = Record<string, any>
 
-async function getPatientsFromConvex(clinicId: string, search: string | null) {
+async function getPatientsFromConvex(clinicId: string, search: string | null): Promise<ImportedRecord[]> {
   const [patientRows, sourceRows, campaignRows, categoryRows] = await Promise.all([
     listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('patient_sources', clinicId) as Promise<ImportedRecord[]>,
