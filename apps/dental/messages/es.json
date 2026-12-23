@@ -88,7 +88,9 @@
     "today": "Hoy",
     "unknown": "Desconocido",
     "noPhone": "Sin telefono",
-    "percentage": "Porcentaje"
+    "percentage": "Porcentaje",
+    "retry": "Intentar de nuevo",
+    "loadFailedHint": "Revisa tu conexión a internet e inténtalo de nuevo. Tus datos siguen guardados."
   },
   "filters": {
     "title": "Filtros",

@@ -53,7 +53,7 @@ export function useServices(_options: UseServicesOptions = {}) {
   const t = useTranslations('services')
 
   // Use SWR-based CRUD operations with caching
-  const { items, loading, isValidating, refresh, handleCreate, handleUpdate, handleDelete } = useSwrCrud<Service>({
+  const { items, response, loading, isValidating, refresh, handleCreate, handleUpdate, handleDelete } = useSwrCrud<Service>({
     endpoint: '/api/services',
     entityName: t('entities.service'),
     includeClinicId: true,
@@ -93,6 +93,7 @@ export function useServices(_options: UseServicesOptions = {}) {
   return {
     services: items,
     loading,
+    loadFailed: !loading && response === undefined,
     isValidating, // NEW: Shows background revalidation
 
     fetchServices: refresh, // SWR uses refresh instead of fetchItems

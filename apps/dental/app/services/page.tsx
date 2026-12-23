@@ -7,6 +7,7 @@ import { Percent, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
+import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -44,7 +45,8 @@ export default function ServicesPage() {
   const showEdit = loadingPermissions || canEdit
 
   const {
-    services, loading, createService, updateService, deleteService, applyDiscount, applyDiscountToAll,
+    services, loading, loadFailed, fetchServices, createService, updateService, deleteService,
+    applyDiscount, applyDiscountToAll,
   } = useServices({ clinicId })
   const { supplies } = useSupplies({ clinicId })
   const { categories, createCategory, updateCategory, deleteCategory } = useCategories('services')
@@ -147,17 +149,21 @@ export default function ServicesPage() {
           }
         />
 
-        <ServicesTable
-          services={services}
-          loading={loading}
-          categories={categories as any}
-          canEdit={canEdit}
-          canDelete={can('services.delete')}
-          onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
-          onEdit={(service) => setDialog({ kind: 'edit', service })}
-          onDelete={(service) => setDialog({ kind: 'delete', service })}
-          onApplyDiscount={(service) => setDialog({ kind: 'discount', service })}
-        />
+        {loadFailed ? (
+          <LoadFailed title={t('errors.load')} onRetry={fetchServices} />
+        ) : (
+          <ServicesTable
+            services={services}
+            loading={loading}
+            categories={categories as any}
+            canEdit={canEdit}
+            canDelete={can('services.delete')}
+            onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
+            onEdit={(service) => setDialog({ kind: 'edit', service })}
+            onDelete={(service) => setDialog({ kind: 'delete', service })}
+            onApplyDiscount={(service) => setDialog({ kind: 'discount', service })}
+          />
+        )}
 
         {(dialog?.kind === 'create' || dialog?.kind === 'edit') && (
           <ServiceEditorModal
