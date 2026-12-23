@@ -45,7 +45,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const [supplies, setSupplies] = React.useState<SupplyRow[]>([])
   const [search, setSearch] = React.useState('')
   const [selected, setSelected] = React.useState<Record<string, number>>({}) // supplyId -> qty
-  const [extraVariablePesos, setExtraVariablePesos] = React.useState<number>(0)
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -84,14 +83,12 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   }, [supplies, search])
 
   const variableCostCents = React.useMemo(() => {
-    const fromRecipe = Object.entries(selected).reduce((acc, [id, qty]) => {
+    return Object.entries(selected).reduce((acc, [id, qty]) => {
       const row = supplies.find(s => s.id === id)
       if (!row || !qty) return acc
       return acc + row.cost_per_portion_cents * qty
     }, 0)
-    const extraCents = Math.round((extraVariablePesos || 0) * 100)
-    return fromRecipe + extraCents
-  }, [selected, supplies, extraVariablePesos])
+  }, [selected, supplies])
 
   const fixedCostCents = calculateFixedCost(minutes, costs?.perMinuteCents ?? 0)
   const priceCents = React.useMemo(() => {
@@ -269,23 +266,9 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
             <InlineSupplyCreate onCreate={handleCreateSupplyInline} loading={loading} />
           </div>
 
-          {/* Extra variable cost capture (e.g., otros gastos por caso) */}
-          <div className="grid sm:grid-cols-2 gap-3 items-end">
-            <div className="grid gap-1">
-              <Label>Otros costos variables (MXN) — opcional</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                placeholder="0"
-                value={extraVariablePesos}
-                onFocus={e => e.currentTarget.select()}
-                onChange={e => setExtraVariablePesos(Number(e.target.value || 0))}
-              />
-            </div>
-            <div className="flex justify-between text-sm sm:self-center border rounded-md px-3 py-2">
-              <div className="text-muted-foreground">Costo variable</div>
-              <div className="font-medium">{formatCurrency(variableCostCents)}</div>
-            </div>
+          <div className="flex justify-between text-sm border rounded-md px-3 py-2">
+            <span className="text-muted-foreground">{t('variable_cost_label')}</span>
+            <span className="font-medium">{formatCurrency(variableCostCents)}</span>
           </div>
 
           <div className="flex justify-end gap-2">
