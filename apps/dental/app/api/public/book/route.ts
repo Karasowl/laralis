@@ -6,14 +6,25 @@ import { sendBookingReceivedSMS } from '@/lib/sms'
 import { sendBookingReceivedWhatsApp } from '@/lib/whatsapp'
 import { readJson } from '@/lib/validation'
 import { getPushNotificationServiceForRequest } from '@/lib/notifications/qa'
-import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
 import {
-  convexCheckSlotAvailable,
+  deleteConvexDocumentByLegacyId,
   getConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
   upsertConvexDocumentByLegacyId,
   patchConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import {
+  getBookingTimeProblem,
+  getMaxAdvanceDays,
+  getMinAdvanceHours,
+  overlaps,
+  type BookingTimeProblem,
+} from '@/lib/calendar/booking-rules'
+import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
+import { onlineRequestId } from '@/lib/calendar/conflict-detection'
+import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
+import { findPatientByContact } from '@/lib/patients/contact-match'
 import {
   buildEmailRetryMetadata,
   isRetryableNotificationError,
@@ -26,9 +37,15 @@ export const dynamic = 'force-dynamic'
 const bookingSchema = z.object({
   clinic_id: z.string().uuid(),
   service_id: z.string().uuid(),
-  patient_name: z.string().min(2).max(255),
-  patient_email: z.string().email().optional().nullable(),
-  patient_phone: z.string().min(7).max(50).optional().nullable(),
+  patient_name: z.string().trim().min(2).max(255),
+  patient_email: z.string().trim().email().optional().nullable(),
+  patient_phone: z
+    .string()
+    .trim()
+    .max(50)
+    .refine((value) => value.replace(/\D/g, '').length >= 7, 'Phone number is not valid')
+    .optional()
+    .nullable(),
   patient_notes: z.string().max(1000).optional().nullable(),
   requested_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   requested_time: z.string().regex(/^\d{2}:\d{2}$/),
@@ -47,6 +64,30 @@ interface BookingConfig {
   max_advance_days: number
   min_advance_hours: number
   slot_duration_minutes: number
+  working_hours: Record<string, { start: string; end: string } | null>
+}
+
+/** The booking page shows its own words for each code. These are for API readers */
+function bookingTimeProblemMessage(problem: BookingTimeProblem, config: BookingConfig): string {
+  switch (problem) {
+    case 'past':
+      return 'Cannot book appointments in the past'
+    case 'too_soon':
+      return `Please select a time at least ${getMinAdvanceHours(config)} hours in advance`
+    case 'too_far':
+      return `Cannot book more than ${getMaxAdvanceDays(config)} days in advance`
+    case 'closed':
+      return 'The clinic is closed at that time'
+    default:
+      return 'Invalid date or time'
+  }
+}
+
+function slotTakenResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'This time slot is no longer available', code: 'slot_taken' },
+    { status: 409 }
+  )
 }
 
 type NotificationChannel = 'email' | 'sms' | 'whatsapp' | 'push'
@@ -551,91 +592,50 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const serviceDurationMinutes =
       publishedService.custom_duration_minutes || service.est_minutes || config.slot_duration_minutes || 30
 
-    // Validate date/time
-    const today = new Date()
-    const requestedDateTime = new Date(`${data.requested_date}T${data.requested_time}`)
-
-    const minDateTime = new Date(today)
-    minDateTime.setHours(minDateTime.getHours() + (config.min_advance_hours || 2))
-
-    const maxDate = new Date(today)
-    maxDate.setDate(maxDate.getDate() + (config.max_advance_days || 30))
-
-    if (requestedDateTime < minDateTime) {
+    // Same rules the availability list uses, on the clinic clock and not the server one
+    const timeProblem = getBookingTimeProblem(
+      config,
+      {
+        date: data.requested_date,
+        time: data.requested_time,
+        durationMinutes: serviceDurationMinutes,
+      },
+      getClinicNow()
+    )
+    if (timeProblem) {
       return NextResponse.json(
-        { error: 'Please select a time at least 2 hours in advance' },
+        { error: bookingTimeProblemMessage(timeProblem, config), code: timeProblem },
         { status: 400 }
       )
     }
 
-    if (requestedDateTime > maxDate) {
-      return NextResponse.json(
-        { error: `Cannot book more than ${config.max_advance_days} days in advance` },
-        { status: 400 }
-      )
-    }
-
-    // Check slot availability. Convex path mirrors the SQL check_booking_slot_availability
-    // exactly (blocked slots / scheduled+in_progress treatments / pending bookings);
-    // default path keeps the Postgres RPC. Flag-gated, default Supabase. The convex-only
-    // write path must also use the Convex query since the Supabase RPC would throw.
+    const startMinutes = timeToMinutes(data.requested_time) ?? 0
+    const requestedRange = { start: startMinutes, end: startMinutes + serviceDurationMinutes }
     let isAvailable: boolean
-    if (shouldReturnConvexData('clinics') || useConvexOnly) {
-      try {
-        isAvailable = await convexCheckSlotAvailable({
-          clinicId: data.clinic_id,
-          date: data.requested_date,
-          time: data.requested_time,
-          durationMinutes: serviceDurationMinutes,
-        })
-      } catch (convexError) {
-        console.error('Error checking availability (convex):', convexError)
-        return NextResponse.json(
-          { error: 'Failed to check availability' },
-          { status: 500 }
-        )
-      }
-    } else {
-      const { data: rpcAvailable, error: availError } = await supabaseAdmin
-        .rpc('check_booking_slot_availability', {
-          p_clinic_id: data.clinic_id,
-          p_date: data.requested_date,
-          p_time: data.requested_time,
-          p_duration_minutes: serviceDurationMinutes
-        })
-
-      if (availError) {
-        console.error('Error checking availability:', availError)
-        return NextResponse.json(
-          { error: 'Failed to check availability' },
-          { status: 500 }
-        )
-      }
-      isAvailable = Boolean(rpcAvailable)
-    }
-
-    if (!isAvailable) {
+    try {
+      const busy = await fetchBusyRanges({ clinicId: data.clinic_id, date: data.requested_date })
+      isAvailable = !busy.some((range) => overlaps(requestedRange, range))
+    } catch (availabilityError) {
+      console.error('Error checking availability:', availabilityError)
       return NextResponse.json(
-        { error: 'This time slot is no longer available' },
-        { status: 409 }
+        { error: 'Failed to check availability' },
+        { status: 500 }
       )
     }
+
+    if (!isAvailable) return slotTakenResponse()
 
     // Check for existing patient by email or phone
     let patientId: string | null = null
     if (data.patient_email || data.patient_phone) {
       if (useConvexOnly) {
-        // Mirror the Supabase lookup: match on email first, else phone, scoped to clinic.
-        // .single() returns the first match; replicate by taking the first row found.
         const patients = (await listConvexDocumentsByClinic('patients', data.clinic_id)) as Array<
           Record<string, any>
         >
-        const existingPatient = data.patient_email
-          ? patients.find((row) => row.email === data.patient_email)
-          : patients.find((row) => row.phone === data.patient_phone)
-        if (existingPatient) {
-          patientId = existingPatient.id
-        }
+        patientId = findPatientByContact(patients, {
+          email: data.patient_email,
+          phone: data.patient_phone,
+        })?.id ?? null
       } else {
         let patientQuery = supabaseAdmin
           .from('patients')
@@ -700,6 +700,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
       try {
         await upsertConvexDocumentByLegacyId('public_bookings', id, bookingRow)
+
+        // Someone else may have taken the time between the check above and this save
+        const takenFirst = await wasSlotTakenFirst({
+          clinicId: data.clinic_id,
+          date: data.requested_date,
+          ownId: onlineRequestId(id),
+        })
+        if (takenFirst) {
+          await deleteConvexDocumentByLegacyId('public_bookings', id)
+          return slotTakenResponse()
+        }
       } catch (convexError) {
         console.error('Error creating booking (convex):', convexError)
         return NextResponse.json(

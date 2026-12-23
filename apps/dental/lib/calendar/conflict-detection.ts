@@ -12,6 +12,38 @@ export interface Appointment {
   duration_minutes: number
   patient_name?: string
   service_name?: string
+  /** Grows with every record saved, so two requests agree on which one came first */
+  created_order?: number
+}
+
+const OPEN_STATUSES = ['pending', 'scheduled', 'in_progress']
+
+/**
+ * True for an appointment that sets time apart from now on: it has an hour, nobody has
+ * attended or cancelled it, and its day has not passed. What already happened can be
+ * registered and corrected freely, even when two records share the same hour.
+ */
+export function holdsSlot(
+  appointment: { treatment_date?: string | null; treatment_time?: string | null; status?: string | null },
+  today: string
+): boolean {
+  return (
+    Boolean(appointment.treatment_time) &&
+    OPEN_STATUSES.includes(String(appointment.status)) &&
+    String(appointment.treatment_date ?? '') >= today
+  )
+}
+
+const ONLINE_REQUEST_PREFIX = 'public_booking:'
+
+/** Id of a booking request inside a list of appointments */
+export function onlineRequestId(bookingId: string): string {
+  return `${ONLINE_REQUEST_PREFIX}${bookingId}`
+}
+
+/** A request from the public page that nobody at the clinic has confirmed yet */
+export function isOnlineRequest(appointmentId: string): boolean {
+  return appointmentId.startsWith(ONLINE_REQUEST_PREFIX)
 }
 
 export interface ConflictResult {
@@ -102,8 +134,9 @@ export function checkConflicts(
     if (overlapMinutes > 0) {
       conflicts.push({
         appointmentId: apt.id,
-        patientName: apt.patient_name || 'Unknown',
-        serviceName: apt.service_name || 'Unknown',
+        // Empty when it is not known: the screen puts the words in the user's language
+        patientName: apt.patient_name || '',
+        serviceName: apt.service_name || '',
         startTime: apt.treatment_time,
         endTime: minutesToTime(aptEnd),
         overlapMinutes,
@@ -115,6 +148,33 @@ export function checkConflicts(
     hasConflict: conflicts.length > 0,
     conflicts,
   }
+}
+
+/**
+ * True when another appointment that overlaps `ownId` was saved before it.
+ * Two requests that check at the same time both see the slot free. Asking this after
+ * saving leaves exactly one winner, because everyone reads the same saving order.
+ * An online request never takes the time away from an appointment made by the staff.
+ */
+export function lostSlotRace(appointments: Appointment[], ownId: string): boolean {
+  const own = appointments.find((apt) => apt.id === ownId)
+  if (!own?.treatment_time) return false
+  const canLoseTo = (apt: Appointment) => isOnlineRequest(ownId) || !isOnlineRequest(apt.id)
+
+  const order = (apt: Appointment) => apt.created_order ?? 0
+  const { conflicts } = checkConflicts(
+    { date: own.treatment_date, time: own.treatment_time, duration_minutes: own.duration_minutes },
+    appointments,
+    ownId
+  )
+  const rivals = new Set(conflicts.map((conflict) => conflict.appointmentId))
+
+  return appointments.some(
+    (apt) =>
+      rivals.has(apt.id) &&
+      canLoseTo(apt) &&
+      (order(apt) < order(own) || (order(apt) === order(own) && apt.id < own.id))
+  )
 }
 
 /**
