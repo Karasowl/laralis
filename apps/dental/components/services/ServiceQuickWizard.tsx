@@ -6,11 +6,16 @@ import { NumericInput } from '@/components/ui/numeric-input'
 import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useSetupStatus } from '@/hooks/use-setup-status'
+import { Loading } from '@/components/ui/loading'
+import { usePermissions } from '@/hooks/use-permissions'
 import { useTranslations } from 'next-intl'
 import { formatCurrency } from '@/lib/money'
 import { redondearA } from '@/lib/money'
+import { calculateFixedCost } from '@/lib/calc/tarifa'
 import { Trash2 } from 'lucide-react'
+import { ScheduleStep } from './ScheduleStep'
+import { useClinicCosts } from './use-clinic-costs'
+import { WizardNotice } from './WizardNotice'
 
 interface WizardProps {
   onDone: (opt: { value: string; label: string }) => void
@@ -28,10 +33,10 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
 
-  const { status, loading: setupLoading, refetch } = useSetupStatus()
+  const { can, loading: loadingRole } = usePermissions()
+  const { costs, reload } = useClinicCosts()
 
-  const [step, setStep] = React.useState<0 | 1 | 2 | 3 | 4>(1)
-  const [timeJustSaved, setTimeJustSaved] = React.useState(false)
+  const [step, setStep] = React.useState<1 | 2 | 3>(1)
   const [name, setName] = React.useState('')
   const [minutes, setMinutes] = React.useState<number>(30)
   const [margin, setMargin] = React.useState<number>(60)
@@ -45,31 +50,10 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  const fixedPerMinute = React.useRef<number>(0)
-  const [needsFixed, setNeedsFixed] = React.useState<boolean>(false)
-  const [needsTimeHard, setNeedsTimeHard] = React.useState<boolean>(false)
-  const [cpMeta, setCpMeta] = React.useState<{ monthly: number; effective: number } | null>(null)
-  const [fixedJustSaved, setFixedJustSaved] = React.useState<boolean>(false)
-
-  // Load time settings for fixed/minute and initial supplies
+  // Load initial supplies
   React.useEffect(() => {
     let cancelled = false
     async function load() {
-      try {
-        // cost-per-minute derived endpoint
-        const timeRes = await fetch('/api/time/cost-per-minute', { credentials: 'include' })
-        if (timeRes.ok) {
-          const js = await timeRes.json()
-          const fixed = Number(js?.data?.per_minute_cents || 0)
-          fixedPerMinute.current = isNaN(fixed) ? 0 : fixed
-          const monthlyFixed = Number(js?.data?.monthly_fixed_cents || 0)
-          const effective = Number(js?.data?.effective_minutes_per_month || 0)
-          setNeedsFixed(monthlyFixed <= 0)
-          setNeedsTimeHard(effective <= 0)
-          setCpMeta({ monthly: monthlyFixed, effective })
-          try { console.log('[ServiceQuickWizard] cost-per-minute loaded; fpm:', fixedPerMinute.current, 'monthlyFixed:', monthlyFixed, 'effective:', effective) } catch {}
-        }
-      } catch {}
       try {
         const url = '/api/supplies?limit=200'
         const res = await fetch(url, { credentials: 'include' })
@@ -109,7 +93,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     return fromRecipe + extraCents
   }, [selected, supplies, extraVariablePesos])
 
-  const fixedCostCents = React.useMemo(() => minutes * (fixedPerMinute.current || 0), [minutes])
+  const fixedCostCents = calculateFixedCost(minutes, costs?.perMinuteCents ?? 0)
   const priceCents = React.useMemo(() => {
     const base = fixedCostCents + variableCostCents
     const withMargin = Math.round(base * (1 + (margin || 0) / 100))
@@ -117,85 +101,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   }, [fixedCostCents, variableCostCents, margin, roundTo])
 
   const canContinueStep1 = name.trim().length > 1 && minutes > 0
-  // Show time setup step if setup.status says there's no time record
-  const needsTime = !setupLoading && status && status.hasTime === false && !timeJustSaved
-  React.useEffect(() => {
-    if (needsTime || needsTimeHard) setStep(0)
-    else if (!setupLoading) {
-      const hasFixed = !!status?.hasFixedCosts || !!status?.hasAssets || fixedJustSaved
-      if (!hasFixed || needsFixed) setStep(4)
-    }
-  }, [needsTime, needsTimeHard, needsFixed, setupLoading, status?.hasFixedCosts, status?.hasAssets, fixedJustSaved])
-
-  // Time setup step state
-  const [workDays, setWorkDays] = React.useState<number | ''>('')
-  const [hoursPerDay, setHoursPerDay] = React.useState<number | ''>('')
-  const [realPct, setRealPct] = React.useState<number | ''>('')
-
-  // Client-side validation for time step
-  const wdValid = workDays !== '' && workDays >= 1 && workDays <= 31
-  const hpdValid = hoursPerDay !== '' && hoursPerDay >= 1 && hoursPerDay <= 16
-  const pctValid = realPct !== '' && realPct >= 0 && realPct <= 100
-  const timeFormValid = wdValid && hpdValid && pctValid
-
-  async function saveTimeSettings() {
-    setLoading(true)
-    setError(null)
-    try {
-      if (!workDays || !hoursPerDay || !realPct) {
-        setError('Completa días, horas por día y % productividad')
-        setLoading(false)
-        return
-      }
-      const res = await fetch('/api/settings/time', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ work_days: Number(workDays), hours_per_day: Number(hoursPerDay), real_pct: Number(realPct) })
-      })
-      if (!res.ok) {
-        const txt = await res.text()
-        // Try to parse JSON response and map to friendly ES message
-        try {
-          const js = JSON.parse(txt)
-          const msg = String(js?.message || js?.error || txt)
-            .replace(/Cannot exceed 31 days/gi, 'Días al mes: no puede superar 31')
-            .replace(/Cannot exceed 16 hours/gi, 'Horas por día: no puede superar 16')
-            .replace(/Must be at least 1 day/gi, 'Días al mes: mínimo 1')
-            .replace(/Must be at least 1 hour/gi, 'Horas por día: mínimo 1')
-          throw new Error(msg)
-        } catch {
-          throw new Error(txt || 'No se pudo guardar Configuración de Tiempo')
-        }
-      }
-      // Recalcular costo/minuto
-      try {
-        const cp = await fetch('/api/time/cost-per-minute', { credentials: 'include' })
-        const js = await cp.json()
-        const fixed = Number(js?.data?.per_minute_cents || 0)
-        fixedPerMinute.current = isNaN(fixed) ? 0 : fixed
-        const monthlyFixed = Number(js?.data?.monthly_fixed_cents || 0)
-        const effective = Number(js?.data?.effective_minutes_per_month || 0)
-        const nf = monthlyFixed <= 0
-        const nt = effective <= 0
-        setNeedsFixed(nf)
-        setNeedsTimeHard(nt)
-        setCpMeta({ monthly: monthlyFixed, effective })
-        setStep(nt ? 0 : (nf ? 4 : 1))
-      } catch {}
-      setTimeJustSaved(true)
-      try { await refetch() } catch {}
-    } catch (e: any) {
-      setError(e?.message || 'Error al guardar')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // En vez de capturar un estimado, redirigimos al módulo de Costos Fijos
-  function goToFixedCosts() {
-    router.push('/fixed-costs')
-  }
 
   async function handleCreateService() {
     setLoading(true)
@@ -270,51 +175,20 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     }
   }
 
+  if (loadingRole || costs === undefined) return <Loading compact message={t('wizard.loading')} />
+  if (costs === null) {
+    return <WizardNotice onClose={onCancel} action={{ label: t('wizard.retry'), onClick: reload }}>{t('wizard.costs_error')}</WizardNotice>
+  }
+  if (costs.missing === 'schedule' && can('settings.edit')) return <ScheduleStep onSaved={reload} onCancel={onCancel} />
+  if (costs.missing === 'fixed_costs' && can('fixed_costs.create')) {
+    const openFixedCosts = { label: t('wizard.open_fixed_costs'), onClick: () => router.push('/fixed-costs') }
+    return <WizardNotice onClose={onCancel} action={openFixedCosts}>{t('wizard.fixed_costs_missing')}</WizardNotice>
+  }
+  if (costs.missing) return <WizardNotice onClose={onCancel}>{t('wizard.costs_hidden')}</WizardNotice>
+
   return (
     <div className="space-y-6">
       {error && <div className="text-sm text-destructive">{String(error)}</div>}
-
-      {step === 0 && (
-        <div className="space-y-4">
-          <div className="text-sm text-muted-foreground">Antes de crear tu primer servicio, indica tu horario base:</div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="grid gap-1">
-              <Label>Días al mes</Label>
-              <Input type="number" min={1} max={31} placeholder="22" value={workDays} onChange={e => {
-                const v = e.target.value
-                setWorkDays(v === '' ? '' : Math.min(31, Math.max(1, Number(v))))
-              }} />
-              {!wdValid && workDays !== '' && (
-                <div className="text-xs text-destructive">Debe ser entre 1 y 31</div>
-              )}
-            </div>
-            <div className="grid gap-1">
-              <Label>Horas por día</Label>
-              <Input type="number" min={1} max={16} placeholder="7" value={hoursPerDay} onChange={e => {
-                const v = e.target.value
-                setHoursPerDay(v === '' ? '' : Math.min(16, Math.max(1, Number(v))))
-              }} />
-              {!hpdValid && hoursPerDay !== '' && (
-                <div className="text-xs text-destructive">Debe ser entre 1 y 16</div>
-              )}
-            </div>
-            <div className="grid gap-1">
-              <Label>% Productividad</Label>
-              <Input type="number" min={0} max={100} placeholder="70" value={realPct} onChange={e => {
-                const v = e.target.value
-                setRealPct(v === '' ? '' : Math.min(100, Math.max(0, Number(v))))
-              }} />
-              {!pctValid && realPct !== '' && (
-                <div className="text-xs text-destructive">Debe ser entre 0 y 100</div>
-              )}
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onCancel}>{tCommon('cancel')}</Button>
-            <Button onClick={saveTimeSettings} disabled={loading || !timeFormValid}>{loading ? tCommon('saving') : tCommon('save')}</Button>
-          </div>
-        </div>
-      )}
 
       {step === 1 && (
         <div className="space-y-4">
@@ -332,14 +206,9 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
               <Input type="number" value={margin} onChange={e => setMargin(Math.max(0, Number(e.target.value || 0)))} />
             </div>
           </div>
-          {(status && status.hasTime === false && !timeJustSaved) && (
-            <div className="p-3 rounded-md border text-sm bg-amber-50">
-              Falta configurar el costo por minuto. Abre Configuración → Tiempo y completa los campos. Sin eso no se pueden calcular precios.
-            </div>
-          )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onCancel}>{tCommon('cancel')}</Button>
-            <Button disabled={!canContinueStep1} onClick={() => setStep(needsTimeHard ? 0 : (needsFixed ? 4 : 2))}>{tCommon('next')}</Button>
+            <Button disabled={!canContinueStep1} onClick={() => setStep(2)}>{tCommon('next')}</Button>
           </div>
         </div>
       )}
@@ -428,21 +297,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
 
       {step === 3 && (
         <div className="space-y-4">
-          {(fixedCostCents === 0) && (
-            <div className="p-3 rounded-md border text-sm bg-amber-50 space-y-2">
-              {cpMeta?.monthly && cpMeta.monthly > 0 ? (
-                <>
-                  <div>No se pudo calcular el costo fijo por minuto porque tu horario/productividad está incompleto. Configúralo para obtener precios precisos.</div>
-                  <div className="text-right"><Button size="sm" variant="outline" onClick={() => setStep(0)}>Configurar horario</Button></div>
-                </>
-              ) : (
-                <>
-                  <div>No se pudo calcular costo fijo por minuto: faltan costos fijos. Agrega un estimado para continuar.</div>
-                  <div className="text-right"><Button size="sm" variant="outline" onClick={() => setStep(4)}>Agregar costo fijo</Button></div>
-                </>
-              )}
-            </div>
-          )}
           <div className="rounded-md border p-3 space-y-2 text-sm">
             <div className="flex justify-between"><span>Minutos</span><span className="font-medium">{minutes}</span></div>
             <div className="flex justify-between"><span>Costo fijo</span><span className="font-medium">{formatCurrency(fixedCostCents)}</span></div>
@@ -454,16 +308,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setStep(2)}>{tCommon('back')}</Button>
             <Button disabled={loading || !name} onClick={handleCreateService}>{loading ? tCommon('saving') : tCommon('create')}</Button>
-          </div>
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="space-y-4">
-          <div className="text-sm text-muted-foreground">Faltan costos fijos. Configúralos como en el módulo de “Costos fijos” para un cálculo preciso. Los tratamientos ya registrados no se recalculan: cada tratamiento guarda un snapshot financiero.</div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setStep(1)}>{tCommon('back')}</Button>
-            <Button onClick={goToFixedCosts}>Abrir Costos fijos</Button>
           </div>
         </div>
       )}
