@@ -1503,9 +1503,10 @@
       "duplicate": "Ya existe un insumo con ese nombre",
       "not_found": "Este insumo ya no existe",
       "in_use": "No se puede eliminar porque {count, plural, one {lo usa el servicio} other {lo usan # servicios:}} {names}{rest, plural, =0 {} other { y # más}}. Quítalo de {count, plural, one {ese servicio} other {esos servicios}} y vuelve a intentarlo.",
-      "unexpected": "No se pudo completar. Espera un momento y vuelve a intentarlo"
+      "unexpected": "No se pudo completar. Espera un momento y vuelve a intentarlo",
+      "portions_whole": "Escribe porciones completas, sin decimales"
     },
-    "formDescription": "Con el precio y las porciones se calcula lo que cuesta usarlo en cada servicio",
+    "formDescription": "El costo por porción se usa para calcular tus servicios",
     "deleteTitle": "Eliminar insumo",
     "deleteConfirm": "Se eliminará «{name}». Esto no se puede deshacer."
   },
@@ -1913,7 +1914,8 @@
       "includingDepreciation": "Incluye depreciación de activos",
       "concepts": "conceptos",
       "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos"
+      "autoAddedNote": "Agregado automáticamente desde activos",
+      "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}"
     },
     "categories": {
       "rent": "Renta",
@@ -1942,7 +1944,11 @@
       "saveError": "No se pudo guardar el costo fijo. Intenta de nuevo",
       "deleteError": "No se pudo eliminar el costo fijo. Intenta de nuevo",
       "notFound": "Este costo fijo ya no existe o es de otra clínica. Recarga la página"
-    }
+    },
+    "entity": "Costo fijo",
+    "countLabel": "{count, plural, one {costo fijo} other {costos fijos}}",
+    "deleteNamed": "Se eliminará «{concept}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
+    "loadFailed": "No pudimos mostrar tus costos fijos"
   },
   "assets": {
     "entity": "Activo",
@@ -1994,7 +2000,8 @@
     "yearsCount": "{years} {count, plural, one {año} other {años}}",
     "monthsCount": "{count, plural, one {# mes} other {# meses}}",
     "deleteTitle": "Eliminar activo",
-    "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer."
+    "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
+    "loadFailed": "No pudimos mostrar tus activos"
   },
   "settings": {
     "title": "Configuración",

@@ -1352,7 +1352,8 @@
       "local": "Premises Expenses",
       "provisions": "Provisions",
       "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets"
+      "autoAddedNote": "Automatically added from assets",
+      "conceptsCount": "{count, plural, one {# concept} other {# concepts}}"
     },
     "dialogTitle": "Add Fixed Cost",
     "empty": {
@@ -1380,7 +1381,11 @@
       "saveError": "The fixed cost could not be saved. Try again",
       "deleteError": "The fixed cost could not be deleted. Try again",
       "notFound": "This fixed cost no longer exists or belongs to another clinic. Reload the page"
-    }
+    },
+    "entity": "Fixed cost",
+    "countLabel": "{count, plural, one {fixed cost} other {fixed costs}}",
+    "deleteNamed": "“{concept}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "loadFailed": "We could not show your fixed costs"
   },
   "supplies": {
     "title": "Supplies",
@@ -1479,9 +1484,10 @@
       "duplicate": "There is already a supply with that name",
       "not_found": "This supply no longer exists",
       "in_use": "It cannot be deleted because {count, plural, one {this service uses it:} other {# services use it:}} {names}{rest, plural, =0 {} other { and # more}}. Remove it from {count, plural, one {that service} other {those services}} and try again.",
-      "unexpected": "That did not work. Wait a moment and try again"
+      "unexpected": "That did not work. Wait a moment and try again",
+      "portions_whole": "Enter whole portions, without decimals"
     },
-    "formDescription": "The price and the portions give what it costs to use it in each service",
+    "formDescription": "The cost per portion is used to work out your services",
     "deleteTitle": "Delete supply",
     "deleteConfirm": "“{name}” will be deleted. This cannot be undone."
   },
@@ -1871,7 +1877,8 @@
     "yearsCount": "{years} {count, plural, one {year} other {years}}",
     "monthsCount": "{count, plural, one {# month} other {# months}}",
     "deleteTitle": "Delete asset",
-    "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone."
+    "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "loadFailed": "We could not show your assets"
   },
   "settings": {
     "title": "Settings",

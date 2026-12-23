@@ -1,0 +1,84 @@
+import { useTranslations } from 'next-intl'
+import { Card } from '@/components/ui/card'
+import type { FixedCost } from '@/hooks/use-fixed-costs'
+import { getCategoryDisplayName } from '@/lib/format'
+import { formatCurrency } from '@/lib/money'
+import { groupByCategory, type CategoryTotal } from '../category-breakdown'
+
+const CATEGORY_COLORS: Record<string, string> = {
+  rent: 'bg-green-500',
+  salaries: 'bg-purple-500',
+  utilities: 'bg-yellow-500',
+  insurance: 'bg-destructive/100',
+  maintenance: 'bg-orange-500',
+  education: 'bg-indigo-500',
+  advertising: 'bg-pink-500',
+  depreciation: 'bg-primary/100',
+}
+const OTHER_COLOR = 'bg-gray-500'
+
+interface CategoryBreakdownCardProps {
+  costs: FixedCost[]
+  depreciationCents: number | null
+}
+
+export function CategoryBreakdownCard({ costs, depreciationCents }: CategoryBreakdownCardProps) {
+  const t = useTranslations()
+  const manual = groupByCategory(costs, (category) => getCategoryDisplayName(category, t))
+  const automatic: CategoryTotal[] = depreciationCents
+    ? [{ category: 'depreciation', label: t('fixedCosts.categories.depreciation'), totalCents: depreciationCents }]
+    : []
+  const totalCents = [...manual, ...automatic].reduce((sum, line) => sum + line.totalCents, 0)
+
+  return (
+    <Card>
+      <div className="p-4 sm:p-6">
+        <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('fixedCosts.categoryBreakdown')}</h3>
+        <BreakdownSection title={t('fixedCosts.breakdownSections.manual')} lines={manual} totalCents={totalCents} />
+        {manual.length > 0 && automatic.length > 0 && <div className="my-4 sm:my-6 border-t border-border" />}
+        <BreakdownSection title={t('fixedCosts.breakdownSections.automatic')} lines={automatic} totalCents={totalCents} />
+      </div>
+    </Card>
+  )
+}
+
+interface BreakdownSectionProps {
+  title: string
+  lines: CategoryTotal[]
+  totalCents: number
+}
+
+function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
+  if (lines.length === 0) return null
+
+  return (
+    <>
+      <h4 className="text-xs sm:text-sm font-medium text-muted-foreground mb-2 sm:mb-3">{title}</h4>
+      <div className="space-y-3 sm:space-y-4">
+        {lines.map((line) => {
+          const percentage = (line.totalCents / totalCents) * 100
+          const color = CATEGORY_COLORS[line.category] || OTHER_COLOR
+          return (
+            <div key={line.label} className="space-y-1.5 sm:space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full shrink-0 ${color}`} />
+                  <span className="text-xs sm:text-sm font-medium truncate">{line.label}</span>
+                </div>
+                <span className="text-xs sm:text-sm font-semibold tabular-nums shrink-0">
+                  {formatCurrency(line.totalCents)}
+                </span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-1.5 sm:h-2">
+                <div className={`h-1.5 sm:h-2 rounded-full ${color}`} style={{ width: `${percentage}%` }} />
+              </div>
+              <div className="text-[10px] sm:text-xs text-muted-foreground text-right">
+                {percentage.toFixed(1)}%
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}

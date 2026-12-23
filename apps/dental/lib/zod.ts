@@ -95,7 +95,7 @@ export const zSupply = z.object({
     .max(Number.MAX_SAFE_INTEGER, 'supplies.errors.price_high'),
   portions: z
     .number(required('supplies.errors.portions'))
-    .int('supplies.errors.portions')
+    .int('supplies.errors.portions_whole')
     .positive('supplies.errors.portions')
     .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
   stock_quantity: supplyCount(z.number(required('supplies.errors.stock'))).optional(),
@@ -137,19 +137,15 @@ export type ZServiceSupply = z.infer<typeof zServiceSupply>;
 // A number field keeps what the person typed and it is converted here
 const typedNumber = (message: string) => z.coerce.number({ invalid_type_error: message });
 
-// Form schemas for client-side (may differ slightly for UX)
+// Form schemas for client-side (may differ slightly for UX). The messages are translation keys.
 export const zFixedCostForm = z.object({
-  category: z.string().min(1, 'Category is required'),
-  concept: z.string().min(1, 'Concept is required'),
+  category: z.string().trim().min(1, 'fixedCosts.validation.category'),
+  concept: z.string().trim().min(1, 'fixedCosts.validation.concept'),
   frequency: z.enum(['monthly', 'weekly', 'biweekly', 'quarterly', 'yearly']).default('monthly'),
-  amount_pesos: z
-    .coerce
-    .number()
-    .positive('Amount must be positive')
-    // Prevent exceeding Postgres BIGINT limit (9,223,372,036,854,775,807 cents)
-    // This is approximately $92,233,720,368,547,758.07 - practically unlimited
+  amount_pesos: typedNumber('fixedCosts.validation.amount')
+    .min(0.01, 'fixedCosts.validation.amount')
     .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
-      message: 'Amount too large',
+      message: 'fixedCosts.validation.amount_max',
     })
     .transform((pesos) => Math.round(pesos * 100)), // to cents
 });
@@ -169,7 +165,7 @@ export const zSupplyForm = z.object({
   portions: z
     .coerce
     .number(required('supplies.errors.portions'))
-    .int('supplies.errors.portions')
+    .int('supplies.errors.portions_whole')
     .min(1, 'supplies.errors.portions')
     .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
   // Inventory fields
