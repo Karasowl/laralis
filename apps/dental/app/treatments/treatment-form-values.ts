@@ -1,0 +1,261 @@
+import { z } from 'zod'
+import {
+  calcularPrecioFinal,
+  calculateBaseCost,
+  calculateFixedCost,
+  calculateRequiredMargin,
+} from '@/lib/calc/tarifa'
+import { centsToPesos, pesosToCents } from '@/lib/money'
+import { getLocalDateISO } from '@/lib/utils'
+
+/**
+ * Values of the treatment form and what is sent to the server. The form works in pesos,
+ * everything that leaves it is integer cents. Error messages are translation keys.
+ */
+
+const DEFAULT_MINUTES = 30
+const DEFAULT_MARKUP_PCT = 60
+const MAX_MINUTES = 24 * 60
+/** Same ceiling the service catalog has */
+const MAX_PRICE_CENTS = 2_147_483_647
+
+/** An appointment is still ahead, a treatment is of today or before */
+export function isFutureDate(date: string | null | undefined): boolean {
+  return Boolean(date) && String(date) > getLocalDateISO()
+}
+
+const minutesSchema = z
+  .number({
+    required_error: 'treatments.errors.minutesInvalid',
+    invalid_type_error: 'treatments.errors.minutesInvalid',
+  })
+  .int('treatments.errors.minutesInvalid')
+  .min(1, 'treatments.errors.minutesInvalid')
+  .max(MAX_MINUTES, 'treatments.errors.minutesInvalid')
+
+const priceSchema = z
+  .number({
+    required_error: 'treatments.errors.priceRequired',
+    invalid_type_error: 'treatments.errors.priceRequired',
+  })
+  .min(0, 'treatments.errors.priceInvalid')
+  .max(centsToPesos(MAX_PRICE_CENTS), 'treatments.errors.priceInvalid')
+
+const quantitySchema = z
+  .number({ invalid_type_error: 'treatments.errors.quantityInvalid' })
+  .int('treatments.errors.quantityInvalid')
+  .min(1, 'treatments.errors.quantityInvalid')
+  .max(100, 'treatments.errors.quantityInvalid')
+
+export const treatmentFormSchema = z
+  .object({
+    patient_id: z.string().min(1, 'treatments.errors.patientRequired'),
+    service_id: z.string().min(1, 'treatments.errors.serviceRequired'),
+    treatment_date: z.string().min(1, 'treatments.errors.dateRequired'),
+    treatment_time: z.string().optional(), // HH:MM format for appointment time
+    quantity: quantitySchema.optional(),
+    minutes: minutesSchema,
+    margin_pct: z.number().optional(), // Follows the price, so an empty box does not stop anyone
+    sale_price: priceSchema,
+    status: z.enum(['pending', 'completed', 'cancelled']),
+    notes: z.string().optional(),
+    // undefined: nothing is owed. null: marked as owed, amount still to be typed
+    pending_balance: z.number().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const fail = (path: string, message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+
+    if (data.status === 'completed' && data.sale_price <= 0) {
+      fail('status', 'treatments.errors.completedRequiresPrice')
+    }
+    if (isFutureDate(data.treatment_date) && !data.treatment_time) {
+      fail('treatment_time', 'settings.calendar.timeRequired')
+    }
+    if (data.pending_balance !== undefined) {
+      if (data.pending_balance === null || data.pending_balance <= 0) {
+        fail('pending_balance', 'treatments.errors.balanceRequired')
+      } else if (pesosToCents(data.pending_balance) > pesosToCents(data.sale_price)) {
+        fail('pending_balance', 'treatments.errors.balanceExceedsPrice')
+      }
+    }
+  })
+
+type TreatmentFormInput = z.infer<typeof treatmentFormSchema>
+/** While it is being filled in, a number can be missing */
+export type TreatmentFormData = Omit<TreatmentFormInput, 'sale_price' | 'minutes'> & {
+  sale_price?: number
+  minutes?: number
+}
+
+export interface CostBasis {
+  fixedPerMinuteCents: number
+  variableCostCents: number
+}
+
+interface ServiceCosts {
+  est_minutes?: number | null
+  fixed_cost_cents?: number | null
+  variable_cost_cents?: number | null
+  price_cents?: number | null
+}
+
+interface StoredTreatment {
+  patient_id: string
+  service_id: string
+  treatment_date: string
+  treatment_time?: string | null
+  minutes: number
+  fixed_per_minute_cents?: number | null
+  variable_cost_cents?: number | null
+  margin_pct?: number | null
+  price_cents: number
+  pending_balance_cents?: number | null
+  status: TreatmentFormData['status']
+  notes?: string | null
+}
+
+/** Chair time plus materials, for the duration in the form */
+export function getTreatmentCostCents(basis: CostBasis, minutes: number | null | undefined): number {
+  const validMinutes = Number.isFinite(minutes) ? Math.max(0, Number(minutes)) : 0
+  return calculateBaseCost(calculateFixedCost(validMinutes, basis.fixedPerMinuteCents), basis.variableCostCents)
+}
+
+/** The catalog gives the cost for its usual duration. A treatment can last more or less */
+export function getServiceCostBasis(service: ServiceCosts | null | undefined): CostBasis {
+  const minutes = Number(service?.est_minutes) || 0
+  return {
+    fixedPerMinuteCents: minutes > 0 ? (Number(service?.fixed_cost_cents) || 0) / minutes : 0,
+    variableCostCents: Number(service?.variable_cost_cents) || 0,
+  }
+}
+
+/** The cost saved with the treatment, which is the one of the day it was made */
+export function getStoredCostBasis(
+  treatment: Pick<StoredTreatment, 'fixed_per_minute_cents' | 'variable_cost_cents'>
+): CostBasis {
+  return {
+    fixedPerMinuteCents: Number(treatment.fixed_per_minute_cents) || 0,
+    variableCostCents: Number(treatment.variable_cost_cents) || 0,
+  }
+}
+
+/** Price in whole pesos for a markup over the cost */
+export function priceFromMargin(costCents: number, marginPct: number): number {
+  return Math.round(centsToPesos(calcularPrecioFinal(costCents, Math.max(0, marginPct))))
+}
+
+/** Markup over the cost with one decimal. Zero when the price does not cover the cost */
+export function marginFromPrice(costCents: number, pricePesos: number): number {
+  if (costCents <= 0) return 0
+  return Math.round(calculateRequiredMargin(costCents, pesosToCents(pricePesos)) * 1000) / 10
+}
+
+export function emptyTreatmentForm(date: string): TreatmentFormData {
+  return {
+    patient_id: '',
+    service_id: '',
+    treatment_date: date,
+    treatment_time: '',
+    quantity: 1,
+    minutes: DEFAULT_MINUTES,
+    margin_pct: DEFAULT_MARKUP_PCT,
+    sale_price: undefined,
+    status: 'pending',
+    notes: '',
+    pending_balance: undefined,
+  }
+}
+
+/** What choosing a service fills in: the form shows the price that will be charged */
+export function getServiceDefaults(service: ServiceCosts) {
+  const minutes = Number(service.est_minutes) || DEFAULT_MINUTES
+  const costCents = getTreatmentCostCents(getServiceCostBasis(service), minutes)
+  const catalogPriceCents = Number(service.price_cents) || 0
+  if (catalogPriceCents <= 0) {
+    return {
+      minutes,
+      sale_price: priceFromMargin(costCents, DEFAULT_MARKUP_PCT),
+      margin_pct: DEFAULT_MARKUP_PCT,
+    }
+  }
+
+  const salePrice = centsToPesos(catalogPriceCents)
+  return { minutes, sale_price: salePrice, margin_pct: marginFromPrice(costCents, salePrice) }
+}
+
+export function treatmentToFormValues(treatment: StoredTreatment): TreatmentFormData {
+  const salePrice = centsToPesos(treatment.price_cents || 0)
+  const costCents = getTreatmentCostCents(getStoredCostBasis(treatment), treatment.minutes)
+  const balanceCents = treatment.pending_balance_cents ?? 0
+
+  return {
+    patient_id: treatment.patient_id || '',
+    service_id: treatment.service_id || '',
+    treatment_date: treatment.treatment_date || '',
+    treatment_time: (treatment.treatment_time || '').slice(0, 5),
+    minutes: treatment.minutes || DEFAULT_MINUTES,
+    margin_pct: costCents > 0 ? marginFromPrice(costCents, salePrice) : treatment.margin_pct ?? 0,
+    sale_price: salePrice,
+    status: treatment.status || 'pending',
+    notes: treatment.notes || '',
+    pending_balance: balanceCents > 0 ? centsToPesos(balanceCents) : undefined,
+  }
+}
+
+/** The server reads the costs by itself, so the form only sends what the person decided */
+export function toCreatePayload(values: TreatmentFormData) {
+  const priceCents = pesosToCents(values.sale_price ?? 0)
+  const balanceCents = pesosToCents(values.pending_balance ?? 0)
+
+  return {
+    patient_id: values.patient_id,
+    service_id: values.service_id,
+    treatment_date: values.treatment_date,
+    treatment_time: values.treatment_time || undefined,
+    quantity: values.quantity ?? 1,
+    minutes: values.minutes ?? DEFAULT_MINUTES,
+    margin_pct: Math.max(0, values.margin_pct ?? 0),
+    status: values.status,
+    notes: values.notes ?? '',
+    price_cents: priceCents,
+    pending_balance_cents: balanceCents,
+    amount_paid_cents: Math.max(0, priceCents - balanceCents),
+  }
+}
+
+export interface TreatmentChanges {
+  patient_id?: string
+  treatment_date?: string
+  treatment_time?: string
+  minutes?: number
+  margin_pct?: number
+  price_cents?: number
+  pending_balance_cents?: number
+  status?: TreatmentFormData['status']
+  notes?: string
+}
+
+/**
+ * Only what changed since the form was opened. Sending everything would write back the
+ * old balance over a payment registered meanwhile in another tab.
+ */
+export function toUpdatePayload(values: TreatmentFormData, opened: TreatmentFormData): TreatmentChanges {
+  const changes: TreatmentChanges = {}
+
+  if (values.patient_id !== opened.patient_id) changes.patient_id = values.patient_id
+  if (values.treatment_date !== opened.treatment_date) changes.treatment_date = values.treatment_date
+  if ((values.treatment_time ?? '') !== (opened.treatment_time ?? '')) {
+    changes.treatment_time = values.treatment_time ?? ''
+  }
+  if (values.minutes !== opened.minutes) changes.minutes = values.minutes
+  if (values.margin_pct !== opened.margin_pct) changes.margin_pct = Math.max(0, values.margin_pct ?? 0)
+  if (values.sale_price !== opened.sale_price) changes.price_cents = pesosToCents(values.sale_price ?? 0)
+  if ((values.pending_balance ?? 0) !== (opened.pending_balance ?? 0)) {
+    changes.pending_balance_cents = pesosToCents(values.pending_balance ?? 0)
+  }
+  if (values.status !== opened.status) changes.status = values.status
+  if ((values.notes ?? '') !== (opened.notes ?? '')) changes.notes = values.notes ?? ''
+
+  return changes
+}

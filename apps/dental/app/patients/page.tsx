@@ -78,7 +78,7 @@ export default function PatientsPage() {
   } = usePatients({ clinicId: currentClinic?.id })
 
   // Load treatments to compute per-patient stats (visits, treatments, spent)
-  const { treatments = [], loading: treatmentsLoading } = useTreatments({ clinicId: currentClinic?.id }) as any
+  const { treatments = [], loading: treatmentsLoading } = useTreatments({ autoLoad: false }) as any
 
   const statsByPatient = useMemo(() => {
     const visitsMap = new Map<string, Set<string>>()

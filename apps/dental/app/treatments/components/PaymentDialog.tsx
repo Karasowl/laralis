@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -13,8 +13,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatCurrency } from '@/lib/money'
-import { DollarSign, CreditCard } from 'lucide-react'
+import type { SaveResult } from '@/hooks/use-treatments'
+import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
+import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 
 interface PaymentDialogProps {
@@ -28,7 +29,7 @@ interface PaymentDialogProps {
     service?: { name: string }
     patient?: { first_name: string; last_name: string }
   } | null
-  onSubmit: (treatmentId: string, amountCents: number) => Promise<boolean>
+  onSubmit: (treatmentId: string, amountCents: number) => Promise<SaveResult>
 }
 
 export function PaymentDialog({
@@ -41,130 +42,115 @@ export function PaymentDialog({
   const [amount, setAmount] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const balanceCents = treatment
-    ? getTreatmentOutstandingBalanceCents(treatment)
-    : 0
-  const balancePesos = balanceCents / 100
+  const treatmentId = treatment?.id
+  const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
 
+  // Only when the balance is another one: the list refreshes by itself while the person is typing
   useEffect(() => {
-    if (open && treatment) {
-      setAmount((getTreatmentOutstandingBalanceCents(treatment) / 100).toString())
-    }
-  }, [open, treatment])
+    if (open && treatmentId) setAmount(String(centsToPesos(balanceCents)))
+  }, [open, treatmentId, balanceCents])
 
   if (!treatment) return null
 
-  const handlePayFull = () => {
-    setAmount(balancePesos.toString())
-  }
+  const amountCents = pesosToCents(Number(amount) || 0)
+  const exceedsBalance = amountCents > balanceCents
+  const isValid = amountCents > 0 && !exceedsBalance
 
-  const handleSubmit = async () => {
-    const amountPesos = parseFloat(amount)
-    if (isNaN(amountPesos) || amountPesos <= 0) return
-
-    const amountCents = Math.round(amountPesos * 100)
-    if (amountCents > balanceCents) return
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!isValid || isSubmitting) return
 
     setIsSubmitting(true)
-    try {
-      const success = await onSubmit(treatment.id, amountCents)
-      if (success) {
-        setAmount('')
-        onOpenChange(false)
-      }
-    } finally {
-      setIsSubmitting(false)
-    }
+    const { ok } = await onSubmit(treatment.id, amountCents)
+    setIsSubmitting(false)
+    if (ok) onOpenChange(false)
   }
 
-  const amountPesos = parseFloat(amount) || 0
-  const amountCents = Math.round(amountPesos * 100)
-  const isValid = amountCents > 0 && amountCents <= balanceCents
-
   const patientName = treatment.patient
-    ? `${treatment.patient.first_name} ${treatment.patient.last_name}`
+    ? `${treatment.patient.first_name} ${treatment.patient.last_name ?? ''}`.trim()
     : ''
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CreditCard className="h-5 w-5" />
             {t('registerPayment')}
           </DialogTitle>
-          <DialogDescription>
-            {treatment.service?.name} - {patientName}
+          <DialogDescription className="[overflow-wrap:anywhere]">
+            {[patientName, treatment.service?.name].filter(Boolean).join(', ')}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4 py-4">
-          {/* Current balance */}
-          <div className="rounded-lg bg-muted p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {t('remainingBalance')}
-              </span>
-              <span className="text-lg font-semibold text-orange-600">
-                {formatCurrency(balanceCents)}
-              </span>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-              <span>{t('total')}: {formatCurrency(treatment.price_cents)}</span>
-              <span>{t('paid')}: {formatCurrency(treatment.amount_paid_cents)}</span>
-            </div>
-          </div>
-
-          {/* Payment amount input */}
-          <div className="grid gap-2">
-            <Label htmlFor="payment-amount">{t('paymentAmount')}</Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="payment-amount"
-                  type="number"
-                  min="0"
-                  max={balancePesos}
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="pl-9"
-                  placeholder={t('amountPlaceholder')}
-                />
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="grid gap-4 py-4">
+            {/* Current balance */}
+            <div className="rounded-lg bg-muted p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-muted-foreground">
+                  {t('remainingBalance')}
+                </span>
+                <span className="text-lg font-semibold text-orange-600 dark:text-orange-400">
+                  {formatCurrency(balanceCents)}
+                </span>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handlePayFull}
-                disabled={balanceCents <= 0}
-              >
-                {t('payFull')}
-              </Button>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
+                <span>{t('total')}: {formatCurrency(treatment.price_cents)}</span>
+                <span>{t('paid')}: {formatCurrency(treatment.amount_paid_cents)}</span>
+              </div>
             </div>
-            {amountCents > balanceCents && (
-              <p className="text-sm text-destructive">
-                {t('amountExceedsBalance')}
-              </p>
-            )}
-          </div>
-        </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
-          >
-            {t('cancel', { ns: 'common' })}
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!isValid || isSubmitting}
-          >
-            {isSubmitting ? t('saving') : t('registerPayment')}
-          </Button>
-        </DialogFooter>
+            {/* Payment amount input */}
+            <div className="grid gap-2">
+              <Label htmlFor="payment-amount">{t('paymentAmount')}</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="payment-amount"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="pl-9"
+                    placeholder={t('amountPlaceholder')}
+                    aria-invalid={exceedsBalance}
+                    aria-describedby="payment-amount-error"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="px-4"
+                  onClick={() => setAmount(String(centsToPesos(balanceCents)))}
+                  disabled={balanceCents <= 0}
+                >
+                  {t('payFull')}
+                </Button>
+              </div>
+              <p id="payment-amount-error" aria-live="polite" className="text-sm text-destructive empty:hidden">
+                {exceedsBalance && t('amountExceedsBalance')}
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              {t('cancel')}
+            </Button>
+            <Button type="submit" disabled={!isValid || isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting ? t('saving') : t('registerPayment')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

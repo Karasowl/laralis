@@ -21,8 +21,8 @@ interface RefundDialogProps {
   onOpenChange: (open: boolean) => void
   title?: string
   description?: string
-  onConfirm: (reason: string) => void | Promise<void>
-  isSubmitting?: boolean
+  /** Answers whether it was saved. The dialog stays open, with the reason typed, when it was not */
+  onConfirm: (reason: string) => Promise<boolean>
 }
 
 export function RefundDialog({
@@ -31,29 +31,22 @@ export function RefundDialog({
   title,
   description,
   onConfirm,
-  isSubmitting = false
 }: RefundDialogProps) {
   const t = useTranslations('treatments.refund')
   const tCommon = useTranslations('common')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState('')
-
-  const handleConfirm = async () => {
-    if (!reason.trim()) {
-      setError(t('reasonRequired'))
-      return
-    }
-    setError('')
-    await onConfirm(reason.trim())
-    setReason('')
-  }
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      setReason('')
-      setError('')
-    }
+    if (!newOpen) setReason('')
     onOpenChange(newOpen)
+  }
+
+  const handleConfirm = async () => {
+    setIsSubmitting(true)
+    const saved = await onConfirm(reason.trim())
+    setIsSubmitting(false)
+    if (saved) handleOpenChange(false)
   }
 
   return (
@@ -74,16 +67,10 @@ export function RefundDialog({
             id="refund-reason"
             placeholder={t('reasonPlaceholder')}
             value={reason}
-            onChange={(e) => {
-              setReason(e.target.value)
-              if (error) setError('')
-            }}
+            onChange={(e) => setReason(e.target.value)}
             className="min-h-[100px] resize-none"
             disabled={isSubmitting}
           />
-          {error && (
-            <p className="text-sm text-destructive">{error}</p>
-          )}
         </div>
 
         <AlertDialogFooter className="gap-2 sm:gap-0">

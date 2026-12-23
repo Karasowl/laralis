@@ -1,0 +1,51 @@
+import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+type ErrorCode = TreatmentErrorCode | 'ALREADY_REFUNDED' | 'CANNOT_REFUND_CANCELLED'
+
+/** The words for each reason the server gives when it does not save */
+const MESSAGE_KEYS: Record<ErrorCode, string> = {
+  ALREADY_REFUNDED: 'treatments.refund.alreadyRefunded',
+  CANNOT_REFUND_CANCELLED: 'treatments.refund.cannotRefundCancelled',
+  appointment_conflict: 'treatments.errors.appointmentConflict',
+  balance_exceeds_price: 'treatments.errors.balanceExceedsPrice',
+  cost_per_minute_missing: 'treatments.errors.costPerMinuteMissing',
+  minutes_required: 'treatments.errors.minutesInvalid',
+  patient_not_found: 'treatments.errors.patientNotFound',
+  payment_exceeds_balance: 'treatments.payment.amountExceedsBalance',
+  payment_not_allowed: 'treatments.errors.paymentNotAllowed',
+  price_required: 'treatments.errors.completedRequiresPrice',
+  recipe_missing: 'treatments.errors.recipeMissing',
+  same_slot_batch: 'treatments.errors.sameSlotBatch',
+  service_not_found: 'treatments.errors.serviceNotFound',
+}
+
+/** Missing clinic setup, which has its own screens to fix it */
+const SETUP_CODES: TreatmentErrorCode[] = ['cost_per_minute_missing', 'recipe_missing']
+
+export function isMissingSetup(code: TreatmentErrorCode | undefined): boolean {
+  return code !== undefined && SETUP_CODES.includes(code)
+}
+
+interface ErrorBody {
+  code?: string
+  conflicts?: Array<{ startTime?: string; patientName?: string }>
+}
+
+/** What the person reads. `fallback` is the general message, for reasons without words of their own */
+export function describeTreatmentError(t: Translate, status: number, body: ErrorBody, fallback: string): string {
+  if (status === 403) return t('permissions.denied.description')
+
+  const code = body.code as ErrorCode | undefined
+  if (!code || !(code in MESSAGE_KEYS)) return fallback
+
+  const conflict = body.conflicts?.[0]
+  if (code === 'appointment_conflict' && conflict?.startTime) {
+    return t(MESSAGE_KEYS[code], {
+      time: conflict.startTime.slice(0, 5),
+      patient: conflict.patientName || t('treatments.errors.anotherPatient'),
+    })
+  }
+  return code === 'appointment_conflict' ? t('settings.calendar.conflictWarning') : t(MESSAGE_KEYS[code])
+}

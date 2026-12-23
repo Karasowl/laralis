@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest'
+import {
+  emptyTreatmentForm,
+  getServiceCostBasis,
+  getServiceDefaults,
+  getTreatmentCostCents,
+  marginFromPrice,
+  priceFromMargin,
+  toCreatePayload,
+  toUpdatePayload,
+  treatmentFormSchema,
+  treatmentToFormValues,
+  type TreatmentFormData,
+} from './treatment-form-values'
+
+const treatment = {
+  id: 't1',
+  patient_id: 'p1',
+  service_id: 's1',
+  treatment_date: '2026-03-10',
+  treatment_time: '10:30:00',
+  minutes: 45,
+  fixed_per_minute_cents: 400,
+  variable_cost_cents: 12050,
+  margin_pct: 60,
+  price_cents: 85050,
+  pending_balance_cents: 42525,
+  status: 'pending' as const,
+  notes: 'Revisar corona',
+}
+
+const validForm: TreatmentFormData = {
+  ...emptyTreatmentForm('2026-03-10'),
+  patient_id: 'p1',
+  service_id: 's1',
+  sale_price: 850,
+}
+
+function errorsOf(values: Partial<TreatmentFormData>) {
+  const result = treatmentFormSchema.safeParse({ ...validForm, ...values })
+  if (result.success) return {}
+  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
+}
+
+describe('cost, price and markup of a treatment', () => {
+  it('adds the chair time and the materials', () => {
+    expect(getTreatmentCostCents({ fixedPerMinuteCents: 400, variableCostCents: 12050 }, 45)).toBe(30050)
+  })
+
+  it('does not break while the duration is being typed', () => {
+    const basis = { fixedPerMinuteCents: 400, variableCostCents: 12050 }
+    expect(getTreatmentCostCents(basis, undefined)).toBe(12050)
+    expect(getTreatmentCostCents(basis, Number.NaN)).toBe(12050)
+    expect(getTreatmentCostCents(basis, -10)).toBe(12050)
+  })
+
+  it('reads the cost per minute behind the catalog cost of a service', () => {
+    expect(
+      getServiceCostBasis({ est_minutes: 30, fixed_cost_cents: 12000, variable_cost_cents: 5000 })
+    ).toEqual({ fixedPerMinuteCents: 400, variableCostCents: 5000 })
+    expect(getServiceCostBasis({ est_minutes: 0, fixed_cost_cents: 0, variable_cost_cents: 5000 })).toEqual({
+      fixedPerMinuteCents: 0,
+      variableCostCents: 5000,
+    })
+    expect(getServiceCostBasis(undefined)).toEqual({ fixedPerMinuteCents: 0, variableCostCents: 0 })
+  })
+
+  it('goes from markup to a price in whole pesos and back', () => {
+    // 300.50 of cost plus 60% is 480.80
+    expect(priceFromMargin(30050, 60)).toBe(481)
+    expect(marginFromPrice(30050, 480.8)).toBe(60)
+    expect(marginFromPrice(30050, 850.5)).toBe(183)
+  })
+
+  it('shows no markup when the price does not cover the cost, and never throws', () => {
+    expect(marginFromPrice(30050, 100)).toBe(0)
+    expect(marginFromPrice(0, 100)).toBe(0)
+    expect(priceFromMargin(30050, -5)).toBe(301)
+  })
+})
+
+describe('getServiceDefaults', () => {
+  const service = {
+    est_minutes: 30,
+    fixed_cost_cents: 12000,
+    variable_cost_cents: 5000,
+    price_cents: 85050,
+  }
+
+  it('fills the duration, the catalog price and its markup', () => {
+    expect(getServiceDefaults(service)).toEqual({ minutes: 30, sale_price: 850.5, margin_pct: 400.3 })
+  })
+
+  it('works out a price from the cost when the service has none yet', () => {
+    expect(getServiceDefaults({ ...service, price_cents: 0 })).toEqual({
+      minutes: 30,
+      sale_price: 272,
+      margin_pct: 60,
+    })
+  })
+
+  it('uses half an hour when the service has no duration', () => {
+    expect(getServiceDefaults({ price_cents: 50000 })).toEqual({ minutes: 30, sale_price: 500, margin_pct: 0 })
+  })
+})
+
+describe('treatmentToFormValues', () => {
+  it('keeps the cents of the price and of the balance', () => {
+    expect(treatmentToFormValues(treatment)).toMatchObject({
+      sale_price: 850.5,
+      pending_balance: 425.25,
+      treatment_time: '10:30',
+      minutes: 45,
+      notes: 'Revisar corona',
+    })
+  })
+
+  it('shows the markup over the cost saved that day, not over the cost of today', () => {
+    // Cost of that day: 45 min at 4.00 plus 120.50 of materials = 300.50
+    expect(treatmentToFormValues(treatment).margin_pct).toBe(183)
+  })
+
+  it('leaves the balance unmarked when nothing is owed', () => {
+    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: 0 }).pending_balance).toBeUndefined()
+    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: null }).pending_balance).toBeUndefined()
+  })
+
+  it('opens a treatment sold below its cost as something that can be saved', () => {
+    const values = treatmentToFormValues({ ...treatment, price_cents: 10000, pending_balance_cents: 0 })
+    expect(treatmentFormSchema.safeParse(values).success).toBe(true)
+  })
+})
+
+describe('treatmentFormSchema', () => {
+  it('accepts a complete treatment', () => {
+    expect(errorsOf({})).toEqual({})
+  })
+
+  it('names what is missing with a text of the app, never with one of the library', () => {
+    const errors = errorsOf({ patient_id: '', service_id: '', treatment_date: '', sale_price: undefined, minutes: Number.NaN })
+    expect(errors).toEqual({
+      patient_id: 'treatments.errors.patientRequired',
+      service_id: 'treatments.errors.serviceRequired',
+      treatment_date: 'treatments.errors.dateRequired',
+      sale_price: 'treatments.errors.priceRequired',
+      minutes: 'treatments.errors.minutesInvalid',
+    })
+  })
+
+  it('rejects half minutes, negative amounts and prices nobody charges', () => {
+    expect(errorsOf({ minutes: 30.5 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
+    expect(errorsOf({ minutes: 100000 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
+    expect(errorsOf({ sale_price: -1 })).toEqual({ sale_price: 'treatments.errors.priceInvalid' })
+    expect(errorsOf({ sale_price: 1e12 })).toEqual({ sale_price: 'treatments.errors.priceInvalid' })
+    expect(errorsOf({ quantity: 0 })).toEqual({ quantity: 'treatments.errors.quantityInvalid' })
+  })
+
+  it('asks for the amount once the balance is marked', () => {
+    expect(errorsOf({ pending_balance: null })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
+    expect(errorsOf({ pending_balance: 0 })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
+  })
+
+  it('does not let the balance be higher than the price', () => {
+    expect(errorsOf({ pending_balance: 850.01 })).toEqual({
+      pending_balance: 'treatments.errors.balanceExceedsPrice',
+    })
+    expect(errorsOf({ pending_balance: 850 })).toEqual({})
+  })
+
+  it('asks for a price to complete a treatment', () => {
+    expect(errorsOf({ status: 'completed', sale_price: 0 })).toEqual({
+      status: 'treatments.errors.completedRequiresPrice',
+    })
+  })
+
+  it('asks for the hour of an appointment that is still ahead', () => {
+    expect(errorsOf({ treatment_date: '2999-01-01' })).toEqual({
+      treatment_time: 'settings.calendar.timeRequired',
+    })
+    expect(errorsOf({ treatment_date: '2999-01-01', treatment_time: '09:00' })).toEqual({})
+  })
+})
+
+describe('toCreatePayload', () => {
+  it('sends whole cents and leaves the costs to the server', () => {
+    expect(toCreatePayload({ ...validForm, sale_price: 850.5, pending_balance: 425.25, treatment_time: '' })).toEqual({
+      patient_id: 'p1',
+      service_id: 's1',
+      treatment_date: '2026-03-10',
+      treatment_time: undefined,
+      quantity: 1,
+      minutes: 30,
+      margin_pct: 60,
+      status: 'pending',
+      notes: '',
+      price_cents: 85050,
+      pending_balance_cents: 42525,
+      amount_paid_cents: 42525,
+    })
+  })
+
+  it('records the full payment when no balance is marked', () => {
+    expect(toCreatePayload(validForm)).toMatchObject({
+      price_cents: 85000,
+      pending_balance_cents: 0,
+      amount_paid_cents: 85000,
+    })
+  })
+})
+
+describe('toUpdatePayload', () => {
+  const opened = treatmentToFormValues(treatment)
+
+  it('sends nothing but what the person changed', () => {
+    expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, opened)).toEqual({ notes: 'Otra nota' })
+    expect(toUpdatePayload(opened, opened)).toEqual({})
+  })
+
+  it('does not touch the money when only the date moves', () => {
+    expect(toUpdatePayload({ ...opened, treatment_date: '2026-03-11', treatment_time: '' }, opened)).toEqual({
+      treatment_date: '2026-03-11',
+      treatment_time: '',
+    })
+  })
+
+  it('sends the price and the balance only when they change', () => {
+    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({ price_cents: 90000 })
+    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, opened)).toEqual({ pending_balance_cents: 0 })
+    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, opened)).toEqual({ pending_balance_cents: 10010 })
+  })
+
+  it('erases the notes when the person clears them', () => {
+    expect(toUpdatePayload({ ...opened, notes: '' }, opened)).toEqual({ notes: '' })
+  })
+})

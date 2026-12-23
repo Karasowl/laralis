@@ -1,0 +1,242 @@
+'use client'
+
+import { useMemo } from 'react'
+import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { Calendar, CreditCard, StickyNote, Wallet } from 'lucide-react'
+import { ActionDropdown, createDeleteAction, createEditAction, createRefundAction } from '@/components/ui/ActionDropdown'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import type { Column } from '@/components/ui/DataTable'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import type { Treatment } from '@/hooks/use-treatments'
+import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { parseLocalDate } from '@/lib/date-utils'
+import { formatCurrency } from '@/lib/money'
+import { cn } from '@/lib/utils'
+import { getTreatmentProfitCents } from '../treatment-profit'
+import { StatusMenu } from './StatusMenu'
+
+interface TreatmentActions {
+  onEdit: (treatment: Treatment) => void
+  onPay: (treatment: Treatment) => void
+  onRefund: (treatment: Treatment) => void
+  onDelete: (treatment: Treatment) => void
+  onStatusChange: (id: string, status: Treatment['status']) => Promise<unknown>
+}
+
+/** Less side space than the shared table, so a laptop shows every column at once */
+const CELL = 'lg:px-3'
+
+export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatusChange }: TreatmentActions) {
+  const t = useTranslations()
+  const locale = useLocale()
+
+  return useMemo(() => {
+    const formatDay = new Intl.DateTimeFormat(locale === 'es' ? 'es-MX' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+
+    const date: Column<Treatment> = {
+      key: 'treatment_date',
+      label: t('treatments.fields.date'),
+      className: CELL,
+      render: (_value, treatment) => (
+        <div className="flex items-center justify-end gap-2 md:justify-start">
+          <Calendar className="h-4 w-4 flex-shrink-0 text-muted-foreground lg:hidden 2xl:block" />
+          <div className="flex flex-col whitespace-nowrap">
+            <span>{formatDay.format(parseLocalDate(treatment.treatment_date))}</span>
+            {treatment.treatment_time && (
+              <span className="text-xs text-muted-foreground">{treatment.treatment_time.slice(0, 5)}</span>
+            )}
+          </div>
+        </div>
+      ),
+    }
+
+    const patient: Column<Treatment> = {
+      key: 'patient',
+      label: t('treatments.fields.patient'),
+      className: CELL,
+      render: (_value, { patient }) => patient ? (
+        <Link
+          href={`/patients/${patient.id}`}
+          className="inline-flex min-h-[44px] items-center text-primary transition-colors [overflow-wrap:anywhere] hover:text-primary/80 hover:underline md:min-w-[100px]"
+        >
+          {`${patient.first_name} ${patient.last_name ?? ''}`.trim()}
+        </Link>
+      ) : t('common.notAvailable'),
+    }
+
+    const service: Column<Treatment> = {
+      key: 'service',
+      label: t('treatments.fields.service'),
+      className: CELL,
+      render: (_value, { service }) => (
+        <span className="block [overflow-wrap:anywhere] md:min-w-[110px]">
+          {service?.name || t('common.notAvailable')}
+        </span>
+      ),
+    }
+
+    const price: Column<Treatment> = {
+      key: 'price',
+      label: t('treatments.fields.price'),
+      className: CELL,
+      render: (_value, treatment) => (
+        <div className="whitespace-nowrap text-right font-semibold">{formatCurrency(treatment.price_cents || 0)}</div>
+      ),
+    }
+
+    const status: Column<Treatment> = {
+      key: 'status',
+      label: t('treatments.fields.status'),
+      className: CELL,
+      render: (_value, treatment) => treatment.is_refunded ? (
+        <Badge variant="outline" className="whitespace-nowrap border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400">
+          {t('treatments.status.refunded')}
+        </Badge>
+      ) : (
+        <StatusMenu value={treatment.status} onChange={(next) => onStatusChange(treatment.id, next)} />
+      ),
+    }
+
+    const notes: Column<Treatment> = {
+      key: 'notes',
+      label: t('treatments.fields.notes'),
+      hideOnTablet: true,
+      className: CELL,
+      render: (_value, treatment) => <NotesCell treatment={treatment} />,
+    }
+
+    const minutes: Column<Treatment> = {
+      key: 'minutes',
+      label: t('treatments.fields.duration'),
+      hideOnTablet: true,
+      className: CELL,
+      render: (value) => <span className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</span>,
+    }
+
+    const profit: Column<Treatment> = {
+      key: 'profit',
+      label: t('treatments.fields.profit'),
+      hideOnTablet: true,
+      className: CELL,
+      render: (_value, treatment) => {
+        const profitCents = getTreatmentProfitCents(treatment)
+        if (profitCents === null) return null
+        return (
+          <div className={cn(
+            'whitespace-nowrap text-right font-semibold',
+            profitCents >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+          )}>
+            {formatCurrency(profitCents)}
+          </div>
+        )
+      },
+    }
+
+    const actions: Column<Treatment> = {
+      key: 'actions',
+      label: t('common.actions'),
+      sortable: false,
+      sticky: 'right',
+      className: CELL,
+      render: (_value, treatment) => {
+        const canPay = canRegisterTreatmentPayment(treatment)
+        const payLabel = t('treatments.payment.registerPayment')
+
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            {canPay && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-11 whitespace-nowrap px-3 md:h-9"
+                aria-label={payLabel}
+                title={payLabel}
+                onClick={() => onPay(treatment)}
+              >
+                <CreditCard className="h-4 w-4" />
+                {/* On a laptop the word would push the price and the status out of the screen */}
+                <span className="ml-1.5 md:hidden 2xl:inline">{payLabel}</span>
+              </Button>
+            )}
+            <ActionDropdown
+              triggerLabel={t('common.actions')}
+              actions={[
+                createEditAction(() => onEdit(treatment), t('common.edit')),
+                ...(canPay
+                  ? [{ icon: <CreditCard className="h-4 w-4" />, label: payLabel, onClick: () => onPay(treatment) }]
+                  : []),
+                ...(treatment.status === 'completed' && !treatment.is_refunded
+                  ? [createRefundAction(() => onRefund(treatment), t('treatments.refund.button'))]
+                  : []),
+                createDeleteAction(() => onDelete(treatment), t('common.delete')),
+              ]}
+            />
+          </div>
+        )
+      },
+    }
+
+    return {
+      columns: [date, patient, service, price, status, notes, minutes, profit, actions],
+      mobileColumns: [date, patient, service, price, notes, status, actions],
+    }
+  }, [locale, onDelete, onEdit, onPay, onRefund, onStatusChange, t])
+}
+
+/** What is still owed and whether there are notes. Touching it shows both in full */
+function NotesCell({ treatment }: { treatment: Treatment }) {
+  const t = useTranslations('treatments')
+  const balanceCents = canRegisterTreatmentPayment(treatment) ? getTreatmentOutstandingBalanceCents(treatment) : 0
+  const notes = treatment.notes?.trim()
+
+  if (balanceCents === 0 && !notes) {
+    return <span className="text-xs text-muted-foreground">{t('noNotes')}</span>
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md p-1.5 transition-colors hover:bg-muted"
+        aria-label={balanceCents > 0
+          ? `${t('pendingBalance.label')}: ${formatCurrency(balanceCents)}`
+          : t('fields.notes')}
+      >
+        {balanceCents > 0 && (
+          <Badge variant="warning" className="gap-1 whitespace-nowrap text-xs">
+            <Wallet className="h-3 w-3" />
+            {formatCurrency(balanceCents)}
+          </Badge>
+        )}
+        {notes && <StickyNote className="h-4 w-4 text-muted-foreground" />}
+      </PopoverTrigger>
+      <PopoverContent className="w-80 max-w-[calc(100vw-2rem)]" side="bottom" collisionPadding={16}>
+        <div className="space-y-3">
+          {balanceCents > 0 && (
+            <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 dark:border-amber-800 dark:bg-amber-900/20">
+              <Wallet className="h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-200">{t('pendingBalance.label')}</p>
+                <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{formatCurrency(balanceCents)}</p>
+              </div>
+            </div>
+          )}
+          {notes && (
+            <div>
+              <h4 className="mb-1 text-sm font-medium">{t('fields.notes')}</h4>
+              <p className="max-h-60 overflow-y-auto whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {notes}
+              </p>
+            </div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}

@@ -2711,6 +2711,7 @@
       "price": "Price",
       "profit": "Profit",
       "margin": "Markup on cost (%)",
+      "markup": "Markup on cost",
       "sale_price": "Sale Price",
       "status": "Status",
       "notes": "Notes",
@@ -2721,8 +2722,10 @@
       "patient": "Patient",
       "hasBalance": "With pending balance"
     },
-    "sale_price_helper": "Final sale price - utility adjusts automatically",
+    "sale_price_helper": "What the patient pays. The markup follows it.",
     "timeHelp": "Appointment time (optional)",
+    "checkingSchedule": "Checking the schedule...",
+    "onlineRequest": "Request from the booking page, not confirmed yet",
     "serviceLockedTitle": "Service cannot be changed",
     "serviceLockedMessage": "You cannot change the service of an existing treatment. Service: {service}",
     "patientAndService": "Patient and Service",
@@ -2734,19 +2737,31 @@
     "selectService": "Select service",
     "selectStatus": "Select status",
     "marginHelp": "Percentage added to base cost. It is not margin on sale price.",
+    "markupHelp": "Percentage added to what it costs. At 100% the price is twice the cost.",
     "searchPlaceholder": "Search by patient, service, or notes...",
+    "searchBy": "Search by patient, service or notes",
     "emptyTitle": "No treatments found",
     "emptyDescription": "No treatments match your search criteria",
+    "noMatchesTitle": "No treatments match",
+    "noMatchesDescription": "Try another search or remove a filter.",
+    "loadFailedTitle": "Treatments could not be loaded",
+    "loadFailedDescription": "Check your internet connection and try again.",
+    "retry": "Try again",
+    "openFailed": "The treatment could not be opened. It may no longer exist.",
+    "noNotes": "No notes",
     "addTreatment": "Add Treatment",
     "newTreatment": "New Treatment",
     "editTreatment": "Edit Treatment",
     "deleteTreatment": "Delete Treatment",
     "deleteTreatmentConfirm": "Are you sure you want to delete this treatment? This action cannot be undone.",
+    "deleteDescription": "It will be removed from the list, the reports and the patient's history. This cannot be undone.",
     "summary": {
       "totalRevenue": "Total Revenue",
       "allTreatments": "All treatments",
+      "completedNotRefunded": "Completed, without refunds",
       "totalTreatments": "Total Treatments",
       "registered": "registered",
+      "excludingCancelled": "Cancelled ones not included",
       "completionRate": "Completion Rate",
       "averagePrice": "Average Price",
       "perTreatment": "per treatment",
@@ -2790,7 +2805,24 @@
       "refunded": "Refunded"
     },
     "errors": {
-      "completedRequiresPrice": "To mark as completed, you must enter a sale price greater than $0"
+      "completedRequiresPrice": "To mark it as completed, the sale price must be greater than $0",
+      "patientRequired": "Choose a patient",
+      "serviceRequired": "Choose a service",
+      "dateRequired": "Enter the date",
+      "priceRequired": "Enter the sale price",
+      "priceInvalid": "The price must be between $0 and $21,474,836",
+      "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
+      "quantityInvalid": "The quantity must be 1 to 100, without decimals",
+      "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
+      "balanceExceedsPrice": "The balance cannot be higher than the sale price",
+      "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
+      "anotherPatient": "another patient",
+      "costPerMinuteMissing": "The clinic's cost per minute is not set up. Complete the working time and the fixed costs.",
+      "patientNotFound": "That patient no longer exists in this clinic",
+      "paymentNotAllowed": "A cancelled or refunded treatment cannot be charged",
+      "recipeMissing": "This service has no supplies. Add them in Services to be able to register it.",
+      "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
+      "serviceNotFound": "That service no longer exists in this clinic"
     },
     "batchCreateSuccess": "{count} treatments were created successfully",
     "serviceChangeNotAllowed": "You cannot change the service of an existing treatment",
@@ -2806,7 +2838,7 @@
       "error": "Error processing refund",
       "alreadyRefunded": "This treatment has already been refunded",
       "cannotRefundCancelled": "Cannot refund a cancelled treatment",
-      "refundedAt": "Refunded on",
+      "refundedAt": "Refunded on {date}",
       "refundedBy": "Refunded by",
       "stats": {
         "title": "Refund Statistics",
@@ -2820,7 +2852,15 @@
         "noRefunds": "No refunds in this period",
         "refundTrend": "Refund Trend",
         "lossBreakdown": "Loss Breakdown"
-      }
+      },
+      "badge": "Refunded"
+    },
+    "notesPlaceholder": "Additional notes about the treatment...",
+    "discard": {
+      "title": "Close without saving?",
+      "description": "What you wrote will be lost.",
+      "keepEditing": "Keep editing",
+      "confirm": "Close without saving"
     }
   },
   "reports": {
