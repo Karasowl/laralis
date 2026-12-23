@@ -13,7 +13,8 @@ type Reply = { status?: number; body?: unknown; after?: Promise<unknown> }
 type Sent = { method: string; url: string; body?: unknown }
 
 const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
-const COSTS = { per_minute_cents: 424, monthly_fixed_cents: 3585050, effective_minutes_per_month: 8448 }
+// The cost of one minute is 4.24
+const SERVICES = [{ id: 'cleaning', name: 'Limpieza dental', est_minutes: 45, fixed_cost_cents: 19080 }]
 const SUPPLIES = [
   { id: 'anesthesia', name: 'Anestesia lidocaína', price_cents: 115000, portions: 50 },
   { id: 'gloves', name: 'Guantes', price_cents: 18990, portions: 100 },
@@ -35,6 +36,16 @@ function setup() {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
+/** A clinic where no service has a cost, so the schedule and the monthly costs are read */
+const noCostYet = (changes: Record<string, Reply>) =>
+  Object.assign(api, {
+    'GET /api/services': { body: [] },
+    'GET /api/settings/time': { body: { data: { work_days: 22, hours_per_day: 8, real_pct: 80 } } },
+    'GET /api/fixed-costs': { body: { data: [{ amount_cents: 3585050 }] } },
+    'GET /api/assets/summary': { body: { data: { monthly_depreciation_cents: 0 } } },
+    ...changes,
+  })
+
 /** Fills in the first step and leaves the wizard in the recipe */
 async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' } = {}) {
   await screen.findByRole('button', { name: 'Siguiente' })
@@ -47,12 +58,13 @@ async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' 
 
 describe('ServiceQuickWizard', () => {
   beforeEach(() => {
+    document.cookie = 'clinicId=clinic-1; path=/'
     requests.length = 0
     onDone.mockReset()
     onCancel.mockReset()
     api = {
       'GET /api/permissions/my': { body: OWNER },
-      'GET /api/time/cost-per-minute': { body: { data: COSTS } },
+      'GET /api/services': { body: SERVICES },
       'GET /api/supplies': { body: { data: SUPPLIES } },
     }
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
@@ -67,7 +79,7 @@ describe('ServiceQuickWizard', () => {
 
   it('waits for the costs of the clinic before showing anything else', async () => {
     let arrive = () => {}
-    api['GET /api/time/cost-per-minute'].after = new Promise<void>((resolve) => { arrive = resolve })
+    api['GET /api/services'].after = new Promise<void>((resolve) => { arrive = resolve })
     setup()
 
     expect(await screen.findByText('Leyendo los costos de tu clínica...')).toBeTruthy()
@@ -78,18 +90,17 @@ describe('ServiceQuickWizard', () => {
   })
 
   it('offers to read the costs again when it failed', async () => {
-    api['GET /api/time/cost-per-minute'] = { status: 500 }
+    api['GET /api/services'] = { status: 500 }
     setup()
     expect(await screen.findByText(/No se pudieron leer los costos/)).toBeTruthy()
 
-    api['GET /api/time/cost-per-minute'] = { body: { data: COSTS } }
+    api['GET /api/services'] = { body: SERVICES }
     press('Intentar de nuevo')
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeTruthy()
   })
 
   it('asks for the working hours only when they are missing, and goes on with the service', async () => {
-    api['GET /api/time/cost-per-minute'] = { body: { data: { ...COSTS, per_minute_cents: 0, effective_minutes_per_month: 0 } } }
-    api['POST /api/settings/time'] = { body: { data: {} } }
+    noCostYet({ 'GET /api/settings/time': { body: { data: null } }, 'POST /api/settings/time': { body: { data: {} } } })
     setup()
 
     await screen.findByText(/falta tu horario de trabajo/)
@@ -99,7 +110,7 @@ describe('ServiceQuickWizard', () => {
     expect(await screen.findByText('El mínimo es 50%')).toBeTruthy()
 
     type('Porcentaje de Productividad', '80')
-    api['GET /api/time/cost-per-minute'] = { body: { data: COSTS } }
+    api['GET /api/services'] = { body: SERVICES }
     press('Guardar')
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeTruthy()
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
@@ -211,7 +222,10 @@ describe('ServiceQuickWizard', () => {
   })
 
   it('says when the fixed costs are missing', async () => {
-    api['GET /api/time/cost-per-minute'] = { body: { data: { ...COSTS, per_minute_cents: 0, monthly_fixed_cents: 0 } } }
+    noCostYet({
+      'GET /api/fixed-costs': { body: { data: [] } },
+      'GET /api/assets/summary': { body: { data: { monthly_depreciation_cents: 0 } } },
+    })
     setup()
     expect(await screen.findByText(/Faltan los costos fijos de la clínica/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Abrir Costos fijos' })).toBeTruthy()
@@ -221,8 +235,8 @@ describe('ServiceQuickWizard', () => {
 
   it('does not offer to fill in costs to somebody who cannot', async () => {
     api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
-    api['GET /api/time/cost-per-minute'] = { status: 403 }
-    api['GET /api/services'] = { body: [] }
+    const hidden = { status: 403, body: { error: 'Forbidden' } }
+    noCostYet({ 'GET /api/fixed-costs': hidden, 'GET /api/assets/summary': hidden })
     setup()
     expect(await screen.findByText(/No se puede calcular el precio/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull()

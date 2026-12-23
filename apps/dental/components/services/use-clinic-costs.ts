@@ -1,7 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { callApi } from './call-api'
+import { useTimeSettings } from '@/hooks/use-time-settings'
+import { callApi, type ApiResult } from './call-api'
+
+interface ListedService {
+  est_minutes: number
+  fixed_cost_cents: number
+}
 
 export interface ClinicCosts {
   perMinuteCents: number
@@ -9,42 +15,47 @@ export interface ClinicCosts {
   missing: 'schedule' | 'fixed_costs' | 'unknown' | null
 }
 
-interface CostPerMinute {
-  per_minute_cents: number
-  monthly_fixed_cents: number
-  effective_minutes_per_month: number
+const withFixedCost = (services: ListedService[]) =>
+  services.find(({ est_minutes, fixed_cost_cents }) => est_minutes > 0 && fixed_cost_cents > 0)
+
+function whatIsMissing(time: ReturnType<typeof useTimeSettings>): ClinicCosts['missing'] {
+  if (!time.settingsRead) return 'unknown'
+  if (time.calculations.realMinutesMonth <= 0) return 'schedule'
+  if (!time.costsAvailable) return 'unknown'
+  return time.totalFixedCosts > 0 ? null : 'fixed_costs'
 }
 
-async function readClinicCosts(): Promise<ClinicCosts | null> {
-  const costs = await callApi<CostPerMinute>('/api/time/cost-per-minute')
-  if (costs.ok) {
-    const { per_minute_cents, monthly_fixed_cents, effective_minutes_per_month } = costs.data
-    const missing = effective_minutes_per_month > 0 ? (monthly_fixed_cents > 0 ? null : 'fixed_costs') : 'schedule'
-    return { perMinuteCents: per_minute_cents, missing }
-  }
-  if (costs.status !== 403) return null
-
-  // Some roles create services without seeing the costs of the clinic. Each service in the list
-  // brings the cost of its minutes, so the price comes out the same for everybody.
-  const services = await callApi<Array<{ est_minutes: number; fixed_cost_cents: number }>>('/api/services')
-  if (!services.ok) return null
-  const service = services.data.find(({ est_minutes }) => est_minutes > 0)
-  const perMinuteCents = service ? service.fixed_cost_cents / service.est_minutes : 0
-  return { perMinuteCents, missing: perMinuteCents > 0 ? null : 'unknown' }
-}
-
-/** Costs is undefined while it is being read and null when it could not be read. */
+/**
+ * Fixed cost of one minute of the clinic. The list of services brings it for every role, so the
+ * wizard works with the same cost that the services screen shows. Only when no service has it the
+ * schedule and the monthly costs are read, which also tells what is missing.
+ *
+ * Costs is undefined while it is being read and null when it could not be read.
+ */
 export function useClinicCosts() {
-  const [costs, setCosts] = useState<ClinicCosts | null>()
+  const [services, setServices] = useState<ApiResult<ListedService[]>>()
+  const time = useTimeSettings({ autoLoad: false })
+  const { refreshData } = time
 
   const reload = useCallback(async () => {
-    setCosts(undefined)
-    setCosts(await readClinicCosts())
-  }, [])
+    setServices(undefined)
+    const answer = await callApi<ListedService[]>('/api/services')
+    if (answer.ok && !withFixedCost(answer.data)) await refreshData()
+    setServices(answer)
+  }, [refreshData])
 
+  // useApi gives new functions whenever the texts change, and that would read everything again
   useEffect(() => {
     void reload()
-  }, [reload])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  let costs: ClinicCosts | null | undefined
+  const service = services?.ok ? withFixedCost(services.data) : undefined
+  if (service) costs = { perMinuteCents: service.fixed_cost_cents / service.est_minutes, missing: null }
+  else if (services?.ok && time.ready && !time.error) {
+    costs = { perMinuteCents: time.calculations.fixedCostPerMinuteCents, missing: whatIsMissing(time) }
+  } else if (services) costs = null
 
   return { costs, reload }
 }
