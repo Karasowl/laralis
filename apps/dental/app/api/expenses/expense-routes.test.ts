@@ -76,3 +76,62 @@ describe('expense routes', () => {
     expect(table('expenses')).toHaveLength(1)
   })
 })
+
+describe('recurring expenses', () => {
+  const monthly = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15, expense_date: '2026-08-15' }
+  /** What the screen sends when only the description changes */
+  const form = { ...monthly, category: 'Otros', amount_pesos: 100, description: 'Renta nueva' }
+
+  /** Monthly expense of August 15 that already created September to December */
+  const generatedUntilDecember = async () => {
+    const { data } = await create(monthly)
+    row('expenses', data.id).next_recurrence_date = '2027-01-15'
+    for (const month of ['09', '10', '11', '12']) {
+      table('expenses').push({ id: month, clinic_id: 'a', parent_expense_id: data.id, expense_date: `2026-${month}-15`, is_recurring: false })
+    }
+    return data.id as string
+  }
+
+  it('starts one period after the expense, on the last day of a short month', async () => {
+    const first = async (expense_date: string, recurrence_interval: string, recurrence_day?: number) =>
+      (await create({ is_recurring: true, expense_date, recurrence_interval, recurrence_day })).data.next_recurrence_date
+
+    expect(await first('2026-01-31', 'monthly', 31)).toBe('2026-02-28')
+    expect(await first('2026-01-30', 'monthly', 30)).toBe('2026-02-28')
+    expect(await first('2026-08-31', 'monthly')).toBe('2026-09-30')
+    expect(await first('2026-03-15', 'monthly', 5)).toBe('2026-04-05')
+    expect(await first('2024-02-29', 'yearly', 29)).toBe('2025-02-28')
+    expect(await first('2026-12-25', 'weekly', 7)).toBe('2027-01-01')
+    expect((await create({ expense_date: '2026-12-25' })).data.next_recurrence_date).toBeNull()
+  })
+
+  it('keeps the next date when the edit does not change the repetition', async () => {
+    const id = await generatedUntilDecember()
+    expect((await update(id, form)).data).toMatchObject({ description: 'Renta nueva', next_recurrence_date: '2027-01-15' })
+    expect((await update(id, { vendor: 'Office' })).data.next_recurrence_date).toBe('2027-01-15')
+  })
+
+  it('continues after the last created month when the day or the frequency changes', async () => {
+    const id = await generatedUntilDecember()
+    expect((await update(id, { ...form, recurrence_day: 5 })).data.next_recurrence_date).toBe('2027-01-05')
+    expect((await update(id, { ...form, recurrence_interval: 'weekly' })).data.next_recurrence_date).toBe('2026-12-22')
+  })
+
+  it('does not bring back a month that the person deleted', async () => {
+    const id = await generatedUntilDecember()
+    await remove('12')
+    expect((await update(id, { ...form, recurrence_day: 20 })).data.next_recurrence_date).toBe('2027-01-20')
+  })
+
+  it('follows the corrected date while nothing was created yet', async () => {
+    const { data } = await create(monthly)
+    expect((await update(data.id, { ...form, expense_date: '2026-07-10', recurrence_day: 10 })).data.next_recurrence_date).toBe('2026-08-10')
+  })
+
+  it('stops when the repetition is cancelled and continues where it was when it comes back', async () => {
+    const id = await generatedUntilDecember()
+    const cancelled = await update(id, { ...form, is_recurring: false, recurrence_interval: undefined, recurrence_day: undefined })
+    expect(cancelled.data).toMatchObject({ is_recurring: false, next_recurrence_date: null })
+    expect((await update(id, form)).data.next_recurrence_date).toBe('2027-01-15')
+  })
+})

@@ -8,6 +8,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { portionsPerPresentation } from './supply-inventory'
 
 type ImportedRecord = Record<string, any>
@@ -25,37 +26,6 @@ function byId(rows: ImportedRecord[]) {
       return ids.map((id) => [id, row] as const)
     })
   )
-}
-
-function calculateNextRecurrenceDate(expenseData: Record<string, any>, currentExpense?: Record<string, any>) {
-  const isRecurring = expenseData.is_recurring ?? currentExpense?.is_recurring
-  const recurrenceInterval = expenseData.recurrence_interval ?? currentExpense?.recurrence_interval
-  const expenseDate = expenseData.expense_date ?? currentExpense?.expense_date
-  const recurrenceDay = expenseData.recurrence_day ?? currentExpense?.recurrence_day
-
-  if (!isRecurring || !recurrenceInterval || !expenseDate) return null
-
-  const baseDate = new Date(expenseDate)
-  const dayToUse = recurrenceDay || baseDate.getDate()
-
-  switch (recurrenceInterval) {
-    case 'weekly':
-      baseDate.setDate(baseDate.getDate() + 7)
-      break
-    case 'monthly': {
-      baseDate.setMonth(baseDate.getMonth() + 1)
-      const lastDayOfMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0).getDate()
-      baseDate.setDate(Math.min(dayToUse, lastDayOfMonth))
-      break
-    }
-    case 'yearly':
-      baseDate.setFullYear(baseDate.getFullYear() + 1)
-      break
-    default:
-      return null
-  }
-
-  return baseDate.toISOString().split('T')[0]
 }
 
 async function resolveConvexExpenseCategory(categoryId: string | null | undefined, category: string | null | undefined) {
@@ -141,6 +111,13 @@ export async function getExpenseFromConvex(expenseId: string, clinicId: string):
   }
 }
 
+/** Date of the newest expense that a recurring one already created */
+async function lastCreatedDate(expenseId: string, clinicId: string): Promise<string | null> {
+  const expenses = await listConvexDocumentsByClinic('expenses', clinicId) as ImportedRecord[]
+  const dates = expenses.filter((row) => row.parent_expense_id === expenseId).map((row) => String(row.expense_date))
+  return dates.sort().pop() ?? null
+}
+
 export async function createExpenseInConvex(clinicId: string, rawBody: Record<string, unknown>) {
   const { amount_pesos, ...bodyWithoutPesos } = rawBody
   let normalizedAmountCents = typeof rawBody.amount_cents === 'number' ? Math.round(rawBody.amount_cents) : undefined
@@ -183,7 +160,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     category: categoryResolution?.category || expenseData.category,
     category_id: categoryResolution?.category_id || category_id || null,
     clinic_id: clinicId,
-    next_recurrence_date: calculateNextRecurrenceDate(expenseData),
+    next_recurrence_date: firstDueDate(expenseData),
     created_at: now,
     updated_at: now,
   } as ImportedRecord
@@ -277,9 +254,10 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   if (categoryResolution?.category_id) updateData.category_id = categoryResolution.category_id
   if (categoryResolution?.category) updateData.category = categoryResolution.category
 
-  updateData.next_recurrence_date = updateData.is_recurring === false
-    ? null
-    : calculateNextRecurrenceDate(updateData, currentExpense) ?? currentExpense.next_recurrence_date ?? null
+  const nextExpense = { ...currentExpense, ...updateData }
+  updateData.next_recurrence_date = keepsRepetition(currentExpense, nextExpense)
+    ? currentExpense.next_recurrence_date ?? null
+    : dueDateAfterEdit(currentExpense, nextExpense, await lastCreatedDate(expenseId, clinicId))
   updateData.updated_at = new Date().toISOString()
 
   if (updateData.related_supply_id || updateData.quantity) {
