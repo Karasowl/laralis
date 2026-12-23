@@ -1,0 +1,229 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const OPEN_CLINIC = '11111111-1111-4111-8111-111111111111'
+const OTHER_TAB_CLINIC = '22222222-2222-4222-8222-222222222222'
+
+type Row = Record<string, any>
+let assets: Row[] = []
+let denied: string | null = null
+const askedPermissions: string[] = []
+
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('@/lib/auth/convex-session', () => ({ getAuthBackend: () => 'convex' }))
+// The cookie is the one of the last tab that was used
+vi.mock('@/lib/clinic', () => ({
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
+    clinicId: requestedClinicId || OTHER_TAB_CLINIC,
+    userId: 'u',
+  }),
+}))
+vi.mock('@/lib/permissions/check', () => {
+  const allowed = (permission: string) => { askedPermissions.push(permission); return permission !== denied }
+  return {
+    userHasPermission: async (_user: string, _clinic: string, permission: string) => allowed(permission),
+    forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
+      allowed(permission) ? null : Response.json({ error: 'Forbidden' }, { status: 403 }),
+  }
+})
+vi.mock('@/lib/data-backend', () => ({
+  shouldReturnConvexData: () => true,
+  shouldUseConvexOnlyWritePath: () => true,
+  shouldWriteConvexData: () => true,
+}))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async (_table: string, clinicId: string, limit = 10000) =>
+    assets.filter((row) => row.clinic_id === clinicId).slice(0, limit),
+  getConvexDocumentByLegacyId: async (table: string, id: string) =>
+    table === 'clinics' ? { id, workspace_id: 'w' } : assets.find((row) => row.id === id) ?? null,
+  upsertConvexDocumentByLegacyId: async (_table: string, _id: string, row: Row) => { assets.push({ ...row }) },
+  patchConvexDocumentByLegacyId: async (_table: string, id: string, patch: Row) => {
+    Object.assign(assets.find((row) => row.id === id)!, patch)
+  },
+  deleteConvexDocumentByLegacyId: async (_table: string, id: string) => {
+    assets = assets.filter((row) => row.id !== id)
+  },
+}))
+
+import { GET as LIST, POST } from './route'
+import { DELETE, PUT } from './[id]/route'
+import { GET as SUMMARY } from './summary/route'
+
+const send = (path: string, method = 'GET', body?: object) =>
+  new NextRequest(`http://localhost/api/assets${path}`, { method, body: body && JSON.stringify(body) })
+const list = async (query = '') => (await (await LIST(send(`?clinicId=${OPEN_CLINIC}${query}`))).json()).data as Row[]
+const summary = async () => (await (await SUMMARY(send(`/summary?clinicId=${OPEN_CLINIC}`))).json()).data
+
+const CHAIR = { name: 'Sillón', purchase_price_pesos: 96000, depreciation_months: 60 }
+const create = async (body: object) => {
+  const response = await POST(send('', 'POST', { clinic_id: OPEN_CLINIC, ...body }))
+  return { status: response.status, json: await response.json() }
+}
+const edit = async (id: string, body: object) => {
+  const response = await PUT(send(`/${id}`, 'PUT', { clinic_id: OPEN_CLINIC, ...body }))
+  return { status: response.status, json: await response.json() }
+}
+
+// How the expenses screen stored an asset: other names and the useful life in years
+const FROM_EXPENSE = {
+  id: 'old',
+  clinic_id: OPEN_CLINIC,
+  name: 'Autoclave',
+  acquisition_cost_cents: 2400000,
+  useful_life_years: 5,
+  acquisition_date: '2026-12-01',
+  created_at: '2026-12-01T00:00:00.000Z',
+}
+
+beforeEach(() => {
+  assets = []
+  denied = null
+  askedPermissions.length = 0
+})
+
+describe('assets saved from an expense', () => {
+  beforeEach(() => { assets = [{ ...FROM_EXPENSE }] })
+
+  it('are listed with their price, months and date', async () => {
+    expect((await list())[0]).toMatchObject({
+      purchase_price_cents: 2400000,
+      depreciation_months: 60,
+      purchase_date: '2026-12-01',
+    })
+  })
+
+  it('count in the monthly depreciation', async () => {
+    assets.push({ id: 'chair', clinic_id: OPEN_CLINIC, name: 'Sillón', purchase_price_cents: 9600000, depreciation_months: 60 })
+    expect(await summary()).toEqual({
+      monthly_depreciation_cents: 40000 + 160000,
+      total_investment_cents: 12000000,
+      asset_count: 2,
+      average_depreciation_months: 60,
+      minimal_asset_present: true,
+    })
+  })
+
+  it('are not rewritten by reading them, and an edit wins over the old fields', async () => {
+    await list()
+    await summary()
+    expect(assets[0]).toEqual(FROM_EXPENSE)
+
+    await edit('old', { name: 'Autoclave', purchase_price_pesos: 12000, depreciation_months: 24, purchase_date: null })
+    expect((await list())[0]).toMatchObject({ purchase_price_cents: 1200000, depreciation_months: 24, purchase_date: null })
+    expect((await summary()).monthly_depreciation_cents).toBe(50000)
+  })
+})
+
+describe('assets list', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, index) => ({
+    id: `a${index}`,
+    clinic_id: OPEN_CLINIC,
+    name: `Equipo ${index}`,
+    purchase_price_cents: 120000,
+    depreciation_months: 12,
+  }))
+
+  it('returns every asset unless a limit is asked for', async () => {
+    assets = many(1200)
+    expect(await list()).toHaveLength(1200)
+    expect(await list('&limit=20')).toHaveLength(20)
+    expect(await list('&page=2')).toHaveLength(50)
+  })
+
+  it('gives numbers even when the import left texts or nothing', async () => {
+    assets = [
+      { id: 'text', clinic_id: OPEN_CLINIC, name: 'Texto', purchase_price_cents: '120000', depreciation_months: '12' },
+      { id: 'empty', clinic_id: OPEN_CLINIC, name: 'Vacío' },
+    ]
+    const rows = await list()
+    expect(rows.map((row) => [row.purchase_price_cents, row.depreciation_months])).toEqual([[120000, 12], [0, 0]])
+    expect(await summary()).toMatchObject({ monthly_depreciation_cents: 10000, total_investment_cents: 120000 })
+  })
+})
+
+describe('create an asset', () => {
+  it('stores what the initial setup and the export need', async () => {
+    const { status } = await create({ ...CHAIR, name: '  Sillón  ' })
+    expect(status).toBe(201)
+    expect(assets[0]).toMatchObject({
+      clinic_id: OPEN_CLINIC,
+      name: 'Sillón',
+      purchase_price_cents: 9600000,
+      depreciation_months: 60,
+      depreciation_years: 5,
+      is_active: true,
+      disposal_value_cents: null,
+    })
+  })
+
+  it('goes to the clinic of the screen, not to the one of another open tab', async () => {
+    await create(CHAIR)
+    expect(assets[0].clinic_id).toBe(OPEN_CLINIC)
+  })
+
+  it('needs the permission', async () => {
+    denied = 'assets.create'
+    expect((await create(CHAIR)).status).toBe(403)
+    expect(assets).toHaveLength(0)
+  })
+
+  it.each([
+    ['only spaces as name', { ...CHAIR, name: '   ' }, 't:assets.validation.name'],
+    ['no name', { ...CHAIR, name: undefined }, 't:assets.validation.name'],
+    ['a negative price', { ...CHAIR, purchase_price_pesos: -1 }, 't:assets.validation.price'],
+    ['no price', { ...CHAIR, purchase_price_pesos: undefined }, 't:assets.validation.price'],
+    ['a price that does not fit', { ...CHAIR, purchase_price_pesos: 1e18 }, 't:assets.validation.price_max'],
+    ['no months', { ...CHAIR, depreciation_months: undefined }, 't:assets.validation.months'],
+    ['a year and a half', { ...CHAIR, depreciation_months: 18 }, 't:assets.validation.months_years'],
+    ['zero months', { ...CHAIR, depreciation_months: 0 }, 't:assets.validation.months'],
+  ])('rejects %s and says why', async (_case, body, message) => {
+    const { status, json } = await create(body)
+    expect(status).toBe(400)
+    expect(json).toMatchObject({ error: message, message })
+    expect(assets).toHaveLength(0)
+  })
+})
+
+describe('edit and delete an asset', () => {
+  beforeEach(() => {
+    assets = [
+      { id: 'mine', clinic_id: OPEN_CLINIC, name: 'Sillón', category: 'Mobiliario', purchase_price_cents: 9600000, depreciation_months: 60, purchase_date: '2026-01-15' },
+      { id: 'other', clinic_id: '33333333-3333-4333-8333-333333333333', name: 'Ajeno', purchase_price_cents: 100, depreciation_months: 12 },
+    ]
+  })
+
+  it('changes the asset of the screen even if the cookie is of another clinic', async () => {
+    const { status } = await edit('mine', { ...CHAIR, name: ' Sillón nuevo ', purchase_price_pesos: 99999.99 })
+    expect(status).toBe(200)
+    expect(assets[0]).toMatchObject({ name: 'Sillón nuevo', purchase_price_cents: 9999999, category: 'Mobiliario', purchase_date: '2026-01-15' })
+  })
+
+  it('removes the purchase date when the person clears it', async () => {
+    await edit('mine', { ...CHAIR, purchase_date: null })
+    expect(assets[0].purchase_date).toBeNull()
+  })
+
+  it('never touches an asset of another clinic', async () => {
+    const { status, json } = await edit('other', CHAIR)
+    expect(status).toBe(404)
+    expect(json.message).toBe('t:assets.messages.notFound')
+    expect((await DELETE(send(`/other?clinicId=${OPEN_CLINIC}`, 'DELETE'))).status).toBe(404)
+    expect(assets[1]).toMatchObject({ name: 'Ajeno', purchase_price_cents: 100 })
+  })
+
+  it('needs the permission', async () => {
+    denied = 'assets.edit'
+    expect((await edit('mine', CHAIR)).status).toBe(403)
+    denied = 'assets.delete'
+    expect((await DELETE(send(`/mine?clinicId=${OPEN_CLINIC}`, 'DELETE'))).status).toBe(403)
+    expect(assets).toHaveLength(2)
+  })
+
+  it('deletes the asset', async () => {
+    expect((await DELETE(send(`/mine?clinicId=${OPEN_CLINIC}`, 'DELETE'))).status).toBe(200)
+    expect(assets.map((row) => row.id)).toEqual(['other'])
+  })
+})

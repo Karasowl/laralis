@@ -19,39 +19,41 @@ export const zClinic = z.object({
 
 export type ZClinic = z.infer<typeof zClinic>;
 
-// Validation schema for FixedCost
+// Same message when a field is missing and when it holds something else
+const required = (message: string) => ({ required_error: message, invalid_type_error: message });
+
+// Validation schema for FixedCost. The messages are translation keys.
 export const zFixedCost = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
-  category: z.string().min(1, 'Category is required'),
-  concept: z.string().min(1, 'Concept is required'),
-  amount_cents: z.number().int().nonnegative('Amount must be non-negative'),
+  category: z.string(required('fixedCosts.validation.category')).trim().min(1, 'fixedCosts.validation.category'),
+  concept: z.string(required('fixedCosts.validation.concept')).trim().min(1, 'fixedCosts.validation.concept'),
+  amount_cents: z
+    .number(required('fixedCosts.validation.amount'))
+    .int('fixedCosts.validation.amount')
+    .nonnegative('fixedCosts.validation.amount')
+    .max(Number.MAX_SAFE_INTEGER, 'fixedCosts.validation.amount_max'),
   created_at: z.string().optional(),
 });
 
 export type ZFixedCost = z.infer<typeof zFixedCost>;
 
 // Validation schema for SettingsTime. The messages are translation keys.
-const settingsTimeMissing = {
-  required_error: 'time.validation.missing',
-  invalid_type_error: 'time.validation.missing',
-};
-
 export const zSettingsTime = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
   work_days: z
-    .number(settingsTimeMissing)
+    .number(required('time.validation.missing'))
     .int('time.validation.days_range')
     .min(1, 'time.validation.days_range')
     .max(31, 'time.validation.days_range'),
   hours_per_day: z
-    .number(settingsTimeMissing)
+    .number(required('time.validation.missing'))
     .min(1, 'time.validation.hours_range')
     .max(24, 'time.validation.hours_range'),
   // With 0% there are no minutes left to share the fixed costs
   real_pct: z
-    .number(settingsTimeMissing)
+    .number(required('time.validation.missing'))
     .gt(0, 'time.validation.pct_range')
     .max(100, 'time.validation.pct_range'),
   monthly_goal_cents: z.number().int().positive().nullable().optional(),
@@ -170,19 +172,23 @@ export const zSettingsTimeForm = z.object({
     }),
 });
 
-// Validation schema for Asset (server-side)
+// Validation schema for Asset (server-side). The messages are translation keys.
 export const zAsset = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
-  name: z.string().min(1, 'Name is required'),
-  category: z.string().optional(),
-  purchase_price_cents: z.number().int().nonnegative('Price must be non-negative'),
+  name: z.string(required('assets.validation.name')).trim().min(1, 'assets.validation.name'),
+  category: z.string(required('validation.invalid')).optional(),
+  purchase_price_cents: z
+    .number(required('assets.validation.price'))
+    .int('assets.validation.price')
+    .nonnegative('assets.validation.price')
+    .max(Number.MAX_SAFE_INTEGER, 'assets.validation.price_max'),
   depreciation_months: z
-    .number()
-    .int()
-    .positive('Months must be positive')
-    .refine((value) => value % 12 === 0, { message: 'Months must be a multiple of 12' }),
-  purchase_date: z.string().optional(),
+    .number(required('assets.validation.months'))
+    .int('assets.validation.months')
+    .positive('assets.validation.months')
+    .refine((value) => value % 12 === 0, { message: 'assets.validation.months_years' }),
+  purchase_date: z.string(required('validation.invalid')).nullish(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });
