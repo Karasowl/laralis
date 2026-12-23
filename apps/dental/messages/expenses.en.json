@@ -212,7 +212,8 @@
       "supplyNotFound": "That supply is no longer in this clinic. Choose another one or remove the link.",
       "fixedCostNotFound": "That fixed cost is no longer in this clinic. Choose another one or remove the link.",
       "campaignNotFound": "That campaign is no longer in this clinic. Choose another one or remove the link.",
-      "expenseNotFound": "That expense is no longer in this clinic."
+      "expenseNotFound": "That expense is no longer in this clinic.",
+      "categoryNotFound": "That category no longer exists. Choose another one."
     }
   }
 }

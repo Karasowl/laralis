@@ -283,3 +283,48 @@ describe('asset created from an expense', () => {
     expect(calculateMonthlyDepreciation(asset.purchase_price_cents, asset.depreciation_months)).toBe(20000)
   })
 })
+
+describe('expense categories', () => {
+  const uuid = (n: number) => `22222222-2222-4222-8222-00000000000${n}`
+  beforeEach(() => {
+    db.tables.category_types = [
+      { id: 'type-a', clinic_id: 'a', code: 'expenses' },
+      { id: 'type-services', clinic_id: 'a', code: 'services' },
+    ]
+    db.tables.categories.push(
+      { id: uuid(1), clinic_id: 'a', entity_type: 'expense', name: 'fletes', display_name: 'Fletes y mensajería' },
+      { id: uuid(2), clinic_id: 'a', category_type_id: 'type-a', code: 'uniformes', name: 'Uniformes' },
+      { id: uuid(3), clinic_id: 'b', entity_type: 'expense', name: 'renta', display_name: 'Renta de la otra' },
+      { id: uuid(4), clinic_id: 'a', category_type_id: 'type-services', code: 'limpieza', name: 'Limpieza' }
+    )
+  })
+
+  it('accepts the ones that the clinic created', async () => {
+    expect((await create({ category: 'Fletes y mensajería' })).data).toMatchObject({ category: 'Fletes y mensajería', category_id: uuid(1) })
+    expect((await create({ category: 'Uniformes' })).data).toMatchObject({ category: 'Uniformes', category_id: uuid(2) })
+  })
+
+  it('refuses the ones of another clinic, of another list or that do not exist', async () => {
+    for (const category of ['Renta de la otra', 'Limpieza', 'No existe']) {
+      expect((await create({ category })).status).toBe(400)
+    }
+    const { data } = await create({ category: 'Otros', category_id: uuid(3) })
+    expect(data.category_id).toBe(row('categories', data.category_id).id)
+    expect(row('categories', data.category_id).display_name).toBe('Otros')
+    expect((await update(data.id, { category_id: uuid(3) })).status).toBe(400)
+  })
+
+  it('changes the id together with the name', async () => {
+    const { data } = await create({ category: 'Otros' })
+    // The screen sends the new name with the id that the expense already had
+    const edited = await update(data.id, { category: 'Uniformes', category_id: data.category_id })
+    expect(edited.data).toMatchObject({ category: 'Uniformes', category_id: uuid(2) })
+  })
+
+  it('still edits an expense whose category was deleted later', async () => {
+    const { data } = await create({ category: 'Uniformes' })
+    db.tables.categories = db.tables.categories.filter((item) => item.id !== uuid(2))
+    const edited = await update(data.id, { category: 'Uniformes', category_id: uuid(2), vendor: 'Office' })
+    expect(edited).toMatchObject({ status: 200, data: { vendor: 'Office', category: 'Uniformes', category_id: uuid(2) } })
+  })
+})

@@ -4,11 +4,10 @@ import { expenseDbSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
-  listConvexTable,
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
-import { findLinkError, getClinicRecord } from './expense-links'
+import { findLinkError, getClinicRecord, resolveCategory } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
 
@@ -27,43 +26,6 @@ function byId(rows: ImportedRecord[]) {
       return ids.map((id) => [id, row] as const)
     })
   )
-}
-
-async function resolveConvexExpenseCategory(categoryId: string | null | undefined, category: string | null | undefined) {
-  const categories = await listConvexTable('categories', 2000) as ImportedRecord[]
-
-  if (categoryId && !category) {
-    const found = categories.find((row) => row.id === categoryId || row.legacyId === categoryId)
-    return {
-      category_id: categoryId,
-      category: found?.display_name || found?.name || category || null,
-    }
-  }
-
-  if (!categoryId && category) {
-    const normalizedCategory = category.trim().toLowerCase()
-    const found = categories.find((row) => {
-      return (
-        row.entity_type === 'expense' &&
-        row.is_system === true &&
-        !row.clinic_id &&
-        !row.parent_id &&
-        [row.display_name, row.name].filter(Boolean).some((value) => String(value).trim().toLowerCase() === normalizedCategory)
-      )
-    })
-
-    if (!found) return null
-
-    return {
-      category_id: found.id || found.legacyId,
-      category: found.display_name || found.name || category,
-    }
-  }
-
-  return {
-    category_id: categoryId || null,
-    category: category || null,
-  }
 }
 
 async function badRequest(messageKey: string) {
@@ -143,7 +105,6 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     create_asset,
     asset_name,
     asset_useful_life_years,
-    category_id,
     amount_cents,
     ...expenseData
   } = validationResult.data
@@ -151,13 +112,8 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   const linkError = await findLinkError(clinicId, expenseData)
   if (linkError) return badRequest(linkError)
 
-  const categoryResolution = await resolveConvexExpenseCategory(category_id, expenseData.category)
-  if (!categoryResolution && expenseData.category) {
-    return NextResponse.json(
-      { error: 'Invalid category', details: `Category "${expenseData.category}" not found in system categories` },
-      { status: 400 }
-    )
-  }
+  const category = await resolveCategory(clinicId, validationResult.data)
+  if (!category) return badRequest('expenses.validation.categoryNotFound')
 
   const now = new Date().toISOString()
   const amountCents = amount_cents || 0
@@ -166,8 +122,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     ...expenseData,
     id: expenseId,
     amount_cents: amountCents,
-    category: categoryResolution?.category || expenseData.category,
-    category_id: categoryResolution?.category_id || category_id || null,
+    ...category,
     clinic_id: clinicId,
     next_recurrence_date: firstDueDate(expenseData),
     created_at: now,
@@ -250,15 +205,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   const linkError = await findLinkError(clinicId, updateData, currentExpense)
   if (linkError) return badRequest(linkError)
 
-  const categoryResolution = await resolveConvexExpenseCategory(updateData.category_id, updateData.category)
-  if (!categoryResolution && updateData.category) {
-    return NextResponse.json(
-      { error: 'Invalid category', details: `Category "${updateData.category}" not found in system categories` },
-      { status: 400 }
-    )
-  }
-  if (categoryResolution?.category_id) updateData.category_id = categoryResolution.category_id
-  if (categoryResolution?.category) updateData.category = categoryResolution.category
+  const category = await resolveCategory(clinicId, updateData, currentExpense)
+  if (!category) return badRequest('expenses.validation.categoryNotFound')
+  Object.assign(updateData, category)
 
   const nextExpense = { ...currentExpense, ...updateData }
   updateData.next_recurrence_date = keepsRepetition(currentExpense, nextExpense)

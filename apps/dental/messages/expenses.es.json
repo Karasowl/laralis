@@ -212,7 +212,8 @@
       "supplyNotFound": "Ese insumo ya no está en esta clínica. Elige otro o quita el vínculo.",
       "fixedCostNotFound": "Ese costo fijo ya no está en esta clínica. Elige otro o quita el vínculo.",
       "campaignNotFound": "Esa campaña ya no está en esta clínica. Elige otra o quita el vínculo.",
-      "expenseNotFound": "Ese gasto ya no está en esta clínica."
+      "expenseNotFound": "Ese gasto ya no está en esta clínica.",
+      "categoryNotFound": "Esa categoría ya no existe. Elige otra."
     }
   }
 }

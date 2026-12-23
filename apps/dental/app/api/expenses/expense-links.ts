@@ -1,4 +1,4 @@
-import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 
 type ImportedRecord = Record<string, any>
 
@@ -35,4 +35,34 @@ export async function findLinkError(
     if (!(await getClinicRecord(table, data[field], clinicId))) return error
   }
   return null
+}
+
+/**
+ * Category of the list that the form shows: the shared ones and the ones the clinic created.
+ * The name wins over the id, because the screen sends a new name with the id it had before.
+ * Returns null when the category does not exist.
+ */
+export async function resolveCategory(clinicId: string, data: ImportedRecord, current: ImportedRecord = {}) {
+  const name = data.category?.trim().toLowerCase()
+  if (!name && !data.category_id) return {}
+  // Its category may have been deleted since, and the rest of the expense can still be edited
+  if (name ? data.category === current.category : data.category_id === current.category_id) {
+    return { category: current.category, category_id: current.category_id ?? null }
+  }
+
+  const [all, own, types] = await Promise.all([
+    listConvexTable('categories', 2000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('categories', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('category_types', clinicId) as Promise<ImportedRecord[]>,
+  ])
+  const type = types.find((row) => row.code === 'expenses')
+  const shared = all.filter((row) => row.is_system === true && !row.clinic_id)
+  const found = [...own, ...shared]
+    .filter((row) => row.is_active !== false && !row.parent_id)
+    .filter((row) => (row.entity_type ? row.entity_type === 'expense' : Boolean(type) && row.category_type_id === type?.id))
+    .find((row) => name
+      ? [row.display_name, row.name].some((known) => String(known || '').trim().toLowerCase() === name)
+      : row.id === data.category_id)
+
+  return found ? { category: String(found.display_name || found.name), category_id: String(found.id || found.legacyId) } : null
 }
