@@ -1422,13 +1422,15 @@
       "cancel": "Cancel"
     },
     "categories": {
-      "insumo": "Supply",
+      "insumo": "Medical supply",
       "bioseguridad": "Biosafety",
       "consumibles": "Consumables",
       "materiales": "Materials",
       "medicamentos": "Medicines",
       "equipos": "Equipment",
-      "otros": "Other"
+      "otros": "Other",
+      "instrumental": "Instruments",
+      "laboratorio": "Laboratory"
     },
     "addSupply": "Add Supply",
     "editSupply": "Edit Supply",
@@ -1438,7 +1440,7 @@
     "deleteError": "Error deleting supply",
     "saveError": "Error saving supply",
     "noSearchResults": "No results found",
-    "tryDifferentSearch": "Try different search terms",
+    "tryDifferentSearch": "Try another word or remove the filters",
     "emptyTitle": "No supplies registered",
     "listTitle": "Supplies List",
     "search_supply": "Search supply...",
@@ -1448,7 +1450,7 @@
       "stock": "Current stock",
       "stockQuantity": "Stock quantity",
       "minAlert": "Minimum alert",
-      "minAlertHelp": "We'll notify you when stock falls below this amount",
+      "minAlertHelp": "We let you know when this many portions or fewer are left",
       "lowStock": "Low stock",
       "outOfStock": "Out of stock",
       "inStock": "In stock",
@@ -1458,7 +1460,8 @@
       "lastPurchasePrice": "Last purchase price",
       "units": "units",
       "adjustStock": "Adjust stock",
-      "stockHistory": "Stock history"
+      "stockHistory": "Stock history",
+      "stockHelp": "Count the portions you have left, not the boxes"
     },
     "errors": {
       "name": "Enter the supply name",
@@ -1475,7 +1478,10 @@
       "not_found": "This supply no longer exists",
       "in_use": "It cannot be deleted because {count, plural, one {this service uses it:} other {# services use it:}} {names}{rest, plural, =0 {} other { and # more}}. Remove it from {count, plural, one {that service} other {those services}} and try again.",
       "unexpected": "That did not work. Wait a moment and try again"
-    }
+    },
+    "formDescription": "The price and the portions give what it costs to use it in each service",
+    "deleteTitle": "Delete supply",
+    "deleteConfirm": "“{name}” will be deleted. This cannot be undone."
   },
   "tariffs": {
     "title": "Pricing Tariff",
@@ -1799,7 +1805,13 @@
       "open_fixed_costs": "Open Fixed Costs",
       "costs_hidden": "The price cannot be worked out. The working hours or the fixed costs of the clinic are missing, or your account cannot see them. Ask whoever manages the clinic to check them.",
       "connection_error": "There is no connection. Check your internet and try again.",
-      "forbidden": "Your account is not allowed to do this. Ask whoever manages the clinic."
+      "forbidden": "Your account is not allowed to do this. Ask whoever manages the clinic.",
+      "recipe_hint": "Enter how many portions of each supply you use.",
+      "cost_per_portion": "Cost per portion: {cost}",
+      "quantity_of": "Quantity of {name}",
+      "quantity_error": "Enter a quantity greater than zero or remove the supply from the recipe",
+      "remove_from_recipe": "Remove {name} from the recipe",
+      "supplies_error": "The supplies could not be loaded"
     }
   },
   "assets": {
@@ -1842,7 +1854,7 @@
       "price": "Type how much it cost, for example 15000",
       "price_max": "The price is too large",
       "months": "Type how many months it takes to depreciate, for example 36",
-      "months_years": "Use whole years: 12, 24, 36, 48 or 60 months"
+      "months_years": "Use whole years, for example 12, 36 or 60 months"
     },
     "messages": {
       "loadError": "Your assets could not be loaded. Try again",

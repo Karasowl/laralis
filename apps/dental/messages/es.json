@@ -1412,7 +1412,7 @@
       "supply": "Insumo",
       "price": "Precio",
       "portions": "Porciones",
-      "costPerPortion": "Costo/Porcion"
+      "costPerPortion": "Costo/Porción"
     },
     "listTitle": "Lista de Insumos",
     "name": "Nombre del Insumo",
@@ -1428,7 +1428,7 @@
     "emptyTitle": "No hay insumos registrados",
     "emptyDescription": "Agrega tu primer insumo para comenzar a gestionar tu inventario",
     "noSearchResults": "No se encontraron resultados",
-    "tryDifferentSearch": "Intenta con diferentes términos de búsqueda",
+    "tryDifferentSearch": "Prueba con otra palabra o quita los filtros",
     "emptyForClinic": "No se encontraron insumos para esta clínica",
     "presentationPlaceholder": "ej., Caja de 50",
     "searchPlaceholder": "Buscar por nombre...",
@@ -1457,13 +1457,15 @@
       "cancel": "Cancelar"
     },
     "categories": {
-      "insumo": "Insumo",
+      "insumo": "Insumo Médico",
       "bioseguridad": "Bioseguridad",
       "consumibles": "Consumibles",
       "materiales": "Materiales",
       "medicamentos": "Medicamentos",
       "equipos": "Equipos",
-      "otros": "Otros"
+      "otros": "Otros",
+      "instrumental": "Instrumental",
+      "laboratorio": "Laboratorio"
     },
     "addSupply": "Agregar Insumo",
     "editSupply": "Editar Insumo",
@@ -1472,7 +1474,7 @@
       "stock": "Stock actual",
       "stockQuantity": "Cantidad en stock",
       "minAlert": "Alerta mínima",
-      "minAlertHelp": "Te notificamos cuando el stock baje de esta cantidad",
+      "minAlertHelp": "Te avisamos cuando queden estas porciones o menos",
       "lowStock": "Stock bajo",
       "outOfStock": "Sin stock",
       "inStock": "En stock",
@@ -1482,7 +1484,8 @@
       "lastPurchasePrice": "Precio última compra",
       "units": "unidades",
       "adjustStock": "Ajustar stock",
-      "stockHistory": "Historial de stock"
+      "stockHistory": "Historial de stock",
+      "stockHelp": "Cuenta las porciones que te quedan, no las cajas"
     },
     "errors": {
       "name": "Escribe el nombre del insumo",
@@ -1499,7 +1502,10 @@
       "not_found": "Este insumo ya no existe",
       "in_use": "No se puede eliminar porque {count, plural, one {lo usa el servicio} other {lo usan # servicios:}} {names}{rest, plural, =0 {} other { y # más}}. Quítalo de {count, plural, one {ese servicio} other {esos servicios}} y vuelve a intentarlo.",
       "unexpected": "No se pudo completar. Espera un momento y vuelve a intentarlo"
-    }
+    },
+    "formDescription": "Con el precio y las porciones se calcula lo que cuesta usarlo en cada servicio",
+    "deleteTitle": "Eliminar insumo",
+    "deleteConfirm": "Se eliminará «{name}». Esto no se puede deshacer."
   },
   "tariffs": {
     "title": "Tarifario de Precios",
@@ -1821,7 +1827,13 @@
       "open_fixed_costs": "Abrir Costos fijos",
       "costs_hidden": "No se puede calcular el precio. Faltan el horario o los costos fijos de la clínica, o tu cuenta no puede verlos. Pide a quien administra la clínica que los revise.",
       "connection_error": "No hay conexión. Revisa tu internet e inténtalo de nuevo.",
-      "forbidden": "Tu cuenta no tiene permiso para hacer esto. Pídeselo a quien administra la clínica."
+      "forbidden": "Tu cuenta no tiene permiso para hacer esto. Pídeselo a quien administra la clínica.",
+      "recipe_hint": "Escribe cuántas porciones usas de cada insumo.",
+      "cost_per_portion": "Costo por porción: {cost}",
+      "quantity_of": "Cantidad de {name}",
+      "quantity_error": "Escribe una cantidad mayor que cero o quita el insumo de la receta",
+      "remove_from_recipe": "Quitar {name} de la receta",
+      "supplies_error": "No se pudieron cargar los insumos"
     }
   },
   "businessSetup": {
@@ -1930,7 +1942,7 @@
     }
   },
   "assets": {
-    "entity": "activo",
+    "entity": "Activo",
     "pageTitle": "Activos",
     "pageSubtitle": "Administra los activos fijos del consultorio",
     "addAssetButton": "Agregar Activo",
@@ -1960,7 +1972,7 @@
       "price": "Escribe cuánto costó, por ejemplo 15000",
       "price_max": "El precio es demasiado grande",
       "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
-      "months_years": "Usa años completos: 12, 24, 36, 48 o 60 meses"
+      "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses"
     },
     "messages": {
       "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",
