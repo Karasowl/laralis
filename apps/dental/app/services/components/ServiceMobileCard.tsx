@@ -32,13 +32,15 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
       <div className="space-y-1.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-base text-foreground truncate">{service.name}</h3>
+            <h3 className="font-semibold text-base text-foreground break-words">{service.name}</h3>
             {service.description && (
-              <p className="text-sm text-muted-foreground line-clamp-2 mt-0.5">{service.description}</p>
+              <p className="text-sm text-muted-foreground break-words mt-0.5">{service.description}</p>
             )}
           </div>
           {actions.length > 0 && (
-            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+            <div className="-m-1.5 [&>button]:h-11 [&>button]:w-11">
+              <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+            </div>
           )}
         </div>
 
@@ -65,18 +67,19 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
 
       <div className="border-t border-border/50" />
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-0.5">
+      {/* Two columns, unless the amounts need the whole width */}
+      <div className="flex flex-wrap gap-3">
+        <div className="flex-1 min-w-fit">
           <span className={LABEL}>{t('price_label')}</span>
           <ServicePricePopover figures={figures} large />
         </div>
-        <div className="space-y-0.5">
+        <div className="flex-1 min-w-fit">
           <span className={LABEL}>{t('base_cost')}</span>
           <ServiceCostPopover figures={figures} large />
         </div>
       </div>
 
-      <div className={cn('flex items-center justify-between p-2.5 rounded-lg', PROFIT_STRIP[status])}>
+      <div className={cn('flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg', PROFIT_STRIP[status])}>
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium">{t('profit_label')}:</span>
           <span className="font-bold text-base">{formatCurrency(figures.profitCents)}</span>

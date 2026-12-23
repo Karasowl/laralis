@@ -20,7 +20,8 @@ export function BreakdownPopover({ title, amount, align, className, trigger, chi
         <button
           type="button"
           aria-label={`${title}: ${amount}`}
-          className={cn('flex cursor-pointer rounded-sm transition-colors', className)}
+          // The padding is there for the finger, the margin takes back the room it uses
+          className={cn('flex cursor-pointer rounded-sm py-2 -my-2 transition-colors', className)}
         >
           {trigger}
         </button>

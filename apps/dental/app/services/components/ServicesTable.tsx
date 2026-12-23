@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { createDeleteAction, createEditAction, ActionDropdown, type ActionItem } from '@/components/ui/ActionDropdown'
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { Briefcase, Clock, Package, Percent, Search } from 'lucide-react'
+import { Briefcase, Clock, Package, Percent, Search, X } from 'lucide-react'
 import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { ServiceMobileCard } from './ServiceMobileCard'
@@ -45,6 +45,7 @@ export function ServicesTable<T extends ListedService>({
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const tFields = useTranslations('fields')
+  const tFilters = useTranslations('filters')
   const isPhone = useMediaQuery('(max-width: 767px)')
   const [search, setSearch] = useState('')
   const [filterValues, setFilterValues] = useState<FilterValues>({})
@@ -101,7 +102,9 @@ export function ServicesTable<T extends ListedService>({
     sticky: 'right',
     className: 'w-[60px] lg:px-3',
     render: (_value, { service }) => (
-      <ActionDropdown actions={actionsOf(service)} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+      <div className="-my-1.5 [&>button]:h-11 [&>button]:w-11">
+        <ActionDropdown actions={actionsOf(service)} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
+      </div>
     ),
   }
 
@@ -115,7 +118,7 @@ export function ServicesTable<T extends ListedService>({
         <div>
           <div className="font-medium">{service.name}</div>
           {service.description && (
-            <div className="text-sm text-muted-foreground line-clamp-1">{service.description}</div>
+            <div className="text-sm text-muted-foreground line-clamp-1" title={service.description}>{service.description}</div>
           )}
         </div>
       ),
@@ -214,18 +217,19 @@ export function ServicesTable<T extends ListedService>({
               <input
                 type="text"
                 placeholder={t('search_services')}
+                aria-label={t('search_services')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+                className="h-11 w-full rounded-lg border border-input bg-background pl-10 pr-11 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
               />
               {search && (
                 <button
+                  type="button"
+                  aria-label={tFilters('clear')}
                   onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground"
                 >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
