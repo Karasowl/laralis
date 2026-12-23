@@ -1366,7 +1366,19 @@
       "step3": "Step 3",
       "step3Description": "The total monthly fixed costs is"
     },
-    "concepts": "concepts"
+    "concepts": "concepts",
+    "validation": {
+      "category": "Choose a category",
+      "concept": "Type what you are paying for, for example Rent",
+      "amount": "Type how much you pay, for example 8500",
+      "amount_max": "The amount is too large"
+    },
+    "messages": {
+      "loadError": "Your fixed costs could not be loaded. Try again",
+      "saveError": "The fixed cost could not be saved. Try again",
+      "deleteError": "The fixed cost could not be deleted. Try again",
+      "notFound": "This fixed cost no longer exists or belongs to another clinic. Reload the page"
+    }
   },
   "supplies": {
     "title": "Supplies",
@@ -1760,7 +1772,8 @@
     },
     "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
     "remove_supply": "Remove supply",
-    "final_price_after_discount": "With the discount of {discount}, the patient pays {price}."
+    "final_price_after_discount": "With the discount of {discount}, the patient pays {price}.",
+    "please_import_supplies": "Add your supplies first. They make up the cost of each service."
   },
   "assets": {
     "entity": "Asset",
@@ -1796,7 +1809,20 @@
     "formMonthsLabel": "Months to depreciate",
     "formPurchaseDateLabel": "Purchase date (optional)",
     "formCancelButton": "Cancel",
-    "formSaveButton": "Save"
+    "formSaveButton": "Save",
+    "validation": {
+      "name": "Type the name of the asset",
+      "price": "Type how much it cost, for example 15000",
+      "price_max": "The price is too large",
+      "months": "Type how many months it takes to depreciate, for example 36",
+      "months_years": "Use whole years: 12, 24, 36, 48 or 60 months"
+    },
+    "messages": {
+      "loadError": "Your assets could not be loaded. Try again",
+      "saveError": "The asset could not be saved. Try again",
+      "deleteError": "The asset could not be deleted. Try again",
+      "notFound": "This asset no longer exists or belongs to another clinic. Reload the page"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -3750,7 +3776,14 @@
     "createDescription": "Enter the name of the new category",
     "categoryName": "Category name",
     "categoryPlaceholder": "E.g: Orthodontics, Endodontics, etc.",
-    "category": "category"
+    "category": "category",
+    "errors": {
+      "name": "Enter the category name",
+      "name_long": "The name can have up to 100 characters",
+      "duplicate": "The category {name} already exists",
+      "not_found": "This category no longer exists",
+      "unknown_type": "The category could not be saved"
+    }
   },
   "export": {
     "pageTitle": "Export & Import Data",

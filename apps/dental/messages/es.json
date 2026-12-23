@@ -1742,7 +1742,7 @@
     "time_settings_warning": "Tu costo fijo por minuto está en cero. Completa tus costos fijos y tu tiempo de trabajo para que el costo base sea real.",
     "auto_base_price_hint": "Se calcula con tu costo fijo por minuto y los insumos que agregues.",
     "unknown_cost": "Sin costo",
-    "please_import_supplies": "Importa insumos para crear servicios",
+    "please_import_supplies": "Primero agrega tus insumos. Con ellos se arma el costo de cada servicio.",
     "durationPlaceholder": "ej. 45",
     "additional_details": "Detalles adicionales",
     "supplies_section_hint": "Agrega los insumos que consumes en este servicio para calcular su costo real.",
@@ -1887,6 +1887,18 @@
     "breakdownSections": {
       "manual": "Costos Fijos Manuales",
       "automatic": "Costos Automáticos"
+    },
+    "validation": {
+      "category": "Elige una categoría",
+      "concept": "Escribe qué estás pagando, por ejemplo Renta",
+      "amount": "Escribe cuánto pagas, por ejemplo 8500",
+      "amount_max": "El monto es demasiado grande"
+    },
+    "messages": {
+      "loadError": "No se pudieron cargar tus costos fijos. Intenta de nuevo",
+      "saveError": "No se pudo guardar el costo fijo. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar el costo fijo. Intenta de nuevo",
+      "notFound": "Este costo fijo ya no existe o es de otra clínica. Recarga la página"
     }
   },
   "assets": {
@@ -1914,6 +1926,19 @@
       "depreciationMonthsPlaceholder": "36",
       "purchaseDateLabel": "Fecha de compra",
       "purchaseDatePlaceholder": "Selecciona una fecha"
+    },
+    "validation": {
+      "name": "Escribe el nombre del activo",
+      "price": "Escribe cuánto costó, por ejemplo 15000",
+      "price_max": "El precio es demasiado grande",
+      "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
+      "months_years": "Usa años completos: 12, 24, 36, 48 o 60 meses"
+    },
+    "messages": {
+      "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",
+      "saveError": "No se pudo guardar el activo. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar el activo. Intenta de nuevo",
+      "notFound": "Este activo ya no existe o es de otra clínica. Recarga la página"
     }
   },
   "settings": {
@@ -4015,7 +4040,14 @@
     "createDescription": "Ingresa el nombre de la nueva categoría",
     "categoryName": "Nombre de la categoría",
     "categoryPlaceholder": "Ej: Ortodoncia, Endodoncia, etc.",
-    "category": "categoría"
+    "category": "categoría",
+    "errors": {
+      "name": "Escribe el nombre de la categoría",
+      "name_long": "El nombre puede tener hasta 100 letras",
+      "duplicate": "Ya existe la categoría {name}",
+      "not_found": "Esta categoría ya no existe",
+      "unknown_type": "No se pudo guardar la categoría"
+    }
   },
   "export": {
     "pageTitle": "Exportar e Importar Datos",

@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
-import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { categoryPermission, isVisibleToClinic, type CategoryRecord } from './category-store';
+import { categoryPermission, codeFromName, createCategory, findSameName, listCategories, readName, shownName } from './category-store';
 
 export const dynamic = 'force-dynamic'
-
-
-const diacriticRegex = /[\u0300-\u036f]/g;
 
 const categorySchema = z.object({
   category_type_id: z.string().uuid(),
@@ -39,14 +37,6 @@ const categoryCreateSchema = z.object({
   is_active: z.boolean().optional(),
   metadata: z.record(z.any()).optional(),
 }).passthrough();
-
-function buildCodeFromName(rawName: string): string {
-  return rawName
-    .toLowerCase()
-    .normalize('NFD').replace(diacriticRegex, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
 
 function normalizeConvexCategory(row: Record<string, any>) {
   const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
@@ -85,39 +75,7 @@ export async function GET(request: NextRequest) {
     if (forbidden) return forbidden;
 
     if (shouldReturnConvexData('categories')) {
-      const [categoryRows, typeRows] = await Promise.all([
-        listConvexTable('categories'),
-        listConvexDocumentsByClinic('category_types', clinicId).catch(() => []),
-      ])
-      const typeId = typeCode
-        ? (typeRows as any[]).find((type) => type.code === typeCode)?.id
-        : null
-      const legacyTypeMap: Record<string, string> = {
-        services: 'service',
-        supplies: 'supply',
-        expenses: 'expense',
-        assets: 'asset',
-      }
-      const rows = (categoryRows as CategoryRecord[])
-        .filter((category) => isVisibleToClinic(category, clinicId))
-        .filter((category) => {
-          if (active === 'true') return category.is_active === true
-          if (active === 'false') return category.is_active === false
-          return category.is_active === true
-        })
-        .filter((category) => {
-          if (typeCode && typeId) return category.category_type_id === typeId
-          if (typeCode && legacyTypeMap[typeCode]) return category.entity_type === legacyTypeMap[typeCode]
-          if (entityType) return category.entity_type === entityType
-          return true
-        })
-        .sort((a, b) => {
-          const systemDelta = Number(Boolean(b.is_system)) - Number(Boolean(a.is_system))
-          if (systemDelta !== 0) return systemDelta
-          return Number(a.display_order || 0) - Number(b.display_order || 0)
-        })
-        .map(normalizeConvexCategory)
-
+      const rows = (await listCategories(clinicId, typeCode || entityType, active !== 'false')).map(normalizeConvexCategory)
       return NextResponse.json({ data: rows })
     }
 
@@ -207,63 +165,32 @@ export async function POST(request: NextRequest) {
     if (forbidden) return forbidden;
 
     if (typeCode) {
+      const t = await getTranslations('categories.errors');
+      const named = readName(body);
+      if ('problem' in named) {
+        return NextResponse.json({ error: t(named.problem) }, { status: 400 });
+      }
       const parsed = validateSchema(categoryCreateSchema, body, 'Invalid payload');
       if ('error' in parsed) {
         return parsed.error;
       }
       const payload = parsed.data;
-      const rawName = payload.name.trim();
+      const rawName = named.name;
+
+      if (shouldUseConvexOnlyWritePath('categories')) {
+        const same = await findSameName(clinicId, typeCode, rawName);
+        if (same) {
+          return NextResponse.json({ error: t('duplicate', { name: shownName(same) }) }, { status: 409 });
+        }
+        const created = await createCategory(clinicId, typeCode, rawName, payload);
+        return created
+          ? NextResponse.json({ data: created })
+          : NextResponse.json({ error: t('unknown_type') }, { status: 400 });
+      }
 
       const code = payload.code && String(payload.code).trim().length > 0
         ? String(payload.code)
-        : buildCodeFromName(rawName);
-
-      if (shouldUseConvexOnlyWritePath('categories')) {
-        const typeRows = await listConvexDocumentsByClinic('category_types', clinicId).catch(() => [])
-        const typeData = (typeRows as any[]).find((type) => type.code === typeCode)
-        const entityTypeMap: Record<string, string> = {
-          services: 'service',
-          supplies: 'supply',
-          expenses: 'expense',
-          assets: 'asset',
-        };
-        const id = crypto.randomUUID()
-        const now = new Date().toISOString()
-        const document = typeData?.id
-          ? {
-              id,
-              clinic_id: clinicId,
-              category_type_id: typeData.id,
-              parent_id: payload.parent_id ?? null,
-              code,
-              name: rawName,
-              description: payload.description ?? null,
-              icon: payload.icon ?? null,
-              color: payload.color ?? null,
-              display_order: typeof payload.display_order === 'number' ? payload.display_order : 0,
-              is_system: false,
-              is_active: payload.is_active ?? true,
-              metadata: payload.metadata ?? {},
-              created_at: now,
-              updated_at: now,
-            }
-          : {
-              id,
-              clinic_id: clinicId,
-              entity_type: entityTypeMap[typeCode] || 'service',
-              name: code,
-              display_name: rawName,
-              is_system: false,
-              is_active: payload.is_active ?? true,
-              display_order: typeof payload.display_order === 'number' ? payload.display_order : 999,
-              created_at: now,
-              updated_at: now,
-            }
-
-        await upsertConvexDocumentByLegacyId('categories', id, document)
-        return NextResponse.json({ data: document })
-      }
-
+        : codeFromName(rawName);
       const { data: typeData } = await db
         .from('category_types')
         .select('id')

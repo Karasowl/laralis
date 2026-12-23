@@ -9,7 +9,7 @@ let allowed: (permission: string) => boolean = () => true
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
-vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
+vi.mock('next-intl/server', () => ({ getTranslations: async (scope: string) => (key: string) => `${scope}.${key}` }))
 vi.mock('@/lib/clinic', () => ({
   // The person of these tests belongs to both clinics, like an owner
   resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
@@ -31,10 +31,10 @@ vi.mock('@/lib/data-backend', () => ({
   shouldWriteConvexData: () => true,
 }))
 vi.mock('@/lib/convex/server', () => ({
-  listConvexTable: async (table: string) => tables[table] ?? [],
+  listConvexTable: async (table: string) => structuredClone(tables[table] ?? []),
   listConvexDocumentsByClinic: async (table: string, clinicId: string) =>
-    (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
-  getConvexDocumentByLegacyId: async (table: string, id: string) => rowOf(table, id) ?? null,
+    structuredClone((tables[table] ?? []).filter((row) => row.clinic_id === clinicId)),
+  getConvexDocumentByLegacyId: async (table: string, id: string) => structuredClone(rowOf(table, id) ?? null),
   upsertConvexDocumentByLegacyId: async (table: string, _id: string, row: Row) => {
     tables[table] = [...(tables[table] ?? []), row]
   },
@@ -111,5 +111,93 @@ describe('permission of a category', () => {
     expect((await rename('orto', 'Otra', 'type=services')).status).toBe(403)
     expect((await remove('orto', 'type=services')).status).toBe(403)
     expect(rowOf('categories', 'orto')).toMatchObject({ display_name: 'Ortodoncia', is_active: true })
+  })
+
+  it('for fixed costs is the one of the fixed costs', async () => {
+    allowed = (permission) => permission.startsWith('fixed_costs.')
+    expect((await GET(send('GET', '?type=fixed_costs'))).status).toBe(200)
+    expect((await create('fixed_costs', 'Vigilancia')).status).toBe(200)
+  })
+})
+
+describe('type of a category', () => {
+  it('lists only the ones of fixed costs for fixed costs', async () => {
+    expect(await names('type=fixed_costs')).toEqual(['Alquiler'])
+  })
+
+  it('creates the category in the list it was asked from', async () => {
+    await create('fixed_costs', 'Vigilancia')
+    expect(tables.categories.at(-1)).toMatchObject({ entity_type: 'fixed_cost', display_name: 'Vigilancia' })
+    expect((await create('something', 'Rara')).status).toBe(400)
+  })
+
+  it('keeps a renamed expense category among the expenses', async () => {
+    delete rowOf('categories', 'sys-marketing')!.entity_type
+    await rename('sys-marketing', 'Publicidad', 'type=expenses')
+    expect(tables.categories.at(-1)).toMatchObject({ entity_type: 'expense', display_name: 'Publicidad' })
+  })
+})
+
+describe('name of a category', () => {
+  it('changes on the screen and in the supplies of the clinic', async () => {
+    const response = await rename('orto', '  Ortodoncia fija ')
+    expect(response.status).toBe(200)
+    expect(await names('type=supplies')).toContain('Ortodoncia fija')
+    expect(tables.supplies.map((row) => row.category)).toEqual(['Ortodoncia fija', 'laboratorio', 'Ortodoncia'])
+  })
+
+  it('changes on the screen when the category has an empty type id', async () => {
+    Object.assign(rowOf('categories', 'orto')!, { category_type_id: null })
+    await rename('orto', 'Brackets')
+    expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio', 'Brackets'])
+  })
+
+  it('replaces a category of Laralis only for this clinic', async () => {
+    await rename('sys-lab', 'Laboratorio externo')
+    expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio externo', 'Ortodoncia'])
+    expect(await names('type=supplies&clinicId=b')).toContain('Laboratorio')
+    expect(rowOf('supplies', 's2')).toMatchObject({ category: 'Laboratorio externo' })
+  })
+
+  it('cannot repeat one that is already in the list', async () => {
+    for (const name of ['Ortodoncia', ' ortodoncia', 'insumo medico']) {
+      const response = await create('supplies', name)
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: 'categories.errors.duplicate' })
+    }
+    expect((await rename('orto', 'Laboratorio')).status).toBe(409)
+    expect((await create('fixed_costs', 'Laboratorio')).status).toBe(200)
+  })
+
+  it('can change only its capital letters', async () => {
+    expect((await rename('orto', 'ORTODONCIA')).status).toBe(200)
+  })
+
+  it('cannot be blank', async () => {
+    const response = await create('supplies', '    ')
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'categories.errors.name' })
+    expect((await rename('orto', '   ')).status).toBe(400)
+  })
+
+  it('cannot be longer than a hundred letters', async () => {
+    const response = await rename('orto', 'a'.repeat(101))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'categories.errors.name_long' })
+    expect((await rename('orto', 'a'.repeat(100))).status).toBe(200)
+  })
+})
+
+describe('a deleted category', () => {
+  it('leaves the list and its supplies go to the general one', async () => {
+    expect((await remove('orto')).status).toBe(200)
+    expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio'])
+    expect(tables.supplies.map((row) => row.category)).toEqual(['otros', 'laboratorio', 'Ortodoncia'])
+  })
+
+  it('gives back the one of Laralis that it replaced', async () => {
+    await rename('sys-lab', 'Laboratorio externo')
+    await remove(tables.categories.at(-1)!.id)
+    expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio', 'Ortodoncia'])
   })
 })
