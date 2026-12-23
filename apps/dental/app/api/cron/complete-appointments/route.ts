@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { requireCronAuth } from '@/lib/cron-auth'
-import { listConvexTable } from '@/lib/convex/server'
-import { shouldReturnConvexData } from '@/lib/data-backend'
+import { getClinicToday } from '@/lib/calendar/clinic-time'
+import { listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,11 +14,35 @@ function normalizeConvexRecord(row: ImportedRecord) {
   return rest
 }
 
+async function completeInConvex(clinicIds: string[], today: string) {
+  const treatments = (await Promise.all(
+    clinicIds.map((clinicId) => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>)
+  )).flat()
+  const past = treatments.filter((row) =>
+    ['pending', 'scheduled'].includes(row.status) && row.treatment_date && row.treatment_date.slice(0, 10) < today
+  )
+
+  // One at a time, so a clinic with a long backlog does not flood the database
+  let failed = 0
+  for (const row of past) {
+    try {
+      await patchConvexDocumentByLegacyId('treatments', row.id, {
+        status: 'completed',
+        updated_at: new Date().toISOString(),
+      })
+    } catch (error) {
+      failed += 1
+      console.error(`[cron/complete-appointments] Could not complete ${row.id}:`, error)
+    }
+  }
+  return { updated: past.length - failed, failed }
+}
+
 /**
- * Cron endpoint to auto-complete past appointments at midnight.
+ * Cron endpoint to auto-complete past appointments.
  * Only affects clinics that have auto_complete_appointments enabled.
  *
- * Schedule: 0 1 * * * (daily at 00:01 UTC)
+ * Schedule: 0 1 * * * (daily at 01:00 UTC, 19:00 in Mexico)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
@@ -57,8 +82,17 @@ export async function GET(request: NextRequest) {
 
     const clinicIds = clinics.map(c => c.id)
 
-    // Get today's date in YYYY-MM-DD format
-    const today = new Date().toISOString().split('T')[0]
+    // Today in the clinic. It runs at 19:00 in Mexico, when UTC is already in the next day and
+    // would complete the appointments of tonight before they happen
+    const today = getClinicToday()
+
+    if (shouldUseConvexOnlyWritePath('treatments')) {
+      const { updated, failed } = await completeInConvex(clinicIds, today)
+      return NextResponse.json(
+        { success: failed === 0, updated, ...(failed > 0 && { failed }), clinics: clinicIds.length },
+        { status: failed === 0 ? 200 : 500 }
+      )
+    }
 
     // Update past appointments to completed
     // Only affects pending/scheduled appointments from before today
