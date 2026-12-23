@@ -1,12 +1,18 @@
-# Entorno de nube de Claude Code para Laralis
+# Laralis en la nube de Claude Code
 
-> Preparado el 2026-12-23. Medido en la torre, dentro de una red cerrada que solo dejaba pasar los sitios de
-> esta página, con Node 22 y npm 10. La primera sesión real en la nube tiene que confirmar los números.
+## Cómo se usa
 
-## Cómo funciona
+No hay que crear ni configurar nada. En claude.ai/code se elige el repositorio `Karasowl/laralis` con el entorno
+que viene de fábrica (Default). Al abrir la sesión, `.claude/settings.json` corre `scripts/cloud-setup.sh`, que
+instala las dependencias. Mientras este cambio no esté en `main`, hay que elegir la rama `chore/cloud-environment`.
 
-La nube no recibe ninguna llave ni datos de la clínica. Cada sesión levanta su propia base Convex local y la
-llena con la clínica ficticia de `docs/qa/dataset.json`: 2 clínicas, 30 pacientes y 32 tratamientos.
+Desde una terminal, con la rama ya subida a GitHub:
+
+```bash
+claude --cloud "<tarea>"
+```
+
+Dentro de la sesión, la app se levanta así:
 
 ```bash
 npm run dev:cloud
@@ -16,37 +22,15 @@ npm run dev:cloud
 - Se entra con `qa-owner@laralis.test`. La contraseña es `DEFAULT_PASSWORD` en
   `apps/dental/scripts/qa-stage-seed.mjs`.
 - `npm run dev:cloud -- --reseed` deja los datos como al principio.
-- El comando se niega a correr si `.env.local` apunta a un Convex real, así que no puede ensuciar datos reales.
 
-## Crear el entorno
+## Por qué no toca datos reales
 
-Hay que crearlo una vez en cada cuenta de Claude, en claude.ai/code. No existe forma de hacerlo por comando.
+La nube no recibe ninguna llave. Cada sesión baja el programa oficial de Convex, levanta su propia base y la llena
+con la clínica ficticia de `docs/qa/dataset.json`: 2 clínicas, 30 pacientes y 32 tratamientos.
 
-1. En la pantalla de sesión nueva, abre el primer control de la fila de abajo del cuadro de mensaje y elige
-   **New environment**.
-2. Nombre: `Laralis`.
-3. **Network access**: `Limited`, con **Allow package managers** marcado. En **Allowed domains**:
-
-   ```text
-   *.convex.dev
-   download.cypress.io
-   cdn.cypress.io
-   ```
-
-4. **Setup script**:
-
-   ```bash
-   cd /home/user/laralis || true
-   bash scripts/cloud-setup.sh || true
-   ```
-
-   El `|| true` deja que la sesión abra aunque algo falle o la rama no tenga todavía ese archivo.
-
-5. **Environment variables**: vacío.
-6. **Add environment**. Después elige el repositorio `Karasowl/laralis` y ese entorno.
-
-Los datos reales viven en `*.convex.cloud`, que no está en la lista, así que una sesión no puede alcanzarlos.
-Convex también intenta mandar sus errores a `sentry.io`. Está bloqueado y no hace falta.
+`dev:cloud` ignora cualquier llave o dirección de Convex que ya esté puesta en la máquina, y se niega a correr si
+encuentra un `.env.local` que no haya creado él. La red del entorno de fábrica tampoco deja llegar a
+`*.convex.cloud`, donde viven los datos reales.
 
 ## Qué se puede hacer
 
@@ -55,9 +39,10 @@ Convex también intenta mandar sus errores a `sentry.io`. Está bloqueado y no h
 | Pantallas, API y lógica, con la app corriendo | Sí |
 | Funciones de Convex | Sí, contra la base local |
 | Tipos, pruebas y compilación | Sí |
-| Pruebas de Cypress | Sí, contra la app local |
+| Ver y capturar pantallas | Sí, con el Chrome de la máquina y `playwright-core`, que ya es dependencia |
+| Pruebas de Cypress | No en el entorno de fábrica. Ver abajo |
 | Subir rama y abrir PR | Sí, con `gh api`. `gh pr` y `gh issue` fallan ahí |
-| Publicar la app | Vercel publica solo cuando un cambio llega a `main` |
+| Publicar la app | Vercel publica en producción cuando un cambio llega a `main`. Cada rama subida crea además un despliegue de prueba |
 | Publicar funciones de Convex en producción | No. Necesita una llave que la nube no tiene |
 | Lara, WhatsApp y correo de verdad | No. Necesitan sus llaves |
 | Registro de cuenta nueva | No. Necesita recibir el correo con el código |
@@ -65,7 +50,9 @@ Convex también intenta mandar sus errores a `sentry.io`. Está bloqueado y no h
 
 ## Cypress
 
-Con `npm run dev:cloud` corriendo, desde `apps/dental`:
+El entorno de fábrica bloquea la descarga de Cypress. Para usarlo hay que crear un entorno propio en claude.ai/code, con
+**Network access** en `Limited`, **Allow package managers** marcado y estos dominios: `download.cypress.io` y
+`cdn.cypress.io`. En esa sesión, `npx cypress install` y, con `npm run dev:cloud` corriendo, desde `apps/dental`:
 
 ```bash
 CYPRESS_BASE_URL=http://localhost:3000 CYPRESS_TEST_EMAIL=qa-owner@laralis.test \

@@ -12,12 +12,20 @@ Se quiere desarrollar Laralis en sesiones de Claude Code en la nube, sin depende
 1. La app necesita un `.env.local` con llaves, y la nube no debe tenerlas.
 2. El Convex de desarrollo compartido es una copia con pacientes reales.
 3. El sembrado de datos ficticios solo escribía en Supabase, que ya no se usa.
-4. La red de la nube bloquea los sitios de donde Convex y Cypress bajan sus programas.
+4. El entorno de fábrica bloquea los servidores que `convex dev` usa para elegir versión y crear llaves. Con un
+   entorno propio se podían permitir, pero había que crearlo a mano en cada cuenta.
 
 ## Qué cambió
 
-- `scripts/cloud-setup.sh` instala todo en una máquina nueva.
-- `npm run dev:cloud` levanta un Convex local, genera llaves de un solo uso, carga los datos y abre la app.
+- `.claude/settings.json` corre `scripts/cloud-setup.sh` al abrir una sesión en la nube. Instala las dependencias y
+  firma los commits con la identidad de Ismael. En cualquier otra máquina no hace nada.
+- `npm run dev:cloud` baja de GitHub el programa oficial de Convex, con versión y huella fijas, genera llaves de un
+  solo uso, carga los datos y abre la app. Usa el modo de Convex para servidores propios, que no necesita más red.
+- El comando descarta las variables de Convex que ya traiga la máquina. Antes ganaban sobre `.env.local`: con una
+  llave real puesta, publicaba en esa base y le cambiaba las llaves antes de comprobar que fuera local.
+- La pantalla de login se compila antes de avisar que la app está lista. En la primera carga, el navegador podía
+  recibir un archivo a medias y la página quedaba muerta.
+- `npm run test:dental` termina solo. Se quedaba vigilando cambios y un agente esperaba para siempre.
 - `qa-stage-seed.mjs --local-convex` usa el mismo dataset de QA. Los permisos por rol y las categorías que antes
   creaban las migraciones se leen de esos mismos archivos SQL.
 - Dos datos del sembrado estaban mal y la app los rechazaba: `working_days_config` no tenía la forma que espera
@@ -26,13 +34,13 @@ Se quiere desarrollar Laralis en sesiones de Claude Code en la nube, sin depende
 
 ## Archivos tocados
 
-`scripts/cloud-setup.sh`, `apps/dental/scripts/cloud-dev.mjs`, `apps/dental/scripts/cloud/local-convex.mjs`,
+`.claude/settings.json`, `scripts/cloud-setup.sh`, `apps/dental/scripts/cloud-dev.mjs`, `apps/dental/scripts/cloud/local-convex.mjs`,
 `apps/dental/scripts/qa-stage-seed.mjs`, los dos `package.json`, `.gitignore`, `CLAUDE.md`, `docs/ENTORNO-NUBE.md`
 
 ## Antes vs Después
 
 - Antes: una máquina nueva necesitaba el `.env.local` copiado a mano y usaba una base con pacientes reales.
-- Después: dos comandos, ninguna llave y una clínica ficticia.
+- Después: un comando, ninguna llave y una clínica ficticia.
 
 ## Cómo probar
 

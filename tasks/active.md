@@ -4,7 +4,7 @@
 
 - [ ] TASK-20261223-cloud-environment - Poder desarrollar Laralis en la nube de Claude Code
   - **Priority**: P1 | **Estimate**: M | **Area**: infra
-  - **Status**: instalación, app y pruebas comprobadas en una red cerrada local. Falta crear el entorno en cada cuenta y confirmarlo en una sesión real.
+  - **Status**: funciona con el entorno que viene de fábrica, sin crear nada a mano. Falta llevarlo a `main`.
   - Ver: `docs/ENTORNO-NUBE.md`, `docs/devlog/2026-12-23-cloud-environment.md`
 
 - [ ] TASK-20261123-patient-acquisition - Guardar los cuatro orígenes del paciente

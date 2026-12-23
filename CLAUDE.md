@@ -91,7 +91,9 @@ If present, link to devlog index: `docs/devlog/INDEX.md`
 
 \- Sign in as `qa-owner@laralis.test`, password in `DEFAULT_PASSWORD` of `apps/dental/scripts/qa-stage-seed.mjs`. `npm run dev:cloud -- --reseed` restores the data.
 
-\- If `node_modules` is missing or old, run `bash scripts/cloud-setup.sh`.
+\- The session installs its own dependencies through the hook in `.claude/settings.json`. If `node_modules` is missing, run `bash scripts/cloud-setup.sh`.
+
+\- To see the app, drive `/usr/bin/google-chrome` with `playwright-core`. Cypress cannot be downloaded in the default environment.
 
 \- Use `gh api` for pull requests. `gh pr` and `gh issue` fail there.
 
@@ -309,7 +311,7 @@ Después del merge, abrir la app en producción, hacer hard refresh (Ctrl+Shift+
 \### Prácticas TDD establecidas
 \- Escribir tests ANTES de implementar features
 \- Red-Green-Refactor: Fallar → Pasar → Mejorar
-\- Ejecutar `npm run test:dental` antes de commits
+\- Ejecutar `npm run test:dental` antes de commits. Los fallos que ya trae `main` están en `docs/ENTORNO-NUBE.md`
 \- Ejecutar `npm --workspace @laralis/dental run lint` y `npm run typecheck:dental` antes de PRs
 \- Actualizar tests cuando se modifica código existente
 \- Tests E2E para flujos críticos
@@ -335,7 +337,7 @@ Después del merge, abrir la app en producción, hacer hard refresh (Ctrl+Shift+
 
 1\) `npm run dev` builds clean  
 
-2\) `npm run test:dental` green  
+2\) `npm run test:dental` with no new failures  
 
 3\) New strings through next-intl en/es  
 

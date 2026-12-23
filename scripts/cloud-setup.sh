@@ -1,35 +1,29 @@
 #!/usr/bin/env bash
-# Prepares a Claude Code cloud environment (Ubuntu 24.04, root) to work on Laralis.
-# Paste it into the environment's "Setup script" field or run it from the repo root.
-# It needs no secrets and is safe to run twice. Details: docs/ENTORNO-NUBE.md.
-set -euo pipefail
+# Prepares a Claude Code cloud session to work on Laralis. The SessionStart hook in
+# .claude/settings.json runs it. It does nothing on any other machine.
+# Details: docs/ENTORNO-NUBE.md.
+[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 0
 
-REPO="${LARALIS_DIR:-$PWD}"
-[ -d "$REPO/apps/dental" ] || REPO=/home/user/laralis
-cd "$REPO"
+# Commits belong to the repository owner, never to an AI agent.
+git config user.name "Karasowl"
+git config user.email "96896642+Karasowl@users.noreply.github.com"
 
-# Never reinstall over a machine that already works against a real Convex.
-if grep -qs '^CONVEX_DEPLOYMENT=' apps/dental/.env.local &&
-  ! grep -qs '^CONVEX_DEPLOYMENT=anonymous:' apps/dental/.env.local; then
-  echo "This machine already has a real .env.local. Nothing was changed."
-  exit 1
-fi
-
-# The image clones with a shallow history. Best effort, the app does not need it.
+# Sessions start from a shallow clone.
 if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-  git fetch --quiet --unshallow origin || true
+  git fetch --quiet --unshallow origin 2>/dev/null || true
 fi
 
-# Install scripts stay off: Cypress and the Supabase CLI download binaries there and
-# would break the whole install when their host is not in "Allowed domains".
-npm ci --ignore-scripts --no-audit --no-fund
-
-# Cypress is only needed for browser tests, so a blocked download is not fatal.
-(cd apps/dental && npx cypress install) || echo "Cypress not installed: allow download.cypress.io and cdn.cypress.io."
-
-# Older branches do not have the cloud scripts yet.
-if [ -f apps/dental/scripts/cloud-dev.mjs ]; then
-  npm run dev:cloud -- --prepare || echo "Local Convex not ready: run 'npm run dev:cloud' to retry."
+# Install scripts stay off: they download binaries from hosts that a default cloud
+# environment blocks. "installed" keeps a resumed session from reinstalling.
+installed=node_modules/.cloud-package-lock.json
+if ! cmp -s package-lock.json "$installed"; then
+  if npm ci --ignore-scripts --no-audit --no-fund >/tmp/laralis-npm-ci.log 2>&1; then
+    cp package-lock.json "$installed"
+  else
+    echo "Laralis: npm ci failed. Read /tmp/laralis-npm-ci.log and run it again."
+    exit 0
+  fi
 fi
 
-echo "Laralis cloud environment ready: node $(node -v), npm $(npm -v)."
+echo "Laralis: dependencies are installed. Start the app with: npm run dev:cloud"

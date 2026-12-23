@@ -14,7 +14,7 @@
     "start:dental": "npm --workspace @laralis/dental run start",
     "typecheck": "npm run typecheck:dental",
     "typecheck:dental": "npm --workspace @laralis/dental run typecheck",
-    "test:dental": "npm --workspace @laralis/dental run test",
+    "test:dental": "npm --workspace @laralis/dental run test -- --run",
     "i18n:check": "npm run i18n:check:dental",
     "i18n:check:dental": "npm --workspace @laralis/dental run i18n:check",
     "i18n:lint:dental": "npm --workspace @laralis/dental run i18n:lint"
