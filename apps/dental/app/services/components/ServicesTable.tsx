@@ -155,13 +155,14 @@ export function ServicesTable<T extends ListedService>({
     key: 'actions',
     label: tCommon('actions'),
     sortable: false,
-    className: 'w-[60px]',
+    sticky: 'right',
+    className: 'w-[60px] lg:px-3',
     render: (_value, service) => (
       <ActionDropdown actions={actionsOf(service)} triggerLabel={`${tCommon('actions')}: ${service.name}`} />
     ),
   }
 
-  // On a tablet the category, the cost and the discount give their room to the other columns
+  // The side menu leaves room for every column only from xl on. Before that, the cost is in the price breakdown.
   const columns: Column<T>[] = [
     {
       key: 'name',
@@ -179,7 +180,7 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'category',
       label: tFields('category'),
-      className: 'hidden lg:table-cell',
+      className: 'hidden xl:table-cell lg:px-3',
       render: (_value, service) => (
         <Badge variant="outline">{getCategoryLabel(service, categoryLookup, t('no_category'))}</Badge>
       ),
@@ -187,7 +188,7 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'est_minutes',
       label: tFields('duration'),
-      className: 'w-[100px]',
+      className: 'w-[100px] lg:px-3',
       render: (_value, service) => (
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-muted-foreground" />
@@ -198,7 +199,7 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'total_cost_cents',
       label: t('base_cost'),
-      className: 'hidden lg:table-cell',
+      className: 'hidden xl:table-cell lg:px-3',
       render: (_value, service) => <ServiceCostPopover figures={priceFigures(service)} />,
     },
     {
@@ -210,7 +211,7 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'discount_value',
       label: t('discount'),
-      className: 'hidden lg:table-cell',
+      className: 'hidden xl:table-cell lg:px-3',
       render: (_value, service) => {
         const { discount } = priceFigures(service)
         if (!discount) return <span className="text-xs text-muted-foreground">{t('discount_types.none')}</span>
