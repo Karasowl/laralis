@@ -1,0 +1,128 @@
+import { z } from 'zod'
+import { priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing } from '@/components/pricing/service-price'
+import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+
+// Some imported price columns were INTEGER, so prices keep that limit
+const MAX_PRICE_CENTS = 2_147_483_647
+const MAX_DISCOUNT_VALUE = 99_999_999.99
+const MAX_QUANTITY = 99_999_999.99
+const MIN_QUANTITY = 0.0001
+const MAX_MINUTES = 24 * 60
+export const DEFAULT_MARGIN_PCT = 30
+
+/** The messages are translation keys. An empty value counts as not sent. */
+const optionalNumber = (message: string, rule: (schema: z.ZodNumber) => z.ZodNumber) =>
+  z.preprocess(
+    (value) => (value === null || value === '' ? undefined : value),
+    rule(z.coerce.number({ invalid_type_error: message })).optional()
+  )
+
+const priceCents = optionalNumber('services.errors.price', (schema) =>
+  schema.min(0, 'services.errors.price').max(MAX_PRICE_CENTS, 'services.errors.price')
+)
+
+const quantity = optionalNumber('services.errors.quantity', (schema) =>
+  schema.min(MIN_QUANTITY, 'services.errors.quantity').max(MAX_QUANTITY, 'services.errors.quantity')
+)
+
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((value) => (value === undefined ? undefined : value?.trim() || null))
+
+export const recipeLineSchema = z
+  .object({
+    supply_id: z
+      .string({ required_error: 'services.errors.supply', invalid_type_error: 'services.errors.supply' })
+      .trim()
+      .min(1, 'services.errors.supply'),
+    qty: quantity,
+    quantity,
+  })
+  .refine((line) => (line.qty ?? line.quantity) !== undefined, 'services.errors.quantity')
+  .transform((line) => ({ supply_id: line.supply_id, qty: Number(line.qty ?? line.quantity) }))
+
+/** What a client may send about a service. A field that is not sent stays as it is stored. */
+export const serviceInputSchema = z.object({
+  name: z.string({ invalid_type_error: 'services.errors.name' }).trim().min(1, 'services.errors.name').optional(),
+  category: optionalText,
+  est_minutes: optionalNumber('services.errors.minutes', (schema) =>
+    schema.int('services.errors.minutes').min(1, 'services.errors.minutes').max(MAX_MINUTES, 'services.errors.minutes')
+  ),
+  description: optionalText,
+  margin_pct: optionalNumber('services.errors.margin', (schema) =>
+    schema.min(0, 'services.errors.margin').max(999.99, 'services.errors.margin')
+  ),
+  // In pesos, the rest of the prices are in cents
+  target_price: optionalNumber('services.errors.price', (schema) =>
+    schema.min(0, 'services.errors.price').max(MAX_PRICE_CENTS / 100, 'services.errors.price')
+  ),
+  original_price_cents: priceCents,
+  price_cents: priceCents,
+  base_price_cents: priceCents,
+  discount_type: z
+    .enum(['none', 'percentage', 'fixed'], { errorMap: () => ({ message: 'services.errors.discount' }) })
+    .optional(),
+  discount_value: optionalNumber('services.errors.discount', (schema) =>
+    schema.min(0, 'services.errors.discount').max(MAX_DISCOUNT_VALUE, 'services.errors.discount')
+  ),
+  discount_reason: optionalText,
+  supplies: z.array(recipeLineSchema).optional(),
+})
+
+export type ServiceInput = z.infer<typeof serviceInputSchema>
+export type RecipeEntry = { supply_id: string; qty: number }
+
+/** One line for each supply. The decimals beyond the fourth are noise from adding fractions. */
+export function mergeRecipe(lines: RecipeEntry[]): RecipeEntry[] {
+  const totals = new Map<string, number>()
+  for (const { supply_id, qty } of lines) totals.set(supply_id, (totals.get(supply_id) ?? 0) + qty)
+  return Array.from(totals, ([supply_id, qty]) => ({ supply_id, qty: Math.round(qty * 10_000) / 10_000 }))
+}
+
+/** Price before the discount that a request asks for, or undefined when it does not mention a price. */
+export function requestedPriceCents(input: ServiceInput): number | undefined {
+  // Forms send 0 as target price when nobody filled it in
+  if (input.target_price) return Math.round(input.target_price * 100)
+  return input.original_price_cents === undefined ? undefined : Math.round(input.original_price_cents)
+}
+
+/** A new service without a price takes the one its cost and its markup give. */
+export function newServicePriceCents(input: ServiceInput): number {
+  const requested = requestedPriceCents(input)
+  if (requested !== undefined) return requested
+  return calcularPrecioFinal(Math.round(input.base_price_cents ?? 0), input.margin_pct ?? DEFAULT_MARGIN_PCT)
+}
+
+/**
+ * Columns to write for an edit. The price only moves when the request brings a price or a discount,
+ * and it never comes from the costs. Returns the key of the message when the discount makes no sense.
+ */
+export function serviceChanges(current: ServicePricing, input: ServiceInput): Record<string, unknown> | string {
+  const { name, est_minutes, description, margin_pct, category, discount_type, discount_value, discount_reason } = input
+  const changes: Record<string, unknown> = { name, est_minutes, description, margin_pct, discount_type, discount_value, discount_reason }
+  if (category !== undefined) changes.category = category ?? 'otros'
+  if (discount_type === 'none') Object.assign(changes, { discount_value: 0, discount_reason: null })
+
+  const type = discount_type ?? (current.discount_type as DiscountType | null | undefined) ?? 'none'
+  const value = type === 'none' ? 0 : discount_value ?? Number(current.discount_value ?? 0)
+  if (type === 'percentage' && value > 100) return 'services.errors.discount_percentage'
+
+  // price_cents alone is the price of a service without discount
+  const requested = requestedPriceCents(input) ?? (type === 'none' ? input.price_cents : undefined)
+  if (requested !== undefined || discount_type !== undefined || discount_value !== undefined) {
+    const original_price_cents = requested ?? priceBeforeDiscount(current)
+    const price_cents = priceAfterDiscount(original_price_cents, type, value)
+    Object.assign(changes, { original_price_cents, price_cents, final_price_with_discount_cents: price_cents })
+  }
+  return Object.fromEntries(Object.entries(changes).filter(([, column]) => column !== undefined))
+}
+
+/** The text of the first problem in the language of the person. */
+export function describeInputProblem(
+  t: { (key: string): string; has: (key: string) => boolean },
+  error: z.ZodError
+): string {
+  const message = error.errors[0]?.message ?? ''
+  return t.has(message) ? t(message) : t('validation.invalid')
+}
