@@ -35,6 +35,15 @@ function numberValue(value: unknown) {
   return Number.isFinite(number) ? number : 0
 }
 
+/** People search without accents: "maria" has to find "María" */
+export function normalizeSearchText(value: unknown) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
 function outstandingBalance(row: MirroredTreatment) {
   if (row.pending_balance_cents !== undefined) {
     return Math.max(0, Math.round(numberValue(row.pending_balance_cents)))
@@ -123,22 +132,18 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
     if (treatmentDate >= filters.today && !isCompleted) return false
   }
 
-  const search = filters.search?.trim().toLowerCase()
+  const search = normalizeSearchText(filters.search)
   if (search) {
-    const notesMatch = String(row.notes ?? '').toLowerCase().includes(search)
     const patient = row.patient as Record<string, unknown> | null | undefined
     const service = row.service as Record<string, unknown> | null | undefined
-    const patientNameMatch = patient
-      ? `${String(patient.first_name ?? '')} ${String(patient.last_name ?? '')}`
-          .toLowerCase()
-          .includes(search)
-      : false
-    const serviceNameMatch = service
-      ? String(service.name ?? '').toLowerCase().includes(search)
-      : false
+    const textMatch = [
+      row.notes,
+      `${String(patient?.first_name ?? '')} ${String(patient?.last_name ?? '')}`,
+      service?.name,
+    ].some((text) => normalizeSearchText(text).includes(search))
     const patientMatch = filters.matchingPatientIds?.includes(patientId) ?? false
     const serviceMatch = filters.matchingServiceIds?.includes(serviceId) ?? false
-    if (!notesMatch && !patientNameMatch && !serviceNameMatch && !patientMatch && !serviceMatch) return false
+    if (!textMatch && !patientMatch && !serviceMatch) return false
   }
 
   return true

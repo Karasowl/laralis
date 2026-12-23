@@ -7,8 +7,13 @@ import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
-import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
+import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time';
+import { holdsSlot } from '@/lib/calendar/conflict-detection';
+import { findBlockingAppointments } from '@/lib/calendar/server-conflicts';
+import { normalizeTreatmentForList } from '@/convex/treatmentList';
+import { appointmentConflict, treatmentError } from '../errors';
 
 export const dynamic = 'force-dynamic'
 
@@ -16,8 +21,8 @@ const treatmentUpdateSchema = z.object({
   clinic_id: z.string().uuid().optional(),
   patient_id: z.string().uuid().optional(),
   service_id: z.string().uuid().optional(),
-  treatment_date: z.string().min(1).optional(),
-  treatment_time: z.string().optional(),
+  treatment_date: z.string().refine(isCalendarDate, 'Invalid date').optional(),
+  treatment_time: z.string().refine((value) => !value || timeToMinutes(value) !== null, 'Invalid time').optional(),
   minutes: z.coerce.number().int().positive().optional(),
   fixed_per_minute_cents: z.coerce.number().int().nonnegative().optional(),
   variable_cost_cents: z.coerce.number().int().nonnegative().optional(),
@@ -25,7 +30,7 @@ const treatmentUpdateSchema = z.object({
   price_cents: z.coerce.number().int().nonnegative().optional(),
   amount_paid_cents: z.coerce.number().int().nonnegative().optional(),
   pending_balance_cents: z.coerce.number().int().nonnegative().optional(),
-  status: z.string().min(1).optional(),
+  status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.unknown().optional(),
   _allow_service_change: z.boolean().optional(),
@@ -35,6 +40,93 @@ const treatmentUpdateSchema = z.object({
 
 interface RouteParams {
   params: { id: string };
+}
+
+type TreatmentRow = Record<string, any>
+
+/** True when saving `next` takes time on the calendar that `current` did not have yet */
+function takesNewTime(current: TreatmentRow, next: TreatmentRow) {
+  const today = getClinicToday()
+  if (!holdsSlot(next, today)) return false
+  return (
+    !holdsSlot(current, today) ||
+    next.treatment_date !== current.treatment_date ||
+    timeToMinutes(next.treatment_time) !== timeToMinutes(current.treatment_time) ||
+    Number(next.duration_minutes) > Number(current.duration_minutes)
+  )
+}
+
+/** Why the change can not be saved, or null when it can */
+async function findUpdateProblem(clinicId: string, current: TreatmentRow, changes: TreatmentRow) {
+  const next = { ...current, ...changes }
+
+  if (changes.patient_id !== undefined && changes.patient_id !== current.patient_id) {
+    const patient = await getConvexDocumentByLegacyId('patients', changes.patient_id) as TreatmentRow | null
+    if (patient?.clinic_id !== clinicId) {
+      return treatmentError(404, 'patient_not_found', 'Patient not found in this clinic.')
+    }
+  }
+  if (changes.service_id !== undefined && changes.service_id !== current.service_id) {
+    const service = await getConvexDocumentByLegacyId('services', changes.service_id) as TreatmentRow | null
+    if (service?.clinic_id !== clinicId) {
+      return treatmentError(404, 'service_not_found', 'Service not found in this clinic.')
+    }
+  }
+
+  const priceCents = Number(next.price_cents || 0)
+  const changesPrice = changes.price_cents !== undefined || changes.pending_balance_cents !== undefined
+  if (changesPrice && Number(next.pending_balance_cents || 0) > priceCents) {
+    return treatmentError(400, 'balance_exceeds_price', 'The pending balance can not be higher than the price.')
+  }
+
+  if (takesNewTime(current, next)) {
+    const conflicts = await findBlockingAppointments({
+      clinicId,
+      date: next.treatment_date,
+      time: next.treatment_time,
+      durationMinutes: Number(next.duration_minutes || next.minutes || 30),
+      excludeId: String(current.id ?? current.legacyId),
+    })
+    if (conflicts.length > 0) return appointmentConflict(conflicts)
+  }
+
+  return null
+}
+
+/** One treatment with its names, for the links that open it straight from the calendar */
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    const clinicContext = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore: cookies(),
+    });
+    if ('error' in clinicContext) {
+      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+    }
+    const { clinicId, userId } = clinicContext;
+    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.view');
+    if (forbidden) return forbidden;
+
+    const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as TreatmentRow | null;
+    if (!treatment || treatment.clinic_id !== clinicId) {
+      return NextResponse.json({ error: 'Treatment not found' }, { status: 404 });
+    }
+    const [patient, service] = await Promise.all([
+      getConvexDocumentByLegacyId('patients', String(treatment.patient_id)) as Promise<TreatmentRow | null>,
+      getConvexDocumentByLegacyId('services', String(treatment.service_id)) as Promise<TreatmentRow | null>,
+    ]);
+    const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...row } = treatment;
+    return NextResponse.json({
+      data: {
+        ...normalizeTreatmentForList(row),
+        patient: patient && { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
+        service: service && { id: service.id, name: service.name, variable_cost_cents: service.variable_cost_cents },
+      },
+    });
+  } catch (error) {
+    console.error('Unexpected error in GET /api/treatments/[id]:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
 }
 
 export async function PUT(
@@ -70,7 +162,7 @@ export async function PUT(
     if (body.patient_id !== undefined) payload.patient_id = body.patient_id;
     if (body.service_id !== undefined) payload.service_id = body.service_id;
     if (body.treatment_date !== undefined) payload.treatment_date = body.treatment_date;
-    if (body.treatment_time !== undefined) payload.treatment_time = body.treatment_time;
+    if (body.treatment_time !== undefined) payload.treatment_time = body.treatment_time || null;
     if (body.minutes !== undefined) {
       payload.duration_minutes = body.minutes;
       payload.minutes = body.minutes; // alias legacy
@@ -94,6 +186,17 @@ export async function PUT(
       const current = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
       if (!current || current.clinic_id !== clinicId) {
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
+      }
+
+      const problem = await findUpdateProblem(clinicId, current, payload)
+      if (problem) return problem
+
+      // The screens edit the price and the balance. What was paid follows from both, read here
+      // because the browser may not know yet about a payment registered in another tab.
+      const changesMoney = payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
+      if (changesMoney && payload.amount_paid_cents === undefined) {
+        const balance = payload.pending_balance_cents ?? getTreatmentOutstandingBalanceCents(current)
+        payload.amount_paid_cents = Math.max(0, Number(payload.price_cents ?? current.price_cents ?? 0) - balance)
       }
 
       // Reproduce trigger 73 (calculate_treatment_is_paid), which also fires on UPDATE:

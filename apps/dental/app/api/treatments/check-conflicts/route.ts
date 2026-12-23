@@ -42,10 +42,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { clinicId, userId } = clinicContext
-    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.create')
-    if (forbidden) return forbidden
-
     const { date, time, duration_minutes, exclude_id } = body
+    const forbidden = await forbiddenIfMissingPermission(
+      userId,
+      clinicId,
+      exclude_id ? 'treatments.edit' : 'treatments.create'
+    )
+    if (forbidden) return forbidden
 
     const duration = duration_minutes || 30
 
