@@ -5,9 +5,11 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { readJson } from '@/lib/validation'
+import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/costs'
 import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
-import { checkConflicts, type Appointment } from '@/lib/calendar/conflict-detection'
+import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
+import { findPatientByContact } from '@/lib/patients/contact-match'
 import { sendAllTreatmentCreatedNotifications } from '@/lib/sms/service'
 import {
   getConvexDocumentByLegacyId,
@@ -72,8 +74,8 @@ async function insertOneTolerant(table: string, payload: Record<string, unknown>
 function splitPatientName(patientName: string) {
   const parts = patientName.trim().split(/\s+/).filter(Boolean)
   return {
-    firstName: parts[0] || 'Paciente',
-    lastName: parts.slice(1).join(' ') || 'Booking',
+    firstName: parts[0] || '',
+    lastName: parts.slice(1).join(' '),
   }
 }
 
@@ -144,7 +146,7 @@ async function confirmBooking(params: {
     date: booking.requested_date,
     time: normalizeTime(booking.requested_time) || '12:00',
     durationMinutes,
-    excludeId: `public_booking:${booking.id}`,
+    excludeId: onlineRequestId(booking.id),
   })
 
   if (conflictResult.hasConflict) {
@@ -176,7 +178,7 @@ async function confirmBooking(params: {
     amount_paid_cents: 0,
     pending_balance_cents: priceCents,
     status: 'scheduled',
-    notes: `Created from public booking ${booking.id} for ${booking.patient_name}`,
+    notes: booking.patient_notes || null,
     snapshot_costs: {
       source: 'public_booking',
       public_booking_id: booking.id,
@@ -277,76 +279,6 @@ async function rejectBooking(params: {
 }
 
 /**
- * Convex port of checkScheduleConflicts for the public-booking confirm path.
- * Supabase is unreachable in convex-only mode, so we read the same two sources
- * (treatments + public_bookings on the requested date) from Convex and run the
- * identical pure checkConflicts() the Supabase path uses via server-conflicts.
- * Mirrors fetchExistingScheduleAppointments():
- *  - treatments: status in ('pending','scheduled','in_progress') AND treatment_time not null
- *  - public_bookings: status in ('pending','confirmed') AND treatment_id is null
- *    (booking id prefixed `public_booking:` so excludeId can drop the booking itself)
- */
-async function convexScheduleConflicts(params: {
-  clinicId: string
-  date: string
-  time: string
-  durationMinutes: number
-  excludeId?: string
-}) {
-  const [treatments, bookings, services] = await Promise.all([
-    listConvexDocumentsByClinic('treatments', params.clinicId, 5000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('public_bookings', params.clinicId, 5000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('services', params.clinicId, 1000) as Promise<ImportedRecord[]>,
-  ])
-
-  const servicesById = new Map(
-    services.flatMap((row) => {
-      const ids = [row.id, row.legacyId].filter(Boolean).map((id) => String(id))
-      return ids.map((id) => [id, row] as const)
-    })
-  )
-
-  const treatmentAppointments: Appointment[] = treatments
-    .filter((t) =>
-      t.treatment_date === params.date &&
-      normalizeTime(t.treatment_time) != null &&
-      ['pending', 'scheduled', 'in_progress'].includes(String(t.status))
-    )
-    .map((t) => ({
-      id: String(t.id ?? t.legacyId),
-      treatment_date: t.treatment_date,
-      treatment_time: normalizeTime(t.treatment_time),
-      duration_minutes: Number(t.duration_minutes || t.minutes || 30),
-      patient_name: undefined,
-      service_name: undefined,
-    }))
-
-  const bookingAppointments: Appointment[] = bookings
-    .filter((b) =>
-      b.requested_date === params.date &&
-      ['pending', 'confirmed'].includes(String(b.status)) &&
-      (b.treatment_id === null || b.treatment_id === undefined)
-    )
-    .map((b) => {
-      const service = b.service_id ? servicesById.get(String(b.service_id)) : null
-      return {
-        id: `public_booking:${b.id ?? b.legacyId}`,
-        treatment_date: b.requested_date,
-        treatment_time: normalizeTime(b.requested_time),
-        duration_minutes: Number(service?.est_minutes || 30),
-        patient_name: b.patient_name,
-        service_name: service?.name,
-      }
-    })
-
-  return checkConflicts(
-    { date: params.date, time: params.time, duration_minutes: params.durationMinutes },
-    [...treatmentAppointments, ...bookingAppointments],
-    params.excludeId
-  )
-}
-
-/**
  * Convex port of resolveBookingPatient: reuse the booking's linked patient,
  * else match an existing patient by email (preferred) or phone, else insert a
  * new patients row replicating the exact Supabase insert payload.
@@ -355,12 +287,10 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
   if (booking.patient_id) return booking.patient_id as string
 
   if (booking.patient_email || booking.patient_phone) {
-    const patients = (await listConvexDocumentsByClinic('patients', clinicId, 5000)) as ImportedRecord[]
-    const existing = patients.find((p) => {
-      if (String(p.clinic_id) !== String(clinicId)) return false
-      return booking.patient_email
-        ? p.email === booking.patient_email
-        : p.phone === booking.patient_phone
+    const patients = (await listConvexDocumentsByClinic('patients', clinicId)) as ImportedRecord[]
+    const existing = findPatientByContact(patients, {
+      email: booking.patient_email,
+      phone: booking.patient_phone,
     })
     if (existing?.id || existing?.legacyId) return String(existing.id ?? existing.legacyId)
   }
@@ -385,11 +315,11 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
 }
 
 /**
- * Convex-only port of confirmBooking. Replicates EVERY Supabase write the
- * Supabase confirm path performs: (1) read service, (2) conflict check,
+ * Convex-only port of confirmBooking: (1) read service, (2) conflict check,
  * (3) resolve/insert patient, (4) insert treatment, (5) update public_bookings.
  * Money stays in integer cents. is_paid is stamped here because Convex has no
- * calculate_treatment_is_paid trigger.
+ * calculate_treatment_is_paid trigger. The treatment keeps the costs of the day,
+ * like one created from the treatments screen.
  */
 async function confirmBookingInConvex(params: {
   booking: any
@@ -401,25 +331,26 @@ async function confirmBookingInConvex(params: {
     return NextResponse.json({ error: 'Only pending booking requests can be confirmed' }, { status: 409 })
   }
 
-  const services = (await listConvexDocumentsByClinic('services', clinicId, 1000)) as ImportedRecord[]
-  const service = services.find(
-    (s) =>
-      (String(s.id) === String(booking.service_id) || String(s.legacyId) === String(booking.service_id)) &&
-      String(s.clinic_id) === String(clinicId)
-  )
-  if (!service || (!service.id && !service.legacyId)) {
+  const [service, publishedServices] = await Promise.all([
+    getConvexDocumentByLegacyId('services', String(booking.service_id)) as Promise<ImportedRecord | null>,
+    listConvexDocumentsByClinic('public_booking_services', clinicId) as Promise<ImportedRecord[]>,
+  ])
+  if (!service || service.clinic_id !== clinicId) {
     return NextResponse.json({ error: 'Booking service was not found' }, { status: 404 })
   }
   const serviceId = String(service.id ?? service.legacyId)
 
-  const durationMinutes = Number(service.est_minutes || 30)
+  // The appointment lasts what the public page told the patient
+  const published = publishedServices.find((row) => String(row.service_id) === serviceId)
+  const durationMinutes = Number(published?.custom_duration_minutes || service.est_minutes || 30)
   const priceCents = Number(service.price_cents || 0)
-  const conflictResult = await convexScheduleConflicts({
+  const marginPct = Number(service.margin_pct ?? 0)
+  const conflictResult = await checkScheduleConflicts({
     clinicId,
     date: booking.requested_date,
     time: normalizeTime(booking.requested_time) || '12:00',
     durationMinutes,
-    excludeId: `public_booking:${booking.id}`,
+    excludeId: onlineRequestId(booking.id),
   })
 
   if (conflictResult.hasConflict) {
@@ -434,13 +365,14 @@ async function confirmBookingInConvex(params: {
   }
 
   const now = new Date().toISOString()
-  const patientId = await resolveBookingPatientInConvex(booking, clinicId, now)
+  const [patientId, costs] = await Promise.all([
+    resolveBookingPatientInConvex(booking, clinicId, now),
+    loadTreatmentCosts(clinicId, serviceId),
+  ])
 
   const treatmentId = crypto.randomUUID()
-  // Mirror the Supabase insert payload exactly (fixed cost per minute is
-  // hardcoded to 0 on this booking path, NOT derived). is_paid follows the
-  // calculate_treatment_is_paid trigger: pending == priceCents (>0 when priced)
-  // and status 'scheduled' => not paid.
+  // is_paid follows the calculate_treatment_is_paid trigger: pending == priceCents
+  // (>0 when priced) and status 'scheduled' => not paid.
   const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
     pendingBalanceCents: priceCents,
     status: 'scheduled',
@@ -454,17 +386,18 @@ async function confirmBookingInConvex(params: {
     treatment_time: normalizeTime(booking.requested_time),
     duration_minutes: durationMinutes,
     minutes: durationMinutes,
-    fixed_cost_per_minute_cents: 0,
-    fixed_per_minute_cents: 0,
-    variable_cost_cents: Number(service.variable_cost_cents || 0),
-    margin_pct: Number(service.margin_pct || 60),
+    fixed_cost_per_minute_cents: costs.fixedPerMinuteCents,
+    fixed_per_minute_cents: costs.fixedPerMinuteCents,
+    variable_cost_cents: costs.variableCostCents,
+    margin_pct: marginPct,
     price_cents: priceCents,
     amount_paid_cents: 0,
     pending_balance_cents: pendingBalanceCents,
     is_paid: isPaid,
     status: 'scheduled',
-    notes: `Created from public booking ${booking.id} for ${booking.patient_name}`,
+    notes: booking.patient_notes || null,
     snapshot_costs: {
+      ...buildCostSnapshot({ costs, minutes: durationMinutes, marginPct, priceCents }),
       source: 'public_booking',
       public_booking_id: booking.id,
       service_name: service.name,
