@@ -5,14 +5,19 @@ import { useTranslations } from 'next-intl'
 import { useApi } from '@/hooks/use-api'
 import { useCategories } from '@/hooks/use-categories'
 import { useCampaigns } from '@/hooks/use-campaigns'
-import { useFixedCosts } from '@/hooks/use-fixed-costs'
-import { type ExpenseFormData, type RecurrenceInterval, EXPENSE_CATEGORIES, type ExpenseWithRelations } from '@/lib/types/expenses'
+import { usePermissions } from '@/hooks/use-permissions'
+import { type ExpenseFormData, EXPENSE_CATEGORIES, type ExpenseWithRelations } from '@/lib/types/expenses'
+import { getCategoryDisplayName } from '@/lib/format'
 import { getLocalDateISO } from '@/lib/utils'
+import { useExpenseLabels } from './useExpenseLabels'
 
 interface Option {
   value: string
   label: string
 }
+
+// The daily job writes this mark in the notes. The form says it with its own text.
+const GENERATED_MARK = '[Auto-generated from recurring expense]'
 
 export function getDefaultFormValues(): ExpenseFormData {
   const today = getLocalDateISO()
@@ -22,7 +27,7 @@ export function getDefaultFormValues(): ExpenseFormData {
     subcategory: '',
     description: '',
     notes: '',
-    amount_pesos: 0,
+    amount_pesos: '' as unknown as number, // Empty until the person types it
     vendor: '',
     invoice_number: '',
     is_recurring: false,
@@ -51,7 +56,7 @@ export function mapExpenseToFormValues(expense?: ExpenseWithRelations | null): E
     category: expense.category || EXPENSE_CATEGORIES.OTROS,
     subcategory: expense.subcategory || '',
     description: expense.description || '',
-    notes: expense.notes || '',
+    notes: (expense.notes || '').replace(GENERATED_MARK, '').trim(),
     amount_pesos: (expense.amount_cents || 0) / 100,
     vendor: expense.vendor || '',
     invoice_number: expense.invoice_number || '',
@@ -68,7 +73,7 @@ export function mapExpenseToFormValues(expense?: ExpenseWithRelations | null): E
     recurrence_interval: expense.is_recurring
       ? (expense.recurrence_interval ?? 'monthly')
       : undefined,
-    recurrence_day: expense.is_recurring
+    recurrence_day: expense.is_recurring && (expense.recurrence_interval ?? 'monthly') === 'monthly'
       ? (expense.recurrence_day ?? Math.min(Number(expense.expense_date?.slice(8, 10)) || 1, 31))
       : undefined,
     related_fixed_cost_id: expense.related_fixed_cost_id || undefined,
@@ -81,12 +86,19 @@ interface UseExpenseOptionsProps {
 
 export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const t = useTranslations('expenses')
+  const tRoot = useTranslations()
+  const { can } = usePermissions()
+  const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
   const { categories: expenseCategories } = useCategories('expenses')
   const { campaigns } = useCampaigns({ activeOnly: true })
-  const { fixedCosts } = useFixedCosts({ clinicId: clinicId || undefined })
+  const fixedCostsEndpoint = clinicId && can('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
+  const fixedCostsApi = useApi<{ data: Array<{ id: string; concept: string; category: string }> }>(
+    fixedCostsEndpoint,
+    { autoFetch: true }
+  )
 
-  const suppliesEndpoint = clinicId ? `/api/supplies?clinicId=${clinicId}&limit=200` : null
+  const suppliesEndpoint = clinicId && can('supplies.view') ? `/api/supplies?clinicId=${clinicId}` : null
   const suppliesApi = useApi<{ data: Array<{ id: string; name: string; category?: string }> }>(
     suppliesEndpoint,
     // Use literal `true`. Dynamic `Boolean(clinicId)` causes the
@@ -107,10 +119,10 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     const base: Option[] = [{ value: 'all', label: t('filters.categoryAll') }]
     const entries = parentCategories.map((c: Record<string, unknown>) => ({
       value: (c.display_name as string) || (c.name as string),
-      label: (c.display_name as string) || (c.name as string),
+      label: getCategoryLabel((c.display_name as string) || (c.name as string)),
     }))
     return [...base, ...entries]
-  }, [parentCategories, t])
+  }, [parentCategories, getCategoryLabel, t])
 
   // Subcategory options for filters (all subcategories)
   const subcategoryOptions: Option[] = useMemo(() => {
@@ -118,10 +130,10 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     const subcats = (expenseCategories || []).filter((c: Record<string, unknown>) => c.parent_id)
     const entries = subcats.map((c: Record<string, unknown>) => ({
       value: (c.display_name as string) || (c.name as string),
-      label: (c.display_name as string) || (c.name as string),
+      label: getSubcategoryLabel((c.display_name as string) || (c.name as string)),
     }))
     return [...base, ...entries]
-  }, [expenseCategories, t])
+  }, [expenseCategories, getSubcategoryLabel, t])
 
   // Dynamic subcategory options based on selected category in forms
   const getSubcategoriesForCategory = useCallback(
@@ -137,10 +149,10 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
       )
       return subcats.map((c: Record<string, unknown>) => ({
         value: (c.display_name as string) || (c.name as string),
-        label: (c.display_name as string) || (c.name as string),
+        label: getSubcategoryLabel((c.display_name as string) || (c.name as string)),
       }))
     },
-    [parentCategories, expenseCategories]
+    [parentCategories, expenseCategories, getSubcategoryLabel]
   )
 
   const supplyOptions: Option[] = useMemo(() => {
@@ -167,12 +179,12 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const fixedCostOptions: Option[] = useMemo(() => {
     return [
       { value: 'none', label: t('form.fields.relatedFixedCostNone') },
-      ...(fixedCosts || []).map((cost) => ({
+      ...(fixedCostsApi.data?.data || []).map((cost) => ({
         value: cost.id,
-        label: `${cost.concept} (${cost.category})`,
+        label: `${cost.concept} (${getCategoryDisplayName(cost.category, tRoot)})`,
       })),
     ]
-  }, [fixedCosts, t])
+  }, [fixedCostsApi.data, t, tRoot])
 
   return {
     categoryOptions,

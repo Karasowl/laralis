@@ -1,13 +1,14 @@
 'use client'
 
-import { useMemo, useCallback } from 'react'
+import { useMemo } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { type Column } from '@/components/ui/DataTable'
-import { type ExpenseWithRelations, EXPENSE_CATEGORIES, EXPENSE_SUBCATEGORIES } from '@/lib/types/expenses'
+import { type ExpenseWithRelations } from '@/lib/types/expenses'
 import { formatCurrency } from '@/lib/money'
 import { formatDate } from '@/lib/format'
+import { useExpenseLabels } from './useExpenseLabels'
 
 interface UseExpenseColumnsProps {
   onEdit: (expense: ExpenseWithRelations) => void
@@ -26,38 +27,7 @@ export function useExpenseColumns({
   const tCommon = useTranslations('common')
   const locale = useLocale()
 
-  // Label lookups
-  const categoryLookup = useMemo(() => {
-    const map = new Map<string, string>()
-    Object.entries(EXPENSE_CATEGORIES).forEach(([key, value]) => {
-      map.set(value.toLowerCase(), t(`categories.${key.toLowerCase()}`))
-    })
-    return map
-  }, [t])
-
-  const subcategoryLookup = useMemo(() => {
-    const map = new Map<string, string>()
-    Object.entries(EXPENSE_SUBCATEGORIES).forEach(([key, value]) => {
-      map.set(value.toLowerCase(), t(`subcategories.${key.toLowerCase()}`))
-    })
-    return map
-  }, [t])
-
-  const getCategoryLabel = useCallback(
-    (value?: string | null) => {
-      if (!value) return t('categories.unknown')
-      return categoryLookup.get(value.toLowerCase()) || value
-    },
-    [categoryLookup, t]
-  )
-
-  const getSubcategoryLabel = useCallback(
-    (value?: string | null) => {
-      if (!value) return t('subcategories.unknown')
-      return subcategoryLookup.get(value.toLowerCase()) || value
-    },
-    [subcategoryLookup, t]
-  )
+  const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
   const columns: Column<ExpenseWithRelations>[] = useMemo(
     () => [
