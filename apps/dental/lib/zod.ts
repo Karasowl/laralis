@@ -31,14 +31,30 @@ export const zFixedCost = z.object({
 
 export type ZFixedCost = z.infer<typeof zFixedCost>;
 
-// Validation schema for SettingsTime
+// Validation schema for SettingsTime. The messages are translation keys.
+const settingsTimeMissing = {
+  required_error: 'time.validation.missing',
+  invalid_type_error: 'time.validation.missing',
+};
+
 export const zSettingsTime = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
-  work_days: z.number().int().min(1, 'Must be at least 1 day').max(31, 'Cannot exceed 31 days'),
-  hours_per_day: z.number().min(1, 'Must be at least 1 hour').max(24, 'Cannot exceed 24 hours'),
-  real_pct: z.number().min(0, 'Cannot be negative').max(100, 'Cannot exceed 100%'),
-  monthly_goal_cents: z.number().int().positive('Goal must be positive').nullable().optional(),
+  work_days: z
+    .number(settingsTimeMissing)
+    .int('time.validation.days_range')
+    .min(1, 'time.validation.days_range')
+    .max(31, 'time.validation.days_range'),
+  hours_per_day: z
+    .number(settingsTimeMissing)
+    .min(1, 'time.validation.hours_range')
+    .max(24, 'time.validation.hours_range'),
+  // With 0% there are no minutes left to share the fixed costs
+  real_pct: z
+    .number(settingsTimeMissing)
+    .gt(0, 'time.validation.pct_range')
+    .max(100, 'time.validation.pct_range'),
+  monthly_goal_cents: z.number().int().positive().nullable().optional(),
   updated_at: z.string().optional(),
 });
 

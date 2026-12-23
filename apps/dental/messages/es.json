@@ -1374,7 +1374,22 @@
       "loadError": "Error al cargar configuración de tiempo"
     },
     "calculatedCosts": "Costos Calculados",
-    "fixedCostPerHour": "Costo Fijo por Hora"
+    "fixedCostPerHour": "Costo Fijo por Hora",
+    "validation": {
+      "must_be_number": "Escribe un número",
+      "whole_days": "Escribe días completos, sin decimales",
+      "min_days": "Escribe al menos 1 día",
+      "max_days": "No puede pasar de 31 días",
+      "min_hours": "Escribe al menos 1 hora",
+      "max_hours": "No puede pasar de 16 horas",
+      "min_pct": "El mínimo es 50%",
+      "max_pct": "El máximo es 95%",
+      "missing": "Primero guarda tus días, horas y productividad en Configuración de Tiempo",
+      "days_range": "Los días de trabajo deben ir de 1 a 31",
+      "hours_range": "Las horas por día deben ir de 1 a 24",
+      "pct_range": "La productividad debe ser mayor a 0% y de máximo 100%",
+      "week": "Revisa los días de la semana que marcaste"
+    }
   },
   "supplies": {
     "title": "Insumos",

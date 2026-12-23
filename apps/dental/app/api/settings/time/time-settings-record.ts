@@ -1,0 +1,93 @@
+import { workingDaysConfigSchema } from '@/lib/schemas';
+import { zSettingsTime } from '@/lib/zod';
+import type { SettingsTime } from '@/lib/types';
+import type { WorkingDaysConfig } from '@/lib/calc/dates';
+
+export type ImportedRecord = Record<string, any>;
+export type TimeSettings = SettingsTime & { working_days_config: WorkingDaysConfig | null };
+export type TimeSettingsChanges = Partial<
+  Pick<TimeSettings, 'work_days' | 'hours_per_day' | 'real_pct' | 'monthly_goal_cents' | 'working_days_config'>
+>;
+
+const numberOrZero = (value: unknown): number => {
+  const parsed = typeof value === 'string' && !value.trim() ? 0 : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const roundTo2 = (value: number) => Math.round(value * 100) / 100;
+
+/** The database keeps 0.57 and the app works with 57. */
+const toPercent = (value: unknown) => {
+  const stored = numberOrZero(value);
+  return roundTo2(stored <= 1 ? stored * 100 : stored);
+};
+
+export function normalizeTimeSettingsRecord(row: ImportedRecord | null | undefined): TimeSettings | null {
+  if (!row) return null;
+  const week = workingDaysConfigSchema.safeParse(row.working_days_config);
+
+  return {
+    id: row.id,
+    clinic_id: row.clinic_id,
+    work_days: row.working_days_per_month ?? row.work_days,
+    hours_per_day: row.hours_per_day,
+    real_pct: toPercent(row.real_hours_percentage ?? row.real_pct),
+    monthly_goal_cents: row.monthly_goal_cents ?? null,
+    working_days_config: week.success ? week.data : null,
+    updated_at: row.updated_at,
+  };
+}
+
+/**
+ * Only the fields the client sent. A partial client, such as the service wizard, must not
+ * erase the monthly goal or the working week.
+ */
+export function readTimeSettingsChanges(body: ImportedRecord): TimeSettingsChanges {
+  const changes: TimeSettingsChanges = {};
+  const realPct = body?.real_pct ?? body?.real_pct_decimal ?? body?.realPct;
+
+  if (body?.work_days != null) changes.work_days = Math.round(numberOrZero(body.work_days));
+  if (body?.hours_per_day != null) changes.hours_per_day = roundTo2(numberOrZero(body.hours_per_day));
+  if (realPct != null) changes.real_pct = roundTo2(numberOrZero(realPct));
+  if (body?.working_days_config !== undefined) changes.working_days_config = body.working_days_config || null;
+  if (body?.monthly_goal_cents !== undefined) {
+    const goal = Math.round(numberOrZero(body.monthly_goal_cents));
+    changes.monthly_goal_cents = goal > 0 ? goal : null;
+  }
+
+  return changes;
+}
+
+/** Returns the translation key of the first problem, or null when the settings can be saved. */
+export function findTimeSettingsProblem(changes: TimeSettingsChanges, stored: TimeSettings | null): string | null {
+  const base = zSettingsTime
+    .pick({ work_days: true, hours_per_day: true, real_pct: true })
+    .safeParse({
+      work_days: changes.work_days ?? stored?.work_days,
+      hours_per_day: changes.hours_per_day ?? stored?.hours_per_day,
+      real_pct: changes.real_pct ?? stored?.real_pct,
+    });
+  if (!base.success) return base.error.errors[0].message;
+
+  const week = workingDaysConfigSchema.nullish().safeParse(changes.working_days_config);
+  return week.success ? null : 'time.validation.week';
+}
+
+/** Column names of both database versions, with the percentage as a decimal. */
+export function toTimeSettingsColumns(changes: TimeSettingsChanges): Record<string, unknown> {
+  const columns: Record<string, unknown> = {};
+
+  if (changes.work_days !== undefined) {
+    columns.work_days = changes.work_days;
+    columns.working_days_per_month = changes.work_days;
+  }
+  if (changes.hours_per_day !== undefined) columns.hours_per_day = changes.hours_per_day;
+  if (changes.real_pct !== undefined) {
+    columns.real_pct = changes.real_pct / 100;
+    columns.real_hours_percentage = changes.real_pct / 100;
+  }
+  if (changes.working_days_config !== undefined) columns.working_days_config = changes.working_days_config;
+  if (changes.monthly_goal_cents !== undefined) columns.monthly_goal_cents = changes.monthly_goal_cents;
+
+  return columns;
+}

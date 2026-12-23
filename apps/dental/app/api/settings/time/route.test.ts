@@ -1,0 +1,136 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const CLINIC = '11111111-1111-4111-8111-111111111111'
+let rows: Array<Record<string, unknown>> = []
+const insert = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { rows.push({ ...row }) })
+const patch = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { Object.assign(rows[0], row) })
+
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
+vi.mock('@/lib/supabase', () => ({ isSupabaseConfigured: () => true }))
+vi.mock('@/lib/clinic', () => ({ resolveClinicContext: async () => ({ clinicId: CLINIC, userId: 'u' }) }))
+vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('@/lib/data-backend', () => ({
+  shouldReturnConvexData: () => true,
+  shouldUseConvexOnlyWritePath: () => true,
+  shouldWriteConvexData: () => true,
+}))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async () => rows,
+  upsertConvexDocumentByLegacyId: (...args: Parameters<typeof insert>) => insert(...args),
+  patchConvexDocumentByLegacyId: (...args: Parameters<typeof patch>) => patch(...args),
+}))
+
+import { GET, POST } from './route'
+
+const DAYS = {
+  manual: { monday: true, tuesday: true, wednesday: false, thursday: true, friday: true, saturday: false, sunday: false },
+  detected: null,
+  useHistorical: false,
+}
+const STORED = {
+  id: 's1',
+  clinic_id: CLINIC,
+  work_days: 22,
+  working_days_per_month: 22,
+  hours_per_day: 8,
+  real_pct: 0.8,
+  real_hours_percentage: 0.8,
+  monthly_goal_cents: 5000000,
+  working_days_config: DAYS,
+  updated_at: '2026-12-01T00:00:00.000Z',
+}
+
+const url = 'http://localhost/api/settings/time'
+const read = async () => (await (await GET(new NextRequest(url))).json()).data
+const save = async (body: object) => {
+  const response = await POST(new NextRequest(url, { method: 'POST', body: JSON.stringify(body) }))
+  return { status: response.status, json: await response.json() }
+}
+const stored = () => rows[0]
+
+beforeEach(() => {
+  insert.mockClear()
+  patch.mockClear()
+  rows = [{ ...STORED }]
+})
+
+describe('time settings route', () => {
+  it('returns the working days the clinic chose', async () => {
+    expect((await read()).working_days_config).toEqual(DAYS)
+  })
+
+  it('returns the percentage without floating point noise', async () => {
+    rows = [{ ...STORED, real_pct: 0.57, real_hours_percentage: 0.57 }]
+    expect((await read()).real_pct).toBe(57)
+    rows = [{ ...STORED, real_pct: 0.725, real_hours_percentage: 0.725 }]
+    expect((await read()).real_pct).toBe(72.5)
+  })
+
+  it('keeps the goal and the working days when the client does not send them', async () => {
+    const { status, json } = await save({ work_days: 20, hours_per_day: 8, real_pct: 80 })
+    expect(status).toBe(200)
+    expect(stored()).toMatchObject({ work_days: 20, monthly_goal_cents: 5000000, working_days_config: DAYS })
+    expect(json.data).toMatchObject({ work_days: 20, monthly_goal_cents: 5000000, working_days_config: DAYS })
+  })
+
+  it('changes only the goal when only the goal is sent', async () => {
+    const { status } = await save({ monthly_goal_cents: 7500000 })
+    expect(status).toBe(200)
+    expect(stored()).toMatchObject({
+      work_days: 22,
+      hours_per_day: 8,
+      real_pct: 0.8,
+      monthly_goal_cents: 7500000,
+      working_days_config: DAYS,
+    })
+  })
+
+  it('clears the goal when it is sent empty', async () => {
+    await save({ monthly_goal_cents: null })
+    expect(stored().monthly_goal_cents).toBeNull()
+  })
+
+  it('stores new working days', async () => {
+    const next = { ...DAYS, manual: { ...DAYS.manual, saturday: true } }
+    await save({ working_days_config: next })
+    expect(stored().working_days_config).toEqual(next)
+  })
+
+  it('rejects values that would leave the cost per minute wrong', async () => {
+    for (const body of [
+      { real_pct: 0 },
+      { real_pct: -5 },
+      { real_pct: 101 },
+      { real_pct: 'abc' },
+      { work_days: 0 },
+      { work_days: 32 },
+      { hours_per_day: 25 },
+      { working_days_config: { manual: {} } },
+    ]) {
+      const { status, json } = await save(body)
+      expect(status, JSON.stringify(body)).toBe(400)
+      expect(json.error).toMatch(/^t:time\.validation\./)
+      expect(json.message).toBe(json.error)
+    }
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('lets the clinic save again when the stored week is incomplete', async () => {
+    rows = [{ ...STORED, working_days_config: { useHistorical: true } }]
+    expect((await read()).working_days_config).toBeNull()
+    expect((await save({ work_days: 20 })).status).toBe(200)
+    expect(stored().working_days_config).toEqual({ useHistorical: true })
+  })
+
+  it('asks for the missing data when the clinic has nothing stored', async () => {
+    rows = []
+    expect((await save({ monthly_goal_cents: 100 })).status).toBe(400)
+    expect(insert).not.toHaveBeenCalled()
+    expect((await save({ work_days: 22, hours_per_day: 8, real_pct: 80 })).status).toBe(200)
+    expect(stored()).toMatchObject({ clinic_id: CLINIC, work_days: 22, real_pct: 0.8, monthly_goal_cents: null, working_days_config: null })
+  })
+})
