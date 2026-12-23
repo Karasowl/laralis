@@ -33,15 +33,19 @@ export function useRecipe() {
     setQuantities((now) => ({ ...now, [supply.id]: now[supply.id] || '1' }))
   }, [])
 
-  const dropSupply = useCallback(
-    (id: string) => {
+  const deleteSupply = useCallback(
+    async (id: string) => {
+      const result = await callApi(`/api/supplies/${id}`, 'DELETE')
+      // Somebody else may have deleted it before
+      if (!result.ok && result.status !== 404) return result
       setCatalog((now) => (now?.ok ? { ok: true, data: now.data.filter((supply) => supply.id !== id) } : now))
       removeLine(id)
+      return result
     },
     [removeLine]
   )
 
-  return { catalog, quantities, reload, setQuantity, removeLine, addSupply, dropSupply }
+  return { catalog, quantities, reload, setQuantity, removeLine, addSupply, deleteSupply }
 }
 
 export type Recipe = ReturnType<typeof useRecipe>

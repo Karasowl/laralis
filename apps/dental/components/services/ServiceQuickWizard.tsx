@@ -101,20 +101,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     }
   }
 
-  async function deleteSupplyFromCatalog(id: string) {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/supplies/${id}`, { method: 'DELETE', credentials: 'include' })
-      if (!res.ok) throw new Error('No se pudo eliminar el insumo')
-      recipe.dropSupply(id)
-    } catch (e: any) {
-      setError(e?.message || 'Error al eliminar insumo')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   if (loadingRole || costs === undefined) return <Loading compact message={t('wizard.loading')} />
   if (costs === null) {
     return <WizardNotice onClose={onCancel} action={{ label: t('wizard.retry'), onClick: reload }}>{t('wizard.costs_error')}</WizardNotice>
@@ -145,9 +131,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
         <RecipeStep
           recipe={recipe}
           variableCostCents={variableCostCents}
-          onDelete={(supply) => {
-            if (confirm('¿Eliminar este insumo del catálogo? Esta acción no se puede deshacer.')) deleteSupplyFromCatalog(supply.id)
-          }}
+          canDelete={can('supplies.delete')}
           onBack={() => setStep(1)}
           onNext={() => setStep(3)}
         >

@@ -16,14 +16,14 @@ const NO_SUPPLIES: CatalogSupply[] = []
 interface RecipeStepProps {
   recipe: Recipe
   variableCostCents: number
-  onDelete?: (supply: CatalogSupply) => void
+  canDelete: boolean
   onBack: () => void
   onNext: () => void
   children?: ReactNode
 }
 
 /** Supplies that the new service uses, with their quantities in portions. */
-export function RecipeStep({ recipe, variableCostCents, onDelete, onBack, onNext, children }: RecipeStepProps) {
+export function RecipeStep({ recipe, variableCostCents, canDelete, onBack, onNext, children }: RecipeStepProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const problemText = useProblemText()
@@ -81,7 +81,7 @@ export function RecipeStep({ recipe, variableCostCents, onDelete, onBack, onNext
               wrong={refusals > 0 && supply.id in quantities && !isQuantity(quantities[supply.id])}
               onQuantity={recipe.setQuantity}
               onRemove={recipe.removeLine}
-              onDelete={onDelete}
+              onDelete={canDelete ? recipe.deleteSupply : undefined}
             />
           ))}
         </ul>

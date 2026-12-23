@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
+import type { ApiResult } from './call-api'
+import { DeleteSupply } from './DeleteSupply'
 import type { CatalogSupply } from './quick-service'
 
 interface SupplyRowProps {
@@ -17,7 +19,8 @@ interface SupplyRowProps {
   wrong: boolean
   onQuantity: (id: string, typed: string) => void
   onRemove: (id: string) => void
-  onDelete?: (supply: CatalogSupply) => void
+  /** Deletes it from the clinic. Without it the role cannot. */
+  onDelete?: (id: string) => Promise<ApiResult<unknown>>
 }
 
 /** One supply of the catalog. Memoized, because a clinic may have hundreds and only one changes at a time. */
@@ -25,6 +28,8 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const errorId = React.useId()
+  const deleteButton = React.useRef<HTMLButtonElement>(null)
+  const [askingToDelete, setAskingToDelete] = React.useState(false)
   const { id, name } = supply
 
   return (
@@ -56,12 +61,30 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
           </Button>
         )}
         {onDelete && (
-          <Button type="button" variant="ghost" className="ml-auto px-3" onClick={() => onDelete(supply)}>
+          <Button
+            ref={deleteButton}
+            type="button"
+            variant="ghost"
+            className="ml-auto px-3"
+            aria-label={t('wizard.delete_from_catalog', { name })}
+            aria-expanded={askingToDelete}
+            onClick={() => setAskingToDelete((asking) => !asking)}
+          >
             {tCommon('delete')}
           </Button>
         )}
       </div>
       {wrong && <p id={errorId} className="text-sm text-destructive">{t('wizard.quantity_error')}</p>}
+      {onDelete && askingToDelete && (
+        <DeleteSupply
+          supply={supply}
+          onDelete={onDelete}
+          onClose={() => {
+            setAskingToDelete(false)
+            deleteButton.current?.focus()
+          }}
+        />
+      )}
     </li>
   )
 })

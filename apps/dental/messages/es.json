@@ -1773,23 +1773,20 @@
     "supplies_section_hint": "Agrega los insumos que consumes en este servicio para calcular su costo real.",
     "bulk_discount_title": "Aplicar Descuento Masivo",
     "bulk_discount_warning": "Atención: Esto aplicará el descuento a todos los servicios",
-    "bulk_discount_warning_description": "Se modificarán {count} servicios. Esta acción no se puede deshacer.",
+    "bulk_discount_warning_description": "{count, plural, one {Se modificará # servicio} other {Se modificarán # servicios}}. Esta acción no se puede deshacer.",
     "apply_bulk_discount": "Aplicar Descuento",
     "discount_configuration": "Configuración del Descuento",
     "bulk_discount_preview": "Vista Previa del Impacto",
     "total_services": "Servicios",
-    "revenue_before": "Ingresos Antes",
-    "revenue_after": "Ingresos Después",
     "total_discount": "descuento total",
-    "bulk_discount_info": "El descuento se aplicará sobre el precio con utilidad de cada servicio.",
-    "price_rounding_notice": "Los precios se redondearán automáticamente a múltiplos de ${amount}.",
+    "bulk_discount_info": "Se calcula sobre el precio normal de cada servicio.",
     "discount": "Descuento",
     "price_label": "Precio",
     "margin_label_short": "recargo",
     "no_results": "No se encontraron resultados",
     "remove_discount": "Quitar Descuento",
     "savings_label": "Ahorro",
-    "single_discount_info": "El descuento se aplicará sobre el precio con utilidad de este servicio.",
+    "single_discount_info": "Se calcula sobre el precio normal del servicio. No se suma al descuento que ya tenía.",
     "apply_discount": "Aplicar Descuento",
     "variable_cost": "Costo Variable",
     "filters": {
@@ -1816,7 +1813,10 @@
       "not_found": "Ese servicio ya no existe. Recarga la página",
       "load": "No se pudieron cargar los servicios",
       "price_missing": "Escribe el precio del servicio",
-      "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo."
+      "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo.",
+      "discount_type": "Elige el tipo de descuento",
+      "discount_amount": "Escribe un descuento mayor que cero",
+      "discount_over_price": "El descuento no puede ser mayor que el precio del servicio"
     },
     "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
     "remove_supply": "Quitar insumo",
@@ -1836,9 +1836,20 @@
       "quantity_of": "Cantidad de {name}",
       "quantity_error": "Escribe una cantidad mayor que cero o quita el insumo de la receta",
       "remove_from_recipe": "Quitar {name} de la receta",
-      "supplies_error": "No se pudieron cargar los insumos"
+      "supplies_error": "No se pudieron cargar los insumos",
+      "delete_from_catalog": "Eliminar {name} de los insumos de la clínica",
+      "delete_supply": "Se eliminará «{name}» de los insumos de la clínica, no solo de esta receta. Esto no se puede deshacer."
     },
-    "no_results_hint": "Cambia la búsqueda o quita algún filtro"
+    "no_results_hint": "Cambia la búsqueda o quita algún filtro",
+    "bulk_discount_description": "Cambia el descuento de todos los servicios a la vez",
+    "bulk_discount_replaces": "{count, plural, one {# servicio ya tiene descuento} other {# servicios ya tienen descuento}}. El nuevo lo reemplaza.",
+    "bulk_discount_removes": "{count, plural, one {Se quitará el descuento de # servicio} other {Se quitará el descuento de # servicios}}",
+    "bulk_discount_removes_description": "Volverán a su precio normal. Esta acción no se puede deshacer.",
+    "bulk_discount_free": "{count, plural, one {# servicio quedará en {price}} other {# servicios quedarán en {price}}}",
+    "bulk_discount_below_cost": "{count, plural, one {# servicio quedará por debajo de su costo} other {# servicios quedarán por debajo de su costo}}",
+    "discount_free": "El precio final será {price}. El servicio quedará gratis.",
+    "price_sum_before": "Suma de precios antes",
+    "price_sum_after": "Suma de precios después"
   },
   "businessSetup": {
     "assets": {

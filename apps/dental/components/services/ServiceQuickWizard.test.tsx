@@ -221,6 +221,35 @@ describe('ServiceQuickWizard', () => {
     expect(await screen.findByLabelText('Cantidad de Guantes')).toBeTruthy()
   })
 
+  it('asks before deleting a supply of the clinic, and says why it could not', async () => {
+    api['DELETE /api/supplies/gloves'] = { status: 409, body: { message: 'No se puede eliminar porque lo usa el servicio Limpieza.' } }
+    setup()
+    await fillBasics()
+    type('Cantidad de Guantes', '2')
+    press('Eliminar Guantes de los insumos de la clínica')
+    expect(screen.getByText(/Se eliminará «Guantes»/)).toBeTruthy()
+    press('Cancelar')
+    expect(screen.queryByText(/Se eliminará/)).toBeNull()
+    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
+
+    press('Eliminar Guantes de los insumos de la clínica')
+    press('Eliminar')
+    expect(await screen.findByText('No se puede eliminar porque lo usa el servicio Limpieza.')).toBeTruthy()
+    expect(screen.getByText('$3.80')).toBeTruthy()
+
+    api['DELETE /api/supplies/gloves'] = { body: { data: null } }
+    press('Eliminar')
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
+    expect(screen.getByText('$0.00')).toBeTruthy()
+  })
+
+  it('does not offer to delete supplies to a role that cannot', async () => {
+    api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
+    setup()
+    await fillBasics()
+    expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
+  })
+
   it('says when the fixed costs are missing', async () => {
     noCostYet({
       'GET /api/fixed-costs': { body: { data: [] } },
