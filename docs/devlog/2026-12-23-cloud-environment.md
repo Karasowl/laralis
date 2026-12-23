@@ -54,6 +54,18 @@ cortaba, quedaba en disco la copia completa, con contraseñas. Ahora se borra al
 La revisión encontró que las credenciales de Twilio quedaban en la base local, donde otro Next.js sin candado las podía
 usar. Se guardan en un archivo que solo lee el candado, y la base se queda con un marcador.
 
+### Cypress contra el Convex local
+
+- Las pruebas preparaban sus datos en el Supabase de pruebas. Si `.env.local` apunta a un Convex de la propia máquina,
+  `cypress.config.ts` usa ahora `local-convex.mjs`, que imita la parte del cliente de Supabase que necesitan. Contra
+  cualquier otra base se sigue negando.
+- Convex Auth cambia la llave de sesión en cada carga y Cypress restauraba una ya gastada, así que la app volvía al
+  login a media prueba. Fuera del sitio de pruebas, cada inicio de sesión es real.
+- `npm run dev:cloud -- --cypress` abre la app sin llaves reales y con su propia base.
+
+Pasan 20 de los 43 archivos. En una copia de `d819c3c` se comprobó que los 23 que fallan ya fallaban. Varios destapan partes de
+la app que siguen escribiendo solo en Supabase. Quedaron en TASK-20261223-convex-only-gaps.
+
 ## Archivos tocados
 
 `.claude/settings.json`, `scripts/cloud-setup.sh`, `apps/dental/scripts/cloud-dev.mjs`, `apps/dental/scripts/cloud/local-convex.mjs`,
@@ -61,6 +73,8 @@ usar. Se guardan en un archivo que solo lee el candado, y la base se queda con u
 
 Del segundo entorno: `scripts/cloud-keys.sh` y, en `apps/dental/scripts/cloud/`, `real-services.mjs`,
 `message-guard.mjs`, `message-guard.test.mjs` y `deploy-production.mjs`
+
+De Cypress: `cypress.config.ts`, `cypress/support/commands.ts` y `cypress/e2e/stage/04-multiclinic-isolation.cy.ts`
 
 ## Antes vs Después
 

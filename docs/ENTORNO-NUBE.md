@@ -45,12 +45,14 @@ encuentra un `.env.local` que no haya creado él. La red del entorno de fábrica
 1. En la computadora de Ismael, `bash scripts/cloud-keys.sh`. Junta las llaves de producción, crea una llave de Convex
    para la nube y deja todo en el portapapeles, sin mostrarlo. Pide apagar KDE Connect y ClipCascade si están
    compartiendo el portapapeles con otro equipo.
-2. En claude.ai/code, **New environment**. Nombre: `Laralis completo`.
+2. En claude.ai/code, **New environment**. Nombre: `Laralis completo`. También se le puede pedir a Claude en una sesión
+   de la nube: propone el entorno en una tarjeta y solo hay que aceptarla. Esa herramienta no admite comodines, por eso
+   los dominios de Convex van completos.
 3. **Network access**: `Limited`, con **Allow package managers** marcado y estos dominios:
 
 ```text
-*.convex.cloud
-*.convex.dev
+superb-grouse-940.convex.cloud
+api.convex.dev
 openrouter.ai
 api.deepgram.com
 api.resend.com
@@ -123,9 +125,16 @@ pide en esa conversación. Se niega si hay cambios sin commit en `apps/dental/co
 
 ## Cypress
 
-El entorno de fábrica bloquea la descarga de Cypress. Para usarlo hay que crear un entorno propio en claude.ai/code, con
-**Network access** en `Limited`, **Allow package managers** marcado y estos dominios: `download.cypress.io` y
-`cdn.cypress.io`. En esa sesión, `npx cypress install` y, con `npm run dev:cloud` corriendo, desde `apps/dental`:
+El entorno de fábrica bloquea la descarga de Cypress, así que se corre en "Laralis completo". La app se abre en un modo
+propio, con la clínica ficticia en una base aparte y sin ninguna llave real, porque las pruebas mandan mensajes y le
+hablan a Lara:
+
+```bash
+npx cypress install
+npm run dev:cloud -- --cypress
+```
+
+Con la app abierta, en otra terminal y desde `apps/dental`:
 
 ```bash
 CYPRESS_BASE_URL=http://localhost:3000 CYPRESS_TEST_EMAIL=qa-owner@laralis.test \
@@ -133,8 +142,12 @@ CYPRESS_TEST_PASSWORD='<DEFAULT_PASSWORD>' \
 npx cypress run --spec cypress/e2e/stage/01-readonly-dental-flow.cy.ts
 ```
 
-Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Las que usan `cy.task`
-para preparar sus datos necesitan el Supabase de pruebas y su llave, así que en la nube fallan.
+Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Antes de correrlas todas
+conviene `npm run dev:cloud -- --cypress --reseed`, porque algunas dejan registros cuando fallan.
+
+De los 43 archivos de `cypress/e2e/stage` pasan completos 20. Los otros 23 ya fallaban antes de este cambio, por la app o
+por la propia prueba. La lista con cada causa está en
+`tasks/2026-12-23-convex-only-gaps.md`.
 
 ## Fallos que ya estaban en `main`
 

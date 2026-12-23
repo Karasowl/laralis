@@ -53,6 +53,7 @@ Ver `docs/devlog/2026-07-31-fix-middleware-timeout-dead-supabase.md`.
 
 - [ ] TASK-20260731-dual-login-order - En modo `dual` el login intenta Supabase primero y solo cae al bridge de Convex cuando falla, arrastrando el retraso del intento fallido. Invertir el orden es un cambio de comportamiento de autenticación y necesita decisión explícita.
 - [ ] TASK-20260731-supabase-dependency-sweep - Registro, recuperación de contraseña, borrado de cuenta y export/import siguen apoyados en Supabase y hoy están rotos. Se solapa con TASK-20260728-supabase-raw-clients.
+- [ ] TASK-20261223-convex-only-gaps - Arreglar lo que sigue dependiendo de Supabase y destapó Cypress. Lo más serio: un recordatorio de cita ya enviado queda pendiente y puede repetirse cada 15 minutos. Ver `tasks/2026-12-23-convex-only-gaps.md`.
 
 ## Auditoría de seguridad y arquitectura (2026-07-28)
 

@@ -93,7 +93,7 @@ If present, link to devlog index: `docs/devlog/INDEX.md`
 
 \- The session installs its own dependencies through the hook in `.claude/settings.json`. If `node_modules` is missing, run `bash scripts/cloud-setup.sh`.
 
-\- To see the app, drive `/usr/bin/google-chrome` with `playwright-core`. Cypress needs the "Laralis completo" environment.
+\- To see the app, drive `/usr/bin/google-chrome` with `playwright-core`. Cypress needs the "Laralis completo" environment: `npx cypress install`, then `npm run dev:cloud -- --cypress`, which runs without real keys.
 
 \- Use `gh api` for pull requests. `gh pr` and `gh issue` fail there.
 
