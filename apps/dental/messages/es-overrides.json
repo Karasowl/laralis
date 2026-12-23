@@ -59,7 +59,7 @@
     "emailPlaceholder": "contacto@clinica.com"
   },
   "tips": {
-    "title": "Tip:",
+    "title": "Consejo:",
     "workspaceMulti": "Un espacio de trabajo puede contener múltiples clínicas. Es como una 'marca' que agrupa todas tus sucursales."
   },
   "notes": {
@@ -682,6 +682,6 @@
   "work_configuration": "Work Configuration",
   "work_days": "Work Days",
   "work_days_per_month": "Work Days Per Month",
-  "workspaces": "Workspaces",
+  "workspaces": "Espacios de trabajo",
   "yesDelete": "YesDelete"
 }

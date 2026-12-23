@@ -1708,8 +1708,8 @@
       "create_title": "Create Supply",
       "create_quick_description": "Enter basic information to create a new supply"
     },
-    "cost_summary_note": "Laralis combines fixed time cost (minutes x fixed cost per minute) and variable supply cost to derive the financial base cost (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Complete Time configuration to unlock the real fixed cost per minute (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
+    "cost_summary_note": "Laralis adds the fixed cost (minutes times fixed cost per minute) and the cost of the supplies to get the base cost of the service.",
+    "time_settings_warning": "Fill in the Time section to get a real fixed cost per minute.",
     "auto_base_price_hint": "Base price is calculated automatically from your fixed cost per minute plus the supplies you add. To adjust what the patient pays, use the tariff module.",
     "unknown_cost": "No cost",
     "durationPlaceholder": "e.g. 45",

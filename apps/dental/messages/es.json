@@ -202,13 +202,13 @@
   },
   "inbox": {
     "title": "Bandeja de entrada",
-    "subtitle": "Conversaciones de WhatsApp y traspaso de leads en un solo lugar.",
+    "subtitle": "Conversaciones de WhatsApp y prospectos en un solo lugar.",
     "search": {
       "placeholder": "Busca por nombre, número o campaña"
     },
     "labels": {
       "campaign": "Campaña",
-      "lead": "Lead",
+      "lead": "Prospecto",
       "patient": "Paciente",
       "assigned": "Asignado",
       "assignedToYou": "Asignado a ti",
@@ -253,7 +253,7 @@
       "noMessagesDescription": "Esta conversación no tiene mensajes."
     },
     "convert": {
-      "title": "Convertir lead a paciente",
+      "title": "Convertir prospecto en paciente",
       "description": "Crea el expediente del paciente y vincula esta conversación a su historial.",
       "firstName": "Nombre",
       "lastName": "Apellido",
@@ -265,7 +265,7 @@
       "success": "Paciente creado y vinculado a la conversación",
       "alreadyLinked": "Esta conversación ya estaba vinculada a un paciente",
       "errors": {
-        "generic": "No se pudo convertir el lead a paciente"
+        "generic": "No se pudo convertir el prospecto en paciente"
       }
     },
     "errors": {
@@ -284,12 +284,12 @@
     "title": "Configuración pendiente",
     "subtitle": "Tienes una configuración inicial que todavía no se ha terminado.",
     "emptyTitle": "No hay configuraciones pendientes",
-    "emptyDescription": "Puedes comenzar una configuración nueva para crear tu workspace y clínica.",
+    "emptyDescription": "Puedes comenzar una configuración nueva para crear tu espacio de trabajo y clínica.",
     "continue": "Continuar configuración",
     "startOver": "Empezar de nuevo",
     "delete": "Eliminar configuración incompleta",
     "logout": "Cerrar sesión",
-    "workspaceLabel": "Workspace",
+    "workspaceLabel": "Espacio de trabajo",
     "clinicLabel": "Clínica",
     "statusLabel": "Estado",
     "updatedLabel": "Última actividad",
@@ -314,7 +314,7 @@
       "title": "Progreso general",
       "description": "Avanza a tu ritmo. Puedes volver a un paso cuando quieras para ajustar datos.",
       "badge": {
-        "complete": "¡Checklist completada!",
+        "complete": "¡Lista completa!",
         "incomplete": "Seguimos afinando detalles"
       },
       "count": "{completed} de {total} pasos listos",
@@ -386,7 +386,7 @@
       "cta": {
         "patient": "Crear paciente",
         "treatment": "Crear tratamiento",
-        "finish": "Completar la configuración y abrir el dashboard"
+        "finish": "Completar la configuración y abrir el panel"
       },
       "note": "Cuando todos los pasos estén en verde podrás finalizar la configuración. Siempre puedes volver a editar cualquier dato."
     },
@@ -809,7 +809,7 @@
     "monthlyTrend": "Tendencia mensual",
     "noNewPatients": "Sin pacientes nuevos",
     "topServices": "Servicios Más Solicitados",
-    "error_loading": "Error al cargar el dashboard",
+    "error_loading": "Error al cargar el panel",
     "retry": "Reintentar",
     "refresh": "Actualizar",
     "refresh_data": "Actualizar datos",
@@ -972,7 +972,7 @@
       "ltv_cac_ratio": "Ratio LTV/CAC",
       "ratio_tooltip": "Por cada peso que inviertes en conseguir un paciente, cuántos pesos ganas. Un ratio de 3x significa que por cada $1 invertido, ganas $3",
       "conversion_rate": "Tasa de Conversión",
-      "conversion_description": "Leads a pacientes",
+      "conversion_description": "Prospectos que se volvieron pacientes",
       "conversion_tooltip": "De cada 100 personas interesadas, cuántas se convierten en pacientes reales",
       "excellent": "Excelente",
       "good": "Bueno",
@@ -1158,7 +1158,7 @@
       "emailPlaceholder": "contacto@clinica.com"
     },
     "tips": {
-      "title": "Tip:",
+      "title": "Consejo:",
       "workspaceMulti": "Un espacio de trabajo puede contener múltiples clínicas. Es como una 'marca' que agrupa todas tus sucursales."
     },
     "notes": {
@@ -1200,7 +1200,7 @@
       "requiredTitle": "Campo requerido",
       "workspaceNameRequired": "Por favor ingresa un nombre para tu espacio de trabajo",
       "clinicNameRequired": "Por favor ingresa un nombre para tu clínica",
-      "createWorkspace": "Error creando workspace",
+      "createWorkspace": "Error creando espacio de trabajo",
       "genericTitle": "Error",
       "genericDescription": "Hubo un problema al crear tu configuración",
       "missingRequiredFields": "Completa los campos obligatorios"
@@ -1323,7 +1323,7 @@
     "monthly_goal_help": "Define tu objetivo de ingresos mensual. El punto de equilibrio se mostrará como marcador intermedio.",
     "monthly_goal_placeholder": "Ej: 50000",
     "monthly_goal_section": "Meta de Ingresos",
-    "monthly_goal_explanation": "Tu meta mensual aparecerá en el dashboard junto al punto de equilibrio, permitiéndote ver el progreso hacia ambos objetivos.",
+    "monthly_goal_explanation": "Tu meta mensual aparecerá en el panel junto al punto de equilibrio, permitiéndote ver el progreso hacia ambos objetivos.",
     "workDaysPerMonth": "Días de Trabajo por Mes",
     "hoursPerDay": "Horas por Día",
     "effectiveWorkPercentage": "Porcentaje de Trabajo Efectivo",
@@ -1744,8 +1744,8 @@
       "create_title": "Crear Insumo",
       "create_quick_description": "Ingresa la información básica para crear un nuevo insumo"
     },
-    "cost_summary_note": "Laralis combina el costo fijo (minutos x costo fijo/minuto) y el costo variable de insumos para guardar el costo base financiero (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Configura la sección de Tiempo para obtener un costo fijo por minuto real (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
+    "cost_summary_note": "Laralis suma el costo fijo (minutos por costo fijo por minuto) y el costo de los insumos para calcular el costo base del servicio.",
+    "time_settings_warning": "Configura la sección de Tiempo para tener un costo fijo por minuto real.",
     "auto_base_price_hint": "El precio base se calcula automáticamente con tu costo fijo por minuto y los insumos agregados. Ajusta lo que paga el paciente desde el módulo de tarifario.",
     "unknown_cost": "Sin costo",
     "please_import_supplies": "Importa insumos para crear servicios",
@@ -1910,7 +1910,7 @@
   },
   "settings": {
     "title": "Configuración",
-    "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del workspace.",
+    "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del espacio de trabajo.",
     "team": {
       "title": "Equipo y roles",
       "description": "Invita miembros y gestiona permisos"
@@ -1938,7 +1938,7 @@
     "organization": "Organización",
     "businessSetup": "Configuración del Negocio",
     "variableCosts": "Costos Variables",
-    "dataBackup": "Datos y Respaldo",
+    "dataBackup": "Datos y respaldo",
     "accountSecurity": "Cuenta y Seguridad",
     "workspacesDesc": "Administra tus espacios de trabajo",
     "clinicsDesc": "Gestiona las sucursales de tu negocio",
@@ -2019,7 +2019,7 @@
       "saveSuccess": "Configuración de notificaciones guardada",
       "saveError": "Error al guardar la configuración",
       "testEmail": "Enviar email de prueba",
-      "testEmailDescription": "Envia un email de prueba a tu cuenta",
+      "testEmailDescription": "Envía un correo de prueba a tu cuenta",
       "testEmailSent": "Email de prueba enviado",
       "testEmailError": "Error al enviar email de prueba",
       "testWhatsapp": "Enviar WhatsApp de prueba",
@@ -2387,9 +2387,9 @@
       "enable_title": "Reservas publicas",
       "enable_description": "Activa el formulario publico de citas",
       "enable_switch": "Habilitar reservas",
-      "slug_label": "Slug publico",
+      "slug_label": "Enlace público",
       "slug_placeholder": "ej. clinica-lara",
-      "slug_help": "Se usa en /book/tu-slug",
+      "slug_help": "Se usa al final de la dirección: /book/tu-enlace",
       "public_link": "Enlace publico",
       "copy_link": "Copiar",
       "open_link": "Abrir",
@@ -2426,7 +2426,7 @@
       },
       "organization": {
         "title": "Organización",
-        "subtitle": "Crea workspaces y clínicas para tu equipo."
+        "subtitle": "Crea espacios de trabajo y clínicas para tu equipo."
       },
       "integrations": {
         "title": "Integraciones",
@@ -2653,7 +2653,7 @@
       },
       "messages": {
         "invalidFormat": "Archivo no admitido. Sube una exportación JSON creada por Laralis.",
-        "clinicMismatch": "La exportación corresponde a otra clínica o workspace.",
+        "clinicMismatch": "La exportación corresponde a otra clínica o espacio de trabajo.",
         "sizeExceeded": "El archivo es demasiado grande. El tamaño máximo permitido es {limit} MB.",
         "importSummaryTitle": "Datos restaurados",
         "importSummaryDescription": "Los datos importados ya están listos. Se restauró:",
@@ -2708,8 +2708,8 @@
     "securityInfoDesc": "Tu cuenta está protegida con inicio de sesión seguro",
     "sendVerificationCode": "Enviar código de verificación",
     "snapshots": {
-      "title": "Copias de seguridad",
-      "description": "Crea y restaura copias de los datos de la clínica"
+      "title": "Respaldos",
+      "description": "Crea y restaura respaldos de los datos de la clínica"
     },
     "verificationCode": "Código de verificación",
     "yesDeleteAccount": "Sí, eliminar mi cuenta"
@@ -4075,11 +4075,11 @@
   },
   "export": {
     "pageTitle": "Exportar e Importar Datos",
-    "pageDescription": "Respalda y restaura los datos de tu workspace con nuestro sistema seguro de exportación/importación",
+    "pageDescription": "Respalda y restaura los datos de tu espacio de trabajo con nuestro sistema seguro de exportación/importación",
     "title": "Exportar Datos",
-    "description": "Exporta todos los datos de tu workspace para respaldo o migración",
+    "description": "Exporta todos los datos de tu espacio de trabajo para respaldo o migración",
     "export": {
-      "title": "Exportar Workspace",
+      "title": "Exportar espacio de trabajo",
       "subtitle": "Descarga un respaldo completo de todos tus datos incluyendo clínicas, pacientes, tratamientos y más"
     },
     "options": {
@@ -4096,7 +4096,7 @@
     },
     "errors": {
       "title": "Error en la Exportación",
-      "noWorkspace": "No hay workspace seleccionado",
+      "noWorkspace": "No hay espacio de trabajo seleccionado",
       "noClinic": "No hay clínica seleccionada",
       "exportFailed": "Error al exportar datos",
       "unknown": "Ocurrió un error desconocido"
@@ -4108,10 +4108,10 @@
     },
     "info": {
       "title": "Información Importante",
-      "point1": "El archivo de exportación contiene TODOS los datos de tu workspace en formato JSON",
+      "point1": "El archivo de exportación contiene TODOS los datos de tu espacio de trabajo en formato JSON",
       "point2": "Mantén tu archivo de respaldo seguro - contiene información sensible",
       "point3": "Los archivos de exportación son compatibles con versiones futuras de la aplicación",
-      "point4": "Puedes importar este respaldo en cualquier workspace más adelante"
+      "point4": "Puedes importar este respaldo en cualquier espacio de trabajo más adelante"
     },
     "aiExport": {
       "title": "Exportar para IA Externa",
@@ -4135,7 +4135,7 @@
       "title": "Importar Datos",
       "description": "Restaura tus datos desde un archivo de respaldo",
       "upload": {
-        "title": "Importar Workspace",
+        "title": "Importar espacio de trabajo",
         "subtitle": "Sube un archivo de respaldo para restaurar tus datos",
         "dragDrop": "Arrastra y suelta tu archivo de respaldo aquí, o haz clic para buscar",
         "fileFormat": "Solo archivos JSON (.json)"
@@ -4147,7 +4147,7 @@
       "success": {
         "title": "Importación Exitosa",
         "description": "Tus datos se han importado exitosamente",
-        "goToWorkspace": "Ir al Workspace"
+        "goToWorkspace": "Ir al espacio de trabajo"
       },
       "errors": {
         "invalidFile": "Formato de archivo de respaldo inválido",
@@ -4162,8 +4162,8 @@
       "invalid": "Respaldo con Errores",
       "validDescription": "Este archivo de respaldo está listo para ser importado",
       "invalidDescription": "Por favor corrige los errores antes de importar",
-      "bundleInfo": "Información del Respaldo",
-      "workspaceName": "Workspace",
+      "bundleInfo": "Información del respaldo",
+      "workspaceName": "Espacio de trabajo",
       "exportDate": "Fecha de Exportación",
       "clinicCount": "Clínicas",
       "migrationRequired": "Migración Requerida",
@@ -4442,9 +4442,9 @@
       }
     },
     "marketingTimeline": {
-      "title": "Timeline de Marketing",
+      "title": "Línea de tiempo de marketing",
       "description": "Correlación entre eventos de marketing e ingresos",
-      "noData": "No hay datos de timeline",
+      "noData": "No hay datos para la línea de tiempo",
       "legend": {
         "revenue": "Ingresos",
         "events": "Eventos de marketing"
@@ -4574,11 +4574,11 @@
     },
     "export": {
       "pageTitle": "Exportar e Importar Datos",
-      "pageDescription": "Respalda y restaura los datos de tu workspace con nuestro sistema seguro de exportación/importación",
+      "pageDescription": "Respalda y restaura los datos de tu espacio de trabajo con nuestro sistema seguro de exportación/importación",
       "title": "Exportar Datos",
-      "description": "Exporta todos los datos de tu workspace para respaldo o migración",
+      "description": "Exporta todos los datos de tu espacio de trabajo para respaldo o migración",
       "export": {
-        "title": "Exportar Workspace",
+        "title": "Exportar espacio de trabajo",
         "subtitle": "Descarga un respaldo completo de todos tus datos incluyendo clínicas, pacientes, tratamientos y más"
       },
       "options": {
@@ -4597,7 +4597,7 @@
       },
       "errors": {
         "title": "Error en la Exportación",
-        "noWorkspace": "No hay workspace seleccionado",
+        "noWorkspace": "No hay espacio de trabajo seleccionado",
         "exportFailed": "Error al exportar datos",
         "unknown": "Ocurrió un error desconocido"
       },
@@ -4608,17 +4608,17 @@
       },
       "info": {
         "title": "Información Importante",
-        "point1": "El archivo de exportación contiene TODOS los datos de tu workspace en formato JSON",
+        "point1": "El archivo de exportación contiene TODOS los datos de tu espacio de trabajo en formato JSON",
         "point2": "Mantén tu archivo de respaldo seguro - contiene información sensible",
         "point3": "Los archivos de exportación son compatibles con versiones futuras de la aplicación",
-        "point4": "Puedes importar este respaldo en cualquier workspace más adelante"
+        "point4": "Puedes importar este respaldo en cualquier espacio de trabajo más adelante"
       }
     },
     "import": {
       "title": "Importar Datos",
       "description": "Restaura tus datos desde un archivo de respaldo",
       "upload": {
-        "title": "Importar Workspace",
+        "title": "Importar espacio de trabajo",
         "subtitle": "Sube un archivo de respaldo para restaurar tus datos",
         "dragDrop": "Arrastra y suelta tu archivo de respaldo aquí, o haz clic para buscar",
         "fileFormat": "Solo archivos JSON (.json)"
@@ -4630,7 +4630,7 @@
       "success": {
         "title": "Importación Exitosa",
         "description": "Tus datos se han importado exitosamente",
-        "goToWorkspace": "Ir al Workspace"
+        "goToWorkspace": "Ir al espacio de trabajo"
       },
       "errors": {
         "invalidFile": "Formato de archivo de respaldo inválido",
@@ -4644,8 +4644,8 @@
       "invalid": "Respaldo con Errores",
       "validDescription": "Este archivo de respaldo está listo para ser importado",
       "invalidDescription": "Por favor corrige los errores antes de importar",
-      "bundleInfo": "Información del Respaldo",
-      "workspaceName": "Workspace",
+      "bundleInfo": "Información del respaldo",
+      "workspaceName": "Espacio de trabajo",
       "exportDate": "Fecha de Exportación",
       "clinicCount": "Clínicas",
       "migrationRequired": "Migración Requerida",
@@ -5041,13 +5041,13 @@
     }
   },
   "snapshots": {
-    "pageTitle": "Snapshots",
-    "pageDescription": "Crea y restaura snapshots de respaldo de la clínica",
-    "title": "Snapshots de Clínica",
-    "description": "Crea respaldos puntuales de los datos de tu clínica. Los snapshots capturan todos tus pacientes, tratamientos, servicios, gastos y configuraciones.",
+    "pageTitle": "Respaldos",
+    "pageDescription": "Crea y restaura respaldos de la clínica",
+    "title": "Respaldos de la clínica",
+    "description": "Crea respaldos de los datos de tu clínica en un momento dado. Cada respaldo guarda todos tus pacientes, tratamientos, servicios, gastos y configuraciones.",
     "records": "{count, plural, one {# registro} other {# registros}}",
     "tablesIncluded": "Tablas incluidas",
-    "ownerOnly": "Solo los propietarios de la clínica pueden crear, eliminar y restaurar snapshots. Contacta a tu administrador si necesitas acceso.",
+    "ownerOnly": "Solo los propietarios de la clínica pueden crear, eliminar y restaurar respaldos. Contacta a tu administrador si necesitas acceso.",
     "types": {
       "manual": "Manual",
       "scheduled": "Programado",
@@ -5059,59 +5059,59 @@
       "daysAgo": "Hace {days} días"
     },
     "actions": {
-      "create": "Crear Snapshot",
+      "create": "Crear respaldo",
       "creating": "Creando...",
-      "createFirst": "Crear Primer Snapshot",
+      "createFirst": "Crear primer respaldo",
       "download": "Descargar",
       "delete": "Eliminar",
       "restore": "Restaurar",
       "expand": "Ver detalles",
       "collapse": "Ocultar detalles",
       "cancel": "Cancelar",
-      "confirmDelete": "Eliminar Snapshot",
-      "confirmRestore": "Restaurar Snapshot"
+      "confirmDelete": "Eliminar respaldo",
+      "confirmRestore": "Restaurar respaldo"
     },
     "info": {
-      "title": "Acerca de los Snapshots",
-      "point1": "Los snapshots capturan todos los datos de la clínica en un punto específico en el tiempo",
+      "title": "Acerca de los respaldos",
+      "point1": "Cada respaldo guarda todos los datos de la clínica en un momento específico",
       "point2": "Se crea automáticamente un respaldo antes de cualquier operación de restauración",
-      "point3": "Los snapshots se conservan por 30 días y luego se eliminan automáticamente"
+      "point3": "Los respaldos se conservan por 30 días y luego se eliminan automáticamente"
     },
     "empty": {
-      "title": "Sin Snapshots",
-      "description": "Crea tu primer snapshot para tener un respaldo de los datos de tu clínica. Los snapshots te ayudan a recuperarte de pérdidas accidentales de datos."
+      "title": "Aún no hay respaldos",
+      "description": "Crea tu primer respaldo para proteger los datos de tu clínica. Los respaldos te ayudan a recuperarte si se pierden datos por accidente."
     },
     "dialogs": {
       "delete": {
-        "title": "¿Eliminar Snapshot?",
-        "description": "Esta acción no se puede deshacer. El snapshot se eliminará permanentemente del almacenamiento."
+        "title": "¿Eliminar respaldo?",
+        "description": "Esta acción no se puede deshacer. El respaldo se eliminará permanentemente del almacenamiento."
       },
       "restore": {
-        "title": "¿Restaurar Snapshot?",
-        "description": "Esto reemplazará todos los datos actuales de la clínica con los datos de este snapshot.",
+        "title": "¿Restaurar respaldo?",
+        "description": "Esto reemplazará todos los datos actuales de la clínica con los datos de este respaldo.",
         "warning": "Se creará automáticamente un respaldo de tus datos actuales antes de restaurar."
       }
     },
-    "createSuccess": "Snapshot Creado",
+    "createSuccess": "Respaldo creado",
     "createSuccessDesc": "Se capturaron exitosamente {records} registros de tu clínica.",
-    "deleteSuccess": "Snapshot Eliminado",
+    "deleteSuccess": "Respaldo eliminado",
     "downloadSuccess": "Descarga Iniciada",
     "restoreSuccess": "Restauración Completa",
     "restoreSuccessDesc": "Se restauraron exitosamente {records} registros a tu clínica.",
     "errors": {
-      "fetchFailed": "Error al Cargar Snapshots",
-      "createFailed": "Error al Crear Snapshot",
-      "deleteFailed": "Error al Eliminar Snapshot",
-      "downloadFailed": "Error al Descargar Snapshot",
-      "restoreFailed": "Error al Restaurar Snapshot"
+      "fetchFailed": "No se pudieron cargar los respaldos",
+      "createFailed": "No se pudo crear el respaldo",
+      "deleteFailed": "No se pudo eliminar el respaldo",
+      "downloadFailed": "No se pudo descargar el respaldo",
+      "restoreFailed": "No se pudo restaurar el respaldo"
     }
   },
   "team": {
     "title": "Gestión de Equipo",
-    "description": "Administra miembros del workspace, acceso a clínicas e invitaciones",
+    "description": "Administra miembros del espacio de trabajo, acceso a clínicas e invitaciones",
     "noAccess": "No tienes permiso para ver la configuración del equipo",
     "tabs": {
-      "workspace": "Workspace",
+      "workspace": "Espacio de trabajo",
       "clinics": "Clínicas",
       "invitations": "Invitaciones",
       "roles": "Roles"
@@ -5131,19 +5131,19 @@
       "receptionist": "Recepcionista"
     },
     "workspace": {
-      "title": "Miembros del Workspace",
-      "noMembers": "No se encontraron miembros del workspace"
+      "title": "Miembros del espacio de trabajo",
+      "noMembers": "No se encontraron miembros del espacio de trabajo"
     },
     "clinics": {
       "title": "Miembros de Clínica",
       "noMembers": "No se encontraron miembros de la clínica",
-      "noMembersHint": "Los miembros con acceso al workspace pueden ser asignados a roles específicos de clínica",
-      "workspaceRole": "Workspace: {role}",
+      "noMembersHint": "Los miembros con acceso al espacio de trabajo pueden ser asignados a roles específicos de clínica",
+      "workspaceRole": "Espacio de trabajo: {role}",
       "chair": "Sillón {chair}",
       "addMemberTitle": "Agregar miembro a la clínica",
       "addMemberDescription": "Asigna a esta clínica a una persona del espacio de trabajo.",
       "addMember": "Agregar a la clínica",
-      "loadingMembers": "Cargando miembros del workspace...",
+      "loadingMembers": "Cargando miembros del espacio de trabajo...",
       "noAvailableMembers": "Todas las personas del espacio de trabajo ya están en esta clínica.",
       "selectMember": "Selecciona un miembro",
       "assignClinics": "Clínicas a asignar",
@@ -5156,13 +5156,13 @@
     "permissions": {
       "customize": "Personalizar permisos",
       "customizeHint": "Los permisos del rol base ya est n marcados. Activa o desactiva solo lo que quieras ajustar.",
-      "workspaceOverrideHint": "Este usuario tambi‚n es {role} en el workspace; su acceso puede ser mayor que lo mostrado aqu¡."
+      "workspaceOverrideHint": "Este usuario también es {role} en el espacio de trabajo. Su acceso puede ser mayor que lo mostrado aquí."
     },
     "selfAccess": {
       "title": "Mi acceso",
       "description": "Resumen de acceso para {clinic}.",
       "descriptionNoClinic": "Resumen de acceso para tu clínica actual.",
-      "workspaceRole": "Rol en el workspace",
+      "workspaceRole": "Rol en el espacio de trabajo",
       "clinicRole": "Rol en la clínica",
       "none": "Ninguno",
       "permissionsTitle": "Permisos clave",
@@ -5174,7 +5174,7 @@
         "settings": "Configuración",
         "team": "Gestion de equipo"
       },
-      "footer": "Si necesitas cambios, contacta a un admin del workspace."
+      "footer": "Si necesitas cambios, contacta a un admin del espacio de trabajo."
     },
     "customRoles": {
       "title": "Roles personalizados",
@@ -5209,13 +5209,13 @@
       "title": "Invitaciones",
       "pending": "pendientes",
       "noInvitations": "No se encontraron invitaciones",
-      "noInvitationsHint": "Invita nuevos miembros para unirse a tu workspace",
+      "noInvitationsHint": "Invita nuevos miembros para unirse a tu espacio de trabajo",
       "sentBy": "Invitado por {name}"
     },
     "invite": {
       "button": "Invitar Miembro",
       "title": "Invitar Nuevo Miembro",
-      "description": "Envía una invitación para unirse a tu workspace",
+      "description": "Envía una invitación para unirse a tu espacio de trabajo",
       "email": "Correo Electrónico",
       "emailPlaceholder": "colega@ejemplo.com",
       "invalidEmail": "Por favor ingresa un correo electrónico válido",
@@ -5255,7 +5255,7 @@
       "removeAccess": "Revocar Acceso",
       "removeFromClinic": "Eliminar de Clínica",
       "confirmRemove": "¿Eliminar a este miembro?",
-      "confirmRemoveDescription": "{name} perderá acceso a este workspace",
+      "confirmRemoveDescription": "{name} perderá acceso a este espacio de trabajo",
       "confirmRemoveFromClinic": "¿Eliminar de la clínica?",
       "confirmRemoveFromClinicDescription": "{name} perderá acceso a {clinic}"
     }
@@ -5263,7 +5263,7 @@
   "invite": {
     "title": "¡Has sido invitado!",
     "description": "Has sido invitado a unirte a {workspace}",
-    "workspace": "Workspace",
+    "workspace": "Espacio de trabajo",
     "clinic": "Clínica",
     "role": "Tu Rol",
     "expires": "Expira",
@@ -5307,7 +5307,7 @@
     },
     "accepted": {
       "title": "¡Bienvenido al Equipo!",
-      "description": "Te has unido exitosamente al workspace.",
+      "description": "Te has unido exitosamente al espacio de trabajo.",
       "redirecting": "Te llevamos al panel..."
     },
     "rejected": {
@@ -5346,7 +5346,7 @@
       "financial_reports": "Reportes financieros",
       "break_even": "Punto de equilibrio",
       "campaigns": "Campañas",
-      "leads": "Leads",
+      "leads": "Prospectos",
       "inbox": "Bandeja",
       "settings": "Configuración",
       "team": "Equipo",
@@ -5391,12 +5391,12 @@
         "description": "Aprende a configurar tu clínica en Laralis",
         "intro": "Esta guía te llevará paso a paso para configurar tu clínica en Laralis y empezar a usarlo en menos de 10 minutos.",
         "step1": {
-          "title": "Crea tu Workspace",
-          "content": "Al registrarte, el primer paso es crear un Workspace. Un workspace es tu espacio de trabajo principal donde puedes tener múltiples clínicas. Ingresa el nombre de tu consultorio o grupo de clínicas."
+          "title": "Crea tu espacio de trabajo",
+          "content": "Al registrarte, el primer paso es crear un espacio de trabajo. Ahí puedes tener una o varias clínicas. Escribe el nombre de tu consultorio o grupo de clínicas."
         },
         "step2": {
           "title": "Configura tu Primera Clínica",
-          "content": "Dentro del workspace, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparecerá en tus documentos y reportes."
+          "content": "Dentro del espacio de trabajo, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparecerá en tus documentos y reportes."
         },
         "step3": {
           "title": "Configura tus Horarios",
@@ -5443,8 +5443,8 @@
         "description": "Entiende tus números y toma mejores decisiones",
         "intro": "Laralis calcula automáticamente tus métricas financieras para que sepas exactamente cuánto ganas y qué necesitas para ser rentable.",
         "dashboard": {
-          "title": "El Dashboard",
-          "content": "Tu dashboard muestra un resumen de ingresos, gastos, tratamientos y pacientes del período seleccionado. Usa los filtros de fecha para ver diferentes períodos."
+          "title": "El panel",
+          "content": "Tu panel muestra un resumen de ingresos, gastos, tratamientos y pacientes del período seleccionado. Usa los filtros de fecha para ver diferentes períodos."
         },
         "breakEven": {
           "title": "Punto de Equilibrio",
@@ -5460,7 +5460,7 @@
         },
         "reports": {
           "title": "Reportes Mensuales",
-          "content": "En el Dashboard puedes ver comparativas mensuales. Usa el filtro de comparación para ver cómo te fue este mes vs el anterior o vs el mismo mes del año pasado."
+          "content": "En el panel puedes ver comparativas mensuales. Usa el filtro de comparación para ver cómo te fue este mes vs el anterior o vs el mismo mes del año pasado."
         }
       },
       "shortcuts": {
@@ -5523,7 +5523,7 @@
       },
       "canIHaveMultipleClinics": {
         "question": "¿Puedo tener múltiples clínicas?",
-        "answer": "Sí. Dentro de un workspace puedes crear varias clínicas. Cada una tiene sus propios pacientes, servicios y reportes."
+        "answer": "Sí. Dentro de un espacio de trabajo puedes crear varias clínicas. Cada una tiene sus propios pacientes, servicios y reportes."
       },
       "howToInviteStaff": {
         "question": "¿Cómo invito a mi equipo?",
