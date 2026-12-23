@@ -32,10 +32,35 @@ Se quiere desarrollar Laralis en sesiones de Claude Code en la nube, sin depende
   el resumen de reportes, y las campañas no traían `is_archived`.
 - `CLAUDE.md` describe el proyecto actual (`apps/dental` y Convex) y cómo trabajar en la nube.
 
+### Segundo entorno, con datos y servicios reales
+
+Ismael pidió que la nube también pueda ver datos reales, publicar en Convex, usar Lara, WhatsApp y correo, y correr
+Cypress. Eso necesita llaves, así que va en un entorno aparte, "Laralis completo". El de fábrica sigue sin ninguna.
+
+- Las llaves llegan como `LARALIS_REAL_<nombre>`. Con sus nombres normales, `CONVEX_DEPLOY_KEY` hace que cualquier
+  comando de Convex apunte a producción, y una prueba podría usar Twilio o Resend sin querer.
+- `npm run dev:cloud -- --real` trabaja sobre una copia. Exporta producción, quita contraseñas, sesiones, permisos de
+  Google Calendar y teléfonos suscritos, e importa el resto al Convex de la sesión.
+- `scripts/cloud/message-guard.mjs` se carga en Next.js antes que la app y revisa cada llamada a Resend, Twilio y
+  360dialog. Así no se cambió código de producción. Convex manda los códigos de acceso desde su propio proceso, y esos
+  pasan por el mismo candado con `RESEND_BASE_URL`.
+- `npm run convex:prod` enseña qué cambiaría. Solo publica con `-- --deploy`.
+- `scripts/cloud-keys.sh` junta las llaves en la computadora de Ismael y las deja en el portapapeles.
+
+Dos errores que salieron al probarlo. Con el candado y el proxy puestos también en Convex, sus acciones de Node no
+podían hablar con su propia base, así que solo los llevan Next.js y el reenvío de correos. Y si la descarga fallaba o se
+cortaba, quedaba en disco la copia completa, con contraseñas. Ahora se borra al salir y al arrancar.
+
+La revisión encontró que las credenciales de Twilio quedaban en la base local, donde otro Next.js sin candado las podía
+usar. Se guardan en un archivo que solo lee el candado, y la base se queda con un marcador.
+
 ## Archivos tocados
 
 `.claude/settings.json`, `scripts/cloud-setup.sh`, `apps/dental/scripts/cloud-dev.mjs`, `apps/dental/scripts/cloud/local-convex.mjs`,
 `apps/dental/scripts/qa-stage-seed.mjs`, los dos `package.json`, `.gitignore`, `CLAUDE.md`, `docs/ENTORNO-NUBE.md`
+
+Del segundo entorno: `scripts/cloud-keys.sh` y, en `apps/dental/scripts/cloud/`, `real-services.mjs`,
+`message-guard.mjs`, `message-guard.test.mjs` y `deploy-production.mjs`
 
 ## Antes vs Después
 
@@ -45,6 +70,10 @@ Se quiere desarrollar Laralis en sesiones de Claude Code en la nube, sin depende
 ## Cómo probar
 
 `bash scripts/cloud-setup.sh` y `npm run dev:cloud` en un clon nuevo. Entrar como `qa-owner@laralis.test`.
+
+`npm --workspace @laralis/dental run test -- --run scripts/cloud` prueba el candado. El resto se probó con otra base
+local haciendo de producción y llaves falsas: la copia abre con sus 30 pacientes, crear uno no cambia la producción de
+mentira, un correo a un paciente sale bloqueado, y el permitido, el código de acceso y Lara llegan hasta su proveedor.
 
 ## Riesgos y rollback
 

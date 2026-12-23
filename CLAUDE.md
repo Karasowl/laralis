@@ -87,17 +87,19 @@ If present, link to devlog index: `docs/devlog/INDEX.md`
 
 \## Cloud sessions (Claude Code on the web)
 
-\- A cloud session has no secrets and no real data. When `CLAUDE_CODE_REMOTE=true`, run the app with `npm run dev:cloud`: local Convex on port 3210 with fake QA data, Next.js on port 3000. It writes its own `apps/dental/.env.local`.
+\- By default a cloud session has no secrets and no real data. When `CLAUDE_CODE_REMOTE=true`, run the app with `npm run dev:cloud`: local Convex on port 3210 with fake QA data, Next.js on port 3000. It writes its own `apps/dental/.env.local`.
 
 \- Sign in as `qa-owner@laralis.test`, password in `DEFAULT_PASSWORD` of `apps/dental/scripts/qa-stage-seed.mjs`. `npm run dev:cloud -- --reseed` restores the data.
 
 \- The session installs its own dependencies through the hook in `.claude/settings.json`. If `node_modules` is missing, run `bash scripts/cloud-setup.sh`.
 
-\- To see the app, drive `/usr/bin/google-chrome` with `playwright-core`. Cypress cannot be downloaded in the default environment.
+\- To see the app, drive `/usr/bin/google-chrome` with `playwright-core`. Cypress needs the "Laralis completo" environment.
 
 \- Use `gh api` for pull requests. `gh pr` and `gh issue` fail there.
 
-\- Convex deploys, production data and real AI, WhatsApp or email keys stay out of the cloud. Details in `docs/ENTORNO-NUBE.md`.
+\- The "Laralis completo" environment adds real keys as `LARALIS_REAL_*`. There, `npm run dev:cloud -- --real` works on a private copy of the production data. Never call a real service, a real patient or production Convex by any other path, and never print those values.
+
+\- `npm run convex:prod` shows what a production Convex deploy would change. `npm run convex:prod -- --deploy` publishes, and only when Ismael asks for it in that conversation. Details in `docs/ENTORNO-NUBE.md`.
 
 
 

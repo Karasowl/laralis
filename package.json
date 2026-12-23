@@ -9,6 +9,7 @@
     "dev": "npm run dev:dental",
     "dev:dental": "npm --workspace @laralis/dental run dev",
     "dev:cloud": "npm --workspace @laralis/dental run dev:cloud --",
+    "convex:prod": "npm --workspace @laralis/dental run convex:prod --",
     "build": "npm run build:dental",
     "build:dental": "npm --workspace @laralis/dental run build",
     "start:dental": "npm --workspace @laralis/dental run start",
