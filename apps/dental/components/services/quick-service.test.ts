@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
+import { basicsSchema, serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
 
 const SUPPLIES: CatalogSupply[] = [
   { id: 'anesthesia', name: 'Anestesia local', price_cents: 115000, portions: 50 }, // 23.00 a portion
@@ -49,6 +49,25 @@ describe('serviceFigures', () => {
   it('counts nothing for what is half written, for a supply that is gone or for one without portions', () => {
     const recipe = service({ basics: { name: '', minutes: '', markup: '-' }, quantities: { anesthesia: '', gloves: '-3', gone: '4', old: '2' } })
     expect(serviceFigures(recipe, SUPPLIES, PER_MINUTE)).toEqual({ fixedCostCents: 0, variableCostCents: 0, costCents: 0, priceCents: 0 })
+  })
+})
+
+describe('basicsSchema', () => {
+  const problems = (changes: object) => {
+    const result = basicsSchema.safeParse({ name: 'Pulpotomía', minutes: '45', markup: '33.5', ...changes })
+    return result.success ? [] : result.error.issues.map(({ message }) => message)
+  }
+
+  it('accepts what a dentist types', () => {
+    expect(problems({})).toEqual([])
+    expect(problems({ minutes: '1', markup: '0' })).toEqual([])
+    expect(problems({ minutes: '1440', markup: '999.99' })).toEqual([])
+  })
+
+  it('explains each field that is empty or makes no sense', () => {
+    expect(problems({ name: '   ' })).toEqual(['services.errors.name'])
+    for (const minutes of ['', '0', '-5', '45.5', '1441']) expect(problems({ minutes })).toEqual(['services.errors.minutes'])
+    for (const markup of ['', '-1', '1000']) expect(problems({ markup })).toEqual(['services.errors.margin'])
   })
 })
 

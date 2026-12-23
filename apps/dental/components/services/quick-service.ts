@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { recipeCostCents } from '@/components/pricing/service-price'
 import { calculateTariff } from '@/lib/calc/tarifa'
 import { pesosToCents } from '@/lib/money'
@@ -23,6 +24,18 @@ export interface QuickService {
   /** The price goes to the nearest multiple of these pesos */
   roundTo: number
 }
+
+const isBetween = (typed: string, min: number, max: number) =>
+  typed.trim() !== '' && Number(typed) >= min && Number(typed) <= max
+
+// Same limits as the API. The messages are translation keys.
+export const basicsSchema = z.object({
+  name: z.string().trim().min(1, 'services.errors.name'),
+  minutes: z
+    .string()
+    .refine((typed) => isBetween(typed, 1, 24 * 60) && Number.isInteger(Number(typed)), 'services.errors.minutes'),
+  markup: z.string().refine((typed) => isBetween(typed, 0, 999.99), 'services.errors.margin'),
+})
 
 const positiveOrZero = (typed: string): number => {
   const value = Number(typed)

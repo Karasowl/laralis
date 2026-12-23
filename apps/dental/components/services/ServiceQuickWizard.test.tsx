@@ -1,3 +1,5 @@
+import type * as React from 'react'
+import { createPortal } from 'react-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +34,16 @@ function setup() {
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+/** Fills in the first step and leaves the wizard in the recipe */
+async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' } = {}) {
+  await screen.findByRole('button', { name: 'Siguiente' })
+  type('Nombre del Servicio', name)
+  type('Duración (minutos)', minutes)
+  type('Recargo sobre costo (%)', markup)
+  press('Siguiente')
+  await screen.findByRole('button', { name: 'Atrás' })
+}
 
 describe('ServiceQuickWizard', () => {
   beforeEach(() => {
@@ -93,13 +105,45 @@ describe('ServiceQuickWizard', () => {
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
   })
 
+  it('keeps the numbers as they are typed and explains the wrong ones', async () => {
+    setup()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    const minutes = screen.getByLabelText('Duración (minutos)') as HTMLInputElement
+
+    type('Duración (minutos)', '')
+    expect(minutes.value).toBe('')
+    press('Siguiente')
+    expect(await screen.findByText('Escribe el nombre del servicio')).toBeTruthy()
+    expect(screen.getByText('Escribe la duración en minutos completos, entre 1 y 1440')).toBeTruthy()
+    expect(minutes.getAttribute('aria-invalid')).toBe('true')
+
+    type('Duración (minutos)', '45')
+    await waitFor(() => expect(minutes.getAttribute('aria-invalid')).toBe('false'))
+    expect(minutes.value).toBe('45')
+  })
+
+  it('does not submit the form of the treatment around it, and keeps what was typed when going back', async () => {
+    const submitTreatment = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={submitTreatment}>
+        <NextIntlClientProvider locale="es" messages={messages as unknown as AbstractIntlMessages}>
+          {createPortal(<ServiceQuickWizard onDone={onDone} onCancel={onCancel} />, document.body)}
+        </NextIntlClientProvider>
+      </form>
+    )
+    await fillBasics({ name: 'Corona', minutes: '75', markup: '33.5' })
+    expect(submitTreatment).not.toHaveBeenCalled()
+
+    press('Atrás')
+    const typed = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value
+    expect([typed('Nombre del Servicio'), typed('Duración (minutos)'), typed('Recargo sobre costo (%)')]).toEqual(['Corona', '75', '33.5'])
+  })
+
   it('stores the price and the markup that it shows', async () => {
     api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
     setup()
 
-    await screen.findByRole('button', { name: 'Siguiente' })
-    fireEvent.change(screen.getByPlaceholderText('Ej: Limpieza dental'), { target: { value: 'Pulpotomía' } })
-    press('Siguiente')
+    await fillBasics()
     fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '2' } })
     press('Siguiente')
 

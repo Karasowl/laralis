@@ -11,7 +11,8 @@ import { usePermissions } from '@/hooks/use-permissions'
 import { useTranslations } from 'next-intl'
 import { formatCurrency } from '@/lib/money'
 import { Trash2 } from 'lucide-react'
-import { serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
+import { BasicsStep } from './BasicsStep'
+import { serviceFigures, servicePayload, type CatalogSupply, type QuickService, type ServiceBasics } from './quick-service'
 import { ScheduleStep } from './ScheduleStep'
 import { useClinicCosts } from './use-clinic-costs'
 import { WizardNotice } from './WizardNotice'
@@ -23,6 +24,7 @@ interface WizardProps {
 
 type SupplyRow = CatalogSupply & { cost_per_portion_cents: number }
 
+const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
 const ROUND_TO_PESOS = 50
 
 export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
@@ -34,9 +36,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const { costs, reload } = useClinicCosts()
 
   const [step, setStep] = React.useState<1 | 2 | 3>(1)
-  const [name, setName] = React.useState('')
-  const [minutes, setMinutes] = React.useState<number>(30)
-  const [margin, setMargin] = React.useState<number>(60)
+  const [basics, setBasics] = React.useState(NEW_SERVICE)
 
   const [supplies, setSupplies] = React.useState<SupplyRow[]>([])
   const [search, setSearch] = React.useState('')
@@ -79,13 +79,11 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   }, [supplies, search])
 
   const service: QuickService = {
-    basics: { name, minutes: String(minutes), markup: String(margin) },
+    basics,
     quantities: Object.fromEntries(Object.entries(selected).filter(([, qty]) => qty > 0).map(([id, qty]) => [id, String(qty)])),
     roundTo: ROUND_TO_PESOS,
   }
   const { fixedCostCents, variableCostCents, priceCents } = serviceFigures(service, supplies, costs?.perMinuteCents ?? 0)
-
-  const canContinueStep1 = name.trim().length > 1 && minutes > 0
 
   async function handleCreateService() {
     setLoading(true)
@@ -172,26 +170,14 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       {error && <div className="text-sm text-destructive">{String(error)}</div>}
 
       {step === 1 && (
-        <div className="space-y-4">
-          <div className="grid gap-3">
-            <div className="grid gap-2">
-              <Label>Nombre del servicio</Label>
-              <Input value={name} onChange={e => setName(e.target.value)} placeholder={t('servicePlaceholder')} />
-            </div>
-            <div className="grid gap-2">
-              <Label>Duración (min)</Label>
-              <Input type="number" value={minutes} onChange={e => setMinutes(Math.max(1, Number(e.target.value || 0)))} />
-            </div>
-            <div className="grid gap-2">
-              <Label>Recargo sobre costo %</Label>
-              <Input type="number" value={margin} onChange={e => setMargin(Math.max(0, Number(e.target.value || 0)))} />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onCancel}>{tCommon('cancel')}</Button>
-            <Button disabled={!canContinueStep1} onClick={() => setStep(2)}>{tCommon('next')}</Button>
-          </div>
-        </div>
+        <BasicsStep
+          basics={basics}
+          onCancel={onCancel}
+          onNext={(typed) => {
+            setBasics(typed)
+            setStep(2)
+          }}
+        />
       )}
 
       {step === 2 && (
@@ -265,16 +251,16 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       {step === 3 && (
         <div className="space-y-4">
           <div className="rounded-md border p-3 space-y-2 text-sm">
-            <div className="flex justify-between"><span>Minutos</span><span className="font-medium">{minutes}</span></div>
+            <div className="flex justify-between"><span>Minutos</span><span className="font-medium">{basics.minutes}</span></div>
             <div className="flex justify-between"><span>Costo fijo</span><span className="font-medium">{formatCurrency(fixedCostCents)}</span></div>
             <div className="flex justify-between"><span>Costo variable</span><span className="font-medium">{formatCurrency(variableCostCents)}</span></div>
-            <div className="flex justify-between"><span>Recargo sobre costo</span><span className="font-medium">{margin}%</span></div>
+            <div className="flex justify-between"><span>Recargo sobre costo</span><span className="font-medium">{basics.markup}%</span></div>
             <div className="flex justify-between"><span>Redondeo</span><span className="font-medium">{ROUND_TO_PESOS}</span></div>
             <div className="flex justify-between text-base"><span>Precio</span><span className="font-semibold">{formatCurrency(priceCents)}</span></div>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setStep(2)}>{tCommon('back')}</Button>
-            <Button disabled={loading || !name} onClick={handleCreateService}>{loading ? tCommon('saving') : tCommon('create')}</Button>
+            <Button disabled={loading} onClick={handleCreateService}>{loading ? tCommon('saving') : tCommon('create')}</Button>
           </div>
         </div>
       )}

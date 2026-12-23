@@ -11,6 +11,7 @@ import { zSettingsTimeForm } from '@/lib/zod'
 import { callApi } from './call-api'
 import { useProblemText } from './use-problem-text'
 import { WizardField } from './WizardField'
+import { WizardForm } from './WizardForm'
 
 // Same limits as the time screen. The goal is left out, so the API keeps the stored one.
 const scheduleSchema = zSettingsTimeForm.pick({ work_days: true, hours_per_day: true, real_pct: true })
@@ -44,15 +45,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
   })
 
   return (
-    <form
-      noValidate
-      className="space-y-4"
-      onSubmit={(event) => {
-        // The wizard is drawn inside the form of the treatment
-        event.stopPropagation()
-        void save(event)
-      }}
-    >
+    <WizardForm onSubmit={save}>
       <p className="text-sm text-muted-foreground">{t('services.wizard.schedule_missing')}</p>
       <div className="grid gap-4">
         <WizardField label={t('time.work_days_per_month')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />
@@ -64,6 +57,6 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
         <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={isSubmitting}>{t(isSubmitting ? 'common.saving' : 'common.save')}</Button>
       </div>
-    </form>
+    </WizardForm>
   )
 }
