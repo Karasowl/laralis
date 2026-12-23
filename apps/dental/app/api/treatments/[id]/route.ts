@@ -193,10 +193,20 @@ export async function PUT(
 
       // The screens edit the price and the balance. What was paid follows from both, read here
       // because the browser may not know yet about a payment registered in another tab.
+      const balanceBefore = getTreatmentOutstandingBalanceCents(current)
       const changesMoney = payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
       if (changesMoney && payload.amount_paid_cents === undefined) {
-        const balance = payload.pending_balance_cents ?? getTreatmentOutstandingBalanceCents(current)
+        const balance = payload.pending_balance_cents ?? balanceBefore
         payload.amount_paid_cents = Math.max(0, Number(payload.price_cents ?? current.price_cents ?? 0) - balance)
+      }
+
+      // Lowering what is owed registers a payment, so it takes the same permission as charging
+      const registersPayment =
+        payload.amount_paid_cents > Number(current.amount_paid_cents || 0) &&
+        (body.amount_paid_cents !== undefined || payload.pending_balance_cents < balanceBefore)
+      if (registersPayment) {
+        const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
+        if (cannotCharge) return cannotCharge
       }
 
       // Reproduce trigger 73 (calculate_treatment_is_paid), which also fires on UPDATE:

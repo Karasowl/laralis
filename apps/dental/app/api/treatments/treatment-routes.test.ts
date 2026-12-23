@@ -6,6 +6,7 @@ type Row = Record<string, any>
 
 const tables: Record<string, Row[]> = {}
 let clock = 0
+let missingPermissions: string[] = []
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/clinic', () => ({
@@ -13,7 +14,10 @@ vi.mock('@/lib/clinic', () => ({
   resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
     ({ clinicId: requestedClinicId || CLINIC, userId: 'u' }),
 }))
-vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/permissions', () => ({
+  forbiddenIfMissingPermission: async (_userId: string, _clinicId: string, permission: string) =>
+    missingPermissions.includes(permission) ? Response.json({ error: 'Forbidden' }, { status: 403 }) : null,
+}))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({}) }))
 vi.mock('@/lib/google-calendar', () => ({}))
@@ -92,6 +96,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
   for (const table of Object.keys(tables)) delete tables[table]
+  missingPermissions = []
   tables.patients = [
     { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
     { id: FOREIGN_PATIENT, clinic_id: OTHER_CLINIC, first_name: 'Luz', last_name: 'Vega' },
@@ -173,6 +178,29 @@ describe('editing a treatment', () => {
 
     expect(response.status).toBe(400)
     expect(saved('booked')).toMatchObject({ price_cents: 100000, pending_balance_cents: 60000 })
+  })
+
+  it.each([
+    ['lowering what is owed', { pending_balance_cents: 0 }],
+    ['raising what was paid', { amount_paid_cents: 100000 }],
+  ])('takes the permission to charge for %s', async (_name, changes) => {
+    missingPermissions = ['treatments.mark_paid']
+
+    const response = await PUT(request('PUT', changes), on('booked'))
+
+    expect(response.status).toBe(403)
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 40000, pending_balance_cents: 60000 })
+  })
+
+  it.each([
+    ['a lower price with the same amount paid', { price_cents: 80000, pending_balance_cents: 40000 }],
+    ['a debt that was missing', { pending_balance_cents: 70000 }],
+    ['the state and the notes', { status: 'completed', notes: 'Llamar antes' }],
+  ])('lets who can not charge save %s', async (_name, changes) => {
+    missingPermissions = ['treatments.mark_paid']
+
+    expect((await PUT(request('PUT', changes), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject(changes)
   })
 })
 
