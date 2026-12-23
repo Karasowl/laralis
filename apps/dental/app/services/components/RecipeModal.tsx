@@ -53,10 +53,12 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
         open
         onOpenChange={(open) => !open && onClose()}
         title={`${t('manage_supplies')} - ${service.name}`}
+        description={t('supplies_section_hint')}
         cancelLabel={tCommon('cancel')}
         submitLabel={tCommon('save')}
         onSubmit={submit}
         maxWidth="lg"
+        className="flex flex-col"
       >
         <div className="space-y-4">
           <Card>
