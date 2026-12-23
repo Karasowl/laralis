@@ -1351,8 +1351,12 @@
       },
       "summary": {
         "usingHistorical": "✓ Usando patrón histórico detectado automáticamente",
-        "usingManual": "Trabajas {count} días por semana según configuración manual"
-      }
+        "usingManual": "Trabajas {count, plural, one {# día} other {# días}} por semana según configuración manual",
+        "notChosen": "Todavía no eliges tus días. Mientras tanto se usan los días por mes que escribiste arriba"
+      },
+      "refreshError": "No se pudo revisar tu historial. Intenta de nuevo",
+      "refreshEmpty": "Todavía no hay suficientes tratamientos completados en los últimos {days} días para saber qué días trabajas",
+      "refreshFound": "Encontramos los días que sueles trabajar. Revísalos y guarda"
     },
     "fixedCostPerMinute": "Costo Fijo por Minuto",
     "formTitle": "Configuración de Tiempo",
@@ -1371,7 +1375,9 @@
     "messages": {
       "saved": "Configuración de tiempo guardada exitosamente",
       "saveError": "Error al guardar configuración de tiempo",
-      "loadError": "Error al cargar configuración de tiempo"
+      "loadError": "Error al cargar configuración de tiempo",
+      "noClinic": "Elige una clínica para guardar tu configuración",
+      "noConnection": "No se pudo guardar. Revisa tu conexión a internet e intenta de nuevo"
     },
     "calculatedCosts": "Costos Calculados",
     "fixedCostPerHour": "Costo Fijo por Hora",
@@ -1388,8 +1394,13 @@
       "days_range": "Los días de trabajo deben ir de 1 a 31",
       "hours_range": "Las horas por día deben ir de 1 a 24",
       "pct_range": "La productividad debe ser mayor a 0% y de máximo 100%",
-      "week": "Revisa los días de la semana que marcaste"
-    }
+      "week": "Revisa los días de la semana que marcaste",
+      "min_goal": "La meta no puede ser negativa",
+      "max_goal": "La meta es demasiado grande"
+    },
+    "min_hours_help": "Las horas que tu consultorio está abierto al día, por ejemplo 7.5",
+    "refreshed": "Los datos están al día",
+    "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo"
   },
   "supplies": {
     "title": "Insumos",
@@ -1758,17 +1769,6 @@
       "priceRange": "Rango de precio",
       "durationRange": "Duracion (minutos)",
       "hasDiscount": "Con descuento"
-    }
-  },
-  "businessSetup": {
-    "assets": {
-      "totalInvestment": "Inversión Total",
-      "assets": "activos",
-      "depreciationPeriod": "Periodo de Depreciación",
-      "years": "años",
-      "months": "meses",
-      "perMonth": "por mes",
-      "yearlyDepreciation": "Depreciación Anual",
     },
     "errors": {
       "name": "Escribe el nombre del servicio",
@@ -1787,6 +1787,17 @@
       "in_use_bookings": "No puedes eliminar este servicio. Tiene {count, plural, one {# solicitud de cita pendiente} other {# solicitudes de cita pendientes}}.",
       "not_found": "Ese servicio ya no existe. Recarga la página",
       "load": "No se pudieron cargar los servicios"
+    }
+  },
+  "businessSetup": {
+    "assets": {
+      "totalInvestment": "Inversión Total",
+      "assets": "activos",
+      "depreciationPeriod": "Periodo de Depreciación",
+      "years": "años",
+      "months": "meses",
+      "perMonth": "por mes",
+      "yearlyDepreciation": "Depreciación Anual",
       "perYear": "por año",
       "depreciationExplanation": "Explicación de la Depreciación",
       "formula": "Fórmula",

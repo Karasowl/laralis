@@ -1,27 +1,38 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Calendar,
   RefreshCw,
   TrendingUp,
-  Check,
-  X
+  Check
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { WorkingDaysConfig } from '@/lib/calc/dates'
 
 interface WorkingDaySelectorProps {
-  value: WorkingDaysConfig
+  /** Null while the clinic has not chosen its days */
+  value: WorkingDaysConfig | null
   onChange: (config: WorkingDaysConfig) => void
-  clinicId?: string
   onRefreshPattern?: () => Promise<void>
-  loading?: boolean
+}
+
+export const NO_WORKING_DAYS: WorkingDaysConfig = {
+  manual: {
+    monday: false,
+    tuesday: false,
+    wednesday: false,
+    thursday: false,
+    friday: false,
+    saturday: false,
+    sunday: false
+  },
+  detected: null,
+  useHistorical: true
 }
 
 const DAYS_ORDER = [
@@ -35,14 +46,15 @@ const DAYS_ORDER = [
 ] as const
 
 export function WorkingDaysSelector({
-  value,
+  value: config,
   onChange,
-  clinicId,
-  onRefreshPattern,
-  loading = false
+  onRefreshPattern
 }: WorkingDaySelectorProps) {
   const t = useTranslations('time.workingDays')
   const [refreshing, setRefreshing] = useState(false)
+  const historicalId = useId()
+  const value = config ?? NO_WORKING_DAYS
+  const chosenDays = Object.values(value.manual).filter(Boolean).length
 
   const hasDetectedPattern = !!(value.detected && value.detected.confidence >= 60)
   const isUsingHistorical = !!(value.useHistorical && hasDetectedPattern)
@@ -80,20 +92,11 @@ export function WorkingDaysSelector({
     return 'text-amber-600 border-amber-200 bg-amber-50 dark:bg-amber-950/30'
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
             <Calendar className="h-4 w-4" />
             {t('title')}
@@ -110,6 +113,7 @@ export function WorkingDaysSelector({
             size="sm"
             onClick={handleRefresh}
             disabled={refreshing}
+            className="h-11 shrink-0 whitespace-nowrap sm:h-9"
           >
             <RefreshCw className={cn('h-3.5 w-3.5 mr-2', refreshing && 'animate-spin')} />
             {t('refresh')}
@@ -177,7 +181,7 @@ export function WorkingDaysSelector({
           {/* Toggle to use historical */}
           <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
             <div className="flex-1">
-              <label className="text-sm font-medium text-foreground cursor-pointer">
+              <label htmlFor={historicalId} className="text-sm font-medium text-foreground cursor-pointer">
                 {t('detected.useHistorical')}
               </label>
               <p className="text-xs text-muted-foreground">
@@ -185,6 +189,7 @@ export function WorkingDaysSelector({
               </p>
             </div>
             <Switch
+              id={historicalId}
               checked={value.useHistorical}
               onCheckedChange={handleToggleUseHistorical}
             />
@@ -198,15 +203,15 @@ export function WorkingDaysSelector({
         isUsingHistorical && 'opacity-60 pointer-events-none'
       )}>
         <div>
-          <label className="text-sm font-medium text-foreground">
+          <p className="text-sm font-medium text-foreground">
             {isUsingHistorical ? t('manual.titleDisabled') : t('manual.title')}
-          </label>
+          </p>
           <p className="text-xs text-muted-foreground mt-1">
             {isUsingHistorical ? t('manual.subtitleDisabled') : t('manual.subtitle')}
           </p>
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {DAYS_ORDER.map(day => {
             const isSelected = value.manual[day]
 
@@ -216,8 +221,10 @@ export function WorkingDaysSelector({
                 type="button"
                 onClick={() => handleToggleDay(day)}
                 disabled={isUsingHistorical}
+                aria-pressed={isSelected}
+                aria-label={t(`days.${day}.full`)}
                 className={cn(
-                  'flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all duration-200',
+                  'flex min-w-0 flex-col items-center gap-2 px-0 py-3 rounded-lg border-2 transition-all duration-200',
                   'hover:border-primary/50 hover:bg-primary/5',
                   isSelected
                     ? 'border-primary bg-primary/10'
@@ -236,7 +243,7 @@ export function WorkingDaysSelector({
                 <div className="text-xs font-medium text-center">
                   {t(`days.${day}.short`)}
                 </div>
-                <div className="text-[10px] text-muted-foreground text-center">
+                <div className="hidden text-[10px] text-muted-foreground text-center sm:block">
                   {t(`days.${day}.full`)}
                 </div>
               </button>
@@ -250,9 +257,9 @@ export function WorkingDaysSelector({
         <p className="text-xs text-muted-foreground">
           {isUsingHistorical
             ? t('summary.usingHistorical')
-            : t('summary.usingManual', {
-                count: Object.values(value.manual).filter(Boolean).length
-              })
+            : chosenDays > 0
+              ? t('summary.usingManual', { count: chosenDays })
+              : t('summary.notChosen')
           }
         </p>
       </div>

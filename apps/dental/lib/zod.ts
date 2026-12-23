@@ -148,11 +148,26 @@ export const zServiceSupplyForm = z.object({
   qty: z.coerce.number().nonnegative('Quantity must be non-negative')
 });
 
+// Time screen. The form keeps what the person typed and it is converted here.
+// The messages are translation keys.
+const typedNumber = (message: string) => z.coerce.number({ invalid_type_error: message });
+
 export const zSettingsTimeForm = z.object({
-  work_days: z.coerce.number().int().min(1, 'Must be at least 1 day').max(31, 'Cannot exceed 31 days'),
-  hours_per_day: z.coerce.number().min(1, 'Must be at least 1 hour').max(24, 'Cannot exceed 24 hours'),
-  real_pct: z.coerce.number().min(0, 'Cannot be negative').max(100, 'Cannot exceed 100%'),
-  monthly_goal_cents: z.coerce.number().int().positive('Goal must be positive').nullable().optional(),
+  work_days: typedNumber('time.validation.must_be_number')
+    .int('time.validation.whole_days')
+    .min(1, 'time.validation.min_days')
+    .max(31, 'time.validation.max_days'),
+  hours_per_day: typedNumber('time.validation.must_be_number')
+    .min(1, 'time.validation.min_hours')
+    .max(16, 'time.validation.max_hours'),
+  real_pct: typedNumber('time.validation.must_be_number')
+    .min(50, 'time.validation.min_pct')
+    .max(95, 'time.validation.max_pct'),
+  monthly_goal_pesos: typedNumber('time.validation.must_be_number')
+    .min(0, 'time.validation.min_goal')
+    .refine((pesos) => Math.round(pesos * 100) <= Number.MAX_SAFE_INTEGER, {
+      message: 'time.validation.max_goal',
+    }),
 });
 
 // Validation schema for Asset (server-side)

@@ -1,12 +1,16 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useApi } from '@/hooks/use-api'
-// Local simple calc to avoid coupling and ensure hours are shown even if costs=0
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-
+import { useApi } from '@/hooks/use-api'
+import type { FixedCost } from '@/hooks/use-fixed-costs'
 import type { WorkingDaysConfig } from '@/lib/calc/dates'
+import {
+  calculateEffectiveMinutesPerMonth,
+  calculateFixedCostPerMinute,
+  calculateTotalMinutesPerMonth,
+} from '@/lib/calc/tiempo'
 
 export interface TimeSettings {
   work_days: number
@@ -36,14 +40,44 @@ interface UseTimeSettingsOptions {
   autoLoad?: boolean
 }
 
+/** What was read for one clinic. A null cost means that it could not be read. */
+interface LoadedData {
+  clinicId: string
+  settingsRead: boolean
+  settings: TimeSettings | null
+  fixedCosts: FixedCost[] | null
+  depreciationCents: number | null
+}
+
+const EMPTY_SETTINGS: TimeSettings = {
+  work_days: 0,
+  hours_per_day: 0,
+  real_pct: 0,
+  monthly_goal_cents: null,
+  working_days_config: null,
+}
+const NO_COSTS: FixedCost[] = []
+const SILENT = { updateState: false, showErrorToast: false }
+// Answer of the API when the role cannot see the data. It is not a failure.
+const FORBIDDEN = 'Forbidden'
+// Texts of the browsers when a request does not reach the server
+const NO_CONNECTION = /failed to fetch|load failed|networkerror/i
+
+const toSettings = (row?: TimeSettings | null): TimeSettings | null =>
+  row
+    ? {
+        work_days: row.work_days || 0,
+        hours_per_day: row.hours_per_day || 0,
+        real_pct: row.real_pct || 0,
+        monthly_goal_cents: row.monthly_goal_cents ?? null,
+        working_days_config: row.working_days_config ?? null,
+      }
+    : null
+
 export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
   const { clinicId, autoLoad = true } = options
   const t = useTranslations()
-  
-  const [settings, setSettings] = useState<TimeSettings>({ work_days: 0, hours_per_day: 0, real_pct: 0, monthly_goal_cents: null })
-  const [hasRecord, setHasRecord] = useState(false)
-  const draftRef = useRef<TimeSettings>({ work_days: 0, hours_per_day: 0, real_pct: 0, monthly_goal_cents: null })
-  
+
   // Resolve clinicId robustly: prop -> cookie -> localStorage
   const resolvedClinicId = useMemo(() => {
     if (clinicId) return clinicId
@@ -60,162 +94,111 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     return undefined
   }, [clinicId])
 
-  // Use API hooks for fetching related data
-  const settingsApi = useApi<{ data: TimeSettings }>(
-    resolvedClinicId ? `/api/settings/time?clinicId=${resolvedClinicId}` : null,
-    { autoFetch: autoLoad && !!resolvedClinicId }
+  const query = resolvedClinicId ? `?clinicId=${resolvedClinicId}` : null
+  const { execute: readSettings } = useApi<{ data: TimeSettings | null }>(query && `/api/settings/time${query}`)
+  const { execute: readFixedCosts } = useApi<{ data: FixedCost[] }>(query && `/api/fixed-costs${query}`)
+  const { execute: readAssets } = useApi<{ data: { monthly_depreciation_cents: number } }>(
+    query && `/api/assets/summary${query}`
   )
-  const saveSettingsApi = useApi<{ data?: TimeSettings; message?: string }>('/api/settings/time')
-  
-  const fixedCostsApi = useApi<{ data: any[] }>(
-    resolvedClinicId ? `/api/fixed-costs?clinicId=${resolvedClinicId}` : null,
-    { autoFetch: autoLoad && !!resolvedClinicId }
-  )
-  
-  const assetsApi = useApi<{ data: { monthly_depreciation_cents: number } }>(
-    resolvedClinicId ? `/api/assets/summary?clinicId=${resolvedClinicId}` : null,
-    { autoFetch: autoLoad && !!resolvedClinicId }
-  )
-  
-  // Extract data from API responses
-  const fixedCosts = fixedCostsApi.data?.data || []
-  const assetsDepreciation = assetsApi.data?.data?.monthly_depreciation_cents || 0
-  
-  // Calculate total fixed costs using memoization
-  const totalFixedCosts = useMemo(() => {
-    return fixedCosts.reduce((sum, cost) => 
-      sum + (cost.amount_cents || 0), 0
-    ) + assetsDepreciation
-  }, [fixedCosts, assetsDepreciation])
-  
-  // Calculate time metrics using memoization
-  const calculations = useMemo((): TimeCalculations => {
-    const hoursMonth = (settings.work_days || 0) * (settings.hours_per_day || 0)
-    const hoursYear = hoursMonth * 12
-    const minutesMonth = hoursMonth * 60
-    const minutesYear = hoursYear * 60
-    const realPctDec = Math.max(0, Math.min(1, (settings.real_pct || 0) / 100))
-    const realHoursMonth = Math.round(hoursMonth * realPctDec)
-    const realHoursYear = Math.round(hoursYear * realPctDec)
-    const realMinutesMonth = realHoursMonth * 60
-    const realMinutesYear = realHoursYear * 60
+  const { post: postSettings } = useApi<{ data?: TimeSettings }>('/api/settings/time')
 
-    const fixedCostPerMinuteCents = minutesMonth > 0 && realPctDec > 0 && totalFixedCosts > 0
-      ? Math.round(totalFixedCosts / (minutesMonth * realPctDec))
-      : 0
+  const [loaded, setLoaded] = useState<LoadedData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(0)
+  const lastRead = useRef(0)
+
+  // Never mix the figures of two clinics
+  const data = loaded && loaded.clinicId === resolvedClinicId ? loaded : null
+
+  /** Reads everything again. What fails keeps its last value. Returns false when something failed. */
+  const refreshData = useCallback(async (): Promise<boolean> => {
+    if (!resolvedClinicId) return false
+    const read = ++lastRead.current
+    setPending(count => count + 1)
+    const [time, costs, assets] = await Promise.all([
+      readSettings(SILENT),
+      readFixedCosts(SILENT),
+      readAssets(SILENT),
+    ])
+    setPending(count => count - 1)
+    if (read !== lastRead.current) return true
+
+    setLoaded(previous => {
+      const last = previous?.clinicId === resolvedClinicId ? previous : null
+      return {
+        clinicId: resolvedClinicId,
+        settingsRead: time.success || Boolean(last?.settingsRead),
+        settings: time.success ? toSettings(time.data?.data) : last?.settings ?? null,
+        fixedCosts: costs.success ? costs.data?.data ?? [] : last?.fixedCosts ?? null,
+        depreciationCents: assets.success
+          ? assets.data?.data?.monthly_depreciation_cents ?? 0
+          : last?.depreciationCents ?? null,
+      }
+    })
+    const failed = [time, costs, assets].find(result => !result.success && result.error !== FORBIDDEN)
+    setError(failed?.error ?? null)
+    return !failed
+  }, [resolvedClinicId, readSettings, readFixedCosts, readAssets])
+
+  useEffect(() => {
+    if (autoLoad) void refreshData()
+  }, [autoLoad, refreshData])
+
+  const settings = data?.settings ?? EMPTY_SETTINGS
+  const fixedCosts = data?.fixedCosts ?? NO_COSTS
+  const assetsDepreciation = data?.depreciationCents ?? 0
+
+  const totalFixedCosts = useMemo(
+    () => fixedCosts.reduce((sum, cost) => sum + (cost.amount_cents || 0), 0) + assetsDepreciation,
+    [fixedCosts, assetsDepreciation]
+  )
+
+  const calculations = useMemo((): TimeCalculations => {
+    const minutesMonth = calculateTotalMinutesPerMonth(settings.work_days, settings.hours_per_day)
+    const realPct = Math.max(0, Math.min(1, settings.real_pct / 100))
+    const realMinutesMonth = calculateEffectiveMinutesPerMonth(minutesMonth, realPct)
+    const fixedCostPerMinuteCents =
+      realMinutesMonth > 0 ? calculateFixedCostPerMinute(totalFixedCosts, realMinutesMonth) : 0
 
     return {
-      hoursMonth,
-      hoursYear,
+      hoursMonth: minutesMonth / 60,
+      hoursYear: (minutesMonth * 12) / 60,
       minutesMonth,
-      minutesYear,
-      realHoursMonth,
-      realHoursYear,
+      minutesYear: minutesMonth * 12,
+      realHoursMonth: realMinutesMonth / 60,
+      realHoursYear: (realMinutesMonth * 12) / 60,
       realMinutesMonth,
-      realMinutesYear,
+      realMinutesYear: realMinutesMonth * 12,
       fixedCostPerMinuteCents,
-      fixedCostPerHourCents: fixedCostPerMinuteCents * 60
+      fixedCostPerHourCents: fixedCostPerMinuteCents * 60,
     }
   }, [settings, totalFixedCosts])
-  
-  // Update settings from API response
-  useEffect(() => {
-    if (settingsApi.data?.data) {
-      const apiSettings = settingsApi.data.data
-      const nextSettings: TimeSettings = {
-        work_days: apiSettings.work_days || 0,
-        hours_per_day: apiSettings.hours_per_day || 0,
-        real_pct: apiSettings.real_pct || 0,
-        monthly_goal_cents: apiSettings.monthly_goal_cents ?? null,
-        working_days_config: apiSettings.working_days_config || null
-      }
-      setSettings(nextSettings)
-      draftRef.current = nextSettings
-      setHasRecord(true)
-    } else {
-      setHasRecord(false)
-    }
-  }, [settingsApi.data])
-  
-  // Update settings locally
-  const updateSettings = useCallback((newSettings: Partial<TimeSettings>) => {
-    setSettings(prev => {
-      const next = { ...prev, ...newSettings }
-      draftRef.current = next
-      return next
-    })
-  }, [])
-  
-  // Save settings to backend
-  const saveSettings = useCallback(async (payload?: Partial<TimeSettings>): Promise<boolean> => {
-    const cid = resolvedClinicId
-    if (!cid) {
-      toast.error(t('settings.no_clinic_selected'))
+
+  /** Saves only the fields it receives. The API keeps the rest. */
+  const saveSettings = useCallback(async (changes: Partial<TimeSettings>): Promise<boolean> => {
+    if (!resolvedClinicId) {
+      toast.error(t('time.messages.noClinic'))
       return false
     }
 
-    const base = draftRef.current
-    const draft: TimeSettings = {
-      work_days: base.work_days,
-      hours_per_day: base.hours_per_day,
-      real_pct: base.real_pct,
-      monthly_goal_cents: base.monthly_goal_cents ?? null,
-      working_days_config: base.working_days_config
-    }
+    setPending(count => count + 1)
+    const result = await postSettings({ ...changes, clinic_id: resolvedClinicId }, SILENT)
+    setPending(count => count - 1)
 
-    if (payload) {
-      if (typeof payload.work_days === 'number') draft.work_days = payload.work_days
-      if (typeof payload.hours_per_day === 'number') draft.hours_per_day = payload.hours_per_day
-      if (typeof payload.real_pct === 'number') draft.real_pct = payload.real_pct
-      if (payload.monthly_goal_cents !== undefined) draft.monthly_goal_cents = payload.monthly_goal_cents
-      if (payload.working_days_config !== undefined) draft.working_days_config = payload.working_days_config
-    }
-
-    try {
-      const result = await saveSettingsApi.post(
-        {
-          work_days: Number(draft.work_days) || 0,
-          hours_per_day: Number(draft.hours_per_day) || 0,
-          real_pct: Number(draft.real_pct) || 0,
-          monthly_goal_cents: draft.monthly_goal_cents,
-          working_days_config: draft.working_days_config,
-          clinic_id: cid,
-        },
-        { showErrorToast: false, updateState: false }
-      )
-
-      if (!result.success) {
-        toast.error(result.error || t('settings.save_error'))
-        return false
-      }
-
-      toast.success(t('settings.saved_successfully'))
-      draftRef.current = draft
-      // Refresh settings after save
-      await settingsApi.get()
-      return true
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Error saving settings'
-      toast.error(errorMsg)
+    if (!result.success) {
+      const reason = result.error ?? ''
+      toast.error(NO_CONNECTION.test(reason) ? t('time.messages.noConnection') : reason || t('time.messages.saveError'))
       return false
     }
-  }, [resolvedClinicId, t, settingsApi, saveSettingsApi])
-  
-  // Refresh all data
-  const refreshData = useCallback(async () => {
-    await Promise.all([
-      settingsApi.get(),
-      fixedCostsApi.get(),
-      assetsApi.get()
-    ])
-  }, [settingsApi, fixedCostsApi, assetsApi])
-  
-  // Determine loading state
-  const loading = settingsApi.loading || fixedCostsApi.loading || assetsApi.loading
-  
-  // Combine errors
-  const error = settingsApi.error || fixedCostsApi.error || assetsApi.error || null
-  
+
+    const saved = toSettings(result.data?.data)
+    setLoaded(previous =>
+      previous?.clinicId === resolvedClinicId && saved ? { ...previous, settings: saved, settingsRead: true } : previous
+    )
+    toast.success(t('time.messages.saved'))
+    return true
+  }, [resolvedClinicId, postSettings, t])
+
   return {
     // Data
     settings,
@@ -223,16 +206,19 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     fixedCosts,
     assetsDepreciation,
     totalFixedCosts,
-    hasRecord,
-    
+    hasRecord: Boolean(data?.settings),
+    /** False when the role cannot see the fixed costs or the assets, or when they could not be read */
+    costsAvailable: Boolean(data?.fixedCosts && data.depreciationCents !== null),
+    /** False when the saved settings could not be read, so nothing should be written over them */
+    settingsRead: Boolean(data?.settingsRead),
+
     // State
-    loading,
+    ready: Boolean(data),
+    loading: pending > 0 || (autoLoad && Boolean(resolvedClinicId) && !data),
     error,
-    
+
     // Operations
-    updateSettings,
     saveSettings,
-    refreshData
+    refreshData,
   }
 }
-

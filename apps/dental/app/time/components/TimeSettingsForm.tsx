@@ -1,85 +1,64 @@
 'use client'
 
-import { useState } from 'react'
-import { FormSection, FormGrid, InputField } from '@/components/ui/form-field'
-import type { UseFormReturn } from 'react-hook-form'
-import { Form } from '@/components/ui/form'
+import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { WorkingDaysSelector } from './WorkingDaysSelector'
+import { useFieldError } from '@/components/pricing/use-field-error'
+import { FormSection, FormGrid, InputField } from '@/components/ui/form-field'
 import type { WorkingDaysConfig } from '@/lib/calc/dates'
-import { getDefaultWorkingDaysConfig } from '@/lib/calc/dates'
+import { WorkingDaysSelector } from './WorkingDaysSelector'
 
-type TimeSettingsFormValues = {
-  work_days: number
-  hours_per_day: number
-  real_pct: number
-  working_days_config?: WorkingDaysConfig
-  monthly_goal_cents?: number | null
+/** The numbers stay as the person typed them. The schema converts them when saving. */
+export interface TimeFormValues {
+  work_days: string | number
+  hours_per_day: string | number
+  real_pct: string | number
+  monthly_goal_pesos: string | number
+  working_days_config: WorkingDaysConfig | null
 }
 
 interface TimeSettingsFormProps {
-  form: UseFormReturn<TimeSettingsFormValues>
-  clinicId?: string
+  form: UseFormReturn<TimeFormValues, unknown, any>
   onRefreshWorkingDays?: () => Promise<void>
 }
 
-export function TimeSettingsForm({ form, clinicId, onRefreshWorkingDays }: TimeSettingsFormProps) {
+type NumberFieldName = Exclude<keyof TimeFormValues, 'working_days_config'>
+
+export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFormProps) {
   const t = useTranslations('time')
   const v = useTranslations('validation')
+  const fieldError = useFieldError()
 
-  // Get working_days_config from form or use default
-  const workingDaysConfig = form.watch('working_days_config') || getDefaultWorkingDaysConfig()
-
-  const handleWorkingDaysChange = (config: WorkingDaysConfig) => {
-    form.setValue('working_days_config', config, { shouldValidate: true })
-  }
+  const numberField = (
+    name: NumberFieldName,
+    texts: { label: string; placeholder: string; helperText?: string }
+  ) => (
+    <Controller
+      control={form.control}
+      name={name}
+      render={({ field, fieldState }) => (
+        // step="any" lets the browser accept 7.5 hours or a goal of 85,250
+        <InputField {...field} {...texts} type="number" step="any" error={fieldError(fieldState.error?.message)} />
+      )}
+    />
+  )
 
   return (
-    <Form {...form}>
+    <>
       <FormSection title={t('work_configuration')}>
         <FormGrid columns={1}>
-          <InputField
-            type="number"
-            label={t('work_days_per_month')}
-            value={Number(form.watch('work_days') || 0)}
-            onChange={(e) => {
-              const value = typeof e === 'object' ? e.target.value : e
-              form.setValue('work_days', Number(value) || 0)
-            }}
-            placeholder={v('placeholders.defaultDays20')}
-            min={1}
-            max={31}
-            error={form.formState.errors.work_days?.message}
-          />
-
-          <InputField
-            type="number"
-            label={t('hours_per_day')}
-            value={Number(form.watch('hours_per_day') || 0)}
-            onChange={(e) => {
-              const value = typeof e === 'object' ? e.target.value : e
-              form.setValue('hours_per_day', Number(value) || 0)
-            }}
-            placeholder={v('placeholders.defaultHours7')}
-            min={1}
-            max={16}
-            helperText={t('min_hours_help')}
-            error={form.formState.errors.hours_per_day?.message}
-          />
-
-          <InputField
-            type="number"
-            label={t('productivity_percentage')}
-            value={Number(form.watch('real_pct') || 0)}
-            onChange={(e) => {
-              const value = typeof e === 'object' ? e.target.value : e
-              form.setValue('real_pct', Number(value) || 0)
-            }}
-            placeholder={v('placeholders.defaultPercentage80')}
-            min={50}
-            max={95}
-            error={form.formState.errors.real_pct?.message}
-          />
+          {numberField('work_days', {
+            label: t('work_days_per_month'),
+            placeholder: v('placeholders.defaultDays20'),
+          })}
+          {numberField('hours_per_day', {
+            label: t('hours_per_day'),
+            placeholder: v('placeholders.defaultHours7'),
+            helperText: t('min_hours_help'),
+          })}
+          {numberField('real_pct', {
+            label: t('productivity_percentage'),
+            placeholder: v('placeholders.defaultPercentage80'),
+          })}
         </FormGrid>
 
         <div className="mt-4 p-3 bg-muted rounded-lg">
@@ -91,20 +70,11 @@ export function TimeSettingsForm({ form, clinicId, onRefreshWorkingDays }: TimeS
 
       <FormSection title={t('monthly_goal_section')} className="mt-6">
         <FormGrid columns={1}>
-          <InputField
-            type="number"
-            label={t('monthly_goal')}
-            value={Number(form.watch('monthly_goal_cents') || 0) / 100}
-            onChange={(e) => {
-              const value = typeof e === 'object' && e !== null && 'target' in e ? e.target.value : e
-              const cents = Math.round(Number(value) * 100) || 0
-              form.setValue('monthly_goal_cents', cents > 0 ? cents : null)
-            }}
-            placeholder={t('monthly_goal_placeholder')}
-            min={0}
-            step={100}
-            helperText={t('monthly_goal_help')}
-          />
+          {numberField('monthly_goal_pesos', {
+            label: t('monthly_goal'),
+            placeholder: t('monthly_goal_placeholder'),
+            helperText: t('monthly_goal_help'),
+          })}
         </FormGrid>
         <div className="mt-4 p-3 bg-muted rounded-lg">
           <p className="text-sm text-muted-foreground">
@@ -114,13 +84,18 @@ export function TimeSettingsForm({ form, clinicId, onRefreshWorkingDays }: TimeS
       </FormSection>
 
       <div className="mt-6">
-        <WorkingDaysSelector
-          value={workingDaysConfig}
-          onChange={handleWorkingDaysChange}
-          clinicId={clinicId}
-          onRefreshPattern={onRefreshWorkingDays}
+        <Controller
+          control={form.control}
+          name="working_days_config"
+          render={({ field }) => (
+            <WorkingDaysSelector
+              value={field.value}
+              onChange={field.onChange}
+              onRefreshPattern={onRefreshWorkingDays}
+            />
+          )}
         />
       </div>
-    </Form>
+    </>
   )
 }

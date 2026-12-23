@@ -1246,8 +1246,12 @@
       },
       "summary": {
         "usingHistorical": "✓ Using automatically detected historical pattern",
-        "usingManual": "You work {count} days per week according to manual configuration"
-      }
+        "usingManual": "You work {count, plural, one {# day} other {# days}} per week according to manual configuration",
+        "notChosen": "You have not chosen your days yet. Until then, the days per month you typed above are used"
+      },
+      "refreshError": "Your history could not be checked. Try again",
+      "refreshEmpty": "There are not enough completed treatments in the last {days} days to tell which days you work",
+      "refreshFound": "We found the days you usually work. Check them and save"
     },
     "formTitle": "Time Configuration",
     "livePreviewDescription": "Real-time calculated values",
@@ -1259,7 +1263,9 @@
     "messages": {
       "saved": "Time settings saved successfully",
       "saveError": "Error saving time settings",
-      "loadError": "Error loading time settings"
+      "loadError": "Error loading time settings",
+      "noClinic": "Choose a clinic to save your settings",
+      "noConnection": "It could not be saved. Check your internet connection and try again"
     },
     "validation": {
       "must_be_number": "Enter a number",
@@ -1274,8 +1280,13 @@
       "days_range": "Work days must be between 1 and 31",
       "hours_range": "Hours per day must be between 1 and 24",
       "pct_range": "Productivity must be above 0% and at most 100%",
-      "week": "Check the days of the week you selected"
-    }
+      "week": "Check the days of the week you selected",
+      "min_goal": "The goal cannot be negative",
+      "max_goal": "The goal is too large"
+    },
+    "min_hours_help": "The hours your clinic is open each day, for example 7.5",
+    "refreshed": "The data is up to date",
+    "refresh_error": "Some data could not be updated. Try again"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
@@ -1723,17 +1734,6 @@
       "priceRange": "Price range",
       "durationRange": "Duration (minutes)",
       "hasDiscount": "Has discount"
-    }
-  },
-  "assets": {
-    "entity": "Asset",
-    "title": "Assets",
-    "subtitle": "Equipment and investments with depreciation",
-    "totalMonthlyDep": "Total Monthly Depreciation",
-    "add": "Add Asset",
-    "table": {
-      "asset": "Asset",
-      "name": "Name",
     },
     "errors": {
       "name": "Enter the service name",
@@ -1752,6 +1752,17 @@
       "in_use_bookings": "You cannot delete this service. It has {count, plural, one {# pending booking request} other {# pending booking requests}}.",
       "not_found": "That service no longer exists. Reload the page",
       "load": "The services could not be loaded"
+    }
+  },
+  "assets": {
+    "entity": "Asset",
+    "title": "Assets",
+    "subtitle": "Equipment and investments with depreciation",
+    "totalMonthlyDep": "Total Monthly Depreciation",
+    "add": "Add Asset",
+    "table": {
+      "asset": "Asset",
+      "name": "Name",
       "purchasePrice": "Purchase Price",
       "value": "Value",
       "months": "Months",

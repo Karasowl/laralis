@@ -1,61 +1,32 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { Clock, Calendar, Settings, RefreshCw, TrendingUp } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FormModal } from '@/components/ui/form-modal'
 import { Button } from '@/components/ui/button'
-import { formatCurrency } from '@/lib/format'
-import { 
-  Clock, 
-  Calendar,
-  Settings,
-  RefreshCw,
-  TrendingUp
-} from 'lucide-react'
-import { useTimeSettings } from '@/hooks/use-time-settings'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useTimeSettings, type TimeSettings } from '@/hooks/use-time-settings'
+import { formatCurrency, formatNumber } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { TimeMetricCard } from './components/TimeMetricCard'
 import { CostBreakdown } from './components/CostBreakdown'
-import { TimeSettingsForm } from './components/TimeSettingsForm'
-import { useRouter } from 'next/navigation'
-import { workingDaysConfigSchema } from '@/lib/schemas'
+import { TimeSettingsDialog } from './components/TimeSettingsDialog'
 
-// Schema for time settings
-// Guard rails aligned with server zod (hours_per_day max 16) and
-// operationally reasonable ranges for productivity (50-95%).
-const timeSettingsSchema = z.object({
-  work_days: z
-    .coerce
-    .number({ invalid_type_error: 'time.validation.must_be_number' })
-    .min(1, 'time.validation.min_days')
-    .max(31, 'time.validation.max_days'),
-  hours_per_day: z
-    .coerce
-    .number({ invalid_type_error: 'time.validation.must_be_number' })
-    .min(1, 'time.validation.min_hours')
-    .max(16, 'time.validation.max_hours'),
-  real_pct: z
-    .coerce
-    .number({ invalid_type_error: 'time.validation.must_be_number' })
-    .min(50, 'time.validation.min_pct')
-    .max(95, 'time.validation.max_pct'),
-  working_days_config: workingDaysConfigSchema.optional(),
-  monthly_goal_cents: z.number().int().positive().nullable().optional()
-})
+const NO_VALUE = '—'
 
 export default function TimeSettingsPage() {
   const t = useTranslations('time')
-  const { currentClinic, clinics, setCurrentClinic, workspace } = useWorkspace()
+  const locale = useLocale() === 'en' ? 'en' : 'es'
+  const { currentClinic, clinics, setCurrentClinic, workspace, loading: workspaceLoading } = useWorkspace()
   const router = useRouter()
-  
-  // Time settings management
+
   const {
     settings,
     calculations,
@@ -63,102 +34,44 @@ export default function TimeSettingsPage() {
     assetsDepreciation,
     totalFixedCosts,
     hasRecord,
+    costsAvailable,
+    settingsRead,
+    ready,
     loading,
-    updateSettings,
+    error,
     saveSettings,
     refreshData
   } = useTimeSettings({
     clinicId: currentClinic?.id
   })
 
-  // Modal state
   const [settingsModalOpen, setSettingsModalOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
-  // Form
-  const settingsForm = useForm({
-    resolver: zodResolver(timeSettingsSchema),
-    defaultValues: settings,
-    mode: 'onChange',
-    reValidateMode: 'onChange'
-  })
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    const updated = await refreshData()
+    setRefreshing(false)
+    if (updated) toast.success(t('refreshed'))
+    else toast.error(t('refresh_error'))
+  }
 
-  // Handlers
-  const handleRefreshWorkingDays = async () => {
-    if (!currentClinic?.id) return
+  const handleSave = async (data: TimeSettings) => {
+    const success = await saveSettings(data)
+    if (!success) return false
 
-    try {
-      const response = await fetch(
-        `/api/equilibrium/working-days?clinicId=${currentClinic.id}&lookbackDays=60`
-      )
-
-      if (!response.ok) {
-        console.error('Failed to fetch working days pattern')
-        return
-      }
-
-      const data = await response.json()
-
-      if (data.detected) {
-        // Update the form with detected pattern
-        const currentConfig = settingsForm.getValues('working_days_config') || {
-          manual: {
-            monday: true,
-            tuesday: true,
-            wednesday: true,
-            thursday: true,
-            friday: true,
-            saturday: true,
-            sunday: false
-          },
-          detected: null,
-          useHistorical: true
+    const fromSetup = (typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1')
+    const inOnboarding = (workspace?.onboarding_completed === false) || (workspace?.onboarding_completed === undefined && fromSetup)
+    if (inOnboarding) {
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage?.setItem('setup_time_done', 'true')
         }
-
-        settingsForm.setValue('working_days_config', {
-          ...currentConfig,
-          detected: data.detected
-        })
-      }
-    } catch (error) {
-      console.error('Error refreshing working days:', error)
+      } catch {}
+      try { if (typeof window !== 'undefined') sessionStorage.removeItem('return_to_setup') } catch {}
+      router.push('/setup')
     }
-  }
-
-  const handleUpdateSettings = async (data: z.infer<typeof timeSettingsSchema>) => {
-    const valid = await settingsForm.trigger()
-    if (!valid) {
-      setSaving(false)
-      return
-    }
-
-    updateSettings(data)
-
-    setSaving(true)
-    const success = await saveSettings()
-    setSaving(false)
-
-    if (success) {
-      setSettingsModalOpen(false)
-      settingsForm.reset(data)
-      const fromSetup = (typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1')
-      const inOnboarding = (workspace?.onboarding_completed === false) || (workspace?.onboarding_completed === undefined && fromSetup)
-      if (inOnboarding) {
-        try {
-          if (typeof window !== 'undefined') {
-            window.localStorage?.setItem('setup_time_done', 'true')
-          }
-        } catch {}
-        try { if (typeof window !== 'undefined') sessionStorage.removeItem('return_to_setup') } catch {}
-        router.push('/setup')
-      }
-    }
-  }
-
-  const handleOpenModal = () => {
-    settingsForm.reset(settings)
-    settingsForm.clearErrors()
-    setSettingsModalOpen(true)
+    return true
   }
 
   useEffect(() => {
@@ -169,7 +82,12 @@ export default function TimeSettingsPage() {
     }
   }, [currentClinic, clinics, setCurrentClinic])
 
-  if (loading) {
+  // A dash instead of a zero for what is not known yet
+  const amount = (value: number) =>
+    hasRecord ? formatNumber(value, locale, { maximumFractionDigits: 2 }) : NO_VALUE
+  const cost = (cents: number) => (hasRecord && costsAvailable ? formatCurrency(cents) : NO_VALUE)
+
+  if (!ready && (loading || workspaceLoading)) {
     return (
       <AppLayout>
         <div className="p-4 lg:p-8 max-w-7xl mx-auto">
@@ -187,6 +105,17 @@ export default function TimeSettingsPage() {
     )
   }
 
+  if (ready && !settingsRead) {
+    return (
+      <AppLayout>
+        <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+          <PageHeader title={t('title')} subtitle={t('subtitle')} />
+          <ErrorState error={error} retry={refreshData} />
+        </div>
+      </AppLayout>
+    )
+  }
+
   return (
     <AppLayout>
       <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-6">
@@ -194,19 +123,20 @@ export default function TimeSettingsPage() {
           title={t('title')}
           subtitle={t('subtitle')}
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button
                 variant="outline"
-                onClick={handleOpenModal}
+                onClick={() => setSettingsModalOpen(true)}
               >
                 <Settings className="h-4 w-4 mr-2" />
                 {t('adjust_settings')}
               </Button>
               <Button
                 variant="outline"
-                onClick={refreshData}
+                onClick={handleRefresh}
+                disabled={refreshing}
               >
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className={cn('h-4 w-4 mr-2', refreshing && 'animate-spin')} />
                 {t('refresh')}
               </Button>
             </div>
@@ -218,7 +148,7 @@ export default function TimeSettingsPage() {
           <TimeMetricCard
             icon={Calendar}
             title={t('work_days')}
-            value={hasRecord ? settings.work_days : '—'}
+            value={amount(settings.work_days)}
             subtitle={t('per_month')}
             variant="primary"
           />
@@ -226,7 +156,7 @@ export default function TimeSettingsPage() {
           <TimeMetricCard
             icon={Clock}
             title={t('hours_per_day')}
-            value={hasRecord ? settings.hours_per_day : '—'}
+            value={amount(settings.hours_per_day)}
             subtitle={t('scheduled')}
             variant="primary"
           />
@@ -234,7 +164,7 @@ export default function TimeSettingsPage() {
           <TimeMetricCard
             icon={TrendingUp}
             title={t('productivity')}
-            value={hasRecord ? `${settings.real_pct}%` : '—'}
+            value={hasRecord ? `${amount(settings.real_pct)}%` : NO_VALUE}
             subtitle={t('real_time')}
             variant="success"
           />
@@ -250,22 +180,22 @@ export default function TimeSettingsPage() {
             <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_month')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{hasRecord ? calculations.hoursMonth : '—'}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursMonth)}</p>
               </div>
 
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('hours_year')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{hasRecord ? calculations.hoursYear : '—'}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold tabular-nums">{amount(calculations.hoursYear)}</p>
               </div>
 
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_month')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{hasRecord ? calculations.realHoursMonth : '—'}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursMonth)}</p>
               </div>
 
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_year')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{hasRecord ? calculations.realHoursYear : '—'}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursYear)}</p>
               </div>
             </div>
           </CardContent>
@@ -291,7 +221,7 @@ export default function TimeSettingsPage() {
                     <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_minute')}</p>
                     <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_minute')}</p>
                   </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-primary dark:text-primary/80 tabular-nums shrink-0">{hasRecord ? formatCurrency(calculations.fixedCostPerMinuteCents) : '—'}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-primary dark:text-primary/80 tabular-nums shrink-0">{cost(calculations.fixedCostPerMinuteCents)}</p>
                 </div>
               </div>
 
@@ -301,7 +231,7 @@ export default function TimeSettingsPage() {
                     <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_hour')}</p>
                     <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_hour')}</p>
                   </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums shrink-0">{hasRecord ? formatCurrency(calculations.fixedCostPerHourCents) : '—'}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums shrink-0">{cost(calculations.fixedCostPerHourCents)}</p>
                 </div>
               </div>
 
@@ -324,46 +254,39 @@ export default function TimeSettingsPage() {
             <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
               <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_month')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{calculations.minutesMonth.toLocaleString()}</p>
+                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesMonth)}</p>
               </div>
 
               <div className="text-center p-2 sm:p-3 rounded-lg bg-muted/50">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('minutes_year')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{calculations.minutesYear.toLocaleString()}</p>
+                <p className="text-base sm:text-lg lg:text-xl font-semibold tabular-nums">{amount(calculations.minutesYear)}</p>
               </div>
 
               <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_month')}</p>
                 <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
-                  {calculations.realMinutesMonth.toLocaleString()}
+                  {amount(calculations.realMinutesMonth)}
                 </p>
               </div>
 
               <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_year')}</p>
                 <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
-                  {calculations.realMinutesYear.toLocaleString()}
+                  {amount(calculations.realMinutesYear)}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Settings Modal */}
-        <FormModal
+        <TimeSettingsDialog
           open={settingsModalOpen}
           onOpenChange={setSettingsModalOpen}
-          title={t('time_settings')}
-          onSubmit={settingsForm.handleSubmit(handleUpdateSettings)}
-          isSubmitting={saving}
-          maxWidth="lg"
-        >
-          <TimeSettingsForm
-            form={settingsForm}
-            clinicId={currentClinic?.id}
-            onRefreshWorkingDays={handleRefreshWorkingDays}
-          />
-        </FormModal>
+          settings={settings}
+          clinicId={currentClinic?.id}
+          canDetectDays
+          onSave={handleSave}
+        />
       </div>
     </AppLayout>
   )
