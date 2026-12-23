@@ -70,6 +70,15 @@ describe('expense routes', () => {
     expect(table('expenses')).toHaveLength(0)
   })
 
+  it('answers with a text of the app what is wrong', async () => {
+    expect(await create({ amount_cents: 0 })).toMatchObject({ status: 400, error: 'expenses.validation.amountPositive' })
+    expect(await create({ expense_date: '0026-12-10' })).toMatchObject({ status: 400, error: 'expenses.validation.dateInvalid' })
+    expect(await create({ quantity: -1 })).toMatchObject({ status: 400, error: 'expenses.validation.invalidData' })
+    expect(await update('gone', { vendor: 'Office' })).toMatchObject({ status: 404, error: 'expenses.validation.expenseNotFound' })
+    expect(await remove('gone')).toMatchObject({ status: 404, error: 'expenses.validation.expenseNotFound' })
+    expect(table('expenses')).toHaveLength(0)
+  })
+
   it('does not touch an expense of another clinic', async () => {
     table('expenses').push({ id: 'x', clinic_id: 'b', amount_cents: 1 })
     expect((await update('x', { vendor: 'Office' })).status).toBe(404)

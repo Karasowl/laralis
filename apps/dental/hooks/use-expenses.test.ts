@@ -47,4 +47,17 @@ describe('useExpenses', () => {
       },
     }])
   })
+
+  it('explains in the language of the person why it could not save', async () => {
+    const { result } = await load()
+    const save = async (reply: () => Response | Promise<Response>) => {
+      vi.mocked(fetch).mockImplementationOnce(async () => reply())
+      await act(async () => { await result.current.createExpense({ category: 'Otros' } as ExpenseFormData) })
+      return toastError.mock.lastCall?.[0]
+    }
+    expect(await save(() => Response.json({ error: 'Esa categoría ya no existe.' }, { status: 400 }))).toBe('Esa categoría ya no existe.')
+    // These texts come in English or from the browser
+    expect(await save(() => Response.json({ error: 'Internal server error' }, { status: 500 }))).toBe('messages.createError')
+    expect(await save(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('messages.createError')
+  })
 })

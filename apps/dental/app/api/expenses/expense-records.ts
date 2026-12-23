@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import type { ZodError } from 'zod'
 import { expenseDbSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
@@ -29,9 +30,17 @@ function byId(rows: ImportedRecord[]) {
   )
 }
 
-async function badRequest(messageKey: string) {
+async function refuse(messageKey: string, status = 400, details?: unknown) {
   const t = await getTranslations()
-  return NextResponse.json({ error: t(messageKey) }, { status: 400 })
+  return NextResponse.json({ error: t(messageKey), details }, { status })
+}
+
+const notFound = () => refuse('expenses.validation.expenseNotFound', 404)
+
+function invalidInput(error: ZodError) {
+  // The messages of the schema are translation keys, the ones that zod writes are not
+  const key = error.issues.map((issue) => issue.message).find((message) => message.startsWith('expenses.'))
+  return refuse(key ?? 'expenses.validation.invalidData', 400, error.flatten())
 }
 
 export async function getExpensesFromConvex(clinicId: string, filters: ExpenseFilters) {
@@ -85,12 +94,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   }
 
   const validationResult = expenseDbSchema.safeParse({ ...bodyWithoutPesos, amount_cents: normalizedAmountCents })
-  if (!validationResult.success) {
-    return NextResponse.json(
-      { error: 'Invalid input', details: validationResult.error.flatten() },
-      { status: 400 }
-    )
-  }
+  if (!validationResult.success) return invalidInput(validationResult.error)
 
   const {
     create_asset,
@@ -101,10 +105,10 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   } = validationResult.data
 
   const linkError = await findLinkError(clinicId, expenseData)
-  if (linkError) return badRequest(linkError)
+  if (linkError) return refuse(linkError)
 
   const category = await resolveCategory(clinicId, validationResult.data)
-  if (!category) return badRequest('expenses.validation.categoryNotFound')
+  if (!category) return refuse('expenses.validation.categoryNotFound')
 
   const now = new Date().toISOString()
   const amountCents = amount_cents || 0
@@ -163,9 +167,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
 
 export async function updateExpenseInConvex(expenseId: string, clinicId: string, rawBody: Record<string, unknown>) {
   const currentExpense = await getExpenseFromConvex(expenseId, clinicId)
-  if (!currentExpense) {
-    return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
-  }
+  if (!currentExpense) return notFound()
 
   const { amount_pesos, ...bodyWithoutPesos } = rawBody
   let amountCents = typeof rawBody.amount_cents === 'number' ? Math.round(rawBody.amount_cents) : undefined
@@ -176,12 +178,7 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   const validationResult = expenseDbSchema.partial().safeParse(
     amountCents === undefined ? bodyWithoutPesos : { ...bodyWithoutPesos, amount_cents: amountCents }
   )
-  if (!validationResult.success) {
-    return NextResponse.json(
-      { error: 'Invalid input', details: validationResult.error.flatten() },
-      { status: 400 }
-    )
-  }
+  if (!validationResult.success) return invalidInput(validationResult.error)
 
   const {
     create_asset,
@@ -195,10 +192,10 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   void asset_useful_life_years
 
   const linkError = await findLinkError(clinicId, updateData, currentExpense)
-  if (linkError) return badRequest(linkError)
+  if (linkError) return refuse(linkError)
 
   const category = await resolveCategory(clinicId, updateData, currentExpense)
-  if (!category) return badRequest('expenses.validation.categoryNotFound')
+  if (!category) return refuse('expenses.validation.categoryNotFound')
   Object.assign(updateData, category)
 
   const nextExpense = { ...currentExpense, ...updateData }
@@ -223,9 +220,7 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
 
 export async function deleteExpenseInConvex(expenseId: string, clinicId: string) {
   const expense = await getExpenseFromConvex(expenseId, clinicId)
-  if (!expense) {
-    return NextResponse.json({ error: 'Expense not found' }, { status: 404 })
-  }
+  if (!expense) return notFound()
 
   await movePurchasedStock(clinicId, expense, null)
   await deleteConvexDocumentByLegacyId('expenses', expenseId)

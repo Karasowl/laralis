@@ -216,12 +216,13 @@ export function useExpenses(options: UseExpensesOptions = {}) {
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       ...(body ? { body: JSON.stringify(body) } : {}),
-    })
+    }).catch(() => null)
 
-    const payload = await response.json().catch(() => null)
-    if (!response.ok) {
-      const errorMsg = payload?.error || payload?.message || 'Request failed'
-      throw new Error(errorMsg)
+    const payload = await response?.json().catch(() => null)
+    if (!response?.ok) {
+      // Only these answers bring a text written for the person. Without one, each action shows its own.
+      const explained = response && [400, 404, 409].includes(response.status)
+      throw new Error((explained && payload?.error) || '')
     }
 
     return payload
@@ -245,8 +246,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         toast.success(t('messages.createSuccess', { entity: t('entity') }))
         return true
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        toast.error(message || t('messages.createError', { entity: t('entity') }))
+        toast.error((error as Error).message || t('messages.createError', { entity: t('entity') }))
         return false
       } finally {
         setIsSubmitting(false)
@@ -273,8 +273,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         toast.success(t('messages.updateSuccess', { entity: t('entity') }))
         return true
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        toast.error(message || t('messages.updateError', { entity: t('entity') }))
+        toast.error((error as Error).message || t('messages.updateError', { entity: t('entity') }))
         return false
       } finally {
         setIsSubmitting(false)
@@ -297,8 +296,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         toast.success(t('messages.deleteSuccess', { entity: t('entity') }))
         return true
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        toast.error(message || t('messages.deleteError', { entity: t('entity') }))
+        toast.error((error as Error).message || t('messages.deleteError', { entity: t('entity') }))
         return false
       }
     },
