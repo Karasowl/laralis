@@ -19,6 +19,8 @@ interface RouteParams {
 const paymentSchema = z.object({
   clinic_id: z.string().optional(),
   amount_cents: z.coerce.number().int().positive('Amount must be positive'),
+  /** The balance the person had on screen when charging */
+  expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
 });
 
 /**
@@ -45,7 +47,7 @@ export async function POST(
       );
     }
 
-    const { amount_cents, clinic_id } = parsed.data;
+    const { amount_cents, clinic_id, expected_balance_cents } = parsed.data;
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ requestedClinicId: clinic_id, cookieStore });
 
@@ -70,6 +72,12 @@ export async function POST(
       const currentBalance = getTreatmentOutstandingBalanceCents(treatment)
       if (currentBalance > 0 && !canRegisterTreatmentPayment(treatment)) {
         return treatmentError(409, 'payment_not_allowed', 'Cancelled and refunded treatments do not take payments.')
+      }
+      // Someone else charged meanwhile, or this same payment was saved and its answer got lost
+      if (expected_balance_cents !== undefined && expected_balance_cents !== currentBalance) {
+        return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
+          balance_cents: currentBalance,
+        })
       }
       if (amount_cents > currentBalance) {
         return NextResponse.json(

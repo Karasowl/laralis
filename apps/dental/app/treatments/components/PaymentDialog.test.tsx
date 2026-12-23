@@ -35,9 +35,42 @@ describe('PaymentDialog', () => {
     fireEvent.change(amountInput, { target: { value: '10.10' } })
     fireEvent.submit(amountInput)
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('treatment-1', 1010))
+    // With the balance on screen, so the server can tell a second try from a second payment
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('treatment-1', 1010, 2500))
     await waitFor(() => expect((screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement).disabled).toBe(false))
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(amountInput.value).toBe('10.10')
+  })
+
+  it('asks to look again when the balance changes with the window open', async () => {
+    const onSubmit = vi.fn(async () => ({ ok: false }))
+    const dialog = (pending_balance_cents: number) => (
+      <PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment, pending_balance_cents }} onSubmit={onSubmit} />
+    )
+    const { rerender } = render(dialog(2500))
+    const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
+    fireEvent.change(amountInput, { target: { value: '10' } })
+    fireEvent.submit(amountInput)
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+
+    // The first 10.00 were saved and the answer got lost: 15.00 are left
+    rerender(dialog(1500))
+
+    await waitFor(() => expect(amountInput.value).toBe(''))
+    expect(screen.getByText('balanceChanged')).toBeDefined()
+    expect((screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('keeps the amount typed when the list refreshes and nothing changed', async () => {
+    const dialog = () => (
+      <PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment }} onSubmit={vi.fn(async () => ({ ok: true }))} />
+    )
+    const { rerender } = render(dialog())
+    const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
+    fireEvent.change(amountInput, { target: { value: '10' } })
+
+    rerender(dialog())
+
+    expect(amountInput.value).toBe('10')
   })
 })

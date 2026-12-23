@@ -1,4 +1,5 @@
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { formatCurrency } from '@/lib/money'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -9,6 +10,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   ALREADY_REFUNDED: 'treatments.refund.alreadyRefunded',
   CANNOT_REFUND_CANCELLED: 'treatments.refund.cannotRefundCancelled',
   appointment_conflict: 'treatments.errors.appointmentConflict',
+  balance_changed: 'treatments.errors.balanceChanged',
   balance_exceeds_price: 'treatments.errors.balanceExceedsPrice',
   cost_per_minute_missing: 'treatments.errors.costPerMinuteMissing',
   minutes_required: 'treatments.errors.minutesInvalid',
@@ -30,6 +32,7 @@ export function isMissingSetup(code: TreatmentErrorCode | undefined): boolean {
 
 interface ErrorBody {
   code?: string
+  balance_cents?: number
   conflicts?: Array<{ startTime?: string; patientName?: string }>
 }
 
@@ -39,6 +42,8 @@ export function describeTreatmentError(t: Translate, status: number, body: Error
 
   const code = body.code as ErrorCode | undefined
   if (!code || !(code in MESSAGE_KEYS)) return fallback
+
+  if (code === 'balance_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(body.balance_cents ?? 0) })
 
   const conflict = body.conflicts?.[0]
   if (code === 'appointment_conflict' && conflict?.startTime) {

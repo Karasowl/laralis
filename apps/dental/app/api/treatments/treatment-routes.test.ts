@@ -38,8 +38,11 @@ vi.mock('@/lib/convex/server', () => ({
     return row ? { ...row } : null
   },
   getConvexTreatmentsPage: async () => ({ data: [] }),
-  upsertConvexDocumentByLegacyId: async (table: string, _id: string, row: Row) => {
-    (tables[table] ??= []).push({ ...row, _creationTime: ++clock })
+  upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
+    const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
+    if (existing) Object.assign(existing, row)
+    else tables[table].push({ ...row, _creationTime: ++clock })
+    return { updated: existing !== undefined }
   },
   patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
     Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
@@ -58,6 +61,8 @@ const CLINIC = '11111111-1111-4111-8111-111111111111'
 const OTHER_CLINIC = '22222222-2222-4222-8222-222222222222'
 const PATIENT = '33333333-3333-4333-8333-333333333333'
 const FOREIGN_PATIENT = '44444444-4444-4444-8444-444444444444'
+const THIRD_CLINIC = '66666666-6666-4666-8666-666666666666'
+const FORM = '55555555-5555-4555-8555-555555555555'
 
 const request = (method: string, body?: unknown, query = '') =>
   new NextRequest(`http://localhost/api/treatments${query}`, { method, body: body ? JSON.stringify(body) : undefined })
@@ -153,6 +158,43 @@ describe('creating a treatment', () => {
     expect(response.status).toBe(404)
     expect(tables.treatments).toHaveLength(1)
   })
+
+  it.each([
+    ['an appointment', {}, 1],
+    ['several treatments', { treatment_date: '2026-06-09', treatment_time: '', status: 'completed', quantity: 3 }, 3],
+  ])('saves %s once when the same form is sent again after losing the connection', async (_name, body, count) => {
+    const first = await create({ ...body, request_id: FORM })
+    const second = await create({ ...body, request_id: FORM, price_cents: 95000 })
+
+    expect([first.status, second.status]).toEqual([200, 200])
+    expect(await second.json()).toMatchObject({ created_count: count })
+    expect(tables.treatments).toHaveLength(1 + count)
+    // What the person sees on screen now, not what was sent the first time
+    expect(tables.treatments[1]).toMatchObject({ price_cents: 95000, pending_balance_cents: 45000 })
+  })
+
+  it('schedules one reminder for the form that was sent twice', async () => {
+    tables.clinics = [{ id: CLINIC, notification_settings: { reminder_enabled: true } }]
+
+    await create({ request_id: FORM })
+    await create({ request_id: FORM })
+
+    expect(tables.scheduled_reminders).toHaveLength(1)
+  })
+
+  it('never writes over a treatment of another clinic', async () => {
+    await create({ request_id: FORM })
+    const { id } = tables.treatments[1]
+    tables.treatments = [appointment(id, { clinic_id: OTHER_CLINIC })]
+
+    tables.patients[1].clinic_id = tables.services[0].clinic_id = tables.settings_time[0].clinic_id =
+      tables.fixed_costs[0].clinic_id = tables.supplies[0].clinic_id = THIRD_CLINIC
+    const response = await create({ request_id: FORM, clinic_id: THIRD_CLINIC, patient_id: FOREIGN_PATIENT })
+
+    expect(response.status).toBe(200)
+    expect(saved(id)).toMatchObject({ clinic_id: OTHER_CLINIC, price_cents: 100000 })
+    expect(tables.treatments).toHaveLength(2)
+  })
 })
 
 describe('editing a treatment', () => {
@@ -219,6 +261,17 @@ describe('charging and refunding', () => {
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ error: 'Payment exceeds balance' })
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 40000 })
+  })
+
+  it('does not charge twice when the first answer was lost on the way', async () => {
+    const pay = () => PAY(request('POST', { amount_cents: 25000, expected_balance_cents: 60000 }), on('booked'))
+
+    expect((await pay()).status).toBe(200)
+    const again = await pay()
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({ code: 'balance_changed', balance_cents: 35000 })
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 65000, pending_balance_cents: 35000 })
   })
 
   it.each([['cancelled', { status: 'cancelled' }], ['refunded', { is_refunded: true }]])(

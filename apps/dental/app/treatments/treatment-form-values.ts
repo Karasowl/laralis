@@ -224,6 +224,9 @@ export function toCreatePayload(values: TreatmentFormData) {
   }
 }
 
+/** `request_id` names the form that is open: sent twice, it is saved once */
+export type NewTreatment = ReturnType<typeof toCreatePayload> & { request_id?: string }
+
 export interface TreatmentChanges {
   patient_id?: string
   treatment_date?: string

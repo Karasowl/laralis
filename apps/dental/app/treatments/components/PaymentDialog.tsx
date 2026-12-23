@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -29,7 +29,7 @@ interface PaymentDialogProps {
     service?: { name: string }
     patient?: { first_name: string; last_name: string }
   } | null
-  onSubmit: (treatmentId: string, amountCents: number) => Promise<SaveResult>
+  onSubmit: (treatmentId: string, amountCents: number, balanceCents: number) => Promise<SaveResult>
 }
 
 export function PaymentDialog({
@@ -39,16 +39,27 @@ export function PaymentDialog({
   onSubmit,
 }: PaymentDialogProps) {
   const t = useTranslations('treatments.payment')
+  const tErrors = useTranslations('treatments.errors')
   const [amount, setAmount] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [balanceChanged, setBalanceChanged] = useState(false)
 
   const treatmentId = treatment?.id
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
+  const shown = useRef<{ treatmentId?: string; balanceCents?: number }>({})
 
-  // Only when the balance is another one: the list refreshes by itself while the person is typing
+  // It opens with everything that is owed. When the balance changes with the window open, because
+  // someone else charged or the answer to this payment got lost, the person has to look at it again
   useEffect(() => {
-    if (open && treatmentId) setAmount(String(centsToPesos(balanceCents)))
-  }, [open, treatmentId, balanceCents])
+    if (!open) shown.current = {}
+    if (!open || isSubmitting) return
+    const isOpening = shown.current.treatmentId !== treatmentId
+    if (!isOpening && shown.current.balanceCents === balanceCents) return
+
+    shown.current = { treatmentId, balanceCents }
+    setAmount(isOpening ? String(centsToPesos(balanceCents)) : '')
+    setBalanceChanged(!isOpening)
+  }, [open, treatmentId, balanceCents, isSubmitting])
 
   if (!treatment) return null
 
@@ -61,7 +72,7 @@ export function PaymentDialog({
     if (!isValid || isSubmitting) return
 
     setIsSubmitting(true)
-    const { ok } = await onSubmit(treatment.id, amountCents)
+    const { ok } = await onSubmit(treatment.id, amountCents, balanceCents)
     setIsSubmitting(false)
     if (ok) onOpenChange(false)
   }
@@ -131,7 +142,9 @@ export function PaymentDialog({
                 </Button>
               </div>
               <p id="payment-amount-error" aria-live="polite" className="text-sm text-destructive empty:hidden">
-                {exceedsBalance && t('amountExceedsBalance')}
+                {exceedsBalance
+                  ? t('amountExceedsBalance')
+                  : balanceChanged && tErrors('balanceChanged', { amount: formatCurrency(balanceCents) })}
               </p>
             </div>
           </div>

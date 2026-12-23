@@ -2830,6 +2830,7 @@
     },
     "errors": {
       "completedRequiresPrice": "To mark it as completed, the sale price must be greater than $0",
+      "connectionLost": "The connection was lost and we do not know if it was saved. Try again, it will not be repeated.",
       "patientRequired": "Choose a patient",
       "serviceRequired": "Choose a service",
       "dateRequired": "Enter the date",
@@ -2839,6 +2840,7 @@
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
       "balanceExceedsPrice": "The balance cannot be higher than the sale price",
+      "balanceChanged": "The balance changed and {amount} is owed now. Check it before charging again.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
       "anotherPatient": "another patient",
       "costPerMinuteMissing": "The clinic's cost per minute is not set up. Complete the working time and the fixed costs.",

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
-import type { TreatmentChanges, toCreatePayload } from '@/app/treatments/treatment-form-values'
+import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
@@ -254,8 +254,10 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
         body: body && JSON.stringify({ clinic_id: clinicId, ...body }),
       })
       const result = await response.json().catch(() => ({}))
+      // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
+      const alreadyDeleted = method === 'DELETE' && response.status === 404
 
-      if (!response.ok) {
+      if (!response.ok && !alreadyDeleted) {
         toast.error(describeTreatmentError(t, response.status, result, messages.failed))
         // It may have been changed from another tab: bring what is saved now
         void refresh()
@@ -266,7 +268,9 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       toast.success(messages.saved(result))
     } catch (error) {
       console.error('Error saving treatment:', error)
-      toast.error(t('auth.errors.networkError'))
+      toast.error(t('treatments.errors.connectionLost'))
+      // It may have been saved before the connection was lost
+      void refresh()
       return { ok: false }
     }
 
@@ -276,7 +280,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
   const entity = t('entities.treatment')
 
-  const createTreatment = useCallback((payload: ReturnType<typeof toCreatePayload>) =>
+  const createTreatment = useCallback((payload: NewTreatment) =>
     save('', 'POST', payload, {
       failed: t('common.createError', { entity }),
       saved: (result) => Number(result.created_count) > 1
@@ -296,8 +300,9 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       saved: () => t('common.deleteSuccess', { entity }),
     }), [entity, save, t])
 
-  const registerPayment = useCallback((id: string, amountCents: number) =>
-    save(`/${id}/payment`, 'POST', { amount_cents: amountCents }, {
+  /** With the balance the person has on screen, so a second try does not charge twice */
+  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
+    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
       failed: t('treatments.payment.paymentError'),
       saved: () => t('treatments.payment.paymentSuccess'),
     }), [save, t])

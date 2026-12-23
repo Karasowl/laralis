@@ -24,6 +24,7 @@ import {
   toUpdatePayload,
   treatmentFormSchema,
   treatmentToFormValues,
+  type NewTreatment,
   type TreatmentChanges,
   type TreatmentFormData,
 } from '../treatment-form-values'
@@ -44,7 +45,7 @@ interface TreatmentDialogProps {
   services: Service[]
   loadingOptions: boolean
   loadRelatedData: () => Promise<{ services: Service[] }>
-  onCreate: (payload: ReturnType<typeof toCreatePayload>) => Promise<SaveResult>
+  onCreate: (payload: NewTreatment) => Promise<SaveResult>
   onUpdate: (id: string, changes: TreatmentChanges) => Promise<SaveResult>
 }
 
@@ -73,12 +74,15 @@ export function TreatmentDialog({
   })
   /** The values as they were when the form was opened */
   const opened = useRef<TreatmentFormData>(form.getValues())
+  /** The same until it is saved, so trying again after losing the connection does not add another one */
+  const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const editing = target?.kind === 'edit' ? target.treatment : null
 
   const start = (values: TreatmentFormData) => {
     opened.current = values
+    requestId.current = crypto.randomUUID?.()
     form.reset(values)
     setFailedCode(undefined)
   }
@@ -161,7 +165,7 @@ export function TreatmentDialog({
   }
 
   const save = async (values: TreatmentFormData) => {
-    if (!editing) return onCreate(toCreatePayload(values))
+    if (!editing) return onCreate({ ...toCreatePayload(values), request_id: requestId.current })
     const changes = toUpdatePayload(values, opened.current)
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
   }

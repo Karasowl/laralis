@@ -3039,6 +3039,7 @@
     },
     "errors": {
       "completedRequiresPrice": "Para marcarlo como completado, el precio de venta debe ser mayor a $0",
+      "connectionLost": "Se cortó la conexión y no sabemos si se guardó. Vuelve a intentarlo, no se va a repetir.",
       "patientRequired": "Elige un paciente",
       "serviceRequired": "Elige un servicio",
       "dateRequired": "Pon la fecha",
@@ -3048,6 +3049,7 @@
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
       "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
+      "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de cobrar otra vez.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
       "anotherPatient": "otro paciente",
       "costPerMinuteMissing": "Falta configurar el costo por minuto de la clínica. Completa el tiempo de trabajo y los costos fijos.",

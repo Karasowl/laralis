@@ -22,6 +22,12 @@ describe('describeTreatmentError', () => {
     expect(describeTreatmentError(t, 409, body, 'general')).toContain('treatments.errors.anotherPatient')
   })
 
+  it('says how much is owed now when the balance is another one', () => {
+    expect(describeTreatmentError(t, 409, { code: 'balance_changed', balance_cents: 35000 }, 'general')).toBe(
+      'treatments.errors.balanceChanged {"amount":"$350.00"}'
+    )
+  })
+
   it('never shows the raw code of the server', () => {
     expect(describeTreatmentError(t, 500, { code: 'something_new' }, 'general')).toBe('general')
     expect(describeTreatmentError(t, 500, {}, 'general')).toBe('general')

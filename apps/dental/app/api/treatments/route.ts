@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
@@ -32,6 +33,7 @@ export const dynamic = 'force-dynamic'
 
 const treatmentSchema = z.object({
   clinic_id: z.string().optional(),
+  request_id: z.string().uuid().optional(), // One for each form the person opens
   patient_id: z.string().min(1, 'Patient is required'),
   service_id: z.string().min(1, 'Service is required'),
   treatment_date: z.string().refine((value) => !value || isCalendarDate(value), 'Invalid date').optional(),
@@ -214,6 +216,19 @@ async function scheduleConvexTreatmentReminders(
   }
 }
 
+/**
+ * Ids for the rows of one form. Sent again after losing the connection, the same form gives the
+ * same ids and writes over what it already saved. The clinic is part of them, so they never
+ * reach a treatment of another one.
+ */
+function getTreatmentIds(clinicId: string, requestId: string | undefined, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => {
+    if (!requestId) return crypto.randomUUID();
+    const hash = createHash('sha256').update(`${clinicId}:${requestId}:${index}`).digest('hex');
+    return [hash.slice(0, 8), hash.slice(8, 12), `4${hash.slice(13, 16)}`, `8${hash.slice(17, 20)}`, hash.slice(20, 32)].join('-');
+  });
+}
+
 async function createTreatmentsInConvex(
   clinicId: string,
   payloadBody: z.infer<typeof treatmentSchema>,
@@ -252,6 +267,8 @@ async function createTreatmentsInConvex(
     return treatmentError(412, 'recipe_missing', 'Service has no recipe. Define supplies for the service.');
   }
 
+  const ids = getTreatmentIds(clinicId, payloadBody.request_id, treatmentCount);
+
   if (takesTime) {
     if (treatmentCount > 1) {
       return treatmentError(409, 'same_slot_batch', 'Multiple scheduled appointments cannot share the same time slot.');
@@ -261,6 +278,7 @@ async function createTreatmentsInConvex(
       date: treatmentDate,
       time: treatmentTime,
       durationMinutes: minutesVal,
+      excludeId: ids[0],
     });
     if (conflicts.length > 0) return appointmentConflict(conflicts);
   }
@@ -303,13 +321,14 @@ async function createTreatmentsInConvex(
   };
 
   const createdRows = [];
-  for (let index = 0; index < treatmentCount; index++) {
-    const id = crypto.randomUUID();
+  let sentBefore = false;
+  for (const id of ids) {
     const row = {
       ...basePayload,
       id,
     };
-    await upsertConvexDocumentByLegacyId('treatments', id, row);
+    const { updated } = await upsertConvexDocumentByLegacyId('treatments', id, row);
+    if (updated) sentBefore = true;
     createdRows.push(row);
   }
 
@@ -328,7 +347,7 @@ async function createTreatmentsInConvex(
   // reminder row for each future scheduled treatment per the clinic's notification
   // settings. In Supabase mode the DB trigger does this; the inline confirmation
   // email/SMS/push is separate.
-  await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
+  if (!sentBefore) await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
 
   if (normalizedStatus === 'completed') {
     // The treatment is already saved: failing here would make the person save it twice
