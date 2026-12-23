@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createClient } from '@supabase/supabase-js'
+import { createLocalConvexSeedClient, seedSystemRows } from './cloud/local-convex.mjs'
 
 const STAGE_REF = 'kafbqdliromcveojtdar'
 const CONFIRMATION = 'laralis-stage'
@@ -12,6 +13,8 @@ const datasetPath = path.join(repoRoot, 'docs', 'qa', 'dataset.json')
 const args = new Set(process.argv.slice(2))
 const apply = args.has('--apply')
 const resetOnly = args.has('--reset-only')
+// Same QA dataset, written to the local Convex that scripts/cloud-dev.mjs starts.
+const localConvex = args.has('--local-convex')
 const dryRun = args.has('--dry-run') || !apply
 
 loadEnv(path.join(cwd, '.env.qa.local'))
@@ -94,6 +97,10 @@ function assertStageEnv() {
 }
 
 function client() {
+  if (!supabase && localConvex) {
+    supabase = createLocalConvexSeedClient(cwd)
+  }
+
   if (!supabase) {
     assertStageEnv()
     supabase = createClient(
@@ -544,7 +551,7 @@ async function seedWorkspace(users) {
 
 async function seedSettingsAndCosts(clinicId) {
   const cfg = dataset.timeSettings
-  const workingDaysConfig = cfg.workingDaysPattern
+  const workingDaysConfig = { manual: cfg.workingDaysPattern, detected: null, useHistorical: false }
 
   await insertRows('settings_time', [{
     clinic_id: clinicId,
@@ -665,7 +672,8 @@ async function seedMarketing(clinicId) {
     start_date: campaign.periodFrom,
     end_date: campaign.periodTo,
     status: 'active',
-    is_active: true
+    is_active: true,
+    is_archived: false
   })))
 
   dataset.campaigns.forEach((item, index) => campaignByKey.set(item.key, campaigns[index]))
@@ -1018,9 +1026,13 @@ async function main() {
     return
   }
 
-  assertStageEnv()
+  if (localConvex) {
+    log(`target: local Convex, system rows ${JSON.stringify(await seedSystemRows(cwd))}`)
+  } else {
+    assertStageEnv()
+    log(`target Supabase URL: ${process.env.NEXT_PUBLIC_SUPABASE_URL}`)
+  }
 
-  log(`target Supabase URL: ${process.env.NEXT_PUBLIC_SUPABASE_URL}`)
   await resetQaData()
 
   if (!resetOnly) {

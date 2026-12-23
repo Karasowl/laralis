@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "npm run dev:dental",
     "dev:dental": "npm --workspace @laralis/dental run dev",
+    "dev:cloud": "npm --workspace @laralis/dental run dev:cloud --",
     "build": "npm run build:dental",
     "build:dental": "npm --workspace @laralis/dental run build",
     "start:dental": "npm --workspace @laralis/dental run start",

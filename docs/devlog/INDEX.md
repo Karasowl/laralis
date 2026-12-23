@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-12-23
+
+- **[2026-12-23-cloud-environment.md](2026-12-23-cloud-environment.md)** - Laralis se puede desarrollar en sesiones de Claude Code en la nube: `npm run dev:cloud` levanta un Convex local con la clínica ficticia de QA, sin llaves ni datos reales.
+
 ### 2026-11-23
 
 - **[2026-11-23-fix-patient-acquisition.md](2026-11-23-fix-patient-acquisition.md)** - El origen del paciente se perdía: la API descartaba la plataforma de los orgánicos, "directo" no guardaba nada y cambiar de origen no borraba el anterior. Nuevo `patients.acquisition_type` en Convex, regla única en `lib/patients/acquisition.ts` y los cuatro orígenes visibles para Lara. Bump 0.8.1.
@@ -177,6 +181,6 @@ Cada entrada sigue la estructura:
 
 ## Stats
 
-- **Total entradas**: 32
-- **Ultima actualizacion**: 2026-11-23
+- **Total entradas**: 33
+- **Ultima actualizacion**: 2026-12-23
 - **Archivos documentados**: 235+
