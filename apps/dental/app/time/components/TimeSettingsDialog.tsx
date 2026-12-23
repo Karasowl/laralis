@@ -110,6 +110,8 @@ export function TimeSettingsDialog({
       submitLabel={tCommon('save')}
       cancelLabel={tCommon('cancel')}
       maxWidth="lg"
+      // The default grid cuts the last button when the form is taller than the phone
+      className="flex flex-col"
     >
       <TimeSettingsForm
         form={form}
