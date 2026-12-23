@@ -1,53 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { zSupply } from '@/lib/zod';
-import type { Supply, ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { servicesUsingSupply } from '../supply-store';
+import { readSupplyInput, refuse } from '../supply-input';
+import { findSupply, isSupplyNameTaken, servicesUsingSupply, updateSupply } from '../supply-store';
 
 export const dynamic = 'force-dynamic'
-
-type ImportedRecord = Record<string, any>
-
-function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
-  if (!row) return null;
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row;
-  return rest;
-}
-
-function withCostPerPortion<T extends { price_cents?: number; portions?: number }>(supply: T) {
-  return {
-    ...supply,
-    cost_per_portion_cents: supply.portions && supply.portions > 0
-      ? Math.round((supply.price_cents || 0) / supply.portions)
-      : 0,
-  };
-}
-
-function isClinicRow(row: ImportedRecord | null | undefined, clinicId: string) {
-  return row?.clinic_id === clinicId || row?.clinicId === clinicId;
-}
-
-async function getConvexSupply(id: string, clinicId: string) {
-  const supply = await getConvexDocumentByLegacyId('supplies', id) as ImportedRecord | null;
-  if (!supply || !isClinicRow(supply, clinicId)) return null;
-  return withCostPerPortion(normalizeConvexRecord(supply) as ImportedRecord);
-}
-
-async function findConvexSupplyNameConflict(clinicId: string, name: string, excludeId: string) {
-  const rows = await listConvexDocumentsByClinic('supplies', clinicId, 1000) as ImportedRecord[];
-  return rows.find((row) => {
-    const rowId = String(row.id || row.legacyId || '');
-    return rowId !== excludeId && String(row.name || '').trim().toLowerCase() === name.trim().toLowerCase();
-  }) ?? null;
-}
 
 // A longer list of services does not fit in the notice
 const NAMES_IN_NOTICE = 5;
@@ -73,14 +37,9 @@ export async function GET(
     if (forbidden) return forbidden;
 
     if (shouldReturnConvexData('supplies')) {
-      const supply = await getConvexSupply(params.id, clinicId);
-      if (!supply) {
-        return NextResponse.json(
-          { error: 'Supply not found' },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json({ data: supply } as ApiResponse<Supply>);
+      const supply = await findSupply(params.id, clinicId);
+      if (!supply) return refuse((await getTranslations('supplies.errors'))('not_found'), 404);
+      return NextResponse.json({ data: supply });
     }
 
     const { data, error } = await supabaseAdmin
@@ -114,10 +73,7 @@ export async function GET(
     return NextResponse.json({ data: supplyWithCostPerPortion });
   } catch (error) {
     console.error('Unexpected error in GET /api/supplies/[id]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return refuse((await getTranslations('supplies.errors'))('unexpected'), 500);
   }
 }
 
@@ -131,8 +87,7 @@ export async function PUT(
       return bodyResult.error;
     }
     const body = bodyResult.data as Record<string, any>;
-    console.info('PUT /api/supplies/[id] - Received body:', body, 'ID:', params.id);
-    
+
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ cookieStore });
     if ('error' in clinicContext) {
@@ -142,94 +97,18 @@ export async function PUT(
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.edit');
     if (forbidden) return forbidden;
 
-    // Si viene con price_pesos, convertir a cents
-    let dataToValidate = { ...body };
-    if ('price_pesos' in body) {
-      dataToValidate.price_cents = Math.round(body.price_pesos * 100);
-      delete dataToValidate.price_pesos;
-    }
-    
-    // Add clinic_id to body for validation
-    dataToValidate.clinic_id = clinicId;
-
-    // Calcular cost_per_portion_cents si no viene
-    if (dataToValidate.price_cents && dataToValidate.portions > 0) {
-      dataToValidate.cost_per_portion_cents = Math.round(dataToValidate.price_cents / dataToValidate.portions);
-    }
-    
-    console.info('Data to validate:', dataToValidate);
-    
-    // Validate request body
-    const validationResult = zSupply.safeParse(dataToValidate);
-    if (!validationResult.success) {
-      console.error('Validation failed:', validationResult.error);
-      return NextResponse.json(
-        { 
-          error: 'Validation failed', 
-          message: validationResult.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
-        },
-        { status: 400 }
-      );
-    }
-
-    const { name, category, presentation, price_cents, portions } = validationResult.data;
-
-    // Extract and validate inventory fields (optional, not in main zod schema)
-    // Only set if explicitly provided in body to avoid clearing existing values
-    // Must be non-negative integers when provided
-    let stock_quantity: number | undefined = undefined;
-    let min_stock_alert: number | undefined = undefined;
-
-    if ('stock_quantity' in body) {
-      const raw = body.stock_quantity;
-      stock_quantity = typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 ? raw : 0;
-    }
-    if ('min_stock_alert' in body) {
-      const raw = body.min_stock_alert;
-      min_stock_alert = typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 ? raw : 10;
-    }
+    const t = await getTranslations();
+    const input = readSupplyInput(body);
+    if ('problem' in input) return refuse(t(input.problem), 400);
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
-      const existingSupply = await getConvexSupply(params.id, clinicId);
-      if (!existingSupply) {
-        return NextResponse.json(
-          { error: 'Supply not found or access denied' },
-          { status: 404 }
-        );
-      }
-
-      if (name) {
-        const existingSameName = await findConvexSupplyNameConflict(clinicId, name, params.id);
-        if (existingSameName) {
-          return NextResponse.json(
-            { error: 'Duplicate name', message: 'Ya existe un insumo con ese nombre en esta clínica.' },
-            { status: 409 }
-          );
-        }
-      }
-
-      const updateData: Record<string, unknown> = {
-        name,
-        category,
-        presentation,
-        price_cents,
-        portions,
-        updated_at: new Date().toISOString()
-      };
-      if (stock_quantity !== undefined) updateData.stock_quantity = stock_quantity;
-      if (min_stock_alert !== undefined) updateData.min_stock_alert = min_stock_alert;
-
-      await patchConvexDocumentByLegacyId('supplies', params.id, updateData);
-      const supplyWithCostPerPortion = withCostPerPortion({
-        ...existingSupply,
-        ...updateData,
-      } as ImportedRecord);
-
-      return NextResponse.json({
-        data: supplyWithCostPerPortion,
-        message: 'Supply updated successfully'
-      } as ApiResponse<Supply>);
+      const current = await findSupply(params.id, clinicId);
+      if (!current) return refuse(t('supplies.errors.not_found'), 404);
+      if (await isSupplyNameTaken(clinicId, input.data.name, current)) return refuse(t('supplies.errors.duplicate'), 409);
+      return NextResponse.json({ data: await updateSupply(params.id, current, input.data) });
     }
+
+    const { name, category, presentation, price_cents, portions, stock_quantity, min_stock_alert } = input.data;
 
     // Verificar que el supply pertenece a la clínica
     const { data: existingSupply } = await supabaseAdmin
@@ -323,10 +202,7 @@ export async function PUT(
 
   } catch (error) {
     console.error('Unexpected error in PUT /api/supplies/[id]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return refuse((await getTranslations('supplies.errors'))('unexpected'), 500);
   }
 }
 
@@ -345,17 +221,11 @@ export async function DELETE(
     if (forbidden) return forbidden;
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
-      const existingSupply = await getConvexSupply(params.id, clinicId);
-      if (!existingSupply) {
-        return NextResponse.json(
-          { error: 'Supply not found or access denied' },
-          { status: 404 }
-        );
-      }
+      const t = await getTranslations('supplies.errors');
+      if (!(await findSupply(params.id, clinicId))) return refuse(t('not_found'), 404);
 
       const services = await servicesUsingSupply(clinicId, params.id);
       if (services.length > 0) {
-        const t = await getTranslations('supplies.errors');
         const message = t('in_use', {
           count: services.length,
           names: services.slice(0, NAMES_IN_NOTICE).join(', '),
@@ -365,10 +235,7 @@ export async function DELETE(
       }
 
       await deleteConvexDocumentByLegacyId('supplies', params.id);
-      return NextResponse.json({
-        data: null,
-        message: 'Supply deleted successfully'
-      } as ApiResponse<null>);
+      return NextResponse.json({ data: null });
     }
 
     // Verificar que el supply pertenece a la clínica
@@ -440,9 +307,6 @@ export async function DELETE(
 
   } catch (error) {
     console.error('Unexpected error in DELETE /api/supplies/[id]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return refuse((await getTranslations('supplies.errors'))('unexpected'), 500);
   }
 }

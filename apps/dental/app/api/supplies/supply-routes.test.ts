@@ -42,12 +42,17 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
-import { DELETE } from './[id]/route'
+import { GET, POST } from './route'
+import { DELETE, PUT } from './[id]/route'
 
 const send = (method: string, path = '', body?: unknown) =>
   new NextRequest(`http://localhost/api/supplies${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const create = (changes: Row = {}) => POST(send('POST', '', { ...FORM, ...changes }))
+const edit = (id: string, changes: Row = {}) => PUT(send('PUT', `/${id}`, { ...FORM, ...changes }), { params: { id } })
 const remove = (id: string) => DELETE(send('DELETE', `/${id}`), { params: { id } })
+const list = async (query = '') => (await (await GET(send('GET', query))).json()).data as Row[]
 
+const FORM: Row = { name: 'Eyector', category: 'insumo', presentation: 'Bolsa de 100', price_cents: 8500, portions: 100 }
 const gloves: Row = {
   id: 'gloves', clinic_id: A, name: 'Guantes de nitrilo', category: 'insumo', presentation: 'caja 100',
   price_cents: 18990, portions: 100, stock_quantity: 40, min_stock_alert: 5,
@@ -62,6 +67,81 @@ beforeEach(() => {
   ]
   tables.services = []
   tables.service_supplies = []
+})
+
+describe('what a supply accepts', () => {
+  it.each([
+    [{ stock_quantity: 2.5 }, 'supplies.errors.stock'],
+    [{ stock_quantity: 'muchos' }, 'supplies.errors.stock'],
+    [{ stock_quantity: -1 }, 'supplies.errors.stock'],
+    [{ min_stock_alert: 1.5 }, 'supplies.errors.stock'],
+    [{ min_stock_alert: -3 }, 'supplies.errors.stock'],
+    [{ name: '   ' }, 'supplies.errors.name'],
+    [{ name: undefined }, 'supplies.errors.name'],
+    [{ name: 'a'.repeat(201) }, 'supplies.errors.name_long'],
+    [{ category: ' ' }, 'supplies.errors.category'],
+    [{ presentation: ' ' }, 'supplies.errors.presentation'],
+    [{ portions: 0 }, 'supplies.errors.portions'],
+    [{ portions: 2.5 }, 'supplies.errors.portions'],
+    [{ portions: null }, 'supplies.errors.portions'],
+    [{ price_cents: null }, 'supplies.errors.price'],
+    [{ price_cents: undefined, price_pesos: 'abc' }, 'supplies.errors.price'],
+    [{ price_cents: undefined, price_pesos: 9e20 }, 'supplies.errors.price_high'],
+  ])('rejects %j with a reason and saves nothing', async (changes, reason) => {
+    for (const response of [await create(changes), await edit('gloves', { ...changes })]) {
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ message: reason })
+    }
+    expect(tables.supplies).toHaveLength(3)
+    expect(saved('gloves')).toEqual(gloves)
+  })
+
+  it('stores clean texts and whole cents', async () => {
+    const response = await create({ name: '  Eyector dental ', presentation: ' Bolsa ', price_cents: undefined, price_pesos: 189.9 })
+    expect(response.status).toBe(201)
+    expect(tables.supplies.at(-1)).toMatchObject({
+      name: 'Eyector dental', presentation: 'Bolsa', price_cents: 18990, portions: 100, stock_quantity: 0, min_stock_alert: 10,
+    })
+  })
+
+  it('keeps a minimum of zero and the stock that an edit does not mention', async () => {
+    await edit('gloves', { name: 'Guantes', min_stock_alert: 0 })
+    expect(saved('gloves')).toMatchObject({ name: 'Guantes', stock_quantity: 40, min_stock_alert: 0 })
+    await edit('gloves', { name: 'Guantes', stock_quantity: null, min_stock_alert: '' })
+    expect(saved('gloves')).toMatchObject({ stock_quantity: 40, min_stock_alert: 0 })
+  })
+})
+
+describe('name of a supply', () => {
+  it('cannot be repeated in the clinic', async () => {
+    for (const name of ['Guantes de nitrilo', ' guantes  DE nitrilo ']) {
+      const response = await create({ name })
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: 'supplies.errors.duplicate' })
+    }
+    expect((await edit('lidocaine', { name: 'GUANTES DE NITRILO' })).status).toBe(409)
+  })
+
+  it('does not stop an edit when the repeated name came from before', async () => {
+    tables.supplies.push({ ...gloves, id: 'twin' })
+    expect((await edit('twin', { name: gloves.name, price_cents: 20000 })).status).toBe(200)
+    expect(saved('twin')).toMatchObject({ price_cents: 20000 })
+  })
+})
+
+describe('cost per portion', () => {
+  it('is the price between the portions, and zero when a stored supply has none', async () => {
+    tables.supplies.push({ id: 'old', clinic_id: A, name: 'Viejo' }, { ...gloves, id: 'empty', name: 'Sin porciones', portions: 0 })
+    const costs = Object.fromEntries((await list()).map((row) => [row.id, row.cost_per_portion_cents]))
+    expect(costs).toEqual({ gloves: 190, lidocaine: 2300, old: 0, empty: 0 })
+  })
+})
+
+describe('list of supplies', () => {
+  it('is complete in a clinic with more than a thousand', async () => {
+    tables.supplies = Array.from({ length: 1200 }, (_, index) => ({ ...gloves, id: `s${index}`, name: `Insumo ${index}` }))
+    expect(await list()).toHaveLength(1200)
+  })
 })
 
 describe('delete a supply', () => {
@@ -91,6 +171,7 @@ describe('delete a supply', () => {
 
   it('never touches the supply of another clinic', async () => {
     expect((await remove('other')).status).toBe(404)
+    expect((await edit('other')).status).toBe(404)
     expect(saved('other')).toMatchObject({ name: 'Guantes de nitrilo' })
   })
 })

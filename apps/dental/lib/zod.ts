@@ -62,16 +62,45 @@ export const zSettingsTime = z.object({
 
 export type ZSettingsTime = z.infer<typeof zSettingsTime>;
 
-// Validation schema for Supply
+// Columns that were INTEGER in the imported data
+const MAX_WHOLE_NUMBER = 2_147_483_647;
+
+// Portions in stock and the minimum that triggers the notice
+const supplyCount = (schema: z.ZodNumber) =>
+  schema
+    .int('supplies.errors.stock')
+    .nonnegative('supplies.errors.stock')
+    .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high');
+
+// Validation schema for Supply. The messages are translation keys.
 export const zSupply = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
-  name: z.string().min(1, 'Name is required'),
-  category: z.string().min(1, 'Category is required'), // Changed from enum to string to support dynamic categories from DB
-  presentation: z.string().min(1, 'Presentation is required'),
-  price_cents: z.number().int().nonnegative('Price must be non-negative'),
-  portions: z.number().int().positive('Portions must be positive'),
-  cost_per_portion_cents: z.number().int().nonnegative('Cost per portion must be non-negative').optional(),
+  name: z
+    .string(required('supplies.errors.name'))
+    .trim()
+    .min(1, 'supplies.errors.name')
+    .max(200, 'supplies.errors.name_long'),
+  // Free text because each clinic has its own categories
+  category: z.string(required('supplies.errors.category')).trim().min(1, 'supplies.errors.category'),
+  presentation: z
+    .string(required('supplies.errors.presentation'))
+    .trim()
+    .min(1, 'supplies.errors.presentation')
+    .max(200, 'supplies.errors.presentation_long'),
+  price_cents: z
+    .number(required('supplies.errors.price'))
+    .int('supplies.errors.price')
+    .nonnegative('supplies.errors.price')
+    .max(Number.MAX_SAFE_INTEGER, 'supplies.errors.price_high'),
+  portions: z
+    .number(required('supplies.errors.portions'))
+    .int('supplies.errors.portions')
+    .positive('supplies.errors.portions')
+    .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
+  stock_quantity: supplyCount(z.number(required('supplies.errors.stock'))).optional(),
+  min_stock_alert: supplyCount(z.number(required('supplies.errors.stock'))).optional(),
+  cost_per_portion_cents: z.number().int().nonnegative().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });
@@ -105,6 +134,9 @@ export const zServiceSupply = z.object({
 
 export type ZServiceSupply = z.infer<typeof zServiceSupply>;
 
+// A number field keeps what the person typed and it is converted here
+const typedNumber = (message: string) => z.coerce.number({ invalid_type_error: message });
+
 // Form schemas for client-side (may differ slightly for UX)
 export const zFixedCostForm = z.object({
   category: z.string().min(1, 'Category is required'),
@@ -122,21 +154,27 @@ export const zFixedCostForm = z.object({
     .transform((pesos) => Math.round(pesos * 100)), // to cents
 });
 
+// Same texts and limits as zSupply. Every number arrives as text from its input.
 export const zSupplyForm = z.object({
-  name: z.string().min(1, 'Name is required'),
-  category: z.string().min(1, 'Category is required'), // Changed from enum to string to support dynamic categories from DB
-  presentation: z.string().min(1, 'Presentation is required'),
+  name: zSupply.shape.name,
+  category: zSupply.shape.category,
+  presentation: zSupply.shape.presentation,
   price_pesos: z
     .coerce
-    .number()
-    .positive('Price must be positive')
+    .number(required('supplies.errors.price'))
+    .min(0.01, 'supplies.errors.price')
     .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
-      message: 'Price too large',
+      message: 'supplies.errors.price_high',
     }),
-  portions: z.coerce.number().int().min(1, 'Portions must be at least 1'),
+  portions: z
+    .coerce
+    .number(required('supplies.errors.portions'))
+    .int('supplies.errors.portions')
+    .min(1, 'supplies.errors.portions')
+    .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
   // Inventory fields
-  stock_quantity: z.coerce.number().int().min(0, 'Stock cannot be negative').optional(),
-  min_stock_alert: z.coerce.number().int().min(0, 'Alert threshold cannot be negative').optional(),
+  stock_quantity: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
+  min_stock_alert: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
 });
 
 export const zServiceForm = z.object({
@@ -150,10 +188,7 @@ export const zServiceSupplyForm = z.object({
   qty: z.coerce.number().nonnegative('Quantity must be non-negative')
 });
 
-// Time screen. The form keeps what the person typed and it is converted here.
-// The messages are translation keys.
-const typedNumber = (message: string) => z.coerce.number({ invalid_type_error: message });
-
+// Time screen. The messages are translation keys.
 export const zSettingsTimeForm = z.object({
   work_days: typedNumber('time.validation.must_be_number')
     .int('time.validation.whole_days')
@@ -193,23 +228,19 @@ export const zAsset = z.object({
   updated_at: z.string().optional(),
 });
 
-// Form schema for Asset (client-side)
+// Form schema for Asset (client-side). The messages are translation keys.
 export const zAssetForm = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'assets.validation.name'),
   category: z.string().optional(),
-  purchase_price_pesos: z
-    .coerce
-    .number()
-    .positive('Price must be positive')
+  purchase_price_pesos: typedNumber('assets.validation.price')
+    .min(0.01, 'assets.validation.price')
     .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
-      message: 'Price too large',
+      message: 'assets.validation.price_max',
     }),
-  depreciation_months: z
-    .coerce
-    .number()
-    .int()
-    .min(1, 'Months must be at least 1')
-    .refine((value) => value % 12 === 0, { message: 'Months must be a multiple of 12' }),
+  depreciation_months: typedNumber('assets.validation.months')
+    .int('assets.validation.months')
+    .min(1, 'assets.validation.months')
+    .refine((value) => value % 12 === 0, { message: 'assets.validation.months_years' }),
   purchase_date: z.string().optional(),
 });
 
