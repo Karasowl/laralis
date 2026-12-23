@@ -7,6 +7,8 @@ import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
+import { treatmentError } from '../../errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,11 +65,16 @@ export async function POST(
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
       }
 
-      const currentBalance = Number(treatment.pending_balance_cents || 0)
+      // Same rule the screens use to offer the payment
+      const currentBalance = getTreatmentOutstandingBalanceCents(treatment)
+      if (currentBalance > 0 && !canRegisterTreatmentPayment(treatment)) {
+        return treatmentError(409, 'payment_not_allowed', 'Cancelled and refunded treatments do not take payments.')
+      }
       if (amount_cents > currentBalance) {
         return NextResponse.json(
           {
             error: 'Payment exceeds balance',
+            code: 'payment_exceeds_balance',
             message: `Maximum payment allowed: ${currentBalance} cents`,
             max_payment_cents: currentBalance
           },
