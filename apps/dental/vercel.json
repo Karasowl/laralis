@@ -5,6 +5,12 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": ["sfo1"],
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false,
+      "debug/*": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/complete-appointments",
