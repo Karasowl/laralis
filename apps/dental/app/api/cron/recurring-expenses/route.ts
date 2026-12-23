@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { readJson, validateSchema } from '@/lib/validation'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { resolveClinicContext } from '@/lib/clinic'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { getDataWriteMode } from '@/lib/data-backend'
 import { processConvexRecurringExpenses } from '@/lib/convex/server'
 
@@ -97,6 +98,13 @@ export async function POST(request: NextRequest) {
       )
     }
     const clinicId = ctx.clinicId
+
+    // A clinic without access resolves to the person's own clinic. Do not run the wrong one.
+    if (clinicId !== parsed.data.clinic_id) {
+      return NextResponse.json({ error: 'Clinic access denied' }, { status: 403 })
+    }
+    const forbidden = await forbiddenIfMissingPermission(ctx.userId, clinicId, 'expenses.create')
+    if (forbidden) return forbidden
 
     // Convex-only write path (see GET handler for the 'dual' double-generation note).
     if (getDataWriteMode('expenses') === 'convex') {
