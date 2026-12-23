@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getPresetRange } from '@/components/ui/smart-filters'
 import type { ListedPatient } from '@/hooks/use-patients'
 import { filterPatients, readListState, writeListState } from './list-query'
 
@@ -25,6 +26,13 @@ describe('patient list in the address', () => {
   it('has nothing written when nothing is filtered', () => {
     expect(writeListState('', readListState(''))).toBe('')
     expect('has_debt' in readListState('').filters).toBe(false)
+  })
+
+  it('leaves nobody out when the period is all the time', () => {
+    // The picker says "all the time" with a range from 2020 to today, and some have no date
+    const filters = { ...readListState('').filters, first_visit_date: getPresetRange('allTime') }
+
+    expect(writeListState('from=2026-12-01', { filters })).toBe('')
   })
 
   it('goes to the first page when the list changes, and keeps what is not of the list', () => {

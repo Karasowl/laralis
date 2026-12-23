@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
-import type { FilterValues } from '@/components/ui/smart-filters'
+import { detectPreset, type DateRange, type FilterValues } from '@/components/ui/smart-filters'
 import { pesosToCents } from '@/lib/money'
 
 /**
@@ -48,6 +48,15 @@ export function readListState(query: string): TreatmentListState {
   }
 }
 
+/**
+ * The dates that narrow the list. For the picker "all the time" is a range that ends today, and
+ * as a filter it would hide the appointments that are still to come.
+ */
+export function readChosenDates(range?: Partial<DateRange>): DateRange {
+  const dates = { from: range?.from ?? '', to: range?.to ?? '' }
+  return detectPreset(dates) === 'allTime' ? { from: '', to: '' } : dates
+}
+
 /** The same address with the changes applied. Listing something else starts at its first page */
 export function writeListState(query: string, changes: Partial<TreatmentListState>): string {
   const params = new URLSearchParams(query)
@@ -55,8 +64,9 @@ export function writeListState(query: string, changes: Partial<TreatmentListStat
 
   if (changes.filters) {
     const { treatment_date, status, service_id, patient_id, price_cents, has_balance } = changes.filters
-    set('from', treatment_date?.from ?? '')
-    set('to', treatment_date?.to ?? '')
+    const dates = readChosenDates(treatment_date)
+    set('from', dates.from)
+    set('to', dates.to)
     set('status', (status ?? []).join(','))
     set('service', (service_id ?? []).join(','))
     set('patients', (patient_id ?? []).join(','))

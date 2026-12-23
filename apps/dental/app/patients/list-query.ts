@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { readChosenDates } from '@/app/treatments/list-query'
 import type { FilterValues } from '@/components/ui/smart-filters'
 import type { ListedPatient } from '@/hooks/use-patients'
 import { ACQUISITION_TYPES, resolveAcquisitionType } from '@/lib/patients/acquisition'
@@ -59,8 +60,9 @@ export function writeListState(query: string, changes: Partial<PatientListState>
     set('origin', (origin ?? []).join(','))
     set('sex', gender ?? '')
     set('age', age_range ?? '')
-    set('from', first_visit_date?.from ?? '')
-    set('to', first_visit_date?.to ?? '')
+    const firstVisit = readChosenDates(first_visit_date)
+    set('from', firstVisit.from)
+    set('to', firstVisit.to)
     set('debt', has_debt ? '1' : '')
   }
   if (changes.search !== undefined) set('search', changes.search.trim())

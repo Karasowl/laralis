@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getPresetRange } from '@/components/ui/smart-filters'
 import { readListState, toServerQuery, writeListState } from './list-query'
 
 describe('readListState', () => {
@@ -48,6 +49,14 @@ describe('writeListState', () => {
       search: 'María Núñez & hijo',
       pageIndex: 2,
     })
+  })
+
+  it('keeps the appointments that are still to come when the period is all the time', () => {
+    // The picker says "all the time" with a range that ends today
+    const allTime = getPresetRange('allTime')
+    const filters = { ...readListState('from=2026-12-01&to=2026-12-31').filters, treatment_date: allTime }
+
+    expect(writeListState('from=2026-12-01&to=2026-12-31', { filters })).toBe('')
   })
 
   it('returns to the first page when what is listed changes', () => {
