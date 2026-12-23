@@ -100,6 +100,17 @@ describe('time settings route', () => {
     expect(stored().working_days_config).toEqual(next)
   })
 
+  it('never stores a week without working days', async () => {
+    const off = Object.fromEntries(Object.keys(DAYS.manual).map((day) => [day, false]))
+    await save({ working_days_config: { ...DAYS, manual: off } })
+    expect(stored().working_days_config).toBeNull()
+
+    const rarely = Object.fromEntries(Object.keys(DAYS.manual).map((day) => [day, 0.2]))
+    const detected = { pattern: rarely, confidence: 70, sampleSize: 30, lastUpdated: '2026-12-01' }
+    await save({ working_days_config: { manual: DAYS.manual, detected, useHistorical: true } })
+    expect(stored().working_days_config).toMatchObject({ manual: DAYS.manual, useHistorical: false })
+  })
+
   it('rejects values that would leave the cost per minute wrong', async () => {
     for (const body of [
       { real_pct: 0 },

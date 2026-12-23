@@ -1,7 +1,7 @@
 import { workingDaysConfigSchema } from '@/lib/schemas';
 import { zSettingsTime } from '@/lib/zod';
 import type { SettingsTime } from '@/lib/types';
-import type { WorkingDaysConfig } from '@/lib/calc/dates';
+import { getEffectivePattern, type WorkingDaysConfig } from '@/lib/calc/dates';
 
 export type ImportedRecord = Record<string, any>;
 export type TimeSettings = SettingsTime & { working_days_config: WorkingDaysConfig | null };
@@ -73,6 +73,13 @@ export function findTimeSettingsProblem(changes: TimeSettingsChanges, stored: Ti
   return week.success ? null : 'time.validation.week';
 }
 
+/** A week without a single working day would leave the daily goals with nothing to divide by. */
+function usableWeek(week: WorkingDaysConfig | null) {
+  const hasDays = (days: WorkingDaysConfig['manual']) => Object.values(days).some(Boolean);
+  if (!week || hasDays(getEffectivePattern(week))) return week;
+  return hasDays(week.manual) ? { ...week, useHistorical: false } : null;
+}
+
 /** Column names of both database versions, with the percentage as a decimal. */
 export function toTimeSettingsColumns(changes: TimeSettingsChanges): Record<string, unknown> {
   const columns: Record<string, unknown> = {};
@@ -86,7 +93,7 @@ export function toTimeSettingsColumns(changes: TimeSettingsChanges): Record<stri
     columns.real_pct = changes.real_pct / 100;
     columns.real_hours_percentage = changes.real_pct / 100;
   }
-  if (changes.working_days_config !== undefined) columns.working_days_config = changes.working_days_config;
+  if (changes.working_days_config !== undefined) columns.working_days_config = usableWeek(changes.working_days_config);
   if (changes.monthly_goal_cents !== undefined) columns.monthly_goal_cents = changes.monthly_goal_cents;
 
   return columns;
