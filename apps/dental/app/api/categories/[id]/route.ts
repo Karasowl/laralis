@@ -3,11 +3,12 @@ import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
-import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions';
+import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { categoryPermission, categoryTypeOf, entityTypeOf, findCategory } from '../category-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -26,35 +27,10 @@ function slugify(input: string) {
     .replace(/^_+|_+$/g, '');
 }
 
-function categoryWritePermission(type: string | null): Permission {
-  switch (type) {
-    case 'services':
-    case 'service':
-      return 'services.edit';
-    case 'supplies':
-    case 'supply':
-      return 'supplies.edit';
-    case 'expenses':
-    case 'expense':
-    case 'fixed_cost':
-      return 'expenses.edit';
-    case 'assets':
-    case 'asset':
-      return 'assets.edit';
-    default:
-      return 'settings.edit';
-  }
-}
+const REFERENCE_TABLES: Record<string, string> = { service: 'services', supply: 'supplies', expense: 'expenses' }
 
-function categoryReferenceTable(typeCode: string | null) {
-  if (typeCode === 'services') return 'services'
-  if (typeCode === 'supplies') return 'supplies'
-  if (typeCode === 'expenses') return 'expenses'
-  return null
-}
-
-async function remapConvexCategoryReferences(typeCode: string | null, clinicId: string, fromName: string | null | undefined, toName: string) {
-  const table = categoryReferenceTable(typeCode)
+async function remapConvexCategoryReferences(type: string, clinicId: string, fromName: string | null | undefined, toName: string) {
+  const table = REFERENCE_TABLES[entityTypeOf(type) ?? '']
   if (!table || !fromName) return
   const rows = await listConvexDocumentsByClinic(table, clinicId)
   await Promise.all(
@@ -84,7 +60,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const forbidden = await forbiddenIfMissingPermission(
       user.id,
       clinicId,
-      categoryWritePermission(typeCode)
+      categoryPermission(typeCode, 'edit')
     );
     if (forbidden) return forbidden;
 
@@ -100,8 +76,11 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const newCode = slugify(newNameRaw);
 
     if (shouldUseConvexOnlyWritePath('categories')) {
-      const cat = await getConvexDocumentByLegacyId('categories', params.id) as Record<string, any> | null
+      const cat = await findCategory(params.id, clinicId)
       if (!cat) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
+      const type = await categoryTypeOf(cat, clinicId, typeCode)
+      const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
+      if (forbiddenType) return forbiddenType
       const nameToMatch = cat.display_name || cat.name
 
       if (!cat.clinic_id || cat.is_system) {
@@ -129,7 +108,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
           updated_at: now,
         }
         await upsertConvexDocumentByLegacyId('categories', id, document)
-        await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, newNameRaw)
+        await remapConvexCategoryReferences(type, clinicId, nameToMatch, newNameRaw)
         return NextResponse.json({ data: document })
       }
 
@@ -137,7 +116,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         ? { name: newNameRaw, code: newCode, updated_at: new Date().toISOString() }
         : { name: newCode, display_name: newNameRaw, updated_at: new Date().toISOString() }
       await patchConvexDocumentByLegacyId('categories', params.id, updatePayload)
-      await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, newNameRaw)
+      await remapConvexCategoryReferences(type, clinicId, nameToMatch, newNameRaw)
       return NextResponse.json({ data: { ...cat, ...updatePayload } })
     }
 
@@ -288,20 +267,23 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     const forbidden = await forbiddenIfMissingPermission(
       user.id,
       clinicId,
-      categoryWritePermission(typeCode)
+      categoryPermission(typeCode, 'edit')
     );
     if (forbidden) return forbidden;
 
     const db = isUsingServiceRole ? supabaseAdmin : createClient();
 
     if (shouldUseConvexOnlyWritePath('categories')) {
-      const cat = await getConvexDocumentByLegacyId('categories', params.id) as Record<string, any> | null
+      const cat = await findCategory(params.id, clinicId)
       if (!cat) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
+      const type = await categoryTypeOf(cat, clinicId, typeCode)
+      const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
+      if (forbiddenType) return forbiddenType
       const nameToMatch = cat.display_name || cat.name
-      const defaultName = typeCode === 'expenses' ? 'Otros' : 'otros'
+      const defaultName = entityTypeOf(type) === 'expense' ? 'Otros' : 'otros'
 
       if (!cat.clinic_id || cat.is_system) {
-        await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, defaultName)
+        await remapConvexCategoryReferences(type, clinicId, nameToMatch, defaultName)
         return NextResponse.json({ data: { id: params.id, remapped: true } })
       }
 
@@ -309,7 +291,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
         is_active: false,
         updated_at: new Date().toISOString(),
       })
-      await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, defaultName)
+      await remapConvexCategoryReferences(type, clinicId, nameToMatch, defaultName)
       return NextResponse.json({ data: { id: params.id, deleted: true } })
     }
 

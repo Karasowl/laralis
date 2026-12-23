@@ -3,11 +3,12 @@ import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
-import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions';
+import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { categoryPermission, isVisibleToClinic, type CategoryRecord } from './category-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -47,26 +48,6 @@ function buildCodeFromName(rawName: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
-function categoryPermission(type: string | null, mode: 'read' | 'write'): Permission {
-  switch (type) {
-    case 'services':
-    case 'service':
-      return mode === 'read' ? 'services.view' : 'services.edit';
-    case 'supplies':
-    case 'supply':
-      return mode === 'read' ? 'supplies.view' : 'supplies.edit';
-    case 'expenses':
-    case 'expense':
-    case 'fixed_cost':
-      return mode === 'read' ? 'expenses.view' : 'expenses.edit';
-    case 'assets':
-    case 'asset':
-      return mode === 'read' ? 'assets.view' : 'assets.edit';
-    default:
-      return mode === 'read' ? 'settings.view' : 'settings.edit';
-  }
-}
-
 function normalizeConvexCategory(row: Record<string, any>) {
   const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
   return rest
@@ -99,7 +80,7 @@ export async function GET(request: NextRequest) {
     const forbidden = await forbiddenIfMissingPermission(
       userId,
       clinicId,
-      categoryPermission(typeCode || entityType, 'read')
+      categoryPermission(typeCode || entityType, 'view')
     );
     if (forbidden) return forbidden;
 
@@ -117,8 +98,8 @@ export async function GET(request: NextRequest) {
         expenses: 'expense',
         assets: 'asset',
       }
-      const rows = (categoryRows as Record<string, any>[])
-        .filter((category) => category.clinic_id === clinicId || category.is_system === true)
+      const rows = (categoryRows as CategoryRecord[])
+        .filter((category) => isVisibleToClinic(category, clinicId))
         .filter((category) => {
           if (active === 'true') return category.is_active === true
           if (active === 'false') return category.is_active === false
@@ -207,7 +188,7 @@ export async function POST(request: NextRequest) {
     const cookieStore = cookies();
     const searchParams = request.nextUrl.searchParams;
 
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }
@@ -221,7 +202,7 @@ export async function POST(request: NextRequest) {
     const forbidden = await forbiddenIfMissingPermission(
       userId,
       clinicId,
-      categoryPermission(typeCode, 'write')
+      categoryPermission(typeCode, 'edit')
     );
     if (forbidden) return forbidden;
 
