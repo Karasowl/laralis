@@ -207,6 +207,12 @@
       "expense_category": "Financial expense type",
       "expense_category_help": "Classify this expense for accurate financial analysis",
       "is_variable": "Variable expense (treatment-related)"
+    },
+    "validation": {
+      "supplyNotFound": "That supply is no longer in this clinic. Choose another one or remove the link.",
+      "fixedCostNotFound": "That fixed cost is no longer in this clinic. Choose another one or remove the link.",
+      "campaignNotFound": "That campaign is no longer in this clinic. Choose another one or remove the link.",
+      "expenseNotFound": "That expense is no longer in this clinic."
     }
   }
 }

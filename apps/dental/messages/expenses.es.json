@@ -207,6 +207,12 @@
       "expense_category": "Tipo de gasto financiero",
       "expense_category_help": "Clasifica este gasto para análisis financiero preciso",
       "is_variable": "Gasto variable (ligado a tratamientos)"
+    },
+    "validation": {
+      "supplyNotFound": "Ese insumo ya no está en esta clínica. Elige otro o quita el vínculo.",
+      "fixedCostNotFound": "Ese costo fijo ya no está en esta clínica. Elige otro o quita el vínculo.",
+      "campaignNotFound": "Esa campaña ya no está en esta clínica. Elige otra o quita el vínculo.",
+      "expenseNotFound": "Ese gasto ya no está en esta clínica."
     }
   }
 }

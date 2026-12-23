@@ -135,3 +135,50 @@ describe('recurring expenses', () => {
     expect((await update(id, form)).data.next_recurrence_date).toBe('2027-01-15')
   })
 })
+
+describe('records linked to an expense', () => {
+  const uuid = (n: number) => `11111111-1111-4111-8111-00000000000${n}`
+  beforeEach(() => {
+    db.tables.supplies = [
+      { id: 'mine', clinic_id: 'a', name: 'Guantes', portions: 10, stock_quantity: 5 },
+      { id: 'theirs', clinic_id: 'b', name: 'Guantes', portions: 10, stock_quantity: 5 },
+    ]
+    db.tables.fixed_costs = [{ id: uuid(1), clinic_id: 'a' }, { id: uuid(2), clinic_id: 'b' }]
+    db.tables.marketing_campaigns = [{ id: uuid(3), clinic_id: 'a' }, { id: uuid(4), clinic_id: 'b' }]
+    db.tables.categories.push(
+      { id: uuid(5), clinic_id: 'b', entity_type: 'expense', name: 'fletes', display_name: 'Fletes' }
+    )
+  })
+
+  it('accepts the ones of the clinic', async () => {
+    expect((await create({ related_supply_id: 'mine', quantity: 1, related_fixed_cost_id: uuid(1), campaign_id: uuid(3) })).status).toBe(201)
+  })
+
+  it.each([
+    ['supply', { related_supply_id: 'theirs', quantity: 1 }],
+    ['fixed cost', { related_fixed_cost_id: uuid(2) }],
+    ['campaign', { campaign_id: uuid(4) }],
+    ['parent expense', { parent_expense_id: uuid(6) }],
+  ])('refuses a %s of another clinic and does not change it', async (_name, link) => {
+    table('expenses').push({ id: uuid(6), clinic_id: 'b' })
+    expect((await create({ category: 'Otros', ...link })).status).toBe(400)
+
+    const { data } = await create({ vendor: 'Office' })
+    expect((await update(data.id, link)).status).toBe(400)
+    expect(row('supplies', 'theirs').stock_quantity).toBe(5)
+    expect(table('expenses').filter((item) => item.clinic_id === 'a')).toHaveLength(1)
+  })
+
+  it('still edits an expense whose supply was deleted later', async () => {
+    const { data } = await create({ related_supply_id: 'mine', quantity: 1 })
+    db.tables.supplies = []
+    expect((await update(data.id, { related_supply_id: 'mine', quantity: 1, vendor: 'Office' })).status).toBe(200)
+  })
+
+  it('never moves the stock of another clinic, not even for an old expense', async () => {
+    table('expenses').push({ id: 'old', clinic_id: 'a', amount_cents: 100, expense_date: '2026-01-01', related_supply_id: 'theirs', quantity: 1, auto_processed: true })
+    expect((await update('old', { quantity: 3 })).status).toBe(200)
+    expect((await remove('old')).status).toBe(200)
+    expect(row('supplies', 'theirs').stock_quantity).toBe(5)
+  })
+})

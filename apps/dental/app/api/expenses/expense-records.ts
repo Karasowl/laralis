@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { expenseDbSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
-  getConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
   listConvexTable,
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { findLinkError, getClinicRecord } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { portionsPerPresentation } from './supply-inventory'
 
@@ -65,6 +66,11 @@ async function resolveConvexExpenseCategory(categoryId: string | null | undefine
   }
 }
 
+async function badRequest(messageKey: string) {
+  const t = await getTranslations()
+  return NextResponse.json({ error: t(messageKey) }, { status: 400 })
+}
+
 export async function getExpensesFromConvex(clinicId: string, filters: ExpenseFilters) {
   const [expenses, supplies, assets] = await Promise.all([
     listConvexDocumentsByClinic('expenses', clinicId, 3000) as Promise<ImportedRecord[]>,
@@ -96,12 +102,12 @@ export async function getExpensesFromConvex(clinicId: string, filters: ExpenseFi
 }
 
 export async function getExpenseFromConvex(expenseId: string, clinicId: string): Promise<ImportedRecord | null> {
-  const row = await getConvexDocumentByLegacyId('expenses', expenseId) as ImportedRecord | null
-  if (!row || row.clinic_id !== clinicId) return null
+  const row = await getClinicRecord('expenses', expenseId, clinicId)
+  if (!row) return null
 
   const [supply, asset] = await Promise.all([
-    row.related_supply_id ? getConvexDocumentByLegacyId('supplies', row.related_supply_id) as Promise<ImportedRecord | null> : Promise.resolve(null),
-    row.related_asset_id ? getConvexDocumentByLegacyId('assets', row.related_asset_id) as Promise<ImportedRecord | null> : Promise.resolve(null),
+    getClinicRecord('supplies', row.related_supply_id, clinicId),
+    getClinicRecord('assets', row.related_asset_id, clinicId),
   ])
 
   return {
@@ -141,6 +147,9 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     amount_cents,
     ...expenseData
   } = validationResult.data
+
+  const linkError = await findLinkError(clinicId, expenseData)
+  if (linkError) return badRequest(linkError)
 
   const categoryResolution = await resolveConvexExpenseCategory(category_id, expenseData.category)
   if (!categoryResolution && expenseData.category) {
@@ -191,7 +200,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   }
 
   if (expenseData.related_supply_id && expenseData.quantity) {
-    const supply = await getConvexDocumentByLegacyId('supplies', expenseData.related_supply_id) as ImportedRecord | null
+    const supply = await getClinicRecord('supplies', expenseData.related_supply_id, clinicId)
     if (supply) {
       const totalPortions = expenseData.quantity * portionsPerPresentation(supply)
       const updatedSupply = {
@@ -244,6 +253,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   void asset_name
   void asset_useful_life_years
 
+  const linkError = await findLinkError(clinicId, updateData, currentExpense)
+  if (linkError) return badRequest(linkError)
+
   const categoryResolution = await resolveConvexExpenseCategory(updateData.category_id, updateData.category)
   if (!categoryResolution && updateData.category) {
     return NextResponse.json(
@@ -268,7 +280,7 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
 
     if (oldSupplyId !== newSupplyId || oldQuantity !== newQuantity) {
       if (oldSupplyId && oldQuantity > 0) {
-        const oldSupply = await getConvexDocumentByLegacyId('supplies', oldSupplyId) as ImportedRecord | null
+        const oldSupply = await getClinicRecord('supplies', oldSupplyId, clinicId)
         if (oldSupply) {
           const oldPortions = oldQuantity * portionsPerPresentation(oldSupply)
           await patchConvexDocumentByLegacyId('supplies', oldSupplyId, {
@@ -279,7 +291,7 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
       }
 
       if (newSupplyId && newQuantity > 0) {
-        const newSupply = await getConvexDocumentByLegacyId('supplies', newSupplyId) as ImportedRecord | null
+        const newSupply = await getClinicRecord('supplies', newSupplyId, clinicId)
         if (newSupply) {
           const newPortions = newQuantity * portionsPerPresentation(newSupply)
           const pricePerUnit = Math.round(Number(updateData.amount_cents || currentExpense.amount_cents || 0) / newQuantity)
@@ -306,7 +318,7 @@ export async function deleteExpenseInConvex(expenseId: string, clinicId: string)
   }
 
   if (expense.related_supply_id && expense.quantity && expense.auto_processed) {
-    const supply = await getConvexDocumentByLegacyId('supplies', expense.related_supply_id) as ImportedRecord | null
+    const supply = await getClinicRecord('supplies', expense.related_supply_id, clinicId)
     if (supply) {
       const portions = expense.quantity * portionsPerPresentation(supply)
       await patchConvexDocumentByLegacyId('supplies', expense.related_supply_id, {
