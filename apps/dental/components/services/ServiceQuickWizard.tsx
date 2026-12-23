@@ -30,7 +30,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
 
   const { status, loading: setupLoading, refetch } = useSetupStatus()
 
-  const [step, setStep] = React.useState<0 | 1 | 2 | 3 | 4 | 5>(1)
+  const [step, setStep] = React.useState<0 | 1 | 2 | 3 | 4>(1)
   const [timeJustSaved, setTimeJustSaved] = React.useState(false)
   const [name, setName] = React.useState('')
   const [minutes, setMinutes] = React.useState<number>(30)
@@ -41,7 +41,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const [search, setSearch] = React.useState('')
   const [selected, setSelected] = React.useState<Record<string, number>>({}) // supplyId -> qty
   const [extraVariablePesos, setExtraVariablePesos] = React.useState<number>(0)
-  const createdInSession = React.useRef<Set<string>>(new Set())
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -198,80 +197,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     router.push('/fixed-costs')
   }
 
-  // Quick assets capture (optional)
-  type QuickAsset = { name: string; price: number; months: number }
-  const [assetsInput, setAssetsInput] = React.useState<QuickAsset[]>([
-    { name: '', price: 0, months: 36 },
-    { name: '', price: 0, months: 24 },
-  ])
-
-  function updateAssetAt(i: number, patch: Partial<QuickAsset>) {
-    setAssetsInput(prev => prev.map((a, idx) => idx === i ? { ...a, ...patch } : a))
-  }
-
-  function addAssetRow() {
-    setAssetsInput(prev => prev.length >= 3 ? prev : [...prev, { name: '', price: 0, months: 36 }])
-  }
-
-  function removeAssetRow(i: number) {
-    setAssetsInput(prev => prev.filter((_, idx) => idx !== i))
-  }
-
-  async function saveQuickAssets() {
-    setLoading(true)
-    setError(null)
-    try {
-      const rows = assetsInput.filter(a => a.name.trim() && a.price > 0 && a.months > 0).slice(0, 3)
-      for (const a of rows) {
-        try {
-          const res = await fetch('/api/assets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ name: a.name, purchase_price_pesos: a.price, depreciation_months: a.months })
-          })
-          if (!res.ok) {
-            // Fallback: si no se puede crear activo, registrar depreciación mensual como costo fijo
-            const monthlyCents = Math.round((a.price * 100) / Math.max(1, a.months))
-            await fetch('/api/fixed-costs', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ category: 'assets', concept: `Depreciación: ${a.name}`, amount_cents: monthlyCents })
-            })
-          }
-        } catch {
-          const monthlyCents = Math.round((a.price * 100) / Math.max(1, a.months))
-          await fetch('/api/fixed-costs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ category: 'assets', concept: `Depreciación: ${a.name}`, amount_cents: monthlyCents })
-          })
-        }
-      }
-
-      // Recalcular costo/minuto
-      try {
-        const cp = await fetch('/api/time/cost-per-minute', { credentials: 'include' })
-        const js = await cp.json()
-        const fixed = Number(js?.data?.per_minute_cents || 0)
-        fixedPerMinute.current = isNaN(fixed) ? 0 : fixed
-        const monthlyFixed = Number(js?.data?.monthly_fixed_cents || 0)
-        const effective = Number(js?.data?.effective_minutes_per_month || 0)
-        setNeedsFixed(monthlyFixed <= 0)
-        setNeedsTimeHard(effective <= 0)
-        setCpMeta({ monthly: monthlyFixed, effective })
-      } catch {}
-
-      setStep(1)
-    } catch (e: any) {
-      setError(e?.message || 'Error al guardar activos')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   async function handleCreateService() {
     setLoading(true)
     setError(null)
@@ -323,7 +248,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       const row: SupplyRow = { id: s.id, name: s.name, cost_per_portion_cents: Math.round(s.cost_per_portion_cents) }
       setSupplies(prev => [row, ...prev])
       setSelected(prev => ({ ...prev, [row.id]: 1 }))
-      createdInSession.current.add(row.id)
     } catch (e: any) {
       setError(e?.message || 'Error al crear insumo')
     } finally {
@@ -339,7 +263,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       if (!res.ok) throw new Error('No se pudo eliminar el insumo')
       setSupplies(prev => prev.filter(s => s.id !== id))
       setSelected(prev => { const c = { ...prev }; delete c[id]; return c })
-      createdInSession.current.delete(id)
     } catch (e: any) {
       setError(e?.message || 'Error al eliminar insumo')
     } finally {
@@ -541,49 +464,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setStep(1)}>{tCommon('back')}</Button>
             <Button onClick={goToFixedCosts}>Abrir Costos fijos</Button>
-          </div>
-        </div>
-      )}
-
-      {step === 5 && (
-        <div className="space-y-4">
-          <div className="text-sm text-muted-foreground">Opcional: agrega 1–3 activos principales para capturar su depreciación mensual automáticamente.</div>
-          <div className="space-y-3">
-            {assetsInput.map((a, i) => {
-              const monthly = a.price > 0 && a.months > 0 ? Math.round((a.price * 100) / a.months) : 0
-              return (
-                <div key={i} className="grid gap-2 sm:grid-cols-12 items-end">
-                  <div className="sm:col-span-5">
-                    <Label>Activo</Label>
-                    <Input placeholder={t('assetPlaceholder')} value={a.name} onChange={e => updateAssetAt(i, { name: e.target.value })} />
-                  </div>
-                  <div className="sm:col-span-3">
-                    <Label>Precio (MXN)</Label>
-                    <Input type="number" inputMode="decimal" placeholder="0" value={a.price} onChange={e => updateAssetAt(i, { price: Number(e.target.value || 0) })} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label>Meses</Label>
-                    <Input type="number" placeholder="36" value={a.months} onChange={e => updateAssetAt(i, { months: Math.max(1, Number(e.target.value || 0)) })} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label>Dep. mensual</Label>
-                    <div className="h-10 flex items-center px-3 rounded-md border text-sm">{formatCurrency(monthly)}</div>
-                  </div>
-                  {assetsInput.length > 1 && (
-                    <div className="sm:col-span-12 flex justify-end">
-                      <Button type="button" variant="ghost" size="sm" onClick={() => removeAssetRow(i)}>Quitar</Button>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-            <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={addAssetRow} disabled={assetsInput.length >= 3}>Agregar otro</Button>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep(1)}>Omitir</Button>
-                <Button onClick={saveQuickAssets} disabled={loading}>Guardar y continuar</Button>
-              </div>
-            </div>
           </div>
         </div>
       )}
