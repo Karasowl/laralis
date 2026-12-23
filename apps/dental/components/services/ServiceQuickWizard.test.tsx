@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { NextIntlClientProvider } from 'next-intl'
+import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/messages/es.json'
 import { ServiceQuickWizard } from './ServiceQuickWizard'
@@ -8,6 +8,7 @@ import { ServiceQuickWizard } from './ServiceQuickWizard'
 vi.unmock('next-intl')
 
 type Reply = { status?: number; body?: unknown; after?: Promise<unknown> }
+type Sent = { method: string; url: string; body?: unknown }
 
 const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
 const COSTS = { per_minute_cents: 424, monthly_fixed_cents: 3585050, effective_minutes_per_month: 8448 }
@@ -18,12 +19,12 @@ const SUPPLIES = [
 
 const onDone = vi.fn()
 const onCancel = vi.fn()
-const requests: Array<{ method: string; url: string; body?: any }> = []
+const requests: Sent[] = []
 let api: Record<string, Reply>
 
 function setup() {
   render(
-    <NextIntlClientProvider locale="es" messages={messages as any}>
+    <NextIntlClientProvider locale="es" messages={messages as unknown as AbstractIntlMessages}>
       <ServiceQuickWizard onDone={onDone} onCancel={onCancel} />
     </NextIntlClientProvider>
   )
@@ -90,6 +91,32 @@ describe('ServiceQuickWizard', () => {
     press('Guardar')
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeTruthy()
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
+  })
+
+  it('stores the price and the markup that it shows', async () => {
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+
+    await screen.findByRole('button', { name: 'Siguiente' })
+    fireEvent.change(screen.getByPlaceholderText('Ej: Limpieza dental'), { target: { value: 'Pulpotomía' } })
+    press('Siguiente')
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '2' } })
+    press('Siguiente')
+
+    // 30 x 4.24 = 127.20 and 2 x 23.00 = 46.00, 173.20 x 1.6 = 277.12, to the nearest 50 pesos
+    expect(screen.getByText('$127.20')).toBeTruthy()
+    expect(screen.getByText('$46.00')).toBeTruthy()
+    expect(screen.getByText('$300.00')).toBeTruthy()
+    press('Crear')
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ value: 'new-service', label: 'Pulpotomía' }))
+    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      name: 'Pulpotomía',
+      est_minutes: 30,
+      margin_pct: 60,
+      original_price_cents: 30000,
+      supplies: [{ supply_id: 'anesthesia', qty: 2 }],
+    })
   })
 
   it('says when the fixed costs are missing', async () => {

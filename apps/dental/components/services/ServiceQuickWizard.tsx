@@ -10,9 +10,8 @@ import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useTranslations } from 'next-intl'
 import { formatCurrency } from '@/lib/money'
-import { redondearA } from '@/lib/money'
-import { calculateFixedCost } from '@/lib/calc/tarifa'
 import { Trash2 } from 'lucide-react'
+import { serviceFigures, servicePayload, type CatalogSupply, type QuickService } from './quick-service'
 import { ScheduleStep } from './ScheduleStep'
 import { useClinicCosts } from './use-clinic-costs'
 import { WizardNotice } from './WizardNotice'
@@ -22,11 +21,9 @@ interface WizardProps {
   onCancel: () => void
 }
 
-type SupplyRow = {
-  id: string
-  name: string
-  cost_per_portion_cents: number
-}
+type SupplyRow = CatalogSupply & { cost_per_portion_cents: number }
+
+const ROUND_TO_PESOS = 50
 
 export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const router = useRouter()
@@ -40,7 +37,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
   const [name, setName] = React.useState('')
   const [minutes, setMinutes] = React.useState<number>(30)
   const [margin, setMargin] = React.useState<number>(60)
-  const [roundTo, setRoundTo] = React.useState<number>(50)
 
   const [supplies, setSupplies] = React.useState<SupplyRow[]>([])
   const [search, setSearch] = React.useState('')
@@ -66,7 +62,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
             const key = String(s.name || '').trim().toLowerCase()
             if (key && !seen.has(key)) {
               seen.add(key)
-              deduped.push({ id: s.id, name: s.name, cost_per_portion_cents: Math.round(s.cost_per_portion_cents || (s.price_cents / Math.max(1, s.portions))) })
+              deduped.push({ id: s.id, name: s.name, price_cents: s.price_cents, portions: s.portions, cost_per_portion_cents: Math.round(s.cost_per_portion_cents || (s.price_cents / Math.max(1, s.portions))) })
             }
           }
           setSupplies(deduped)
@@ -82,20 +78,12 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     return supplies.filter(s => !q || s.name.toLowerCase().includes(q))
   }, [supplies, search])
 
-  const variableCostCents = React.useMemo(() => {
-    return Object.entries(selected).reduce((acc, [id, qty]) => {
-      const row = supplies.find(s => s.id === id)
-      if (!row || !qty) return acc
-      return acc + row.cost_per_portion_cents * qty
-    }, 0)
-  }, [selected, supplies])
-
-  const fixedCostCents = calculateFixedCost(minutes, costs?.perMinuteCents ?? 0)
-  const priceCents = React.useMemo(() => {
-    const base = fixedCostCents + variableCostCents
-    const withMargin = Math.round(base * (1 + (margin || 0) / 100))
-    return redondearA(withMargin, roundTo * 100)
-  }, [fixedCostCents, variableCostCents, margin, roundTo])
+  const service: QuickService = {
+    basics: { name, minutes: String(minutes), markup: String(margin) },
+    quantities: Object.fromEntries(Object.entries(selected).filter(([, qty]) => qty > 0).map(([id, qty]) => [id, String(qty)])),
+    roundTo: ROUND_TO_PESOS,
+  }
+  const { fixedCostCents, variableCostCents, priceCents } = serviceFigures(service, supplies, costs?.perMinuteCents ?? 0)
 
   const canContinueStep1 = name.trim().length > 1 && minutes > 0
 
@@ -103,15 +91,11 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     setLoading(true)
     setError(null)
     try {
-      const suppliesPayload = Object.entries(selected)
-        .filter(([, qty]) => (qty || 0) > 0)
-        .map(([supply_id, qty]) => ({ supply_id, qty }))
-
       const res = await fetch('/api/services', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, est_minutes: minutes, supplies: suppliesPayload })
+        body: JSON.stringify(servicePayload(service, priceCents))
       })
       if (!res.ok) {
         const txt = await res.text()
@@ -147,7 +131,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
       if (!res.ok) throw new Error('No se pudo crear el insumo')
       const js = await res.json()
       const s = js?.data
-      const row: SupplyRow = { id: s.id, name: s.name, cost_per_portion_cents: Math.round(s.cost_per_portion_cents) }
+      const row: SupplyRow = { id: s.id, name: s.name, price_cents: s.price_cents, portions: s.portions, cost_per_portion_cents: Math.round(s.cost_per_portion_cents) }
       setSupplies(prev => [row, ...prev])
       setSelected(prev => ({ ...prev, [row.id]: 1 }))
     } catch (e: any) {
@@ -285,7 +269,7 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
             <div className="flex justify-between"><span>Costo fijo</span><span className="font-medium">{formatCurrency(fixedCostCents)}</span></div>
             <div className="flex justify-between"><span>Costo variable</span><span className="font-medium">{formatCurrency(variableCostCents)}</span></div>
             <div className="flex justify-between"><span>Recargo sobre costo</span><span className="font-medium">{margin}%</span></div>
-            <div className="flex justify-between"><span>Redondeo</span><span className="font-medium">{roundTo}</span></div>
+            <div className="flex justify-between"><span>Redondeo</span><span className="font-medium">{ROUND_TO_PESOS}</span></div>
             <div className="flex justify-between text-base"><span>Precio</span><span className="font-semibold">{formatCurrency(priceCents)}</span></div>
           </div>
           <div className="flex justify-end gap-2">
