@@ -25,7 +25,7 @@ const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
 export function ServiceQuickWizard({ onDone, onCancel }: ServiceQuickWizardProps) {
   const t = useTranslations('services.wizard')
   const router = useRouter()
-  const { can, loading: loadingRole } = usePermissions()
+  const { can, loading: loadingRole, error: roleError } = usePermissions()
   const { costs, reload } = useClinicCosts()
   const recipe = useRecipe()
 
@@ -34,6 +34,8 @@ export function ServiceQuickWizard({ onDone, onCancel }: ServiceQuickWizardProps
   const [roundTo, setRoundTo] = useState(50)
   const [takenName, setTakenName] = useState<string>()
 
+  // When the role could not be read the API still decides
+  if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>
   if (loadingRole || costs === undefined) return <Loading compact message={t('loading')} />
   if (costs === null) {
     return <WizardNotice onClose={onCancel} action={{ label: t('retry'), onClick: reload }}>{t('costs_error')}</WizardNotice>

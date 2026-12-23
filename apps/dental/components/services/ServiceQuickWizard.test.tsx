@@ -266,6 +266,14 @@ describe('ServiceQuickWizard', () => {
     expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
   })
 
+  it('tells a role that cannot create services before it fills anything in', async () => {
+    api['GET /api/permissions/my'] = { body: { workspaceRole: 'viewer', clinicRole: 'assistant', permissions: { 'services.view': true } } }
+    setup()
+    expect(await screen.findByText(/Tu cuenta no puede crear servicios/)).toBeTruthy()
+    press('Cerrar')
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
   it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {
     setup()
     await fillBasics()
