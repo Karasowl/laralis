@@ -53,4 +53,6 @@ El sembrado local solo acepta direcciones de la propia máquina, y los dos coman
 
 ## Siguientes pasos
 
-Confirmar en una sesión real de la nube la carpeta del repositorio y los tiempos.
+Comprobado en sesiones reales de C1 y C3 con el entorno de fábrica: arranque en 35 segundos, login, alta de paciente,
+las pantallas del menú y las mismas pruebas que en local. Falta llevarlo a `main` para que las sesiones nuevas lo
+tengan sin elegir rama.

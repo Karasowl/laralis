@@ -22,6 +22,9 @@ npm run dev:cloud
 - Se entra con `qa-owner@laralis.test`. La contraseña es `DEFAULT_PASSWORD` en
   `apps/dental/scripts/qa-stage-seed.mjs`.
 - `npm run dev:cloud -- --reseed` deja los datos como al principio.
+- Los datos son de mayo de 2026. El panel abre en el mes actual y muestra ceros hasta que se elige ese periodo.
+- La primera vez que se abre una pantalla tarda unos segundos en compilar. Medido en la nube: el panel mostró sus
+  datos a los 13 segundos la primera vez y a los 3 la segunda.
 
 ## Por qué no toca datos reales
 
