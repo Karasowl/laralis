@@ -127,6 +127,13 @@ describe('name of a supply', () => {
     expect((await edit('twin', { name: gloves.name, price_cents: 20000 })).status).toBe(200)
     expect(saved('twin')).toMatchObject({ price_cents: 20000 })
   })
+
+  it('is found without accents and with the words in any place', async () => {
+    const found = async (search: string) => (await list(`?search=${encodeURIComponent(search)}`)).map((row) => row.id)
+    expect(await found('lidocaina')).toEqual(['lidocaine'])
+    expect(await found('  GUANTES nitrilo ')).toEqual(['gloves'])
+    expect(await found('guantes lidocaina')).toEqual([])
+  })
 })
 
 describe('cost per portion', () => {

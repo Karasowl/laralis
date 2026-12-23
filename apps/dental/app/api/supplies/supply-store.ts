@@ -12,7 +12,7 @@ export type SupplyRecord = Record<string, any>
 
 const recordId = (row: SupplyRecord) => String(row.id || row.legacyId || '')
 
-/** Accents, capital letters and repeated spaces make no difference between two names. */
+/** Accents, capital letters and repeated spaces make no difference for the person who searches. */
 const fold = (text: unknown) =>
   String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -28,10 +28,10 @@ export async function listSupplies(
   clinicId: string,
   filters: { category?: string | null; search?: string | null; page?: number; limit?: number } = {}
 ): Promise<SupplyRecord[]> {
-  const search = String(filters.search ?? '').trim().toLowerCase()
+  const words = fold(filters.search).split(' ')
   const rows = ((await listConvexDocumentsByClinic('supplies', clinicId)) as SupplyRecord[])
     .filter((row) => !filters.category || row.category === filters.category)
-    .filter((row) => String(row.name || '').toLowerCase().includes(search))
+    .filter((row) => words.every((word) => fold(row.name).includes(word)))
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
   if (!filters.limit) return rows.map(presentSupply)
 
