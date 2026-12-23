@@ -2,10 +2,7 @@
 
 import * as React from 'react'
 import { Button } from '@/components/ui/button'
-import { NumericInput } from '@/components/ui/numeric-input'
 import { useRouter } from 'next/navigation'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useTranslations } from 'next-intl'
@@ -74,33 +71,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
     }
   }
 
-  async function handleCreateSupplyInline(form: { name: string; presentation: string; price: number; portions: number }) {
-    setLoading(true)
-    setError(null)
-    try {
-      // If a supply with same (case-insensitive) name already exists, avoid duplicate creation
-      const existing = supplies.find(s => s.name.trim().toLowerCase() === form.name.trim().toLowerCase())
-      if (existing) {
-        recipe.addSupply(existing)
-        setLoading(false)
-        return
-      }
-      const res = await fetch('/api/supplies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ name: form.name, category: 'insumo', presentation: form.presentation, price_pesos: form.price, portions: form.portions })
-      })
-      if (!res.ok) throw new Error('No se pudo crear el insumo')
-      const js = await res.json()
-      recipe.addSupply(js.data)
-    } catch (e: any) {
-      setError(e?.message || 'Error al crear insumo')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   if (loadingRole || costs === undefined) return <Loading compact message={t('wizard.loading')} />
   if (costs === null) {
     return <WizardNotice onClose={onCancel} action={{ label: t('wizard.retry'), onClick: reload }}>{t('wizard.costs_error')}</WizardNotice>
@@ -131,15 +101,11 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
         <RecipeStep
           recipe={recipe}
           variableCostCents={variableCostCents}
+          canCreate={can('supplies.create')}
           canDelete={can('supplies.delete')}
           onBack={() => setStep(1)}
           onNext={() => setStep(3)}
-        >
-          <div className="pt-2 border-t">
-            <div className="text-sm font-medium mb-2">Crear insumo rápido</div>
-            <InlineSupplyCreate onCreate={handleCreateSupplyInline} loading={loading} />
-          </div>
-        </RecipeStep>
+        />
       )}
 
       {step === 3 && (
@@ -158,39 +124,6 @@ export function ServiceQuickWizard({ onDone, onCancel }: WizardProps) {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function InlineSupplyCreate({ onCreate, loading }: { onCreate: (f: { name: string; presentation: string; price: number; portions: number }) => void | Promise<void>; loading?: boolean }) {
-  const t = useTranslations('services')
-  const [name, setName] = React.useState('')
-  const [presentation, setPresentation] = React.useState('Paquete 100u')
-  const [price, setPrice] = React.useState<number | ''>('' as any)
-  const [portions, setPortions] = React.useState<number | ''>('' as any)
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div className="grid gap-1">
-        <Label>Nombre</Label>
-        <Input placeholder={t('supplyNamePlaceholder')} value={name} onChange={e => setName(e.target.value)} />
-      </div>
-      <div className="grid gap-1">
-        <Label>Presentación</Label>
-        <Input placeholder={t('supplyPresentationPlaceholder')} value={presentation} onChange={e => setPresentation(e.target.value)} />
-      </div>
-      <div className="grid gap-1">
-        <Label>Precio total (MXN)</Label>
-        <NumericInput placeholder="0" inputMode="decimal" min={0} value={price} onChange={setPrice} />
-      </div>
-      <div className="grid gap-1">
-        <Label>Porciones por presentación</Label>
-        <div className="flex gap-2 flex-col sm:flex-row">
-          <NumericInput className="flex-1" placeholder="1" min={1} value={portions} onChange={setPortions} />
-          <Button className="whitespace-nowrap" disabled={loading || !name || price === '' || portions === '' || Number(portions) < 1}
-            onClick={() => onCreate({ name, presentation, price: Number(price || 0), portions: Number(portions || 0) })}>Agregar</Button>
-        </div>
-      </div>
     </div>
   )
 }

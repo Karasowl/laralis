@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { callApi, type ApiResult } from './call-api'
-import type { CatalogSupply } from './quick-service'
+import { foldText, type CatalogSupply } from './quick-service'
+import { useNewSupplyForm, type NewSupply } from './use-new-supply-form'
 
 /** Supplies of the clinic and how much of each one the new service uses. */
 export function useRecipe() {
@@ -10,6 +11,7 @@ export function useRecipe() {
   const [catalog, setCatalog] = useState<ApiResult<CatalogSupply[]>>()
   /** What was typed for each chosen supply, by its id. A supply stays chosen until it is removed. */
   const [quantities, setQuantities] = useState<Record<string, string>>({})
+  const newSupply = useNewSupplyForm()
 
   const reload = useCallback(async () => {
     setCatalog(undefined)
@@ -27,25 +29,41 @@ export function useRecipe() {
     []
   )
 
-  /** Puts a supply in the recipe, and in the catalog when it is new. */
-  const addSupply = useCallback((supply: CatalogSupply) => {
-    setCatalog((now) => (now?.ok && !now.data.some(({ id }) => id === supply.id) ? { ok: true, data: [supply, ...now.data] } : now))
-    setQuantities((now) => ({ ...now, [supply.id]: now[supply.id] || '1' }))
-  }, [])
+  const changeCatalog = useCallback(
+    (change: (supplies: CatalogSupply[]) => CatalogSupply[]) =>
+      setCatalog((now) => (now?.ok ? { ok: true, data: change(now.data) } : now)),
+    []
+  )
+
+  const addLine = (id: string) => setQuantities((now) => ({ ...now, [id]: now[id] || '1' }))
+
+  /** Puts a new supply in the clinic and in the recipe. One with the same name is used as it is stored. */
+  const createSupply = async (input: NewSupply): Promise<ApiResult<{ existed: boolean }>> => {
+    const existing = catalog?.ok && catalog.data.find(({ name }) => foldText(name) === foldText(input.name))
+    if (existing) {
+      addLine(existing.id)
+      return { ok: true, data: { existed: true } }
+    }
+    const result = await callApi<CatalogSupply>('/api/supplies', 'POST', { ...input, category: 'insumo' })
+    if (!result.ok) return result
+    changeCatalog((supplies) => [result.data, ...supplies])
+    addLine(result.data.id)
+    return { ok: true, data: { existed: false } }
+  }
 
   const deleteSupply = useCallback(
     async (id: string) => {
       const result = await callApi(`/api/supplies/${id}`, 'DELETE')
       // Somebody else may have deleted it before
       if (!result.ok && result.status !== 404) return result
-      setCatalog((now) => (now?.ok ? { ok: true, data: now.data.filter((supply) => supply.id !== id) } : now))
+      changeCatalog((supplies) => supplies.filter((supply) => supply.id !== id))
       removeLine(id)
       return result
     },
-    [removeLine]
+    [changeCatalog, removeLine]
   )
 
-  return { catalog, quantities, reload, setQuantity, removeLine, addSupply, deleteSupply }
+  return { catalog, quantities, newSupply, reload, setQuantity, removeLine, createSupply, deleteSupply }
 }
 
 export type Recipe = ReturnType<typeof useRecipe>

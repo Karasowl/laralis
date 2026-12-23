@@ -243,11 +243,88 @@ describe('ServiceQuickWizard', () => {
     expect(screen.getByText('$0.00')).toBeTruthy()
   })
 
-  it('does not offer to delete supplies to a role that cannot', async () => {
+  it('does not offer to create or delete supplies to a role that cannot', async () => {
     api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
     setup()
     await fillBasics()
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
+    expect(screen.queryByText('Crear insumo rápido')).toBeNull()
+  })
+
+  /** Fills in a supply that is not in the catalog */
+  const writeSupply = ({ name = 'Eyector', price = '1234.50', portions = '100' } = {}) => {
+    type('Nombre del Insumo', name)
+    type('Precio por Presentación', price)
+    type('Porciones por presentación', portions)
+  }
+
+  it('creates a supply and puts it in the recipe', async () => {
+    api['POST /api/supplies'] = { status: 201, body: { data: { id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 } } }
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Agregar')
+
+    expect(await screen.findByText('«Eyector» se agregó a la receta.')).toBeTruthy()
+    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      name: 'Eyector',
+      category: 'insumo',
+      presentation: 'Paquete',
+      price_pesos: 1234.5,
+      portions: 100,
+    })
+    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
+    expect(screen.getByText('$12.35')).toBeTruthy()
+    // Ready for the next one
+    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Precio por Presentación') as HTMLInputElement).value).toBe('')
+  })
+
+  it('explains what is wrong in a new supply and keeps it when it could not be saved', async () => {
+    setup()
+    await fillBasics()
+    press('Agregar')
+    expect(await screen.findByText('Escribe el nombre del insumo')).toBeTruthy()
+    expect(screen.getByText(/Escribe cuánto cuesta/)).toBeTruthy()
+    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
+
+    writeSupply({ portions: '0' })
+    press('Agregar')
+    await waitFor(() => expect(screen.queryByText('Escribe el nombre del insumo')).toBeNull())
+    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+
+    api['POST /api/supplies'] = { status: 500, body: { error: 'Convex exploded' } }
+    type('Porciones por presentación', '40')
+    press('Agregar')
+    expect(await screen.findByText('Error al guardar el insumo')).toBeTruthy()
+    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('Eyector')
+  })
+
+  it('uses the supply of the clinic when a new one has the same name', async () => {
+    setup()
+    await fillBasics()
+    writeSupply({ name: ' anestesia  LIDOCAINA', price: '900', portions: '10' })
+    press('Agregar')
+
+    expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+    expect((screen.getByLabelText('Cantidad de Anestesia lidocaína') as HTMLInputElement).value).toBe('1')
+    expect(screen.getByText('$23.00')).toBeTruthy()
+  })
+
+  it('does not go on without a supply that was written but not added', async () => {
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Siguiente')
+    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    writeSupply({ name: '', price: '', portions: '' })
+    await waitFor(() => expect(screen.queryByText(/Este insumo todavía no está/)).toBeNull())
+    press('Siguiente')
+    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
   })
 
   it('says when the fixed costs are missing', async () => {

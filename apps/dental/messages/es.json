@@ -1838,7 +1838,13 @@
       "remove_from_recipe": "Quitar {name} de la receta",
       "supplies_error": "No se pudieron cargar los insumos",
       "delete_from_catalog": "Eliminar {name} de los insumos de la clínica",
-      "delete_supply": "Se eliminará «{name}» de los insumos de la clínica, no solo de esta receta. Esto no se puede deshacer."
+      "delete_supply": "Se eliminará «{name}» de los insumos de la clínica, no solo de esta receta. Esto no se puede deshacer.",
+      "new_supply": "Crear insumo rápido",
+      "portions": "Porciones por presentación",
+      "default_presentation": "Paquete",
+      "supply_added": "«{name}» se agregó a la receta.",
+      "supply_existed": "«{name}» ya estaba en tus insumos. Se agregó a la receta con el costo que tiene guardado.",
+      "supply_not_added": "Este insumo todavía no está en la receta. Presiona Agregar o borra lo que escribiste."
     },
     "no_results_hint": "Cambia la búsqueda o quita algún filtro",
     "bulk_discount_description": "Cambia el descuento de todos los servicios a la vez",

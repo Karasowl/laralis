@@ -1821,7 +1821,13 @@
       "remove_from_recipe": "Remove {name} from the recipe",
       "supplies_error": "The supplies could not be loaded",
       "delete_from_catalog": "Delete {name} from the supplies of the clinic",
-      "delete_supply": "“{name}” will be deleted from the supplies of the clinic, not only from this recipe. This cannot be undone."
+      "delete_supply": "“{name}” will be deleted from the supplies of the clinic, not only from this recipe. This cannot be undone.",
+      "new_supply": "Create a supply",
+      "portions": "Portions per presentation",
+      "default_presentation": "Package",
+      "supply_added": "“{name}” was added to the recipe.",
+      "supply_existed": "“{name}” was already in your supplies. It was added to the recipe with its stored cost.",
+      "supply_not_added": "This supply is not in the recipe yet. Press Add or clear what you wrote."
     },
     "no_results_hint": "Change the search or remove a filter",
     "bulk_discount_description": "Change the discount of all the services at once",
