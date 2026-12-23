@@ -54,7 +54,7 @@ const row = (name: string, id: string) => table(name).find((item) => item.id ===
 beforeEach(() => {
   db.tables = {
     categories: ['Otros', 'Insumos', 'Equipos'].map((name, index) => ({
-      id: `00000000-0000-4000-8000-00000000000${index}`, entity_type: 'expense', name: name.toLowerCase(), display_name: name, is_system: true,
+      id: `00000000-0000-4000-8000-00000000000${index}`, entity_type: 'expense', name: name.toLowerCase(), display_name: name, is_system: true, is_active: true,
     })),
   }
 })
@@ -295,13 +295,20 @@ describe('expense categories', () => {
       { id: uuid(1), clinic_id: 'a', entity_type: 'expense', name: 'fletes', display_name: 'Fletes y mensajería' },
       { id: uuid(2), clinic_id: 'a', category_type_id: 'type-a', code: 'uniformes', name: 'Uniformes' },
       { id: uuid(3), clinic_id: 'b', entity_type: 'expense', name: 'renta', display_name: 'Renta de la otra' },
-      { id: uuid(4), clinic_id: 'a', category_type_id: 'type-services', code: 'limpieza', name: 'Limpieza' }
+      { id: uuid(4), clinic_id: 'a', category_type_id: 'type-services', code: 'limpieza', name: 'Limpieza' },
+      { id: uuid(5), clinic_id: 'a', entity_type: 'expense', name: 'consumibles', display_name: 'Consumibles', replaces_id: '00000000-0000-4000-8000-000000000001' }
     )
+    db.tables.categories.forEach((item) => { item.is_active = true })
   })
 
   it('accepts the ones that the clinic created', async () => {
     expect((await create({ category: 'Fletes y mensajería' })).data).toMatchObject({ category: 'Fletes y mensajería', category_id: uuid(1) })
     expect((await create({ category: 'Uniformes' })).data).toMatchObject({ category: 'Uniformes', category_id: uuid(2) })
+  })
+
+  it('uses the new name of a shared category that the clinic renamed', async () => {
+    expect((await create({ category: 'Consumibles' })).data).toMatchObject({ category: 'Consumibles', category_id: uuid(5) })
+    expect((await create({ category: 'Insumos' })).status).toBe(400)
   })
 
   it('refuses the ones of another clinic, of another list or that do not exist', async () => {

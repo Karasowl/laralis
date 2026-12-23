@@ -1,4 +1,5 @@
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
+import { listCategories, shownName } from '@/app/api/categories/category-store'
+import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
 
 type ImportedRecord = Record<string, any>
 
@@ -50,19 +51,13 @@ export async function resolveCategory(clinicId: string, data: ImportedRecord, cu
     return { category: current.category, category_id: current.category_id ?? null }
   }
 
-  const [all, own, types] = await Promise.all([
-    listConvexTable('categories', 2000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('categories', clinicId) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('category_types', clinicId) as Promise<ImportedRecord[]>,
-  ])
-  const type = types.find((row) => row.code === 'expenses')
-  const shared = all.filter((row) => row.is_system === true && !row.clinic_id)
-  const found = [...own, ...shared]
-    .filter((row) => row.is_active !== false && !row.parent_id)
-    .filter((row) => (row.entity_type ? row.entity_type === 'expense' : Boolean(type) && row.category_type_id === type?.id))
+  // Some clinics keep their categories under a type of their own, the shared ones only say 'expense'
+  const lists = await Promise.all(['expenses', 'expense'].map((type) => listCategories(clinicId, type)))
+  const found = lists.flat()
+    .filter((row) => !row.parent_id)
     .find((row) => name
       ? [row.display_name, row.name].some((known) => String(known || '').trim().toLowerCase() === name)
       : row.id === data.category_id)
 
-  return found ? { category: String(found.display_name || found.name), category_id: String(found.id || found.legacyId) } : null
+  return found ? { category: shownName(found), category_id: String(found.id || found.legacyId) } : null
 }
