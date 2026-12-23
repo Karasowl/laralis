@@ -86,24 +86,32 @@
         "recurrenceIntervalMonthly": "Mensual",
         "recurrenceIntervalYearly": "Anual",
         "recurrenceDay": "Día de repetición",
-        "recurrenceDayHelp": "Día del mes (1-31) o semana (1-7) para generar el gasto",
+        "recurrenceDayHelp": "Del 1 al 31. En los meses más cortos se registra el último día.",
         "relatedSupply": "Actualizar inventario de",
         "relatedSupplyNone": "No actualizar inventario",
         "relatedFixedCost": "Vincular a costo fijo",
         "relatedFixedCostNone": "Sin vinculación a presupuesto",
         "relatedFixedCostHelp": "Vincula este gasto a un costo fijo planificado para comparar presupuesto vs real",
-        "quantity": "Cantidad adquirida",
+        "quantity": "Cajas o paquetes comprados",
         "createAsset": "Crear un activo con esta compra",
         "assetName": "Nombre del activo",
         "assetLife": "Vida útil (años)",
         "isVariable": "Es un gasto variable (ligado a tratamientos)",
         "expenseCategory": "Tipo de gasto",
-        "expenseCategoryHelp": "Marca como variable los gastos que dependen de tratamientos (materiales, laboratorio, especialistas). Los fijos se comparan contra el presupuesto."
+        "expenseCategoryHelp": "Marca como variable los gastos que dependen de tratamientos (materiales, laboratorio, especialistas). Los fijos se comparan contra el presupuesto.",
+        "weeklyHelp": "Se registra cada 7 días a partir de la fecha del gasto.",
+        "yearlyHelp": "Se registra cada año en la misma fecha.",
+        "generatedHelp": "Este gasto se registró solo porque viene de un gasto recurrente. Para cambiar o detener la repetición, edita el gasto marcado como recurrente.",
+        "quantityHelp": "El inventario aumenta con todas las porciones de cada uno.",
+        "categoryPlaceholder": "Elige una categoría",
+        "subcategoryNone": "Sin subcategoría"
       },
       "submit": {
         "create": "Guardar gasto",
         "update": "Actualizar gasto"
-      }
+      },
+      "createDescription": "Registra una compra o un pago de la clínica.",
+      "editDescription": "Cambia los datos de este gasto."
     },
     "alerts": {
       "title": "Alertas",
@@ -216,7 +224,19 @@
       "fixedCostNotFound": "Ese costo fijo ya no está en esta clínica. Elige otro o quita el vínculo.",
       "campaignNotFound": "Esa campaña ya no está en esta clínica. Elige otra o quita el vínculo.",
       "expenseNotFound": "Ese gasto ya no está en esta clínica.",
-      "categoryNotFound": "Esa categoría ya no existe. Elige otra."
+      "categoryNotFound": "Esa categoría ya no existe. Elige otra.",
+      "dateRequired": "Elige la fecha del gasto.",
+      "dateInvalid": "Revisa el año de la fecha.",
+      "categoryRequired": "Elige una categoría.",
+      "amountInvalid": "Escribe el monto con números.",
+      "amountPositive": "El monto debe ser mayor a 0.",
+      "amountTooLarge": "El monto es demasiado grande.",
+      "quantityRequired": "Escribe cuántas cajas o paquetes compraste.",
+      "wholeNumber": "Escribe un número entero mayor a 0.",
+      "assetNameRequired": "Escribe el nombre del activo.",
+      "assetLifeRequired": "Escribe cuántos años va a durar.",
+      "recurrenceDayInvalid": "Escribe un día entre 1 y 31.",
+      "invalidData": "Revisa los datos del gasto."
     }
   }
 }

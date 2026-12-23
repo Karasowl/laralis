@@ -1,35 +1,95 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { describe, expect, it } from 'vitest'
-import { type ExpenseFormData } from '@/lib/types/expenses'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('next-intl', () => {
+  const t = Object.assign((key: string) => key, { has: () => true })
+  return { useTranslations: () => t, useLocale: () => 'es' }
+})
+
+import { expenseFormSchema, type ExpenseFormData, type ExpenseWithRelations } from '@/lib/types/expenses'
 import { ExpenseForm } from './ExpenseForm'
-import { getDefaultFormValues } from './useExpenseOptions'
+import { getDefaultFormValues, mapExpenseToFormValues } from './useExpenseOptions'
 
-function RecurringExpenseFixture() {
+// Radix measures its checkboxes and the test browser cannot
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+
+const saved = vi.fn()
+const OTHER = [{ value: 'Otros', label: 'Otros' }]
+
+function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expense?: ExpenseWithRelations }) {
   const form = useForm<ExpenseFormData>({
-    defaultValues: {
-      ...getDefaultFormValues(),
-      is_recurring: true,
-      recurrence_interval: 'monthly',
-      recurrence_day: 12,
-    },
+    resolver: zodResolver(expenseFormSchema),
+    defaultValues: expense ? mapExpenseToFormValues(expense) : { ...getDefaultFormValues(), ...values },
   })
-
   return (
-    <ExpenseForm
-      form={form}
-      t={(key) => key}
-      categoryOptions={[{ value: 'Otros', label: 'Otros' }]}
-      getSubcategoriesForCategory={() => []}
-      supplyOptions={[]}
-      campaignOptions={[]}
-      fixedCostOptions={[]}
-    />
+    <form onSubmit={form.handleSubmit(saved)} noValidate>
+      <ExpenseForm
+        form={form}
+        t={(key) => key}
+        expense={expense}
+        categoryOptions={OTHER}
+        getSubcategoriesForCategory={() => []}
+        supplyOptions={[]}
+        campaignOptions={[]}
+        fixedCostOptions={[]}
+      />
+      <button type="submit">save</button>
+    </form>
   )
 }
 
-describe('ExpenseForm recurring state', () => {
+const field = (label: string) => screen.getByLabelText(new RegExp(`^${label.replace(/\./g, '\\.')}`)) as HTMLInputElement
+const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
+const save = () => fireEvent.click(screen.getByText('save'))
+const expense = (row: Partial<ExpenseWithRelations>) =>
+  ({ id: 'e', clinic_id: 'a', expense_date: '2026-12-10', category: 'Otros', amount_cents: 5000, ...row }) as ExpenseWithRelations
+
+describe('ExpenseForm', () => {
   it('renders a recurring expense without an empty Radix Select item', () => {
-    expect(() => render(<RecurringExpenseFixture />)).not.toThrow()
+    expect(() => render(<Fixture values={{ is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 12 }} />)).not.toThrow()
+  })
+
+  it('keeps the amount as it was typed and clears its error once it is right', async () => {
+    render(<Fixture />)
+    save()
+    expect(await screen.findByText('expenses.validation.amountPositive')).toBeTruthy()
+    type('form.fields.amount', '0.50')
+    expect(field('form.fields.amount').value).toBe('0.50')
+    await waitFor(() => expect(screen.queryByText('expenses.validation.amountPositive')).toBeNull())
+    save()
+    await waitFor(() => expect(saved).toHaveBeenCalled())
+    expect(saved.mock.lastCall?.[0].amount_pesos).toBe(0.5)
+  })
+
+  it('moves the day of the repetition with the date, unless the person chose another day', () => {
+    render(<Fixture values={{ expense_date: '2026-12-23', is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 23 }} />)
+    type('form.fields.date', '2026-12-01')
+    expect(field('form.fields.recurrenceDay').value).toBe('1')
+    type('form.fields.recurrenceDay', '15')
+    type('form.fields.date', '2026-12-05')
+    expect(field('form.fields.recurrenceDay').value).toBe('15')
+  })
+
+  it('asks for a day only when it repeats every month', () => {
+    render(<Fixture values={{ is_recurring: true, recurrence_interval: 'weekly' }} />)
+    expect(screen.queryByLabelText('form.fields.recurrenceDay')).toBeNull()
+    expect(screen.getByText('form.fields.weeklyHelp')).toBeTruthy()
+  })
+
+  it('explains that an automatic expense repeats from another one, without showing the mark of its notes', () => {
+    render(<Fixture expense={expense({ parent_expense_id: 'p', notes: 'Local [Auto-generated from recurring expense]' })} />)
+    expect(screen.getByText('form.fields.generatedHelp')).toBeTruthy()
+    expect(screen.queryByLabelText('form.fields.isRecurring')).toBeNull()
+    expect(field('form.fields.notes').value).toBe('Local')
+  })
+
+  it('offers to create an asset only with a new expense', () => {
+    const { unmount } = render(<Fixture />)
+    expect(screen.getByLabelText('form.fields.createAsset')).toBeTruthy()
+    unmount()
+    render(<Fixture expense={expense({})} />)
+    expect(screen.queryByLabelText('form.fields.createAsset')).toBeNull()
   })
 })

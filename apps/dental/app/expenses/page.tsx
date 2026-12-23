@@ -96,9 +96,13 @@ export default function ExpensesPage() {
   // Modal handlers
   const openCreateModal = useCallback(() => {
     if (!canCreate) return
-    createForm.reset(getDefaultFormValues())
+    const values = getDefaultFormValues()
+    // The clinic may have renamed or removed the default category
+    const loaded = categoryOptions.length > 1
+    if (loaded && !categoryOptions.some((option) => option.value === values.category)) values.category = ''
+    createForm.reset(values)
     setCreateOpen(true)
-  }, [createForm, canCreate])
+  }, [createForm, canCreate, categoryOptions])
 
   const openEditModal = useCallback((expense: ExpenseWithRelations) => {
     if (!canEdit) return
@@ -340,6 +344,7 @@ export default function ExpensesPage() {
             <ExpenseForm
               form={editForm}
               t={t}
+              expense={editExpense}
               categoryOptions={categoryOptions.slice(1)}
               getSubcategoriesForCategory={getSubcategoriesForCategory}
               supplyOptions={supplyOptions}

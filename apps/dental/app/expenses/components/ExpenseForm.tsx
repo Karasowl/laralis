@@ -6,11 +6,16 @@ import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { type ExpenseFormData, ALL_EXPENSE_CATEGORIES, EXPENSE_CATEGORIES } from '@/lib/types/expenses'
+import { useFieldError } from '@/components/pricing/use-field-error'
+import { getDefaultRecurrenceDay } from '@/lib/calc/expense-recurrence'
 import {
-  getDefaultRecurrenceDay,
-  RECURRENCE_INTERVAL_VALUES,
-} from '@/lib/calc/expense-recurrence'
+  type ExpenseFormData,
+  type ExpenseWithRelations,
+  ALL_EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORIES,
+} from '@/lib/types/expenses'
+import { ExpensePurchaseFields } from './ExpensePurchaseFields'
+import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
 
 interface Option {
   value: string
@@ -20,6 +25,8 @@ interface Option {
 interface ExpenseFormProps {
   form: ReturnType<typeof useForm<ExpenseFormData>>
   t: (key: string) => string
+  /** The expense that is being edited, nothing when it is a new one */
+  expense?: ExpenseWithRelations | null
   categoryOptions: Option[]
   getSubcategoriesForCategory: (categoryName: string) => Option[]
   supplyOptions: Option[]
@@ -30,18 +37,16 @@ interface ExpenseFormProps {
 export function ExpenseForm({
   form,
   t,
+  expense,
   categoryOptions,
   getSubcategoriesForCategory,
   supplyOptions,
   campaignOptions,
   fixedCostOptions,
 }: ExpenseFormProps) {
+  const fieldError = useFieldError()
   const selectedCategory = form.watch('category')
-  const selectedSupply = form.watch('related_supply_id') || 'none'
   const selectedCampaign = form.watch('campaign_id') || 'none'
-  const createAsset = form.watch('create_asset')
-  const isRecurring = form.watch('is_recurring')
-  const recurrenceInterval = form.watch('recurrence_interval')
   const selectedFixedCost = form.watch('related_fixed_cost_id') || 'none'
 
   // Calculate subcategories dynamically based on selected category
@@ -49,6 +54,10 @@ export function ExpenseForm({
     () => getSubcategoriesForCategory(selectedCategory || ''),
     [selectedCategory, getSubcategoriesForCategory]
   )
+
+  // An expense keeps its category although the clinic has removed it from the list since
+  const withCurrent = (options: Option[], value?: string) =>
+    !value || options.some((option) => option.value === value) ? options : [...options, { value, label: value }]
 
   return (
     <div className="space-y-6">
@@ -59,11 +68,19 @@ export function ExpenseForm({
             name="expense_date"
             render={({ field, fieldState }) => (
               <InputField
+                ref={field.ref}
                 type="date"
                 label={t('form.fields.date')}
                 value={field.value}
-                onChange={field.onChange}
-                error={fieldState.error?.message}
+                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  // The day of the repetition follows the date until the person writes another day
+                  const follows = Number(form.getValues('recurrence_day')) === getDefaultRecurrenceDay(field.value, 'monthly')
+                  field.onChange(event)
+                  if (follows) form.setValue('recurrence_day', getDefaultRecurrenceDay(form.getValues('expense_date'), 'monthly'))
+                }}
+                min="2000-01-01"
+                max="2099-12-31"
+                error={fieldError(fieldState.error?.message)}
                 required
               />
             )}
@@ -73,21 +90,14 @@ export function ExpenseForm({
             name="amount_pesos"
             render={({ field, fieldState }) => (
               <InputField
+                ref={field.ref}
                 type="number"
                 label={t('form.fields.amount')}
-                value={field.value || ''}
-                onChange={(value) => {
-                  const numValue =
-                    value === '' || value === null || value === undefined
-                      ? 0
-                      : typeof value === 'string'
-                        ? parseFloat(value) || 0
-                        : Number(value) || 0
-                  field.onChange(numValue)
-                }}
+                value={field.value ?? ''}
+                onChange={field.onChange}
                 min={0}
                 step={0.01}
-                error={fieldState.error?.message}
+                error={fieldError(fieldState.error?.message)}
                 required
               />
             )}
@@ -95,13 +105,12 @@ export function ExpenseForm({
           <Controller
             control={form.control}
             name="description"
-            render={({ field, fieldState }) => (
+            render={({ field }) => (
               <InputField
                 label={t('form.fields.description')}
                 value={field.value}
                 onChange={field.onChange}
                 placeholder={t('form.fields.descriptionPlaceholder')}
-                error={fieldState.error?.message}
               />
             )}
           />
@@ -152,20 +161,24 @@ export function ExpenseForm({
             label={t('form.fields.category')}
             value={form.watch('category')}
             onChange={(value) => {
-              form.setValue('category', value)
+              form.setValue('category', value, { shouldValidate: form.formState.isSubmitted })
               // They belong to the category that was chosen before
               form.setValue('subcategory', '')
               if (value !== EXPENSE_CATEGORIES.MARKETING) form.setValue('campaign_id', undefined)
             }}
-            options={categoryOptions}
+            options={withCurrent(categoryOptions, expense?.category)}
+            placeholder={t('form.fields.categoryPlaceholder')}
             required
-            error={form.formState.errors.category?.message}
+            error={fieldError(form.formState.errors.category?.message)}
           />
           <SelectField
             label={t('form.fields.subcategory')}
-            value={form.watch('subcategory') || ''}
-            onChange={(value) => form.setValue('subcategory', value)}
-            options={subcategoryOptions}
+            value={form.watch('subcategory') || 'none'}
+            onChange={(value) => form.setValue('subcategory', value === 'none' ? '' : value)}
+            options={withCurrent(
+              [{ value: 'none', label: t('form.fields.subcategoryNone') }, ...subcategoryOptions],
+              selectedCategory === expense?.category ? expense?.subcategory : undefined
+            )}
           />
           {selectedCategory === EXPENSE_CATEGORIES.MARKETING && (
             <SelectField
@@ -179,83 +192,7 @@ export function ExpenseForm({
             />
           )}
         </FormGrid>
-        <Controller
-          control={form.control}
-          name="is_recurring"
-          render={({ field }) => (
-            <div className="flex items-center gap-2 pt-1">
-              <Checkbox
-                id="expense-is-recurring"
-                checked={field.value}
-                onCheckedChange={(checked) => {
-                  const nextChecked = Boolean(checked)
-                  field.onChange(nextChecked)
-                  // Clear recurrence fields when unchecking
-                  if (!nextChecked) {
-                    form.setValue('recurrence_interval', undefined)
-                    form.setValue('recurrence_day', undefined)
-                  } else if (!recurrenceInterval) {
-                    const defaultInterval = 'monthly'
-                    form.setValue('recurrence_interval', defaultInterval, { shouldValidate: true })
-                    form.setValue(
-                      'recurrence_day',
-                      getDefaultRecurrenceDay(form.getValues('expense_date'), defaultInterval),
-                      { shouldValidate: true }
-                    )
-                  }
-                }}
-              />
-              <Label htmlFor="expense-is-recurring" className="text-sm">
-                {t('form.fields.isRecurring')}
-              </Label>
-            </div>
-          )}
-        />
-        {isRecurring && (
-          <FormGrid columns={2}>
-            <SelectField
-              label={t('form.fields.recurrenceInterval')}
-              value={recurrenceInterval || 'monthly'}
-              onChange={(value) => {
-                const interval = value as 'weekly' | 'monthly' | 'yearly'
-                form.setValue('recurrence_interval', interval, { shouldValidate: true })
-                const currentDay = form.getValues('recurrence_day')
-                if (!currentDay || (interval === 'weekly' && currentDay > 7)) {
-                  form.setValue(
-                    'recurrence_day',
-                    getDefaultRecurrenceDay(form.getValues('expense_date'), interval),
-                    { shouldValidate: true }
-                  )
-                }
-              }}
-              options={RECURRENCE_INTERVAL_VALUES.map((value) => ({
-                value,
-                label: t(`form.fields.recurrenceInterval${value[0].toUpperCase()}${value.slice(1)}`),
-              }))}
-            />
-            <Controller
-              control={form.control}
-              name="recurrence_day"
-              render={({ field, fieldState }) => (
-                <InputField
-                  type="number"
-                  label={t('form.fields.recurrenceDay')}
-                  value={field.value ?? ''}
-                  onChange={(value: string | number | ChangeEvent<HTMLInputElement>) => {
-                    const rawValue = typeof value === 'object' ? value.target.value : value
-                    field.onChange(rawValue === '' ? undefined : Number(rawValue))
-                  }}
-                  min={1}
-                  max={recurrenceInterval === 'weekly' ? 7 : 31}
-                  step={1}
-                  helperText={t('form.fields.recurrenceDayHelp')}
-                  error={fieldState.error?.message}
-                  disabled={!recurrenceInterval}
-                />
-              )}
-            />
-          </FormGrid>
-        )}
+        <ExpenseRecurrenceFields form={form} t={t} isGenerated={Boolean(expense?.parent_expense_id) && !expense?.is_recurring} />
       </FormSection>
 
       <FormSection title={t('fields.expense_category')} description={t('fields.expense_category_help')}>
@@ -264,15 +201,18 @@ export function ExpenseForm({
             control={form.control}
             name="is_variable"
             render={({ field }) => (
-              <div className="flex items-center gap-2 pt-1">
-                <Checkbox
-                  id="expense-is-variable"
-                  checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-                />
-                <Label htmlFor="expense-is-variable" className="text-sm">
-                  {t('fields.is_variable')}
-                </Label>
+              <div>
+                <div className="flex min-h-11 items-center gap-2">
+                  <Checkbox
+                    id="expense-is-variable"
+                    checked={field.value}
+                    onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  />
+                  <Label htmlFor="expense-is-variable" className="flex min-h-11 flex-1 items-center text-sm">
+                    {t('fields.is_variable')}
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">{t('form.fields.expenseCategoryHelp')}</p>
               </div>
             )}
           />
@@ -294,7 +234,6 @@ export function ExpenseForm({
               { value: ALL_EXPENSE_CATEGORIES.MAINTENANCE, label: t('expenseCategories.maintenance') },
               { value: ALL_EXPENSE_CATEGORIES.OTHER, label: t('expenseCategories.other') },
             ]}
-            helperText={form.watch('is_variable') ? t('expenseCategories.materials') : t('expenseCategories.rent')}
           />
           <SelectField
             label={t('form.fields.relatedFixedCost')}
@@ -303,88 +242,13 @@ export function ExpenseForm({
               form.setValue('related_fixed_cost_id', value === 'none' ? undefined : value)
             }}
             options={fixedCostOptions}
+            className="text-left"
             helperText={t('form.fields.relatedFixedCostHelp')}
           />
         </FormGrid>
       </FormSection>
 
-      <FormSection title={t('form.sections.inventory')}>
-        <FormGrid columns={2}>
-          <SelectField
-            label={t('form.fields.relatedSupply')}
-            value={selectedSupply}
-            onChange={(value) => {
-              form.setValue('related_supply_id', value === 'none' ? undefined : value)
-              if (value === 'none') form.setValue('quantity', undefined)
-            }}
-            options={supplyOptions}
-          />
-          <Controller
-            control={form.control}
-            name="quantity"
-            render={({ field }) => (
-              <InputField
-                type="number"
-                label={t('form.fields.quantity')}
-                value={field.value ?? ''}
-                onChange={(value) => field.onChange(value === '' ? undefined : Number(value))}
-                min={1}
-                step={1}
-                disabled={selectedSupply === 'none'}
-              />
-            )}
-          />
-        </FormGrid>
-      </FormSection>
-
-      <FormSection title={t('form.sections.asset')}>
-        <Controller
-          control={form.control}
-          name="create_asset"
-          render={({ field }) => (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="expense-create-asset"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-              />
-              <Label htmlFor="expense-create-asset" className="text-sm">
-                {t('form.fields.createAsset')}
-              </Label>
-            </div>
-          )}
-        />
-
-        {createAsset && (
-          <FormGrid columns={2}>
-            <Controller
-              control={form.control}
-              name="asset_name"
-              render={({ field }) => (
-                <InputField
-                  label={t('form.fields.assetName')}
-                  value={field.value || ''}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="asset_useful_life_years"
-              render={({ field }) => (
-                <InputField
-                  type="number"
-                  label={t('form.fields.assetLife')}
-                  value={field.value ?? ''}
-                  onChange={(value) => field.onChange(value === '' ? undefined : Number(value))}
-                  min={1}
-                  step={1}
-                />
-              )}
-            />
-          </FormGrid>
-        )}
-      </FormSection>
+      <ExpensePurchaseFields form={form} t={t} supplyOptions={supplyOptions} canCreateAsset={!expense} />
     </div>
   )
 }

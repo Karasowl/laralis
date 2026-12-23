@@ -117,38 +117,65 @@ export const EXPENSE_SUBCATEGORIES = {
 export type ExpenseCategory = keyof typeof EXPENSE_CATEGORIES
 export type ExpenseSubcategory = keyof typeof EXPENSE_SUBCATEGORIES
 
+// The messages of these schemas are translation keys, shown with useFieldError
+
+// The list, the charts and the daily job compare dates as text, so the year needs four digits
+const expenseDate = z
+  .string({ required_error: 'expenses.validation.dateRequired' })
+  .min(1, 'expenses.validation.dateRequired')
+  .refine((value) => !value || /^20\d\d-\d\d-\d\d/.test(value), 'expenses.validation.dateInvalid')
+  .transform((value) => value.slice(0, 10))
+
+const categoryName = z
+  .string({ required_error: 'expenses.validation.categoryRequired' })
+  .min(1, 'expenses.validation.categoryRequired')
+
+/** Whole number of a form field, that keeps the text as it was typed. Empty means no value. */
+const typedWholeNumber = (max = Number.MAX_SAFE_INTEGER, message = 'expenses.validation.wholeNumber') =>
+  z.preprocess(
+    (value) => (value === '' || value === null ? undefined : value),
+    z.coerce.number({ invalid_type_error: message }).int(message).min(1, message).max(max, message).optional()
+  )
+
 // Form validation schema (for client-side forms with pesos)
 export const expenseFormSchema = z.object({
-  expense_date: z.string().min(1, 'La fecha es requerida'),
+  expense_date: expenseDate,
   category_id: z.string().uuid().optional(),
-  category: z.string().min(1, 'La categoría es requerida'),
+  category: categoryName,
   subcategory: z.string().optional(),
   description: z.string().optional(),
   notes: z.string().optional(),
   // UX: el formulario trabaja en pesos (número con decimales)
   // La conversión a centavos se hace manualmente en los endpoints API
-  amount_pesos: z
-    .number({ invalid_type_error: 'El monto debe ser un número' })
-    .positive('El monto debe ser mayor a 0')
-    .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
-      message: 'El monto es demasiado grande',
-    }),
+  amount_pesos: z.coerce
+    .number({ invalid_type_error: 'expenses.validation.amountInvalid' })
+    .positive('expenses.validation.amountPositive')
+    .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, 'expenses.validation.amountTooLarge'),
   vendor: z.string().optional(),
   invoice_number: z.string().optional(),
   is_recurring: z.boolean().default(false),
   is_variable: z.boolean().default(false),  // For financial analysis categorization
   expense_category: z.string().optional(),  // materials, lab_fees, rent, salaries, etc.
   campaign_id: z.string().uuid().optional(),
-  quantity: z.number().int().positive().optional(),
+  quantity: typedWholeNumber(),
   related_supply_id: z.string().optional(),
   create_asset: z.boolean().default(false),
   asset_name: z.string().optional(),
-  asset_useful_life_years: z.number().int().positive().optional(),
+  asset_useful_life_years: typedWholeNumber(),
   // Recurring expense configuration
   recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).optional(),
-  recurrence_day: z.number().int().min(1).max(31).optional(),
+  recurrence_day: typedWholeNumber(31, 'expenses.validation.recurrenceDayInvalid'),
   // Budget tracking
   related_fixed_cost_id: z.string().uuid().optional()
+}).superRefine((values, ctx) => {
+  const missing = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
+
+  // Without these the expense was saved and the stock or the asset were silently left out
+  if (values.related_supply_id && !values.quantity) missing('quantity', 'expenses.validation.quantityRequired')
+  if (values.create_asset && !values.asset_name?.trim()) missing('asset_name', 'expenses.validation.assetNameRequired')
+  if (values.create_asset && !values.asset_useful_life_years) {
+    missing('asset_useful_life_years', 'expenses.validation.assetLifeRequired')
+  }
 })
 
 export type ExpenseFormData = z.infer<typeof expenseFormSchema>
@@ -156,13 +183,16 @@ export type ExpenseFormData = z.infer<typeof expenseFormSchema>
 // Database validation schema (for API with amount_cents)
 // Optional fields accept null, which is how the screen clears a value on edit
 export const expenseDbSchema = z.object({
-  expense_date: z.string().min(1, 'La fecha es requerida'),
+  expense_date: expenseDate,
   category_id: z.string().uuid().nullish(),
-  category: z.string().min(1, 'La categoría es requerida'),
+  category: categoryName,
   subcategory: z.string().nullish(),
   description: z.string().nullish(),
   notes: z.string().nullish(),
-  amount_cents: z.number().int().positive('El monto debe ser mayor a 0'),
+  amount_cents: z
+    .number({ required_error: 'expenses.validation.amountPositive', invalid_type_error: 'expenses.validation.amountInvalid' })
+    .int()
+    .positive('expenses.validation.amountPositive'),
   vendor: z.string().nullish(),
   invoice_number: z.string().nullish(),
   is_recurring: z.boolean().default(false),

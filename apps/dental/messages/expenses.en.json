@@ -86,24 +86,32 @@
         "recurrenceIntervalMonthly": "Monthly",
         "recurrenceIntervalYearly": "Yearly",
         "recurrenceDay": "Repeat day",
-        "recurrenceDayHelp": "Day of month (1-31) or week (1-7) to generate the expense",
+        "recurrenceDayHelp": "From 1 to 31. In shorter months it is added on the last day.",
         "relatedSupply": "Update inventory for",
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",
         "relatedFixedCostNone": "No budget link",
         "relatedFixedCostHelp": "Link this expense to a planned fixed cost to compare budget vs actual",
-        "quantity": "Quantity purchased",
+        "quantity": "Boxes or packages bought",
         "createAsset": "Create a new asset from this purchase",
         "assetName": "Asset name",
         "assetLife": "Useful life (years)",
         "isVariable": "Variable expense (treatment-related)",
         "expenseCategory": "Expense type",
-        "expenseCategoryHelp": "Mark as variable expenses tied to treatments (materials, lab, specialists). Fixed expenses are compared against budget."
+        "expenseCategoryHelp": "Mark as variable expenses tied to treatments (materials, lab, specialists). Fixed expenses are compared against budget.",
+        "weeklyHelp": "It is added every 7 days from the date of the expense.",
+        "yearlyHelp": "It is added every year on the same date.",
+        "generatedHelp": "This expense was added automatically by a recurring expense. To change or stop the repetition, edit the expense marked as recurring.",
+        "quantityHelp": "The stock grows with all the portions of each one.",
+        "categoryPlaceholder": "Choose a category",
+        "subcategoryNone": "No subcategory"
       },
       "submit": {
         "create": "Save expense",
         "update": "Update expense"
-      }
+      },
+      "createDescription": "Add a purchase or a payment of the clinic.",
+      "editDescription": "Change the data of this expense."
     },
     "alerts": {
       "title": "Alerts",
@@ -216,7 +224,19 @@
       "fixedCostNotFound": "That fixed cost is no longer in this clinic. Choose another one or remove the link.",
       "campaignNotFound": "That campaign is no longer in this clinic. Choose another one or remove the link.",
       "expenseNotFound": "That expense is no longer in this clinic.",
-      "categoryNotFound": "That category no longer exists. Choose another one."
+      "categoryNotFound": "That category no longer exists. Choose another one.",
+      "dateRequired": "Choose the date of the expense.",
+      "dateInvalid": "Check the year of the date.",
+      "categoryRequired": "Choose a category.",
+      "amountInvalid": "Write the amount with numbers.",
+      "amountPositive": "The amount must be greater than 0.",
+      "amountTooLarge": "The amount is too large.",
+      "quantityRequired": "Write how many boxes or packages you bought.",
+      "wholeNumber": "Write a whole number greater than 0.",
+      "assetNameRequired": "Write the name of the asset.",
+      "assetLifeRequired": "Write how many years it will last.",
+      "recurrenceDayInvalid": "Write a day between 1 and 31.",
+      "invalidData": "Check the data of the expense."
     }
   }
 }
