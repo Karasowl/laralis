@@ -51,9 +51,26 @@ function encodeRow(value) {
   )
 }
 
+/** SQL ILIKE: "%" is any text, "_" is any character. Empty columns never match. */
+function matchesIlike(value, pattern) {
+  if (value === null || value === undefined) return false
+  const source = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.')
+  return new RegExp(`^${source}$`, 'is').test(String(value))
+}
+
+/** PostgREST "or" filter, limited to the operator the QA tasks use: "name.ilike.%x%,email.ilike.%x%". */
+function parseOrFilter(expression) {
+  const conditions = expression.split(',').map((condition) => {
+    const match = /^(\w+)\.ilike\.(.*)$/.exec(condition)
+    if (!match) throw new Error(`Unsupported "or" filter on a local Convex: ${condition}`)
+    return match.slice(1)
+  })
+  return (row) => conditions.some(([column, pattern]) => matchesIlike(row[column], pattern))
+}
+
 /**
- * The small part of the Supabase client that qa-stage-seed.mjs uses, backed by a local
- * Convex. It keeps one QA dataset for both backends.
+ * The small part of the Supabase client that qa-stage-seed.mjs and the Cypress QA tasks
+ * use, backed by a local Convex. It keeps one QA dataset for both backends.
  */
 export function createLocalConvexSeedClient(appDir) {
   const { convex, secret } = connectLocalConvex(appDir)
@@ -62,35 +79,78 @@ export function createLocalConvexSeedClient(appDir) {
     convex.mutation(anyApi.migration.upsertByLegacyId, { secret, table, legacyId: row.id, row: encodeRow(row) })
   const list = (table) => convex.query(anyApi.migration.listTable, { secret, table, limit: 10000 })
 
-  async function run({ table, action, rows, filters, limit }) {
-    if (action === 'insert') {
-      const now = new Date().toISOString()
-      const inserted = rows.map((row) => ({ id: randomUUID(), created_at: now, updated_at: now, ...row }))
-      for (const row of inserted) await upsert(table, row)
-      return inserted
+  async function insertRows(table, rows) {
+    const now = new Date().toISOString()
+    const inserted = rows.map((row) => ({ id: randomUUID(), created_at: now, updated_at: now, ...row }))
+    for (const row of inserted) await upsert(table, row)
+    return inserted
+  }
+
+  async function updateRows(table, rows, values) {
+    const changes = { updated_at: new Date().toISOString(), ...values }
+    for (const row of rows) await upsert(table, { ...changes, id: String(row.legacyId) })
+    return rows.map((row) => ({ ...row, ...changes }))
+  }
+
+  async function run({ table, action, rows, values, conflict, filters, compare, limit }) {
+    if (action === 'insert') return insertRows(table, rows)
+
+    const current = await list(table)
+    if (action === 'upsert') {
+      const saved = []
+      for (const row of rows) {
+        const existing = current.filter((candidate) => conflict.every((column) => candidate[column] === row[column]))
+        saved.push(...(existing.length ? await updateRows(table, existing, row) : await insertRows(table, [row])))
+      }
+      return saved
     }
 
-    const matches = (await list(table)).filter((row) => filters.every((matchesRow) => matchesRow(row)))
+    const matches = current.filter((row) => filters.every((matchesRow) => matchesRow(row)))
+    if (action === 'update') return updateRows(table, matches, values)
     if (action === 'delete') {
       for (const row of matches) {
         await convex.mutation(anyApi.migration.deleteByLegacyId, { secret, table, legacyId: String(row.legacyId) })
       }
       return null
     }
-    return matches.slice(0, limit)
+    return matches.sort(compare).slice(0, limit)
+  }
+
+  /** Like PostgREST: single() fails without exactly one row, maybeSingle() accepts none. */
+  function pickRow(rows, rowMode) {
+    if (!rowMode) return rows
+    if (rows.length > 1 || (rows.length === 0 && rowMode === 'single')) {
+      throw new Error(`expected one row and found ${rows.length}`)
+    }
+    return rows[0] ?? null
   }
 
   function from(table) {
-    const state = { table, action: 'select', rows: [], filters: [], limit: undefined }
+    const state = { table, action: 'select', filters: [], compare: () => 0 }
+    const set = (changes) => Object.assign(state, changes) && builder
+    const filter = (matchesRow) => state.filters.push(matchesRow) && builder
     const builder = {
       select: () => builder,
-      insert: (rows) => Object.assign(state, { action: 'insert', rows }) && builder,
-      delete: () => Object.assign(state, { action: 'delete' }) && builder,
-      eq: (column, value) => state.filters.push((row) => row[column] === value) && builder,
-      in: (column, values) => state.filters.push((row) => values.includes(row[column])) && builder,
-      limit: (count) => Object.assign(state, { limit: count }) && builder,
+      insert: (rows) => set({ action: 'insert', rows: [rows].flat() }),
+      upsert: (rows, { onConflict = 'id' } = {}) =>
+        set({ action: 'upsert', rows: [rows].flat(), conflict: onConflict.split(',') }),
+      update: (values) => set({ action: 'update', values }),
+      delete: () => set({ action: 'delete' }),
+      eq: (column, value) => filter((row) => row[column] === value),
+      in: (column, values) => filter((row) => values.includes(row[column])),
+      // Convex leaves out the columns that Postgres stores as NULL.
+      is: (column, value) => filter((row) => (row[column] ?? null) === value),
+      gte: (column, value) => filter((row) => row[column] >= value),
+      ilike: (column, pattern) => filter((row) => matchesIlike(row[column], pattern)),
+      or: (expression) => filter(parseOrFilter(expression)),
+      order: (column, { ascending = true } = {}) =>
+        set({ compare: (a, b) => ((a[column] > b[column]) - (a[column] < b[column])) * (ascending ? 1 : -1) }),
+      limit: (count) => set({ limit: count }),
+      single: () => set({ rowMode: 'single' }),
+      maybeSingle: () => set({ rowMode: 'maybeSingle' }),
       then: (resolve, reject) =>
         run(state)
+          .then((rows) => pickRow(rows, state.rowMode))
           .then(
             (data) => ({ data, error: null }),
             (error) => ({
@@ -119,6 +179,9 @@ export function createLocalConvexSeedClient(appDir) {
       await convex.mutation(anyApi.authMigration.seedAuthUsersFromMirror, { secret })
       await convex.action(anyApi.testHelpers.createTestPasswordAccount, { secret, email, password })
       return { data: { user }, error: null }
+    },
+    async generateLink() {
+      return { data: null, error: { message: 'the app still checks this code with Supabase Auth' } }
     },
   }
 
