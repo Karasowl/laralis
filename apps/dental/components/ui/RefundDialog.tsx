@@ -50,7 +50,8 @@ export function RefundDialog({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+    // Escape while it is being saved would throw the reason away before knowing if it was
+    <AlertDialog open={open} onOpenChange={(next) => !isSubmitting && handleOpenChange(next)}>
       <AlertDialogContent className="max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle>{title || t('title')}</AlertDialogTitle>
