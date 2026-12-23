@@ -88,7 +88,36 @@
     "today": "Today",
     "unknown": "Unknown",
     "noPhone": "No phone",
-    "percentage": "Percentage"
+    "percentage": "Percentage",
+    "checking": "Checking",
+    "cost": "cost",
+    "errors": {
+      "default": {
+        "title": "Something went wrong",
+        "description": "We could not complete the action. Please try again."
+      },
+      "network": {
+        "title": "No connection",
+        "description": "Check your internet connection and try again."
+      },
+      "notFound": {
+        "title": "We could not find what you are looking for",
+        "description": "The link may be wrong or it may no longer exist."
+      },
+      "server": {
+        "title": "The system did not respond",
+        "description": "The problem is on our side. Please try again in a few minutes."
+      },
+      "unauthorized": {
+        "title": "You do not have access",
+        "description": "Your session ended or your account is not allowed to see this."
+      }
+    },
+    "goBack": "Go back",
+    "goHome": "Go to home",
+    "retry": "Try again",
+    "saved": "Saved",
+    "view": "View"
   },
   "filters": {
     "title": "Filters",
@@ -1026,7 +1055,8 @@
       "clinicNameRequired": "Please enter a name for your clinic",
       "createWorkspace": "Failed to create workspace",
       "genericTitle": "Error",
-      "genericDescription": "There was a problem creating your setup"
+      "genericDescription": "There was a problem creating your setup",
+      "missingRequiredFields": "Fill in the required fields"
     },
     "success": {
       "title": "✅ Setup completed!",
@@ -1131,7 +1161,8 @@
     "workspaces": "Workspaces",
     "clinics": "Clinics",
     "logout": "Logout",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "inbox": "Inbox"
   },
   "time": {
     "title": "Time Settings",
@@ -1260,7 +1291,8 @@
       "saved": "Time settings saved successfully",
       "saveError": "Error saving time settings",
       "loadError": "Error loading time settings"
-    }
+    },
+    "min_hours_help": "Working hours per day, from 1 to 16"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
@@ -1501,7 +1533,8 @@
     "change_3": "Greater simplicity: one place to manage pricing",
     "change_4": "All your historical data is preserved",
     "go_to_services": "Go to Services",
-    "auto_redirect": "You will be automatically redirected in 5 seconds..."
+    "auto_redirect": "You will be automatically redirected in 5 seconds...",
+    "no_clinic_selected": "Choose a clinic first"
   },
   "services": {
     "title": "Services",
@@ -1744,7 +1777,8 @@
     "formMonthsLabel": "Months to depreciate",
     "formPurchaseDateLabel": "Purchase date (optional)",
     "formCancelButton": "Cancel",
-    "formSaveButton": "Save"
+    "formSaveButton": "Save",
+    "formCategoryLabel": "Category"
   },
   "settings": {
     "title": "Settings",
@@ -1811,7 +1845,8 @@
       "deleteWarning": "This action cannot be undone!",
       "deleteWarningText": "This will permanently delete the workspace and all its data.",
       "deleteConfirmInstructions": "Please type the workspace name to confirm:",
-      "deleteConfirmLabel": "Workspace name"
+      "deleteConfirmLabel": "Workspace name",
+      "selectWorkspaceFirst": "Choose a workspace first"
     },
     "team": {
       "title": "Team & Roles",
@@ -1851,6 +1886,11 @@
         "email": "Email",
         "currency": "Currency",
         "locale": "Region/Format"
+      },
+      "createTitle": "New clinic",
+      "editTitle": "Edit clinic",
+      "validation": {
+        "nameRequired": "Enter the clinic name"
       }
     },
     "marketing": {
@@ -2195,7 +2235,31 @@
       "account_deleted_success": "Your account has been deleted. Redirecting...",
       "delete_error": "An error occurred while deleting. Please try again.",
       "no_clinic": "No clinic selected",
-      "delete_placeholder": "DELETE"
+      "delete_placeholder": "DELETE",
+      "all_data": "All data",
+      "all_data_desc": "Deletes everything: clinics, patients, treatments, expenses and settings",
+      "assets": "Assets",
+      "assets_desc": "Equipment and its depreciation",
+      "completed": "Completed",
+      "confirm_message": "Are you sure you want to continue? This cannot be undone.",
+      "confirm_required": "Type DELETE ALL to confirm",
+      "delete_all_confirmation_text": "DELETE ALL",
+      "error": "The data could not be deleted",
+      "expenses": "Expenses",
+      "expenses_desc": "All recorded expenses",
+      "partial_success": "Only part of it was deleted",
+      "partial_success_detail": "Done: {success}. Failed: {errors}.",
+      "patients": "Patients",
+      "patients_desc": "Patients and their treatment history",
+      "select_options": "Choose at least one option",
+      "services": "Services",
+      "services_desc": "Service catalog and its supplies",
+      "success": "Data deleted",
+      "supplies": "Supplies",
+      "supplies_desc": "Supply inventory",
+      "treatments": "Treatments",
+      "treatments_desc": "All recorded treatments",
+      "unknown_error": "Unknown error"
     },
     "backup": "Backup & Restore",
     "fixedCostsDesc": "Recurring monthly expenses",
@@ -2277,7 +2341,7 @@
         "importErrorDetails": "{message}"
       }
     },
-    "securityInfoDesc": "Your account is protected with secure Supabase authentication",
+    "securityInfoDesc": "Your account is protected with secure sign-in",
     "dangerZone": "Danger Zone",
     "deleteAccount": "Delete Account",
     "deleteAccountTitle": "Delete account permanently?",
@@ -2999,7 +3063,7 @@
     "login_success": "Login successful",
     "logout_success": "Signed out successfully",
     "reset_email_sent": "Password reset email sent",
-    "passwords_dont_match": "Passwords don't match",
+    "passwords_dont_match": "Passwords do not match",
     "register_success": "Account created. Check your email for the verification code",
     "register": {
       "title": "Get Started",
@@ -3369,7 +3433,7 @@
     "integrated": "Integrated",
     "supply": "Supply",
     "asset": "Asset",
-    "expenses": "expenses",
+    "expenses": {"title":"Expenses"},
     "this_period": "this period",
     "planned": "Planned",
     "actual": "Actual",
@@ -3466,7 +3530,10 @@
         "details": "Details",
         "inventory": "Inventory"
       }
-    }
+    },
+    "expense_details": "Expense details",
+    "related_asset": "Related asset",
+    "vendor_information": "Vendor details"
   },
   "api": {
     "errors": {
@@ -3985,7 +4052,8 @@
         "month": "This Month",
         "quarter": "Quarter",
         "year": "This Year",
-        "custom": "Custom"
+        "custom": "Custom",
+        "allTime": "All time"
       },
       "granularity": {
         "day": "Day",
@@ -5032,7 +5100,8 @@
           "title": "Register Your First Patient",
           "content": "Go to Patients and add your first patient. You only need a name and contact info. The history will fill in as you register treatments."
         },
-        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking."
+        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
+        "completed": "All set! You can start using Laralis."
       },
       "patients": {
         "title": "Managing Patients",
@@ -5210,5 +5279,11 @@
     "footer": {
       "questions": "Questions about billing?"
     }
+  },
+  "marketing": {
+    "search_campaign": "Search campaign",
+    "no_campaigns_found": "No campaigns with that name",
+    "search_platform": "Search platform",
+    "no_platforms_found": "No platforms with that name"
   }
 }

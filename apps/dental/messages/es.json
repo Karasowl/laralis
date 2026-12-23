@@ -87,8 +87,37 @@
     "total": "Total",
     "today": "Hoy",
     "unknown": "Desconocido",
-    "noPhone": "Sin telefono",
-    "percentage": "Porcentaje"
+    "noPhone": "Sin teléfono",
+    "percentage": "Porcentaje",
+    "checking": "Verificando",
+    "cost": "de costo",
+    "errors": {
+      "default": {
+        "title": "Algo salió mal",
+        "description": "No pudimos completar la acción. Intenta de nuevo."
+      },
+      "network": {
+        "title": "Sin conexión",
+        "description": "Revisa tu internet y vuelve a intentarlo."
+      },
+      "notFound": {
+        "title": "No encontramos lo que buscas",
+        "description": "Puede que el enlace esté mal o que ya no exista."
+      },
+      "server": {
+        "title": "El sistema no respondió",
+        "description": "El problema es nuestro. Intenta de nuevo en unos minutos."
+      },
+      "unauthorized": {
+        "title": "No tienes acceso",
+        "description": "Tu sesión terminó o tu cuenta no tiene permiso para ver esto."
+      }
+    },
+    "goBack": "Regresar",
+    "goHome": "Ir al inicio",
+    "retry": "Reintentar",
+    "saved": "Guardado",
+    "view": "Ver"
   },
   "filters": {
     "title": "Filtros",
@@ -108,9 +137,9 @@
     "datePresets": {
       "today": "Hoy",
       "yesterday": "Ayer",
-      "last7days": "Ultimos 7 dias",
-      "last30days": "Ultimos 30 dias",
-      "last90days": "Ultimos 90 dias",
+      "last7days": "Últimos 7 días",
+      "last30days": "Últimos 30 días",
+      "last90days": "Últimos 90 días",
       "thisWeek": "Esta semana",
       "lastWeek": "Semana pasada",
       "thisMonth": "Este mes",
@@ -133,7 +162,7 @@
     "hasDebt": "Con deuda pendiente"
   },
   "navigation": {
-    "dashboard": "Dashboard",
+    "dashboard": "Panel",
     "patients": "Pacientes",
     "inbox": "Bandeja de entrada",
     "treatments": "Tratamientos",
@@ -331,7 +360,7 @@
       "caption": "Paso {index} de {total}",
       "locked": "Completa el paso actual para continuar.",
       "completeDisabled": "Completa todos los pasos para finalizar",
-      "completeReady": "Listo, ir al dashboard",
+      "completeReady": "Listo, ir al panel",
       "completing": "Finalizando..."
     },
     "nextSection": {
@@ -616,7 +645,7 @@
       "successMessage": "Contraseña actualizada correctamente",
       "redirecting": "Redirigiendo...",
       "updateError": "Error al actualizar la contraseña",
-      "linkExpiration": "Los enlaces de recuperacion expiran despues de 1 hora o al ser usados.",
+      "linkExpiration": "Los enlaces de recuperación vencen después de 1 hora o al usarse.",
       "enterCodeAndPassword": "Ingresa el código que te enviamos y elige una nueva contraseña.",
       "codePlaceholder": "123456",
       "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
@@ -639,7 +668,8 @@
       "signUp": "¡Cuenta creada exitosamente! Por favor revisa tu correo para verificación",
       "signIn": "¡Bienvenido de nuevo!",
       "signOut": "Sesión cerrada exitosamente"
-    }
+    },
+    "passwords_dont_match": "Las contraseñas no coinciden"
   },
   "entities": {
     "patient": "Paciente",
@@ -758,7 +788,7 @@
     "personalInfo": "Información Personal"
   },
   "dashboard": {
-    "title": "Dashboard",
+    "title": "Panel",
     "subtitle": "Panel de control de {clinic}",
     "patientsThisMonth": "Pacientes Este Mes",
     "total": "Total",
@@ -902,7 +932,7 @@
       "minutes": "minutos",
       "remaining_capacity": "Capacidad restante",
       "per_day": "por día",
-      "insights": "Insights",
+      "insights": "Hallazgos",
       "excellent_utilization": "Excelente utilización",
       "excellent_utilization_desc": "Estás aprovechando al máximo tu tiempo disponible",
       "good_balance": "Buen balance",
@@ -1058,7 +1088,7 @@
       "overBudget": "Gasto mayor a lo planeado",
       "underBudget": "Gasto menor a lo planeado",
       "onTrack": "En linea con lo planeado",
-      "varianceByCategory": "Varianza por categoria",
+      "varianceByCategory": "Variación por categoría",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
       "noReference": "Sin base"
     },
@@ -1172,7 +1202,8 @@
       "clinicNameRequired": "Por favor ingresa un nombre para tu clínica",
       "createWorkspace": "Error creando workspace",
       "genericTitle": "Error",
-      "genericDescription": "Hubo un problema al crear tu configuración"
+      "genericDescription": "Hubo un problema al crear tu configuración",
+      "missingRequiredFields": "Completa los campos obligatorios"
     },
     "success": {
       "title": "✅ ¡Configuración completada!",
@@ -1181,7 +1212,7 @@
   },
   "nav": {
     "home": "Inicio",
-    "dashboard": "Dashboard",
+    "dashboard": "Panel",
     "operations": "Operaciones",
     "dailyOperations": "Operaciones Diarias",
     "businessSetup": "Configuración",
@@ -1213,7 +1244,8 @@
       "finance": "Finanzas",
       "inventory": "Inventario",
       "configuration": "Configuración"
-    }
+    },
+    "inbox": "Bandeja de entrada"
   },
   "home": {
     "dashboard": "Panel de Control",
@@ -1374,7 +1406,8 @@
       "loadError": "Error al cargar configuración de tiempo"
     },
     "calculatedCosts": "Costos Calculados",
-    "fixedCostPerHour": "Costo Fijo por Hora"
+    "fixedCostPerHour": "Costo Fijo por Hora",
+    "min_hours_help": "Horas de atención al día, de 1 a 16"
   },
   "supplies": {
     "title": "Insumos",
@@ -1535,7 +1568,9 @@
     "change_3": "Mayor simplicidad: un solo lugar para gestionar precios",
     "change_4": "Todos tus datos históricos están preservados",
     "go_to_services": "Ir a Servicios",
-    "auto_redirect": "Serás redirigido automáticamente en 5 segundos..."
+    "auto_redirect": "Serás redirigido automáticamente en 5 segundos...",
+    "no_clinic_selected": "Primero elige una clínica",
+    "you_save": "Ahorras"
   },
   "services": {
     "title": "Servicios",
@@ -1739,9 +1774,9 @@
     "apply_discount": "Aplicar Descuento",
     "variable_cost": "Costo Variable",
     "filters": {
-      "category": "Categoria",
+      "category": "Categoría",
       "priceRange": "Rango de precio",
-      "durationRange": "Duracion (minutos)",
+      "durationRange": "Duración (minutos)",
       "hasDiscount": "Con descuento"
     }
   },
@@ -1759,7 +1794,8 @@
       "formula": "Fórmula",
       "formulaExplanation": "Precio de compra ÷ Meses de depreciación = Depreciación mensual",
       "exampleCalculation": "Ejemplo:",
-      "month": "mes"
+      "month": "mes",
+      "priceHelp": "Precio de compra en pesos mexicanos"
     }
   },
   "fixedCostsSummary": {
@@ -1850,7 +1886,7 @@
       "value": "Valor",
       "months": "Meses",
       "monthlyDep": "Dep. Mensual",
-      "depreciation": "Depreciacion"
+      "depreciation": "Depreciación"
     },
     "form": {
       "nameLabel": "Nombre del activo",
@@ -1862,7 +1898,15 @@
       "depreciationMonthsPlaceholder": "36",
       "purchaseDateLabel": "Fecha de compra",
       "purchaseDatePlaceholder": "Selecciona una fecha"
-    }
+    },
+    "formCategoryLabel": "Categoría",
+    "addAssetDialogTitle": "Agregar Activo",
+    "formCancelButton": "Cancelar",
+    "formMonthsLabel": "Meses para depreciar",
+    "formNameLabel": "Nombre",
+    "formPriceLabel": "Precio de compra",
+    "formPurchaseDateLabel": "Fecha de compra (opcional)",
+    "formSaveButton": "Guardar"
   },
   "settings": {
     "title": "Configuración",
@@ -1933,7 +1977,8 @@
       "deleteWarning": "¡Esta acción no se puede deshacer!",
       "deleteWarningText": "Esto eliminará permanentemente el espacio de trabajo y todos sus datos.",
       "deleteConfirmInstructions": "Escribe el nombre del espacio de trabajo para confirmar:",
-      "deleteConfirmLabel": "Nombre del espacio de trabajo"
+      "deleteConfirmLabel": "Nombre del espacio de trabajo",
+      "selectWorkspaceFirst": "Primero elige un espacio de trabajo"
     },
     "time": {
       "title": "Configuración de Tiempo",
@@ -2035,10 +2080,10 @@
       "sms": {
         "title": "Notificaciones SMS",
         "description": "Envía SMS automáticos a pacientes y recibe alertas en tu teléfono",
-        "twilio_config": "Configuracion de Twilio",
+        "twilio_config": "Configuración de Twilio",
         "twilio_account_sid": "Account SID",
         "twilio_auth_token": "Auth Token",
-        "twilio_phone_number": "Numero de envio",
+        "twilio_phone_number": "Número de envío",
         "twilio_phone_help": "Usa el formato E.164, ej: +14155238886",
         "country_code": "Código de país",
         "country_code_help": "Sin el signo +, ej: 52 para México, 1 para USA",
@@ -2142,7 +2187,31 @@
       "account_deleted_success": "Tu cuenta ha sido eliminada. Redirigiendo...",
       "delete_error": "Ocurrió un error al eliminar. Por favor intenta de nuevo.",
       "no_clinic": "No hay clínica seleccionada",
-      "delete_placeholder": "ELIMINAR"
+      "delete_placeholder": "DELETE",
+      "all_data": "Todos los datos",
+      "all_data_desc": "Elimina todo: clínicas, pacientes, tratamientos, gastos y configuración",
+      "assets": "Activos",
+      "assets_desc": "Equipos y su depreciación",
+      "completed": "Completado",
+      "confirm_message": "¿Seguro que quieres continuar? No se puede deshacer.",
+      "confirm_required": "Escribe BORRAR TODO para confirmar",
+      "delete_all_confirmation_text": "BORRAR TODO",
+      "error": "No se pudieron borrar los datos",
+      "expenses": "Gastos",
+      "expenses_desc": "Todos los gastos registrados",
+      "partial_success": "Se borró solo una parte",
+      "partial_success_detail": "Correctos: {success}. Con error: {errors}.",
+      "patients": "Pacientes",
+      "patients_desc": "Pacientes y su historial de tratamientos",
+      "select_options": "Elige al menos una opción",
+      "services": "Servicios",
+      "services_desc": "Catálogo de servicios y sus insumos",
+      "success": "Datos borrados",
+      "supplies": "Insumos",
+      "supplies_desc": "Inventario de insumos",
+      "treatments": "Tratamientos",
+      "treatments_desc": "Todos los tratamientos registrados",
+      "unknown_error": "Error desconocido"
     },
     "backup": {
       "title": "Respaldo y Restauración",
@@ -2184,6 +2253,11 @@
         "email": "Correo electrónico",
         "currency": "Moneda",
         "locale": "Región/Formato"
+      },
+      "createTitle": "Nueva clínica",
+      "editTitle": "Editar clínica",
+      "validation": {
+        "nameRequired": "Escribe el nombre de la clínica"
       }
     },
     "marketing": {
@@ -2307,9 +2381,9 @@
     "booking": {
       "title": "Autoagendamiento",
       "description": "Configura el enlace publico para reservas en linea",
-      "load_error": "Error al cargar configuracion de reservas",
-      "save_success": "Configuracion guardada",
-      "save_error": "Error al guardar configuracion",
+      "load_error": "Error al cargar la configuración de reservas",
+      "save_success": "Configuración guardada",
+      "save_error": "Error al guardar la configuración",
       "enable_title": "Reservas publicas",
       "enable_description": "Activa el formulario publico de citas",
       "enable_switch": "Habilitar reservas",
@@ -2324,15 +2398,15 @@
       "rules_title": "Reglas de reserva",
       "rules_description": "Limites y requisitos para reservar",
       "min_advance_hours": "Horas minimas de anticipacion",
-      "max_advance_days": "Dias maximos por adelantado",
-      "slot_duration": "Duracion del slot (min)",
+      "max_advance_days": "Días máximos por adelantado",
+      "slot_duration": "Duración de cada espacio (min)",
       "buffer_minutes": "Minutos de buffer",
-      "require_phone": "Requerir telefono",
-      "require_phone_desc": "Solicita telefono en el formulario",
+      "require_phone": "Pedir teléfono",
+      "require_phone_desc": "Pide el teléfono en el formulario",
       "require_notes": "Requerir notas",
       "require_notes_desc": "Solicita notas al reservar",
       "hours_title": "Horario disponible",
-      "hours_description": "Define dias y horas para reservas",
+      "hours_description": "Define días y horas para reservas",
       "services_title": "Servicios publicos",
       "services_description": "Elige que servicios se pueden reservar",
       "services_all": "Usar todos los servicios",
@@ -2606,7 +2680,39 @@
       "settings_time": "Configuración de tiempo",
       "marketing_campaigns": "Campañas de marketing",
       "marketing_campaign_status_history": "Historial de campañas"
-    }
+    },
+    "accountDeleted": "Cuenta eliminada",
+    "codeError": "No se pudo enviar el código",
+    "codeSent": "Te enviamos el código a tu correo",
+    "confirmDelete": "Confirmar eliminación",
+    "confirmEmail": "Confirma tu correo",
+    "dangerZone": "Zona de peligro",
+    "deleteAccount": "Eliminar cuenta",
+    "deleteAccountConsequences": "Se eliminarán todos los espacios de trabajo, clínicas, pacientes, tratamientos, configuraciones y datos asociados.",
+    "deleteAccountFinalWarning": "Se eliminará para siempre tu cuenta con todos tus datos, clínicas, pacientes y configuraciones. No se puede deshacer.",
+    "deleteAccountTitle": "¿Eliminar la cuenta para siempre?",
+    "deleteAccountWarning": "Esta acción no se puede deshacer. Se eliminarán todos tus datos.",
+    "deleteConfirm": "¿Estás completamente seguro? Esta acción NO se puede deshacer.",
+    "deleteError": "No se pudo eliminar la cuenta",
+    "deletingAccount": "Eliminando cuenta...",
+    "enterCode": "Escribe el código de 6 dígitos",
+    "enterEmail": "Escribe tu correo",
+    "enterYourEmail": "Escribe tu correo",
+    "exportImport": {
+      "title": "Exportar e importar",
+      "description": "Respalda y restaura todos los datos de tu espacio de trabajo"
+    },
+    "fillAllFields": "Completa todos los campos",
+    "finalConfirmation": "Confirmación final",
+    "irreversible": "¡Esta acción no se puede deshacer!",
+    "securityInfoDesc": "Tu cuenta está protegida con inicio de sesión seguro",
+    "sendVerificationCode": "Enviar código de verificación",
+    "snapshots": {
+      "title": "Copias de seguridad",
+      "description": "Crea y restaura copias de los datos de la clínica"
+    },
+    "verificationCode": "Código de verificación",
+    "yesDeleteAccount": "Sí, eliminar mi cuenta"
   },
   "validation": {
     "required": "Este campo es requerido",
@@ -3460,7 +3566,7 @@
     "integrated": "Integrado",
     "supply": "Insumo",
     "asset": "Activo",
-    "expenses": "gastos",
+    "expenses": {"title":"Gastos"},
     "this_period": "este período",
     "planned": "Planificado",
     "actual": "Real",
@@ -3557,7 +3663,10 @@
         "details": "Detalles",
         "inventory": "Inventario"
       }
-    }
+    },
+    "expense_details": "Detalles del gasto",
+    "related_asset": "Activo relacionado",
+    "vendor_information": "Datos del proveedor"
   },
   "settings_duplicate3": {
     "clinics": {
@@ -4250,7 +4359,8 @@
         "month": "Este Mes",
         "quarter": "Trimestre",
         "year": "Este Año",
-        "custom": "Personalizado"
+        "custom": "Personalizado",
+        "allTime": "Todo el tiempo"
       },
       "granularity": {
         "day": "Día",
@@ -4364,7 +4474,7 @@
       },
       "tabs": {
         "roi": "Tabla de ROI",
-        "timeline": "Timeline"
+        "timeline": "Línea de tiempo"
       }
     },
     "serviceROI": {
@@ -5030,18 +5140,18 @@
       "noMembersHint": "Los miembros con acceso al workspace pueden ser asignados a roles específicos de clínica",
       "workspaceRole": "Workspace: {role}",
       "chair": "Sillón {chair}",
-      "addMemberTitle": "Agregar miembro a la clinica",
-      "addMemberDescription": "Asigna un miembro del workspace a esta clinica.",
-      "addMember": "Agregar a la clinica",
+      "addMemberTitle": "Agregar miembro a la clínica",
+      "addMemberDescription": "Asigna a esta clínica a una persona del espacio de trabajo.",
+      "addMember": "Agregar a la clínica",
       "loadingMembers": "Cargando miembros del workspace...",
-      "noAvailableMembers": "Todos los miembros del workspace ya estan asignados a esta clinica.",
+      "noAvailableMembers": "Todas las personas del espacio de trabajo ya están en esta clínica.",
       "selectMember": "Selecciona un miembro",
-      "assignClinics": "Clinicas a asignar",
-      "assignClinicsHint": "Elige las clinicas que incluira esta invitacion."
+      "assignClinics": "Clínicas a asignar",
+      "assignClinicsHint": "Elige las clínicas que incluirá esta invitación."
     },
     "allowedClinics": {
-      "title": "Clinicas permitidas",
-      "all": "Todas las clinicas"
+      "title": "Clínicas permitidas",
+      "all": "Todas las clínicas"
     },
     "permissions": {
       "customize": "Personalizar permisos",
@@ -5051,9 +5161,9 @@
     "selfAccess": {
       "title": "Mi acceso",
       "description": "Resumen de acceso para {clinic}.",
-      "descriptionNoClinic": "Resumen de acceso para tu clinica actual.",
+      "descriptionNoClinic": "Resumen de acceso para tu clínica actual.",
       "workspaceRole": "Rol en el workspace",
-      "clinicRole": "Rol en la clinica",
+      "clinicRole": "Rol en la clínica",
       "none": "Ninguno",
       "permissionsTitle": "Permisos clave",
       "permissions": {
@@ -5061,7 +5171,7 @@
         "treatments": "Tratamientos",
         "inbox": "Bandeja",
         "expenses": "Gastos",
-        "settings": "Configuracion",
+        "settings": "Configuración",
         "team": "Gestion de equipo"
       },
       "footer": "Si necesitas cambios, contacta a un admin del workspace."
@@ -5075,19 +5185,19 @@
       "description": "Define el alcance, rol base y permisos de este rol.",
       "name": "Nombre del rol",
       "invalidName": "Ingresa al menos 2 caracteres",
-      "descriptionLabel": "Descripcion",
+      "descriptionLabel": "Descripción",
       "scopeLabel": "Alcance",
       "scopeWorkspace": "Espacio de trabajo",
-      "scopeClinic": "Clinica",
+      "scopeClinic": "Clínica",
       "scope": {
         "workspace": "Espacio de trabajo",
-        "clinic": "Clinica"
+        "clinic": "Clínica"
       },
       "baseRole": "Rol base",
       "baseRoleNone": "Sin rol base",
       "permissions": "Permisos",
       "resetPermissions": "Restablecer",
-      "empty": "Aun no hay roles personalizados",
+      "empty": "Aún no hay roles personalizados",
       "deleteTitle": "Eliminar rol personalizado?",
       "deleteDescription": "Se eliminara el rol \"{name}\".",
       "deleteConfirm": "Eliminar rol",
@@ -5198,7 +5308,7 @@
     "accepted": {
       "title": "¡Bienvenido al Equipo!",
       "description": "Te has unido exitosamente al workspace.",
-      "redirecting": "Redirigiendo al dashboard..."
+      "redirecting": "Te llevamos al panel..."
     },
     "rejected": {
       "title": "Invitación Rechazada",
@@ -5215,8 +5325,8 @@
       "description": "No tienes permiso para acceder a esta función"
     },
     "categories": {
-      "clinical": "Operacion clinica",
-      "catalog": "Catalogo",
+      "clinical": "Operación clínica",
+      "catalog": "Catálogo",
       "financial": "Finanzas",
       "marketing": "Marketing",
       "inbox": "Bandeja",
@@ -5235,10 +5345,10 @@
       "assets": "Activos",
       "financial_reports": "Reportes financieros",
       "break_even": "Punto de equilibrio",
-      "campaigns": "Campanas",
+      "campaigns": "Campañas",
       "leads": "Leads",
       "inbox": "Bandeja",
-      "settings": "Configuracion",
+      "settings": "Configuración",
       "team": "Equipo",
       "lara": "Lara",
       "export_import": "Exportar e importar"
@@ -5300,7 +5410,8 @@
           "title": "Registra tu Primer Paciente",
           "content": "Ve a Pacientes y agrega tu primer paciente. Solo necesitas nombre y un dato de contacto. El historial se irá llenando conforme registres tratamientos."
         },
-        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando."
+        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando.",
+        "completed": "¡Listo! Ya puedes empezar a usar Laralis."
       },
       "patients": {
         "title": "Gestión de Pacientes",
@@ -5363,7 +5474,7 @@
           "search": "Abrir búsqueda global",
           "newPatient": "Nuevo paciente",
           "newTreatment": "Nuevo tratamiento",
-          "dashboard": "Ir al Dashboard",
+          "dashboard": "Ir al panel",
           "patients": "Ir a Pacientes",
           "treatments": "Ir a Tratamientos",
           "escape": "Cerrar modal/cancelar",
@@ -5478,5 +5589,11 @@
     "footer": {
       "questions": "¿Tienes preguntas sobre facturación?"
     }
+  },
+  "marketing": {
+    "search_campaign": "Buscar campaña",
+    "no_campaigns_found": "No hay campañas con ese nombre",
+    "search_platform": "Buscar plataforma",
+    "no_platforms_found": "No hay plataformas con ese nombre"
   }
 }

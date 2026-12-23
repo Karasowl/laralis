@@ -35,8 +35,8 @@
     "prev": "Prev",
     "start": "Start",
     "view": "View",
-    "edit": "Editar",
-    "delete": "Eliminar",
+    "edit": "Edit",
+    "delete": "Delete",
     "call": "Call"
   },
   "onboarding": {
@@ -95,59 +95,8 @@
     "title": "Note:",
     "addMoreClinics": "You can add more clinics later from the settings panel."
   },
-  "expenses": {
-    "title": "Expenses",
-    "description": "Manage and track your clinic expenses",
-    "entity": "Expense",
-    "create_expense": "Create Expense",
-    "edit_expense": "Edit Expense",
-    "alerts_title": "Alerts",
-    "alerts_coming_soon": "Alerts coming soon"
-  },
   "treatments": {
-    "title": "Treatments",
-    "subtitle": "Record and track patient treatments",
-    "newTreatment": "New Treatment",
-    "addTreatment": "Add Treatment",
-    "editTreatment": "Edit Treatment",
-    "deleteTreatment": "Delete Treatment",
-    "deleteTreatmentConfirm": "Are you sure you want to delete this treatment?",
-    "emptyTitle": "No treatments found",
-    "emptyDescription": "Start registering treatments to see them here",
-    "searchPlaceholder": "Search treatments...",
     "notesPlaceholder": "Add treatment notes (optional)",
-    "additionalInfo": "Additional Information",
-    "patientAndService": "Patient and Service",
-    "selectPatient": "Select patient",
-    "selectService": "Select service",
-    "selectStatus": "Select status",
-    "marginHelp": "Optional percentage added to the base price",
-    "durationHelp": "Estimated duration of the treatment",
-    "treatmentDetails": "Treatment Details",
-    "fields": {
-      "date": "Date",
-      "duration": "Duration",
-      "margin": "Margin",
-      "notes": "Notes",
-      "patient": "Patient",
-      "price": "Price",
-      "service": "Service",
-      "status": "Status"
-    },
-    "summary": {
-      "allTreatments": "All treatments",
-      "averagePrice": "Average price",
-      "completionRate": "Completion rate",
-      "perTreatment": "Per treatment",
-      "registered": "Registered",
-      "totalRevenue": "Total revenue",
-      "totalTreatments": "Total treatments"
-    },
-    "status": {
-      "completed": "Completado",
-      "pending": "Pendiente",
-      "cancelled": "Cancelado"
-    },
     "refund": {
       "badge": "Refunded"
     }
@@ -160,8 +109,6 @@
       "title": "Title"
     },
     "clinics": {
-      "title": "Clinics",
-      "description": "Manage clinic branches",
       "entity": "Clinic",
       "emptyTitle": "No clinics",
       "selectWorkspaceDesc": "Select a workspace to manage clinics",
@@ -175,7 +122,6 @@
       "useAsCurrent": "Use as current clinic"
     },
     "marketing": {
-      "title": "Marketing",
       "description": "Platforms and campaigns for attribution",
       "platforms": "Platforms",
       "campaigns": "Campaigns",
@@ -190,8 +136,6 @@
     "saved_successfully": "Settings saved successfully",
     "save_error": "Error saving settings",
     "workspaces": {
-      "title": "Workspaces",
-      "subtitle": "Manage your workspaces and organization settings",
       "emptyTitle": "No workspaces",
       "nameRequired": "Workspace name is required",
       "slugHelp": "Lowercase, letters and dashes only",
@@ -247,10 +191,6 @@
     "entity": "Supply"
   },
   "fixedCosts": {
-    "amount": "Amount",
-    "category": "Category",
-    "categoryBreakdown": "Category Breakdown",
-    "concept": "Concept",
     "conceptPlaceholder": "e.g., Rent, Electricity",
     "create": "Create Fixed Cost",
     "edit": "Edit Fixed Cost",
@@ -370,7 +310,6 @@
   },
   "reports": {
     "tabs": {
-      "overview": "Overview",
       "advanced": "Advanced"
     },
     "financial": {
@@ -457,29 +396,6 @@
   "passwordNumber": "One number",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "profile": {
-    "defaultUser": "DefaultUser",
-    "disabled": "Disabled",
-    "email": "Email",
-    "enabled": "Enabled",
-    "fullName": "FullName",
-    "language": "Language",
-    "lastLogin": "LastLogin",
-    "noEmail": "NoEmail",
-    "noName": "NoName",
-    "noPhone": "NoPhone",
-    "notifications": "Notifications",
-    "personalInfo": "PersonalInfo",
-    "phone": "Phone",
-    "preferences": "Preferences",
-    "security": "Security",
-    "spanish": "Spanish",
-    "subtitle": "Subtitle",
-    "systemTheme": "SystemTheme",
-    "theme": "Theme",
-    "title": "Title",
-    "twoFactor": "TwoFactor"
-  },
   "profileUpdated": "Profile updated",
   "profileUpdatedDesc": "Your data was saved successfully",
   "personalInformation": "Personal Information",
@@ -517,7 +433,6 @@
   "back": "Back",
   "based_on_settings": "Based On Settings",
   "basic_information": "Basic Information",
-  "billing": "Billing",
   "break_even": "Break Even",
   "budget_comparison": "Budget Comparison",
   "budget_exceeded": "Budget Exceeded",
@@ -739,7 +654,7 @@
   "is_out_of_stock": "Is Out Of Stock",
   "latest_clinic_actions": "Latest Clinic Actions",
   "light_mode": "Light Mode",
-  "logout": "Logout",
+  "logout": "Sign out",
   "low": "Low",
   "low_stock": "Low Stock",
   "low_stock_items": "Low Stock Items",
@@ -905,35 +820,9 @@
     "monthlyTrend": "Tendencia mensual",
     "noNewPatients": "Sin pacientes nuevos",
     "topServices": "Servicios Más Solicitados",
-    "refresh": "Actualizar",
-    "refresh_data": "Actualizar datos",
-    "monthly_revenue": "Ingresos del mes",
-    "monthly_expenses": "Gastos del mes",
-    "active_patients": "Pacientes activos",
-    "new_this_month": "nuevos este mes",
-    "completed": "completados",
-    "vs_previous_month": "vs mes anterior",
-    "revenue_vs_expenses": "Ingresos vs Gastos",
-    "monthly_comparison": "Comparación mensual",
-    "services_breakdown": "Desglose de servicios",
-    "by_category": "Por categoría",
-    "recent_activity": "Actividad reciente",
-    "latest_clinic_actions": "Últimas acciones de la clínica",
-    "quick_actions": "Acciones rápidas",
-    "common_tasks": "Tareas comunes",
-    "new_treatment": "Nuevo tratamiento",
-    "new_patient": "Nuevo paciente",
-    "record_expense": "Registrar gasto",
     "appointments": "Citas",
     "upcoming_appointments": "Próximas citas",
-    "appointments_coming_soon": "Appointments calendar coming soon",
-    "appointments_coming_soon_description": "We're building the appointments module. Keep recording your treatments and we'll let you know when it's ready.",
     "view_calendar": "Ver calendario",
-    "today": "Hoy",
-    "this_week": "Esta semana",
-    "alerts": "Alertas",
-    "low_stock_items": "{count} artículos con stock bajo",
-    "view_supplies": "Ver insumos",
     "top5": "Top 5 servicios",
     "noServices": "Sin servicios registrados",
     "inventoryAndServices": "Inventario y Servicios",
@@ -957,37 +846,11 @@
     "variable_costs": "Variable Costs"
   },
   "patients": {
-    "acquisition": {
-      "direct": "Directo"
-    },
     "create_new_source": "Nueva vía de llegada"
   },
   "equilibrium": {
     "settings": "Configuración",
-    "parameters": "Parámetros",
-    "target": "Objetivo",
-    "daily_target": "Objetivo diario",
-    "monthly_target": "Objetivo mensual",
-    "current_revenue": "Ingresos actuales",
-    "revenue_gap": "Brecha de ingresos",
-    "fixed_costs": "Costos fijos",
-    "variable_costs": "Costos variables",
-    "variable_cost_percentage": "% de costo variable",
-    "minimum_revenue": "Ingreso mínimo",
-    "with_safety_margin": "con margen de seguridad",
-    "safety_margin": "Margen de seguridad",
-    "safety_percentage": "% de seguridad",
-    "safety_amount": "Monto de seguridad",
-    "contribution_margin": "Margen de contribución",
-    "contribution_analysis": "Análisis de contribución",
-    "monthly_fixed": "Fijos mensuales",
-    "monthly_progress": "Progreso mensual",
-    "work_days": "Días laborales",
-    "days": "Días",
-    "days_to_achieve": "Días para lograrlo",
-    "completed": "Completado",
-    "real_time": "Tiempo real",
-    "break_even": "Punto de equilibrio"
+    "real_time": "Tiempo real"
   },
   "settings_duplicate1": {
     "reports": {
