@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
@@ -14,14 +14,15 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CrudPageLayout } from '@/components/ui/crud-page-layout';
 import { SummaryCards } from '@/components/ui/summary-cards';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useCrudOperations } from '@/hooks/use-crud-operations';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useSwrCrud } from '@/hooks/use-swr-crud';
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
 import { formatNumber } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { evaluateRequirements } from '@/lib/requirements';
 import type { Asset } from '@/lib/types';
 import { AssetFormModal, type AssetChanges } from './components/AssetFormModal';
+import { useItemDialog } from './use-item-dialog';
 
 const EXAMPLE_PRICE_CENTS = 100000;
 const EXAMPLE_MONTHS = 36;
@@ -38,12 +39,13 @@ export default function AssetsPage() {
   const canEdit = can('assets.edit');
   const canDelete = can('assets.delete');
 
-  const crud = useCrudOperations<Asset>({
+  const crud = useSwrCrud<Asset>({
     endpoint: '/api/assets',
     entityName: t('assets.entity'),
     includeClinicId: true,
   });
-  const [assetToDelete, setAssetToDelete] = useState<Asset | null>(null);
+  const formDialog = useItemDialog<Asset>();
+  const deleteDialog = useItemDialog<Asset>();
 
   // After changing clinic the list still holds the assets of the previous one for a moment
   const clinicId = currentClinic?.id;
@@ -52,12 +54,16 @@ export default function AssetsPage() {
     [crud.items, clinicId]
   );
   const firstLoad = crud.loading && assets.length === 0;
+  const failed = !crud.loading && crud.response === undefined;
+  // Zero would be a wrong number while the assets are not known
+  const amountsUnknown = firstLoad || failed;
   const summary = useMemo(() => summarizeAssets(assets), [assets]);
   const averageYears = Math.round((summary.average_depreciation_months / 12) * 10) / 10;
 
   const handleSave = async (changes: AssetChanges) => {
-    if (crud.editingItem) {
-      return crud.handleUpdate(crud.editingItem.id, { ...changes, clinic_id: crud.editingItem.clinic_id });
+    if (formDialog.item) {
+      // The asset says its clinic, because the cookie may be the one of another open tab
+      return crud.handleUpdate(formDialog.item.id, { ...changes, clinic_id: formDialog.item.clinic_id });
     }
 
     const created = await crud.handleCreate(changes);
@@ -77,8 +83,8 @@ export default function AssetsPage() {
     sortable: false,
     render: (_value: unknown, asset: Asset) => {
       const actions = [
-        ...(canEdit ? [createEditAction(() => crud.handleEdit(asset), t('common.edit'))] : []),
-        ...(canDelete ? [createDeleteAction(() => setAssetToDelete(asset), t('common.delete'))] : []),
+        ...(canEdit ? [createEditAction(() => formDialog.show(asset), t('common.edit'))] : []),
+        ...(canDelete ? [createDeleteAction(() => deleteDialog.show(asset), t('common.delete'))] : []),
       ];
       return (
         // On a phone the button needs 44 px to be easy to touch
@@ -150,30 +156,30 @@ export default function AssetsPage() {
       cards={[
         {
           label: t('businessSetup.assets.totalInvestment'),
-          value: firstLoad ? NO_VALUE : formatCurrency(summary.total_investment_cents),
-          subtitle: firstLoad ? undefined : t('assets.count', { count: summary.asset_count }),
+          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.total_investment_cents),
+          subtitle: amountsUnknown ? undefined : t('assets.count', { count: summary.asset_count }),
           icon: DollarSign,
           color: 'primary'
         },
         {
           label: t('businessSetup.assets.depreciationPeriod'),
-          value: firstLoad
+          value: amountsUnknown
             ? NO_VALUE
             : t('assets.yearsCount', { count: averageYears, years: formatNumber(averageYears, locale) }),
-          subtitle: firstLoad ? undefined : t('assets.monthsCount', { count: summary.average_depreciation_months }),
+          subtitle: amountsUnknown ? undefined : t('assets.monthsCount', { count: summary.average_depreciation_months }),
           icon: Calendar,
           color: 'info'
         },
         {
           label: t('assets.monthlyDepreciationTotal'),
-          value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents),
+          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents),
           subtitle: t('businessSetup.assets.perMonth'),
           icon: TrendingDown,
           color: 'success'
         },
         {
           label: t('businessSetup.assets.yearlyDepreciation'),
-          value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents * 12),
+          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents * 12),
           subtitle: t('businessSetup.assets.perYear'),
           icon: TrendingDown,
           color: 'warning'
@@ -250,31 +256,31 @@ export default function AssetsPage() {
       loading={firstLoad}
       columns={columns}
       mobileColumns={mobileColumns}
-      onAdd={canCreate ? crud.openDialog : undefined}
+      onAdd={canCreate ? () => formDialog.show(null) : undefined}
       addButtonLabel={t('assets.addAssetButton')}
       emptyIcon={<Package className="h-8 w-8" />}
-      emptyTitle={t('assets.emptyTitle')}
-      emptyDescription={t('assets.emptyDescription')}
+      emptyTitle={failed ? t('assets.loadFailed') : t('assets.emptyTitle')}
+      emptyDescription={failed ? t('assets.messages.loadError') : t('assets.emptyDescription')}
       summaryCards={summaryCards}
       additionalContent={additionalContent}
     >
       <AssetFormModal
-        open={crud.isDialogOpen}
-        asset={crud.editingItem}
-        onClose={crud.closeDialog}
+        open={formDialog.open}
+        asset={formDialog.item}
+        onClose={formDialog.hide}
         onSave={handleSave}
       />
 
       <ConfirmDialog
-        open={!!assetToDelete}
-        onOpenChange={(open) => { if (!open) setAssetToDelete(null); }}
+        open={deleteDialog.open}
+        onOpenChange={(open) => { if (!open) deleteDialog.hide(); }}
         title={t('assets.deleteTitle')}
-        description={t('assets.deleteConfirm', { name: assetToDelete?.name ?? '' })}
+        description={t('assets.deleteConfirm', { name: deleteDialog.item?.name ?? '' })}
         confirmText={t('common.delete')}
         cancelText={t('common.cancel')}
         variant="destructive"
         onConfirm={async () => {
-          if (assetToDelete) await crud.handleDelete(assetToDelete.id);
+          if (deleteDialog.item) await crud.handleDelete(deleteDialog.item.id);
         }}
       />
     </CrudPageLayout>
