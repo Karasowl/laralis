@@ -11,6 +11,7 @@ import type { Column } from '@/components/ui/DataTable'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Treatment } from '@/hooks/use-treatments'
 import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -43,17 +44,21 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       key: 'treatment_date',
       label: t('treatments.fields.date'),
       className: CELL,
-      render: (_value, treatment) => (
-        <div className="flex items-center justify-end gap-2 md:justify-start">
-          <Calendar className="h-4 w-4 flex-shrink-0 text-muted-foreground lg:hidden 2xl:block" />
-          <div className="flex flex-col whitespace-nowrap">
-            <span>{formatDay.format(parseLocalDate(treatment.treatment_date))}</span>
-            {treatment.treatment_time && (
-              <span className="text-xs text-muted-foreground">{treatment.treatment_time.slice(0, 5)}</span>
-            )}
+      render: (_value, treatment) => {
+        const day = treatment.treatment_date?.slice(0, 10)
+        return (
+          <div className="flex items-center justify-end gap-2 md:justify-start">
+            <Calendar className="h-4 w-4 flex-shrink-0 text-muted-foreground lg:hidden 2xl:block" />
+            <div className="flex flex-col whitespace-nowrap">
+              {/* One date saved wrong used to leave the whole list blank */}
+              <span>{isCalendarDate(day) ? formatDay.format(parseLocalDate(day)) : t('common.notAvailable')}</span>
+              {treatment.treatment_time && (
+                <span className="text-xs text-muted-foreground">{treatment.treatment_time.slice(0, 5)}</span>
+              )}
+            </div>
           </div>
-        </div>
-      ),
+        )
+      },
     }
 
     const patient: Column<Treatment> = {
