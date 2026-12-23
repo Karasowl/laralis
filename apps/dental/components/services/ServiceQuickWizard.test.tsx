@@ -2,14 +2,14 @@ import type * as React from 'react'
 import { createPortal } from 'react-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/messages/es.json'
 import { ServiceQuickWizard } from './ServiceQuickWizard'
 
 // The texts are part of what is checked, so the real ones are used
 vi.unmock('next-intl')
 
-type Reply = { status?: number; body?: unknown; after?: Promise<unknown> }
+type Reply = { status?: number; body?: unknown; after?: Promise<unknown>; offline?: boolean }
 type Sent = { method: string; url: string; body?: unknown }
 
 const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
@@ -36,6 +36,13 @@ function setup() {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
+/** Chooses an option of a selector with the keyboard */
+async function choose(label: string, option: string) {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: label }), { key: 'Enter' })
+  fireEvent.keyDown(await screen.findByRole('option', { name: option }), { key: 'Enter' })
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
+}
+
 /** A clinic where no service has a cost, so the schedule and the monthly costs are read */
 const noCostYet = (changes: Record<string, Reply>) =>
   Object.assign(api, {
@@ -57,6 +64,10 @@ async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' 
 }
 
 describe('ServiceQuickWizard', () => {
+  // The test browser does not scroll
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
   beforeEach(() => {
     document.cookie = 'clinicId=clinic-1; path=/'
     requests.length = 0
@@ -70,8 +81,9 @@ describe('ServiceQuickWizard', () => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       const method = init.method ?? 'GET'
       requests.push({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined })
-      const { status = 200, body = {}, after } = api[`${method} ${url.split('?')[0]}`] ?? { status: 404 }
+      const { status = 200, body = {}, after, offline } = api[`${method} ${url.split('?')[0]}`] ?? { status: 404 }
       await after
+      if (offline) throw new TypeError('Failed to fetch')
       return new Response(JSON.stringify(body), { status })
     })
   })
@@ -172,6 +184,86 @@ describe('ServiceQuickWizard', () => {
       original_price_cents: 30000,
       supplies: [{ supply_id: 'anesthesia', qty: 2 }],
     })
+  })
+
+  it('rounds to what the person chooses and stores that price', async () => {
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+    await fillBasics()
+    press('Siguiente')
+
+    // 30 x 4.24 = 127.20, x 1.6 = 203.52
+    expect(await screen.findByText('$200.00')).toBeTruthy()
+    await choose('Redondear a', '$1.00')
+    expect(screen.getByText('$204.00')).toBeTruthy()
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(requests.find(({ method }) => method === 'POST')?.body).toMatchObject({ original_price_cents: 20400 })
+  })
+
+  it('does not create a service for free and warns when the price is below the cost', async () => {
+    setup()
+    // 3 x 4.24 = 12.72 rounds down to nothing
+    await fillBasics({ minutes: '3', markup: '10' })
+    press('Siguiente')
+    expect(await screen.findByText(/El precio queda en \$0\.00/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Crear' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // 12.72 x 1.1 = 13.99 rounds down to 10.00
+    await choose('Redondear a', '$10.00')
+    expect(screen.getByText(/por debajo del costo, que es \$12\.72/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Crear' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('goes back to the name when another service has it, and keeps the rest', async () => {
+    api['POST /api/services'] = { status: 409, body: { error: 'duplicate_service_name', message: 'Ya existe' } }
+    setup()
+    await fillBasics({ name: 'Limpieza dental', minutes: '45' })
+    type('Cantidad de Guantes', '2')
+    press('Siguiente')
+    press('Crear')
+
+    expect(await screen.findByText('Ya existe un servicio con ese nombre. Usa un nombre diferente')).toBeTruthy()
+    expect((screen.getByLabelText('Duración (minutos)') as HTMLInputElement).value).toBe('45')
+    press('Siguiente')
+    await waitFor(() => expect(screen.getByLabelText('Nombre del Servicio')).toBeTruthy())
+    expect(screen.getByText('Ya existe un servicio con ese nombre. Usa un nombre diferente')).toBeTruthy()
+
+    type('Nombre del Servicio', 'Limpieza profunda')
+    expect(screen.queryByText(/Ya existe un servicio/)).toBeNull()
+    press('Siguiente')
+    expect(((await screen.findByLabelText('Cantidad de Guantes')) as HTMLInputElement).value).toBe('2')
+  })
+
+  it.each([
+    [{ status: 400, body: { error: 'Validation failed', message: 'Escribe un precio más bajo' } }, 'Escribe un precio más bajo'],
+    [{ status: 403, body: { error: 'Forbidden', message: 'You do not have permission: services.create' } }, /Tu cuenta no tiene permiso/],
+    [{ status: 500, body: { error: 'Internal server error' } }, 'Error al guardar el servicio'],
+    [{ offline: true }, /No hay conexión/],
+  ])('explains why the service was not created and lets the person try again %#', async (reply, text) => {
+    api['POST /api/services'] = reply
+    setup()
+    await fillBasics()
+    press('Siguiente')
+    press('Crear')
+
+    expect(await screen.findByText(text)).toBeTruthy()
+    expect(screen.queryByText(/Forbidden|permission:|Internal/)).toBeNull()
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+  })
+
+  it('creates one service however many times it is pressed', async () => {
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+    await fillBasics()
+    press('Siguiente')
+    const create = screen.getByRole('button', { name: 'Crear' })
+    for (let times = 0; times < 3; times++) fireEvent.click(create)
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    fireEvent.click(create)
+    expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
   })
 
   it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {

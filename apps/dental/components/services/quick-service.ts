@@ -10,6 +10,9 @@ export interface CatalogSupply {
   portions: number
 }
 
+/** Multiples that the price can be rounded to, in pesos */
+export const ROUNDINGS = [1, 10, 50, 100]
+
 /** Numbers stay as they were typed, so a half written one never changes under the cursor. */
 export interface ServiceBasics {
   name: string

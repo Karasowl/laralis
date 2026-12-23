@@ -23,7 +23,7 @@ export function DeleteSupply({ supply, onDelete, onClose }: DeleteSupplyProps) {
 
   // It may open below the visible part of the list
   useEffect(() => {
-    box.current?.scrollIntoView?.({ block: 'nearest' })
+    box.current?.scrollIntoView({ block: 'nearest' })
   }, [problem])
 
   const confirm = async () => {

@@ -1844,7 +1844,11 @@
       "default_presentation": "Paquete",
       "supply_added": "«{name}» se agregó a la receta.",
       "supply_existed": "«{name}» ya estaba en tus insumos. Se agregó a la receta con el costo que tiene guardado.",
-      "supply_not_added": "Este insumo todavía no está en la receta. Presiona Agregar o borra lo que escribiste."
+      "supply_not_added": "Este insumo todavía no está en la receta. Presiona Agregar o borra lo que escribiste.",
+      "round_to": "Redondear a",
+      "price_zero": "El precio queda en {price}. Elige un redondeo menor o aumenta los minutos, los insumos o el recargo.",
+      "price_below_cost": "El precio queda por debajo del costo, que es {cost}. Elige un redondeo menor o sube el recargo.",
+      "no_permission": "Tu cuenta no puede crear servicios. Pide a quien administra la clínica que lo agregue y después elígelo en la lista."
     },
     "no_results_hint": "Cambia la búsqueda o quita algún filtro",
     "bulk_discount_description": "Cambia el descuento de todos los servicios a la vez",

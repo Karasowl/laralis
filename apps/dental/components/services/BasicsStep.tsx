@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,27 +12,37 @@ import { WizardForm } from './WizardForm'
 
 interface BasicsStepProps {
   basics: ServiceBasics
+  /** The name that another service already has */
+  takenName?: string
   onNext: (basics: ServiceBasics) => void
   onCancel: () => void
 }
 
 /** Name, minutes and markup of the new service. */
-export function BasicsStep({ basics, onNext, onCancel }: BasicsStepProps) {
+export function BasicsStep({ basics, takenName, onNext, onCancel }: BasicsStepProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const fieldError = useFieldError()
-  const { register, handleSubmit, formState: { errors } } = useForm<ServiceBasics>({
+  const { register, handleSubmit, setError, clearErrors, formState: { errors } } = useForm<ServiceBasics>({
     resolver: zodResolver(basicsSchema),
     defaultValues: basics,
   })
 
+  const refuseName = useCallback(
+    () => setError('name', { message: 'services.errors.duplicate_name' }, { shouldFocus: true }),
+    [setError]
+  )
+  useEffect(() => {
+    if (takenName) refuseName()
+  }, [takenName, refuseName])
+
   return (
-    <WizardForm onSubmit={handleSubmit(onNext)}>
+    <WizardForm onSubmit={handleSubmit((typed) => (typed.name === takenName ? refuseName() : onNext(typed)))}>
       <WizardField
         label={t('name')}
         placeholder={t('servicePlaceholder')}
         error={fieldError(errors.name?.message)}
-        {...register('name')}
+        {...register('name', { onChange: () => clearErrors('name') })}
       />
       <WizardField
         label={t('estMinutes')}

@@ -46,7 +46,7 @@ export function RecipeStep({ recipe, variableCostCents, canCreate, canDelete, on
     if (refusals === 0) return
     const input = box.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')
     input?.focus({ preventScroll: true })
-    input?.closest('li')?.scrollIntoView?.({ block: 'center' })
+    input?.closest('li')?.scrollIntoView({ block: 'center' })
   }, [refusals])
 
   useEffect(() => {
