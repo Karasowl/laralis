@@ -115,14 +115,17 @@
       "lowStockTitle": "Supplies at low stock",
       "lowStockIndicator": "{current} in stock · minimum {minimum}",
       "priceChangesTitle": "Significant price changes",
-      "priceChangeUp": "+{value}% vs previous purchase",
-      "priceChangeDown": "-{value}% vs previous purchase",
-      "summaryTitle": "{total} alerts · {high} high · {medium} medium · {low} low",
+      "priceChangeUp": "+{value}% against the price saved in Supplies",
+      "priceChangeDown": "-{value}% against the price saved in Supplies",
+      "summaryTitle": "{total, plural, one {# alert} other {# alerts}} · {high} high · {medium} medium · {low} low",
       "severity": {
         "high": "High",
         "medium": "Medium",
         "low": "Low"
-      }
+      },
+      "budgetOver": "This month you are {percentage}% over budget",
+      "budgetUnder": "This month you are {percentage}% under budget",
+      "more": "and {count} more in Supplies"
     },
     "charts": {
       "byCategory": {

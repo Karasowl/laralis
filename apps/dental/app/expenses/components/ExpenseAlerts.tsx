@@ -1,8 +1,10 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { TrendingUp, ShoppingCart, AlertTriangle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { getSupplyCategoryLabel } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 
 type BudgetAlertSeverity = 'high' | 'medium' | 'low'
@@ -30,14 +32,16 @@ interface PriceChangeItem {
   id: string
   name: string
   price_change_percentage: number
-  price_per_portion_cents: number
+  registered_price_cents: number
   last_purchase_price_cents: number
 }
 
 interface AlertsData {
   budget_alerts: BudgetAlert[]
   low_stock: LowStockItem[]
+  low_stock_count: number
   price_changes: PriceChangeItem[]
+  price_changes_count: number
   summary: {
     total_alerts: number
     by_severity: {
@@ -56,11 +60,18 @@ interface ExpenseAlertsProps {
 
 function severityBadgeClass(severity: BudgetAlertSeverity): string {
   if (severity === 'high') return 'border-red-300 text-destructive bg-destructive/10'
-  if (severity === 'medium') return 'border-amber-300 text-amber-700 bg-amber-50'
-  return 'border-green-300 text-green-700 bg-green-50'
+  if (severity === 'medium') {
+    return 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:bg-amber-950/30'
+  }
+  return 'border-green-300 text-green-700 bg-green-50 dark:border-green-800 dark:text-green-300 dark:bg-green-950/30'
 }
 
 export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
+  const tRoot = useTranslations()
+
+  const moreInSupplies = (count: number) =>
+    count > 0 && <p className="text-xs text-muted-foreground">{t('alerts.more', { count })}</p>
+
   const renderAlerts = () => {
     if (!alerts || alerts.summary.total_alerts === 0) {
       return <p className="text-sm text-muted-foreground">{t('alerts.empty')}</p>
@@ -76,14 +87,14 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
             </h4>
             <div className="space-y-2">
               {alerts.budget_alerts.map((alert, index) => (
-                <div key={index} className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-amber-900">{alert.message}</p>
+                <div key={index} className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1 dark:border-amber-800 dark:bg-amber-950/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-amber-900 dark:text-amber-200">{alert.message}</p>
                     <Badge variant="outline" className={severityBadgeClass(alert.severity)}>
                       {t(`alerts.severity.${alert.severity}`)}
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-amber-900/80">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-amber-900/80 dark:text-amber-200/80">
                     <div>
                       {t('alerts.budgetPlanned')}: {formatCurrency(alert.details.planned)}
                     </div>
@@ -111,9 +122,9 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
               {alerts.low_stock.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between gap-2"
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="text-sm font-medium text-destructive">{item.name}</p>
                     <p className="text-xs text-destructive">
                       {t('alerts.lowStockIndicator', {
@@ -123,10 +134,11 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                     </p>
                   </div>
                   <Badge variant="outline" className="border-red-300 text-destructive">
-                    {item.category}
+                    {getSupplyCategoryLabel(item.category, tRoot)}
                   </Badge>
                 </div>
               ))}
+              {moreInSupplies(alerts.low_stock_count - alerts.low_stock.length)}
             </div>
           </div>
         )}
@@ -141,9 +153,9 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
               {alerts.price_changes.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-primary/30 bg-primary/10 p-3 flex items-center justify-between"
+                  className="rounded-lg border border-primary/30 bg-primary/10 p-3 flex items-center justify-between gap-2"
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="text-sm font-medium text-primary/95">{item.name}</p>
                     <p className="text-xs text-primary">
                       {item.price_change_percentage > 0
@@ -151,14 +163,15 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                         : t('alerts.priceChangeDown', { value: Math.abs(item.price_change_percentage) })}
                     </p>
                   </div>
-                  <div className="text-xs text-primary">
+                  <div className="shrink-0 text-xs text-primary">
                     <div>
-                      {formatCurrency(item.price_per_portion_cents)} →{' '}
+                      {formatCurrency(item.registered_price_cents)} →{' '}
                       {formatCurrency(item.last_purchase_price_cents)}
                     </div>
                   </div>
                 </div>
               ))}
+              {moreInSupplies(alerts.price_changes_count - alerts.price_changes.length)}
             </div>
           </div>
         )}

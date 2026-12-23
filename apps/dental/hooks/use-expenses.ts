@@ -35,14 +35,16 @@ interface PriceChangeAlert {
   id: string
   name: string
   category: string
-  price_per_portion_cents: number
+  registered_price_cents: number
   last_purchase_price_cents: number
   price_change_percentage: number
 }
 
 interface ExpenseAlerts {
   low_stock: LowStockAlert[]
+  low_stock_count: number
   price_changes: PriceChangeAlert[]
+  price_changes_count: number
   budget_alerts: BudgetAlert[]
   summary: {
     total_alerts: number

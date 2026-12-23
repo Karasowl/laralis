@@ -9,7 +9,7 @@
     },
     "summary": {
       "totalSpentTitle": "Total gastado",
-      "totalSpentSubtitle": "{count, plural, one {# movimiento} other {# movimientos}} registrados",
+      "totalSpentSubtitle": "{count, plural, one {# movimiento registrado} other {# movimientos registrados}}",
       "varianceTitle": "Variación vs. plan (solo fijos)",
       "varianceSubtitle": "{percentage}% de diferencia",
       "varianceNoReference": "Sin presupuesto comparable para este período",
@@ -115,14 +115,17 @@
       "lowStockTitle": "Insumos con stock bajo",
       "lowStockIndicator": "{current} en inventario · mínimo {minimum}",
       "priceChangesTitle": "Cambios importantes de precio",
-      "priceChangeUp": "+{value}% vs compra anterior",
-      "priceChangeDown": "-{value}% vs compra anterior",
-      "summaryTitle": "{total} alertas · {high} altas · {medium} medias · {low} bajas",
+      "priceChangeUp": "+{value}% contra el precio registrado en Insumos",
+      "priceChangeDown": "-{value}% contra el precio registrado en Insumos",
+      "summaryTitle": "{total, plural, one {# alerta} other {# alertas}} · {high, plural, one {# alta} other {# altas}} · {medium, plural, one {# media} other {# medias}} · {low, plural, one {# baja} other {# bajas}}",
       "severity": {
         "high": "Alta",
         "medium": "Media",
         "low": "Baja"
-      }
+      },
+      "budgetOver": "Este mes vas {percentage}% por encima del presupuesto",
+      "budgetUnder": "Este mes vas {percentage}% por debajo del presupuesto",
+      "more": "y {count} más en Insumos"
     },
     "charts": {
       "byCategory": {
