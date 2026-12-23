@@ -3,12 +3,14 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { zSupply } from '@/lib/zod';
 import type { Supply, ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { servicesUsingSupply } from '../supply-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -47,25 +49,8 @@ async function findConvexSupplyNameConflict(clinicId: string, name: string, excl
   }) ?? null;
 }
 
-async function getConvexSupplyUsage(supplyId: string, clinicId: string) {
-  const [serviceSupplies, services] = await Promise.all([
-    listConvexTable('service_supplies', 5000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('services', clinicId, 1000) as Promise<ImportedRecord[]>,
-  ]);
-  const serviceNamesById = new Map<string, string>();
-  for (const service of services) {
-    if (service.id && service.name) serviceNamesById.set(String(service.id), String(service.name));
-    if (service.legacyId && service.name) serviceNamesById.set(String(service.legacyId), String(service.name));
-  }
-
-  return serviceSupplies
-    .filter((row) => row.supply_id === supplyId || row.supplyId === supplyId)
-    .slice(0, 5)
-    .map((row) => ({
-      ...row,
-      service_name: row.service_id ? serviceNamesById.get(String(row.service_id)) : undefined,
-    }));
-}
+// A longer list of services does not fit in the notice
+const NAMES_IN_NOTICE = 5;
 
 interface RouteParams {
   params: {
@@ -368,20 +353,15 @@ export async function DELETE(
         );
       }
 
-      const usage = await getConvexSupplyUsage(params.id, clinicId);
-      if (usage.length > 0) {
-        const serviceNames = usage
-          .map((row) => row.service_name)
-          .filter(Boolean);
-        const nameList = serviceNames.slice(0, 3).join(', ');
-        const moreCount = Math.max(0, serviceNames.length - 3);
-        const message = serviceNames.length > 0
-          ? `No puedes eliminar este insumo porque forma parte de ${serviceNames.length} servicio(s): ${nameList}${moreCount > 0 ? ` y ${moreCount} más` : ''}. Elimina primero el insumo de esos servicios.`
-          : 'No puedes eliminar este insumo porque forma parte de uno o más servicios activos. Elimina primero el insumo de esos servicios.';
-        return NextResponse.json(
-          { error: 'supply_in_use', message },
-          { status: 409 }
-        );
+      const services = await servicesUsingSupply(clinicId, params.id);
+      if (services.length > 0) {
+        const t = await getTranslations('supplies.errors');
+        const message = t('in_use', {
+          count: services.length,
+          names: services.slice(0, NAMES_IN_NOTICE).join(', '),
+          rest: Math.max(0, services.length - NAMES_IN_NOTICE),
+        });
+        return NextResponse.json({ error: 'supply_in_use', message }, { status: 409 });
       }
 
       await deleteConvexDocumentByLegacyId('supplies', params.id);

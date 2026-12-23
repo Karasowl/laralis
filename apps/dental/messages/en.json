@@ -1057,7 +1057,7 @@
       "formulaExplanation": "Monthly Depreciation = Purchase Price ÷ Depreciation Months",
       "exampleCalculation": "Example:",
       "month": "month",
-      "priceHelp": "Purchase price in Mexican pesos"
+      "priceHelp": "In Mexican pesos"
     }
   },
   "fixedCostsSummary": {
@@ -1459,6 +1459,22 @@
       "units": "units",
       "adjustStock": "Adjust stock",
       "stockHistory": "Stock history"
+    },
+    "errors": {
+      "name": "Enter the supply name",
+      "name_long": "The name can have up to 200 characters",
+      "category": "Choose a category",
+      "presentation": "Enter the presentation, for example Box of 50",
+      "presentation_long": "The presentation can have up to 200 characters",
+      "price": "Enter how much it costs, for example 189.90",
+      "price_high": "The price is too large",
+      "portions": "Enter how many portions it holds, for example 50",
+      "stock": "Enter a whole number, 0 or more",
+      "number_high": "The number is too large",
+      "duplicate": "There is already a supply with that name",
+      "not_found": "This supply no longer exists",
+      "in_use": "It cannot be deleted because {count, plural, one {this service uses it:} other {# services use it:}} {names}{rest, plural, =0 {} other { and # more}}. Remove it from {count, plural, one {that service} other {those services}} and try again.",
+      "unexpected": "That did not work. Wait a moment and try again"
     }
   },
   "tariffs": {
@@ -1773,7 +1789,18 @@
     "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
     "remove_supply": "Remove supply",
     "final_price_after_discount": "With the discount of {discount}, the patient pays {price}.",
-    "please_import_supplies": "Add your supplies first. They make up the cost of each service."
+    "please_import_supplies": "Add your supplies first. They make up the cost of each service.",
+    "wizard": {
+      "loading": "Reading the costs of your clinic...",
+      "costs_error": "The costs of the clinic could not be read. Check your connection and try again.",
+      "retry": "Try again",
+      "schedule_missing": "Your working hours are missing and the price depends on them. Enter them here and go on with the service.",
+      "fixed_costs_missing": "The fixed costs of the clinic are missing, such as rent or salaries. The price cannot be worked out without them. If you open them now, what you wrote in this treatment is not saved.",
+      "open_fixed_costs": "Open Fixed Costs",
+      "costs_hidden": "The price cannot be worked out. The working hours or the fixed costs of the clinic are missing, or your account cannot see them. Ask whoever manages the clinic to check them.",
+      "connection_error": "There is no connection. Check your internet and try again.",
+      "forbidden": "Your account is not allowed to do this. Ask whoever manages the clinic."
+    }
   },
   "assets": {
     "entity": "Asset",
@@ -1803,9 +1830,9 @@
     "pageSubtitle": "Equipment and investment with depreciation",
     "monthlyDepreciationTotal": "Total monthly depreciation",
     "addAssetButton": "Add Asset",
-    "addAssetDialogTitle": "Add Asset",
+    "addAssetDialogTitle": "Add asset",
     "formNameLabel": "Name",
-    "formPriceLabel": "Purchase Price",
+    "formPriceLabel": "Purchase price",
     "formMonthsLabel": "Months to depreciate",
     "formPurchaseDateLabel": "Purchase date (optional)",
     "formCancelButton": "Cancel",
@@ -1822,7 +1849,14 @@
       "saveError": "The asset could not be saved. Try again",
       "deleteError": "The asset could not be deleted. Try again",
       "notFound": "This asset no longer exists or belongs to another clinic. Reload the page"
-    }
+    },
+    "formDescription": "Its cost is spread over the months it lasts and added to your fixed costs",
+    "formCategoryLabel": "Category",
+    "count": "{count, plural, one {# asset} other {# assets}}",
+    "yearsCount": "{years} {count, plural, one {year} other {years}}",
+    "monthsCount": "{count, plural, one {# month} other {# months}}",
+    "deleteTitle": "Delete asset",
+    "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone."
   },
   "settings": {
     "title": "Settings",

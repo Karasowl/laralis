@@ -1483,6 +1483,22 @@
       "units": "unidades",
       "adjustStock": "Ajustar stock",
       "stockHistory": "Historial de stock"
+    },
+    "errors": {
+      "name": "Escribe el nombre del insumo",
+      "name_long": "El nombre puede tener hasta 200 letras",
+      "category": "Elige una categoría",
+      "presentation": "Escribe la presentación, por ejemplo Caja de 50",
+      "presentation_long": "La presentación puede tener hasta 200 letras",
+      "price": "Escribe cuánto cuesta, por ejemplo 189.90",
+      "price_high": "El precio es demasiado grande",
+      "portions": "Escribe cuántas porciones trae, por ejemplo 50",
+      "stock": "Escribe un número entero, desde 0",
+      "number_high": "El número es demasiado grande",
+      "duplicate": "Ya existe un insumo con ese nombre",
+      "not_found": "Este insumo ya no existe",
+      "in_use": "No se puede eliminar porque {count, plural, one {lo usa el servicio} other {lo usan # servicios:}} {names}{rest, plural, =0 {} other { y # más}}. Quítalo de {count, plural, one {ese servicio} other {esos servicios}} y vuelve a intentarlo.",
+      "unexpected": "No se pudo completar. Espera un momento y vuelve a intentarlo"
     }
   },
   "tariffs": {
@@ -1795,7 +1811,18 @@
     },
     "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
     "remove_supply": "Quitar insumo",
-    "final_price_after_discount": "Con el descuento de {discount}, el paciente paga {price}."
+    "final_price_after_discount": "Con el descuento de {discount}, el paciente paga {price}.",
+    "wizard": {
+      "loading": "Leyendo los costos de tu clínica...",
+      "costs_error": "No se pudieron leer los costos de la clínica. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo",
+      "schedule_missing": "Para calcular el precio falta tu horario de trabajo. Escríbelo aquí y sigue con el servicio.",
+      "fixed_costs_missing": "Faltan los costos fijos de la clínica, como la renta o los sueldos. Sin ellos no se puede calcular el precio. Si los abres ahora, lo que escribiste en este tratamiento no se guarda.",
+      "open_fixed_costs": "Abrir Costos fijos",
+      "costs_hidden": "No se puede calcular el precio. Faltan el horario o los costos fijos de la clínica, o tu cuenta no puede verlos. Pide a quien administra la clínica que los revise.",
+      "connection_error": "No hay conexión. Revisa tu internet e inténtalo de nuevo.",
+      "forbidden": "Tu cuenta no tiene permiso para hacer esto. Pídeselo a quien administra la clínica."
+    }
   },
   "businessSetup": {
     "assets": {
@@ -1811,7 +1838,8 @@
       "formula": "Fórmula",
       "formulaExplanation": "Precio de compra ÷ Meses de depreciación = Depreciación mensual",
       "exampleCalculation": "Ejemplo:",
-      "month": "mes"
+      "month": "mes",
+      "priceHelp": "En pesos mexicanos"
     }
   },
   "fixedCostsSummary": {
@@ -1914,7 +1942,7 @@
       "value": "Valor",
       "months": "Meses",
       "monthlyDep": "Dep. Mensual",
-      "depreciation": "Depreciacion"
+      "depreciation": "Depreciación"
     },
     "form": {
       "nameLabel": "Nombre del activo",
@@ -1939,7 +1967,19 @@
       "saveError": "No se pudo guardar el activo. Intenta de nuevo",
       "deleteError": "No se pudo eliminar el activo. Intenta de nuevo",
       "notFound": "Este activo ya no existe o es de otra clínica. Recarga la página"
-    }
+    },
+    "addAssetDialogTitle": "Agregar activo",
+    "formDescription": "Su costo se reparte entre los meses que dura y se suma a tus costos fijos",
+    "formNameLabel": "Nombre",
+    "formCategoryLabel": "Categoría",
+    "formPriceLabel": "Precio de compra",
+    "formMonthsLabel": "Meses de depreciación",
+    "formPurchaseDateLabel": "Fecha de compra (opcional)",
+    "count": "{count, plural, one {# activo} other {# activos}}",
+    "yearsCount": "{years} {count, plural, one {año} other {años}}",
+    "monthsCount": "{count, plural, one {# mes} other {# meses}}",
+    "deleteTitle": "Eliminar activo",
+    "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer."
   },
   "settings": {
     "title": "Configuración",
