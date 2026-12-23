@@ -1,17 +1,18 @@
 'use client'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, getCategoryDisplayName } from '@/lib/format'
 import { useTranslations } from 'next-intl'
 
 interface CostBreakdownProps {
-  costs: Array<{ id: string; name: string; amount_cents: number; category: string }>
+  costs: Array<{ id: string; concept: string; amount_cents: number; category: string }>
   depreciation: number
   total: number
 }
 
 export function CostBreakdown({ costs, depreciation, total }: CostBreakdownProps) {
   const t = useTranslations('time')
+  const tRoot = useTranslations()
 
   return (
     <Card>
@@ -24,8 +25,10 @@ export function CostBreakdown({ costs, depreciation, total }: CostBreakdownProps
           {costs.map(cost => (
             <div key={cost.id} className="flex justify-between items-center gap-2">
               <div className="min-w-0 flex-1">
-                <p className="text-xs sm:text-sm font-medium truncate">{cost.name}</p>
-                <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{cost.category}</p>
+                <p className="text-xs sm:text-sm font-medium truncate" title={cost.concept}>{cost.concept}</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground truncate">
+                  {getCategoryDisplayName(cost.category, tRoot)}
+                </p>
               </div>
               <span className="text-sm sm:text-base font-medium tabular-nums shrink-0">{formatCurrency(cost.amount_cents)}</span>
             </div>
