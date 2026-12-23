@@ -63,7 +63,7 @@ export async function loadTreatmentCosts(clinicId: string, serviceId: string): P
     listConvexDocumentsByClinic('settings_time', clinicId),
     listConvexDocumentsByClinic('fixed_costs', clinicId),
     listConvexDocumentsByClinic('assets', clinicId),
-    listConvexTable('service_supplies', 5000),
+    listConvexTable('service_supplies'),
     listConvexDocumentsByClinic('supplies', clinicId),
   ])) as ImportedRecord[][]
   const recipe = serviceSupplies.filter((row) => row.service_id === serviceId)
