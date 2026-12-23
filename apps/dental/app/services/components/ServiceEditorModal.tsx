@@ -78,7 +78,6 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
         open
         onOpenChange={(open) => !open && onClose()}
         title={service ? t('edit_service') : t('create_service')}
-        description={service ? t('editServiceDesc') : t('addServiceDesc')}
         onSubmit={submit}
         isSubmitting={costPerMinuteCents === undefined}
         maxWidth="2xl"

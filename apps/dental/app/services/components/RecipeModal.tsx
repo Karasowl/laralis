@@ -53,7 +53,6 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
         open
         onOpenChange={(open) => !open && onClose()}
         title={`${t('manage_supplies')} - ${service.name}`}
-        description={t('supplies_section_hint')}
         cancelLabel={tCommon('cancel')}
         submitLabel={tCommon('save')}
         onSubmit={submit}
