@@ -7,6 +7,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { matchesExpenseFilters } from './expense-filters'
 import { findLinkError, getClinicRecord, resolveCategory } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
@@ -35,27 +36,17 @@ async function badRequest(messageKey: string) {
 
 export async function getExpensesFromConvex(clinicId: string, filters: ExpenseFilters) {
   const [expenses, supplies, assets] = await Promise.all([
-    listConvexDocumentsByClinic('expenses', clinicId, 3000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('supplies', clinicId, 1000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('assets', clinicId, 1000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('expenses', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('supplies', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('assets', clinicId) as Promise<ImportedRecord[]>,
   ])
   const suppliesById = byId(supplies)
   const assetsById = byId(assets)
+  const order = (row: ImportedRecord) => `${row.expense_date || ''} ${row.created_at || ''}`
 
   return expenses
-    .filter((row) => {
-      if (filters.category && row.category !== filters.category) return false
-      if (filters.subcategory && row.subcategory !== filters.subcategory) return false
-      if (filters.vendor && !String(row.vendor || '').toLowerCase().includes(filters.vendor.toLowerCase())) return false
-      if (filters.start_date && String(row.expense_date || '') < filters.start_date) return false
-      if (filters.end_date && String(row.expense_date || '') > filters.end_date) return false
-      if (filters.min_amount && Number(row.amount_cents || 0) < filters.min_amount) return false
-      if (filters.max_amount && Number(row.amount_cents || 0) > filters.max_amount) return false
-      if (filters.is_recurring !== undefined && row.is_recurring !== filters.is_recurring) return false
-      if (filters.auto_processed !== undefined && row.auto_processed !== filters.auto_processed) return false
-      return true
-    })
-    .sort((a, b) => String(b.expense_date || '').localeCompare(String(a.expense_date || '')))
+    .filter((row) => matchesExpenseFilters(row, filters))
+    .sort((a, b) => order(b).localeCompare(order(a)))
     .map((row) => ({
       ...normalizeConvexRecord(row),
       supply: row.related_supply_id ? normalizeConvexRecord(suppliesById.get(String(row.related_supply_id))) : null,
@@ -124,6 +115,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     amount_cents: amountCents,
     ...category,
     clinic_id: clinicId,
+    auto_processed: false,
     next_recurrence_date: firstDueDate(expenseData),
     created_at: now,
     updated_at: now,

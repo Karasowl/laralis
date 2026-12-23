@@ -3,7 +3,6 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import {
   expenseDbSchema,
-  type ExpenseFilters,
   type ExpenseWithRelations
 } from '@/lib/types/expenses'
 import { readJson } from '@/lib/validation'
@@ -11,6 +10,7 @@ import { withRouteContext } from '@/lib/api/route-handler'
 import { createRouteLogger } from '@/lib/api/logger'
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { readExpenseFilters } from './expense-filters'
 import { createExpenseInConvex, getExpensesFromConvex } from './expense-records'
 import { portionsPerPresentation, updateSupplyInventory } from './supply-inventory'
 
@@ -30,17 +30,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const clinicId = context.clinicId
 
       // Build filters
-      const filters: ExpenseFilters = {
-        category: searchParams.get('category') || undefined,
-        subcategory: searchParams.get('subcategory') || undefined,
-        vendor: searchParams.get('vendor') || undefined,
-        start_date: searchParams.get('start_date') || undefined,
-        end_date: searchParams.get('end_date') || undefined,
-        min_amount: searchParams.get('min_amount') ? parseInt(searchParams.get('min_amount')!) : undefined,
-        max_amount: searchParams.get('max_amount') ? parseInt(searchParams.get('max_amount')!) : undefined,
-        is_recurring: searchParams.get('is_recurring') ? searchParams.get('is_recurring') === 'true' : undefined,
-        auto_processed: searchParams.get('auto_processed') ? searchParams.get('auto_processed') === 'true' : undefined
-      }
+      const filters = readExpenseFilters(searchParams)
 
       if (shouldReturnConvexData('expenses')) {
         const data = await getExpensesFromConvex(clinicId, filters)

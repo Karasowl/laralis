@@ -328,3 +328,35 @@ describe('expense categories', () => {
     expect(edited).toMatchObject({ status: 200, data: { vendor: 'Office', category: 'Uniformes', category_id: uuid(2) } })
   })
 })
+
+describe('list of expenses', () => {
+  const add = (id: string, body: Row = {}) =>
+    table('expenses').push({ id, clinic_id: 'a', expense_date: '2026-12-10', category: 'Otros', amount_cents: 1999, ...body })
+  const ids = async (query: string) => (await list(query)).data.map((item: Row) => item.id)
+
+  it('counts an expense without the recurring mark as not recurring', async () => {
+    add('lara') // Lara saves expenses without is_recurring nor auto_processed
+    add('rent', { is_recurring: true, auto_processed: true })
+    expect(await ids('?is_recurring=false')).toEqual(['lara'])
+    expect(await ids('?is_recurring=true')).toEqual(['rent'])
+    expect(await ids('?auto_processed=false')).toEqual(['lara'])
+  })
+
+  it('includes the exact amount of the filter', async () => {
+    add('exact')
+    expect(await ids(`?min_amount=${19.99 * 100}&max_amount=${19.99 * 100}`)).toEqual(['exact'])
+    expect(await ids('?min_amount=2000')).toEqual([])
+    expect(await ids('?max_amount=0')).toEqual([])
+  })
+
+  it('shows the newest first, also inside the same day', async () => {
+    add('morning', { created_at: '2026-12-10T14:00:00Z' })
+    add('old', { expense_date: '2026-01-01', created_at: '2026-12-11T14:00:00Z' })
+    add('evening', { created_at: '2026-12-10T23:00:00Z' })
+    expect(await ids('')).toEqual(['evening', 'morning', 'old'])
+  })
+
+  it('stores that a plain expense did not touch the stock nor the assets', async () => {
+    expect((await create({})).data.auto_processed).toBe(false)
+  })
+})
