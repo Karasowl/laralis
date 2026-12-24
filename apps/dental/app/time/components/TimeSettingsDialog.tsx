@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -67,9 +67,12 @@ export function TimeSettingsDialog({
     defaultValues: toFormValues(settings),
   })
 
+  const shown = useRef(settings)
   // Only when it opens: a refresh in the background must not erase what is being typed
   useEffect(() => {
-    if (open) form.reset(toFormValues(settings))
+    if (!open) return
+    shown.current = settings
+    form.reset(toFormValues(settings))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -100,7 +103,8 @@ export function TimeSettingsDialog({
       monthly_goal_cents: goalCents > 0 ? goalCents : null,
       working_days_config: form.getValues('working_days_config'),
     }
-    return save(changedValues(changes, settings))
+    // Not with the settings of now: they may have changed from another device, and that would undo it
+    return save(changedValues(changes, shown.current))
   }
 
   return (
