@@ -63,6 +63,8 @@ Los ejemplos son de la clínica ficticia, "Este mes" al 24 de diciembre de 2026.
 - Quien puede ver solo Marketing entra a Tratamientos y abre el panel desde el menú.
 - Con una conexión lenta, tocar el logo, Panel o Atrás antes de llegar cancelaba el paso y dejaba la pantalla gris. Ahora continúa. Quien tocó otra
   pantalla llega a la que eligió.
+- Si la dirección de Tratamientos regresa al panel por un fallo de un instante, la app no se queda dando vueltas. Después de diez intentos la carga
+  desde cero.
 
 ## Archivos principales
 
@@ -98,9 +100,11 @@ Con la app compilada y la clínica ficticia, a 360 y a 1280 px. La revisión de 
 5. Asistente, solo lectura, recepción y doctor entran a Tratamientos. Atrás, Adelante, recargar y cambiar de persona en la misma pestaña terminan bien,
    también con la conexión lenta.
 6. El archivo de "Exportar para IA" dice lo mismo que el panel en Últimos 30 días. El panel no tiene botón de exportar y no se agregó.
+7. Con costos junto, subir la renta de $20,000 a $22,000 desde diciembre deja la utilidad teórica, el punto de equilibrio y el plan de noviembre como
+   estaban. La utilidad teórica de diciembre baja $1,548.39, que son 24 de sus 31 días. Al regresar la renta todo vuelve igual.
 
-Una prueba de encaje, sin publicar, juntó esta rama con la unión, costos, cobros y cuenta. No hay choques con esta parte, los tipos no suben y pasan
-las pruebas de cálculo, rutas, Lara y pantallas.
+Una prueba de encaje, sin publicar, juntó esta rama con la unión, costos, cobros y cuenta. Los únicos choques son dos líneas de texto entre la unión
+y cobros, los tipos no suben y pasan las pruebas de cálculo, rutas, Lara y pantallas.
 
 - Tipos: 91 errores, los mismos que traía la unión.
 - Cypress no se corrió. La prueba 19 esperaba pacientes por día sin contar visitas y quedó corregida.
@@ -111,4 +115,5 @@ las pruebas de cálculo, rutas, Lara y pantallas.
   `reports-profitability-desktop-dark`.
 - En `components/layouts/AppLayout.tsx`, `showDashboard` debe usar `panelAccess(can).panel`. Un doctor con permiso de ver gastos tiene "Panel" en el
   menú y al tocarlo regresa a Tratamientos.
+- Pacientes 31, de cobros: quien entra directo a Tratamientos todavía ve ahí lo facturado y lo que se debe a toda la clínica.
 - Correr las pruebas completas y Cypress una vez, con todo junto.
