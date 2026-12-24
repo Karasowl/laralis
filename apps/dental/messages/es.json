@@ -809,7 +809,7 @@
     "revenue_vs_expenses": "Ingresos vs Gastos",
     "monthly_comparison": "Comparación mensual",
     "services_breakdown": "Desglose de servicios",
-    "by_category": "Por categoría",
+    "by_category": "Por servicio",
     "metrics": {
       "revenue": "Ingresos",
       "profit": "Ganancia",
@@ -894,7 +894,7 @@
       "high_utilization": "Alta utilización",
       "optimal": "Óptimo",
       "low_utilization": "Baja utilización",
-      "hours_worked": "Horas trabajadas",
+      "hours_worked": "Horas trabajadas por día",
       "available": "disponibles",
       "utilized": "Utilizado",
       "available_capacity": "Capacidad disponible",
@@ -1055,16 +1055,16 @@
       "planned": "Planeado (prorrateado al período)",
       "actual": "Real (periodo)",
       "variance": "Varianza",
-      "overBudget": "Gasto mayor a lo planeado",
-      "underBudget": "Gasto menor a lo planeado",
-      "onTrack": "En linea con lo planeado",
-      "varianceByCategory": "Varianza por categoria",
+      "overBudget": "Costos fijos por encima de lo planeado",
+      "underBudget": "Costos fijos por debajo de lo planeado",
+      "onTrack": "En línea con lo planeado",
+      "varianceByCategory": "Varianza por categoría",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
       "noReference": "Sin base",
       "insight": {
-        "over": "Gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
-        "under": "Gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
-        "onTrack": "Tus gastos van de acuerdo con lo planeado."
+        "over": "En costos fijos gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
+        "under": "En costos fijos gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
+        "onTrack": "Tus costos fijos van de acuerdo con lo planeado."
       },
       "categories": {
         "payroll": "Nómina",
@@ -4237,8 +4237,8 @@
       "theoreticalProfitTooltip": "Lo que deberías ganar basado en tus costos configurados (fijos + variables + depreciación). Útil para verificar si tus precios son correctos.",
       "realProfit": "Ganancia Real",
       "margin": "margen",
-      "spentLess": "Gastaste {amount} MENOS de lo planeado",
-      "spentMore": "Gastaste {amount} MÁS de lo planeado",
+      "spentLess": "Entre materiales y costos fijos gastaste {amount} MENOS de lo previsto",
+      "spentMore": "Entre materiales y costos fijos gastaste {amount} MÁS de lo previsto",
       "noExpensesDifference": "Gastos según lo planeado",
       "status": {
         "profitable": "✓ Estás generando ganancias este período",

@@ -676,7 +676,7 @@
     "revenue_vs_expenses": "Revenue vs Expenses",
     "monthly_comparison": "Monthly comparison",
     "services_breakdown": "Services breakdown",
-    "by_category": "By category",
+    "by_category": "By service",
     "metrics": {
       "revenue": "Revenue",
       "profit": "Profit",
@@ -747,7 +747,7 @@
       "high_utilization": "High utilization",
       "optimal": "Optimal",
       "low_utilization": "Low utilization",
-      "hours_worked": "Hours worked",
+      "hours_worked": "Hours worked per day",
       "available": "available",
       "utilized": "Utilized",
       "available_capacity": "Available capacity",
@@ -909,16 +909,16 @@
       "planned": "Planned (prorated to period)",
       "actual": "Actual (period)",
       "variance": "Variance",
-      "overBudget": "Spending above planned",
-      "underBudget": "Spending below planned",
+      "overBudget": "Fixed costs above the plan",
+      "underBudget": "Fixed costs below the plan",
       "onTrack": "On track with planned",
       "varianceByCategory": "Variance by category",
       "noData": "No planned costs or actual expenses data to compare",
       "noReference": "No baseline",
       "insight": {
-        "over": "You spent more than planned. Consider adjusting prices or reducing costs.",
-        "under": "You spent less than planned. Check that every expense of the period is registered.",
-        "onTrack": "Your expenses match the plan."
+        "over": "You spent more than planned on fixed costs. Consider adjusting prices or reducing costs.",
+        "under": "You spent less than planned on fixed costs. Check that every expense of the period is registered.",
+        "onTrack": "Your fixed costs match the plan."
       },
       "categories": {
         "payroll": "Payroll",
@@ -3972,8 +3972,8 @@
       "theoreticalProfitTooltip": "What you should earn based on your configured costs (fixed + variable + depreciation). Useful to verify if your prices are correct.",
       "realProfit": "Real Profit",
       "margin": "margin",
-      "spentLess": "You spent {amount} LESS than planned",
-      "spentMore": "You spent {amount} MORE than planned",
+      "spentLess": "Between materials and fixed costs you spent {amount} LESS than expected",
+      "spentMore": "Between materials and fixed costs you spent {amount} MORE than expected",
       "noExpensesDifference": "Expenses as planned",
       "status": {
         "profitable": "✓ You're generating profits this period",
