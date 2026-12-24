@@ -89,6 +89,13 @@ export default function ServicesPage() {
     close()
   }
 
+  // A category that is renamed or deleted also changes the services that use it
+  const reloadAfter = async (change: Promise<boolean>) => {
+    const changed = await change
+    if (changed) fetchServices()
+    return changed
+  }
+
   // The setup asks for the recipe of one service
   useEffect(() => {
     if (!canEdit || services.length === 0) return
@@ -184,8 +191,8 @@ export default function ServicesPage() {
           onOpenChange={(open) => !open && close()}
           categories={categories as any}
           onCreateCategory={createCategory}
-          onUpdateCategory={updateCategory}
-          onDeleteCategory={deleteCategory}
+          onUpdateCategory={(id, name) => reloadAfter(updateCategory(id, name))}
+          onDeleteCategory={(id) => reloadAfter(deleteCategory(id))}
         />
 
         <BulkDiscountModal
