@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SearchInput } from '@/components/ui/search-input'
 import { cn } from '@/lib/utils'
 
@@ -19,17 +19,28 @@ export function ListSearch({ search, onSearch, placeholder, total, noun, classNa
   // Kept here so that typing repaints this box and not the whole table
   const [text, setText] = useState(search)
 
-  // Going back or clearing the address changes the search from outside
+  // The search of the address, and after it the ones sent from here that it does not have yet. On a
+  // slow phone they come back one by one, when the person has already written more
+  const searches = useRef([search])
   useEffect(() => {
-    setText((current) => (current.trim() === search ? current : search))
+    const place = searches.current.indexOf(search)
+    searches.current = place < 0 ? [search] : searches.current.slice(place)
+    // It is not from here: the person went back or cleared the filters
+    if (place < 0) setText(search)
   }, [search])
+
+  const send = (typed: string) => {
+    const next = typed.trim()
+    if (searches.current[searches.current.length - 1] !== next) searches.current.push(next)
+    onSearch(typed)
+  }
 
   return (
     <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between', className)}>
       <SearchInput
         value={text}
         onChange={setText}
-        onSearch={onSearch}
+        onSearch={send}
         placeholder={placeholder}
         containerClassName="max-w-md flex-1"
       />
