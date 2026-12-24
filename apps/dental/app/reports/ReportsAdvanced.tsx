@@ -196,7 +196,7 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-bold tabular-nums text-primary">
+                    <p className={`font-bold tabular-nums ${TEXT_TONES.info}`}>
                       {format(opportunity.potential_revenue)}
                     </p>
                     <p className="text-xs text-muted-foreground">{t('advanced.services.potential')}</p>

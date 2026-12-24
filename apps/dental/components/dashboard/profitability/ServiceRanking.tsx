@@ -65,7 +65,7 @@ export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) 
               <RankedService
                 key={service.service_id}
                 position={index + 1}
-                accent="bg-primary/10 text-primary"
+                accent={cn('bg-primary/10', TEXT_TONES.info)}
                 name={service.service_name}
                 badge={
                   <Badge variant="outline" className={cn('mt-1 gap-1 text-xs', badge)}>

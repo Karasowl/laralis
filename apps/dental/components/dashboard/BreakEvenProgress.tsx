@@ -55,7 +55,7 @@ const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surfac
   },
   ontrack: {
     icon: Flame,
-    text: 'text-primary',
+    text: 'text-blue-700 dark:text-blue-300',
     surface: 'bg-primary/10 dark:bg-primary/20',
     border: 'border-primary/30 dark:border-primary/40',
     bar: 'bg-primary',
