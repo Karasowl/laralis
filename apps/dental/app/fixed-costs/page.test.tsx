@@ -28,6 +28,7 @@ it('waits for the costs and the assets before it says what part of the total is 
   const ready = costs.current
   const withoutAssets = { totalCents: null, manualCents: 3700000, manualCount: 2, depreciationCents: null, assetCount: 0, depreciationFailed: false }
   const text = () => document.body.textContent
+  const linesOfTheAssets = () => screen.getByText('fixedCosts.summary.depreciation').closest('.space-y-2')?.querySelectorAll('p').length
   costs.current = { ...ready, fixedCosts: [], loading: true, summary: { ...withoutAssets, manualCents: null, manualCount: 0 } }
   const { rerender } = render(<FixedCostsPage />)
   expect(text()).not.toContain('fixedCosts.categoryBreakdown')
@@ -38,9 +39,11 @@ it('waits for the costs and the assets before it says what part of the total is 
   screen.getByText('fixedCosts.categoryBreakdown')
   screen.getByText('fixedCosts.categories.depreciation')
   expect(text()).not.toContain('%')
+  const lines = linesOfTheAssets()
 
   costs.current = ready
   rerender(<FixedCostsPage />)
   screen.getByText('94.6%')
   screen.getByText('5.4%')
+  expect(linesOfTheAssets()).toBe(lines)
 })

@@ -110,8 +110,9 @@ export default function FixedCostsPage() {
   ]
   const columns = [categoryColumn, ...mobileColumns]
 
+  // While it is read, the card keeps an empty line. Without it, the list below moves when the assets arrive.
   const countedAssets = summary.depreciationCents === null
-    ? undefined
+    ? '\u00a0'
     : t('assets.count', { count: summary.assetCount })
   const depreciationNote = summary.depreciationFailed ? t('fixedCosts.summary.unavailable') : countedAssets
 
