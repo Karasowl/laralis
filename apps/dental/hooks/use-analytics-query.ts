@@ -9,7 +9,8 @@ const REFRESH_INTERVAL_MS = 5 * 60 * 1000
 /**
  * Refreshes the numbers every five minutes while the page is visible. Every card of the
  * dashboard uses it, because refreshing only some of them leaves two different incomes
- * of the same month on the screen.
+ * of the same month on the screen. Do not enable it while something is loading: the
+ * refresh would replace the answer that the person is waiting for.
  */
 export function useBackgroundRefresh(refresh: () => unknown, enabled: boolean) {
   const latest = useRef(refresh)
@@ -69,7 +70,7 @@ export function useAnalyticsQuery<T>(endpoint: string | null, autoFetch = true) 
     if (autoFetch) void load()
   }, [autoFetch, load])
 
-  useBackgroundRefresh(() => load({ background: true }), autoFetch && Boolean(endpoint))
+  useBackgroundRefresh(() => load({ background: true }), autoFetch && Boolean(endpoint) && !state.loading)
 
   return { ...state, refetch: load }
 }

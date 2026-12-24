@@ -51,6 +51,18 @@ describe('useAnalyticsQuery', () => {
     expect(mocks.toast).not.toHaveBeenCalled()
   })
 
+  it('does not refresh while the person is still waiting for the first answer', async () => {
+    vi.useFakeTimers()
+    let answer: (response: Response) => void = () => {}
+    mocks.fetch.mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
+    const { result } = renderHook(() => useAnalyticsQuery<{ income: number }>('/api/month'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000) })
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+
+    await act(async () => { answer(json({ income: 1 })) })
+    expect(result.current).toMatchObject({ data: { income: 1 }, loading: false })
+  })
+
   it('reports the error of a request that the person is waiting for', async () => {
     mocks.fetch.mockResolvedValue(json({ error: 'Forbidden' }, 403))
     const { result } = renderHook(() => useAnalyticsQuery('/api/month'))

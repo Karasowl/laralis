@@ -381,7 +381,7 @@ export function useEquilibrium(
   }, [loadData])
 
   // Only on the dashboard. In its own page it would undo the simulation.
-  useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate))
+  useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate) && !loading)
 
   return {
     // A zero would say that the goal was reached, so the dashboard hides its cards

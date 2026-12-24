@@ -380,7 +380,7 @@ export function useDashboard(
     loadDashboardData()
   }, [loadDashboardData])
 
-  useBackgroundRefresh(() => loadDashboardData({ background: true }), Boolean(clinicId))
+  useBackgroundRefresh(() => loadDashboardData({ background: true }), Boolean(clinicId) && !state.loading)
 
   // Changing day, week or month only reloads the chart. The rest of the page stays.
   useEffect(() => {
