@@ -156,6 +156,7 @@ por la propia prueba. La lista con cada causa está en
 No los causa la nube. Medidos el 2026-12-23 sobre `0720b97`:
 
 - 187 errores de tipos.
-- 10 pruebas en `tests/api/multitenancy.test.ts` y `tests/api/integration/complete-flow.test.ts`.
+- 10 pruebas en `tests/api/multitenancy.test.ts` y `tests/api/integration/complete-flow.test.ts`. Pasan desde la unión del
+  2026-12-24: eran pruebas viejas de Supabase.
 - `00-auth-and-shell.cy.ts`, "existing-account error": busca el mensaje que daba Supabase al registrar un correo
   que ya existe.
