@@ -2904,6 +2904,7 @@
       "button": "Refund",
       "confirm": "Are you sure you want to refund this treatment?",
       "confirmDescription": "The refund is irreversible. The treatment will be marked as refunded and the revenue will become $0, but the associated costs (materials and time) will be recorded as losses.",
+      "returned": "{amount} will be returned.",
       "reason": "Refund reason",
       "reasonPlaceholder": "Describe why the refund is being processed...",
       "reasonRequired": "Please provide a reason for the refund",

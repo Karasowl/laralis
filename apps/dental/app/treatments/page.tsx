@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Plus, Wallet } from 'lucide-react'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,10 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { formatDate } from '@/lib/format'
+import { formatCurrency } from '@/lib/money'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
@@ -24,12 +28,27 @@ import { useTreatmentColumns } from './components/treatment-columns'
 import { TreatmentDialog, type TreatmentDialogTarget } from './components/TreatmentDialog'
 import { TreatmentSummary } from './components/TreatmentSummary'
 import { useDialogFromAddress } from './components/use-dialog-from-address'
+import { useLastShown } from './components/window-helpers'
 import { toServerQuery, useTreatmentListState, writeListState } from './list-query'
 
 const PAGE_SIZE = 50
 
+/** Which one it is, for a window that covers the list and does something that cannot be undone */
+function nameTreatment(treatment: Treatment | null, locale: string): string {
+  const { patient, service, treatment_date: day } = treatment ?? {}
+  return [
+    patient && `${patient.first_name} ${patient.last_name ?? ''}`.trim(),
+    service?.name,
+    isCalendarDate(day) && formatDate(day, locale === 'es' ? 'es' : 'en'),
+  ].filter(Boolean).join(', ')
+}
+
+const getPaidCents = (treatment: Treatment | null) =>
+  treatment ? treatment.price_cents - getTreatmentOutstandingBalanceCents(treatment) : 0
+
 export default function TreatmentsPage() {
   const t = useTranslations()
+  const locale = useLocale()
   const clinicId = useClinicId()
   const searchParams = useSearchParams()
   const patientFilter = searchParams?.get('patient_id') || searchParams?.get('patient') || ''
@@ -84,6 +103,8 @@ export default function TreatmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Treatment | null>(null)
   const [refundTarget, setRefundTarget] = useState<Treatment | null>(null)
   const [paymentTarget, setPaymentTarget] = useState<Treatment | null>(null)
+  const shownDelete = useLastShown(deleteTarget)
+  const shownRefund = useLastShown(refundTarget)
   useDialogFromAddress(clinicId, setDialogTarget)
 
   const isAllowed = useAllowed()
@@ -263,7 +284,7 @@ export default function TreatmentsPage() {
         <DeleteDialog
           open={deleteTarget !== null}
           title={t('treatments.deleteTreatment')}
-          description={t('treatments.deleteDescription')}
+          description={`${nameTreatment(shownDelete, locale)}. ${t('treatments.deleteDescription')}`}
           onClose={() => setDeleteTarget(null)}
           onDelete={async () => deleteTarget ? deleteTreatment(deleteTarget.id) : { ok: true }}
         />
@@ -272,7 +293,11 @@ export default function TreatmentsPage() {
           open={refundTarget !== null}
           onOpenChange={(open) => !open && setRefundTarget(null)}
           title={t('treatments.refund.title')}
-          description={t('treatments.refund.confirmDescription')}
+          description={[
+            `${nameTreatment(shownRefund, locale)}.`,
+            t('treatments.refund.returned', { amount: formatCurrency(getPaidCents(shownRefund)) }),
+            t('treatments.refund.confirmDescription'),
+          ].join(' ')}
           onConfirm={async (reason) => {
             if (!refundTarget) return true
             const { ok, isFinal } = await refundTreatment(refundTarget.id, reason)

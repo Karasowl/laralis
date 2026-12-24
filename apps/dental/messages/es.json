@@ -3055,6 +3055,7 @@
       "button": "Reembolsar",
       "confirm": "¿Estás seguro de que deseas reembolsar este tratamiento?",
       "confirmDescription": "El reembolso es irreversible. El paciente recibirá la devolución del pago, pero los costos de materiales y tiempo ya incurridos se registrarán como pérdida.",
+      "returned": "Se devuelven {amount}.",
       "reason": "Motivo del reembolso",
       "reasonPlaceholder": "Describe por qué se reembolsa este tratamiento...",
       "reasonRequired": "Debes indicar un motivo para el reembolso",

@@ -57,7 +57,7 @@ export function RefundDialog({
       <AlertDialogContent className="max-h-[95vh] max-w-md overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{title || t('title')}</AlertDialogTitle>
-          <AlertDialogDescription className="text-sm">
+          <AlertDialogDescription className="text-sm [overflow-wrap:anywhere]">
             {description || t('confirmDescription')}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -76,7 +76,7 @@ export function RefundDialog({
           />
         </div>
 
-        <AlertDialogFooter className="gap-2 sm:gap-0">
+        <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>
             {tCommon('cancel')}
           </AlertDialogCancel>
