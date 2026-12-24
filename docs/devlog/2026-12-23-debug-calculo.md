@@ -358,7 +358,7 @@ Casos raros o ideas de esta zona que no se arreglaron, porque casi nadie los va 
 
 Todo lo de `apps/dental` es de lectura: ninguna ruta de esta lista guarda, borra ni cobra. Todas las rutas de la zona leen solo
 la clínica a la que pertenece la persona y piden el permiso que corresponde a lo que contestan. Prueba:
-`app/api/analytics/permissions.test.ts`. Commits dd08b37, af0c129.
+`app/api/analytics/permissions.test.ts`. Commits dd08b37, af0c129, c975b2d.
 
 - Fórmulas y formato: `lib/calc/**`, `lib/analytics.ts`, `lib/money.ts`, `lib/format.ts`, `lib/date-utils.ts`. Son nuevos
   `acquisition-trend`, `cac-trend`, `channel-roi`, `equilibrium`, `marketing-summary`, `period`, `planned-vs-actual`,
