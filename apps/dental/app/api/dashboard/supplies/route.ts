@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { resolveClinicContext } from '@/lib/clinic'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
+import { forbiddenIfMissingPermission } from '@/lib/permissions';
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status })
     }
     const { clinicId } = ctx
+    const forbidden = await forbiddenIfMissingPermission(ctx.userId, clinicId, 'supplies.view')
+    if (forbidden) return forbidden
 
     if (shouldReturnConvexData('dashboard')) {
       const supplies = await listConvexDocumentsByClinic('supplies', clinicId)

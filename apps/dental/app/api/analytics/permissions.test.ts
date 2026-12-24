@@ -21,11 +21,14 @@ vi.mock('@/lib/convex/server', () => ({
 }))
 
 import { GET as acquisitionTrends } from './acquisition-trends/route'
+import { GET as compare } from './compare/route'
+import { GET as inventoryAlerts } from './inventory/alerts/route'
 import { GET as patientStats } from './patients/stats/route'
 import { GET as topServices } from './services/top/route'
 import { GET as treatmentFrequency } from './treatments/frequency/route'
+import { GET as dashboardSupplies } from '../dashboard/supplies/route'
 
-const request = () => new NextRequest('http://localhost/api/analytics?clinic_id=a&clinicId=a')
+const request = () => new NextRequest('http://localhost/api/analytics?clinic_id=a&clinicId=a&period1_start=2026-01-01&period1_end=2026-01-31&period2_start=2026-02-01&period2_end=2026-02-28')
 
 beforeEach(() => {
   read.mockClear()
@@ -35,6 +38,9 @@ beforeEach(() => {
 describe('permissions of the analytics routes', () => {
   it.each([
     ['acquisition-trends', acquisitionTrends, 'patients.view'],
+    ['compare', compare, 'financial_reports.view'],
+    ['inventory/alerts', inventoryAlerts, 'supplies.view'],
+    ['dashboard/supplies', dashboardSupplies, 'supplies.view'],
     ['patients/stats', patientStats, 'patients.view'],
     ['services/top', topServices, 'financial_reports.view'],
     ['treatments/frequency', treatmentFrequency, 'treatments.view'],
