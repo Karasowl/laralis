@@ -53,6 +53,7 @@ export default function TimeSettingsPage() {
   const [refreshing, setRefreshing] = useState(false)
 
   const handleRefresh = async () => {
+    if (refreshing) return
     setRefreshing(true)
     const updated = await refreshData()
     setRefreshing(false)
@@ -152,7 +153,9 @@ export default function TimeSettingsPage() {
               <Button
                 variant="outline"
                 onClick={handleRefresh}
-                disabled={refreshing}
+                // Disabled would take the keyboard away from it, and it would not come back
+                aria-disabled={refreshing}
+                className="aria-disabled:opacity-50"
               >
                 <RefreshCw className={cn('h-4 w-4 mr-2', refreshing && 'animate-spin')} />
                 {t('refresh')}

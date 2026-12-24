@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import TimeSettingsPage from './page'
+
+const time = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+
+vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
+vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => true }) }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'A' }, clinics: [], loading: false }) }))
+vi.mock('@/hooks/use-time-settings', () => ({ useTimeSettings: () => time.current }))
+
+const refreshData = vi.fn(async () => true)
+
+beforeEach(() => {
+  refreshData.mockReset()
+  time.current = {
+    settings: { work_days: 22, hours_per_day: 8, real_pct: 80 },
+    calculations: { fixedCostPerMinuteCents: 424, fixedCostPerHourCents: 25440 },
+    fixedCosts: [],
+    assetsDepreciation: 210000,
+    totalFixedCosts: 3585050,
+    hasRecord: true,
+    costsAvailable: true,
+    settingsRead: true,
+    ready: true,
+    loading: false,
+    error: null,
+    refreshData,
+  }
+})
+
+describe('Time screen', () => {
+  it('keeps the keyboard on the button that reads everything again, and reads only once', async () => {
+    let end = (_updated: boolean) => {}
+    refreshData.mockImplementationOnce(() => new Promise((resolve) => { end = resolve }))
+    render(<TimeSettingsPage />)
+    const button = screen.getByRole('button', { name: 'refresh' })
+
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(refreshData).toHaveBeenCalledTimes(1)
+    // The browser takes the keyboard away from a disabled button and does not give it back
+    expect(button.hasAttribute('disabled')).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+
+    await act(async () => end(true))
+    expect(button.getAttribute('aria-disabled')).toBe('false')
+  })
+})

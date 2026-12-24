@@ -77,7 +77,7 @@ export function WorkingDaysSelector({
   }
 
   const handleRefresh = async () => {
-    if (!onRefreshPattern) return
+    if (!onRefreshPattern || refreshing) return
     setRefreshing(true)
     try {
       await onRefreshPattern()
@@ -112,8 +112,9 @@ export function WorkingDaysSelector({
             variant="outline"
             size="sm"
             onClick={handleRefresh}
-            disabled={refreshing}
-            className="h-11 shrink-0 whitespace-nowrap sm:h-9"
+            // Disabled would take the keyboard away from it, and it would not come back
+            aria-disabled={refreshing}
+            className="h-11 shrink-0 whitespace-nowrap aria-disabled:opacity-50 sm:h-9"
           >
             <RefreshCw className={cn('h-3.5 w-3.5 mr-2', refreshing && 'animate-spin')} />
             {t('refresh')}
