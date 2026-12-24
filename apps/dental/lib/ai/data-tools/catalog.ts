@@ -74,10 +74,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   patients: {
     permission: 'patients.view',
     description:
-      'Patients. created_at = when the record was captured; first_visit_date = first visit; acquisition_date = when they were acquired. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
+      'Patients. first_appointment_date = first appointment that was not cancelled, the day the panel counts the patient as new; last_completed_date = last time they were attended; created_at = when the record was captured. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
     fields: [
       'id', 'first_name', 'last_name', 'full_name', 'phone', 'email', 'birth_date', 'gender', 'city',
-      'created_at', 'first_visit_date', 'acquisition_date', 'campaign_id', 'campaign_name', 'source_id',
+      'first_appointment_date', 'last_completed_date', 'created_at', 'campaign_id', 'campaign_name', 'source_id',
       'source_name', 'platform_id', 'platform_name', 'referred_by_patient_id', 'referred_by_name',
       'acquisition_type', 'notes',
     ],
@@ -91,13 +91,13 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   treatments: {
     permission: 'treatments.view',
     description:
-      'Treatments and appointments (past and future). Revenue = sum price_cents where status=completed and is_refunded is not true. To count patients who actually came, use count_distinct patient_id with status=completed.',
+      'Treatments and appointments (past and future). income_cents = money received, already 0 for the ones that were refunded or not completed: sum it for the income of any period. pending_balance_cents = what the patient still owes. price_cents = price agreed. cost_cents and profit_cents use the cost saved the day it was done. To count patients who actually came, use count_distinct patient_id with status=completed.',
     fields: [
       'id', 'patient_id', 'patient_name', 'patient_acquisition_type', 'patient_campaign_name', 'patient_platform_name',
       'patient_referred_by_name', 'patient_source_name', 'service_id',
-      'service_name', 'treatment_date', 'treatment_time', 'duration_minutes', 'status', 'price_cents',
-      'variable_cost_cents', 'fixed_cost_per_minute_cents', 'margin_pct', 'amount_paid_cents',
-      'pending_balance_cents', 'is_paid', 'is_refunded', 'lead_id', 'tooth_number', 'notes', 'created_at',
+      'service_name', 'treatment_date', 'treatment_time', 'minutes', 'status', 'price_cents', 'income_cents',
+      'pending_balance_cents', 'cost_cents', 'profit_cents', 'is_paid', 'is_refunded', 'lead_id',
+      'tooth_number', 'notes', 'created_at',
     ],
     joins: [
       {
@@ -117,15 +117,17 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   services: {
     permission: 'services.view',
-    description: 'Service price catalog. price_cents is the final price. margin_pct is MARKUP over cost.',
+    description:
+      'Service price catalog. price_cents = what the patient pays today, promotion included; original_price_cents = price before the promotion (discount_value is a percentage, or pesos when discount_type is fixed). total_cost_cents = fixed_cost_cents (time) + variable_cost_cents (supplies), at today\'s costs. markup_pct = profit over cost; margin_on_price_pct = profit over price.',
     fields: [
-      'id', 'name', 'category', 'est_minutes', 'price_cents', 'original_price_cents', 'margin_pct',
-      'discount_type', 'discount_value', 'discount_reason', 'is_active', 'description', 'created_at',
+      'id', 'name', 'category', 'est_minutes', 'price_cents', 'original_price_cents', 'discount_type',
+      'discount_value', 'discount_reason', 'fixed_cost_cents', 'variable_cost_cents', 'total_cost_cents',
+      'profit_cents', 'markup_pct', 'margin_on_price_pct', 'description', 'created_at',
     ],
   },
   supplies: {
     permission: 'supplies.view',
-    description: 'Supplies and stock.',
+    description: 'Supplies and stock. price_cents = price of one presentation, which has that many portions. stock_quantity and min_stock_alert are portions.',
     fields: [
       'id', 'name', 'category', 'presentation', 'price_cents', 'portions', 'stock_quantity',
       'min_stock_alert', 'last_purchase_price_cents', 'last_purchase_date', 'created_at',
@@ -147,10 +149,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   assets: {
     permission: 'assets.view',
-    description: 'Equipment. Monthly depreciation = purchase_price_cents / depreciation_months.',
+    description: 'Equipment. monthly_depreciation_cents adds up to the monthly fixed costs.',
     fields: [
-      'id', 'name', 'category', 'purchase_price_cents', 'depreciation_months', 'purchase_date',
-      'is_active', 'disposal_date', 'created_at',
+      'id', 'name', 'category', 'purchase_price_cents', 'depreciation_months', 'monthly_depreciation_cents',
+      'purchase_date', 'created_at',
     ],
   },
   marketing_campaigns: {

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { answeredTurns, runQueryLoop } from './query-loop'
-import { INVALID_ARGUMENTS_KEY, type LLMProvider, type LLMResponse, type Message } from './types'
+import { INVALID_ARGUMENTS_KEY, type FunctionCall, type LLMProvider, type LLMResponse, type Message } from './types'
+
+const card = (call: FunctionCall) => ({ id: 'card', action: call.name, params: call.arguments, preview: { changes: [] } })
 
 function setup(responses: LLMResponse[], extra: Record<string, unknown> = {}) {
   const seen: Array<{ messages: Message[]; toolChoice?: string }> = []
@@ -20,6 +22,7 @@ function setup(responses: LLMResponse[], extra: Record<string, unknown> = {}) {
       isAction: (name) => name === 'update_service_price',
       isData: (name) => name === 'query_clinic_data',
       executeData,
+      prepareAction: async (call: FunctionCall) => card(call) as never,
       ...extra,
     })
   return { run, seen, executeData }
@@ -62,8 +65,39 @@ describe('runQueryLoop', () => {
   it('returns an action for the user to confirm, without executing it', async () => {
     const call = { name: 'update_service_price', arguments: { service_id: 's' } }
     const { run, executeData } = setup([{ content: '', functionCall: call }])
-    expect((await run()).action).toEqual(call)
+    expect((await run()).action).toEqual(card(call))
     expect(executeData).not.toHaveBeenCalled()
+  })
+
+  it('gives the reason back when the action cannot be done, so the model corrects it', async () => {
+    const wrong = { name: 'update_service_price', arguments: { service_id: 'x' }, toolCallId: 'a' }
+    const right = { name: 'update_service_price', arguments: { service_id: 's' }, toolCallId: 'b' }
+    const prepareAction = vi.fn(async (call: FunctionCall) =>
+      call.arguments.service_id === 's' ? card(call) : { error: 'No service with that id' }
+    )
+    const { run, seen } = setup([{ content: null, functionCall: wrong }, { content: 'Va', functionCall: right }], { prepareAction })
+    expect(await run()).toMatchObject({ answer: 'Va', action: card(right) })
+    expect(seen[1].messages[2]).toMatchObject({ role: 'tool', tool_call_id: 'a', content: '{"error":"No service with that id"}' })
+  })
+
+  it('never drops a second change in silence', async () => {
+    const calls = ['s1', 's2'].map((id) => ({ name: 'update_service_price', arguments: { service_id: id }, toolCallId: id }))
+    const { run, seen } = setup([{ content: 'Los dos', functionCalls: calls }, { content: 'Primero s1', functionCall: calls[0] }])
+    expect(await run()).toMatchObject({ answer: 'Primero s1', action: card(calls[0]) })
+    expect(seen[1].messages.filter((m) => m.role === 'tool').map((m) => m.content).join()).toMatch(/one change per answer/i)
+  })
+
+  it('stops asking the model once the person stops the question', async () => {
+    const controller = new AbortController()
+    const { run, seen } = setup([search('a'), { content: 'tarde' }], {
+      signal: controller.signal,
+      executeData: async () => {
+        controller.abort()
+        return '{}'
+      },
+    })
+    await expect(run()).rejects.toThrow()
+    expect(seen).toHaveLength(1)
   })
 
   it('does not suggest an action with malformed arguments', async () => {
