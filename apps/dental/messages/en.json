@@ -4673,14 +4673,14 @@
           }
         },
         "currentPatients": {
-          "formula": "Unique patients seen in period ÷ Work days so far",
-          "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period.",
+          "formula": "Visits of the period ÷ Work days so far",
+          "explanation": "How many patients you see per day. It counts every visit: whoever came on 5 days counts 5 times, and two treatments on the same day are one visit.",
           "labels": {
-            "seen": "Patients seen",
+            "visits": "Visits",
             "workedDays": "Days worked",
             "workDays": "Work days in the period"
           },
-          "formulaWorked": "Unique patients seen ÷ Days worked"
+          "formulaWorked": "Visits of the period ÷ Days worked"
         },
         "newPatients": {
           "formula": "New patients of the period ÷ Work days so far",

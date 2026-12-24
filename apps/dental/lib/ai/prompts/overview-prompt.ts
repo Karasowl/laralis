@@ -1,6 +1,8 @@
 /** The clinic's numbers, as the part of Lara's system prompt that changes with every question */
 import { formatCurrency } from '@/lib/money'
+import type { Capacity } from '../snapshot/capacity'
 import type { Appointment, ClinicOverview, VisibleTotals } from '../snapshot/overview'
+import { round2 } from '../snapshot/rows'
 import type { ServiceCost } from '../snapshot/service-costs'
 
 type Money = (cents: number) => string
@@ -103,6 +105,9 @@ function appointmentLine(item: Appointment, money: Money): string {
   return `- ${item.date} ${item.time ?? 'no time'}: ${label(item.patient)}, ${label(item.service)}, ${state}${payment}`
 }
 
+const patientsPerDay = ({ visits, work_days }: Capacity) =>
+  ` Patients per day: ${round2(visits / work_days)} (visits ${visits} / work days so far ${work_days}). A visit is one patient on one day, so whoever came on 5 days counts 5 times.`
+
 export function buildOverviewPrompt(overview: ClinicOverview): string {
   const money: Money = (cents) => formatCurrency(cents, overview.clinic)
   const { schedule, capacity, fixed_costs: fixed, break_even: even, services, patients, appointments, supplies, sees } = overview
@@ -130,7 +135,7 @@ export function buildOverviewPrompt(overview: ClinicOverview): string {
         ? `### WORK SCHEDULE\n${schedule.work_days} days a month x ${schedule.hours_per_day} hours x ${schedule.productivity_pct}% productive = ${Math.round(schedule.effective_minutes)} productive minutes a month.`
         : '### WORK SCHEDULE\nNot configured yet, so there is no cost per minute.'),
     capacity &&
-      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the productive time of the month so far went into completed treatments (${capacity.used_minutes} of ${capacity.available_minutes} productive minutes).`,
+      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the productive time of the month so far went into completed treatments (${capacity.used_minutes} of ${capacity.available_minutes} productive minutes).${sees.patients ? patientsPerDay(capacity) : ''}`,
     fixed &&
       [
         '### MONTHLY FIXED COSTS',

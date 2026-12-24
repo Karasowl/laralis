@@ -1,5 +1,6 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
 import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/metrics';
+import { countCompletedVisits } from '@/lib/calc/patient-metrics';
 import { dayBefore, type Period } from '@/lib/calc/period';
 import { buildForecastBase, calculateConfidence, monthlyDeviation, monthlyTrend } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
@@ -449,17 +450,17 @@ export function calculateKPIs(
   const avgTreatmentValue = Math.round(totalRevenue / Math.max(1, salesCount));
   const avgMargin = totalRevenue > 0 ? ((totalRevenue - totalCost) / totalRevenue) * 100 : 0;
 
-  // avgPatientsPerDay = unique patients SEEN (with completed treatment) in the period / days
-  // This is the ratio the break-even comparison expects and matches the card label "Current Patients / Pacientes Actuales".
+  // avgPatientsPerDay = visits (a patient on a day) of the period / days. Who comes back takes up a place
+  // again, which is what the patients needed to break even count.
   // avgNewPatientsPerDay = patients whose first completed treatment is in the period / days. Used as an acquisition rate KPI.
-  const uniqueSeenPatients = new Set(completed.map((treatment) => treatment.patient_id).filter(Boolean) as string[]);
+  const visits = countCompletedVisits(completed);
 
   let avgPatientsPerDay = 0;
   let avgNewPatientsPerDay = 0;
 
   const divisorDays = options?.workingDaysInPeriod || options?.daysInPeriod;
   if (divisorDays && divisorDays > 0) {
-    avgPatientsPerDay = uniqueSeenPatients.size / divisorDays;
+    avgPatientsPerDay = visits / divisorDays;
     const newPatientsInPeriod = options.totalPatients ?? patients.length;
     avgNewPatientsPerDay = newPatientsInPeriod / divisorDays;
   } else {
@@ -468,7 +469,7 @@ export function calculateKPIs(
       const date = normaliseDate(treatment.treatment_date);
       activeDays.add(date.toISOString().slice(0, 10));
     }
-    avgPatientsPerDay = activeDays.size ? uniqueSeenPatients.size / activeDays.size : uniqueSeenPatients.size;
+    avgPatientsPerDay = activeDays.size ? visits / activeDays.size : visits;
     avgNewPatientsPerDay = activeDays.size ? patients.length / activeDays.size : patients.length;
   }
 

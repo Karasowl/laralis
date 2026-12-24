@@ -58,6 +58,9 @@ describe('buildOverviewPrompt', () => {
     expect(prompt).toContain('Total $3,777.40')
     expect(prompt).toContain('Servicios / Luz: c2')
     expect(prompt).not.toContain('c3')
+    // From December 10 to 22, with 20 days a month
+    expect(prompt).toContain('Patients per day: 0.13 (visits 1 / work days so far 8)')
+    expect(await promptFor(['patients.view'])).not.toContain('Patients per day')
   })
 
   it('leaves out of the message everything a doctor may not see on the screens', async () => {

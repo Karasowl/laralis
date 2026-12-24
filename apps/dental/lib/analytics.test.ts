@@ -29,6 +29,19 @@ describe('business analytics contracts', () => {
     expect(result.avgNewPatientsPerDay).toBe(0.05)
   })
 
+  it('counts every visit in the patients per day, which is what the needed ones are', () => {
+    // Ana came five times and Beto once, with two treatments that day
+    const visits = [1, 3, 10, 20, 24].map(day => treatment({
+      id: `ana-${day}`, patient_id: 'ana', treatment_date: `2026-07-${String(day).padStart(2, '0')}`,
+    }))
+    const beto = ['b-1', 'b-2'].map(id => treatment({ id, patient_id: 'beto', treatment_date: '2026-07-03' }))
+    const booked = treatment({ id: 'c-1', patient_id: 'carla', status: 'scheduled' })
+
+    expect(calculateKPIs([...visits, ...beto, booked], [], { workingDaysInPeriod: 20 }).avgPatientsPerDay).toBe(0.3)
+    // Without the days of the period, the ones with patients: 1, 3, 10, 20 and 24
+    expect(calculateKPIs([...visits, ...beto, booked], []).avgPatientsPerDay).toBe(1.2)
+  })
+
   it('keeps new-patient metrics even when there are no treatments', () => {
     const result = calculateKPIs([], [patient('p-1'), patient('p-2')], {
       workingDaysInPeriod: 20,

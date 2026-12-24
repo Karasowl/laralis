@@ -190,15 +190,16 @@ export interface PatientPace {
 }
 
 /** Both sides are per working day, otherwise a good pace looks like a bad one. */
-export function comparePatientPace({ patientsSeen, neededPerDay, isCovered = false, ...input }: {
-  patientsSeen?: number
+export function comparePatientPace({ visits, neededPerDay, isCovered = false, ...input }: {
+  /** Each day that each patient came: who comes back takes up a place again. */
+  visits?: number
   workedDays: number
   neededPerDay?: number
   /** The income already pays the costs, so nobody else was needed. */
   isCovered?: boolean
 }): PatientPace {
-  const workedDays = countWorked(input.workedDays, patientsSeen ?? 0)
-  const perWorkedDay = patientsSeen === undefined ? null : workedDays > 0 ? patientsSeen / workedDays : 0
+  const workedDays = countWorked(input.workedDays, visits ?? 0)
+  const perWorkedDay = visits === undefined ? null : workedDays > 0 ? visits / workedDays : 0
   if (perWorkedDay === null || neededPerDay === undefined) {
     return { perWorkedDay, workedDays, difference: 0, differencePercent: 0, status: 'unknown' }
   }

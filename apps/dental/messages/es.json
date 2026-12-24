@@ -4684,14 +4684,14 @@
           }
         },
         "currentPatients": {
-          "formula": "Pacientes únicos atendidos en el período ÷ Días laborables transcurridos",
-          "explanation": "Tu promedio real de pacientes únicos atendidos por día. Cuenta cada paciente una sola vez aunque tenga varios tratamientos en el período.",
+          "formula": "Visitas del período ÷ Días laborables transcurridos",
+          "explanation": "Cuántos pacientes atiendes por día. Cuenta cada visita: quien vino 5 días cuenta 5 veces, y dos tratamientos el mismo día son una sola visita.",
           "labels": {
-            "seen": "Pacientes atendidos",
+            "visits": "Visitas",
             "workedDays": "Días trabajados",
             "workDays": "Días laborales del período"
           },
-          "formulaWorked": "Pacientes únicos atendidos ÷ Días trabajados"
+          "formulaWorked": "Visitas del período ÷ Días trabajados"
         },
         "newPatients": {
           "formula": "Pacientes nuevos del período ÷ Días laborables transcurridos",

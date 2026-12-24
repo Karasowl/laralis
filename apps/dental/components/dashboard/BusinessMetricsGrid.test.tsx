@@ -25,7 +25,7 @@ const show = (
     servicePricesCents={[]}
     currentRevenueCents={2_000_000}
     isFinished={false}
-    patientsSeen={20}
+    visits={20}
     patientsPerDay={patientsPerDay}
     newPatientsPerDay={0.5}
     {...period}
@@ -48,7 +48,7 @@ describe('BusinessMetricsGrid', () => {
   })
 
   it('compares nothing in a period that has not started', () => {
-    show({ workedDays: 0 }, 0, { isUpcoming: true, currentRevenueCents: 0, patientsSeen: 0 })
+    show({ workedDays: 0 }, 0, { isUpcoming: true, currentRevenueCents: 0, visits: 0 })
     expect(screen.getByText('periodUpcoming')).toBeTruthy()
     expect(screen.queryByText('belowTarget')).toBeNull()
     expect(screen.queryByText('-100%')).toBeNull()
@@ -65,7 +65,7 @@ describe('BusinessMetricsGrid', () => {
     expect(screen.queryByText('needsFixedCosts')).toBeNull()
   })
 
-  // 20 patients in 10 days worked out of 20
+  // 20 visits in 10 days worked out of 20
   const openHelp = async (label: string) => {
     fireEvent.click(screen.getByRole('button', { name: label }))
     return within(await screen.findByRole('dialog', { name: label }))
@@ -76,6 +76,7 @@ describe('BusinessMetricsGrid', () => {
     expect(screen.getByText('perWorkedDay')).toBeTruthy()
     const help = await openHelp('currentPatients')
     expect(help.getByText('tooltips.currentPatients.formula')).toBeTruthy()
+    expect(help.getByText('tooltips.currentPatients.labels.visits').closest('div')?.textContent).toContain('20')
     expect(help.getByText('tooltips.currentPatients.labels.workDays')).toBeTruthy()
     expect(help.getByText('tooltips.currentPatients.labels.workedDays')).toBeTruthy()
   })
@@ -89,7 +90,7 @@ describe('BusinessMetricsGrid', () => {
   })
 
   it('explains the day that was worked although the schedule does not count it', async () => {
-    show({ workDays: 0, workedDays: 0 }, 1, { patientsSeen: 1 })
+    show({ workDays: 0, workedDays: 0 }, 1, { visits: 1 })
     const help = await openHelp('currentPatients')
     const days = help.getByText('tooltips.currentPatients.labels.workedDays').closest('div')
     expect(days?.textContent).toContain('1')

@@ -179,7 +179,7 @@ export function PeriodOverview({
                 currentRevenueCents={revenue.data.data.total_cents}
                 isFinished={isFinished}
                 isUpcoming={isUpcoming}
-                patientsSeen={patients.data?.patients.attended}
+                visits={patients.data?.patients.visits}
                 patientsPerDay={kpis.avgPatientsPerDay}
                 newPatientsPerDay={kpis.avgNewPatientsPerDay}
               />

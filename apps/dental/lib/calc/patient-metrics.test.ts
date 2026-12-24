@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from './patient-metrics'
+import { countCompletedVisitsInRange, countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from './patient-metrics'
 
 describe('countUniqueCompletedPatientsInRange', () => {
   it('counts each attended patient once in the selected period', () => {
@@ -16,6 +16,36 @@ describe('countUniqueCompletedPatientsInRange', () => {
       '2026-07-01',
       '2026-07-31'
     )).toBe(2)
+  })
+})
+
+describe('countCompletedVisitsInRange', () => {
+  const came = (patient_id: string | null, treatment_date: string, status = 'completed') => ({ patient_id, treatment_date, status })
+
+  it('counts each day that a person came', () => {
+    // Ana came five times and Beto once
+    const treatments = [
+      ...['01', '03', '10', '20', '31'].map((day) => came('ana', `2026-07-${day}`)),
+      came('beto', '2026-07-03'),
+    ]
+    expect(countCompletedVisitsInRange(treatments, '2026-07-01', '2026-07-31')).toBe(6)
+  })
+
+  it('counts once two treatments done to a person on the same day', () => {
+    const treatments = [came('ana', '2026-07-03'), came('ana', '2026-07-03T16:30:00.000Z'), came('beto', '2026-07-03')]
+    expect(countCompletedVisitsInRange(treatments, '2026-07-01', '2026-07-31')).toBe(2)
+  })
+
+  it('leaves out who did not come and what is out of the period', () => {
+    const treatments = [
+      came('ana', '2026-07-03', 'scheduled'),
+      came('ana', '2026-07-04', 'cancelled'),
+      came('beto', '2026-06-30'),
+      came('beto', '2026-08-01'),
+      came(null, '2026-07-05'),
+      came('carla', '2026-07-31T09:00:00.000Z'),
+    ]
+    expect(countCompletedVisitsInRange(treatments, '2026-07-01', '2026-07-31')).toBe(1)
   })
 })
 

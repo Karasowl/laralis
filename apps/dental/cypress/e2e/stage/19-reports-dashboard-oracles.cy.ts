@@ -215,7 +215,8 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
       const tolerance = 0.0001
 
       cy.request(`/api/treatments?${reportRange}`).then((treatmentsResponse) => {
-        const treatments: Array<{ status: string; treatment_date: string }> = treatmentsResponse.body.data
+        const treatments: Array<{ status: string; treatment_date: string; patient_id: string }> =
+          treatmentsResponse.body.data
         const attended = treatments.filter((treatment) => treatment.status === 'completed')
         const attendedDays = new Set(attended.map((treatment) => treatment.treatment_date.slice(0, 10))).size
         // The averages divide by the days that the clinic worked, not by the ones of the calendar: its
@@ -231,10 +232,12 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
           expect(kpis, 'kpis payload').to.have.property('avgPatientsPerDay')
           expect(kpis, 'kpis payload').to.have.property('avgNewPatientsPerDay')
 
-          const expectedSeen = oracles.kpis.uniquePatientsSeenInPeriod / workedDays
+          // Who comes back on another day counts again: each patient on each day is one visit
+          const visits = new Set(attended.map((item) => `${item.patient_id} ${item.treatment_date.slice(0, 10)}`)).size
+          const expectedSeen = visits / workedDays
           const expectedNew = oracles.kpis.newPatientsAcquiredInPeriod / workedDays
 
-          expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches seen/day')
+          expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches visits/day')
             .to.be.lessThan(tolerance)
           expect(Math.abs(kpis.avgNewPatientsPerDay - expectedNew), 'avgNewPatientsPerDay matches acquisition/day')
             .to.be.lessThan(tolerance)

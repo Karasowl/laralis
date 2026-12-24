@@ -30,13 +30,14 @@ describe('GET /api/reports/summary', () => {
     ['a month that is halfway', [treatment('2026-11-03'), treatment('2026-12-01'), treatment('2026-12-10', { minutes: null, duration_minutes: 300 })]],
     ['a clinic that opened this month', [treatment('2026-12-10'), treatment('2026-12-15')]],
     ['a month without treatments', [treatment('2026-11-03')]],
-  ])('gives the same used capacity as Lara in %s', async (_case, treatments) => {
+  ])('gives the same used capacity and patients per day as Lara in %s', async (_case, treatments) => {
     db.tables = { treatments, services: [{ id: 's', name: 'Resina' }], settings_time: [schedule] }
     const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
-    const { operational_metrics: panel } = (await response.json()).data.insights
+    const { insights: { operational_metrics: panel }, kpis } = (await response.json()).data
+    const lara = capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!
 
-    expect(Math.round(panel.capacity_utilization * 100))
-      .toBe(Math.round(capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!.used_pct))
+    expect(Math.round(panel.capacity_utilization * 100)).toBe(Math.round(lara.used_pct))
+    expect(kpis.avgPatientsPerDay).toBe(lara.visits / lara.work_days)
   })
 
   it('takes as full a day with its productive hours filled, not with every hour open', async () => {

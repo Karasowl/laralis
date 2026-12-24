@@ -198,7 +198,7 @@ describe('capacityIn', () => {
     const rows = [treatment({ minutes: null, duration_minutes: 480, treatment_date: '2026-12-01' }), treatment({ minutes: 480, treatment_date: '2026-12-02' })]
     // Monday to Saturday: the 1st, the 2nd and the 3rd, while the 4th has no treatment yet
     expect(capacityIn(DECEMBER, rows, { ...old, working_days_per_month: 18 }, '2026-12-04'))
-      .toEqual({ used_minutes: 960, available_minutes: 3 * 384, used_pct: 83.33 })
+      .toMatchObject({ used_minutes: 960, available_minutes: 3 * 384, used_pct: 83.33, work_days: 3 })
   })
 })
 
