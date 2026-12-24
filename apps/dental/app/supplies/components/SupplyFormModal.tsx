@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
 import { useDialogSave } from '@/app/assets/use-dialog-save';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
+import { FocusedContent } from '@/app/services/components/FocusedContent';
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
 import { useFieldError } from '@/components/pricing/use-field-error';
 import { FormGrid, InputField, SelectField } from '@/components/ui/form-field';
@@ -108,7 +109,7 @@ export function SupplyFormModal({
         // Without a column the fields push the buttons out of a low screen
         className="flex flex-col"
       >
-        <div className="space-y-4" onWheel={leaveNumberOnWheel}>
+        <FocusedContent className="space-y-4" onWheel={leaveNumberOnWheel}>
           {input('name', t('supplies.form.name'), { required: true })}
 
           <div className="grid gap-2">
@@ -175,7 +176,7 @@ export function SupplyFormModal({
               </p>
             </div>
           )}
-        </div>
+        </FocusedContent>
       </FormModal>
 
       <CategoryModal
