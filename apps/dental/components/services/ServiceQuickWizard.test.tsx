@@ -65,9 +65,12 @@ describe('ServiceQuickWizard', () => {
     type('Días de Trabajo por Mes', '22')
     type('Horas por Día', '7.5')
     press('Guardar')
-    expect(await screen.findByText('El mínimo es 50%')).toBeTruthy()
+    expect(await screen.findByText('El mínimo es 10%')).toBeTruthy()
 
+    type('Porcentaje de Productividad', '40')
+    expect(screen.getByText(/lo usual va de 50% a 95%/)).toBeTruthy()
     type('Porcentaje de Productividad', '70')
+    expect(screen.queryByText(/lo usual va de 50% a 95%/)).toBeNull()
     press('Guardar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
     type('Porcentaje de Productividad', '80')

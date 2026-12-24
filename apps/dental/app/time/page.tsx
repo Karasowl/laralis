@@ -21,6 +21,7 @@ import { formatCurrency, formatNumber, getCategoryDisplayName } from '@/lib/form
 import { cn } from '@/lib/utils'
 import { TimeMetricCard } from './components/TimeMetricCard'
 import { CostBreakdown } from './components/CostBreakdown'
+import { DaysNotice } from './components/ScheduleNotice'
 import { TimeSettingsDialog } from './components/TimeSettingsDialog'
 
 const NO_VALUE = '-'
@@ -237,6 +238,7 @@ export default function TimeSettingsPage() {
               {costsAvailable && totalFixedCosts === 0 && (
                 <p className="text-xs sm:text-sm text-amber-700 dark:text-amber-400">{t('fixed_costs_missing')}</p>
               )}
+              <DaysNotice written={settings.work_days} weekdays={settings.working_days_config} />
 
               <div className="p-3 sm:p-4 bg-primary/10 dark:bg-primary/20/30 border border-primary/30 dark:border-blue-900/50 rounded-lg transition-colors">
                 <div className="flex items-center justify-between gap-2">

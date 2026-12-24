@@ -7,6 +7,7 @@ import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { FormSection, FormGrid, InputField } from '@/components/ui/form-field'
 import type { WorkingDaysConfig } from '@/lib/calc/dates'
+import { DaysNotice, ProductivityNotice } from './ScheduleNotice'
 import { WorkingDaysSelector } from './WorkingDaysSelector'
 
 /** The numbers stay as the person typed them. The schema converts them when saving. */
@@ -29,6 +30,9 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
   const t = useTranslations('time')
   const v = useTranslations('validation')
   const fieldError = useFieldError()
+  const [written, percent, weekdays] = form.watch(['work_days', 'real_pct', 'working_days_config'])
+  // Next to the number and next to the days, because a phone never shows both at once
+  const daysNotice = <DaysNotice written={written} weekdays={weekdays} />
 
   const numberField = (
     name: NumberFieldName,
@@ -48,19 +52,25 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
     <FocusedContent onWheel={leaveNumberOnWheel}>
       <FormSection title={t('work_configuration')}>
         <FormGrid columns={1}>
-          {numberField('work_days', {
-            label: t('work_days_per_month'),
-            placeholder: v('placeholders.defaultDays20'),
-          })}
+          <div>
+            {numberField('work_days', {
+              label: t('work_days_per_month'),
+              placeholder: v('placeholders.defaultDays20'),
+            })}
+            {daysNotice}
+          </div>
           {numberField('hours_per_day', {
             label: t('hours_per_day'),
             placeholder: v('placeholders.defaultHours7'),
             helperText: t('min_hours_help'),
           })}
-          {numberField('real_pct', {
-            label: t('productivity_percentage'),
-            placeholder: v('placeholders.defaultPercentage80'),
-          })}
+          <div>
+            {numberField('real_pct', {
+              label: t('productivity_percentage'),
+              placeholder: v('placeholders.defaultPercentage80'),
+            })}
+            <ProductivityNotice percent={percent} />
+          </div>
         </FormGrid>
 
         <div className="mt-4 p-3 bg-muted rounded-lg">
@@ -97,6 +107,7 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
             />
           )}
         />
+        {daysNotice}
       </div>
     </FocusedContent>
   )

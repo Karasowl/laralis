@@ -1544,6 +1544,10 @@
     },
     "calculatedCosts": "Costos Calculados",
     "fixedCostPerHour": "Costo Fijo por Hora",
+    "notices": {
+      "days_differ": "Tus días de la semana suman unos {marked} al mes y escribiste {written}. El costo por minuto usa {written}. Revisa cuál es el correcto.",
+      "unusual_productivity": "Este número es poco común: lo usual va de 50% a 95%. Si es el tuyo, guárdalo así."
+    },
     "validation": {
       "must_be_number": "Escribe un número",
       "whole_days": "Escribe días completos, sin decimales",
@@ -1551,8 +1555,8 @@
       "max_days": "No puede pasar de 31 días",
       "min_hours": "Escribe al menos 1 hora",
       "max_hours": "No puede pasar de 16 horas",
-      "min_pct": "El mínimo es 50%",
-      "max_pct": "El máximo es 95%",
+      "min_pct": "El mínimo es 10%",
+      "max_pct": "El máximo es 100%",
       "missing": "Primero guarda tus días, horas y productividad en Configuración de Tiempo",
       "days_range": "Los días de trabajo deben ir de 1 a 31",
       "hours_range": "Las horas por día deben ir de 1 a 24",

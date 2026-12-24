@@ -1404,6 +1404,10 @@
       "noClinic": "Choose a clinic to save your settings",
       "noConnection": "It could not be saved. Check your internet connection and try again"
     },
+    "notices": {
+      "days_differ": "Your weekdays add up to about {marked} a month and you wrote {written}. The cost per minute uses {written}. Check which one is right.",
+      "unusual_productivity": "This number is unusual: it normally goes from 50% to 95%. If it is yours, save it as it is."
+    },
     "validation": {
       "must_be_number": "Enter a number",
       "whole_days": "Enter whole days, with no decimals",
@@ -1411,8 +1415,8 @@
       "max_days": "It cannot be more than 31 days",
       "min_hours": "Enter at least 1 hour",
       "max_hours": "It cannot be more than 16 hours",
-      "min_pct": "The minimum is 50%",
-      "max_pct": "The maximum is 95%",
+      "min_pct": "The minimum is 10%",
+      "max_pct": "The maximum is 100%",
       "missing": "First save your days, hours and productivity in Time Settings",
       "days_range": "Work days must be between 1 and 31",
       "hours_range": "Hours per day must be between 1 and 24",

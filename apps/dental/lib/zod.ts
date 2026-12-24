@@ -209,8 +209,8 @@ export const zSettingsTimeForm = z.object({
     .min(1, 'time.validation.min_hours')
     .max(16, 'time.validation.max_hours'),
   real_pct: typedNumber('time.validation.must_be_number')
-    .min(50, 'time.validation.min_pct')
-    .max(95, 'time.validation.max_pct'),
+    .min(10, 'time.validation.min_pct')
+    .max(100, 'time.validation.max_pct'),
   monthly_goal_pesos: typedNumber('time.validation.must_be_number')
     .min(0, 'time.validation.min_goal')
     .refine((pesos) => Math.round(pesos * 100) <= Number.MAX_SAFE_INTEGER, {

@@ -4,7 +4,7 @@
  * one, or the cost per minute changes from one page to the next.
  */
 import { hasUnchosenWeek } from '@/app/api/settings/time/time-settings-record'
-import type { WorkingDaysConfig } from './dates'
+import { estimateMonthlyWorkingDays, getEffectivePattern, type WorkingDaysConfig } from './dates'
 
 export interface TimeSettingsRow {
   work_days?: number | null
@@ -35,3 +35,19 @@ export function readWorkSchedule(row: TimeSettingsRow | null | undefined): WorkS
     weekdays: hasUnchosenWeek(row) ? null : (row.working_days_config as WorkingDaysConfig | null) || null,
   }
 }
+
+/** A month has this many days more or less than the average, because of its length and its holidays. */
+const NORMAL_DIFFERENCE = 2
+
+/**
+ * Days a month that the marked weekdays add up to, when they are not the ones that the person wrote.
+ * The cost per minute uses the written ones and the break-even point uses the marked ones.
+ */
+export function markedDaysThatDiffer(writtenDays: number, weekdays: WorkingDaysConfig | null | undefined): number | null {
+  if (!weekdays || !(writtenDays > 0)) return null
+  const marked = estimateMonthlyWorkingDays(getEffectivePattern(weekdays))
+  return marked > 0 && Math.abs(marked - writtenDays) > NORMAL_DIFFERENCE ? marked : null
+}
+
+/** Out of 50 to 95% the productive share is almost always a mistake, and a clinic that begins can be in 40%. */
+export const isUnusualProductivity = (percent: number): boolean => percent > 0 && (percent < 50 || percent > 95)
