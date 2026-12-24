@@ -46,6 +46,14 @@ describe('clinic clock', () => {
     expect(isCalendarDate(undefined)).toBe(false)
   })
 
+  it('refuses the years that a slip on the keyboard makes', () => {
+    expect(isCalendarDate('0026-12-23')).toBe(false)
+    expect(isCalendarDate('0202-12-23')).toBe(false)
+    expect(isCalendarDate('2206-12-23')).toBe(false)
+    expect(isCalendarDate('20266-12-23')).toBe(false)
+    expect(isCalendarDate('1938-05-10')).toBe(true)
+  })
+
   it('moves across months and years', () => {
     expect(addCalendarDays('2026-12-31', 1)).toBe('2027-01-01')
     expect(addCalendarDays('2027-03-01', -1)).toBe('2027-02-28')

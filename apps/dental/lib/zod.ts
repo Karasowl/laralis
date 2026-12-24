@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { isBirthDate, isPatientDate } from '@/lib/patients/patient-fields';
+import { isCalendarDate } from '@/lib/calendar/clinic-time';
+import { isBirthDate } from '@/lib/patients/patient-fields';
 
 // Validation schema for Organization
 export const zOrganization = z.object({
@@ -208,7 +209,7 @@ export const zPatientForm = z.object({
   birth_date: z.string().optional()
     .refine((date) => !date || isBirthDate(date), 'patients.errors.birth_date_invalid'),
   first_visit_date: z.string().optional()
-    .refine((date) => !date || isPatientDate(date), 'patients.errors.first_visit_date_invalid'),
+    .refine((date) => !date || isCalendarDate(date), 'patients.errors.first_visit_date_invalid'),
   gender: z.enum(['male', 'female', 'other', '']).optional(),
   address: z.string().optional(),
   city: z.string().optional(),

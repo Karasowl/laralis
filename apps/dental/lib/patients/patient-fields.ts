@@ -7,16 +7,8 @@ import { getClinicToday, isCalendarDate } from '@/lib/calendar/clinic-time'
  * mentioning it. Shared by the API and the form, so both refuse the same things.
  */
 
-// A slip on the keyboard turns 2002 into 0202
-const EARLIEST_DATE = '1900-01-01'
-const LATEST_DATE = '2100-12-31'
-
-export function isPatientDate(value: unknown): value is string {
-  return isCalendarDate(value) && value >= EARLIEST_DATE && value <= LATEST_DATE
-}
-
 export function isBirthDate(value: unknown, today: string = getClinicToday()): value is string {
-  return isPatientDate(value) && value <= today
+  return isCalendarDate(value) && value <= today
 }
 
 /** Full years, or null when the birth date is unknown */
@@ -42,8 +34,8 @@ const schemaFor = (today: string) =>
     email: optional(text.email()),
     phone: optional(text),
     birth_date: optional(date.refine((value) => isBirthDate(value, today))),
-    first_visit_date: optional(date.refine(isPatientDate)),
-    acquisition_date: optional(date.refine(isPatientDate)),
+    first_visit_date: optional(date.refine(isCalendarDate)),
+    acquisition_date: optional(date.refine(isCalendarDate)),
     gender: optional(z.enum(['male', 'female', 'other'])),
     address: optional(text),
     city: optional(text),

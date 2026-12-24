@@ -147,6 +147,11 @@ describe('treatmentFormSchema', () => {
     })
   })
 
+  it('refuses a year typed with two digits, which saved the treatment in another century', () => {
+    expect(errorsOf({ treatment_date: '0026-12-23' })).toEqual({ treatment_date: 'prescriptions.errors.date_invalid' })
+    expect(errorsOf({ treatment_date: '122326-12-23' })).toEqual({ treatment_date: 'prescriptions.errors.date_invalid' })
+  })
+
   it('rejects half minutes, negative amounts and prices nobody charges', () => {
     expect(errorsOf({ minutes: 30.5 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
     expect(errorsOf({ minutes: 100000 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
@@ -174,10 +179,10 @@ describe('treatmentFormSchema', () => {
   })
 
   it('asks for the hour of an appointment that is still ahead', () => {
-    expect(errorsOf({ treatment_date: '2999-01-01' })).toEqual({
+    expect(errorsOf({ treatment_date: '2099-01-01' })).toEqual({
       treatment_time: 'settings.calendar.timeRequired',
     })
-    expect(errorsOf({ treatment_date: '2999-01-01', treatment_time: '09:00' })).toEqual({})
+    expect(errorsOf({ treatment_date: '2099-01-01', treatment_time: '09:00' })).toEqual({})
   })
 })
 

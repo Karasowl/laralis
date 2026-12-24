@@ -1,4 +1,4 @@
-import { isPatientDate } from '@/lib/patients/patient-fields'
+import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import type { Patient } from '@/lib/types'
 import type { ZPatientForm } from '@/lib/zod'
 
@@ -26,7 +26,7 @@ export function emptyPatientForm(today: string): ZPatientForm {
 
 function toDateValue(date: string | null | undefined): string {
   const day = date?.slice(0, 10)
-  return isPatientDate(day) ? day : ''
+  return isCalendarDate(day) ? day : ''
 }
 
 /** Form values to edit an existing patient */

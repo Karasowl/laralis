@@ -83,7 +83,7 @@ export function searchPrescriptions(rows: PrescriptionRow[], search: string): Pr
 }
 
 /** While the year is being typed the browser already gives dates like 0002-12-01 */
-const readFilterDate = (value: string) => (isCalendarDate(value) && value >= '1900' ? value : '')
+const readFilterDate = (value: string) => (isCalendarDate(value) ? value : '')
 
 /** What the list asks the server for */
 export function toListQuery(filters: PrescriptionFilterValues): Partial<PrescriptionFilterValues> {

@@ -5,6 +5,7 @@ import {
   calculateFixedCost,
   calculateRequiredMargin,
 } from '@/lib/calc/tarifa'
+import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { centsToPesos, pesosToCents } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
 
@@ -51,7 +52,10 @@ export const treatmentFormSchema = z
   .object({
     patient_id: z.string().min(1, 'treatments.errors.patientRequired'),
     service_id: z.string().min(1, 'treatments.errors.serviceRequired'),
-    treatment_date: z.string().min(1, 'treatments.errors.dateRequired'),
+    treatment_date: z
+      .string()
+      .min(1, 'treatments.errors.dateRequired')
+      .refine((date) => date === '' || isCalendarDate(date), 'prescriptions.errors.date_invalid'),
     treatment_time: z.string().optional(), // HH:MM format for appointment time
     quantity: quantitySchema.optional(),
     minutes: minutesSchema,

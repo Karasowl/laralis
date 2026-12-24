@@ -61,9 +61,14 @@ function toUtcDay(date: string): number {
   return Date.UTC(year, month - 1, day)
 }
 
-/** True only for days that exist: rejects 2026-13-45 and 2026-02-30 */
+// A slip on the keyboard turns 2026 into 0026 or 0202
+const EARLIEST_DATE = '1900-01-01'
+const LATEST_DATE = '2100-12-31'
+
+/** True only for days that exist, in a year somebody can mean: rejects 2026-13-45, 2026-02-30 and 0026-12-23 */
 export function isCalendarDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (value < EARLIEST_DATE || value > LATEST_DATE) return false
   const time = toUtcDay(value)
   return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
 }
