@@ -223,10 +223,9 @@ describe('treatmentFormSchema', () => {
     expect(errorsOf({ ...done, paid: 400, pending_balance: undefined, sale_price: 100 })).toEqual({})
   })
 
-  it('asks for a price to complete a treatment', () => {
-    expect(errorsOf({ status: 'completed', sale_price: 0 })).toEqual({
-      status: 'treatments.errors.completedRequiresPrice',
-    })
+  it('takes a treatment that is done for nothing, because only the server knows if it is free', () => {
+    expect(errorsOf({ status: 'completed', sale_price: 0 })).toEqual({})
+    expect(errorsOf({ status: 'completed', sale_price: undefined })).toEqual({ sale_price: 'treatments.errors.priceRequired' })
   })
 
   it('asks for the hour of an appointment that is still ahead', () => {

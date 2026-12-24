@@ -23,6 +23,9 @@ const ahead = {
   service: { id: 's1', name: 'Resina' }, status: 'pending', treatment_date: '2099-03-10', treatment_time: '10:00',
   minutes: 45, margin_pct: 60, price_cents: 250000, amount_paid_cents: 250000, pending_balance_cents: 0,
 } as unknown as Treatment
+const free = { ...ahead, treatment_date: '2026-03-10', price_cents: 0, amount_paid_cents: 0 } as Treatment
+const noPrice: SaveResult = { ok: false, code: 'price_required' }
+const lost: SaveResult = { ok: false, isLost: true }
 
 const saving = (...results: SaveResult[]) => {
   const save = vi.fn(async (..._sent: any[]): Promise<SaveResult> => ({ ok: true }))
@@ -122,6 +125,20 @@ describe('completing from the menu of the list', () => {
     await press('cancel')
     expect(onUpdate).toHaveBeenCalledTimes(1)
   })
+
+  it('asks if it is a courtesy when the server finds no price', async () => {
+    const onUpdate = openList(free, saving(noPrice, lost))
+    await press('complete')
+    await asks('complete.courtesyTitle')
+    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed' }]])
+
+    await press('complete.isCourtesy')
+    expect(onUpdate.mock.calls[1]).toEqual(['t1', { status: 'completed', is_courtesy: true }])
+    // The connection failed, and it can be tried again from the same window
+    await press('complete.isCourtesy')
+    expect(onUpdate.mock.calls[2]).toEqual(onUpdate.mock.calls[1])
+    await isClosed()
+  })
 })
 
 describe('saving the form', () => {
@@ -179,5 +196,33 @@ describe('saving the form', () => {
     await press('common.save')
     await asks('complete.futureTitle')
     expect(onUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('creates a courtesy, once', async () => {
+    const { onCreate, onClose } = await openForm(newOne({ sale_price: 0, treatment_date: '2026-03-10' }), { onCreate: saving(noPrice) })
+    await press('common.save')
+    await asks('complete.courtesyTitle')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await press('complete.isCourtesy')
+    const [[first], [second]] = onCreate.mock.calls
+    expect(first).toMatchObject({ status: 'completed', price_cents: 0 })
+    expect(second).toEqual({ ...first, is_courtesy: true })
+    expect(second.request_id).toBeDefined()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps what was answered of the money when it also asks if it is a courtesy', async () => {
+    const paid = { ...ahead, status: 'completed', treatment_date: '2026-03-10' } as Treatment
+    const { onUpdate } = await openForm(edit(paid), { onUpdate: saving(noPrice) })
+    type('sale_price', '0')
+    await press('common.save')
+    const window = within(await asks('title'))
+    await press(/^credit /)
+    await act(async () => { fireEvent.click(window.getByRole('button', { name: 'save' })) })
+    await asks('complete.courtesyTitle')
+
+    await press('complete.isCourtesy')
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({ price_cents: 0, money_answer: 'credit', is_courtesy: true })
   })
 })

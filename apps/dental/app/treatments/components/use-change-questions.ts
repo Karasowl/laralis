@@ -28,8 +28,13 @@ export function useChangeQuestions({ canCharge, save, renew, latest }: ChangeQue
     return question ? { ...change, changes, question, credit: refused?.credit } : null
   }
 
-  const send = async (change: Change, answers: TreatmentChanges = {}): Promise<SaveResult> => {
-    const result = await save({ ...change, changes: { ...change.changes, ...answers } })
+  const send = async (change: Change, answers: TreatmentChanges = {}): Promise<SaveResult | null> => {
+    const answered = { ...change, changes: { ...change.changes, ...answers } }
+    const result = await save(answered)
+    if (result.code === 'price_required') {
+      setPending({ ...answered, question: 'courtesy' })
+      return null
+    }
     if (result.current) setPending(ask({ ...renew(change, result.current), isDayRight: change.isDayRight }, result))
     return result
   }

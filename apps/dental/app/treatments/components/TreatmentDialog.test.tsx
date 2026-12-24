@@ -231,15 +231,6 @@ describe('an error that another field puts right', () => {
   }
   const goes = (message: string) => waitFor(() => expect(screen.queryByText(message)).toBeNull())
 
-  it('goes when a completed one gets its price', async () => {
-    await openWith({ status: 'completed', sale_price: 0 })
-    save()
-    await screen.findByText('treatments.errors.completedRequiresPrice')
-
-    write('sale_price', '350')
-    await goes('treatments.errors.completedRequiresPrice')
-  })
-
   it('goes when the price is enough for what is owed', async () => {
     await openWith({ status: 'completed', sale_price: 350, pending_balance: 500 })
     save()

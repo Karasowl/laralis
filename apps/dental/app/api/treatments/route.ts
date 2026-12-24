@@ -22,13 +22,13 @@ import { holdsSlot } from '@/lib/calendar/conflict-detection';
 import { getPushNotificationServiceForRequest } from '@/lib/notifications/qa';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, getConvexDocumentByLegacyId, getConvexTreatmentsPage, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { getStartingMoney } from '@/lib/calc/treatment-money';
+import { getStartingMoney, mayLackPrice } from '@/lib/calc/treatment-money';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
 import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
 import { followFirstVisit } from '@/lib/patients/first-visit';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
-import { appointmentConflict, treatmentError } from './errors';
+import { appointmentConflict, priceRequired, treatmentError } from './errors';
 import { centsSchema } from './cents';
 
 export const dynamic = 'force-dynamic'
@@ -52,6 +52,7 @@ const treatmentSchema = z.object({
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(), // Partial payments
   pending_balance_cents: centsSchema.nullable().optional(), // Explicit pending balance (user-marked)
+  is_courtesy: z.boolean().optional(), // Somebody said that nobody pays for it. It is not stored: its price already says it
   status: z.enum(['pending', 'completed', 'cancelled', 'scheduled', 'in_progress']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.record(z.any()).optional(),
@@ -256,6 +257,9 @@ async function createTreatmentsInConvex(
   }
   if (costs.fixedPerMinuteCents <= 0) {
     return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
+  }
+  if (!payloadBody.is_courtesy && mayLackPrice({ status: normalizedStatus, priceCents: priceVal, catalogCents: service.price_cents })) {
+    return priceRequired();
   }
 
   if (savedBefore) {
@@ -563,9 +567,6 @@ export async function POST(request: NextRequest) {
     if (marginVal < 0) {
       return NextResponse.json({ error: 'precondition_failed', message: 'Margin percentage must be non-negative.' }, { status: 412 });
     }
-    if (normalizedStatus === 'completed' && (!priceVal || priceVal <= 0)) {
-      return treatmentError(412, 'price_required', 'Tariff/price is required to complete a treatment.');
-    }
     if ((paidCents ?? 0) + (balanceCents ?? 0) > priceVal) {
       return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
@@ -591,6 +592,7 @@ export async function POST(request: NextRequest) {
         marginVal
       );
     }
+    if (mayLackPrice({ status: normalizedStatus, priceCents: priceVal })) return priceRequired();
 
     // Server-side preconditions: block creation if financial base not ready
     let calculatedCostPerMinute = 0;

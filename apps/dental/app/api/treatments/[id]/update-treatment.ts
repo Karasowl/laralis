@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { creditTaken, isCancelledStatus, planMoneyChange, type CreditMovement } from '@/lib/calc/treatment-money'
+import { creditTaken, isCancelledStatus, mayLackPrice, planMoneyChange, type CreditMovement } from '@/lib/calc/treatment-money'
 import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { holdsSlot } from '@/lib/calendar/conflict-detection'
@@ -13,7 +13,7 @@ import { idFromRequest } from '@/lib/patients/request-id'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { centsSchema } from '../cents'
-import { appointmentConflict, treatmentError } from '../errors'
+import { appointmentConflict, priceRequired, treatmentError } from '../errors'
 import { moneyOfNow, readMoney, toMoneyFields, toRefundFields, withLatest } from '../treatment-money'
 import { withoutConvexFields, type TreatmentRow } from '../treatment-row'
 
@@ -42,6 +42,8 @@ export const treatmentUpdateSchema = z.object({
   refund_reason: z.string().trim().min(1).optional(),
   /** Opens again a cancelled one whose credit was already used in something else */
   without_credit: z.boolean().optional(),
+  /** Somebody said that nobody pays for it. It is not stored: its price already says it */
+  is_courtesy: z.boolean().optional(),
   /** The same each time it is sent, so the credit does not move twice when an answer gets lost */
   request_id: z.string().optional(),
   snapshot_costs: z.unknown().optional(),
@@ -154,7 +156,7 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
     }
   }
 
-  const problem = await findUpdateProblem(clinicId, current, payload)
+  const problem = await findUpdateProblem(clinicId, current, payload, body.is_courtesy)
   if (problem) return problem
 
   // Whether it is paid also depends on the state, and some old ones do not say what they owe
@@ -224,8 +226,10 @@ function takesNewTime(current: TreatmentRow, next: TreatmentRow) {
 }
 
 /** Why the change can not be saved, or null when it can */
-async function findUpdateProblem(clinicId: string, current: TreatmentRow, changes: TreatmentRow) {
+async function findUpdateProblem(clinicId: string, current: TreatmentRow, changes: TreatmentRow, isCourtesy = false) {
   const next = { ...current, ...changes }
+  const lacksPrice = ({ status, price_cents }: TreatmentRow, catalogCents?: number | null) =>
+    mayLackPrice({ status, priceCents: Number(price_cents ?? 0), catalogCents })
 
   if (changes.patient_id !== undefined && changes.patient_id !== current.patient_id) {
     const patient = await getConvexDocumentByLegacyId('patients', changes.patient_id) as TreatmentRow | null
@@ -241,6 +245,12 @@ async function findUpdateProblem(clinicId: string, current: TreatmentRow, change
     if (service?.clinic_id !== clinicId) {
       return treatmentError(404, 'service_not_found', 'Service not found in this clinic.')
     }
+  }
+
+  // One that was already done for nothing can still get a note
+  if (!isCourtesy && lacksPrice(next) && !lacksPrice(current)) {
+    const service = await getConvexDocumentByLegacyId('services', String(next.service_id)) as TreatmentRow | null
+    if (lacksPrice(next, service?.price_cents)) return priceRequired()
   }
 
   return findTimeProblem(clinicId, current, next)

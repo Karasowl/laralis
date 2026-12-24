@@ -41,6 +41,12 @@ export function treatmentError(
   )
 }
 
+export const priceRequired = () => treatmentError(
+  412,
+  'price_required',
+  'It is done for nothing and the catalog does not give it for free. Send a price, or is_courtesy when nobody pays for it.'
+)
+
 export function appointmentConflict(conflicts: ConflictDetail[]): NextResponse {
   return treatmentError(
     409,

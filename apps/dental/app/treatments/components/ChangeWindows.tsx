@@ -75,7 +75,7 @@ interface ConfirmChangeProps extends Pick<ChangeWindowsProps, 'asking' | 'onClos
 }
 
 /** The ones that are answered by going ahead or by going back */
-const CONFIRMED = ['future', 'credit_used'] as const
+const CONFIRMED = ['future', 'courtesy', 'credit_used'] as const
 
 function ConfirmChange({ asking, shown, onClose, onAnswer }: ConfirmChangeProps) {
   const t = useTranslations('treatments')
@@ -90,6 +90,12 @@ function ConfirmChange({ asking, shown, onClose, onAnswer }: ConfirmChangeProps)
       }),
       confirm: t('complete.saveAnyway'),
       answer: {},
+    },
+    courtesy: {
+      title: t('complete.courtesyTitle'),
+      description: t('complete.courtesyDescription', { amount: formatCurrency(0) }),
+      confirm: t('complete.isCourtesy'),
+      answer: { is_courtesy: true },
     },
     // Opening it again would bring back what it left in favor of the patient
     credit_used: {

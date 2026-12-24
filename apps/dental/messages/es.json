@@ -3653,7 +3653,10 @@
       "charged": "Tratamiento completado y cobrado",
       "futureTitle": "Esa fecha todavía no llega",
       "futureDescription": "Su fecha es el {date}. Si lo guardas como Completado, cuenta en los ingresos de ese día.",
-      "saveAnyway": "Guardar así"
+      "saveAnyway": "Guardar así",
+      "courtesyTitle": "¿Es una cortesía?",
+      "courtesyDescription": "Quedará Completado en {amount} y no se le cobra nada al paciente. Lo que costó hacerlo sí se descuenta de tus ganancias.",
+      "isCourtesy": "Sí, es cortesía"
     },
     "money": {
       "title": "¿Qué pasó con el dinero?",
@@ -3740,7 +3743,7 @@
       }
     },
     "errors": {
-      "completedRequiresPrice": "Para marcarlo como completado, el precio de venta debe ser mayor a $0",
+      "completedRequiresPrice": "Para marcarlo como completado falta su precio, o decir que es una cortesía",
       "connectionLost": "Se cortó la conexión y no sabemos si se guardó. Vuelve a intentarlo, no se va a repetir.",
       "sessionEnded": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí.",
       "patientRequired": "Elige un paciente",

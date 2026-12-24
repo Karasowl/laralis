@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   creditTaken,
   getStartingMoney,
+  mayLackPrice,
+  type MoneyChange,
   planMoneyChange,
   sumCredit,
-  usableCredit,
-  type MoneyChange,
   type TreatmentMoney,
+  usableCredit,
 } from './treatment-money'
 
 describe('the money a treatment starts with', () => {
@@ -210,6 +211,22 @@ describe('planMoneyChange', () => {
     step({ status: 'scheduled' })
     step({ status: 'cancelled', answer: 'returned' })
     expect({ paid: money.paidCents, credit, given }).toEqual({ paid: 0, credit: 35000, given: 35000 })
+  })
+})
+
+describe('mayLackPrice', () => {
+  const done = { status: 'completed', priceCents: 0 }
+
+  it('is what was done for nothing and costs something in the catalog, or is not there', () => {
+    expect(mayLackPrice({ ...done, catalogCents: 250000 })).toBe(true)
+    expect(mayLackPrice({ ...done, catalogCents: null })).toBe(true)
+    expect(mayLackPrice(done)).toBe(true)
+  })
+
+  it('is not what the catalog gives for free, what has a price, nor what is not done yet', () => {
+    expect(mayLackPrice({ ...done, catalogCents: 0 })).toBe(false)
+    expect(mayLackPrice({ ...done, priceCents: 1, catalogCents: 250000 })).toBe(false)
+    expect(mayLackPrice({ ...done, status: 'scheduled', catalogCents: 250000 })).toBe(false)
   })
 })
 

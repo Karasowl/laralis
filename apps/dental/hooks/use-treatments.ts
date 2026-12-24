@@ -96,10 +96,10 @@ const FINAL_REASONS = [
 ]
 
 /** These ones have a window that asks the person, so they need no message */
-const ASKED_IN_A_WINDOW = ['money_answer_required', 'credit_used']
+const ASKED_IN_A_WINDOW = ['money_answer_required', 'credit_used', 'price_required']
 
 /** These answers bring the money of now */
-const MONEY_CHANGED = ['balance_changed', 'paid_changed', ...ASKED_IN_A_WINDOW]
+const MONEY_CHANGED = ['balance_changed', 'paid_changed', 'money_answer_required', 'credit_used']
 
 interface UseTreatmentsOptions {
   /** Also bring the patients and services the form offers */

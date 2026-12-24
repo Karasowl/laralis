@@ -79,9 +79,6 @@ export const treatmentFormSchema = z
     const fail = (path: string, message: string) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
 
-    if (data.status === 'completed' && data.sale_price <= 0) {
-      fail('status', 'treatments.errors.completedRequiresPrice')
-    }
     if (isFutureDate(data.treatment_date) && !data.treatment_time && data.status !== 'cancelled') {
       fail('treatment_time', 'settings.calendar.timeRequired')
     }
@@ -110,7 +107,6 @@ export type TreatmentFormData = Omit<TreatmentFormInput, 'sale_price' | 'minutes
 
 /** What each rule looks at, when it is more than the field that shows the error */
 const RULE_FIELDS: Record<string, Array<keyof TreatmentFormData>> = {
-  status: ['status', 'sale_price'],
   treatment_time: ['treatment_time', 'treatment_date', 'status'],
   pending_balance: ['pending_balance', 'sale_price'],
 }
@@ -269,7 +265,7 @@ export function toCreatePayload(values: TreatmentFormData, canCharge = true) {
 }
 
 /** `request_id` names the form that is open: sent twice, it is saved once */
-export type NewTreatment = ReturnType<typeof toCreatePayload> & { request_id?: string }
+export type NewTreatment = ReturnType<typeof toCreatePayload> & Pick<TreatmentChanges, 'request_id' | 'is_courtesy'>
 
 export interface TreatmentChanges {
   patient_id?: string
@@ -290,6 +286,8 @@ export interface TreatmentChanges {
   refund_reason?: string
   /** The part of what is charged that is paid with what the patient has in favor */
   credit_cents?: number
+  /** They said that nobody pays for it, and that the price is not missing */
+  is_courtesy?: boolean
   /** Opens it again without what it left in favor of the patient, because it was already used */
   without_credit?: boolean
   /** The same each time it is sent, so the credit does not move twice */

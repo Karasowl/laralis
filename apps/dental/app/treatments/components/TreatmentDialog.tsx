@@ -233,9 +233,9 @@ export function TreatmentDialog({
     changes: toUpdatePayload(form.getValues(), maybeSaved.current),
   })
 
-  const create = async () => {
+  const create = async ({ is_courtesy }: TreatmentChanges) => {
     const values = form.getValues()
-    const result = await onCreate({ ...toCreatePayload(values, canCharge), request_id: requestId.current })
+    const result = await onCreate({ ...toCreatePayload(values, canCharge), is_courtesy, request_id: requestId.current })
     if (result.isLost) addSent(values)
     return result
   }
@@ -243,7 +243,7 @@ export function TreatmentDialog({
   const { asking, start: saveChange, answer: saveAnswer, stopAsking } = useChangeQuestions({
     canCharge,
     save: async ({ treatment, changes }) => {
-      if (!editing) return create()
+      if (!editing) return create(changes)
       if (Object.keys(changes).length === 0) return { ok: true }
       const { pending_balance_cents: owed } = changes
       const result = await onUpdate(treatment.id, {

@@ -33,6 +33,20 @@ export function getStartingMoney({ status, priceCents, paidCents, balanceCents }
 export const isCancelledStatus = (status: string | null | undefined): boolean =>
   status === 'cancelled' || status === 'no_show'
 
+interface DoneTreatment {
+  status: string | null | undefined
+  priceCents: number
+  /** Today, in the catalog. Nothing when its service has no price, or is not there anymore */
+  catalogCents?: number | null
+}
+
+/**
+ * Done for nothing, although the catalog does not give it for free. It is a courtesy or a price that
+ * somebody forgot, and only a person knows which.
+ */
+export const mayLackPrice = ({ status, priceCents, catalogCents }: DoneTreatment): boolean =>
+  status === 'completed' && priceCents <= 0 && catalogCents !== 0
+
 /** Why the credit of a patient moves. The sign of the amount says whether it goes in or out */
 export type CreditKind =
   /** A cancelled treatment left what was paid */

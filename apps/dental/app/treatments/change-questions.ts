@@ -10,6 +10,8 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 export type ChangeQuestion =
   /** It is done, but on a day that has not come */
   | 'future'
+  /** It is done for nothing: a courtesy, or a price that is missing. The server asks it, because it knows the catalog */
+  | 'courtesy'
   /** It is done and something is owed: charge it now, or later */
   | 'charge'
   /** What happened with the money that was paid and has no place in the treatment anymore */

@@ -3457,7 +3457,10 @@
       "charged": "Treatment completed and charged",
       "futureTitle": "That date has not come yet",
       "futureDescription": "Its date is {date}. If you save it as Completed, it counts in the income of that day.",
-      "saveAnyway": "Save it like this"
+      "saveAnyway": "Save it like this",
+      "courtesyTitle": "Is it a courtesy?",
+      "courtesyDescription": "It will be Completed at {amount} and the patient is not charged. What it cost to do still comes out of your profit.",
+      "isCourtesy": "Yes, it is a courtesy"
     },
     "money": {
       "title": "What happened with the money?",
@@ -3518,7 +3521,7 @@
       "refunded": "Refunded"
     },
     "errors": {
-      "completedRequiresPrice": "To mark it as completed, the sale price must be greater than $0",
+      "completedRequiresPrice": "To mark it as completed, add its price or say that it is a courtesy",
       "connectionLost": "The connection was lost and we do not know if it was saved. Try again, it will not be repeated.",
       "sessionEnded": "Your session ended. Sign in again in another tab and try again here.",
       "patientRequired": "Choose a patient",
