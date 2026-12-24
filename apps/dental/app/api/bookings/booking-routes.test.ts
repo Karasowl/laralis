@@ -227,6 +227,18 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients.map((row) => row.first_name)).toEqual(['Ana', 'Luz', 'Leo'])
   })
 
+  it('takes neither the father nor the son when it could be both, even if one asked before', async () => {
+    const [first] = tables.public_bookings
+    tables.patients = ['García', 'López'].map((last_name) => (
+      { id: last_name, clinic_id: CLINIC, first_name: 'José', last_name: `Pérez ${last_name}`, phone: '7221234567' }
+    ))
+    tables.public_bookings.push({ ...first, id: 'second', patient_name: 'José Pérez', patient_phone: '7221234567', requested_time: '12:00' })
+    askedBy({ patient_name: 'José Pérez López', patient_phone: '7221234567' })
+
+    expect((await confirm()).patient_id).toBe('López')
+    expect(['García', 'López']).not.toContain((await confirm('second')).patient_id)
+  })
+
   it.each(['phone', 'email'])('fills in the %s their record was missing', async (field) => {
     tables.patients[0][field] = null
     askedBy({ patient_name: 'Ana López', patient_email: 'ana@example.com', patient_phone: '722 123 4567' })

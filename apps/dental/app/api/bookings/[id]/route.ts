@@ -12,7 +12,6 @@ import { onlineRequestId, type ConflictDetail } from '@/lib/calendar/conflict-de
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
 import {
   answersTo,
-  findPatientByContact,
   findPatientByName,
   getNewContact,
   normalizeEmail,
@@ -298,26 +297,24 @@ const contactOf = (booking: any): PatientContact => ({
 })
 
 /**
- * A daughter who asks with the email of her mother has a record without it, because the email of
- * two patients can not be the same. The request that made that record still has it.
- */
-async function findPatientOfEarlierRequest(patients: ImportedRecord[], contact: PatientContact, clinicId: string) {
-  const requests = (await listConvexDocumentsByClinic('public_bookings', clinicId)) as ImportedRecord[]
-  const theirs = requests
-    .filter((request) => request.status === 'confirmed' && sharesContact(contactOf(request), contact))
-    .map((request) => request.patient_id)
-  return findPatientByName(patients.filter((patient) => theirs.includes(idOf(patient))), contact.name)
-}
-
-/**
  * The patient of the request: the one it is linked to, else the one with that contact and
  * name, else a new one. The id of a new one comes from the request, so confirming it twice
  * does not make two.
  */
 async function resolveBookingPatientInConvex(booking: any, clinicId: string, now: string) {
-  const patients = (await listConvexDocumentsByClinic('patients', clinicId)) as ImportedRecord[]
+  const [patients, requests] = (await Promise.all([
+    listConvexDocumentsByClinic('patients', clinicId),
+    listConvexDocumentsByClinic('public_bookings', clinicId),
+  ])) as ImportedRecord[][]
   const contact = contactOf(booking)
   const newPatientId = idFromRequest(clinicId, booking.id, 'patient')
+
+  // A daughter who asks with the email of her mother has a record without it, because the email of
+  // two patients can not be the same. The request that made that record still has it
+  const askedBefore = requests
+    .filter((request) => request.status === 'confirmed' && sharesContact(contactOf(request), contact))
+    .map((request) => request.patient_id)
+  const reachable = patients.filter((patient) => sharesContact(patient, contact) || askedBefore.includes(idOf(patient)))
 
   const known =
     // Left halfway: the record is there, and somebody may have corrected it since
@@ -326,8 +323,7 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
     patients.find((patient) =>
       booking.patient_id && idOf(patient) === booking.patient_id && answersTo(patient, booking.patient_name)
     ) ??
-    findPatientByContact(patients, contact) ??
-    (await findPatientOfEarlierRequest(patients, contact, clinicId))
+    findPatientByName(reachable, booking.patient_name)
 
   // Two patients of a clinic can not have the same email
   const email = normalizeEmail(booking.patient_email)
