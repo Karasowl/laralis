@@ -56,6 +56,21 @@ describe('marketing summary of a period', () => {
     expect(summary.totalRevenueCents).toBe(100000)
   })
 
+  it('counts someone who wrote and came as a converted lead, with or without country code', () => {
+    const summary = summarizeMarketing({
+      ...base,
+      patients: [{ id: 'p-1', phone: '55 1234 5678' }, { id: 'p-2', phone: '5599998888' }],
+      treatments: [treatment('p-1', '2026-11-10', 100000)],
+      leads: [
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'new', phone: '+525512345678' },
+        // Registered, but has not come
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'new', phone: '+525599998888' },
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'new', phone: null },
+      ],
+    })
+    expect(summary).toMatchObject({ totalLeads: 3, convertedLeads: 1 })
+  })
+
   it('keeps the leads of the last evening of the period', () => {
     const summary = summarizeMarketing({
       ...base,

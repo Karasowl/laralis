@@ -39,8 +39,8 @@ async function getMarketingRowsFromSupabase(clinicId: string): Promise<Marketing
       .from('treatments')
       .select('patient_id, treatment_date, status, price_cents, amount_paid_cents, is_paid, is_refunded')
       .eq('clinic_id', clinicId),
-    supabaseAdmin.from('leads').select('created_at, status, converted_patient_id').eq('clinic_id', clinicId),
-    supabaseAdmin.from('patients').select('id, campaign_id, acquisition_date, created_at').eq('clinic_id', clinicId),
+    supabaseAdmin.from('leads').select('created_at, status, converted_patient_id, phone').eq('clinic_id', clinicId),
+    supabaseAdmin.from('patients').select('id, campaign_id, acquisition_date, created_at, phone').eq('clinic_id', clinicId),
   ])
   for (const { error } of [expenses, categories, treatments, leads, patients]) {
     if (error) throw error

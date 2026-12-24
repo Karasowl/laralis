@@ -16,10 +16,12 @@ interface MarketingLead {
   created_at?: string | null
   status?: string | null
   converted_patient_id?: string | null
+  phone?: string | null
 }
 
 interface MarketingPatient {
   id: string
+  phone?: string | null
   campaign_id?: string | null
   acquisition_date?: string | null
   created_at?: string | null
@@ -64,6 +66,12 @@ export interface MarketingSummary {
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
+/** Last ten digits: the same number is stored with and without the country code. */
+const phoneKey = (phone: string | null | undefined) => {
+  const digits = String(phone || '').replace(/\D/g, '')
+  return digits.length >= 10 ? digits.slice(-10) : null
+}
+
 export function summarizeMarketing(input: MarketingSummaryInput): MarketingSummary {
   const { from, to } = input
   const inPeriod = (date: string) => date >= from && date <= to
@@ -76,7 +84,14 @@ export function summarizeMarketing(input: MarketingSummaryInput): MarketingSumma
 
   // Timestamps are in UTC: the evening of the last day belongs to that day at the clinic
   const leads = input.leads.filter(lead => lead.created_at && inPeriod(toClinicDateISO(lead.created_at)))
-  const convertedLeads = leads.filter(lead => lead.status === 'converted' || lead.converted_patient_id).length
+  // Someone who wrote and came is a converted lead, also when nobody marked it
+  const treatedPhones = new Set(
+    input.patients.filter(patient => treatedPatients.has(String(patient.id))).map(patient => phoneKey(patient.phone))
+  )
+  const convertedLeads = leads.filter(lead =>
+    lead.status === 'converted' || lead.converted_patient_id
+    || (phoneKey(lead.phone) && treatedPhones.has(phoneKey(lead.phone)))
+  ).length
   const registered = input.patients.filter(patient => {
     const date = day(patient.acquisition_date) || (patient.created_at ? toClinicDateISO(patient.created_at) : '')
     return inPeriod(date)
