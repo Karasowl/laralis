@@ -46,6 +46,23 @@ const DOCTOR_CANNOT = [
   'settings.view', 'lara.execute_actions',
 ]
 
+describe('buildOverview', () => {
+  it('counts as paid what was paid, also in one that was cancelled', async () => {
+    const [done] = tables.treatments
+    const cancelled = { ...done, treatment_date: '2026-12-09', status: 'cancelled' }
+    const rows = [
+      { ...done, amount_paid_cents: undefined },
+      { ...cancelled, id: 'never-paid', amount_paid_cents: 0, pending_balance_cents: 111_100 },
+      // From before cancelling asked for the money
+      { ...cancelled, id: 'kept', treatment_date: '2026-12-08', amount_paid_cents: 40_000 },
+    ]
+    tables.treatments = rows
+    const { appointments } = await buildOverview(new ClinicDataLoader({ clinicId: A, can: async () => true }), '2026-12-23')
+    tables.treatments = [done]
+    expect(appointments?.map((row) => row.paid_cents)).toEqual([111_100, 0, 40_000])
+  })
+})
+
 describe('buildOverviewPrompt', () => {
   it('gives the owner the numbers of the panel', async () => {
     const prompt = await promptFor([])
