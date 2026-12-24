@@ -15,8 +15,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTimeSettings } from '@/hooks/use-time-settings'
+import { cn } from '@/lib/utils'
 import { parseGoalCents } from './goal-amount'
 import { usePanelCurrency } from './PanelCurrency'
+import { TEXT_TONES } from './tones'
 import { useInitialLoading } from './use-initial-loading'
 
 interface MonthlyGoalDialogProps {
@@ -105,7 +107,7 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
               />
             </div>
             <p id="monthly-goal-help" className="text-xs text-muted-foreground" role={invalid ? 'alert' : undefined}>
-              {invalid ? <span className="text-destructive">{t('invalidGoal')}</span> : t('emptyHelp')}
+              {invalid ? <span className={TEXT_TONES.bad}>{t('invalidGoal')}</span> : t('emptyHelp')}
             </p>
           </div>
 
@@ -117,14 +119,14 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
           </div>
 
           {goalCents !== null && goalCents > 0 && goalCents < breakEvenCents && (
-            <p className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
+            <p className={cn('flex items-start gap-2 text-sm', TEXT_TONES.warning)}>
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               {t('goalBelowBreakEven')}
             </p>
           )}
 
           {!isReading && !hasRecord && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className={cn('text-sm', TEXT_TONES.bad)}>
               {error ? t('loadError') : t('needsTimeSettings')}
             </p>
           )}
