@@ -126,7 +126,7 @@ function PatientInfo({ patient }: { patient: Patient }) {
 
   return (
     <Card className="p-6" data-testid="patient-detail-info">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Info icon={Phone} label={t('phone')}>{patient.phone}</Info>
         <Info icon={Mail} label={t('email')}>{patient.email}</Info>
         <Info icon={User} label={t('created_at')}>
@@ -232,7 +232,8 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
     key: 'service.name',
     label: t('treatments.fields.service'),
     className: CELL,
-    render: (value) => <Cell icon={Activity}>{value || t('common.notAvailable')}</Cell>,
+    // The longest usual word, so it is not cut in two
+    render: (value) => <Cell icon={Activity} className="md:min-w-[110px]">{value || t('common.notAvailable')}</Cell>,
   }
   const minutes: Column<Treatment> = {
     key: 'minutes',
