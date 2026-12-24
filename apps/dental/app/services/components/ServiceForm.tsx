@@ -120,7 +120,8 @@ export function ServiceForm({
                   value={categoryLabel}
                   onValueChange={field.onChange}
                   placeholder={categoryLabel || t('select_category')}
-                  className="mt-1 sm:h-12"
+                  // A long name takes more lines instead of leaving the field
+                  className="mt-1 h-auto min-h-11 sm:min-h-12 py-2 text-left [overflow-wrap:anywhere]"
                 />
               )}
             />
