@@ -16,7 +16,10 @@ export function noticeSignedOut() {
   signedOut = true
 }
 
-const hasOpenWindow = () => document.querySelector('[role="dialog"] input, [role="dialog"] textarea') !== null
+// The last step of Lara shows what it is about to save, without any field
+const BEING_WRITTEN = '[role="dialog"] input, [role="dialog"] textarea, [data-testid="lara-entry-assistant"]'
+
+const hasOpenWindow = () => document.querySelector(BEING_WRITTEN) !== null
 
 if (typeof window !== 'undefined') {
   // Registered before the listener of the auth library. When it hears that another tab signed in, it loads

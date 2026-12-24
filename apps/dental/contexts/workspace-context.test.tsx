@@ -281,6 +281,15 @@ describe('WorkspaceProvider', () => {
       window.removeEventListener('storage', library)
     })
 
+    it('also keeps what Lara is about to save, that has no fields', async () => {
+      const result = await start()
+      open.replaceChildren('Limpieza, María, $1,500.00')
+      open.dataset.testid = 'lara-entry-assistant'
+      await act(async () => result.current.refreshUser())
+      expect(result.current.user).not.toBeNull()
+      expect(assign).not.toHaveBeenCalled()
+    })
+
     // The last one, because from here on this tab knows that they signed out.
     it('leaves at once when they signed out in another tab, also when the server fails', async () => {
       const result = await start()
