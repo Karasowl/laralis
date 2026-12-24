@@ -355,8 +355,9 @@ Casos raros o ideas de esta zona que no se arreglaron, porque casi nadie los va 
 
 ## Archivos tocados
 
-Todo lo de `apps/dental` es de lectura: ninguna ruta de esta lista guarda, borra ni cobra, y los permisos que pide cada una son
-los mismos.
+Todo lo de `apps/dental` es de lectura: ninguna ruta de esta lista guarda, borra ni cobra. Todas las rutas de la zona leen solo
+la clínica a la que pertenece la persona y piden el permiso que corresponde a lo que contestan. Prueba:
+`app/api/analytics/permissions.test.ts`. Commits dd08b37, af0c129.
 
 - Fórmulas y formato: `lib/calc/**`, `lib/analytics.ts`, `lib/money.ts`, `lib/format.ts`, `lib/date-utils.ts`. Son nuevos
   `acquisition-trend`, `cac-trend`, `channel-roi`, `equilibrium`, `marketing-summary`, `period`, `planned-vs-actual`,
@@ -375,8 +376,8 @@ los mismos.
 1. `npm run dev:cloud` y entrar con el usuario de prueba.
 2. Panel, clínica QA Dental Centro, fechas del 1 al 31 de mayo de 2026: deben salir los números del uso real 1.
 3. Agregar un costo fijo de $3,000.00, ver Punto de Equilibrio, borrarlo y ver que regresa.
-4. En `apps/dental`: `npx vitest run lib/calc hooks lib/analytics.test.ts lib/date-utils.test.ts lib/money.test.ts
-   lib/format.test.ts`. Son 504 pruebas.
+4. En `apps/dental`: `npx vitest run lib/calc hooks app/api/analytics lib/analytics.test.ts lib/date-utils.test.ts
+   lib/money.test.ts lib/format.test.ts`. Son 508 pruebas.
 5. `npm run typecheck:dental` da 186 errores, uno menos que antes de esta rama. `npm run i18n:check:dental` da cero textos
    faltantes.
 
