@@ -14,13 +14,13 @@ import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/money'
 import { RecipeLines } from './RecipeLines'
 import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
-import type { ClinicSupplies } from './use-recipe-supplies'
+import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
 
 interface ServiceFormProps {
   service?: EditableService | null
   categoryLabel: string
   clinicSupplies: ClinicSupplies
-  supplyOptions: Array<{ value: string; label: string }>
+  supplyOptions: SupplyOption[]
   onAddSeveral: () => void
   figures: ServiceFigures
   /** Undefined while it is being read, null when it cannot be known */

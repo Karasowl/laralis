@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RecipeLines } from './RecipeLines'
 import type { RecipeDraftLine } from './service-draft'
 
+vi.mock('next-intl', () => {
+  const t = (key: string, values?: Record<string, string>) => [key, ...Object.values(values ?? {})].join(' ')
+  return { useTranslations: () => t, useLocale: () => 'es' }
+})
 // The list of supplies measures itself when it opens
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
 Element.prototype.scrollIntoView = vi.fn()
@@ -54,7 +58,7 @@ describe('RecipeLines', () => {
   it('takes the keyboard to the line that follows the removed one, or to the button that adds one after the last', () => {
     render(<Recipe lines={[line('guantes'), line('resina'), line()]} />)
     const remove = (index: number) => {
-      const button = screen.getAllByRole('button', { name: 'remove_supply' })[index]
+      const button = screen.getAllByRole('button', { name: /remove/ })[index]
       button.focus()
       fireEvent.click(button)
     }
@@ -64,5 +68,26 @@ describe('RecipeLines', () => {
     remove(1)
     expect(selectors()).toHaveLength(1)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'add_single_supply' }))
+  })
+
+  it('says of which supply are each quantity and each button that removes it', () => {
+    render(<Recipe lines={[line('guantes'), line('resina'), line()]} />)
+    const names = () => [...screen.getAllByRole('spinbutton'), ...screen.getAllByRole('button', { name: /remove/ })].map(
+      (control) => control.getAttribute('aria-label')
+    )
+    expect(names()).toEqual([
+      'wizard.quantity_of Guantes', 'wizard.quantity_of Resina', null,
+      'wizard.remove_from_recipe Guantes', 'wizard.remove_from_recipe Resina', 'remove_supply',
+    ])
+    // Without a supply yet, its label is enough
+    expect(screen.getByRole('spinbutton', { name: 'fields.quantity' })).toBe(screen.getAllByRole('spinbutton')[2])
+
+    fireEvent.click(selectors()[2])
+    fireEvent.click(screen.getByRole('option', { name: /Guantes/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'wizard.remove_from_recipe Resina' }))
+    expect(names()).toEqual([
+      'wizard.quantity_of Guantes', 'wizard.quantity_of Guantes',
+      'wizard.remove_from_recipe Guantes', 'wizard.remove_from_recipe Guantes',
+    ])
   })
 })

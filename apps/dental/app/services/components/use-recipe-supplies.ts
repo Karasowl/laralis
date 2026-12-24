@@ -15,6 +15,13 @@ export interface ListedSupply {
   cost_per_portion_cents?: number
 }
 
+/** A supply in the selector of a recipe. Its label also has the cost. */
+export interface SupplyOption {
+  value: string
+  name: string
+  label: string
+}
+
 interface ServiceWithRecipe {
   service_supplies?: Array<{ supplies?: ListedSupply | null }>
 }
@@ -64,9 +71,13 @@ export function useRecipeSupplies(supplies: ListedSupply[], service?: ServiceWit
     for (const supply of supplies) known.set(supply.id, supply)
 
     const prices: SupplyPrices = known
-    const options = Array.from(known.values(), (supply) => {
+    const options: SupplyOption[] = Array.from(known.values(), (supply) => {
       const cost = supply.cost_per_portion_cents ?? (supply.portions ? Math.round((supply.price_cents ?? 0) / supply.portions) : null)
-      return { value: supply.id, label: `${supply.name} - ${cost === null ? t('unknown_cost') : formatCurrency(cost)}` }
+      return {
+        value: supply.id,
+        name: supply.name,
+        label: `${supply.name} - ${cost === null ? t('unknown_cost') : formatCurrency(cost)}`,
+      }
     })
     return { prices, options }
   }, [supplies, service, t])

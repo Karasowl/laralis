@@ -4,7 +4,7 @@ import * as React from 'react'
 import { ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { flushSync } from 'react-dom'
-import { Controller, useFieldArray, useFormContext } from 'react-hook-form'
+import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Button } from '@/components/ui/button'
@@ -13,12 +13,12 @@ import { Label } from '@/components/ui/label'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { RecipeDraftLine } from './service-draft'
-import type { ClinicSupplies } from './use-recipe-supplies'
+import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
 
 export const EMPTY_LINE: RecipeDraftLine = { supply_id: '', quantity: '1' }
 
 interface RecipeLinesProps {
-  options: Array<{ value: string; label: string }>
+  options: SupplyOption[]
   clinicSupplies: ClinicSupplies
   onAddSeveral: () => void
 }
@@ -32,6 +32,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
   const fieldError = useFieldError()
   const { control } = useFormContext<{ supplies: RecipeDraftLine[] }>()
   const { fields, append, remove } = useFieldArray({ control, name: 'supplies' })
+  const lines = useWatch({ control, name: 'supplies' })
   const box = React.useRef<HTMLDivElement>(null)
   const addOne = React.useRef<HTMLButtonElement>(null)
 
@@ -57,6 +58,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
       {fields.map((field, index) => {
         const quantityId = `recipe-quantity-${index}`
         const labelClass = cn('mb-2 block', index > 0 && 'sr-only')
+        const name = options.find(({ value }) => value === lines[index]?.supply_id)?.name
         return (
           <div key={field.id} className="space-y-2">
             <div role="group" aria-label={t('fields.supply')}>
@@ -90,6 +92,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
                       inputMode="decimal"
                       step="any"
                       className={cn('max-w-[120px] h-11', fieldState.error && 'border-destructive')}
+                      aria-label={name && t('wizard.quantity_of', { name })}
                       aria-invalid={Boolean(fieldState.error)}
                       aria-describedby={fieldState.error ? `${quantityId}-error` : undefined}
                       {...quantity}
@@ -100,7 +103,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
                       variant="ghost"
                       size="icon"
                       className="h-11 w-11"
-                      aria-label={t('remove_supply')}
+                      aria-label={name ? t('wizard.remove_from_recipe', { name }) : t('remove_supply')}
                       onClick={() => removeLine(index)}
                     >
                       <Trash2 className="h-4 w-4" />
