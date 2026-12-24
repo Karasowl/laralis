@@ -245,7 +245,7 @@ function findMoneyMoved(current: TreatmentRow, onScreen: TreatmentUpdate['expect
   const isCancelled = isCancelledStatus(current.status)
   const leftCents = Number(current.credit_left_cents ?? 0)
   const inThisState = onScreen.filter(({ status = current.status, credit_left_cents = leftCents }) =>
-    isCancelledStatus(status) === isCancelled && credit_left_cents === leftCents)
+    isCancelledStatus(status) === isCancelled && (!isCancelled || credit_left_cents === leftCents))
   const now = moneyOfNow(current)
   if (inThisState.length === 0) {
     return treatmentError(409, 'changed_state', 'It was cancelled, or opened again, after it was on screen.', { status: current.status, ...now })

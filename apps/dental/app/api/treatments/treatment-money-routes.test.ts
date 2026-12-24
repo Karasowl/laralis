@@ -365,6 +365,13 @@ describe('charging over what a screen showed', () => {
     expect(credit()).toBe(50000)
   })
 
+  it('does not look at what was left by one that is open, which the version before does not erase', async () => {
+    Object.assign(treatment('filling'), { credit_left_cents: 30000 })
+    expect(await change('filling', { price_cents: 260000, pending_balance_cents: 210000, expected_money: [{ ...asOpen, balance_cents: 200000 }] }))
+      .toMatchObject({ http: 200 })
+    expect(treatment('filling')).toMatchObject({ price_cents: 260000, amount_paid_cents: 50000, credit_left_cents: null })
+  })
+
   it('charges it when it is as one of those that may be saved', async () => {
     await cancel()
     expect(await charge(asOpen, asCancelled)).toMatchObject({ http: 200 })

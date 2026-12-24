@@ -385,6 +385,12 @@ describe('toUpdatePayload', () => {
     expect(toUpdatePayload({ ...appointment, status: 'cancelled', pending_balance: 100 }, [appointment])).toEqual({ status: 'cancelled', seen })
   })
 
+  it('forgets what was left by one that is open, which the version before does not erase', () => {
+    const open = treatmentToFormValues({ ...treatment, status: 'completed', credit_left_cents: 42525 })
+    expect(open.credit_left).toBeUndefined()
+    expect(toUpdatePayload({ ...open, pending_balance: 100 }, [open])).toMatchObject({ pending_balance_cents: 10000, expected_money: [done] })
+  })
+
   it('says what a cancelled one left in favor of the patient, which comes back when it is opened again', () => {
     const cancelled = treatmentToFormValues({ ...treatment, status: 'cancelled', pending_balance_cents: 85050, credit_left_cents: 42525 })
     const open = { ...cancelled, status: 'pending' as const }

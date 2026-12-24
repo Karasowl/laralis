@@ -237,7 +237,8 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
     margin_pct: costCents > 0 ? marginFromPrice(costCents, money.sale_price) : treatment.margin_pct ?? 0,
     status,
     notes: treatment.notes || '',
-    credit_left: treatment.credit_left_cents ? centsToPesos(treatment.credit_left_cents) : undefined,
+    // Only one that is cancelled gets it back. An open one may still say it, from the version before
+    credit_left: status === 'cancelled' && treatment.credit_left_cents ? centsToPesos(treatment.credit_left_cents) : undefined,
     ...money,
   }
 }
