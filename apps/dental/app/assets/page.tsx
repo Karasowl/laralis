@@ -206,10 +206,10 @@ export default function AssetsPage() {
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-4">{t('businessSetup.assets.depreciationExplanation')}</h3>
       <div className="bg-primary/10 dark:bg-primary/20/30 p-4 rounded-lg space-y-2">
-        <p className="text-sm text-primary dark:text-primary/90">
+        <p className="text-sm text-blue-700 dark:text-blue-300">
           <strong>{t('businessSetup.assets.formula')}:</strong> {t('businessSetup.assets.formulaExplanation')}
         </p>
-        <p className="text-xs text-primary dark:text-primary/80">
+        <p className="text-xs text-blue-700 dark:text-blue-300">
           {t('businessSetup.assets.exampleCalculation')} {formatCurrency(EXAMPLE_PRICE_CENTS)} ÷ {t('assets.monthsCount', { count: EXAMPLE_MONTHS })} = {formatCurrency(calculateMonthlyDepreciation(EXAMPLE_PRICE_CENTS, EXAMPLE_MONTHS))}/{t('businessSetup.assets.month')}
         </p>
       </div>

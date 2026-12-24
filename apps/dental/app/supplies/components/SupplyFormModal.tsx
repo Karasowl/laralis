@@ -167,7 +167,7 @@ export function SupplyFormModal({
 
           {priceCents > 0 && portions >= 1 && (
             <div className="p-2.5 sm:p-3 bg-primary/10 dark:bg-primary/20 rounded-lg">
-              <p className="text-xs sm:text-sm text-primary">
+              <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-300">
                 {t('supplies.costPerPortion')}:{' '}
                 <span className="font-semibold">
                   {formatCurrency(costPerPortion({ price_cents: priceCents, portions }))}

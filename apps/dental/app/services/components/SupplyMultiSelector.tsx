@@ -162,7 +162,7 @@ export function SupplyMultiSelector({
                     />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium break-words">{supply.name}</p>
-                      <p className="text-sm text-emerald-600 dark:text-emerald-400">
+                      <p className="text-sm text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(supply.cost_per_portion_cents ?? 0)}
                       </p>
                     </div>

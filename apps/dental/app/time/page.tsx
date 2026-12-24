@@ -206,12 +206,12 @@ export default function TimeSettingsPage() {
 
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_month')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursMonth)}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-700 dark:text-green-400 tabular-nums">{amount(calculations.realHoursMonth)}</p>
               </div>
 
               <div className="space-y-1">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_hours_year')}</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{amount(calculations.realHoursYear)}</p>
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-700 dark:text-green-400 tabular-nums">{amount(calculations.realHoursYear)}</p>
               </div>
             </div>
           </CardContent>
@@ -236,9 +236,9 @@ export default function TimeSettingsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_minute')}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_minute')}</p>
+                    <p className="text-[10px] sm:text-xs text-foreground/70">{t('productive_minute')}</p>
                   </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-primary dark:text-primary/80 tabular-nums shrink-0">{cost(calculations.fixedCostPerMinuteCents)}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-blue-700 dark:text-blue-300 tabular-nums shrink-0">{cost(calculations.fixedCostPerMinuteCents)}</p>
                 </div>
               </div>
 
@@ -246,9 +246,9 @@ export default function TimeSettingsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs sm:text-sm font-medium text-foreground">{t('cost_per_hour')}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">{t('productive_hour')}</p>
+                    <p className="text-[10px] sm:text-xs text-foreground/70">{t('productive_hour')}</p>
                   </div>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums shrink-0">{cost(calculations.fixedCostPerHourCents)}</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-green-700 dark:text-green-400 tabular-nums shrink-0">{cost(calculations.fixedCostPerHourCents)}</p>
                 </div>
               </div>
 
@@ -281,14 +281,14 @@ export default function TimeSettingsPage() {
 
               <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_month')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
+                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-700 dark:text-green-400 tabular-nums">
                   {amount(calculations.realMinutesMonth)}
                 </p>
               </div>
 
               <div className="text-center p-2 sm:p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
                 <p className="text-xs sm:text-sm text-muted-foreground">{t('productive_minutes_year')}</p>
-                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-600 dark:text-green-400 tabular-nums">
+                <p className="text-base sm:text-lg lg:text-xl font-semibold text-green-700 dark:text-green-400 tabular-nums">
                   {amount(calculations.realMinutesYear)}
                 </p>
               </div>

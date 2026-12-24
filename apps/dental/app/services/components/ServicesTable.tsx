@@ -232,7 +232,7 @@ export function ServicesTable<T extends ListedService>({
               )}
             </div>
             <div className="shrink-0 text-sm text-muted-foreground">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-medium">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-blue-700 dark:text-blue-300 font-medium">
                 {shownRows.length}
               </span>
             </div>

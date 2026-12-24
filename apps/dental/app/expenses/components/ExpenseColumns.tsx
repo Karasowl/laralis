@@ -33,7 +33,7 @@ export function useExpenseColumns({
     const nameOf = (expense: ExpenseWithRelations) => expense.description || t('table.noDescription')
     const showDate = (value: unknown) => (value ? formatDate(String(value), locale) : '-')
     const recurringBadge = (className = '') => (
-      <Badge variant="secondary" className={`w-fit bg-primary/10 text-primary border-primary/30 ${className}`}>
+      <Badge variant="secondary" className={`w-fit bg-primary/10 text-blue-700 dark:text-blue-300 border-primary/30 ${className}`}>
         {t('table.recurringYes')}
       </Badge>
     )

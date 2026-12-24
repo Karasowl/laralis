@@ -6,9 +6,9 @@ import { BreakdownLine, BreakdownPopover } from './BreakdownPopover'
 import { markupText, type PriceFigures, type ProfitStatus } from './service-row'
 
 const PRICE_COLOR: Record<ProfitStatus, string> = {
-  loss: 'text-red-600 dark:text-red-400',
-  low: 'text-amber-600 dark:text-amber-400',
-  ok: 'text-emerald-600 dark:text-emerald-400',
+  loss: 'text-red-700 dark:text-red-400',
+  low: 'text-amber-700 dark:text-amber-400',
+  ok: 'text-emerald-700 dark:text-emerald-400',
 }
 
 /** The strip with the profit, here and in the card of the phone */

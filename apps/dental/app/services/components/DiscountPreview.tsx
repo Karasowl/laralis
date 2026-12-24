@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 const CARD_TONES = {
   plain: 'bg-card',
   price: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400',
-  savings: 'bg-primary/10 text-primary',
+  savings: 'bg-primary/10 text-blue-700 dark:text-blue-300',
 }
 
 interface PreviewCardProps {
@@ -26,7 +26,7 @@ export function PreviewCard({ label, value, note, tone = 'plain' }: PreviewCardP
 }
 
 const NOTICE_TONES = {
-  info: 'bg-primary/10 border-primary/30 text-primary',
+  info: 'bg-primary/10 border-primary/30 text-blue-700 dark:text-blue-300',
   warning: 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200',
   loss: 'bg-destructive/10 dark:bg-destructive/20 border-destructive/30 text-red-700 dark:text-red-300',
 }

@@ -59,7 +59,7 @@ interface ExpenseAlertsProps {
 }
 
 function severityBadgeClass(severity: BudgetAlertSeverity): string {
-  if (severity === 'high') return 'border-red-300 text-destructive bg-destructive/10'
+  if (severity === 'high') return 'border-red-300 text-red-700 bg-destructive/10 dark:border-red-800 dark:text-red-300'
   if (severity === 'medium') {
     return 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:bg-amber-950/30'
   }
@@ -125,15 +125,15 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                   className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 break-words">
-                    <p className="text-sm font-medium text-destructive">{item.name}</p>
-                    <p className="text-xs text-destructive">
+                    <p className="text-sm font-medium text-red-700 dark:text-red-300">{item.name}</p>
+                    <p className="text-xs text-red-700 dark:text-red-300">
                       {t('alerts.lowStockIndicator', {
                         current: item.stock_quantity,
                         minimum: item.min_stock_alert,
                       })}
                     </p>
                   </div>
-                  <Badge variant="outline" className="border-red-300 text-destructive">
+                  <Badge variant="outline" className="border-red-300 text-red-700 dark:border-red-800 dark:text-red-300">
                     {getSupplyCategoryLabel(item.category, tRoot)}
                   </Badge>
                 </div>
@@ -156,14 +156,14 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                   className="rounded-lg border border-primary/30 bg-primary/10 p-3 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 break-words">
-                    <p className="text-sm font-medium text-primary/95">{item.name}</p>
-                    <p className="text-xs text-primary">
+                    <p className="text-sm font-medium text-blue-700 dark:text-blue-300">{item.name}</p>
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
                       {item.price_change_percentage > 0
                         ? t('alerts.priceChangeUp', { value: item.price_change_percentage })
                         : t('alerts.priceChangeDown', { value: Math.abs(item.price_change_percentage) })}
                     </p>
                   </div>
-                  <div className="shrink-0 text-xs text-primary">
+                  <div className="shrink-0 text-xs text-blue-700 dark:text-blue-300">
                     <div>
                       {formatCurrency(item.registered_price_cents)} →{' '}
                       {formatCurrency(item.last_purchase_price_cents)}

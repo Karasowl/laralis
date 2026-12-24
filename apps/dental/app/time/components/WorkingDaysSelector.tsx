@@ -87,9 +87,9 @@ export function WorkingDaysSelector({
   }
 
   const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 80) return 'text-emerald-600 border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30'
-    if (confidence >= 60) return 'text-primary border-primary/30 bg-primary/10 dark:bg-primary/20/30'
-    return 'text-amber-600 border-amber-200 bg-amber-50 dark:bg-amber-950/30'
+    if (confidence >= 80) return 'text-emerald-700 border-emerald-200 bg-emerald-50 dark:text-emerald-300 dark:border-emerald-800 dark:bg-emerald-950/30'
+    if (confidence >= 60) return 'text-blue-700 border-primary/30 bg-primary/10 dark:text-blue-300'
+    return 'text-amber-700 border-amber-200 bg-amber-50 dark:text-amber-300 dark:border-amber-800 dark:bg-amber-950/30'
   }
 
   return (

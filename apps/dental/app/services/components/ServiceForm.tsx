@@ -227,12 +227,12 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
             </p>
           </div>
           <div className="rounded-lg border bg-primary/10 dark:bg-primary/20 p-4 shadow-sm backdrop-blur-sm">
-            <p className="text-xs uppercase tracking-wide text-primary dark:text-primary/80">{t('baseCost')}</p>
-            <p className="mt-1 text-2xl font-bold text-primary dark:text-primary/80 break-words">{formatCurrency(baseCostCents)}</p>
+            <p className="text-xs uppercase tracking-wide text-blue-700 dark:text-blue-300">{t('baseCost')}</p>
+            <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 break-words">{formatCurrency(baseCostCents)}</p>
           </div>
         </div>
         {costPerMinuteCents === 0 && (
-          <p className="text-xs text-amber-600 dark:text-amber-400 mt-3">{t('time_settings_warning')}</p>
+          <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">{t('time_settings_warning')}</p>
         )}
       </FormSection>
     </div>

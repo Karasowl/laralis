@@ -22,7 +22,7 @@ export function ServiceCostPopover({ figures, large = false }: ServiceCostPopove
       amount={cost}
       align="end"
       className={cn(
-        'items-center text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300',
+        'items-center text-orange-700 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300',
         large ? 'gap-1 font-semibold text-lg' : 'gap-1.5 font-medium'
       )}
       trigger={

@@ -54,7 +54,7 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
       return (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:justify-end">
           <span
-            className={cn(status !== 'ok' && 'font-medium', status === 'out' && 'text-destructive', status === 'low' && 'text-amber-700 dark:text-amber-500')}
+            className={cn(status !== 'ok' && 'font-medium', status === 'out' && 'text-red-700 dark:text-red-400', status === 'low' && 'text-amber-700 dark:text-amber-500')}
           >
             {count(supply.stock_quantity)}
           </span>
