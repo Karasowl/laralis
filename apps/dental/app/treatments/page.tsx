@@ -120,7 +120,8 @@ export default function TreatmentsPage() {
   const inList = (target: Treatment | null) => treatments.find(({ id }) => id === target?.id) ?? target
   const shownRefund = inList(useLastShown(refundTarget))
   const refundCents = shownRefund ? getPaidCents(shownRefund) : 0
-  useDialogFromAddress(clinicId, setDialogTarget)
+  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget].some((target) => target !== null)
+  useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
 
   const isAllowed = useAllowed()
   const canEdit = isAllowed('treatments.edit')

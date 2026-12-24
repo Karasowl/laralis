@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { summarizeTreatments } from '@/convex/treatmentList'
 import type { Patient, Treatment, useTreatments } from '@/hooks/use-treatments'
@@ -99,5 +99,48 @@ describe('the treatments of a single patient', () => {
     open()
 
     expect(screen.queryByRole('link', { name: 'treatments.removeFilter' })).toBeNull()
+  })
+})
+
+describe('an appointment of the calendar that takes long to arrive', () => {
+  let answer: (response: Response) => void
+  const arrive = async () => {
+    await act(async () => answer(new Response(JSON.stringify({ data: treatmentOf(ana) }))))
+    await act(async () => {})
+  }
+
+  beforeEach(() => {
+    list = listWith({ treatments: [treatmentOf(eva)], patients: [ana, eva] })
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { answer = resolve }))
+  })
+
+  it('opens', async () => {
+    open('?edit=t-p1')
+    await arrive()
+
+    expect(screen.getByRole('heading', { name: 'treatments.editTreatment' })).toBeDefined()
+  })
+
+  it.each([
+    ['charge', 'treatments.payment.registerPayment', 'treatments.payment.registerPayment'],
+    ['give the money back to', 'treatments.refund.button', 'treatments.refund.title'],
+    ['delete the treatment of', 'common.delete', 'treatments.deleteTreatment'],
+  ])('does not open on top of the window to %s somebody else', async (_name, action, title) => {
+    open('?edit=t-p1')
+    fireEvent.keyDown(screen.getByRole('button', { name: 'common.actions' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+    await screen.findByRole('heading', { name: title })
+    await arrive()
+
+    expect(screen.queryByRole('heading', { name: 'treatments.editTreatment' })).toBeNull()
+    expect(screen.getByRole('heading', { name: title })).toBeDefined()
+  })
+
+  it('does not take the place of the treatment that is being written', async () => {
+    open('?edit=t-p1')
+    fireEvent.click(screen.getByRole('button', { name: /addTreatment/ }))
+    await arrive()
+
+    expect(screen.getByRole('heading', { name: 'treatments.newTreatment' })).toBeDefined()
   })
 })
