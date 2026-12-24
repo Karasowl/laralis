@@ -84,6 +84,20 @@ describe('time settings route', () => {
     expect((await read()).working_days_config).toEqual(DAYS)
   })
 
+  it('does not count the week that a migration put in every old row', async () => {
+    const { working_days_per_month: _days, ...old } = STORED
+    const week = { manual: { ...DAYS.manual, wednesday: true, saturday: true }, detected: null, useHistorical: true }
+    rows = [{ ...old, working_days_config: week }]
+    expect(await read()).toMatchObject({ work_days: 22, working_days_config: null })
+
+    // The service wizard sends the time without the week, and the row looks new from then on
+    await save({ work_days: 22, hours_per_day: 8, real_pct: 80 })
+    expect((await read()).working_days_config).toBeNull()
+
+    await save({ working_days_config: week })
+    expect((await read()).working_days_config).toEqual(week)
+  })
+
   it('returns the percentage without floating point noise', async () => {
     rows = [{ ...STORED, real_pct: 0.57, real_hours_percentage: 0.57 }]
     expect((await read()).real_pct).toBe(57)

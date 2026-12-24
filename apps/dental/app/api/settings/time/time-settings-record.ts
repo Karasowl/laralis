@@ -22,6 +22,17 @@ const toPercent = (value: unknown) => {
   return roundTo2(stored <= 1 ? stored * 100 : stored);
 };
 
+/**
+ * An old migration put Monday to Saturday in every row. Nobody chose that week, so the days per month that
+ * the person wrote rule. The rows saved since then have those days in `working_days_per_month`.
+ */
+export function hasUnchosenWeek(row: ImportedRecord | null): boolean {
+  if (!row || row.working_days_per_month != null) return false;
+  const week = workingDaysConfigSchema.safeParse(row.working_days_config).data;
+  return Boolean(week?.useHistorical) && !week?.detected &&
+    Object.entries(week!.manual).every(([day, works]) => works === (day !== 'sunday'));
+}
+
 export function normalizeTimeSettingsRecord(row: ImportedRecord | null | undefined): TimeSettings | null {
   if (!row) return null;
   const week = workingDaysConfigSchema.safeParse(row.working_days_config);
@@ -33,7 +44,7 @@ export function normalizeTimeSettingsRecord(row: ImportedRecord | null | undefin
     hours_per_day: row.hours_per_day,
     real_pct: toPercent(row.real_hours_percentage ?? row.real_pct),
     monthly_goal_cents: row.monthly_goal_cents ?? null,
-    working_days_config: week.success ? week.data : null,
+    working_days_config: week.success && !hasUnchosenWeek(row) ? week.data : null,
     updated_at: row.updated_at,
   };
 }

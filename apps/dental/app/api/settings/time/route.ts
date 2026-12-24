@@ -11,6 +11,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConve
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import {
   findTimeSettingsProblem,
+  hasUnchosenWeek,
   normalizeTimeSettingsRecord,
   readTimeSettingsChanges,
   toTimeSettingsColumns,
@@ -154,6 +155,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       : getLocalStore().get(clinicId) ?? null;
     const stored = normalizeTimeSettingsRecord(storedRow);
     const changes = readTimeSettingsChanges(body);
+    // The names that are stored below say that the person chose the week too
+    if (changes.working_days_config === undefined && hasUnchosenWeek(storedRow)) changes.working_days_config = null;
     const problem = findTimeSettingsProblem(changes, stored);
 
     if (problem) {
