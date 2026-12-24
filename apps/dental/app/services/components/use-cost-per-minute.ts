@@ -18,7 +18,9 @@ interface CostPerMinuteOptions {
  */
 export function useCostPerMinute({ services, loading, clinicId, enabled }: CostPerMinuteOptions): number | null | undefined {
   const listed = services.find((service) => service.est_minutes > 0)
-  const time = useTimeSettings({ clinicId, autoLoad: enabled && !loading && !listed })
+  const alone = enabled && !loading && !listed
+  // Coming back from another tab where the costs were added. An open form only works out its figures again.
+  const time = useTimeSettings({ clinicId, autoLoad: alone, refreshOnReturn: alone })
 
   if (listed) return listed.fixed_cost_cents / listed.est_minutes
   if (!time.ready) return undefined
