@@ -1289,7 +1289,8 @@
     "refreshed": "The data is up to date",
     "refresh_error": "Some data could not be updated. Try again",
     "costs_hidden": "Your role cannot see the fixed costs or the assets, so the cost per minute is not shown",
-    "costs_failed": "The costs could not be loaded. Tap Refresh to try again"
+    "costs_failed": "The costs could not be loaded. Tap Refresh to try again",
+    "loadFailed": "We could not show your work time"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
@@ -1850,7 +1851,8 @@
     "category_not_renamed": "The new name was not saved",
     "category_not_deleted": "The category was not deleted",
     "category_delete_question": "Delete the category {name}?",
-    "category_delete_moves": "Whatever is in it will move to {category}."
+    "category_delete_moves": "Whatever is in it will move to {category}.",
+    "suggested_price_before_discount": "Price before the discount that leaves you a {margin}% markup"
   },
   "assets": {
     "entity": "Asset",

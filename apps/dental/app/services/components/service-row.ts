@@ -47,6 +47,12 @@ function discountText(service: ListedService): string | null {
   return service.discount_type === 'percentage' ? `${value}%` : formatCurrency(pesosToCents(value))
 }
 
+/** The price to write in the form: once the discount is taken it leaves the configured markup. */
+function suggestedPrice({ discount_type, discount_value }: ServicePricing, costCents: number, markup: number | null) {
+  if (markup === null) return null
+  return priceBeforeDiscount({ price_cents: calcularPrecioFinal(costCents, markup), discount_type, discount_value }) || null
+}
+
 /** Everything the list shows about the money of one service. */
 export function priceFigures(service: ListedService) {
   const minutes = service.est_minutes || service.duration_minutes || 0
@@ -72,7 +78,7 @@ export function priceFigures(service: ListedService) {
     markup,
     status,
     configuredMarkup,
-    suggestedPriceCents: configuredMarkup === null ? null : calcularPrecioFinal(costCents, configuredMarkup),
+    suggestedPriceCents: suggestedPrice(service, costCents, configuredMarkup),
   }
 }
 

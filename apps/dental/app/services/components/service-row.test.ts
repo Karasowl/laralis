@@ -69,6 +69,14 @@ describe('priceFigures', () => {
     expect(priceFigures({ ...cleaning, margin_pct: -5 })).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
   })
 
+  it('suggests a price that still leaves the markup once the discount is taken', () => {
+    const with60 = (discount_type: string, discount_value: number) =>
+      priceFigures({ ...cleaning, discount_type, discount_value }).suggestedPriceCents
+    expect(with60('fixed', 500)).toBe(31744 + 50000)
+    expect(with60('percentage', 50)).toBe(63488)
+    expect(with60('percentage', 100)).toBeNull()
+  })
+
   it('works out the cost per minute from the service itself', () => {
     expect(priceFigures(cleaning).costPerMinuteCents).toBe(424)
     expect(priceFigures({ ...cleaning, est_minutes: 0 }).costPerMinuteCents).toBe(0)

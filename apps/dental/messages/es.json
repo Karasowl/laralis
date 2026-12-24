@@ -1404,7 +1404,8 @@
     "refreshed": "Los datos están al día",
     "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo",
     "costs_hidden": "Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto",
-    "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo"
+    "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo",
+    "loadFailed": "No pudimos mostrar tu tiempo de trabajo"
   },
   "supplies": {
     "title": "Insumos",
@@ -1867,7 +1868,8 @@
     "category_not_renamed": "No se guardó el nombre nuevo",
     "category_not_deleted": "No se eliminó la categoría",
     "category_delete_question": "¿Eliminar la categoría {name}?",
-    "category_delete_moves": "Lo que esté en ella pasará a {category}."
+    "category_delete_moves": "Lo que esté en ella pasará a {category}.",
+    "suggested_price_before_discount": "Precio antes del descuento para que te quede {margin}% de recargo"
   },
   "businessSetup": {
     "assets": {

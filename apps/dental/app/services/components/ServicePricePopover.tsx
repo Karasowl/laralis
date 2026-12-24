@@ -30,6 +30,7 @@ export function ServicePricePopover({ figures, large = false }: ServicePricePopo
   const { status, markup, configuredMarkup, suggestedPriceCents } = figures
   const price = formatCurrency(figures.priceCents)
   const before = figures.discount === null ? null : formatCurrency(figures.priceBeforeDiscountCents)
+  const advice = before ? 'suggested_price_before_discount' : 'suggested_price_for_margin'
 
   return (
     <BreakdownPopover
@@ -73,7 +74,7 @@ export function ServicePricePopover({ figures, large = false }: ServicePricePopo
           <p className="font-semibold">{t('margin_warning')}</p>
           {configuredMarkup !== null && suggestedPriceCents !== null && (
             <p>
-              {t('suggested_price_for_margin', { margin: Number(configuredMarkup.toFixed(2)) })}:{' '}
+              {t(advice, { margin: Number(configuredMarkup.toFixed(2)) })}:{' '}
               <span className="font-bold">{formatCurrency(suggestedPriceCents)}</span>
             </p>
           )}
