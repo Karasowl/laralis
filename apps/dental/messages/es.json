@@ -3753,7 +3753,7 @@
         "nextQuarter": "Próximo trimestre",
         "yearEnd": "Cierre anual",
         "range": "Rango estimado",
-        "insufficientData": "No se muestra pronóstico. Hay {months} meses completos con ingresos y se requieren al menos 3."
+        "insufficientData": "No se muestra pronóstico. {months, plural, =0 {No hay meses completos con ingresos} one {Hay # mes completo con ingresos} other {Hay # meses completos con ingresos}} y se requieren al menos 3."
       },
       "services": {
         "mostProfitable": "Servicios más rentables",
@@ -3909,11 +3909,11 @@
       "line3": "Actualmente tienes {currentRevenue} en ingresos este mes. Necesitas {revenueGap} más para alcanzar tu meta, lo que requiere aproximadamente {days} días al ritmo actual.",
       "line3_goalReached": "¡Felicidades! Has alcanzado tu meta mensual de {monthlyTarget}. ¡Sigue con el excelente trabajo!",
       "goalBadge": "¡Meta Alcanzada!",
-      "gapBadge": "Faltan {days, number} días al ritmo actual",
-      "gapBadgeAtRisk": "⚠️ Faltan {days, number} días (solo quedan {remaining})",
-      "daysLabel": "{days, number} días",
+      "gapBadge": "{days, plural, one {Falta # día al ritmo actual} other {Faltan # días al ritmo actual}}",
+      "gapBadgeAtRisk": "{days, plural, one {Falta # día} other {Faltan # días}} y {remaining, plural, =0 {ya no queda ninguno} one {solo queda #} other {solo quedan #}}",
+      "daysLabel": "{days, plural, one {# día} other {# días}}",
       "goalMessage": "¡Has alcanzado exitosamente tu meta mensual! Continúa monitoreando para mantener la rentabilidad.",
-      "atRiskWarning": "⚠️ Al ritmo actual necesitas {days, number} días, pero solo quedan {remaining} días laborables este mes. Necesitas aumentar tu ritmo diario.",
+      "atRiskWarning": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}}, y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}. Necesitas aumentar tu ritmo diario.",
       "noIncomeBadge": "Sin ingresos este mes",
       "neededPerDay": "Necesitas por día laboral",
       "noIncomeHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Queda # día laboral este mes.} other {Quedan # días laborales este mes.}} Registra tus tratamientos para ver a qué ritmo vas."
@@ -4576,13 +4576,13 @@
       "progress": "Progreso",
       "remaining": "Te faltan",
       "daysWorked": "Días laborables transcurridos",
-      "projection": "Al ritmo actual, alcanzarás la meta en {days, number} días laborables. Quedan {remaining}",
+      "projection": "Al ritmo actual, alcanzarás la meta en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
       "atRisk": "Necesitas acelerar el ritmo para alcanzar la meta este mes",
       "congratulations": "¡Felicitaciones! 🎉",
       "goalReached": "{isExact, select, true {Llegaste justo a tu meta} other {Superaste tu meta por {excess}}}",
       "suggestion": {
         "title": "Sugerencia para alcanzar la meta",
-        "message": "Necesitas generar {daily} diarios en los próximos {remainingDays} días laborables",
+        "message": "{remainingDays, plural, one {Necesitas generar {daily} en el último día laboral del mes} other {Necesitas generar {daily} diarios en los # días laborales que quedan}}",
         "noDaysLeft": "Ya no quedan días laborales este mes y faltan {gap} para la meta"
       },
       "status": {
@@ -4649,7 +4649,7 @@
       "losses": "Con pérdidas",
       "tooltips": {
         "avgTicket": {
-          "formula": "Precio de los tratamientos completados y no reembolsados ÷ Cuántos fueron",
+          "formula": "Facturado ÷ Tratamientos completados",
           "explanation": "El ingreso promedio que generas por cada tratamiento realizado. Un ticket más alto indica servicios de mayor valor.",
           "labels": {
             "billed": "Facturado",
@@ -4657,7 +4657,7 @@
           }
         },
         "patientsNeeded": {
-          "formula": "Ingreso que falta ÷ (Ticket Promedio × Días laborables que quedan)",
+          "formula": "Lo que falta para el punto de equilibrio ÷ Días laborales que quedan ÷ Ticket promedio",
           "explanation": "Cuántos pacientes necesitas atender diariamente para cubrir todos tus costos fijos y variables.",
           "formulaFinished": "Punto de equilibrio ÷ Días laborales del período ÷ Ticket promedio",
           "labels": {

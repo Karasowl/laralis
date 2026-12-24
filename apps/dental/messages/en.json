@@ -3562,7 +3562,7 @@
         "nextQuarter": "Next quarter",
         "yearEnd": "Year end",
         "range": "Expected range",
-        "insufficientData": "No forecast is shown. There are {months} complete months with income and at least 3 are required."
+        "insufficientData": "No forecast is shown. {months, plural, =0 {There are no complete months with income} one {There is # complete month with income} other {There are # complete months with income}} and at least 3 are required."
       },
       "services": {
         "mostProfitable": "Most profitable services",
@@ -3943,11 +3943,11 @@
       "line3": "You currently have {currentRevenue} in revenue this month. You need {revenueGap} more to reach your target, which requires approximately {days} days at current pace.",
       "line3_goalReached": "Congratulations! You've reached your monthly target of {monthlyTarget}. Keep up the excellent work!",
       "goalBadge": "Goal Reached!",
-      "gapBadge": "{days, number} days needed at current pace",
-      "gapBadgeAtRisk": "⚠️ {days, number} days needed (only {remaining} left)",
-      "daysLabel": "{days, number} days",
+      "gapBadge": "{days, plural, one {# day needed at the current pace} other {# days needed at the current pace}}",
+      "gapBadgeAtRisk": "{days, plural, one {# day needed} other {# days needed}} and {remaining, plural, =0 {none left} other {only # left}}",
+      "daysLabel": "{days, plural, one {# day} other {# days}}",
       "goalMessage": "You've successfully reached your monthly target! Continue monitoring to maintain profitability.",
-      "atRiskWarning": "⚠️ At current pace you need {days, number} days, but only {remaining} working days remain this month. You need to increase your daily pace.",
+      "atRiskWarning": "At the current pace you need {days, plural, one {# work day} other {# work days}}, and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}. You need to increase your daily pace.",
       "noIncomeBadge": "No revenue this month",
       "neededPerDay": "Needed per work day",
       "noIncomeHelp": "{remaining, plural, =0 {There are no work days left this month.} one {There is # work day left this month.} other {There are # work days left this month.}} Record your treatments to see your pace."
@@ -4565,13 +4565,13 @@
       "progress": "Progress",
       "remaining": "Remaining",
       "daysWorked": "Working days elapsed",
-      "projection": "At the current pace, you'll reach the goal in {days, number} working days. There are {remaining} left",
+      "projection": "At the current pace, you will reach the goal in {days, plural, one {# work day} other {# work days}}. {remaining, plural, other {# left}}",
       "atRisk": "You need to accelerate the pace to reach the goal this month",
       "congratulations": "Congratulations! 🎉",
       "goalReached": "{isExact, select, true {You reached your goal exactly} other {You exceeded your goal by {excess}}}",
       "suggestion": {
         "title": "Suggestion to reach the goal",
-        "message": "You need to generate {daily} daily for the next {remainingDays} working days",
+        "message": "{remainingDays, plural, one {You need to generate {daily} on the last work day of the month} other {You need to generate {daily} daily over the # work days left}}",
         "noDaysLeft": "There are no work days left this month and the goal is {gap} away"
       },
       "status": {
@@ -4638,7 +4638,7 @@
       "losses": "Losses",
       "tooltips": {
         "avgTicket": {
-          "formula": "Price of completed treatments that were not refunded ÷ How many they were",
+          "formula": "Billed ÷ Completed treatments",
           "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services.",
           "labels": {
             "billed": "Billed",
@@ -4646,7 +4646,7 @@
           }
         },
         "patientsNeeded": {
-          "formula": "Missing revenue ÷ (Avg Ticket × Work days left)",
+          "formula": "What is missing to break even ÷ Work days left ÷ Average ticket",
           "explanation": "How many patients you need to see daily to cover all your fixed and variable costs.",
           "formulaFinished": "Break-even point ÷ Work days in the period ÷ Average ticket",
           "labels": {

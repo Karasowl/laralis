@@ -113,7 +113,7 @@ export default function ServicesPage() {
   return (
     <AppLayout>
       {/* The room at the end keeps the last row free of the round button of the assistant, as phones already do */}
-      <div className="container mx-auto p-6 sm:pb-24 max-w-7xl space-y-6" data-testid="services-page">
+      <div className="container mx-auto p-6 max-w-7xl space-y-6" data-testid="services-page">
         <PageHeader
           title={t('title')}
           subtitle={t('subtitle')}
