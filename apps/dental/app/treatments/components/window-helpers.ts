@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type WheelEvent } from 'react'
 
 /**
  * The middle of the shared window shrinks to what the screen leaves. Without this a short screen,
@@ -49,14 +49,41 @@ export function useWindowFocus(isOpen: boolean) {
 export function useReturnFocus(isOpen: boolean) {
   useBackButton(isOpen)
   const opener = useRef<HTMLElement | null>(null)
+  const nextRow = useRef<HTMLElement | null>(null)
   // Before the window has it
   useLayoutEffect(() => {
-    if (isOpen) opener.current = findOpener()
+    if (!isOpen) return
+    opener.current = findOpener()
+    nextRow.current = sameButtonInNextRow(opener.current)
   }, [isOpen])
   // Once the window has let it go, or it would take it back
   useEffect(() => {
-    if (isOpen) return () => opener.current?.focus({ preventScroll: true })
+    if (!isOpen) return
+    return () => {
+      const target = opener.current?.isConnected ? opener.current : nextRow.current
+      target?.focus({ preventScroll: true })
+    }
   }, [isOpen])
+
+  /** For when one more Enter on the button that opened it would do the same thing again */
+  return useCallback(() => {
+    const menu = opener.current?.parentElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
+    if (menu) opener.current = menu
+  }, [])
+}
+
+/** Where the person goes on when what they opened leaves the list */
+function sameButtonInNextRow(button: HTMLElement | null): HTMLElement | null {
+  const row = button?.closest('tr')
+  if (!button || !row) return null
+  const neighbour = row.nextElementSibling ?? row.previousElementSibling
+  const place = Array.from(row.querySelectorAll('button')).indexOf(button as HTMLButtonElement)
+  return neighbour?.querySelectorAll('button')[place] ?? null
+}
+
+/** With the cursor in a number, the wheel of the mouse would change it instead of moving the page */
+export function keepNumber({ target }: WheelEvent) {
+  if (target instanceof HTMLInputElement && target.type === 'number') target.blur()
 }
 
 type CloseWatcherClass = new () => { onclose: (() => void) | null; destroy: () => void }

@@ -97,6 +97,57 @@ describe('the windows of the zone', () => {
     })
   })
 
+  describe('opened from a row of a list', () => {
+    function List({ Window }: { Window: (props: OpenProps & { save: () => void }) => JSX.Element }) {
+      const [rows, setRows] = useState(['ana', 'beto'])
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <table>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row}>
+                  <td>
+                    <button onClick={() => setOpen(true)}>pay {row}</button>
+                    <button aria-haspopup="menu" onClick={() => setOpen(true)}>menu {row}</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Window open={open} close={() => setOpen(false)} save={() => setRows(['beto'])} />
+        </>
+      )
+    }
+    const openFrom = (name: string) => {
+      screen.getByText(name).focus()
+      fireEvent.click(screen.getByText(name))
+    }
+
+    it('goes on in the next row when that one is deleted', async () => {
+      render(<List Window={({ open, close, save }) => (
+        <DeleteDialog
+          open={open} title="title" description="description" onClose={close}
+          onDelete={async () => { save(); return { ok: true } }}
+        />
+      )} />)
+      openFrom('menu ana')
+      fireEvent.click(await screen.findByRole('button', { name: 'delete' }))
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu beto')))
+    })
+
+    it('does not leave the cursor where one more Enter would charge again', async () => {
+      render(<List Window={({ open, close }) => (
+        <PaymentDialog open={open} onOpenChange={close} treatment={treatment} onSubmit={saved} />
+      )} />)
+      openFrom('pay ana')
+      fireEvent.submit(await screen.findByLabelText('paymentAmount'))
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu ana')))
+    })
+  })
+
   it('still knows what it was showing while it slides out', () => {
     let close: () => void = () => undefined
     function Title() {

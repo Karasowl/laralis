@@ -73,4 +73,18 @@ describe('PaymentDialog', () => {
 
     expect(amountInput.value).toBe('10')
   })
+
+  it('does not charge with the Enter that opened it still pressed, nor changes the amount with the wheel', () => {
+    render(<PaymentDialog open onOpenChange={vi.fn()} treatment={treatment} onSubmit={vi.fn(async () => ({ ok: true }))} />)
+    const amountInput = screen.getByLabelText('paymentAmount')
+    amountInput.focus()
+
+    // False when the browser is told not to do what it does with that key, which here is to send the form
+    expect(fireEvent.keyDown(amountInput, { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(amountInput, { key: 'Enter' })).toBe(true)
+
+    // The browser only changes the number that has the cursor
+    fireEvent.wheel(amountInput)
+    expect(document.activeElement).not.toBe(amountInput)
+  })
 })

@@ -10,6 +10,7 @@ import type { TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT, ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
+import { keepNumber } from './window-helpers'
 
 interface TreatmentFormProps {
   form: UseFormReturn<TreatmentFormData>
@@ -69,6 +70,7 @@ export function TreatmentForm({
   return (
     <fieldset
       disabled={readOnly}
+      onWheel={keepNumber}
       // To be read, with the same contrast as always
       className={cn('min-w-0 space-y-6', readOnly && 'pointer-events-none [&_:disabled]:opacity-100')}
     >

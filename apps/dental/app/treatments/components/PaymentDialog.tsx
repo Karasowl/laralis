@@ -17,7 +17,7 @@ import type { SaveResult } from '@/hooks/use-treatments'
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
-import { useReturnFocus } from './window-helpers'
+import { keepNumber, useReturnFocus } from './window-helpers'
 
 interface PaymentDialogProps {
   open: boolean
@@ -44,7 +44,7 @@ export function PaymentDialog({
   const [amount, setAmount] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [balanceChanged, setBalanceChanged] = useState(false)
-  useReturnFocus(open)
+  const leaveOpener = useReturnFocus(open)
 
   const treatmentId = treatment?.id
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
@@ -76,7 +76,9 @@ export function PaymentDialog({
     setIsSubmitting(true)
     const { ok } = await onSubmit(treatment.id, amountCents, balanceCents)
     setIsSubmitting(false)
-    if (ok) onOpenChange(false)
+    if (!ok) return
+    leaveOpener()
+    onOpenChange(false)
   }
 
   const patientName = treatment.patient
@@ -96,7 +98,13 @@ export function PaymentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form
+          onSubmit={handleSubmit}
+          // The Enter that opened the window, still pressed, would charge it
+          onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
+          onWheel={keepNumber}
+          noValidate
+        >
           <div className="grid gap-4 py-4">
             {/* Current balance */}
             <div className="rounded-lg bg-muted p-4">
