@@ -221,6 +221,34 @@ describe('PUT /api/services/[id]', () => {
     expect(calls).toEqual([])
   })
 
+  describe('with $150 off', () => {
+    beforeEach(() => {
+      Object.assign(tables.services[0], { original_price_cents: 120000, price_cents: 105000, discount_type: 'fixed', discount_value: 150 })
+    })
+
+    it('does not accept a price below that discount, which would charge nothing', async () => {
+      const response = await update({ original_price_cents: 10000 })
+      expect(response.status).toBe(400)
+      expect((await response.json()).message).toBe('services.errors.discount_over_price')
+      expect((await update({ discount_value: 1200.01 })).status).toBe(400)
+      expect(calls).toEqual([])
+      expect((await update({ original_price_cents: 15000 })).status).toBe(200)
+      expect(saved()).toMatchObject({ original_price_cents: 15000, price_cents: 0 })
+    })
+
+    it('still edits a service that was stored like that', async () => {
+      Object.assign(tables.services[0], { original_price_cents: 10000, price_cents: 0 })
+      expect((await update({ name: 'Extracción simple' })).status).toBe(200)
+      expect((await update({ name: 'Extracción', original_price_cents: 10000, discount_type: 'fixed', discount_value: 150 })).status).toBe(200)
+      expect((await update({ original_price_cents: 12000 })).status).toBe(400)
+    })
+
+    it('leaves the discount for all as it is, because its window says how many end up free', async () => {
+      expect((await update({ discount_type: 'fixed', discount_value: 700, discount_is_general: true }, 'limpieza')).status).toBe(200)
+      expect(saved()).toMatchObject({ original_price_cents: 65000, price_cents: 0 })
+    })
+  })
+
   it('does not reach the services of another clinic', async () => {
     expect((await update({ name: 'X' }, 'ajena')).status).toBe(404)
     expect((await update({ name: 'X' }, 'nadie')).status).toBe(404)
@@ -229,6 +257,13 @@ describe('PUT /api/services/[id]', () => {
 })
 
 describe('POST /api/services', () => {
+  it('does not create a service whose discount in pesos is bigger than its price', async () => {
+    const response = await create({ original_price_cents: 10000, discount_type: 'fixed', discount_value: 150 })
+    expect(response.status).toBe(400)
+    expect((await response.json()).message).toBe('services.errors.discount_over_price')
+    expect(calls).toEqual([])
+  })
+
   it('saves the price before the discount, the markup and a recipe with decimals', async () => {
     const response = await create({
       original_price_cents: 89950, margin_pct: 80, discount_type: 'percentage', discount_value: 10,

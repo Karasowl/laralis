@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import { priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing } from '@/components/pricing/service-price'
+import {
+  isDiscountOverPrice, priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing,
+} from '@/components/pricing/service-price'
 import { proposedPriceCents } from '@/lib/calc/tarifa'
 import { numberFrom } from '@/lib/validation'
 
@@ -140,6 +142,11 @@ export function serviceChanges(current: ServicePricing, input: ServiceInput): Re
   if (requested !== undefined || discount_type !== undefined || discount_value !== undefined) {
     const original_price_cents = requested ?? priceBeforeDiscount(current)
     const price_cents = priceAfterDiscount(original_price_cents, type, value)
+    // The window of the discount for all counts the services that it leaves free, so there it is on purpose
+    const isMistake = !input.discount_is_general && isDiscountOverPrice(original_price_cents, type, value)
+    if (isMistake && movesPrice(current, { original_price_cents, price_cents, discount_type: type, discount_value: value })) {
+      return 'services.errors.discount_over_price'
+    }
     Object.assign(changes, { original_price_cents, price_cents, final_price_with_discount_cents: price_cents })
   }
   return Object.fromEntries(Object.entries(changes).filter(([, column]) => column !== undefined))

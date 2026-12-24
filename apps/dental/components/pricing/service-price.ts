@@ -33,6 +33,10 @@ export function priceAfterDiscount(originalPriceCents: number, discountType: str
   return originalPriceCents
 }
 
+/** A discount in pesos bigger than the price is almost always a typing mistake, and it charges nothing */
+export const isDiscountOverPrice = (originalPriceCents: number, discountType: string, discountValue: number): boolean =>
+  discountType === 'fixed' && Math.round(discountValue * 100) > originalPriceCents
+
 /**
  * Price before the discount. `price_cents` is what patients pay, so a stored original that does
  * not lead to it (older rows, or a price changed on its own) gives way to that price.

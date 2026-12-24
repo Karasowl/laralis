@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { priceAfterDiscount, priceBeforeDiscount, type DiscountType } from '@/components/pricing/service-price'
-import { pesosToCents } from '@/lib/money'
+import { isDiscountOverPrice, priceAfterDiscount, priceBeforeDiscount, type DiscountType } from '@/components/pricing/service-price'
 import { hasDiscount, type ListedService } from './service-row'
 
 const MAX_FIXED_PESOS = 99_999_999.99
@@ -51,7 +50,7 @@ export const discountSchema = ({ priceCents, removable = true, applicable = true
         if (value > 100) reject('discount_value', 'services.errors.discount_percentage')
       } else if (value > MAX_FIXED_PESOS) {
         reject('discount_value', 'services.errors.discount')
-      } else if (priceCents !== undefined && pesosToCents(value) > priceCents) {
+      } else if (priceCents !== undefined && isDiscountOverPrice(priceCents, type, value)) {
         reject('discount_value', 'services.errors.discount_over_price')
       }
     })

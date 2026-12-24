@@ -130,6 +130,28 @@ describe('ServiceEditorModal', () => {
     }, expect.any(String)))
   })
 
+  it('does not save a price below its discount in pesos, and says it with the words of the discount window', async () => {
+    const extraction = { ...service, original_price_cents: 120000, price_cents: 105000, discount_type: 'fixed' as const, discount_value: 150 }
+    const { onSave, type, save } = open({ service: extraction })
+    type('price_before_discount', '100')
+    save()
+    await screen.findByText('services.errors.discount_over_price')
+    expect(onSave).not.toHaveBeenCalled()
+
+    type('price_before_discount', '150')
+    expect(screen.queryByText('services.errors.discount_over_price')).toBeNull()
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ original_price_cents: 15000 }), expect.any(String)))
+  })
+
+  it('still changes the name of a service that was stored with a price below its discount', async () => {
+    const free = { ...service, original_price_cents: 10000, price_cents: 0, discount_type: 'fixed' as const, discount_value: 150 }
+    const { onSave, type, save } = open({ service: free })
+    type(/fields\.name/, 'Extracción simple')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Extracción simple' }, expect.any(String)))
+  })
+
   it('stays open with what was typed when it could not be saved', async () => {
     const onSave = vi.fn(async () => false)
     const { onClose, field, type, save } = open({ service, onSave })

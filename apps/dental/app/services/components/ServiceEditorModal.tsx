@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
+import { isDiscountOverPrice } from '@/components/pricing/service-price'
 import { FormModal } from '@/components/ui/form-modal'
 import { FocusedContent } from './FocusedContent'
 import { EMPTY_LINE } from './RecipeLines'
@@ -78,7 +79,16 @@ export function ServiceEditorModal({
       form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
       return
     }
-    await save(servicePayload(draft, figures, canSetPrices, service ?? undefined))
+    const payload = servicePayload(draft, figures, canSetPrices, service ?? undefined)
+    // Only for a new price: a service that was stored like that can still change its name
+    if (
+      'original_price_cents' in payload &&
+      isDiscountOverPrice(figures.priceCents, service?.discount_type ?? 'none', Number(service?.discount_value ?? 0))
+    ) {
+      form.setError('price', { message: 'services.errors.discount_over_price' }, { shouldFocus: true })
+      return
+    }
+    await save(payload)
   })
 
   return (

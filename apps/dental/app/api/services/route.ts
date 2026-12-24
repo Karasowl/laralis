@@ -11,7 +11,7 @@ import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { priceAfterDiscount } from '@/components/pricing/service-price';
+import { isDiscountOverPrice, priceAfterDiscount } from '@/components/pricing/service-price';
 import { PROPOSED_MARKUP_PCT, proposedPriceCents } from '@/lib/calc/tarifa';
 import { fixedCostPerMinuteCents } from './clinic-costs';
 import { canSetPrices, pricePermissionError } from './price-permission';
@@ -224,6 +224,9 @@ export async function POST(request: NextRequest) {
       const costCents = convexOnly && !(setsPrices && bringsPrice) ? await costOfNewService(clinicId, est_minutes, recipe) : 0;
 
       const original_price_cents = newServicePriceCents(input, costCents);
+      if (isDiscountOverPrice(original_price_cents, discount_type, discount_value)) {
+        return invalid(t('services.errors.discount_over_price'));
+      }
       const price_cents = priceAfterDiscount(original_price_cents, discount_type, discount_value);
       const service = {
         name,
