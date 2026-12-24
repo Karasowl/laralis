@@ -165,7 +165,12 @@ export function PaymentDialog({
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       {isOverForm && <DialogPortal><DialogOverlay className="z-[80]" /></DialogPortal>}
       <DialogContent
-        className={cn('max-h-[95vh] overflow-y-auto sm:max-w-[480px]', isOverForm && 'z-[90]')}
+        className={cn(
+          'max-h-[95vh] overflow-y-auto',
+          // Completing it has one more button, and the three go in one line
+          onLeaveOwed ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]',
+          isOverForm && 'z-[90]'
+        )}
         // On what is charged, also when there is something to choose before it
         onOpenAutoFocus={(event) => {
           event.preventDefault()
