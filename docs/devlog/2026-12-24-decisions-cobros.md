@@ -130,7 +130,7 @@ borrado de la clínica. También entra en la exportación para IA.
 | `credit_left_cents` | Lo que dejó a favor al cancelarse. Con eso se sabe cuánto regresa si se reactiva |
 
 **Campo que ya no se usa:** `treatments.paid_before_lower_price_cents`, que agregó la depuración y todavía no se publica. Guardaba lo que un precio más
-bajo se llevaba. Ahora nada se lo lleva, así que nadie lo escribe ni lo lee. Falta quitarlo de `docs/database/schemas/SCHEMA-v8-2026-12-24.md`.
+bajo se llevaba. Ahora nada se lo lleva, así que nadie lo escribe ni lo lee.
 
 ## Lo que otras pantallas y Lara pueden recibir
 
@@ -214,10 +214,11 @@ respuestas y sin permiso de cobrar: ninguna movió mal el dinero, ni dejó a nad
 
 ## Una ventana que quedaba tapada
 
-"Completar y cobrar" se abría bien desde la lista. Desde el formulario se abría detrás de él, y la app parecía congelada. Las ventanas de `dialog.tsx` van en
-la altura 70 y los formularios en la 80. Las pruebas pasaban porque ahí no se pinta nada, y el robot también, porque la ventana de atrás deja de recibir toques
-y el clic llegaba a la que no se veía. **Lo que se ve se comprueba mirando una captura.** Ahora esa ventana sube cuando se abre sobre el formulario
-(`isOverForm`), con su prueba en `ChangeWindows.test.tsx`.
+"Completar y cobrar" se abría bien desde la lista. Desde el formulario se abría detrás de él, y la app parecía congelada. Las ventanas de `dialog.tsx` iban
+en la altura 70 y los formularios en la 80. Las pruebas pasaban porque ahí no se pinta nada, y el robot también, porque la ventana de atrás deja de recibir
+toques y el clic llegaba a la que no se veía. **Lo que se ve se comprueba mirando una captura.**
+
+Primero subió solo esa ventana. Ahora está arreglado en la pieza común, como se cuenta en "Los cabos que quedaban en otras partes".
 
 ## Archivos principales
 
@@ -230,10 +231,13 @@ y el clic llegaba a la que no se veía. **Lo que se ve se comprueba mirando una 
 - Pacientes, en `app/patients/components`: `PatientCredit.tsx`, `GiveBackDialog.tsx`, `OwedBadges.tsx` y `SameNameDialog.tsx`
 - Recetas: `app/prescriptions/prescription-list.ts` y `app/api/prescriptions/prescription-rules.ts`
 - Respaldos: `lib/snapshots/restore-plan.ts` y `lib/snapshots/convex-backup.ts`
+- Nombre repetido en la bandeja y en Lara: `app/api/inbox/store.ts`, `app/api/inbox/convert/route.ts`, `components/inbox/ConvertLeadDialog.tsx` y, en
+  `components/ai-assistant/EntryMode`, `use-entry-form.ts` y `EntrySameName.tsx`
+- Alturas de las ventanas: `components/ui/dialog.tsx` y `components/ui/mobile-modal.tsx`
 
 **Textos.** 83 claves nuevas en cada idioma. Casi todas están en `treatments.money`, `patients.credit`, `treatments.complete`, `treatments.errors`,
-`treatments.payment`, `treatments.deposit` y `patients.same_name`. Se quitaron `patients.errors.duplicate_name` y `treatments.errors.priceBelowPaid`, que ya no
-se usan. Cambiaron `patients.errors.duplicate_name_detail`, `patients.errors.first_visit_date_invalid` y `treatments.errors.completedRequiresPrice`.
+`treatments.payment`, `treatments.deposit` y `patients.same_name`. Se quitaron `patients.errors.duplicate_name`, `treatments.errors.priceBelowPaid` e
+`inbox.convert.errors.DUPLICATE_PATIENT_NAME`, que ya no se usan. Cambiaron `patients.errors.duplicate_name_detail`, `patients.errors.first_visit_date_invalid` y `treatments.errors.completedRequiresPrice`.
 
 ## Cómo probarlo
 
@@ -241,6 +245,7 @@ se usan. Cambiaron `patients.errors.duplicate_name_detail`, `patients.errors.fir
 cd apps/dental
 npx vitest run --coverage.enabled=false app/treatments app/api/treatments app/patients app/api/patients lib/patients
 npx vitest run --coverage.enabled=false app/prescriptions app/api/prescriptions lib/calc/treatment convex/treatment lib/snapshots lib/export
+npx vitest run --coverage.enabled=false components/ui components/inbox app/api/inbox components/ai-assistant lib/ai
 npm run i18n:check
 npm run dev:cloud
 ```
@@ -267,31 +272,56 @@ vigencia de 30 días desde hoy. Las demás de esta parte se revisaron leyendo y 
 - **Una pestaña abierta desde antes de publicar.** Ahí, cambiar el precio de uno cancelado puede contestar `payment_not_allowed` y no guardarse. Al recargar
   la página ya funciona. Lo demás sigue igual.
 
-## Al juntar esta rama
+## Los cabos que quedaban en otras partes
 
-Se probó en una copia aparte con `debug/union-2026-12-23` en `6b0daf2c`. Solo chocan los dos archivos de textos, y en un solo lugar: `patients.activity`. Se
-quedan los dos cambios, `spent` como lo dejó la otra parte ("Facturado" y "Billed") y la clave nueva `booked`. Con eso pasan las 2,772 pruebas de esta parte,
-de las rutas y de los cálculos, y los errores de tipos siguen siendo 91.
+La parte de cobros ya está en `debug/union-2026-12-23` (`2b41c747`). Después, sobre esa misma rama, se cerraron los seis cabos que esta bitácora había dejado
+anotados en archivos de otras zonas. No cambian Convex ni agregan campos.
+
+| Cabo | Antes | Ahora |
+| --- | --- | --- |
+| Lo que crea Lara | Mandaba el precio como si ya estuviera pagado | No dice nada de pagos, y nace debiendo todo (`lib/ai/entry/save.ts`) |
+| El resumen que lee Lara | A algo cancelado sin cobrar le ponía su precio como pagado | Le pone $0 (`lib/ai/snapshot/overview.ts`) |
+| Las recetas que consulta Lara | No conocía su último día | Lo conoce, y sabe que una activa con ese día ya pasado está vencida (`lib/ai/data-tools/catalog.ts`) |
+| Nombre repetido en la bandeja y con Lara | Decían que ya existía y no dejaban guardar | Avisan, enseñan su teléfono y dejan guardar, sin contar acentos |
+| Ventanas sobre un formulario | Las de `dialog.tsx` salían detrás, y las de `mobile-modal.tsx` no lo oscurecían | La última que se abre queda encima y lo de atrás se oscurece |
+| Círculo de las opciones | Se apretaba junto a un texto largo | Siempre mide 20 por 20 (`components/ui/mobile-form-advanced.tsx`) |
+
+**Nombre repetido.** Es la misma regla de Pacientes, con la misma función para comparar. La bandeja usa su misma ventana. Lara lo pregunta dentro de la suya,
+que siempre va encima de las demás. Quien no puede ver pacientes recibe solo el nombre.
+
+**Las ventanas.** Todas y su velo van en la altura 80, y gana la última que se abre. El velo se va a la vez que su ventana. Sin eso, un formulario que se vuelve a
+abrir entre 150 y 300 milésimas de segundo después de cerrarlo queda debajo de su propio velo. `isOverForm` ya no existe.
+
+**Lo que se encontró al probarlo en la app.** En la bandeja, dos toques muy seguidos en "Es otra persona, guardar" hacían dos pacientes iguales, porque esa
+respuesta se salta la revisión del nombre. Ahora el número del paciente sale de la conversación, como en las citas de la página pública, y la ventana manda una
+sola respuesta.
+
+**Usos reales de estos seis.** Con la app compilada y la clínica inventada:
+
+1. En la bandeja y con Lara, "eva munoz" cuando ya hay una "Eva Muñoz": aparece con su teléfono. Volver, Escape y Atrás regresan sin guardar nada y conservan lo
+   escrito. Dos toques, tres peticiones a la vez y la respuesta perdida dejan un solo paciente nuevo.
+2. Lo mismo con alguien que crea pacientes y no los puede ver: sale el nombre sin el teléfono, y nada más de la ficha.
+3. Dos tratamientos creados con Lara, uno de hoy y uno de la próxima semana: los dos deben sus $1,500.
+4. Lo que lee Lara: uno cancelado sin cobrar sale con $0 pagado, uno cobrado con sus $1,000, y de tres recetas encuentra solo la que ya venció.
+5. Una captura de cada ventana que se abre sobre un formulario o sobre otra, en Tratamientos, Pacientes, Servicios, Gastos, Calendario y Ajustes, y también en la
+   bandeja, el panel y Novedades: 30 en teléfono (360 px) y 30 en laptop (1280 px), en claro y en oscuro. Todas quedan encima y con lo de atrás oscuro. Con las
+   alturas de antes, el recorrido de Tratamientos, la bandeja, el panel y Novedades marca mal 9 de 11.
+6. Cerrar y volver a abrir entre 60 y 400 milésimas de segundo: la ventana siempre vuelve encima de su velo.
+7. El círculo, medido en sus tres usos a 360 y 1280 px: origen del paciente, qué pasó con el dinero, y de quién es una cita pedida en la página.
 
 ## Lo que falta en otras partes
 
-Son archivos de otras zonas. Van bajo TASK-20261224-debug-decisions, y quien junta les pone su número. Las líneas son las de `debug/union-2026-12-23` en
-`6b0daf2c`, que ya trae reservas, costos y panel.
+Van bajo TASK-20261224-debug-decisions, y quien junta les pone su número.
 
-- `lib/ai/entry/save.ts:38`: quitar `amount_paid_cents: price`, y lo mismo en `save.test.ts:29`. Lo que crea Lara ya nace debiendo, así que ese dato
-  dice algo que no es.
-- `lib/ai/snapshot/overview.ts:102`: a uno cancelado y sin nada pagado le pone el precio completo como pagado. Falta `row.status !== 'cancelled'` junto a
-  `row.is_paid`.
-- `lib/ai/data-tools/catalog.ts:218`: agregar `valid_until` a los campos de las recetas, y decir que una activa con ese día ya pasado está expirada.
-- `components/ai-assistant/EntryMode/use-entry-form.ts:48`: con un nombre repetido Lara solo dice que ya existe. Puede preguntar y mandar
-  `allow_same_name: true`.
-- `app/api/inbox/store.ts:204` y `components/inbox/ConvertLeadDialog.tsx:82`: la bandeja de entrada sigue rechazando el nombre repetido, y compara con acentos.
-- `components/ui/dialog.tsx:27` y `:52`: subir `z-[60]` a `z-[70]` y `z-[70]` a `z-[80]`, como los formularios. Con eso sobra `isOverForm`.
-- `components/ui/mobile-form-advanced.tsx:125`: agregar `shrink-0` al círculo de las opciones, que se aplasta cuando el texto es largo.
-- `docs/database`: quitar `treatments.paid_before_lower_price_cents` y agregar la tabla y los campos de arriba.
+- `app/patients/components/SameNameDialog.tsx:41`: a quien no puede ver pacientes le dice "Sin teléfono" aunque sí lo haya. Con
+  `phone || (can('patients.view') && t('no_phone'))`, y `can` de `usePermissions`, no dice algo que no sabe. Lara ya lo hace así.
+- `lib/ai/entry/read.ts:125`: con dos pacientes del mismo nombre, Lara no puede elegir a ninguno al crear un tratamiento, porque solo compara nombres. Se crea
+  desde la pantalla.
+- `lib/ai/data-tools/catalog.ts:99`: en las tablas que consulta Lara, `is_paid` es verdadero en lo cancelado, porque no debe nada. Falta explicárselo.
 
 ## Ideas que no se hicieron
 
+- Desde la bandeja no se puede unir una conversación a una ficha que ya existe. Si es la misma persona, hoy se vuelve y se usa la ficha de Pacientes.
 - Borrar un tratamiento cobrado en efectivo quita su dinero de los reportes sin preguntar, como antes.
 - Con más de 50 tratamientos, lo recién creado puede quedar en otra página aunque no haya filtros.
 - La columna Ganancia de la lista y los totales de la ficha se siguen viendo sin permiso de reportes.
