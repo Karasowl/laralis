@@ -1,8 +1,8 @@
 import { chooseGranularity, type Granularity } from '@/lib/calc/buckets'
 import { calculateCAC } from '@/lib/calc/marketing'
 import { calculatePercentageChange } from '@/lib/calc/metrics'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
-import { labelPoints, pointDays, skipEmptyStart } from '../panel/chart-points'
+import { parseLocalDate } from '@/lib/date-utils'
+import { labelPoints, skipEmptyStart } from '../panel/chart-points'
 import type { PeriodRange } from '../panel/panel-period'
 
 interface ViewOptions {
@@ -29,7 +29,7 @@ export interface AcquisitionView {
   hasProjection: boolean
   average: number
   last: number
-  /** Second half of the elapsed time against the first one, in percent. */
+  /** Second half of the period against the first one, in percent. */
   change: number | null
 }
 
@@ -43,24 +43,14 @@ export function buildAcquisitionView(
   { locale, now = new Date(), allTime = false }: ViewOptions
 ): AcquisitionView {
   const unit = pointUnit(range)
-  const days = pointDays(range, unit)
-
   const labelled = labelPoints(data.filter((point) => point.projection === undefined), range, unit, locale)
-    .map((point, index) => ({
-      label: point.month,
-      patients: point.patients,
-      // A later day that already has patients is real, an empty one is just not here yet
-      elapsed: point.patients > 0 || !days[index] || days[index][0] <= now,
-    }))
   const real = allTime ? skipEmptyStart(labelled, (point) => point.patients > 0) : labelled
 
-  const counts = real.filter((point) => point.elapsed).map((point) => point.patients)
+  const counts = real.map((point) => point.patients)
   const half = Math.floor(counts.length / 2)
   const projected = data.filter((point) => point.projection !== undefined)
 
-  const points: AcquisitionView['points'] = real.map((point) =>
-    point.elapsed ? { label: point.label, patients: point.patients } : { label: point.label }
-  )
+  const points: AcquisitionView['points'] = real.map(({ month, patients }) => ({ label: month, patients }))
   if (projected.length > 0 && points.length > 0) {
     // The dashed line starts where the real one ends
     points[points.length - 1].projection = points[points.length - 1].patients
@@ -113,27 +103,20 @@ export function costPerNewPatient(spendCents: number, newPatients: number): numb
 export function buildCacView(
   trend: CacTrendPoint[],
   range: PeriodRange,
-  { locale, now = new Date(), allTime = false }: ViewOptions
+  { locale, allTime = false }: ViewOptions
 ): CacView {
   const unit = pointUnit(range)
   const accumulated = unit !== 'month'
-  const today = formatDateToISO(now)
   const labelled = labelPoints(trend, range, unit, locale)
   const shown = allTime
     ? skipEmptyStart(labelled, (point) => point.expensesCents > 0 || point.newPatients > 0)
     : labelled
-  const lastShown = shown.reduce(
-    (last, point, index) =>
-      point.period <= today || point.expensesCents > 0 || point.newPatients > 0 ? index : last,
-    -1
-  )
 
   let spendCents = 0
   let newPatients = 0
-  const points = shown.map((point, index) => {
+  const points = shown.map((point) => {
     spendCents += point.expensesCents
     newPatients += point.newPatients
-    if (index > lastShown) return { label: point.month, cacCents: null }
     return {
       label: point.month,
       cacCents: accumulated
@@ -153,6 +136,16 @@ export interface CampaignResult {
   patientsCount: number
   /** Percentage, null without investment. */
   roi: number | null
+}
+
+/** A finished campaign keeps its results in the periods where it had any. */
+export function campaignsOfPeriod<T extends CampaignResult & { status: string }>(campaigns: T[]): T[] {
+  return campaigns.filter((campaign) => (
+    campaign.status !== 'archived' ||
+    campaign.investmentCents > 0 ||
+    campaign.revenueCents > 0 ||
+    campaign.patientsCount > 0
+  ))
 }
 
 export function totalCampaigns(campaigns: CampaignResult[]) {

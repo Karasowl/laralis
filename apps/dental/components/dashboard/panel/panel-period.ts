@@ -69,6 +69,15 @@ export function currentMonthRange(now: Date = new Date()): PeriodRange {
   }
 }
 
+/**
+ * People are counted until today: the appointments already booked for the coming
+ * days have not brought anybody yet. A period that has not started stays as it is.
+ */
+export function untilToday(range: PeriodRange, now: Date = new Date()): PeriodRange {
+  const today = toIso(now)
+  return range.from <= today && range.to > today ? { from: range.from, to: today } : range
+}
+
 export function isCurrentCalendarMonth(range: PeriodRange, now: Date = new Date()): boolean {
   const month = currentMonthRange(now)
   return range.from === month.from && range.to === month.to

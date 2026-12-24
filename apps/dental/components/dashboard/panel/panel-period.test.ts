@@ -5,6 +5,7 @@ import {
   isFinishedPeriod,
   periodLabelFor,
   resolvePeriodSelection,
+  untilToday,
 } from './panel-period'
 
 const may = { from: '2026-05-01', to: '2026-05-31' }
@@ -53,6 +54,13 @@ describe('periodLabelFor', () => {
 
 describe('current and finished periods', () => {
   const now = new Date(2026, 4, 20, 12)
+
+  it('counts people until today, the appointments ahead have not happened', () => {
+    expect(untilToday(may, now)).toEqual({ from: '2026-05-01', to: '2026-05-20' })
+    expect(untilToday({ from: '2026-04-01', to: '2026-04-30' }, now)).toEqual({ from: '2026-04-01', to: '2026-04-30' })
+    // Nothing of it has happened, and an upside down range would fail
+    expect(untilToday({ from: '2026-06-01', to: '2026-06-30' }, now)).toEqual({ from: '2026-06-01', to: '2026-06-30' })
+  })
 
   it('recognises the whole current month', () => {
     expect(isCurrentCalendarMonth(may, now)).toBe(true)

@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { buildAcquisitionView, buildCacView, compareCampaigns, totalCampaigns } from './marketing-view'
+import { buildAcquisitionView, buildCacView, campaignsOfPeriod, compareCampaigns, totalCampaigns } from './marketing-view'
 
-const may = { from: '2026-05-01', to: '2026-05-31' }
+const may = { from: '2026-05-01', to: '2026-05-20' }
 const locale = 'es'
 const may20 = { locale, now: new Date(2026, 4, 20, 12) }
 
-const daily = (patients: number[]) =>
-  Array.from({ length: 31 }, (_, index) => ({ month: `d${index + 1}`, patients: patients[index] ?? 0 }))
+const daily = (patients: number[]) => patients.map((count, index) => ({ month: `d${index + 1}`, patients: count }))
 
 describe('buildAcquisitionView', () => {
-  it('leaves out the days that have not arrived instead of reading them as zero', () => {
+  it('draws one point for each day of the period', () => {
     const view = buildAcquisitionView(daily(Array(20).fill(1)), may, may20)
 
     expect(view.unit).toBe('day')
-    expect(view.points).toHaveLength(31)
+    expect(view.points).toHaveLength(20)
     expect(view.points[19]).toEqual({ label: '20 may', patients: 1 })
-    expect(view.points[20]).toEqual({ label: '21 may' })
     expect(view.average).toBe(1)
     expect(view.last).toBe(1)
     expect(view.change).toBe(0)
@@ -30,7 +28,7 @@ describe('buildAcquisitionView', () => {
 
   it('gives no growth without a base or with too little time', () => {
     const noBase = buildAcquisitionView(daily([...Array(10).fill(0), ...Array(10).fill(1)]), may, may20)
-    const tooSoon = buildAcquisitionView(daily([3, 1, 2]), may, { locale, now: new Date(2026, 4, 3, 12) })
+    const tooSoon = buildAcquisitionView(daily([3, 1, 2]), { from: '2026-05-01', to: '2026-05-03' }, may20)
 
     expect(noBase.change).toBeNull()
     expect(tooSoon.change).toBeNull()
@@ -41,7 +39,7 @@ describe('buildAcquisitionView', () => {
       ...Array.from({ length: 13 }, (_, index) => ({ month: `m${index}`, patients: index })),
       { month: 'Ene 2027', patients: 0, projection: 0 },
     ]
-    const view = buildAcquisitionView(data, { from: '2025-05-01', to: '2026-05-31' }, may20)
+    const view = buildAcquisitionView(data, { from: '2025-05-01', to: '2026-05-20' }, may20)
 
     expect(view.unit).toBe('month')
     expect(view.points[12]).toEqual({ label: 'may 2026', patients: 12, projection: 12 })
@@ -50,7 +48,7 @@ describe('buildAcquisitionView', () => {
   })
 
   it('writes the dates in the language of the screen', () => {
-    const view = buildAcquisitionView(daily([]), may, { ...may20, locale: 'en' })
+    const view = buildAcquisitionView(daily(Array(20).fill(0)), may, { ...may20, locale: 'en' })
 
     expect(view.points[0].label).toBe('May 1')
   })
@@ -89,21 +87,12 @@ describe('buildCacView', () => {
     expect(view.cacCents).toBeNull()
   })
 
-  it('stops the line today but keeps what is already registered ahead', () => {
-    const quiet = buildCacView([bucket(19, 1000, 1), bucket(20, 0, 1), bucket(21, 0, 0)], may, may20)
-    const scheduled = buildCacView([bucket(19, 1000, 1), bucket(21, 1000, 0), bucket(22, 0, 0)], may, may20)
-
-    expect(quiet.points.map((point) => point.cacCents)).toEqual([1000, 500, null])
-    expect(scheduled.points.map((point) => point.cacCents)).toEqual([1000, 2000, null])
-    expect(scheduled.cacCents).toBe(2000)
-  })
-
   it('shows each month on its own when the range is longer than a year', () => {
     const trend = [
       { month: 'Abr 2026', period: '2026-04-01', expensesCents: 1000, newPatients: 1 },
       { month: 'May 2026', period: '2026-05-01', expensesCents: 3000, newPatients: 1 },
     ]
-    const view = buildCacView(trend, { from: '2025-04-01', to: '2026-05-31' }, may20)
+    const view = buildCacView(trend, { from: '2025-04-01', to: '2026-05-20' }, may20)
 
     expect(view.accumulated).toBe(false)
     expect(view.points.map((point) => point.cacCents)).toEqual([1000, 3000])
@@ -122,6 +111,7 @@ describe('buildCacView', () => {
 const campaign = (id: string, investmentCents: number, revenueCents: number) => ({
   id,
   name: id,
+  status: 'active',
   investmentCents,
   revenueCents,
   patientsCount: 1,
@@ -135,6 +125,14 @@ describe('campaigns', () => {
     expect(totals.roi).toBeCloseTo(854.5, 1)
     expect(totals.roas).toBeCloseTo(9.5, 1)
     expect(totalCampaigns([campaign('Recomendados', 0, 500000)])).toMatchObject({ roi: null, roas: null })
+  })
+
+  it('keeps a finished one in the periods where it had results', () => {
+    const finished = { ...campaign('Mayo', 300000, 750000), status: 'archived' }
+    const older = { ...campaign('Abril', 0, 0), status: 'archived', patientsCount: 0 }
+    const running = { ...campaign('Junio', 0, 0), patientsCount: 0 }
+
+    expect(campaignsOfPeriod([finished, older, running]).map(({ id }) => id)).toEqual(['Mayo', 'Junio'])
   })
 
   it('names a best and a worst one only when there are two different results', () => {

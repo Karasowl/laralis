@@ -15,6 +15,7 @@ import { MARKETING_GRID, MarketingMetrics } from '../marketing/MarketingMetrics'
 import {
   buildAcquisitionView,
   buildCacView,
+  campaignsOfPeriod,
   totalCampaigns,
   type AcquisitionPoint,
 } from '../marketing/marketing-view'
@@ -22,34 +23,35 @@ import { MarketingROITable } from '../MarketingROITable'
 import { PanelBlock } from './PanelBlock'
 import { PanelError } from './PanelNotices'
 import { TWO_COLUMNS } from './PanelSkeletons'
+import { untilToday } from './panel-period'
 import type { PeriodTabProps } from './ProfitabilityTab'
 import { usePanelQuery } from './use-panel-query'
 
 export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   const locale = useLocale()
-  const query = `clinicId=${clinicId}&startDate=${range.from}&endDate=${range.to}`
+  const { from, to } = untilToday(range)
+  const allTime = detectPreset(range) === 'allTime'
+  const query = `clinicId=${clinicId}&startDate=${from}&endDate=${to}`
   const metrics = usePanelQuery<MarketingMetricsData>(`/api/analytics/marketing-metrics?${query}`)
   // One answer for the table, the chart and the return of the cards, so they cannot disagree
-  const campaigns = usePanelQuery<CampaignROIResponse>(`/api/marketing/campaigns/roi?${query}`)
+  const campaigns = usePanelQuery<CampaignROIResponse>(`/api/marketing/campaigns/roi?${query}&includeArchived=true`)
   const cac = usePanelQuery<CACTrendData>(`/api/analytics/cac-trend?${query}`)
   const acquisition = usePanelQuery<{ data: AcquisitionPoint[] }>(
     `/api/analytics/acquisition-trends?${query}&projectionMonths=3`
   )
 
-  const view = useMemo(() => {
-    const options = { locale, allTime: detectPreset(range) === 'allTime' }
-    return {
-      acquisition: acquisition.data && buildAcquisitionView(acquisition.data.data, range, options),
-      cac: cac.data && buildCacView(cac.data.trend, range, options),
-    }
-  }, [acquisition.data, cac.data, range, locale])
+  const view = useMemo(() => ({
+    acquisition: acquisition.data && buildAcquisitionView(acquisition.data.data, { from, to }, { locale, allTime }),
+    cac: cac.data && buildCacView(cac.data.trend, { from, to }, { locale, allTime }),
+  }), [acquisition.data, cac.data, from, to, locale, allTime])
 
   const all = [metrics, campaigns, cac, acquisition]
   if (all.every((item) => item.failed)) {
     return <PanelError onRetry={() => all.forEach((item) => item.retry())} />
   }
 
-  const roas = campaigns.data ? totalCampaigns(campaigns.data.data).roas : undefined
+  const shown = campaignsOfPeriod(campaigns.data?.data ?? [])
+  const roas = campaigns.data ? totalCampaigns(shown).roas : undefined
 
   return (
     <>
@@ -64,7 +66,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
       )}
 
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
-        {({ data }) => <MarketingROITable campaigns={data} />}
+        {() => <MarketingROITable campaigns={shown} />}
       </PanelBlock>
 
       <PanelBlock query={acquisition} skeleton={<Skeleton className="h-96" />}>
@@ -73,7 +75,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
 
       <div className={TWO_COLUMNS}>
         {campaigns.loading && <Skeleton className="h-[480px]" />}
-        {campaigns.data && <ChannelROIChart campaigns={campaigns.data.data} />}
+        {campaigns.data && <ChannelROIChart campaigns={shown} isNew={campaigns.data.data.length === 0} />}
         {cac.data && metrics.loading ? <Skeleton className="h-[480px]" /> : (
           <PanelBlock query={cac} skeleton={<Skeleton className="h-[480px]" />}>
             {() => view.cac && (

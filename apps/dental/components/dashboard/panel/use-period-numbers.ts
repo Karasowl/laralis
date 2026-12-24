@@ -1,4 +1,4 @@
-import type { PeriodRange } from './panel-period'
+import { untilToday, type PeriodRange } from './panel-period'
 import type { PanelAccess } from './use-panel-access'
 import { usePanelQuery } from './use-panel-query'
 
@@ -17,13 +17,14 @@ export const revenueAddress = (clinicId: string, range: PeriodRange) => numberAd
 
 /** The main numbers of a period, each with its own state. Without a range it asks for nothing. */
 export function usePeriodNumbers(clinicId: string, range: PeriodRange | undefined, access: PanelAccess) {
-  const address = (name: string, allowed = true) => (range && allowed ? numberAddress(name, clinicId, range) : null)
+  const address = (name: string, allowed = true, days = range) =>
+    (days && allowed ? numberAddress(name, clinicId, days) : null)
   const options = { autoRefresh: true }
 
   return {
     revenue: usePanelQuery<RevenueAnswer>(address('revenue'), options),
     expenses: usePanelQuery<ExpensesAnswer>(address('expenses'), options),
-    patients: usePanelQuery<PatientsAnswer>(address('patients', access.patients), options),
+    patients: usePanelQuery<PatientsAnswer>(address('patients', access.patients, range && untilToday(range)), options),
     treatments: usePanelQuery<TreatmentsAnswer>(address('treatments', access.treatments), options),
   }
 }

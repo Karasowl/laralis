@@ -7,12 +7,12 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, Responsiv
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { CampaignROI } from '@/hooks/use-campaign-roi'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartTooltip, shortLabel } from '../panel/ChartTooltip'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, roiTone, type Tone } from '../panel/tones'
 import { CampaignInsights } from './CampaignInsights'
-import type { CampaignResult } from './marketing-view'
 
 const BAR_COLORS: Record<Tone, string> = {
   good: 'hsl(142 76% 36%)',
@@ -24,7 +24,13 @@ const BAR_COLORS: Record<Tone, string> = {
 const ROW_HEIGHT = 44
 const MIN_HEIGHT = 224
 
-export function ChannelROIChart({ campaigns }: { campaigns: CampaignResult[] }) {
+interface ChannelROIChartProps {
+  campaigns: CampaignROI[]
+  /** The clinic never had a campaign, which is not the same as none in this period. */
+  isNew: boolean
+}
+
+export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tRoi = useTranslations('dashboardComponents.marketingROI')
   const { format, formatPercent } = usePanelCurrency()
@@ -46,10 +52,12 @@ export function ChannelROIChart({ campaigns }: { campaigns: CampaignResult[] }) 
         {sorted.length === 0 ? (
           <div className="flex min-h-56 flex-col items-center justify-center text-muted-foreground">
             <Megaphone className="mb-4 h-12 w-12 text-muted-foreground/50" aria-hidden="true" />
-            <p className="mb-4 text-center text-sm">{t('no_campaigns_message')}</p>
-            <Button asChild>
-              <Link href="/marketing">{t('create_first_campaign')}</Link>
-            </Button>
+            <p className="text-center text-sm">{isNew ? t('no_campaigns_message') : tRoi('noCampaigns')}</p>
+            {isNew && (
+              <Button asChild className="mt-4">
+                <Link href="/marketing">{t('create_first_campaign')}</Link>
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -77,7 +85,7 @@ export function ChannelROIChart({ campaigns }: { campaigns: CampaignResult[] }) 
                     filterNull={false}
                     cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
                     content={({ active, payload }) => {
-                      const campaign = payload?.[0]?.payload as CampaignResult | undefined
+                      const campaign = payload?.[0]?.payload as CampaignROI | undefined
                       if (!active || !campaign) return null
                       return (
                         <ChartTooltip
@@ -117,6 +125,7 @@ export function ChannelROIChart({ campaigns }: { campaigns: CampaignResult[] }) 
                   <div className="min-w-0">
                     <p className="break-words font-medium">{campaign.name}</p>
                     <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                      <span>{campaign.platform_name}</span>
                       <span>{t('patients_count', { count: campaign.patientsCount })}</span>
                       <span>{t('spent')}: {format(campaign.investmentCents)}</span>
                     </p>
