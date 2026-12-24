@@ -6,6 +6,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ActionPreview } from './actions/changes'
 
 // ============================================================================
 // Common Types
@@ -74,6 +75,8 @@ export interface LLMOptions {
   toolChoice?: 'auto' | 'none'
   /** Abort the request after this time */
   timeoutMs?: number
+  /** The person stopped the question or closed the connection */
+  signal?: AbortSignal
 }
 
 export interface AIFunction {
@@ -94,6 +97,17 @@ export class LLMRefusalError extends Error {
   constructor(message = 'The provider blocked this request') {
     super(message)
     this.name = 'LLMRefusalError'
+  }
+}
+
+/** The provider answered with an HTTP error. The status tells a busy service from a broken one */
+export class LLMRequestError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message)
+    this.name = 'LLMRequestError'
   }
 }
 
@@ -211,217 +225,85 @@ export interface ConversationContextData {
 
 export interface QueryContext {
   clinicId: string
-  availableFunctions: AIFunction[]
+  userId: string
   locale: string
-  supabase?: SupabaseClient // Supabase client for direct queries
-  userId?: string // Authenticated user, required for the live data tools
+  supabase?: SupabaseClient
   conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>
-  model?: 'kimi-k2-thinking' | 'moonshot-v1-32k'
-  /** Multi-turn conversation context for entity tracking and pronoun resolution */
-  conversationContext?: ConversationContextData
+  signal?: AbortSignal
 }
 
 export interface QueryResult {
   answer: string
-  data?: unknown
   thinking?: string
-  visualizations?: unknown[]
-  suggestedAction?: ActionSuggestion // New: AI can suggest an action
+  suggestedAction?: ActionSuggestion
 }
 
 // ============================================================================
-// Actions System Types (NEW)
+// Actions
 // ============================================================================
 
-/**
- * Action types that Lara can execute
- */
-export type ActionType =
-  // Original actions (5)
-  | 'update_service_price'
-  | 'adjust_service_margin'
-  | 'simulate_price_change'
-  | 'create_expense'
-  | 'update_time_settings'
-  // New actions (10)
-  | 'bulk_update_prices'
-  | 'forecast_revenue'
-  | 'identify_underperforming_services'
-  | 'analyze_patient_retention'
-  | 'optimize_inventory'
-  | 'get_break_even_analysis'
-  | 'compare_periods'
-  | 'get_service_profitability'
-  | 'get_expense_breakdown'
-  | 'get_top_services'
-
-/**
- * Action parameters for each action type
- */
+/** What Lara can do besides answering. The first five save changes, the rest only read */
 export interface ActionParams {
-  // === Original actions ===
   update_service_price: {
     service_id: string
+    /** What the patient will pay */
     new_price_cents: number
     reason?: string
   }
   adjust_service_margin: {
     service_id: string
+    /** Profit over the cost, the "margin" of the service form */
     target_margin_pct: number
-    adjust_price?: boolean // If true, adjust price to achieve margin
   }
-  simulate_price_change: {
-    service_id?: string // If null, simulates for all services
+  bulk_update_prices: {
     change_type: 'percentage' | 'fixed'
-    change_value: number // % or cents
+    /** Percent, or cents when fixed */
+    change_value: number
+    /** All the services with a price when neither ids nor category are given */
+    service_ids?: string[]
+    category?: string
   }
   create_expense: {
     amount_cents: number
     category_id: string
     description: string
-    expense_date: string // ISO date
+    /** YYYY-MM-DD */
+    expense_date: string
   }
   update_time_settings: {
+    /** Per month */
     work_days?: number
     hours_per_day?: number
     real_productivity_pct?: number
   }
-
-  // === New actions ===
-  bulk_update_prices: {
+  simulate_price_change: {
+    service_id?: string
     change_type: 'percentage' | 'fixed'
-    change_value: number // % or cents
-    service_ids?: string[] // If null, applies to all services
-    category?: string // Filter by category
+    /** Percent, or cents when fixed */
+    change_value: number
   }
-  forecast_revenue: {
-    days: number // Number of days to forecast (default: 30)
-    include_treatments?: boolean
-    include_trends?: boolean
-  }
-  identify_underperforming_services: {
-    min_margin_pct?: number // Threshold for "underperforming" (default: 30)
-    include_suggestions?: boolean
-  }
-  analyze_patient_retention: {
-    period_days?: number // Analysis period (default: 90)
-    cohort_type?: 'monthly' | 'quarterly'
-  }
-  optimize_inventory: {
-    days_ahead?: number // Days to forecast needs (default: 30)
-    reorder_threshold_pct?: number // Alert when stock below this % of monthly usage
-  }
-  get_break_even_analysis: {
-    period_days?: number // Period for calculations (default: 30)
-    include_projections?: boolean
-  }
+  forecast_revenue: { days?: number }
+  identify_underperforming_services: { min_margin_pct?: number }
+  analyze_patient_retention: { period_days?: number }
+  optimize_inventory: { days_ahead?: number }
   compare_periods: {
-    period1_start: string // ISO date
+    /** YYYY-MM-DD, both ends included */
+    period1_start: string
     period1_end: string
     period2_start: string
     period2_end: string
     metrics?: ('revenue' | 'expenses' | 'treatments' | 'patients')[]
   }
-  get_service_profitability: {
-    service_id?: string // If null, returns all services
-    period_days?: number // Period for calculations (default: 30)
-    sort_by?: 'margin' | 'revenue' | 'count'
-  }
-  get_expense_breakdown: {
-    period_days?: number // Period (default: 30)
-    group_by?: 'category' | 'subcategory' | 'vendor'
-  }
-  get_top_services: {
-    limit?: number // Number of services to return (default: 5)
-    sort_by?: 'revenue' | 'count' | 'margin'
-    period_days?: number
-  }
 }
 
-/**
- * Action suggestion from AI
- */
+export type ActionType = keyof ActionParams
+
+/** What Lara proposes and the person confirms on the card */
 export interface ActionSuggestion {
+  /** The same suggestion is never carried out twice */
+  id: string
   action: ActionType
   params: ActionParams[ActionType]
-  reasoning: string
-  expected_impact: {
-    metric: string
-    current_value: number
-    new_value: number
-    change_pct: number
-  }[]
-  confidence: 'low' | 'medium' | 'high'
-}
-
-/**
- * Action execution result
- */
-export interface ActionResult {
-  success: boolean
-  action: ActionType
-  params: ActionParams[ActionType]
-  result?: {
-    before?: unknown
-    after?: unknown
-    changes: string[]
-    // Additional fields for specific actions
-    preview?: unknown       // For dry run previews (create_expense)
-    created?: unknown       // For create actions (create_expense)
-    simulation_by_service?: unknown  // For simulate_price_change
-    [key: string]: unknown  // Allow additional fields for extensibility
-  }
-  error?: {
-    code: string
-    message: string
-    details?: unknown
-  }
-  executed_at: string // ISO timestamp
-  executed_by: string // user_id
-}
-
-/**
- * Action execution context
- */
-export interface ActionContext {
-  clinicId: string
-  userId: string
-  supabase: SupabaseClient
-  dryRun?: boolean // If true, simulate without executing
-}
-
-/**
- * Action executor interface
- */
-export interface ActionExecutor {
-  /**
-   * Execute an action
-   */
-  execute<T extends ActionType>(
-    action: T,
-    params: ActionParams[T],
-    context: ActionContext
-  ): Promise<ActionResult>
-
-  /**
-   * Validate action parameters before execution
-   */
-  validate<T extends ActionType>(
-    action: T,
-    params: ActionParams[T],
-    context: ActionContext
-  ): Promise<{ valid: boolean; errors?: string[] }>
-
-  /**
-   * Get action logs for audit
-   */
-  getActionHistory(
-    clinicId: string,
-    filters?: {
-      action?: ActionType
-      userId?: string
-      startDate?: string
-      endDate?: string
-    }
-  ): Promise<ActionResult[]>
+  /** The changes the card shows, and the only ones that get saved */
+  preview: ActionPreview
 }

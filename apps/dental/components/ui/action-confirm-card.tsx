@@ -1,221 +1,175 @@
 'use client'
 
 /**
- * Action Confirm Card
- *
- * Displays an action suggestion from Lara with expected impact
- * and allows the user to confirm or reject execution.
+ * Card of something Lara proposes. It lists exactly what will be saved, and nothing is saved until
+ * the person confirms. The server does nothing if the data changed in the meantime.
  */
-
-import { useState } from 'react'
-import { useTranslations } from 'next-intl'
-import { CheckCircle, XCircle, AlertTriangle, Loader2, ArrowRight } from 'lucide-react'
+import { useId, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { ArrowRight, CheckCircle, Loader2, XCircle } from 'lucide-react'
+import type { ActionChange } from '@/lib/ai/actions/changes'
+import { changePercent, formatPercent, formatValue, numberLocale, type ActionText } from '@/lib/ai/actions/text'
+import type { ActionSuggestion } from '@/lib/ai/types'
+import { formatCurrency } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Card } from './card'
-import type { ActionSuggestion, ActionResult } from '@/lib/ai/types'
 
 interface ActionConfirmCardProps {
   suggestion: ActionSuggestion
-  clinicId: string
-  onConfirm?: (result: ActionResult) => void
-  onReject?: () => void
+  clinic: { id: string; currency?: string; locale?: string }
+  saving: boolean
+  /** Code of what went wrong in the last try */
+  problem: string | null
+  onConfirm: () => void
+  onReject: () => void
 }
 
-export function ActionConfirmCard({
-  suggestion,
-  clinicId,
-  onConfirm,
-  onReject,
-}: ActionConfirmCardProps) {
-  const t = useTranslations('aiAssistant.actions')
-  const tCommon = useTranslations('common')
-  const [status, setStatus] = useState<'pending' | 'executing' | 'success' | 'error'>('pending')
-  const [result, setResult] = useState<ActionResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
+/** Rows shown before "see all" */
+const FIRST_CHANGES = 6
+/** Problems that may go away by trying again */
+const RETRYABLE = ['SAVE_FAILED', 'OFFLINE']
 
-  const handleConfirm = async () => {
-    setStatus('executing')
-    setError(null)
+const CHANGES_DATA = [
+  'update_service_price', 'adjust_service_margin', 'bulk_update_prices', 'create_expense', 'update_time_settings',
+]
 
-    try {
-      // Call the appropriate API endpoint based on action type
-      const endpoint = `/api/actions/${suggestion.action.replace(/_/g, '-')}`
+function ChangeRow({ change, text }: { change: ActionChange; text: ActionText }) {
+  const percent = changePercent(change)
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-lg border bg-card/50 p-3">
+      <div className="min-w-0">
+        <p className="break-words text-sm font-medium">{change.label ?? text.t(`actions.fields.${change.field}`)}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+          {change.before && (
+            <>
+              <span className="text-muted-foreground">
+                <span className="sr-only">{text.t('actions.before')} </span>
+                {formatValue(change.before, text)}
+              </span>
+              <ArrowRight aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <span className="sr-only">{text.t('actions.after')}</span>
+            </>
+          )}
+          <span className="break-words font-semibold">{formatValue(change.after, text)}</span>
+        </p>
+      </div>
+      {percent !== null && (
+        <span
+          className={cn(
+            'shrink-0 text-sm font-semibold',
+            percent >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
+          )}
+        >
+          {percent > 0 ? '+' : ''}
+          {formatPercent(percent, text.locale)}
+        </span>
+      )}
+    </li>
+  )
+}
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...suggestion.params,
-          clinic_id: clinicId,
-          dry_run: false,
-        }),
-      })
+export function ActionConfirmCard({ suggestion, clinic, saving, problem, onConfirm, onReject }: ActionConfirmCardProps) {
+  const translate = useTranslations('aiAssistant')
+  const t = translate as unknown as ActionText['t']
+  const locale = numberLocale(useLocale())
+  const titleId = useId()
+  const [showAll, setShowAll] = useState(false)
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error?.message || 'Failed to execute action')
-      }
-
-      setResult(data.data)
-      setStatus('success')
-      onConfirm?.(data.data)
-    } catch (err: any) {
-      console.error('[ActionConfirmCard] Error executing action:', err)
-      setError(err.message || 'Unknown error')
-      setStatus('error')
-    }
+  const { action, preview } = suggestion
+  const text: ActionText = {
+    t,
+    locale,
+    money: (cents) => formatCurrency(cents, { currency: clinic.currency ?? 'MXN', locale: clinic.locale ?? 'es-MX' }),
   }
-
-  const handleReject = () => {
-    setStatus('pending')
-    onReject?.()
-  }
-
-  // Confidence badge color
-  const confidenceColor = {
-    low: 'text-yellow-600 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-900/30',
-    medium: 'text-primary bg-primary/10 dark:text-primary/80 dark:bg-primary/20',
-    high: 'text-emerald-600 bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-900/30',
-  }[suggestion.confidence]
-
-  // Format action name for display
-  const actionName = suggestion.action
-    .split('_')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
+  const changes = preview.changes.filter((change) => !change.effect)
+  const effects = preview.changes.filter((change) => change.effect)
+  const shown = showAll ? changes : changes.slice(0, FIRST_CHANGES)
+  const savesData = CHANGES_DATA.includes(action)
 
   return (
     <Card
-      className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20"
+      role="group"
+      aria-labelledby={titleId}
+      className="w-full max-w-lg border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20"
       data-testid="lara-action-card"
     >
-      <div className="p-6">
-        {/* Header */}
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-lg font-semibold">💡 {t('suggestion')}</h3>
-              <span className={`text-xs px-2 py-1 rounded-full font-medium ${confidenceColor}`}>
-                {t(`confidence.${suggestion.confidence}`)}
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground">{actionName}</p>
-          </div>
+      <div className="space-y-4 p-4 sm:p-6">
+        <div>
+          <p className="text-sm text-muted-foreground">{t('actions.suggestion')}</p>
+          <h3 id={titleId} className="break-words text-lg font-semibold">
+            {t(`actions.names.${action}`)}
+            {preview.subject && `: ${preview.subject}`}
+            {changes.length > 1 && changes[0].label && ` (${changes.length})`}
+          </h3>
         </div>
 
-        {/* Reasoning */}
-        <div className="mb-4">
-          <h4 className="text-sm font-semibold mb-2">{t('reasoning')}:</h4>
-          <p className="text-sm text-muted-foreground">{suggestion.reasoning}</p>
-        </div>
-
-        {/* Expected Impact */}
-        {suggestion.expected_impact.length > 0 && (
-          <div className="mb-4">
-            <h4 className="text-sm font-semibold mb-2">{t('expectedImpact')}:</h4>
-            <div className="space-y-2">
-              {suggestion.expected_impact.map((impact, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-3 rounded-lg bg-card/50 border"
-                >
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{impact.metric}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                      <span>${(impact.current_value / 100).toFixed(2)}</span>
-                      <ArrowRight className="h-3 w-3" />
-                      <span>${(impact.new_value / 100).toFixed(2)}</span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className={`text-sm font-semibold ${
-                        impact.change_pct > 0 ? 'text-emerald-600' : 'text-red-600'
-                      }`}
-                    >
-                      {impact.change_pct > 0 ? '+' : ''}
-                      {impact.change_pct.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        {changes.length > 0 && (
+          <ul className="space-y-2">
+            {shown.map((change, index) => (
+              <ChangeRow key={index} change={change} text={text} />
+            ))}
+          </ul>
         )}
-
-        {/* Status Messages */}
-        {status === 'executing' && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/5 dark:bg-primary/20 text-primary dark:text-primary/80 mb-4">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">{t('executing')}</span>
-          </div>
-        )}
-
-        {status === 'success' && result && (
-          <div
-            className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 mb-4"
-            data-testid="lara-action-success"
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle className="h-4 w-4" />
-              <span className="text-sm font-semibold">{t('success')}</span>
-            </div>
-            {result.result?.changes && (
-              <ul className="text-xs space-y-1 ml-6">
-                {result.result.changes.map((change, idx) => (
-                  <li key={idx}>• {change}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div
-            className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 mb-4"
-            data-testid="lara-action-error"
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <XCircle className="h-4 w-4" />
-              <span className="text-sm font-semibold">{t('error')}</span>
-            </div>
-            <p className="text-xs ml-6">{error}</p>
-          </div>
-        )}
-
-        {/* Actions */}
-        {status === 'pending' && (
-          <div className="flex items-center gap-3">
-            <Button onClick={handleConfirm} className="flex-1" data-testid="lara-action-confirm">
-              <CheckCircle className="h-4 w-4 mr-2" />
-              {t('confirm')}
-            </Button>
-            <Button onClick={handleReject} variant="outline" className="flex-1" data-testid="lara-action-reject">
-              <XCircle className="h-4 w-4 mr-2" />
-              {t('reject')}
-            </Button>
-          </div>
-        )}
-
-        {status === 'success' && (
-          <Button onClick={() => setStatus('pending')} variant="outline" className="w-full">
-            {tCommon('close')}
+        {changes.length > FIRST_CHANGES && (
+          <Button variant="ghost" size="sm" className="min-h-11 w-full" onClick={() => setShowAll(!showAll)}>
+            {showAll ? t('actions.less') : t('actions.more', { count: changes.length })}
           </Button>
         )}
 
-        {status === 'error' && (
-          <div className="flex gap-3">
-            <Button onClick={handleConfirm} variant="outline" className="flex-1">
-              {t('retry')}
-            </Button>
-            <Button onClick={handleReject} variant="outline" className="flex-1">
-              {tCommon('cancel')}
-            </Button>
+        {effects.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-sm font-semibold">{t('actions.effects')}</h4>
+            <ul className="space-y-2">
+              {effects.map((change, index) => (
+                <ChangeRow key={index} change={change} text={text} />
+              ))}
+            </ul>
           </div>
         )}
+        {!savesData && <p className="text-sm text-muted-foreground">{t('actions.readOnly')}</p>}
+
+        {problem && (
+          <div
+            role="alert"
+            className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300"
+            data-testid="lara-action-error"
+          >
+            <p className="flex items-center gap-2 font-semibold">
+              <XCircle className="h-4 w-4 shrink-0" />
+              {t('actions.error')}
+            </p>
+            <p className="mt-1">{t(`actions.errors.${problem}`)}</p>
+          </div>
+        )}
+
+        <div className="flex gap-3">
+          {(!problem || RETRYABLE.includes(problem)) && (
+            <Button
+              onClick={onConfirm}
+              disabled={saving}
+              className="h-11 min-w-0 flex-1 px-3"
+              data-testid="lara-action-confirm"
+            >
+              {saving ? (
+                <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+              ) : (
+                <CheckCircle className="mr-2 h-4 w-4 shrink-0" />
+              )}
+              {saving ? t(savesData ? 'actions.executing' : 'actions.running') : t(problem ? 'actions.retry' : 'actions.confirm')}
+            </Button>
+          )}
+          <Button
+            onClick={onReject}
+            disabled={saving}
+            variant="outline"
+            className="h-11 min-w-0 flex-1 px-3"
+            data-testid="lara-action-reject"
+          >
+            <XCircle className="mr-2 h-4 w-4 shrink-0" />
+            {t(problem ? 'actions.cancel' : 'actions.reject')}
+          </Button>
+        </div>
       </div>
     </Card>
   )

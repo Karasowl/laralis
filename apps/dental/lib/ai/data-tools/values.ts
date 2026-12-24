@@ -34,6 +34,9 @@ export function toDay(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? value.slice(0, 10) : dayFormatter.format(date)
 }
 
+/** Today in the clinic, whatever the clock of the server says */
+export const clinicToday = (): string => dayFormatter.format(new Date())
+
 export function isDateOnly(value: unknown): value is string {
   return typeof value === 'string' && DATE_ONLY.test(value)
 }

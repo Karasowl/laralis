@@ -165,6 +165,51 @@ describe('permissions', () => {
   })
 })
 
+describe('numbers the screens calculate', () => {
+  const paid = { clinic_id: A, patient_id: 'p1', service_id: 'v1', status: 'completed', price_cents: 60000, amount_paid_cents: 60000, is_paid: true }
+
+  beforeEach(() => {
+    tables.treatments = [
+      { ...paid, id: 't1', treatment_date: '2026-10-05', fixed_cost_per_minute_cents: 100, minutes: 60, variable_cost_cents: 4000 },
+      { ...paid, id: 't2', treatment_date: '2026-10-06', amount_paid_cents: 20000, is_paid: false },
+      { ...paid, id: 't3', treatment_date: '2026-10-07', is_refunded: true },
+      { ...paid, id: 't4', treatment_date: '2026-10-08', status: 'cancelled' },
+      { ...paid, id: 't5', treatment_date: '2026-09-30', patient_id: 'p2', status: 'scheduled', is_paid: false, amount_paid_cents: 0 },
+    ]
+  })
+
+  it('adds up the income of a period without refunds, cancellations or debts', async () => {
+    const { results } = await query({
+      table: 'treatments',
+      filters: [{ field: 'treatment_date', op: 'gte', value: '2026-10-01' }],
+      metrics: [{ op: 'sum', field: 'income_cents' }, { op: 'sum', field: 'pending_balance_cents' }],
+    })
+    expect(results[0]).toMatchObject({ sum_income_cents: 80000, sum_income_pesos: '800.00', sum_pending_balance_cents: 40000 })
+  })
+
+  it('uses the cost saved the day of the treatment', async () => {
+    const { results } = await query({ table: 'treatments', filters: [{ field: 'id', op: 'eq', value: 't1' }] })
+    expect(results[0]).toMatchObject({ cost_cents: 10000, profit_cents: 50000 })
+  })
+
+  it('counts a patient as new on their first appointment, not when they were captured', async () => {
+    const { results } = await query({ table: 'patients', fields: ['id', 'first_appointment_date', 'last_completed_date'], order_by: { field: 'id' } })
+    expect(results.slice(0, 2)).toEqual([
+      { id: 'p1', first_appointment_date: '2026-10-05', last_completed_date: '2026-10-07' },
+      { id: 'p2', first_appointment_date: '2026-09-30', last_completed_date: null },
+    ])
+  })
+
+  it('does not add up money for who cannot see the financial reports', async () => {
+    const denied = ['financial_reports.view']
+    expect((await query({ table: 'treatments', metrics: [{ op: 'sum', field: 'price_cents' }] }, denied)).error).toMatch(/permission/)
+    expect((await query({ table: 'treatments', fields: ['profit_cents'] }, denied)).error).toMatch(/Unknown field/)
+    expect(JSON.stringify(await query({ table: 'treatments' }, denied))).not.toMatch(/income_cents|cost_cents|profit_cents/)
+    // They can still see each price and count, as on the Treatments screen
+    expect((await query({ table: 'treatments', group_by: ['status'] }, denied)).results).toHaveLength(3)
+  })
+})
+
 describe('failures', () => {
   it('reports backend errors without leaking details', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
