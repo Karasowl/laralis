@@ -83,6 +83,7 @@ export function useAuth(): UseAuthReturn {
     setError(null)
     // The button keeps waiting until the next page is there, or it would look like nothing happened
     let leaving = false
+    let refusal: unknown
 
     try {
       const authBackend = getAuthBackend()
@@ -104,6 +105,7 @@ export function useAuth(): UseAuthReturn {
             explain('signIn', err)
             return false
           }
+          refusal = err
         }
       }
 
@@ -122,7 +124,7 @@ export function useAuth(): UseAuthReturn {
       })
 
       if (signInError || !data.user) {
-        explain('signIn', signInError ?? 'no user returned')
+        explain('signIn', answerThatCounts(refusal, signInError ?? 'no user returned'))
         return false
       }
 
@@ -281,6 +283,7 @@ export function useAuth(): UseAuthReturn {
   const resetPassword = useCallback(async (email: string): Promise<boolean> => {
     setLoading(true)
     setError(null)
+    let refusal: unknown
 
     try {
       // Convex Auth reset: Password.reset=ResendOTPPasswordReset emails a code; go to
@@ -300,6 +303,7 @@ export function useAuth(): UseAuthReturn {
             explain('reset', err)
             return false
           }
+          refusal = err
         }
       }
 
@@ -308,7 +312,7 @@ export function useAuth(): UseAuthReturn {
       })
 
       if (resetError) {
-        explain('reset', resetError)
+        explain('reset', answerThatCounts(refusal, resetError))
         return false
       }
 
@@ -427,6 +431,10 @@ async function withEitherSpelling<T>(typed: string, attempt: (email: string) => 
     return { result: await attempt(lowercase), email: lowercase }
   }
 }
+
+/** In dual mode Supabase answers last. When it cannot be reached, what Convex said is the reason. */
+const answerThatCounts = (convex: unknown, supabase: unknown) =>
+  convex && authErrorKey('signIn', supabase) === 'errors.networkError' ? convex : supabase
 
 const wantedPage = () => new URLSearchParams(window.location.search).get('redirectTo')
 

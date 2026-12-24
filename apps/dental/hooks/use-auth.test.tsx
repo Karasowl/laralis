@@ -202,6 +202,30 @@ describe('useAuth in dual mode', () => {
     expect(mocks.supabaseSignIn).toHaveBeenCalledOnce()
   })
 
+  describe('when Supabase cannot be reached', () => {
+    const unreachable = { data: { user: null }, error: new Error('Failed to fetch') }
+
+    it.each([
+      ['the password', new Error('[Request ID: 69aaa5e7ad8e42fa] Server Error'), 'errors.signInError'],
+      ['the connection, when there is none', new TypeError('No hay conexión con el servidor.'), 'errors.networkError'],
+    ])('talks about %s', async (_what, reason, message) => {
+      mocks.convexSignIn.mockRejectedValueOnce(reason)
+      vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      mocks.supabaseSignIn.mockResolvedValueOnce(unreachable)
+      const { result } = renderHook(() => useAuth())
+      await act(async () => void (await result.current.login({ email: 'ana@example.test', password: 'equivocada' })))
+      expect(result.current.error).toBe(message)
+    })
+
+    it('does not blame the connection for the code that could not be sent', async () => {
+      mocks.convexSignIn.mockRejectedValueOnce(new Error('[Request ID: 69aaa5e7ad8e42fa] Server Error'))
+      mocks.supabaseResetPassword.mockResolvedValueOnce(unreachable)
+      const { result } = renderHook(() => useAuth())
+      await act(async () => void (await result.current.resetPassword('nadie@example.test')))
+      expect(result.current.error).toBe('errors.resetError')
+    })
+  })
+
   it('logs out Convex sessions without waiting for Supabase', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(signedOut())
     localStorage.setItem('selectedClinicName', 'Clínica de otra persona')
