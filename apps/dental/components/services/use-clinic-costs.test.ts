@@ -2,6 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useClinicCosts } from './use-clinic-costs'
 
+vi.mock('next-intl', () => {
+  const t = Object.assign((key: string) => key, { has: () => true })
+  return { useTranslations: () => t, useLocale: () => 'es' }
+})
+
 const fetchMock = vi.fn()
 
 /** Answers of the API by path. A number is the status of a failure, 0 when there is no connection. */
