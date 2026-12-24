@@ -32,6 +32,8 @@ export interface EquilibriumData {
   baseSafetyMarginPercentage: number
   monthlyTargetCents: number
   manualMonthlyTargetCents: number
+  /** Goal saved in the settings, to return to it after a simulation. */
+  baseManualTargetCents: number
   baseMonthlyTargetCents: number
   currentRevenueCents: number
   revenueGapCents: number
@@ -122,6 +124,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
     baseSafetyMarginPercentage: safetyMarginPercentage,
     monthlyTargetCents: 0,
     manualMonthlyTargetCents: 0,
+    baseManualTargetCents: 0,
     baseMonthlyTargetCents: 0,
     currentRevenueCents: 0,
     revenueGapCents: 0,
@@ -268,11 +271,16 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
           ? calculatedVariableCostPercentage
           : defaultVariableCostPercentage
 
+      // The goal that the person saved. The dashboard, which asks with dates, adds it
+      // in its own card.
+      const configuredGoalCents = startDate ? 0 : Math.max(0, Number(timeSettings?.monthly_goal_cents) || 0)
+
       const calculations = EquilibriumCalculator.calculate(
         totalFixedCents,
         autoVariableCostPercentage,
         workingDaysResult.workingDays,
-        safetyMarginPercentage
+        safetyMarginPercentage,
+        configuredGoalCents
       )
 
       const progress = EquilibriumCalculator.calculateProgress(
@@ -299,7 +307,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         baseWorkDays: workingDaysResult.workingDays,
         baseSafetyMarginPercentage: safetyMarginPercentage,
         monthlyTargetCents: calculations.monthlyTargetCents ?? 0,
-        manualMonthlyTargetCents: 0,
+        manualMonthlyTargetCents: configuredGoalCents,
+        baseManualTargetCents: configuredGoalCents,
         baseMonthlyTargetCents: calculations.monthlyTargetCents ?? 0,
         currentRevenueCents,
         revenueGapCents: progress.revenueGapCents,
@@ -348,7 +357,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       workDays: prev.baseWorkDays,
       variableCostPercentage: prev.autoVariableCostPercentage,
       customSafetyMarginPercentage: prev.baseSafetyMarginPercentage,
-      manualMonthlyTargetCents: 0,
+      manualMonthlyTargetCents: prev.baseManualTargetCents,
     }))
   }, [])
 
