@@ -136,13 +136,13 @@ export function SimulationControls({
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-3 border-t pt-4">
-                  <Button type="submit" className="flex-1 sm:flex-none">
-                    <Play className="mr-2 h-4 w-4" aria-hidden="true" />
+                <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row">
+                  <Button type="submit">
+                    <Play className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                     {t('simulation.apply')}
                   </Button>
-                  <Button type="button" variant="outline" onClick={onReset} className="flex-1 sm:flex-none">
-                    <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                  <Button type="button" variant="outline" onClick={onReset} className="px-4 sm:px-8">
+                    <RotateCcw className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                     {t('simulation.reset')}
                   </Button>
                 </div>
