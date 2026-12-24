@@ -5,6 +5,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import type { Permission } from '@/lib/permissions/types';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
 import { AlertTriangle, Lock, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -82,7 +83,8 @@ export function PermissionGate({
   const { canAll, canAny, loading, error } = usePermissions();
 
   if (loading) {
-    return null;
+    // The gate of a whole screen. An empty page looked broken on a slow connection
+    return fallbackType === 'message' ? <PageSkeleton /> : null;
   }
 
   const permissions = Array.isArray(permission) ? permission : [permission];

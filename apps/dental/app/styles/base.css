@@ -191,11 +191,14 @@ body {
   border-color: hsl(var(--primary) / 0.5);
 }
 
-/* Hover states more subtle. Any button that has a colour of its own wins over this */
-:where(.dark button:hover:not(:disabled)),
-:where(.dark [role="button"]:hover) {
-  background-color: hsl(0 0% 18%);
-  transition: background-color 150ms ease-in-out;
+/* Hover states more subtle. Any button that has a colour of its own wins over this.
+   Only with a mouse: after a tap, a phone would leave the button grey */
+@media (hover: hover) {
+  :where(.dark button:hover:not(:disabled)),
+  :where(.dark [role="button"]:hover) {
+    background-color: hsl(0 0% 18%);
+    transition: background-color 150ms ease-in-out;
+  }
 }
 
 /* Premium Light Mode Enhancements */

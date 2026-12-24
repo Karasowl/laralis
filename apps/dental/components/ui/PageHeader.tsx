@@ -29,8 +29,9 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
         )}
         {...props}
       >
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="space-y-2 min-w-0 flex-1">
+        {/* When the buttons leave no room for the title, they go below it */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-2 sm:flex-1 sm:basis-60">
             {backHref && (
               <Link
                 href={backHref}
@@ -50,7 +51,7 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
             )}
           </div>
           {actions && (
-            <div className="flex flex-wrap items-center gap-2 justify-end sm:ml-4 shrink-0">
+            <div className="flex max-w-full flex-wrap items-center justify-end gap-2 sm:ml-auto">
               {actions}
             </div>
           )}

@@ -12,6 +12,13 @@ describe('getNavigationSections', () => {
       .toEqual(['/treatments', '/patients', '/services', '/settings'])
   })
 
+  it('offers the working hours to who can change the settings, without the finance screens', () => {
+    const admin = ['patients.view', 'settings.view']
+
+    expect(links({ showDashboard: false, showFinance: false, can: (permission) => admin.includes(permission) }))
+      .toEqual(['/patients', '/time', '/settings'])
+  })
+
   it('leaves out one finance screen without hiding the others', () => {
     const found = links({ can: (permission) => permission !== 'assets.view' })
 

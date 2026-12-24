@@ -109,17 +109,18 @@ export function detectPreset(range: DateRange): DatePreset {
   // How the dashboard writes "all time"
   if (range.from === '2020-01-01' && range.to === toISODate(new Date())) return 'allTime'
 
+  // On the last day of the week, the month or the year both names are true, and the calendar one is what people say
   const presets: DatePreset[] = [
     'today',
     'yesterday',
-    'last7days',
-    'last30days',
-    'last90days',
     'thisWeek',
     'lastWeek',
     'thisMonth',
     'lastMonth',
     'thisYear',
+    'last7days',
+    'last30days',
+    'last90days',
   ]
 
   for (const preset of presets) {

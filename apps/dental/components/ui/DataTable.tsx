@@ -229,7 +229,7 @@ function DataTable<T extends { id?: string | number }>({
           <div className="p-12 text-center" role="status">
             <span className="sr-only">{t('loading')}</span>
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-              <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin" />
             </div>
             <div className="animate-pulse space-y-2">
               <div className="h-4 bg-muted rounded-md w-32 mx-auto"></div>

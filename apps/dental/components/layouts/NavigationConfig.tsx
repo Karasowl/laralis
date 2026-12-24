@@ -146,7 +146,7 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
 
   const showDashboard = options.showDashboard ?? true
   const showFinance = options.showFinance ?? true
-  const financeRoutes = new Set(['/expenses', '/equilibrium', '/assets', '/fixed-costs', '/time', '/reports'])
+  const financeRoutes = new Set(['/expenses', '/equilibrium', '/assets', '/fixed-costs', '/reports'])
 
   const sectionsWithDashboard = showDashboard
     ? baseSections

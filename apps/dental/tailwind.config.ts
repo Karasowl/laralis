@@ -29,6 +29,8 @@ const texts = {
 
 const config: Config = {
   darkMode: ["class"],
+  // A finger does not hover: without this, what was tapped stayed painted as if the mouse were over it
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",

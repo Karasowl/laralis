@@ -42,9 +42,10 @@ const columnClasses = {
   1: 'grid-cols-1',
   2: 'grid-cols-1 sm:grid-cols-2',
   3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
-  6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+  // Next to the menu, a small laptop has no room for more columns without cutting the amounts
+  4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
+  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-5',
+  6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1700px]:grid-cols-6',
 };
 
 export function SummaryCards({
@@ -129,7 +130,8 @@ export function SummaryCard({
         {/* Value */}
         <div className={cn(
           'text-lg sm:text-xl lg:text-2xl font-semibold tabular-nums',
-          'overflow-hidden text-ellipsis',
+          // An amount never loses digits: when it does not fit it goes on below
+          '[overflow-wrap:anywhere]',
           colorClasses[color]
         )}>
           {value}

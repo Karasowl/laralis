@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import TawkMessengerReact from '@tawk.to/tawk-messenger-react'
 
 /**
@@ -16,8 +17,11 @@ export function TawkChat() {
   const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID
   const widgetId = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID
 
+  // Patients who book would be writing to the support of Laralis, not to their clinic
+  const isPublicBooking = usePathname()?.startsWith('/book')
+
   // Don't render if not configured
-  if (!propertyId || !widgetId) {
+  if (!propertyId || !widgetId || isPublicBooking) {
     return null
   }
 
