@@ -333,6 +333,22 @@ describe('a new treatment', () => {
     expect(screen.queryByRole('button', { name: 'services.addService' })).toBeNull()
   })
 
+  it('leads to what the clinic has not set up without losing what was written', async () => {
+    const onCreate = vi.fn(async () => ({ ok: false, code: 'cost_per_minute_missing' as const }))
+    render(
+      <TreatmentDialog
+        target={{ kind: 'create', values: { patient_id: 'p1', service_id: 's1', sale_price: 500 } }} onClose={vi.fn()}
+        patients={[patient] as never} services={[service] as never} loadingOptions={false}
+        loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={onCreate} onUpdate={vi.fn()}
+      />
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'common.save' }))
+
+    const links = await screen.findAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/time', '/fixed-costs'])
+    expect(links.map((link) => link.getAttribute('target'))).toEqual(['_blank', '_blank'])
+  })
+
   it('says why the patient was not added, and trying again is still the same patient', async () => {
     const showError = vi.spyOn(toast, 'error')
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))

@@ -5,6 +5,7 @@ import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { describePatientError } from '@/app/patients/error-messages'
@@ -315,7 +316,7 @@ export function TreatmentDialog({
   )
 }
 
-/** Where to fix what the clinic has not set up yet */
+/** Where to fix what the clinic has not set up yet. In another tab, because this one has what they wrote */
 function MissingSetup() {
   const t = useTranslations()
   const links = [{ href: '/time', label: t('time.title') }, { href: '/fixed-costs', label: t('fixedCosts.title') }]
@@ -325,8 +326,9 @@ function MissingSetup() {
       <p>{t('treatments.errors.costPerMinuteMissing')}</p>
       <div className="mt-1 flex flex-wrap gap-x-4">
         {links.map((link) => (
-          <Link key={link.href} href={link.href} className="inline-flex min-h-[44px] items-center underline">
+          <Link key={link.href} href={link.href} target="_blank" className="inline-flex min-h-[44px] items-center gap-1 underline">
             {link.label}
+            <ExternalLink aria-hidden className="h-3.5 w-3.5" />
           </Link>
         ))}
       </div>
