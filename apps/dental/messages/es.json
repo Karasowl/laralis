@@ -4238,8 +4238,8 @@
       "theoreticalProfitTooltip": "Lo que deberías ganar basado en tus costos configurados (fijos + variables + depreciación). Útil para verificar si tus precios son correctos.",
       "realProfit": "Ganancia Real",
       "margin": "margen",
-      "spentLess": "Entre materiales y costos fijos gastaste {amount} MENOS de lo previsto",
-      "spentMore": "Entre materiales y costos fijos gastaste {amount} MÁS de lo previsto",
+      "spentLess": "Tus gastos registrados suman {amount} MENOS que los materiales usados y los costos fijos del plan",
+      "spentMore": "Tus gastos registrados suman {amount} MÁS que los materiales usados y los costos fijos del plan",
       "noExpensesDifference": "Gastos según lo planeado",
       "status": {
         "profitable": "✓ Estás generando ganancias este período",

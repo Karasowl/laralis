@@ -3973,8 +3973,8 @@
       "theoreticalProfitTooltip": "What you should earn based on your configured costs (fixed + variable + depreciation). Useful to verify if your prices are correct.",
       "realProfit": "Real Profit",
       "margin": "margin",
-      "spentLess": "Between materials and fixed costs you spent {amount} LESS than expected",
-      "spentMore": "Between materials and fixed costs you spent {amount} MORE than expected",
+      "spentLess": "Your registered expenses are {amount} LESS than the materials used and the planned fixed costs",
+      "spentMore": "Your registered expenses are {amount} MORE than the materials used and the planned fixed costs",
       "noExpensesDifference": "Expenses as planned",
       "status": {
         "profitable": "✓ You're generating profits this period",
