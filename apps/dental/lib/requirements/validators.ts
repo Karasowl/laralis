@@ -1,12 +1,11 @@
 // Client-side validators using existing API routes
+import { calculateTimeCosts } from '@/lib/calc/tiempo';
 import type { GuardContext } from './index';
 
-// Simple TTL cache to avoid spinner loops on repeated checks across pages
-const cache = new Map<string, { t: number; v: any }>();
-const TTL_MS = 30_000; // 30s default
-const FETCH_TIMEOUT_MS = 5000; // 5s timeout per validator
-
-function key(url: string) { return url; }
+// What was already complete is not asked again for a while, so moving across pages stays quick
+const TTL_MS = 30_000;
+const FETCH_TIMEOUT_MS = 5000;
+const reads = new Map<string, { at: number; answer: Promise<any> }>();
 
 function getClinicIdCookie(): string | undefined {
   try {
@@ -50,20 +49,13 @@ function buildUrl(
   return u.pathname + (u.search ? u.search : '');
 }
 
-async function apiGet<T = any>(url: string): Promise<T | null> {
-  const k = key(url);
-  const now = Date.now();
-  const hit = cache.get(k);
-  if (hit && now - hit.t < TTL_MS) return hit.v as T;
-
+/** Null when the route did not answer or this role cannot see it. */
+async function request(url: string): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, { credentials: 'include', signal: controller.signal });
-    if (!res.ok) return null;
-    const json = (await res.json()) as T;
-    cache.set(k, { t: now, v: json });
-    return json;
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   } finally {
@@ -71,63 +63,81 @@ async function apiGet<T = any>(url: string): Promise<T | null> {
   }
 }
 
-export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<boolean> {
-  const url = buildUrl('/api/assets/summary', ctx.clinicId, undefined, ctx.cacheKeySuffix);
-  const js = await apiGet<{ data?: { monthly_depreciation_cents?: number; asset_count?: number; assets_count?: number; total_investment_cents?: number; minimal_asset_present?: boolean } }>(url);
-  const data = js?.data;
-  const monthly = Number(data?.monthly_depreciation_cents || 0);
-  const count = Number(data?.asset_count ?? data?.assets_count ?? 0);
-  const total = Number(data?.total_investment_cents || 0);
-  const minimal = Boolean(data?.minimal_asset_present);
-  return monthly > 0 || count > 0 || total > 0 || minimal;
+function read(url: string): Promise<any> {
+  const known = reads.get(url);
+  if (known && Date.now() - known.at < TTL_MS) return known.answer;
+  const answer = request(url);
+  reads.set(url, { at: Date.now(), answer });
+  return answer;
 }
 
-export async function hasFixedCosts(ctx: GuardContext): Promise<boolean> {
+/** Null when nobody can tell from here, because the role has no permission or there is no connection. */
+export type Answer = boolean | null;
+
+async function check(urls: string[], isComplete: (...answers: any[]) => boolean): Promise<Answer> {
+  const answers = await Promise.all(urls.map(read));
+  const complete = answers.includes(null) ? null : isComplete(...answers);
+  // What is missing may be added at any moment, so it is asked again
+  if (!complete) urls.forEach((url) => reads.delete(url));
+  return complete;
+}
+
+const summaryUrl = (ctx: GuardContext) => buildUrl('/api/assets/summary', ctx.clinicId, undefined, ctx.cacheKeySuffix);
+const fixedCostsUrl = (ctx: GuardContext) => buildUrl('/api/fixed-costs', ctx.clinicId, { limit: 200 }, ctx.cacheKeySuffix);
+
+const sumOfCosts = (answer: { data?: Array<{ amount_cents: number }> }): number =>
+  (answer.data || []).reduce((sum, cost) => sum + (Number(cost.amount_cents) || 0), 0);
+
+export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<Answer> {
+  return check([summaryUrl(ctx)], ({ data }) =>
+    Number(data?.monthly_depreciation_cents || 0) > 0 ||
+    Number(data?.asset_count ?? data?.assets_count ?? 0) > 0 ||
+    Number(data?.total_investment_cents || 0) > 0 ||
+    Boolean(data?.minimal_asset_present)
+  );
+}
+
+export async function hasFixedCosts(ctx: GuardContext): Promise<Answer> {
   // Only consider explicit fixed-cost rows here. Depreciation has its own step.
-  const fixed = await apiGet<{ data?: Array<{ amount_cents: number }> }>(buildUrl('/api/fixed-costs', ctx.clinicId, { limit: 200 }, ctx.cacheKeySuffix));
-  const fixedSum = (fixed?.data || []).reduce((s, r) => s + (Number(r.amount_cents) || 0), 0);
-  return fixedSum > 0;
+  return check([fixedCostsUrl(ctx)], (fixed) => sumOfCosts(fixed) > 0);
 }
 
-export async function hasCostPerMinute(ctx: GuardContext): Promise<boolean> {
-  // Require time settings and positive total fixed costs to derive CPM > 0
-  const time = await apiGet<{ data?: { work_days?: number; hours_per_day?: number; real_pct?: number; fixed_per_minute_cents?: number } }>(buildUrl('/api/settings/time', ctx.clinicId, undefined, ctx.cacheKeySuffix));
-  const fixed = await apiGet<{ data?: Array<{ amount_cents: number }> }>(buildUrl('/api/fixed-costs', ctx.clinicId, { limit: 200 }, ctx.cacheKeySuffix));
-  const assets = await apiGet<{ data?: { monthly_depreciation_cents?: number } }>(buildUrl('/api/assets/summary', ctx.clinicId, undefined, ctx.cacheKeySuffix));
-
-  const workDays = Number(time?.data?.work_days || 0);
-  const hoursPerDay = Number(time?.data?.hours_per_day || 0);
-  const realPctDec = Number(time?.data?.real_pct || 0);
-  // Some endpoints return real_pct as decimal; normalize to decimal [0,1]
-  const realPct = realPctDec > 1 ? realPctDec / 100 : realPctDec;
-
-  const minutesMonth = workDays * hoursPerDay * 60;
-  const effectiveMinutes = Math.round(minutesMonth * Math.max(0, Math.min(1, realPct)));
-
-  const fixedSum = (fixed?.data || []).reduce((s, r) => s + (Number(r.amount_cents) || 0), 0);
-  const dep = Number(assets?.data?.monthly_depreciation_cents || 0);
-  const totalFixed = fixedSum + dep;
-
-  // If API already calculates CPM, use it, else derive
-  const cpm = Number(time?.data?.fixed_per_minute_cents || 0) || (effectiveMinutes > 0 && totalFixed > 0 ? Math.round(totalFixed / effectiveMinutes) : 0);
-  return cpm > 0;
+export async function hasCostPerMinute(ctx: GuardContext): Promise<Answer> {
+  const timeUrl = buildUrl('/api/settings/time', ctx.clinicId, undefined, ctx.cacheKeySuffix);
+  return check([timeUrl, fixedCostsUrl(ctx), summaryUrl(ctx)], (time, fixed, assets) => {
+    const realPct = Number(time.data?.real_pct || 0);
+    const schedule = {
+      workDaysPerMonth: Number(time.data?.work_days || 0),
+      hoursPerDay: Number(time.data?.hours_per_day || 0),
+      // Some endpoints return real_pct as decimal
+      effectiveWorkPercentage: Math.max(0, Math.min(1, realPct > 1 ? realPct / 100 : realPct)),
+    };
+    const minutes = schedule.workDaysPerMonth * schedule.hoursPerDay * 60 * schedule.effectiveWorkPercentage;
+    const monthlyCents = sumOfCosts(fixed) + Number(assets.data?.monthly_depreciation_cents || 0);
+    return minutes >= 1 && calculateTimeCosts(schedule, monthlyCents).fixedPerMinuteCents > 0;
+  });
 }
 
-export async function hasBreakEven(ctx: GuardContext): Promise<boolean> {
-  const js = await apiGet<{ data?: { break_even_revenue_cents?: number } }>(buildUrl('/api/equilibrium', ctx.clinicId, undefined, ctx.cacheKeySuffix));
-  const bev = Number(js?.data?.break_even_revenue_cents || 0);
-  return bev > 0;
+export async function hasBreakEven(ctx: GuardContext): Promise<Answer> {
+  return check(
+    [buildUrl('/api/equilibrium', ctx.clinicId, undefined, ctx.cacheKeySuffix)],
+    ({ data }) => Number(data?.break_even_revenue_cents || 0) > 0
+  );
 }
 
-export async function hasAnySupply(ctx: GuardContext): Promise<boolean> {
-  const js = await apiGet<{ data?: Array<any> }>(buildUrl('/api/supplies', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix));
-  return (js?.data?.length || 0) > 0;
+export async function hasAnySupply(ctx: GuardContext): Promise<Answer> {
+  return check(
+    [buildUrl('/api/supplies', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix)],
+    ({ data }) => (data?.length || 0) > 0
+  );
 }
 
-export async function hasAnyServiceRecipe(ctx: GuardContext): Promise<boolean> {
+export async function hasAnyServiceRecipe(ctx: GuardContext): Promise<Answer> {
   // Just verify that at least one service exists.
   // Services don't need to have supplies - some services are consultation-only
   // or have minimal material costs that aren't worth tracking.
-  const list = await apiGet<any[]>(buildUrl('/api/services', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix));
-  return (list || []).length > 0;
+  return check(
+    [buildUrl('/api/services', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix)],
+    (services) => (services?.length || 0) > 0
+  );
 }

@@ -88,7 +88,9 @@
     "today": "Today",
     "unknown": "Unknown",
     "noPhone": "No phone",
-    "percentage": "Percentage"
+    "percentage": "Percentage",
+    "retry": "Try again",
+    "loadFailedHint": "Check your internet connection and try again. Your data is still saved."
   },
   "filters": {
     "title": "Filters",
@@ -1052,7 +1054,6 @@
     "assets": {
       "totalInvestment": "Total Investment",
       "assets": "assets",
-      "depreciationPeriod": "Depreciation Period",
       "years": "years",
       "months": "months",
       "perMonth": "per month",
@@ -1064,7 +1065,7 @@
       "formulaExplanation": "Monthly Depreciation = Purchase Price ÷ Depreciation Months",
       "exampleCalculation": "Example:",
       "month": "month",
-      "priceHelp": "Purchase price in Mexican pesos"
+      "priceHelp": "In Mexican pesos"
     }
   },
   "fixedCostsSummary": {
@@ -1212,14 +1213,14 @@
         "title": "Historical Pattern Detected",
         "description": "Based on {sampleSize} completed treatments",
         "confidence": "Confidence",
-        "useHistorical": "Use historical pattern automatically",
-        "useHistoricalHelp": "The system will automatically update working days based on your real activity"
+        "useHistorical": "Use the days we found",
+        "useHistoricalHelp": "If your days change, tap Refresh Pattern and save"
       },
       "manual": {
         "title": "Manual Configuration",
         "subtitle": "Select the days you work",
         "titleDisabled": "Manual Configuration (Disabled)",
-        "subtitleDisabled": "Using historical pattern automatically"
+        "subtitleDisabled": "Using the days we found"
       },
       "days": {
         "monday": {
@@ -1252,9 +1253,13 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Using automatically detected historical pattern",
-        "usingManual": "You work {count} days per week according to manual configuration"
-      }
+        "usingHistorical": "✓ Using the days we found in your treatments",
+        "usingManual": "You work {count, plural, one {# day} other {# days}} per week according to manual configuration",
+        "notChosen": "You have not chosen your days yet. Until then, the days per month you typed above are used"
+      },
+      "refreshError": "Your history could not be checked. Try again",
+      "refreshEmpty": "There are not enough completed treatments in the last {days} days to tell which days you work",
+      "refreshFound": "We found the days you usually work. Check them and save"
     },
     "formTitle": "Time Configuration",
     "livePreviewDescription": "Real-time calculated values",
@@ -1266,8 +1271,34 @@
     "messages": {
       "saved": "Time settings saved successfully",
       "saveError": "Error saving time settings",
-      "loadError": "Error loading time settings"
-    }
+      "loadError": "Error loading time settings",
+      "noClinic": "Choose a clinic to save your settings",
+      "noConnection": "It could not be saved. Check your internet connection and try again"
+    },
+    "validation": {
+      "must_be_number": "Enter a number",
+      "whole_days": "Enter whole days, with no decimals",
+      "min_days": "Enter at least 1 day",
+      "max_days": "It cannot be more than 31 days",
+      "min_hours": "Enter at least 1 hour",
+      "max_hours": "It cannot be more than 16 hours",
+      "min_pct": "The minimum is 50%",
+      "max_pct": "The maximum is 95%",
+      "missing": "First save your days, hours and productivity in Time Settings",
+      "days_range": "Work days must be between 1 and 31",
+      "hours_range": "Hours per day must be between 1 and 24",
+      "pct_range": "Productivity must be above 0% and at most 100%",
+      "week": "Check the days of the week you selected",
+      "min_goal": "The goal cannot be negative",
+      "max_goal": "The goal is too large"
+    },
+    "min_hours_help": "The hours your clinic is open each day, for example 7.5",
+    "refreshed": "The data is up to date",
+    "refresh_error": "Some data could not be updated. Try again",
+    "costs_hidden": "Your role cannot see the fixed costs or the assets, so the cost per minute is not shown",
+    "costs_failed": "The costs could not be loaded. Tap Refresh to try again",
+    "loadFailed": "We could not show your work time",
+    "fixed_costs_missing": "Your fixed costs are missing. Add them to know what each minute costs you"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
@@ -1329,7 +1360,9 @@
       "local": "Premises Expenses",
       "provisions": "Provisions",
       "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets"
+      "autoAddedNote": "Automatically added from assets",
+      "conceptsCount": "{count, plural, one {# concept} other {# concepts}}",
+      "unavailable": "It could not be loaded. Reload the page"
     },
     "dialogTitle": "Add Fixed Cost",
     "empty": {
@@ -1345,7 +1378,24 @@
       "step3": "Step 3",
       "step3Description": "The total monthly fixed costs is"
     },
-    "concepts": "concepts"
+    "concepts": "concepts",
+    "validation": {
+      "category": "Choose a category",
+      "concept": "Type what you are paying for, for example Rent",
+      "amount": "Type how much you pay, for example 8500",
+      "amount_max": "The amount is too large",
+      "concept_long": "The concept can have up to 200 characters"
+    },
+    "messages": {
+      "loadError": "Your fixed costs could not be loaded. Try again",
+      "saveError": "The fixed cost could not be saved. Try again",
+      "deleteError": "The fixed cost could not be deleted. Try again",
+      "notFound": "This fixed cost no longer exists or belongs to another clinic. Reload the page"
+    },
+    "entity": "Fixed cost",
+    "countLabel": "{count, plural, one {fixed cost} other {fixed costs}}",
+    "deleteNamed": "“{concept}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "loadFailed": "We could not show your fixed costs"
   },
   "supplies": {
     "title": "Supplies",
@@ -1354,8 +1404,7 @@
     "table": {
       "supply": "Supply",
       "price": "Price",
-      "portions": "Portions",
-      "costPerPortion": "Cost/Portion"
+      "portions": "Portions"
     },
     "name": "Supply Name",
     "category": "Category",
@@ -1389,13 +1438,15 @@
       "cancel": "Cancel"
     },
     "categories": {
-      "insumo": "Supply",
+      "insumo": "Medical supply",
       "bioseguridad": "Biosafety",
       "consumibles": "Consumables",
       "materiales": "Materials",
       "medicamentos": "Medicines",
       "equipos": "Equipment",
-      "otros": "Other"
+      "otros": "Other",
+      "instrumental": "Instruments",
+      "laboratorio": "Laboratory"
     },
     "addSupply": "Add Supply",
     "editSupply": "Edit Supply",
@@ -1405,7 +1456,7 @@
     "deleteError": "Error deleting supply",
     "saveError": "Error saving supply",
     "noSearchResults": "No results found",
-    "tryDifferentSearch": "Try different search terms",
+    "tryDifferentSearch": "Try another word or remove the filters",
     "emptyTitle": "No supplies registered",
     "listTitle": "Supplies List",
     "search_supply": "Search supply...",
@@ -1415,7 +1466,7 @@
       "stock": "Current stock",
       "stockQuantity": "Stock quantity",
       "minAlert": "Minimum alert",
-      "minAlertHelp": "We'll notify you when stock falls below this amount",
+      "minAlertHelp": "We let you know when this many portions or fewer are left",
       "lowStock": "Low stock",
       "outOfStock": "Out of stock",
       "inStock": "In stock",
@@ -1425,8 +1476,30 @@
       "lastPurchasePrice": "Last purchase price",
       "units": "units",
       "adjustStock": "Adjust stock",
-      "stockHistory": "Stock history"
-    }
+      "stockHistory": "Stock history",
+      "stockHelp": "Count the portions you have left, not the boxes"
+    },
+    "errors": {
+      "name": "Enter the supply name",
+      "name_long": "The name can have up to 200 characters",
+      "category": "Choose a category",
+      "presentation": "Enter the presentation, for example Box of 50",
+      "presentation_long": "The presentation can have up to 200 characters",
+      "price": "Enter how much it costs, for example 189.90",
+      "price_high": "The price is too large",
+      "portions": "Enter how many portions it holds, for example 50",
+      "stock": "Enter a whole number, 0 or more",
+      "number_high": "The number is too large",
+      "duplicate": "There is already a supply with that name",
+      "not_found": "This supply no longer exists",
+      "in_use": "It cannot be deleted because {count, plural, one {this service uses it:} other {# services use it:}} {names}{rest, plural, =0 {} other { and # more}}. Remove it from {count, plural, one {that service} other {those services}} and try again.",
+      "unexpected": "That did not work. Wait a moment and try again",
+      "portions_whole": "Enter whole portions, without decimals"
+    },
+    "formDescription": "The cost per portion is used to work out your services",
+    "deleteTitle": "Delete supply",
+    "deleteConfirm": "“{name}” will be deleted. This cannot be undone.",
+    "loadFailed": "We could not show your supplies"
   },
   "tariffs": {
     "title": "Pricing Tariff",
@@ -1500,15 +1573,15 @@
     "override_global": "Overrides global discount if configured",
     "effective_discount": "Effective Discount",
     "you_save": "You save",
-    "deprecated_title": "Tariffs Module Deprecated",
-    "deprecated_description": "The tariffs functionality has been migrated to the Services module to simplify price management.",
+    "deprecated_title": "Prices are now in Services",
+    "deprecated_description": "The price and the discount are set in each service.",
     "whats_new": "What's changed?",
     "change_1": "Discounts are now configured directly on each service",
     "change_2": "Final price is automatically calculated with discount applied",
     "change_3": "Greater simplicity: one place to manage pricing",
     "change_4": "All your historical data is preserved",
     "go_to_services": "Go to Services",
-    "auto_redirect": "You will be automatically redirected in 5 seconds..."
+    "auto_redirect": "We will take you to Services in 5 seconds..."
   },
   "services": {
     "title": "Services",
@@ -1530,7 +1603,7 @@
     "no_supplies_found": "No supplies found",
     "all_supplies_added": "All supplies already added",
     "scroll_for_more": "Scroll for more",
-    "add_selected": "Add {count} supplies",
+    "add_selected": "{count, plural, =0 {Add supplies} one {Add # supply} other {Add # supplies}}",
     "cancel": "Cancel",
     "select_supply": "Select supply",
     "duration_helper": "Duration in minutes",
@@ -1585,7 +1658,6 @@
     "servicePlaceholder": "e.g., Dental cleaning",
     "searchSupplyPlaceholder": "Search supplies...",
     "quantityPlaceholder": "0",
-    "assetPlaceholder": "e.g., Dental chair",
     "supplyNamePlaceholder": "e.g., Latex gloves",
     "supplyPresentationPlaceholder": "e.g., Box of 100",
     "manageSupplies": "Manage Supplies (Optional)",
@@ -1636,7 +1708,7 @@
       "quantity": "Quantity",
       "unit": "Unit",
       "cost_per_unit": "Cost per Unit",
-      "base_price_auto": "Base Price (auto)",
+      "base_price_auto": "Base cost (automatic)",
       "margin_pct": "Markup on cost (%)",
       "discount_type": "Discount Type",
       "discount_percentage": "Discount %",
@@ -1645,7 +1717,7 @@
     },
     "margin_pct_helper": "Percentage added to base cost. Example: cost 100 plus 30% gives a price of 130.",
     "target_price": "Target Price",
-    "target_price_helper": "Desired final price - utility adjusts automatically",
+    "target_price_helper": "Type the price and the markup adjusts by itself.",
     "discount_section": "Discounts (Optional)",
     "discount_section_hint": "Apply discounts to this service. The final price will be calculated automatically.",
     "discount_types": {
@@ -1663,7 +1735,8 @@
     "select_category": "Select a category",
     "entities": {
       "category": "Category",
-      "supply": "Supply"
+      "supply": "Supply",
+      "service": "Service"
     },
     "categories": {
       "preventivo": "Preventive",
@@ -1676,46 +1749,131 @@
       "periodoncia": "Periodontics",
       "otros": "Other",
       "create_title": "Create Category",
-      "create_description": "Enter the category name and an optional description"
+      "create_description": "Enter the category name and an optional description",
+      "diagnostico": "Diagnostic",
+      "emergencia": "Emergency"
     },
     "supplies": {
       "create_title": "Create Supply",
       "create_quick_description": "Enter basic information to create a new supply"
     },
-    "cost_summary_note": "Laralis combines fixed time cost (minutes x fixed cost per minute) and variable supply cost to derive the financial base cost (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Complete Time configuration to unlock the real fixed cost per minute (see docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "auto_base_price_hint": "Base price is calculated automatically from your fixed cost per minute plus the supplies you add. To adjust what the patient pays, use the tariff module.",
+    "cost_summary_note": "The base cost adds up the time of the service (minutes by your fixed cost per minute) and the supplies.",
+    "time_settings_warning": "Your fixed cost per minute is zero. Fill in your fixed costs and your working time to get a real base cost.",
+    "auto_base_price_hint": "Worked out from your fixed cost per minute and the supplies you add.",
     "unknown_cost": "No cost",
     "durationPlaceholder": "e.g. 45",
     "additional_details": "Additional details",
     "supplies_section_hint": "Add the supplies you consume in this service to calculate its real cost.",
     "bulk_discount_title": "Apply Bulk Discount",
     "bulk_discount_warning": "Warning: This will apply the discount to all services",
-    "bulk_discount_warning_description": "{count} services will be modified. This action cannot be undone.",
+    "bulk_discount_warning_description": "{count, plural, one {# service will be modified} other {# services will be modified}}. This action cannot be undone.",
     "apply_bulk_discount": "Apply Discount",
     "discount_configuration": "Discount Configuration",
     "bulk_discount_preview": "Impact Preview",
     "total_services": "Services",
-    "revenue_before": "Revenue Before",
-    "revenue_after": "Revenue After",
     "total_discount": "total discount",
-    "bulk_discount_info": "The discount will be applied on top of each service's price with margin.",
-    "price_rounding_notice": "Prices will be automatically rounded to multiples of ${amount}.",
+    "bulk_discount_info": "It is calculated on the regular price of each service.",
     "discount": "Discount",
     "price_label": "Price",
     "margin_label_short": "markup",
     "no_results": "No results found",
     "remove_discount": "Remove Discount",
     "savings_label": "Savings",
-    "single_discount_info": "The discount will be applied on top of this service's price with margin.",
+    "single_discount_info": "It is calculated on the regular price of the service. It does not add to a previous discount.",
     "apply_discount": "Apply Discount",
     "variable_cost": "Variable Cost",
     "filters": {
       "category": "Category",
       "priceRange": "Price range",
-      "durationRange": "Duration (minutes)",
+      "durationRange": "Duration (min)",
       "hasDiscount": "Has discount"
-    }
+    },
+    "errors": {
+      "name": "Enter the service name",
+      "minutes": "Enter the duration in whole minutes, between 1 and 1440",
+      "margin": "The markup must be between 0 and 999.99%",
+      "price": "Enter a price between $0.00 and $21,474,836.47",
+      "discount": "Enter a valid discount",
+      "discount_percentage": "The discount percentage must be between 0 and 100",
+      "quantity": "Enter a quantity greater than zero",
+      "supply": "Choose a supply or remove that line",
+      "supply_missing": "A supply in the recipe no longer exists. Remove that line or choose another one",
+      "duplicate_name": "There is already a service with that name. Use a different one",
+      "in_use": "You cannot delete this service. It has {count, plural, one {# recorded treatment} other {# recorded treatments}}.",
+      "in_use_patients": "Patients: {names}.",
+      "in_use_patients_more": "Patients: {names} and {count} more.",
+      "in_use_bookings": "You cannot delete this service. It has {count, plural, one {# pending booking request} other {# pending booking requests}}.",
+      "not_found": "That service no longer exists. Reload the page",
+      "load": "The services could not be loaded",
+      "price_missing": "Enter the price of the service",
+      "discount_some": "The discount could not be applied to {count, plural, one {# service} other {# services}}: {names}. Try again.",
+      "discount_type": "Choose the type of discount",
+      "discount_amount": "Enter a discount greater than zero",
+      "discount_over_price": "The discount cannot be larger than the price of the service",
+      "name_long": "The name can have up to 200 characters",
+      "description_long": "The description can have up to 5,000 characters",
+      "reason_long": "The reason can have up to 500 characters"
+    },
+    "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
+    "remove_supply": "Remove supply",
+    "final_price_after_discount": "With the discount of {discount}, the patient pays {price}.",
+    "please_import_supplies": "Add your supplies first. They make up the cost of each service.",
+    "wizard": {
+      "loading": "Reading the costs of your clinic...",
+      "costs_error": "The costs of the clinic could not be read. Check your connection and try again.",
+      "retry": "Try again",
+      "schedule_missing": "Your working hours are missing and the price depends on them. Enter them here and go on with the service.",
+      "fixed_costs_missing": "The fixed costs of the clinic are missing, such as rent or salaries. The price cannot be worked out without them. If you open them now, what you wrote in this treatment is not saved.",
+      "open_fixed_costs": "Open Fixed Costs",
+      "costs_hidden": "The price cannot be worked out. The working hours or the fixed costs of the clinic are missing, or your account cannot see them. Ask whoever manages the clinic to check them.",
+      "connection_error": "There is no connection. Check your internet and try again.",
+      "forbidden": "Your account is not allowed to do this. Ask whoever manages the clinic.",
+      "recipe_hint": "Enter how many portions of each supply you use.",
+      "cost_per_portion": "Cost per portion: {cost}",
+      "quantity_of": "Quantity of {name}",
+      "quantity_error": "Enter a quantity greater than zero or remove the supply from the recipe",
+      "remove_from_recipe": "Remove {name} from the recipe",
+      "supplies_error": "The supplies could not be loaded",
+      "delete_from_catalog": "Delete {name} from the supplies of the clinic",
+      "delete_supply": "“{name}” will be deleted from the supplies of the clinic, not only from this recipe. This cannot be undone.",
+      "new_supply": "Create a supply",
+      "portions": "Portions per presentation",
+      "default_presentation": "Package",
+      "supply_added": "“{name}” was added to the recipe.",
+      "supply_existed": "“{name}” was already in your supplies. It was added to the recipe with its stored cost.",
+      "supply_not_added": "This supply is not in the recipe yet. Press Add or clear what you wrote.",
+      "round_to": "Round to",
+      "price_zero": "The price comes to {price}. Choose a smaller rounding or increase the minutes, the supplies or the markup.",
+      "price_below_cost": "The price is below the cost, which is {cost}. Choose a smaller rounding or raise the markup.",
+      "no_permission": "Your account cannot create services. Ask whoever manages the clinic to add it and then choose it from the list.",
+      "created_after_closing": "“{name}” was created in your list of services. The treatment stayed as it was. To choose it, open Treatments again.",
+      "not_created_after_closing": "“{name}” was not created. {reason}"
+    },
+    "no_results_hint": "Change the search or remove a filter",
+    "bulk_discount_description": "Change the discount of all the services at once",
+    "bulk_discount_replaces": "{count, plural, one {# service already has a discount} other {# services already have a discount}}. The new one replaces it.",
+    "bulk_discount_removes": "{count, plural, one {The discount of # service will be removed} other {The discount of # services will be removed}}",
+    "bulk_discount_removes_description": "{count, plural, one {It will go back to its regular price} other {They will go back to their regular price}}. This action cannot be undone.",
+    "bulk_discount_free": "{count, plural, one {# service will cost {price}} other {# services will cost {price}}}",
+    "bulk_discount_below_cost": "{count, plural, one {# service will be priced below its cost} other {# services will be priced below their cost}}",
+    "discount_free": "The final price will be {price}. The service will be free.",
+    "price_sum_before": "Sum of prices before",
+    "price_sum_after": "Sum of prices after",
+    "manage_categories_description": "Add, edit or delete categories",
+    "category_default": "(default)",
+    "category_renamed": "Category updated successfully",
+    "category_deleted": "Category deleted successfully",
+    "category_not_renamed": "The new name was not saved",
+    "category_not_deleted": "The category was not deleted",
+    "category_delete_question": "Delete the category {name}?",
+    "category_delete_moves": "Whatever is in it will move to {category}.",
+    "suggested_price_before_discount": "Price before the discount that leaves you a {margin}% markup",
+    "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now. You can type the price and save.",
+    "categories_error": "The categories could not be loaded",
+    "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it.",
+    "countLabel": "{count, plural, one {service} other {services}}",
+    "minutesCount": "{count, plural, one {# minute} other {# minutes}}",
+    "supplies_first": "Add your supplies first. They make up the cost of each service."
   },
   "assets": {
     "entity": "Asset",
@@ -1729,7 +1887,7 @@
       "purchasePrice": "Purchase Price",
       "value": "Value",
       "months": "Months",
-      "monthlyDep": "Monthly Depreciation",
+      "monthlyDep": "Monthly dep.",
       "depreciation": "Depreciation"
     },
     "form": {
@@ -1745,13 +1903,36 @@
     "pageSubtitle": "Equipment and investment with depreciation",
     "monthlyDepreciationTotal": "Total monthly depreciation",
     "addAssetButton": "Add Asset",
-    "addAssetDialogTitle": "Add Asset",
+    "addAssetDialogTitle": "Add asset",
     "formNameLabel": "Name",
-    "formPriceLabel": "Purchase Price",
+    "formPriceLabel": "Purchase price",
     "formMonthsLabel": "Months to depreciate",
     "formPurchaseDateLabel": "Purchase date (optional)",
     "formCancelButton": "Cancel",
-    "formSaveButton": "Save"
+    "formSaveButton": "Save",
+    "validation": {
+      "name": "Type the name of the asset",
+      "price": "Type how much it cost, for example 15000",
+      "price_max": "The price is too large",
+      "months": "Type how many months it takes to depreciate, for example 36",
+      "months_years": "Use whole years, for example 12, 36 or 60 months",
+      "name_long": "The name can have up to 200 characters"
+    },
+    "messages": {
+      "loadError": "Your assets could not be loaded. Try again",
+      "saveError": "The asset could not be saved. Try again",
+      "deleteError": "The asset could not be deleted. Try again",
+      "notFound": "This asset no longer exists or belongs to another clinic. Reload the page"
+    },
+    "formDescription": "Its cost is spread over the months it lasts and added to your fixed costs",
+    "formCategoryLabel": "Category",
+    "count": "{count, plural, one {# asset} other {# assets}}",
+    "yearsCount": "{years} {count, plural, one {year} other {years}}",
+    "monthsCount": "{count, plural, one {# month} other {# months}}",
+    "deleteTitle": "Delete asset",
+    "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "loadFailed": "We could not show your assets",
+    "averageLife": "Average useful life"
   },
   "settings": {
     "hub": {
@@ -3377,7 +3558,8 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Check this value"
   },
   "equilibrium": {
     "title": "Break-even Point",
@@ -3913,7 +4095,14 @@
     "createDescription": "Enter the name of the new category",
     "categoryName": "Category name",
     "categoryPlaceholder": "E.g: Orthodontics, Endodontics, etc.",
-    "category": "category"
+    "category": "category",
+    "errors": {
+      "name": "Enter the category name",
+      "name_long": "The name can have up to 100 characters",
+      "duplicate": "The category {name} already exists",
+      "not_found": "This category no longer exists",
+      "unknown_type": "The category could not be saved"
+    }
   },
   "export": {
     "pageTitle": "Export and import",

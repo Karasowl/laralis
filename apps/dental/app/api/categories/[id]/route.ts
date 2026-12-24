@@ -1,144 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
+import { clinicError, isAnotherClinic, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
-import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions';
-import { z } from 'zod';
-import { readJson, validateSchema } from '@/lib/validation';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { readJson } from '@/lib/validation';
+import { patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { categoryPermission, categoryTypeOf, codeFromName, deleteCategory, findCategory, findSameName, readName, renameCategory, shownName } from '../category-store';
 
 export const dynamic = 'force-dynamic'
-
-
-const diacriticRegex = /[\u0300-\u036f]/g;
-
-const categoryUpdateSchema = z.object({
-  name: z.string().min(1, 'Name is required')
-});
-
-function slugify(input: string) {
-  return String(input)
-    .toLowerCase()
-    .normalize('NFD').replace(diacriticRegex, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function categoryWritePermission(type: string | null): Permission {
-  switch (type) {
-    case 'services':
-    case 'service':
-      return 'services.edit';
-    case 'supplies':
-    case 'supply':
-      return 'supplies.edit';
-    case 'expenses':
-    case 'expense':
-    case 'fixed_cost':
-      return 'expenses.edit';
-    case 'assets':
-    case 'asset':
-      return 'assets.edit';
-    default:
-      return 'settings.edit';
-  }
-}
-
-function categoryReferenceTable(typeCode: string | null) {
-  if (typeCode === 'services') return 'services'
-  if (typeCode === 'supplies') return 'supplies'
-  if (typeCode === 'expenses') return 'expenses'
-  return null
-}
-
-async function remapConvexCategoryReferences(typeCode: string | null, clinicId: string, fromName: string | null | undefined, toName: string) {
-  const table = categoryReferenceTable(typeCode)
-  if (!table || !fromName) return
-  const rows = await listConvexDocumentsByClinic(table, clinicId)
-  await Promise.all(
-    rows
-      .filter((row: any) => row.category === fromName)
-      .map((row: any) => {
-        const id = String(row.id || row.legacyId || '')
-        return id ? patchConvexDocumentByLegacyId(table, id, { category: toName, updated_at: new Date().toISOString() }) : Promise.resolve()
-      })
-  )
-}
 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const cookieStore = cookies();
     const supabase = createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (authError || !user) return clinicError({ status: 401 });
 
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId } = clinicContext;
     const typeCode = (searchParams.get('type') || 'services') as 'services' | 'supplies' | 'expenses' | 'assets';
     const forbidden = await forbiddenIfMissingPermission(
       user.id,
       clinicId,
-      categoryWritePermission(typeCode)
+      categoryPermission(typeCode, 'edit')
     );
-    if (forbidden) return forbidden;
+    if (forbidden || isAnotherClinic(searchParams.get('clinicId'), clinicId)) return permissionError();
 
     const bodyResult = await readJson(request);
     if ('error' in bodyResult) {
       return bodyResult.error;
     }
-    const parsed = validateSchema(categoryUpdateSchema, bodyResult.data);
-    if ('error' in parsed) {
-      return parsed.error;
+    const t = await getTranslations('categories.errors');
+    const named = readName(bodyResult.data);
+    if ('problem' in named) {
+      return NextResponse.json({ error: t(named.problem) }, { status: 400 });
     }
-    const newNameRaw = parsed.data.name.trim();
-    const newCode = slugify(newNameRaw);
+    const newNameRaw = named.name;
+    const newCode = codeFromName(newNameRaw);
 
     if (shouldUseConvexOnlyWritePath('categories')) {
-      const cat = await getConvexDocumentByLegacyId('categories', params.id) as Record<string, any> | null
-      if (!cat) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
-      const nameToMatch = cat.display_name || cat.name
-
-      if (!cat.clinic_id || cat.is_system) {
-        const id = crypto.randomUUID()
-        const now = new Date().toISOString()
-        const typeMap: Record<string, string> = {
-          services: 'service',
-          supplies: 'supply',
-          expenses: 'fixed_cost',
-          assets: 'asset',
-        }
-        const document = {
-          id,
-          clinic_id: clinicId,
-          category_type_id: cat.category_type_id ?? null,
-          entity_type: cat.entity_type ?? typeMap[typeCode] ?? 'service',
-          code: newCode,
-          name: cat.category_type_id ? newNameRaw : newCode,
-          display_name: newNameRaw,
-          is_system: false,
-          is_active: true,
-          display_order: cat.display_order ?? 999,
-          metadata: cat.metadata ?? {},
-          created_at: now,
-          updated_at: now,
-        }
-        await upsertConvexDocumentByLegacyId('categories', id, document)
-        await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, newNameRaw)
-        return NextResponse.json({ data: document })
-      }
-
-      const updatePayload = cat.category_type_id !== undefined
-        ? { name: newNameRaw, code: newCode, updated_at: new Date().toISOString() }
-        : { name: newCode, display_name: newNameRaw, updated_at: new Date().toISOString() }
-      await patchConvexDocumentByLegacyId('categories', params.id, updatePayload)
-      await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, newNameRaw)
-      return NextResponse.json({ data: { ...cat, ...updatePayload } })
+      const cat = await findCategory(params.id, clinicId)
+      if (!cat) return NextResponse.json({ error: t('not_found') }, { status: 404 })
+      const type = await categoryTypeOf(cat, clinicId, typeCode)
+      const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
+      if (forbiddenType) return permissionError()
+      const same = await findSameName(clinicId, type, newNameRaw, params.id)
+      if (same) return NextResponse.json({ error: t('duplicate', { name: shownName(same) }) }, { status: 409 })
+      return NextResponse.json({ data: await renameCategory(clinicId, type, cat, newNameRaw) })
     }
 
     const db = isUsingServiceRole ? supabaseAdmin : createClient();
@@ -268,7 +184,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     return NextResponse.json({ data: updated });
   } catch (error) {
     console.error('Unexpected error in PUT /api/categories/[id]:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return unexpectedError();
   }
 }
 
@@ -277,40 +193,34 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     const cookieStore = cookies();
     const supabase = createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (authError || !user) return clinicError({ status: 401 });
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId } = clinicContext;
     const typeCode = (searchParams.get('type') || 'services') as 'services' | 'supplies' | 'expenses' | 'assets';
     const forbidden = await forbiddenIfMissingPermission(
       user.id,
       clinicId,
-      categoryWritePermission(typeCode)
+      categoryPermission(typeCode, 'edit')
     );
-    if (forbidden) return forbidden;
+    if (forbidden || isAnotherClinic(searchParams.get('clinicId'), clinicId)) return permissionError();
 
     const db = isUsingServiceRole ? supabaseAdmin : createClient();
 
     if (shouldUseConvexOnlyWritePath('categories')) {
-      const cat = await getConvexDocumentByLegacyId('categories', params.id) as Record<string, any> | null
-      if (!cat) return NextResponse.json({ error: 'Category not found' }, { status: 404 })
-      const nameToMatch = cat.display_name || cat.name
-      const defaultName = typeCode === 'expenses' ? 'Otros' : 'otros'
-
-      if (!cat.clinic_id || cat.is_system) {
-        await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, defaultName)
-        return NextResponse.json({ data: { id: params.id, remapped: true } })
+      const cat = await findCategory(params.id, clinicId)
+      if (!cat) {
+        const t = await getTranslations('categories.errors')
+        return NextResponse.json({ error: t('not_found') }, { status: 404 })
       }
-
-      await patchConvexDocumentByLegacyId('categories', params.id, {
-        is_active: false,
-        updated_at: new Date().toISOString(),
-      })
-      await remapConvexCategoryReferences(typeCode, clinicId, nameToMatch, defaultName)
-      return NextResponse.json({ data: { id: params.id, deleted: true } })
+      const type = await categoryTypeOf(cat, clinicId, typeCode)
+      const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
+      if (forbiddenType) return permissionError()
+      await deleteCategory(clinicId, type, cat)
+      return NextResponse.json({ data: { id: params.id, [cat.clinic_id ? 'deleted' : 'remapped']: true } })
     }
 
     // Load category
@@ -372,6 +282,6 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     return NextResponse.json({ data: { id: params.id, deleted: true } });
   } catch (error) {
     console.error('Unexpected error in DELETE /api/categories/[id]:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return unexpectedError();
   }
 }

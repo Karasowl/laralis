@@ -1,52 +1,43 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
-import { zAsset } from '@/lib/zod';
-import type { Asset, ApiResponse } from '@/lib/types';
-import { readJson } from '@/lib/validation';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { zAsset } from '@/lib/zod';
+import { normalizeAssetRecord, type ImportedRecord } from './asset-record';
+import { assetError, readAssetRequest } from './asset-request';
+import { resolveSentId } from './sent-id';
 
 export const dynamic = 'force-dynamic'
 
-type ImportedRecord = Record<string, any>;
+const DEFAULT_PAGE_SIZE = 50;
 
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row;
-  return rest;
-}
+async function getAssetsFromConvex(clinicId: string, searchParams: URLSearchParams) {
+  const search = searchParams.get('search')?.trim().toLowerCase();
+  let rows = await listConvexDocumentsByClinic('assets', clinicId) as ImportedRecord[];
 
-async function getAssetsFromConvex(clinicId: string, search: string | null, page: number, limit: number) {
-  const normalizedSearch = search?.trim().toLowerCase();
-  let rows = await listConvexDocumentsByClinic('assets', clinicId, 1000) as ImportedRecord[];
-
-  if (normalizedSearch) {
-    rows = rows.filter((row) => String(row.name || '').toLowerCase().includes(normalizedSearch));
+  if (search) {
+    rows = rows.filter((row) => String(row.name || '').toLowerCase().includes(search));
   }
 
   rows = rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  const from = (Math.max(1, page) - 1) * Math.max(1, limit);
-  return rows.slice(from, from + Math.max(1, limit)).map(normalizeConvexRecord);
+
+  // The screens add up what they receive, so the list is only cut when the caller asks for pages
+  if (searchParams.has('limit') || searchParams.has('page')) {
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.max(1, parseInt(searchParams.get('limit') || '', 10) || DEFAULT_PAGE_SIZE);
+    rows = rows.slice((page - 1) * limit, page * limit);
+  }
+  return rows.map(normalizeAssetRecord);
 }
 
-function normalizeAssetPayload(row: Record<string, unknown>) {
-  const { depreciation_months, ...rest } = row as { depreciation_months?: number } & Record<string, unknown>;
-  const normalizedMonths = typeof depreciation_months === 'number' && Number.isFinite(depreciation_months)
-    ? Math.max(1, Math.round(depreciation_months))
-    : 36;
-
-  return {
-    ...rest,
-    depreciation_months: normalizedMonths,
-    depreciation_years: Math.max(1, Math.round(normalizedMonths / 12)),
-  };
-}
-
-async function createAssetInConvex(row: Record<string, unknown>) {
+async function createAssetInConvex(id: string, row: Record<string, unknown>) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const document = {
-    ...normalizeAssetPayload(row),
+    ...row,
+    // Defaults that the database no longer sets. The initial setup and the export need them.
+    is_active: true,
+    disposal_value_cents: null,
     id,
     created_at: now,
     updated_at: now,
@@ -67,16 +58,15 @@ export const GET = withPermission(
   async (request, context): Promise<NextResponse> => {
     try {
       const searchParams = request.nextUrl.searchParams;
-      const page = parseInt(searchParams.get('page') || '1', 10);
-      const limit = parseInt(searchParams.get('limit') || '50', 10);
-      const search = searchParams.get('search');
-
       const { clinicId } = context;
 
       if (shouldReturnConvexData('assets')) {
-        const data = await getAssetsFromConvex(clinicId, search, page, limit);
-        return NextResponse.json({ data });
+        return NextResponse.json({ data: await getAssetsFromConvex(clinicId, searchParams) });
       }
+
+      const page = parseInt(searchParams.get('page') || '1', 10);
+      const limit = parseInt(searchParams.get('limit') || String(DEFAULT_PAGE_SIZE), 10);
+      const search = searchParams.get('search');
 
       let query = supabaseAdmin
         .from('assets')
@@ -96,114 +86,55 @@ export const GET = withPermission(
 
       if (error) {
         console.error('Error fetching assets:', error);
-        return NextResponse.json(
-          { error: 'Failed to fetch assets', message: error.message },
-          { status: 500 }
-        );
+        return assetError('assets.messages.loadError', 500);
       }
 
       return NextResponse.json({ data: data || [] });
     } catch (error) {
       console.error('Unexpected error in GET /api/assets:', error);
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+      return assetError('assets.messages.loadError', 500);
     }
   }
 );
 
-export const POST = withPermission(
-  'assets.create',
-  async (request, context): Promise<NextResponse> => {
-    try {
-      const bodyResult = await readJson(request);
-      if ('error' in bodyResult) {
-        return bodyResult.error as NextResponse<ApiResponse<Asset>>;
-      }
-      const body = bodyResult.data as Record<string, unknown>;
-      const { clinicId } = context;
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  try {
+    const received = await readAssetRequest(request, 'assets.create', zAsset);
+    if ('response' in received) return received.response as NextResponse;
 
-      const { purchase_price_pesos, ...bodyWithoutPesos } = body as {
-        purchase_price_pesos?: number;
-      } & Record<string, unknown>;
+    const { depreciation_months, ...rest } = received.asset;
+    const depreciation_years = depreciation_months / 12;
 
-      const dataToValidate: Record<string, unknown> = {
-        ...bodyWithoutPesos,
-        clinic_id: clinicId,
-      };
+    if (shouldUseConvexOnlyWritePath('assets')) {
+      const { id, stored } = await resolveSentId('assets', received.sentId, received.clinicId);
+      if (stored) return NextResponse.json({ data: normalizeAssetRecord(stored) });
 
-      if (typeof purchase_price_pesos === 'number') {
-        dataToValidate.purchase_price_cents = Math.round(purchase_price_pesos * 100);
-      }
-
-      const validationResult = zAsset.safeParse(dataToValidate);
-      if (!validationResult.success) {
-        return NextResponse.json(
-          {
-            error: 'Validation failed',
-            message: validationResult.error.errors.map(e => e.message).join(', '),
-          },
-          { status: 400 }
-        );
-      }
-
-      const {
-        id: _ignoreId,
-        created_at: _ignoreCreatedAt,
-        updated_at: _ignoreUpdatedAt,
-        depreciation_months,
-        ...rest
-      } = validationResult.data;
-
-      const normalizedMonths = typeof depreciation_months === 'number' && Number.isFinite(depreciation_months)
-        ? Math.max(1, Math.round(depreciation_months))
-        : 36;
-      const depreciationYears = Math.max(1, Math.round(normalizedMonths / 12));
-
-      const dataToInsert = {
-        ...rest,
-        depreciation_years: depreciationYears,
-      };
-
-      if (shouldUseConvexOnlyWritePath('assets')) {
-        const data = await createAssetInConvex({
-          ...rest,
-          depreciation_months,
-        });
-
-        return NextResponse.json({ data, message: 'Asset created successfully' }, { status: 201 });
-      }
-
-      const { data, error } = await supabaseAdmin
-        .from('assets')
-        .insert(dataToInsert)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating asset:', error);
-        return NextResponse.json(
-          { error: 'Failed to create asset', message: error.message },
-          { status: 500 }
-        );
-      }
-
-      if (data && shouldWriteConvexData('assets')) {
-        try {
-          await mirrorAssetToConvex(data as Record<string, unknown>);
-        } catch (convexError) {
-          console.error('[assets POST] Convex dual-write failed:', convexError);
-        }
-      }
-
+      const data = await createAssetInConvex(id, { ...rest, depreciation_months, depreciation_years });
       return NextResponse.json({ data, message: 'Asset created successfully' }, { status: 201 });
-    } catch (error) {
-      console.error('Unexpected error in POST /api/assets:', error);
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
     }
+
+    const { data, error } = await supabaseAdmin
+      .from('assets')
+      .insert({ ...rest, depreciation_years })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating asset:', error);
+      return assetError('assets.messages.saveError', 500);
+    }
+
+    if (data && shouldWriteConvexData('assets')) {
+      try {
+        await mirrorAssetToConvex(data as Record<string, unknown>);
+      } catch (convexError) {
+        console.error('[assets POST] Convex dual-write failed:', convexError);
+      }
+    }
+
+    return NextResponse.json({ data, message: 'Asset created successfully' }, { status: 201 });
+  } catch (error) {
+    console.error('Unexpected error in POST /api/assets:', error);
+    return assetError('assets.messages.saveError', 500);
   }
-);
+}

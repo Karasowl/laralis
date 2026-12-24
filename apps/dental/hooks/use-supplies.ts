@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useSwrCrud } from './use-swr-crud'
 
 export interface Supply {
@@ -23,11 +24,12 @@ interface UseSuppliesOptions {
 
 export function useSupplies(options: UseSuppliesOptions = {}) {
   const { clinicId, autoLoad = true } = options
+  const t = useTranslations()
 
   // Use SWR-based CRUD operations with caching
   const crud = useSwrCrud<Supply>({
     endpoint: '/api/supplies',
-    entityName: 'Supply',
+    entityName: t('supplies.entity'),
     includeClinicId: true,
     revalidateOnFocus: true,
   })

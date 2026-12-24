@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { withRouteContext } from '@/lib/api/route-handler'
@@ -6,7 +7,8 @@ import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { formatDateToISO } from '@/lib/date-utils'
+import { isFixedExpense } from '../expense-filters'
+import { clinicToday } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,41 +45,37 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         supplies = supplyRows || []
       }
 
-      const low_stock = supplies
-        .filter(s => (s.stock_quantity ?? s.current_stock ?? 0) <= (s.min_stock_alert ?? s.min_stock ?? 0))
-        .slice(0, 5)
+      const lowStock = supplies
         .map(s => ({
           id: s.id,
           name: s.name,
           category: s.category,
           stock_quantity: s.stock_quantity ?? s.current_stock ?? 0,
-          min_stock_alert: s.min_stock_alert ?? s.min_stock ?? 0,
+          // Same default as the supplies screen
+          min_stock_alert: s.min_stock_alert ?? s.min_stock ?? 10,
           clinic_id: clinicId,
           clinic_name: ''
         }))
+        .filter(s => s.stock_quantity <= s.min_stock_alert)
+        .sort((a, b) => a.stock_quantity - b.stock_quantity)
 
-      const price_changes = supplies
-        .map(s => {
-          const prev = s.price_per_portion_cents ?? 0
-          const last = s.last_purchase_price_cents ?? 0
-          const pct = prev > 0 ? Math.round(((last - prev) / prev) * 100) : 0
-          return {
-            id: s.id,
-            name: s.name,
-            category: s.category,
-            price_per_portion_cents: prev,
-            last_purchase_price_cents: last,
-            price_change_percentage: pct,
-          }
-        })
-        .filter(p => Math.abs(p.price_change_percentage) >= 15 && p.last_purchase_price_cents > 0)
+      // Both prices are for a whole box or presentation
+      const priceChanges = supplies
+        .filter(s => s.price_cents > 0 && s.last_purchase_price_cents > 0)
+        .map(s => ({
+          id: s.id,
+          name: s.name,
+          category: s.category,
+          registered_price_cents: s.price_cents,
+          last_purchase_price_cents: s.last_purchase_price_cents,
+          price_change_percentage: Math.round(((s.last_purchase_price_cents - s.price_cents) / s.price_cents) * 100),
+        }))
+        .filter(p => Math.abs(p.price_change_percentage) >= 15)
         .sort((a, b) => Math.abs(b.price_change_percentage) - Math.abs(a.price_change_percentage))
-        .slice(0, 3)
 
-      // Budget alert: compare current month expenses vs fixed costs
-      const now = new Date()
-      const start = new Date(now.getFullYear(), now.getMonth(), 1)
-      const end = now
+      // Budget alert: the current month of the clinic
+      const endDate = clinicToday()
+      const startDate = `${endDate.slice(0, 7)}-01`
 
       if (!shouldReturnConvexData('expenses')) {
         const { data: fixedCostRows, error: fcError } = await supabaseAdmin
@@ -94,16 +92,14 @@ export const GET = withPermission('expenses.view', async (request, context) =>
           .from('expenses')
           .select('amount_cents,expense_date,is_variable')
           .eq('clinic_id', clinicId)
-          .gte('expense_date', start.toISOString().slice(0, 10))
-          .lte('expense_date', end.toISOString().slice(0, 10))
+          .gte('expense_date', startDate)
+          .lte('expense_date', endDate)
 
         if (expError) {
           logger.warn('expenses.alerts.expenses_fetch_warning', { error: expError.message })
         }
         expenses = expenseRows || []
       } else {
-        const startDate = start.toISOString().slice(0, 10)
-        const endDate = end.toISOString().slice(0, 10)
         expenses = expenses.filter((expense: any) => {
           const expenseDate = String(expense.expense_date || '')
           return expenseDate >= startDate && expenseDate <= endDate
@@ -111,44 +107,41 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       }
 
       const monthlyPlanned = (fixedCosts || []).reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
-      const planned = prorateMonthlyAmountForRange(monthlyPlanned, formatDateToISO(start), formatDateToISO(end))
+      const planned = prorateMonthlyAmountForRange(monthlyPlanned, startDate, endDate)
       const actual = (expenses || [])
-        .filter((expense: any) => expense.is_variable === false || expense.is_variable === 0 || expense.is_variable === 'false')
+        .filter(isFixedExpense)
         .reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
       const variance = actual - planned
-      const variancePct = calculatePercentageChange(actual, planned)
+      const percentage = calculatePercentageChange(actual, planned)
 
       const budget_alerts: Array<{ type: string; message: string; severity: Severity; details: { planned: number; actual: number; variance: number; percentage: number } }> = []
-      if (planned > 0 && variancePct !== null) {
-        if (variance > 0) {
-          budget_alerts.push({
-            type: 'budget',
-            message: `Este mes vas ${variancePct}% por encima del presupuesto`,
-            severity: variancePct >= 15 ? 'high' : 'medium',
-            details: { planned, actual, variance, percentage: variancePct }
-          })
-        } else if (variance < 0) {
-          budget_alerts.push({
-            type: 'budget',
-            message: `Vas ${Math.abs(variancePct)}% por debajo del presupuesto`,
-            severity: 'low',
-            details: { planned, actual, variance, percentage: variancePct }
-          })
-        }
+      // Without expenses it would always say that the clinic is 100% below its budget
+      if (planned > 0 && actual > 0 && variance !== 0 && percentage !== null) {
+        const t = await getTranslations()
+        budget_alerts.push({
+          type: 'budget',
+          message: t(variance > 0 ? 'expenses.alerts.budgetOver' : 'expenses.alerts.budgetUnder', { percentage: Math.abs(percentage) }),
+          severity: variance < 0 ? 'low' : percentage >= 15 ? 'high' : 'medium',
+          details: { planned, actual, variance, percentage }
+        })
       }
 
+      const budgetCount = (severity: Severity) => budget_alerts.filter(a => a.severity === severity).length
+      const outOfStock = lowStock.filter(s => s.stock_quantity === 0).length
       const by_severity = {
-        high: budget_alerts.filter(a => a.severity === 'high').length + low_stock.filter(s => s.stock_quantity === 0).length,
-        medium: budget_alerts.filter(a => a.severity === 'medium').length + Math.max(low_stock.length - low_stock.filter(s => s.stock_quantity === 0).length, 0),
-        low: price_changes.length,
+        high: budgetCount('high') + outOfStock,
+        medium: budgetCount('medium') + lowStock.length - outOfStock,
+        low: budgetCount('low') + priceChanges.length,
       }
 
       const total_alerts = by_severity.high + by_severity.medium + by_severity.low
 
       return NextResponse.json({
         data: {
-          low_stock,
-          price_changes,
+          low_stock: lowStock.slice(0, 5),
+          low_stock_count: lowStock.length,
+          price_changes: priceChanges.slice(0, 3),
+          price_changes_count: priceChanges.length,
           budget_alerts,
           summary: { total_alerts, by_severity }
         }

@@ -1,9 +1,11 @@
 'use client'
 
+import { useLocale } from 'next-intl'
 import { TrendingUp, CalendarRange } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { formatCurrency } from '@/lib/money'
+import { isRealDay } from '@/lib/zod'
 
 interface CategoryBreakdown {
   category: string
@@ -32,6 +34,12 @@ export function ExpenseCharts({
   getCategoryLabel,
   t,
 }: ExpenseChartsProps) {
+  const locale = useLocale()
+  const monthName = (month: string) => {
+    if (!isRealDay(`${month}-01`)) return month
+    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01`))
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Card>
@@ -47,9 +55,9 @@ export function ExpenseCharts({
           ) : (
             categoryBreakdown.map((category) => (
               <div key={category.category} className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{getCategoryLabel(category.category)}</span>
-                  <span className="font-semibold">{formatCurrency(category.amount)}</span>
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words font-medium">{getCategoryLabel(category.category)}</span>
+                  <span className="shrink-0 font-semibold">{formatCurrency(category.amount)}</span>
                 </div>
                 <Progress value={category.percentage} />
                 <p className="text-xs text-muted-foreground">
@@ -75,7 +83,7 @@ export function ExpenseCharts({
             monthlyBreakdown.map((month) => (
               <div key={month.month} className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium">{month.month}</p>
+                  <p className="text-sm font-medium first-letter:uppercase">{monthName(month.month)}</p>
                   <p className="text-xs text-muted-foreground">
                     {t('charts.byMonth.transactions', { count: month.count })}
                   </p>

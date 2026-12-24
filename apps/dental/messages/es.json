@@ -88,7 +88,9 @@
     "today": "Hoy",
     "unknown": "Desconocido",
     "noPhone": "Sin telefono",
-    "percentage": "Porcentaje"
+    "percentage": "Porcentaje",
+    "retry": "Intentar de nuevo",
+    "loadFailedHint": "Revisa tu conexión a internet e inténtalo de nuevo. Tus datos siguen guardados."
   },
   "filters": {
     "title": "Filtros",
@@ -108,9 +110,9 @@
     "datePresets": {
       "today": "Hoy",
       "yesterday": "Ayer",
-      "last7days": "Ultimos 7 dias",
-      "last30days": "Ultimos 30 dias",
-      "last90days": "Ultimos 90 dias",
+      "last7days": "Últimos 7 días",
+      "last30days": "Últimos 30 días",
+      "last90days": "Últimos 90 días",
       "thisWeek": "Esta semana",
       "lastWeek": "Semana pasada",
       "thisMonth": "Este mes",
@@ -1329,14 +1331,14 @@
         "title": "Patrón Histórico Detectado",
         "description": "Basado en {sampleSize} tratamientos completados",
         "confidence": "Confianza",
-        "useHistorical": "Usar patrón histórico automáticamente",
-        "useHistoricalHelp": "El sistema actualizará automáticamente los días laborales según tu actividad real"
+        "useHistorical": "Usar los días que encontramos",
+        "useHistoricalHelp": "Si tus días cambian, toca Actualizar Patrón y guarda"
       },
       "manual": {
         "title": "Configuración Manual",
         "subtitle": "Selecciona los días que trabajas",
         "titleDisabled": "Configuración Manual (Deshabilitada)",
-        "subtitleDisabled": "Usando patrón histórico automáticamente"
+        "subtitleDisabled": "Usando los días que encontramos"
       },
       "days": {
         "monday": {
@@ -1369,9 +1371,13 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Usando patrón histórico detectado automáticamente",
-        "usingManual": "Trabajas {count} días por semana según configuración manual"
-      }
+        "usingHistorical": "✓ Usando los días que encontramos en tus tratamientos",
+        "usingManual": "Trabajas {count, plural, one {# día} other {# días}} por semana según configuración manual",
+        "notChosen": "Todavía no eliges tus días. Mientras tanto se usan los días por mes que escribiste arriba"
+      },
+      "refreshError": "No se pudo revisar tu historial. Intenta de nuevo",
+      "refreshEmpty": "Todavía no hay suficientes tratamientos completados en los últimos {days} días para saber qué días trabajas",
+      "refreshFound": "Encontramos los días que sueles trabajar. Revísalos y guarda"
     },
     "fixedCostPerMinute": "Costo Fijo por Minuto",
     "formTitle": "Configuración de Tiempo",
@@ -1390,10 +1396,36 @@
     "messages": {
       "saved": "Configuración de tiempo guardada exitosamente",
       "saveError": "Error al guardar configuración de tiempo",
-      "loadError": "Error al cargar configuración de tiempo"
+      "loadError": "Error al cargar configuración de tiempo",
+      "noClinic": "Elige una clínica para guardar tu configuración",
+      "noConnection": "No se pudo guardar. Revisa tu conexión a internet e intenta de nuevo"
     },
     "calculatedCosts": "Costos Calculados",
-    "fixedCostPerHour": "Costo Fijo por Hora"
+    "fixedCostPerHour": "Costo Fijo por Hora",
+    "validation": {
+      "must_be_number": "Escribe un número",
+      "whole_days": "Escribe días completos, sin decimales",
+      "min_days": "Escribe al menos 1 día",
+      "max_days": "No puede pasar de 31 días",
+      "min_hours": "Escribe al menos 1 hora",
+      "max_hours": "No puede pasar de 16 horas",
+      "min_pct": "El mínimo es 50%",
+      "max_pct": "El máximo es 95%",
+      "missing": "Primero guarda tus días, horas y productividad en Configuración de Tiempo",
+      "days_range": "Los días de trabajo deben ir de 1 a 31",
+      "hours_range": "Las horas por día deben ir de 1 a 24",
+      "pct_range": "La productividad debe ser mayor a 0% y de máximo 100%",
+      "week": "Revisa los días de la semana que marcaste",
+      "min_goal": "La meta no puede ser negativa",
+      "max_goal": "La meta es demasiado grande"
+    },
+    "min_hours_help": "Las horas que tu consultorio está abierto al día, por ejemplo 7.5",
+    "refreshed": "Los datos están al día",
+    "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo",
+    "costs_hidden": "Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto",
+    "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo",
+    "loadFailed": "No pudimos mostrar tu tiempo de trabajo",
+    "fixed_costs_missing": "Faltan tus costos fijos. Agrégalos para saber cuánto te cuesta cada minuto"
   },
   "supplies": {
     "title": "Insumos",
@@ -1402,8 +1434,7 @@
     "table": {
       "supply": "Insumo",
       "price": "Precio",
-      "portions": "Porciones",
-      "costPerPortion": "Costo/Porcion"
+      "portions": "Porciones"
     },
     "listTitle": "Lista de Insumos",
     "name": "Nombre del Insumo",
@@ -1419,7 +1450,7 @@
     "emptyTitle": "No hay insumos registrados",
     "emptyDescription": "Agrega tu primer insumo para comenzar a gestionar tu inventario",
     "noSearchResults": "No se encontraron resultados",
-    "tryDifferentSearch": "Intenta con diferentes términos de búsqueda",
+    "tryDifferentSearch": "Prueba con otra palabra o quita los filtros",
     "emptyForClinic": "No se encontraron insumos para esta clínica",
     "presentationPlaceholder": "ej., Caja de 50",
     "searchPlaceholder": "Buscar por nombre...",
@@ -1448,13 +1479,15 @@
       "cancel": "Cancelar"
     },
     "categories": {
-      "insumo": "Insumo",
+      "insumo": "Insumo Médico",
       "bioseguridad": "Bioseguridad",
       "consumibles": "Consumibles",
       "materiales": "Materiales",
       "medicamentos": "Medicamentos",
       "equipos": "Equipos",
-      "otros": "Otros"
+      "otros": "Otros",
+      "instrumental": "Instrumental",
+      "laboratorio": "Laboratorio"
     },
     "addSupply": "Agregar Insumo",
     "editSupply": "Editar Insumo",
@@ -1463,7 +1496,7 @@
       "stock": "Stock actual",
       "stockQuantity": "Cantidad en stock",
       "minAlert": "Alerta mínima",
-      "minAlertHelp": "Te notificamos cuando el stock baje de esta cantidad",
+      "minAlertHelp": "Te avisamos cuando queden estas porciones o menos",
       "lowStock": "Stock bajo",
       "outOfStock": "Sin stock",
       "inStock": "En stock",
@@ -1473,8 +1506,30 @@
       "lastPurchasePrice": "Precio última compra",
       "units": "unidades",
       "adjustStock": "Ajustar stock",
-      "stockHistory": "Historial de stock"
-    }
+      "stockHistory": "Historial de stock",
+      "stockHelp": "Cuenta las porciones que te quedan, no las cajas"
+    },
+    "errors": {
+      "name": "Escribe el nombre del insumo",
+      "name_long": "El nombre puede tener hasta 200 letras",
+      "category": "Elige una categoría",
+      "presentation": "Escribe la presentación, por ejemplo Caja de 50",
+      "presentation_long": "La presentación puede tener hasta 200 letras",
+      "price": "Escribe cuánto cuesta, por ejemplo 189.90",
+      "price_high": "El precio es demasiado grande",
+      "portions": "Escribe cuántas porciones trae, por ejemplo 50",
+      "stock": "Escribe un número entero, desde 0",
+      "number_high": "El número es demasiado grande",
+      "duplicate": "Ya existe un insumo con ese nombre",
+      "not_found": "Este insumo ya no existe",
+      "in_use": "No se puede eliminar porque {count, plural, one {lo usa el servicio} other {lo usan # servicios:}} {names}{rest, plural, =0 {} other { y # más}}. Quítalo de {count, plural, one {ese servicio} other {esos servicios}} y vuelve a intentarlo.",
+      "unexpected": "No se pudo completar. Espera un momento y vuelve a intentarlo",
+      "portions_whole": "Escribe porciones completas, sin decimales"
+    },
+    "formDescription": "El costo por porción se usa para calcular tus servicios",
+    "deleteTitle": "Eliminar insumo",
+    "deleteConfirm": "Se eliminará «{name}». Esto no se puede deshacer.",
+    "loadFailed": "No pudimos mostrar tus insumos"
   },
   "tariffs": {
     "title": "Tarifario de Precios",
@@ -1546,15 +1601,15 @@
     "will_apply_to_services": "Se aplicará a {count} servicios",
     "individual_discount": "Descuento Individual",
     "override_global": "Anula el descuento global si está configurado",
-    "deprecated_title": "Módulo de Tarifas Deprecado",
-    "deprecated_description": "La funcionalidad de tarifas ha sido migrada al módulo de Servicios para simplificar la gestión de precios.",
+    "deprecated_title": "Las tarifas ahora están en Servicios",
+    "deprecated_description": "El precio y el descuento se ponen en cada servicio.",
     "whats_new": "¿Qué ha cambiado?",
     "change_1": "Los descuentos ahora se configuran directamente en cada servicio",
     "change_2": "El precio final se calcula automáticamente con el descuento aplicado",
     "change_3": "Mayor simplicidad: un solo lugar para gestionar precios",
     "change_4": "Todos tus datos históricos están preservados",
     "go_to_services": "Ir a Servicios",
-    "auto_redirect": "Serás redirigido automáticamente en 5 segundos..."
+    "auto_redirect": "En 5 segundos te llevamos a Servicios..."
   },
   "services": {
     "title": "Servicios",
@@ -1572,11 +1627,11 @@
     "search_supplies": "Buscar insumos...",
     "select_all": "Seleccionar Todos",
     "deselect_all": "Deseleccionar Todos",
-    "selected_count": "{count} seleccionados",
+    "selected_count": "{count, plural, one {# seleccionado} other {# seleccionados}}",
     "no_supplies_found": "No se encontraron insumos",
     "all_supplies_added": "Todos los insumos ya están agregados",
     "scroll_for_more": "Desliza para ver más",
-    "add_selected": "Agregar {count} insumos",
+    "add_selected": "{count, plural, =0 {Agregar insumos} one {Agregar # insumo} other {Agregar # insumos}}",
     "cancel": "Cancelar",
     "select_supply": "Seleccionar insumo",
     "duration_helper": "Duración en minutos",
@@ -1631,7 +1686,6 @@
     "servicePlaceholder": "Ej: Limpieza dental",
     "searchSupplyPlaceholder": "Buscar insumos...",
     "quantityPlaceholder": "0",
-    "assetPlaceholder": "Ej: Sillón dental",
     "supplyNamePlaceholder": "Ej: Guantes de látex",
     "supplyPresentationPlaceholder": "Ej: Caja de 100",
     "manageSupplies": "Gestionar Insumos (Opcional)",
@@ -1682,7 +1736,7 @@
       "quantity": "Cantidad",
       "unit": "Unidad",
       "cost_per_unit": "Costo por Unidad",
-      "base_price_auto": "Precio base (auto)",
+      "base_price_auto": "Costo base (automático)",
       "margin_pct": "Recargo sobre costo (%)",
       "discount_type": "Tipo de Descuento",
       "discount_percentage": "Descuento %",
@@ -1691,7 +1745,7 @@
     },
     "margin_pct_helper": "Porcentaje que se suma al costo base. Ejemplo: costo 100 más 30% da precio 130.",
     "target_price": "Precio Deseado",
-    "target_price_helper": "Precio final deseado - la utilidad se ajusta automáticamente",
+    "target_price_helper": "Escribe el precio y el recargo se ajusta solo.",
     "discount_section": "Descuentos (Opcional)",
     "discount_section_hint": "Aplica descuentos a este servicio. El precio final se calculará automáticamente.",
     "discount_types": {
@@ -1709,7 +1763,8 @@
     "select_category": "Selecciona una categoría",
     "entities": {
       "category": "Categoría",
-      "supply": "Insumo"
+      "supply": "Insumo",
+      "service": "Servicio"
     },
     "categories": {
       "preventivo": "Preventivo",
@@ -1722,53 +1777,136 @@
       "periodoncia": "Periodoncia",
       "otros": "Otros",
       "create_title": "Crear Categoría",
-      "create_description": "Ingresa el nombre y una descripción opcional para la categoría"
+      "create_description": "Ingresa el nombre y una descripción opcional para la categoría",
+      "diagnostico": "Diagnóstico",
+      "emergencia": "Emergencia"
     },
     "supplies": {
       "create_title": "Crear Insumo",
       "create_quick_description": "Ingresa la información básica para crear un nuevo insumo"
     },
-    "cost_summary_note": "Laralis combina el costo fijo (minutos x costo fijo/minuto) y el costo variable de insumos para guardar el costo base financiero (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "time_settings_warning": "Configura la sección de Tiempo para obtener un costo fijo por minuto real (ver docs/memories/2025-08-17-app-description-compilada.md §3.7).",
-    "auto_base_price_hint": "El precio base se calcula automáticamente con tu costo fijo por minuto y los insumos agregados. Ajusta lo que paga el paciente desde el módulo de tarifario.",
+    "cost_summary_note": "El costo base suma el tiempo del servicio (minutos por tu costo fijo por minuto) y los insumos.",
+    "time_settings_warning": "Tu costo fijo por minuto está en cero. Completa tus costos fijos y tu tiempo de trabajo para que el costo base sea real.",
+    "auto_base_price_hint": "Se calcula con tu costo fijo por minuto y los insumos que agregues.",
     "unknown_cost": "Sin costo",
-    "please_import_supplies": "Importa insumos para crear servicios",
+    "please_import_supplies": "Primero agrega tus insumos. Con ellos se arma el costo de cada servicio.",
     "durationPlaceholder": "ej. 45",
     "additional_details": "Detalles adicionales",
     "supplies_section_hint": "Agrega los insumos que consumes en este servicio para calcular su costo real.",
     "bulk_discount_title": "Aplicar Descuento Masivo",
     "bulk_discount_warning": "Atención: Esto aplicará el descuento a todos los servicios",
-    "bulk_discount_warning_description": "Se modificarán {count} servicios. Esta acción no se puede deshacer.",
+    "bulk_discount_warning_description": "{count, plural, one {Se modificará # servicio} other {Se modificarán # servicios}}. Esta acción no se puede deshacer.",
     "apply_bulk_discount": "Aplicar Descuento",
     "discount_configuration": "Configuración del Descuento",
     "bulk_discount_preview": "Vista Previa del Impacto",
     "total_services": "Servicios",
-    "revenue_before": "Ingresos Antes",
-    "revenue_after": "Ingresos Después",
     "total_discount": "descuento total",
-    "bulk_discount_info": "El descuento se aplicará sobre el precio con utilidad de cada servicio.",
-    "price_rounding_notice": "Los precios se redondearán automáticamente a múltiplos de ${amount}.",
+    "bulk_discount_info": "Se calcula sobre el precio normal de cada servicio.",
     "discount": "Descuento",
     "price_label": "Precio",
     "margin_label_short": "recargo",
     "no_results": "No se encontraron resultados",
     "remove_discount": "Quitar Descuento",
     "savings_label": "Ahorro",
-    "single_discount_info": "El descuento se aplicará sobre el precio con utilidad de este servicio.",
+    "single_discount_info": "Se calcula sobre el precio normal del servicio. No se suma al descuento que ya tenía.",
     "apply_discount": "Aplicar Descuento",
     "variable_cost": "Costo Variable",
     "filters": {
-      "category": "Categoria",
+      "category": "Categoría",
       "priceRange": "Rango de precio",
-      "durationRange": "Duracion (minutos)",
+      "durationRange": "Duración (min)",
       "hasDiscount": "Con descuento"
-    }
+    },
+    "errors": {
+      "name": "Escribe el nombre del servicio",
+      "minutes": "Escribe la duración en minutos completos, entre 1 y 1440",
+      "margin": "El recargo debe estar entre 0 y 999.99%",
+      "price": "Escribe un precio entre $0.00 y $21,474,836.47",
+      "discount": "Escribe un descuento válido",
+      "discount_percentage": "El porcentaje de descuento debe estar entre 0 y 100",
+      "quantity": "Escribe una cantidad mayor que cero",
+      "supply": "Elige un insumo o quita esa línea",
+      "supply_missing": "Un insumo de la receta ya no existe. Quita esa línea o elige otro",
+      "duplicate_name": "Ya existe un servicio con ese nombre. Usa un nombre diferente",
+      "in_use": "No puedes eliminar este servicio. Tiene {count, plural, one {# tratamiento registrado} other {# tratamientos registrados}}.",
+      "in_use_patients": "Pacientes: {names}.",
+      "in_use_patients_more": "Pacientes: {names} y {count} más.",
+      "in_use_bookings": "No puedes eliminar este servicio. Tiene {count, plural, one {# solicitud de cita pendiente} other {# solicitudes de cita pendientes}}.",
+      "not_found": "Ese servicio ya no existe. Recarga la página",
+      "load": "No se pudieron cargar los servicios",
+      "price_missing": "Escribe el precio del servicio",
+      "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo.",
+      "discount_type": "Elige el tipo de descuento",
+      "discount_amount": "Escribe un descuento mayor que cero",
+      "discount_over_price": "El descuento no puede ser mayor que el precio del servicio",
+      "name_long": "El nombre puede tener hasta 200 letras",
+      "description_long": "La descripción puede tener hasta 5,000 letras",
+      "reason_long": "El motivo puede tener hasta 500 letras"
+    },
+    "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
+    "remove_supply": "Quitar insumo",
+    "final_price_after_discount": "Con el descuento de {discount}, el paciente paga {price}.",
+    "wizard": {
+      "loading": "Leyendo los costos de tu clínica...",
+      "costs_error": "No se pudieron leer los costos de la clínica. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo",
+      "schedule_missing": "Para calcular el precio falta tu horario de trabajo. Escríbelo aquí y sigue con el servicio.",
+      "fixed_costs_missing": "Faltan los costos fijos de la clínica, como la renta o los sueldos. Sin ellos no se puede calcular el precio. Si los abres ahora, lo que escribiste en este tratamiento no se guarda.",
+      "open_fixed_costs": "Abrir Costos fijos",
+      "costs_hidden": "No se puede calcular el precio. Faltan el horario o los costos fijos de la clínica, o tu cuenta no puede verlos. Pide a quien administra la clínica que los revise.",
+      "connection_error": "No hay conexión. Revisa tu internet e inténtalo de nuevo.",
+      "forbidden": "Tu cuenta no tiene permiso para hacer esto. Pídeselo a quien administra la clínica.",
+      "recipe_hint": "Escribe cuántas porciones usas de cada insumo.",
+      "cost_per_portion": "Costo por porción: {cost}",
+      "quantity_of": "Cantidad de {name}",
+      "quantity_error": "Escribe una cantidad mayor que cero o quita el insumo de la receta",
+      "remove_from_recipe": "Quitar {name} de la receta",
+      "supplies_error": "No se pudieron cargar los insumos",
+      "delete_from_catalog": "Eliminar {name} de los insumos de la clínica",
+      "delete_supply": "Se eliminará «{name}» de los insumos de la clínica, no solo de esta receta. Esto no se puede deshacer.",
+      "new_supply": "Crear insumo rápido",
+      "portions": "Porciones por presentación",
+      "default_presentation": "Paquete",
+      "supply_added": "«{name}» se agregó a la receta.",
+      "supply_existed": "«{name}» ya estaba en tus insumos. Se agregó a la receta con el costo que tiene guardado.",
+      "supply_not_added": "Este insumo todavía no está en la receta. Presiona Agregar o borra lo que escribiste.",
+      "round_to": "Redondear a",
+      "price_zero": "El precio queda en {price}. Elige un redondeo menor o aumenta los minutos, los insumos o el recargo.",
+      "price_below_cost": "El precio queda por debajo del costo, que es {cost}. Elige un redondeo menor o sube el recargo.",
+      "no_permission": "Tu cuenta no puede crear servicios. Pide a quien administra la clínica que lo agregue y después elígelo en la lista.",
+      "created_after_closing": "«{name}» se creó en tu lista de servicios. El tratamiento se quedó como estaba. Para elegirlo, vuelve a entrar a Tratamientos.",
+      "not_created_after_closing": "«{name}» no se creó. {reason}"
+    },
+    "no_results_hint": "Cambia la búsqueda o quita algún filtro",
+    "bulk_discount_description": "Cambia el descuento de todos los servicios a la vez",
+    "bulk_discount_replaces": "{count, plural, one {# servicio ya tiene descuento} other {# servicios ya tienen descuento}}. El nuevo lo reemplaza.",
+    "bulk_discount_removes": "{count, plural, one {Se quitará el descuento de # servicio} other {Se quitará el descuento de # servicios}}",
+    "bulk_discount_removes_description": "{count, plural, one {Volverá} other {Volverán}} a su precio normal. Esta acción no se puede deshacer.",
+    "bulk_discount_free": "{count, plural, one {# servicio quedará en {price}} other {# servicios quedarán en {price}}}",
+    "bulk_discount_below_cost": "{count, plural, one {# servicio quedará por debajo de su costo} other {# servicios quedarán por debajo de su costo}}",
+    "discount_free": "El precio final será {price}. El servicio quedará gratis.",
+    "price_sum_before": "Suma de precios antes",
+    "price_sum_after": "Suma de precios después",
+    "manage_categories_description": "Agrega, edita o elimina categorías",
+    "category_default": "(predeterminada)",
+    "category_renamed": "Categoría actualizada exitosamente",
+    "category_deleted": "Categoría eliminada exitosamente",
+    "category_not_renamed": "No se guardó el nombre nuevo",
+    "category_not_deleted": "No se eliminó la categoría",
+    "category_delete_question": "¿Eliminar la categoría {name}?",
+    "category_delete_moves": "Lo que esté en ella pasará a {category}.",
+    "suggested_price_before_discount": "Precio antes del descuento para que te quede {margin}% de recargo",
+    "cost_unknown": "No se pudo saber cuánto te cuesta cada minuto, así que el costo y el recargo no se pueden calcular ahora. Puedes escribir el precio y guardar.",
+    "categories_error": "No se pudieron cargar las categorías",
+    "time_settings_warning_view_only": "El costo fijo por minuto de la clínica está en cero, así que a estos costos les falta una parte. Pide a quien administra la clínica que lo revise.",
+    "countLabel": "{count, plural, one {servicio} other {servicios}}",
+    "minutesCount": "{count, plural, one {# minuto} other {# minutos}}",
+    "supplies_first": "Primero agrega tus insumos. Con ellos se arma el costo de cada servicio."
   },
   "businessSetup": {
     "assets": {
       "totalInvestment": "Inversión Total",
       "assets": "activos",
-      "depreciationPeriod": "Periodo de Depreciación",
       "years": "años",
       "months": "meses",
       "perMonth": "por mes",
@@ -1778,7 +1916,8 @@
       "formula": "Fórmula",
       "formulaExplanation": "Precio de compra ÷ Meses de depreciación = Depreciación mensual",
       "exampleCalculation": "Ejemplo:",
-      "month": "mes"
+      "month": "mes",
+      "priceHelp": "En pesos mexicanos"
     }
   },
   "fixedCostsSummary": {
@@ -1837,7 +1976,9 @@
       "includingDepreciation": "Incluye depreciación de activos",
       "concepts": "conceptos",
       "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos"
+      "autoAddedNote": "Agregado automáticamente desde activos",
+      "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}",
+      "unavailable": "No se pudo cargar. Recarga la página"
     },
     "categories": {
       "rent": "Renta",
@@ -1854,10 +1995,27 @@
     "breakdownSections": {
       "manual": "Costos Fijos Manuales",
       "automatic": "Costos Automáticos"
-    }
+    },
+    "validation": {
+      "category": "Elige una categoría",
+      "concept": "Escribe qué estás pagando, por ejemplo Renta",
+      "amount": "Escribe cuánto pagas, por ejemplo 8500",
+      "amount_max": "El monto es demasiado grande",
+      "concept_long": "El concepto puede tener hasta 200 letras"
+    },
+    "messages": {
+      "loadError": "No se pudieron cargar tus costos fijos. Intenta de nuevo",
+      "saveError": "No se pudo guardar el costo fijo. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar el costo fijo. Intenta de nuevo",
+      "notFound": "Este costo fijo ya no existe o es de otra clínica. Recarga la página"
+    },
+    "entity": "Costo fijo",
+    "countLabel": "{count, plural, one {costo fijo} other {costos fijos}}",
+    "deleteNamed": "Se eliminará «{concept}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
+    "loadFailed": "No pudimos mostrar tus costos fijos"
   },
   "assets": {
-    "entity": "activo",
+    "entity": "Activo",
     "pageTitle": "Activos",
     "pageSubtitle": "Administra los activos fijos del consultorio",
     "addAssetButton": "Agregar Activo",
@@ -1869,7 +2027,7 @@
       "value": "Valor",
       "months": "Meses",
       "monthlyDep": "Dep. Mensual",
-      "depreciation": "Depreciacion"
+      "depreciation": "Depreciación"
     },
     "form": {
       "nameLabel": "Nombre del activo",
@@ -1881,7 +2039,35 @@
       "depreciationMonthsPlaceholder": "36",
       "purchaseDateLabel": "Fecha de compra",
       "purchaseDatePlaceholder": "Selecciona una fecha"
-    }
+    },
+    "validation": {
+      "name": "Escribe el nombre del activo",
+      "price": "Escribe cuánto costó, por ejemplo 15000",
+      "price_max": "El precio es demasiado grande",
+      "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
+      "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses",
+      "name_long": "El nombre puede tener hasta 200 letras"
+    },
+    "messages": {
+      "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",
+      "saveError": "No se pudo guardar el activo. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar el activo. Intenta de nuevo",
+      "notFound": "Este activo ya no existe o es de otra clínica. Recarga la página"
+    },
+    "addAssetDialogTitle": "Agregar activo",
+    "formDescription": "Su costo se reparte entre los meses que dura y se suma a tus costos fijos",
+    "formNameLabel": "Nombre",
+    "formCategoryLabel": "Categoría",
+    "formPriceLabel": "Precio de compra",
+    "formMonthsLabel": "Meses de depreciación",
+    "formPurchaseDateLabel": "Fecha de compra (opcional)",
+    "count": "{count, plural, one {# activo} other {# activos}}",
+    "yearsCount": "{years} {count, plural, one {año} other {años}}",
+    "monthsCount": "{count, plural, one {# mes} other {# meses}}",
+    "deleteTitle": "Eliminar activo",
+    "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
+    "loadFailed": "No pudimos mostrar tus activos",
+    "averageLife": "Vida útil promedio"
   },
   "settings": {
     "hub": {
@@ -2864,7 +3050,8 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Revisa este dato"
   },
   "settings_duplicate1": {
     "reports": {
@@ -4190,7 +4377,14 @@
     "createDescription": "Ingresa el nombre de la nueva categoría",
     "categoryName": "Nombre de la categoría",
     "categoryPlaceholder": "Ej: Ortodoncia, Endodoncia, etc.",
-    "category": "categoría"
+    "category": "categoría",
+    "errors": {
+      "name": "Escribe el nombre de la categoría",
+      "name_long": "El nombre puede tener hasta 100 letras",
+      "duplicate": "Ya existe la categoría {name}",
+      "not_found": "Esta categoría ya no existe",
+      "unknown_type": "No se pudo guardar la categoría"
+    }
   },
   "export": {
     "pageTitle": "Exportar e importar",

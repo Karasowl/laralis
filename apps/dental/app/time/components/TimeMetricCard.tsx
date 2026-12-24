@@ -32,7 +32,7 @@ export function TimeMetricCard({
       <CardContent className="pt-0">
         <div className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{value}</div>
         {subtitle && (
-          <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">{subtitle}</p>
+          <p className="text-[10px] sm:text-xs text-foreground/70 mt-1">{subtitle}</p>
         )}
       </CardContent>
     </Card>

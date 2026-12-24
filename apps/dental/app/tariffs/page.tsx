@@ -21,19 +21,18 @@ import { AlertTriangle, ArrowRight, Info } from 'lucide-react'
 export default function TariffsDeprecatedPage() {
   const router = useRouter()
   const t = useTranslations('tariffs')
-  const tCommon = useTranslations('common')
 
   useEffect(() => {
-    // Auto-redirect after 5 seconds
+    // Auto-redirect after 5 seconds. It leaves its place in the history, or going back would end here again
     const timer = setTimeout(() => {
-      router.push('/services')
+      router.replace('/services')
     }, 5000)
 
     return () => clearTimeout(timer)
   }, [router])
 
   const handleRedirectNow = () => {
-    router.push('/services')
+    router.replace('/services')
   }
 
   return (
@@ -50,14 +49,13 @@ export default function TariffsDeprecatedPage() {
 
             {/* Title */}
             <h1 className="text-2xl md:text-3xl font-bold text-center mb-4">
-              {t('deprecated_title') || 'Módulo de Tarifas Deprecado'}
+              {t('deprecated_title')}
             </h1>
 
             {/* Description */}
             <div className="space-y-4 text-muted-foreground mb-8">
               <p className="text-center">
-                {t('deprecated_description') ||
-                  'La funcionalidad de tarifas ha sido migrada al módulo de Servicios para simplificar la gestión de precios.'}
+                {t('deprecated_description')}
               </p>
 
               {/* Info box */}
@@ -66,13 +64,13 @@ export default function TariffsDeprecatedPage() {
                   <Info className="h-5 w-5 text-primary dark:text-primary/80 flex-shrink-0 mt-0.5" />
                   <div className="space-y-2 text-sm">
                     <p className="font-medium text-primary/95 dark:text-primary">
-                      {t('whats_new') || '¿Qué ha cambiado?'}
+                      {t('whats_new')}
                     </p>
                     <ul className="space-y-1 text-primary dark:text-primary/90">
-                      <li>• {t('change_1') || 'Los descuentos ahora se configuran directamente en cada servicio'}</li>
-                      <li>• {t('change_2') || 'El precio final se calcula automáticamente con el descuento aplicado'}</li>
-                      <li>• {t('change_3') || 'Mayor simplicidad: un solo lugar para gestionar precios'}</li>
-                      <li>• {t('change_4') || 'Todos tus datos históricos están preservados'}</li>
+                      <li>• {t('change_1')}</li>
+                      <li>• {t('change_2')}</li>
+                      <li>• {t('change_3')}</li>
+                      <li>• {t('change_4')}</li>
                     </ul>
                   </div>
                 </div>
@@ -86,14 +84,14 @@ export default function TariffsDeprecatedPage() {
                 size="lg"
                 className="w-full sm:w-auto"
               >
-                {t('go_to_services') || 'Ir a Servicios'}
+                {t('go_to_services')}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
 
             {/* Auto-redirect notice */}
             <p className="text-center text-sm text-muted-foreground mt-6">
-              {t('auto_redirect') || 'Serás redirigido automáticamente en 5 segundos...'}
+              {t('auto_redirect')}
             </p>
           </Card>
         </div>

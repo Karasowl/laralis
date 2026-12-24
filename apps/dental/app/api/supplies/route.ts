@@ -1,77 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { zSupply } from '@/lib/zod';
-import type { Supply, ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
+import { z } from 'zod';
+import { getTranslations } from 'next-intl/server';
+import { clinicError, isAnotherClinic, permissionError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
-import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { noticeLowStock } from './low-stock-notice';
+import { readSupplyInput, refuse } from './supply-input';
+import { createSupply, findSupply, isSupplyNameTaken, listSupplies } from './supply-store';
 
 export const dynamic = 'force-dynamic'
-
-type ImportedRecord = Record<string, any>
-
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row;
-  return rest;
-}
-
-function withCostPerPortion<T extends { price_cents?: number; portions?: number }>(supply: T) {
-  return {
-    ...supply,
-    cost_per_portion_cents: supply.portions && supply.portions > 0
-      ? Math.round((supply.price_cents || 0) / supply.portions)
-      : 0,
-  };
-}
-
-async function getSuppliesFromConvex(
-  clinicId: string,
-  options: { category?: string | null; search?: string | null; page?: number; limit?: number; paginate?: boolean }
-) {
-  const normalizedSearch = options.search?.trim().toLowerCase();
-  let rows = await listConvexDocumentsByClinic('supplies', clinicId, 1000) as ImportedRecord[];
-
-  if (options.category) {
-    rows = rows.filter((row) => row.category === options.category);
-  }
-
-  if (normalizedSearch) {
-    rows = rows.filter((row) => String(row.name || '').toLowerCase().includes(normalizedSearch));
-  }
-
-  rows = rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-
-  if (options.paginate) {
-    const page = Math.max(1, options.page || 1);
-    const limit = Math.max(1, options.limit || 100);
-    rows = rows.slice((page - 1) * limit, page * limit);
-  }
-
-  return rows.map((row) => withCostPerPortion(normalizeConvexRecord(row)));
-}
-
-async function findConvexSupplyByName(clinicId: string, name: string) {
-  const supplies = await getSuppliesFromConvex(clinicId, { search: name });
-  return supplies.find((row: any) => String(row.name || '').trim().toLowerCase() === name.trim().toLowerCase()) ?? null;
-}
-
-async function createSupplyInConvex(row: Record<string, unknown>) {
-  const now = new Date().toISOString();
-  const id = crypto.randomUUID();
-  const document = {
-    ...row,
-    id,
-    created_at: now,
-    updated_at: now,
-  };
-
-  await upsertConvexDocumentByLegacyId('supplies', id, document);
-  return withCostPerPortion(document as any);
-}
 
 async function mirrorSupplyToConvex(supply: Record<string, unknown>) {
   const id = supply.id;
@@ -93,21 +36,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.view');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldReturnConvexData('supplies')) {
-      const data = await getSuppliesFromConvex(clinicId, {
-        category,
-        search,
-        page,
-        limit,
-        paginate: Boolean(limitParam),
-      });
-      return NextResponse.json({ data } as ApiResponse<Supply[]>);
+      const data = await listSupplies(clinicId, { category, search, page, limit: limitParam ? limit : undefined });
+      return NextResponse.json({ data });
     }
 
     let query = supabaseAdmin
@@ -151,10 +88,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ data: suppliesWithCostPerPortion });
   } catch (error) {
     console.error('Unexpected error in GET /api/supplies:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return refuse((await getTranslations('supplies.errors'))('unexpected'), 500);
   }
 }
 
@@ -169,78 +103,31 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ requestedClinicId: body?.clinic_id, cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.create');
-    if (forbidden) return forbidden;
+    if (forbidden || isAnotherClinic(body?.clinic_id, clinicId)) return permissionError();
     
-    // Si viene con price_pesos, convertir a cents
-    let dataToValidate = { ...body };
-    if ('price_pesos' in body) {
-      dataToValidate.price_cents = Math.round(body.price_pesos * 100);
-      delete dataToValidate.price_pesos;
-    }
-    
-    // Add clinic_id to body for validation
-    dataToValidate.clinic_id = clinicId;
-    
-    // Calcular cost_per_portion_cents si no viene
-    if (dataToValidate.price_cents && dataToValidate.portions > 0) {
-      dataToValidate.cost_per_portion_cents = Math.round(dataToValidate.price_cents / dataToValidate.portions);
-    }
-    
-    // Validate request body
-    const validationResult = zSupply.safeParse(dataToValidate);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        { 
-          error: 'Validation failed', 
-          message: validationResult.error.errors.map(e => e.message).join(', ')
-        },
-        { status: 400 }
-      );
-    }
-
-    const { clinic_id, name, category, presentation, price_cents, portions } = validationResult.data;
-
-    // Extract and validate inventory fields (optional, not in main zod schema)
-    // Must be non-negative integers
-    const rawStockQty = body.stock_quantity ?? 0;
-    const rawMinAlert = body.min_stock_alert ?? 10;
-
-    const stock_quantity = typeof rawStockQty === 'number' && Number.isInteger(rawStockQty) && rawStockQty >= 0
-      ? rawStockQty
-      : 0;
-    const min_stock_alert = typeof rawMinAlert === 'number' && Number.isInteger(rawMinAlert) && rawMinAlert >= 0
-      ? rawMinAlert
-      : 10;
+    const t = await getTranslations();
+    const input = readSupplyInput(body);
+    if ('problem' in input) return refuse(t(input.problem), 400);
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
-      const existingByName = await findConvexSupplyByName(clinic_id, name);
-      if (existingByName) {
-        return NextResponse.json(
-          { error: 'Duplicate name', message: 'Ya existe un insumo con ese nombre en esta clínica.' },
-          { status: 409 }
-        );
-      }
+      // The screen chooses the id. With a weak signal the answer gets lost and the person saves again
+      const sentId = z.string().uuid().safeParse(body.id).data;
+      const stored = sentId ? await findSupply(sentId, clinicId) : null;
+      if (stored) return NextResponse.json({ data: stored });
 
-      const data = await createSupplyInConvex({
-        clinic_id,
-        name,
-        category,
-        presentation,
-        price_cents,
-        portions,
-        stock_quantity,
-        min_stock_alert,
-      });
-
-      return NextResponse.json({
-        data,
-        message: 'Supply created successfully'
-      } as ApiResponse<Supply>, { status: 201 });
+      if (await isSupplyNameTaken(clinicId, input.data.name)) return refuse(t('supplies.errors.duplicate'), 409);
+      const data = await createSupply(clinicId, input.data, sentId);
+      // With no stock yet there is nothing to run out of
+      if (data.stock_quantity > 0) await noticeLowStock(request, clinicId, data);
+      return NextResponse.json({ data }, { status: 201 });
     }
+
+    const { name, category, presentation, price_cents, portions, stock_quantity = 0, min_stock_alert = 10 } = input.data;
+    const clinic_id = clinicId;
 
     // Prevent duplicate names per clinic (case-insensitive)
     const { data: existingByName, error: dupCheckErr } = await supabaseAdmin
@@ -311,9 +198,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   } catch (error) {
     console.error('Unexpected error in POST /api/supplies:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return refuse((await getTranslations('supplies.errors'))('unexpected'), 500);
   }
 }

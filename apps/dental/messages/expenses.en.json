@@ -3,13 +3,13 @@
     "no_reference": "No baseline",
     "entity": "expense",
     "title": "Expenses",
-    "subtitle": "Track and analyse every peso spent across your clinics.",
+    "subtitle": "Track and analyze every peso that leaves the clinic.",
     "actions": {
-      "new": "New expense"
+      "new": "Register expense"
     },
     "summary": {
       "totalSpentTitle": "Total spent",
-      "totalSpentSubtitle": "{count, plural, one {# entry} other {# entries}} recorded",
+      "totalSpentSubtitle": "{count, plural, one {# expense recorded} other {# expenses recorded}}",
       "varianceTitle": "Variance vs plan (fixed only)",
       "varianceSubtitle": "{percentage}% difference",
       "varianceNoReference": "No comparable budget for this period",
@@ -19,7 +19,7 @@
       "recurringTitle": "Recurring",
       "recurringSubtitle": "Marked as recurring",
       "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses capture day-to-day movements. Fixed costs are your planned monthly commitments. The 'Planned vs Actual' comparison only includes FIXED expenses (excluding materials, lab fees, and specialist payments tied to specific treatments)."
+      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses, without the ones that depend on treatments, such as materials, laboratory or specialist payments."
     },
     "filters": {
       "title": "Filters",
@@ -53,9 +53,12 @@
       "recurring": "Recurring",
       "recurringYes": "Recurring",
       "recurringNo": "No",
-      "searchPlaceholder": "Search descriptions",
+      "searchPlaceholder": "Search by concept, vendor or category",
       "emptyTitle": "No expenses yet",
-      "emptyDescription": "Start by registering your first expense to see it here."
+      "emptyDescription": "Start by registering your first expense to see it here.",
+      "countLabel": "{count, plural, one {expense} other {expenses}}",
+      "noMatchTitle": "No expense matches",
+      "noMatchDescription": "Change the search or the filters to see more expenses."
     },
     "form": {
       "createTitle": "Register expense",
@@ -86,24 +89,33 @@
         "recurrenceIntervalMonthly": "Monthly",
         "recurrenceIntervalYearly": "Yearly",
         "recurrenceDay": "Repeat day",
-        "recurrenceDayHelp": "Day of month (1-31) or week (1-7) to generate the expense",
+        "recurrenceDayHelp": "From 1 to 31. In shorter months it is added on the last day.",
         "relatedSupply": "Update inventory for",
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",
-        "relatedFixedCostNone": "No budget link",
-        "relatedFixedCostHelp": "Link this expense to a planned fixed cost to compare budget vs actual",
-        "quantity": "Quantity purchased",
+        "relatedFixedCostNone": "No fixed cost",
+        "relatedFixedCostHelp": "Notes which fixed cost this payment belongs to.",
+        "quantity": "Boxes or packages bought",
         "createAsset": "Create a new asset from this purchase",
         "assetName": "Asset name",
         "assetLife": "Useful life (years)",
         "isVariable": "Variable expense (treatment-related)",
         "expenseCategory": "Expense type",
-        "expenseCategoryHelp": "Mark as variable expenses tied to treatments (materials, lab, specialists). Fixed expenses are compared against budget."
+        "expenseCategoryHelp": "Mark as variable expenses tied to treatments (materials, lab, specialists). Fixed expenses are compared against budget.",
+        "weeklyHelp": "It is added every 7 days from the date of the expense.",
+        "yearlyHelp": "It is added every year on the same date.",
+        "generatedHelp": "This expense was added automatically by a recurring expense. To change or stop the repetition, edit the expense marked as recurring.",
+        "quantityHelp": "The stock grows with all the portions of each one.",
+        "categoryPlaceholder": "Choose a category",
+        "subcategoryNone": "No subcategory",
+        "keptLink": "Keeps the one it had"
       },
       "submit": {
         "create": "Save expense",
         "update": "Update expense"
-      }
+      },
+      "createDescription": "Add a purchase or a payment of the clinic.",
+      "editDescription": "Change the data of this expense."
     },
     "alerts": {
       "title": "Alerts",
@@ -115,31 +127,36 @@
       "lowStockTitle": "Supplies at low stock",
       "lowStockIndicator": "{current} in stock · minimum {minimum}",
       "priceChangesTitle": "Significant price changes",
-      "priceChangeUp": "+{value}% vs previous purchase",
-      "priceChangeDown": "-{value}% vs previous purchase",
-      "summaryTitle": "{total} alerts · {high} high · {medium} medium · {low} low",
+      "priceChangeUp": "+{value}% against the price saved in Supplies",
+      "priceChangeDown": "-{value}% against the price saved in Supplies",
+      "summaryTitle": "{total, plural, one {# alert} other {# alerts}} · {high} high · {medium} medium · {low} low",
       "severity": {
         "high": "High",
         "medium": "Medium",
         "low": "Low"
-      }
+      },
+      "budgetOver": "This month you are {percentage}% over budget",
+      "budgetUnder": "This month you are {percentage}% under budget",
+      "more": "and {count} more in Supplies"
     },
     "charts": {
       "byCategory": {
         "title": "Spend by category",
         "empty": "No data for this range.",
-        "transactions": "{count, plural, one {# transaction} other {# transactions}}"
+        "transactions": "{count, plural, one {# expense} other {# expenses}}"
       },
       "byMonth": {
         "title": "Monthly spend",
         "empty": "Add expenses to see the trend.",
-        "transactions": "{count, plural, one {# movement} other {# movements}}"
+        "transactions": "{count, plural, one {# expense} other {# expenses}}"
       }
     },
     "modals": {
       "delete": {
         "title": "Delete expense",
-        "description": "This will permanently delete \"{description}\"."
+        "description": "This will permanently delete \"{description}\".",
+        "recurringNote": "It will not repeat any more. The expenses it already created stay.",
+        "stockNote": "What it added to the inventory will be taken out too."
       }
     },
     "messages": {
@@ -149,7 +166,13 @@
       "updateSuccess": "Expense updated successfully.",
       "updateError": "Could not update the expense.",
       "deleteSuccess": "Expense deleted.",
-      "deleteError": "Could not delete the expense."
+      "deleteError": "Could not delete the expense.",
+      "hiddenByFilters": "It is not in the list because the filters you chose leave it out.",
+      "loadError": "The expenses could not be loaded",
+      "chartsLoadError": "The charts and the alerts could not be loaded",
+      "campaignsLoadError": "The campaigns could not be loaded",
+      "outdated": "The latest changes could not be read. What you see may be out of date.",
+      "noConnection": "There is no connection. Check your internet and try again."
     },
     "categories": {
       "equipos": "Equipment",
@@ -205,8 +228,31 @@
     },
     "fields": {
       "expense_category": "Financial expense type",
-      "expense_category_help": "Classify this expense for accurate financial analysis",
+      "expense_category_help": "It separates what depends on the treatments from what you pay every month.",
       "is_variable": "Variable expense (treatment-related)"
+    },
+    "validation": {
+      "supplyNotFound": "That supply is no longer in this clinic. Choose another one or remove the link.",
+      "fixedCostNotFound": "That fixed cost is no longer in this clinic. Choose another one or remove the link.",
+      "campaignNotFound": "That campaign is no longer in this clinic. Choose another one or remove the link.",
+      "expenseNotFound": "That expense is no longer in this clinic.",
+      "categoryNotFound": "That category no longer exists. Choose another one.",
+      "dateRequired": "Choose the date of the expense.",
+      "dateInvalid": "Check the date, above all the year.",
+      "categoryRequired": "Choose a category.",
+      "amountInvalid": "Write the amount with numbers.",
+      "amountPositive": "The amount must be greater than 0.",
+      "amountTooLarge": "The amount is too large.",
+      "quantityRequired": "Write how many boxes or packages you bought.",
+      "wholeNumber": "Write a whole number greater than 0.",
+      "assetNameRequired": "Write the name of the asset.",
+      "assetLifeRequired": "Write how many years it will last.",
+      "recurrenceDayInvalid": "Write a day between 1 and 31.",
+      "invalidData": "Check the data of the expense.",
+      "textTooLong": "That text can have up to 500 characters.",
+      "notesTooLong": "The notes can have up to 5,000 characters.",
+      "quantityTooLarge": "The quantity is too large.",
+      "recurrenceRequired": "Choose how often it repeats."
     }
   }
 }

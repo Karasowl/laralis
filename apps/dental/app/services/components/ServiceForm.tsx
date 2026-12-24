@@ -1,342 +1,225 @@
 'use client'
 
 import * as React from 'react'
-import { Plus, Trash2, ListChecks } from 'lucide-react'
-import { useWatch } from 'react-hook-form'
-import { Button } from '@/components/ui/button'
-import { InputField, TextareaField, FormGrid, FormSection } from '@/components/ui/form-field'
-import { SelectWithCreate } from '@/components/ui/select-with-create'
+import { useTranslations } from 'next-intl'
+import { Controller, useFormContext } from 'react-hook-form'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
+import { priceAfterDiscount } from '@/components/pricing/service-price'
+import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
+import { InputField, TextareaField, FormGrid, FormSection } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/money'
-import { calculateRequiredMargin, calcularPrecioFinal } from '@/lib/calc/tarifa'
+import { RecipeLines } from './RecipeLines'
+import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
+import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
 
 interface ServiceFormProps {
-  form: any
-  categories: any[]
-  supplies: any[]
-  serviceSupplies: Array<{ supply_id: string; quantity: number }>
-  onSuppliesChange: (supplies: Array<{ supply_id: string; quantity: number }>) => void
-  onCreateCategory?: (data: any) => Promise<any>
-  onCreateSupply?: (data: any) => Promise<any>
-  onOpenMultiSelector?: () => void
-  fixedCostPerMinuteCents: number
-  totalFixedCostCents: number
-  variableCostCents: number
-  totalServiceCostCents: number
-  t: (key: string) => string
+  service?: EditableService | null
+  categoryLabel: string
+  clinicSupplies: ClinicSupplies
+  supplyOptions: SupplyOption[]
+  onAddSeveral: () => void
+  figures: ServiceFigures
+  /** Undefined while it is being read, null when it cannot be known */
+  costPerMinuteCents: number | null | undefined
 }
 
+interface AffixedNumberProps {
+  id: string
+  label: string
+  affix: '$' | '%'
+  value: string
+  onChange: (value: string) => void
+  inputRef: React.Ref<HTMLInputElement>
+  error?: string
+  children: React.ReactNode
+}
+
+function AffixedNumber({ id, label, affix, value, onChange, inputRef, error, children }: AffixedNumberProps) {
+  return (
+    <div>
+      <Label htmlFor={id} className="text-sm font-medium mb-2 block">{label}</Label>
+      <div className="relative">
+        <Input
+          ref={inputRef}
+          id={id}
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={(event) => event.target.select()}
+          aria-invalid={Boolean(error)}
+          aria-describedby={`${id}-help`}
+          className={cn('h-11', affix === '$' ? 'pl-8' : 'pr-8', error && 'border-destructive')}
+        />
+        <span aria-hidden className={cn('absolute top-3 text-sm text-muted-foreground', affix === '$' ? 'left-3' : 'right-3')}>{affix}</span>
+      </div>
+      <div id={`${id}-help`} className="mt-1 space-y-1 text-xs text-muted-foreground">
+        {error ? <p className="text-sm text-destructive">{error}</p> : children}
+      </div>
+    </div>
+  )
+}
+
+/** An unknown cost is not a cost of zero */
+const amount = (cents: number | null | undefined) => (cents == null ? '-' : formatCurrency(cents))
+const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
+
 export function ServiceForm({
-  form,
-  categories,
-  supplies,
-  serviceSupplies,
-  onSuppliesChange,
-  onCreateCategory,
-  onCreateSupply,
-  onOpenMultiSelector,
-  fixedCostPerMinuteCents,
-  totalFixedCostCents,
-  variableCostCents,
-  totalServiceCostCents,
-  t
+  service, categoryLabel, clinicSupplies, supplyOptions, onAddSeveral, figures, costPerMinuteCents,
 }: ServiceFormProps) {
-  const quantityRefs = React.useRef<Array<HTMLInputElement | null>>([])
+  const t = useTranslations('services')
+  const fieldError = useFieldError()
+  const { control, clearErrors, setValue, watch, formState } = useFormContext<ServiceDraft>()
+  const [minutes, marginTyped, priceTyped, priceRules] = watch(['est_minutes', 'margin_pct', 'price', 'priceRules'])
+  const { fixedCostCents, variableCostCents, baseCostCents, priceCents, markup } = figures
 
-  // PERFORMANCE FIX: Only watch fields needed for display calculations
-  const categoryValue = useWatch({ control: form.control, name: 'category' })
-  const estMinutes = useWatch({ control: form.control, name: 'est_minutes' })
-  const descriptionValue = useWatch({ control: form.control, name: 'description' })
-  const marginPct = useWatch({ control: form.control, name: 'margin_pct' })
-  const targetPrice = useWatch({ control: form.control, name: 'target_price' })
+  const typeFigure = (field: 'price' | 'margin_pct', value: string) => {
+    clearErrors(['price', 'margin_pct'])
+    setValue('priceRules', field === 'price')
+    setValue(field, value, { shouldDirty: true, shouldValidate: formState.isSubmitted })
+  }
 
-  // PERFORMANCE FIX: Memoize category options mapping to avoid recreation on every render
-  const categoryOptions = React.useMemo(
-    () => categories.map((cat: any) => ({
-      value: cat.id || cat.code || cat.name,
-      label: cat.display_name || cat.name || cat.code || ''
-    })),
-    [categories]
-  )
-
-  // PERFORMANCE FIX: Memoize supply options with formatCurrency - CRITICAL optimization
-  // This was causing major lag because formatCurrency ran on every keystroke
-  const supplyOptions = React.useMemo(
-    () => supplies.map((supply: any) => {
-      const costCents = supply.cost_per_portion_cents ?? supply.cost_per_unit_cents ?? supply.price_cents ?? 0
-      const labelCost = Number.isFinite(costCents) ? formatCurrency(costCents) : t('unknown_cost')
-      return {
-        value: supply.id,
-        label: `${supply.name} - ${labelCost}`
-      }
-    }),
-    [supplies, t]
-  )
-
-  const handleSupplySelect = React.useCallback((value: string, index: number) => {
-    const updated = [...serviceSupplies]
-    updated[index] = { ...updated[index], supply_id: value }
-    onSuppliesChange(updated)
-    setTimeout(() => {
-      quantityRefs.current[index]?.focus()
-    }, 0)
-  }, [serviceSupplies, onSuppliesChange])
-
-  const handleQuantityChange = React.useCallback((index: number, value: number | string) => {
-    const updated = [...serviceSupplies]
-    const numeric = typeof value === 'number' ? value : parseInt(String(value), 10)
-    updated[index] = { ...updated[index], quantity: Number.isFinite(numeric) ? numeric : 0 }
-    onSuppliesChange(updated)
-  }, [serviceSupplies, onSuppliesChange])
-
-  const handleQuantityRef = React.useCallback((index: number, node: HTMLInputElement | null) => {
-    quantityRefs.current[index] = node
-  }, [])
-
-  const handleAddSupplyRow = React.useCallback(() => {
-    onSuppliesChange([...serviceSupplies, { supply_id: '', quantity: 1 }])
-    setTimeout(() => {
-      quantityRefs.current[serviceSupplies.length]?.focus()
-    }, 0)
-  }, [serviceSupplies, onSuppliesChange])
-
-  // Sync handlers for margin_pct <-> target_price
-  const handleMarginChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newMargin = Math.min(999.99, parseFloat(e.target.value) || 0)
-    const newPriceCents = calcularPrecioFinal(totalServiceCostCents, newMargin)
-    form.setValue('margin_pct', newMargin)
-    form.setValue('target_price', Math.round(newPriceCents / 100), { shouldValidate: false })
-  }, [totalServiceCostCents, form])
-
-  const handleTargetPriceChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newPricePesos = parseFloat(e.target.value) || 0
-    const newPriceCents = newPricePesos * 100
-    const requiredMargin = totalServiceCostCents > 0
-      ? calculateRequiredMargin(totalServiceCostCents, newPriceCents) * 100
-      : 0
-    form.setValue('target_price', newPricePesos)
-    form.setValue('margin_pct', Math.min(999.99, Math.round(requiredMargin * 10) / 10), { shouldValidate: false })
-  }, [totalServiceCostCents, form])
+  const discountType = service?.discount_type ?? 'none'
+  const discountValue = Number(service?.discount_value ?? 0)
+  const hasDiscount = discountType !== 'none' && discountValue > 0
+  const finalPriceCents = priceAfterDiscount(priceCents, discountType, discountValue)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onWheel={leaveNumberOnWheel}>
       <FormSection title={t('basic_information')}>
         <FormGrid columns={2}>
-          <InputField
-            label={t('fields.name')}
-            placeholder={t('namePlaceholder')}
-            {...form.register('name')}
-            error={form.formState.errors.name?.message}
-            required
-          />
-          <div>
-            <label className="text-sm font-medium">
-              {t('fields.category')}
-            </label>
-            <CategorySelect
-              type="services"
-              value={categoryValue}
-              onValueChange={(value) => form.setValue('category', value)}
-              placeholder={t('select_category')}
-            />
-            {form.formState.errors.category?.message && (
-              <p className="text-sm text-destructive mt-1">{form.formState.errors.category?.message}</p>
+          <Controller
+            control={control}
+            name="name"
+            render={({ field, fieldState }) => (
+              <InputField
+                label={t('fields.name')}
+                placeholder={t('namePlaceholder')}
+                value={field.value}
+                onChange={field.onChange}
+                inputRef={field.ref}
+                error={fieldError(fieldState.error?.message)}
+                required
+              />
             )}
+          />
+          {/* The dialog that creates a category sends its own form. Without this stop, React would send this one too. */}
+          <div role="group" aria-label={t('fields.category')} onSubmit={(event) => event.stopPropagation()}>
+            <span className="text-xs sm:text-sm font-medium">{t('fields.category')}</span>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <CategorySelect
+                  type="services"
+                  value={categoryLabel}
+                  onValueChange={field.onChange}
+                  placeholder={categoryLabel || t('select_category')}
+                  // A long name takes more lines instead of leaving the field or being cut
+                  className="mt-1 h-auto min-h-11 sm:h-auto sm:min-h-12 py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal"
+                />
+              )}
+            />
           </div>
-          <InputField
-            type="number"
-            label={t('fields.duration')}
-            placeholder={t('durationPlaceholder')}
-            {...form.register('est_minutes', { valueAsNumber: true })}
-            helperText={t('duration_helper')}
-            error={form.formState.errors.est_minutes?.message}
-            required
+          <Controller
+            control={control}
+            name="est_minutes"
+            render={({ field, fieldState }) => (
+              <InputField
+                type="number"
+                label={t('fields.duration')}
+                placeholder={t('durationPlaceholder')}
+                value={field.value}
+                onChange={field.onChange}
+                inputRef={field.ref}
+                step="any"
+                helperText={t('duration_helper')}
+                error={fieldError(fieldState.error?.message)}
+                required
+              />
+            )}
           />
           <div>
-            <label className="text-sm font-medium block mb-2">
-              {t('fields.base_price_auto')}
-            </label>
-            <input
-              type="text"
-              value={formatCurrency(totalServiceCostCents)}
+            <Label htmlFor="service-base-cost" className="text-xs sm:text-sm font-medium">{t('fields.base_price_auto')}</Label>
+            <Input
+              id="service-base-cost"
+              value={amount(baseCostCents)}
               readOnly
-              className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground ring-offset-background"
+              aria-describedby="service-base-cost-help"
+              className="mt-1 h-10 sm:h-12 bg-muted text-muted-foreground"
             />
-            <input
-              type="hidden"
-              {...form.register('base_price_cents', { valueAsNumber: true })}
-            />
-            <p className="text-xs text-muted-foreground mt-1">{t('auto_base_price_hint')}</p>
-            {form.formState.errors.base_price_cents?.message && (
-              <p className="text-sm text-destructive mt-1">{form.formState.errors.base_price_cents?.message}</p>
+            <p id="service-base-cost-help" className="text-xs text-muted-foreground mt-1">{t('auto_base_price_hint')}</p>
+          </div>
+          <Controller
+            control={control}
+            name="margin_pct"
+            render={({ field, fieldState }) => (
+              <AffixedNumber
+                id="service-markup"
+                label={t('fields.margin_pct')}
+                affix="%"
+                value={priceRules ? (markup === null ? '' : round(markup, 1)) : marginTyped}
+                onChange={(value) => typeFigure('margin_pct', value)}
+                inputRef={field.ref}
+                error={fieldError(fieldState.error?.message)}
+              >
+                <p>{t('margin_pct_helper')}</p>
+              </AffixedNumber>
             )}
-          </div>
-          {/* Utilidad % */}
-          <div>
-            <label className="text-sm font-medium mb-2 block">
-              {t('fields.margin_pct')}
-            </label>
-            <div className="relative">
-              <input
-                type="number"
-                value={marginPct !== undefined && marginPct !== null ? marginPct : 30}
-                onChange={handleMarginChange}
-                placeholder="30"
-                min={0}
-                max={999.99}
-                step={0.1}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              />
-              <span className="absolute right-3 top-2.5 text-sm text-muted-foreground">%</span>
-            </div>
-            <input type="hidden" {...form.register('margin_pct', { valueAsNumber: true })} />
-            <p className="text-xs text-muted-foreground mt-1">{t('margin_pct_helper')}</p>
-            {form.formState.errors.margin_pct?.message && (
-              <p className="text-sm text-destructive mt-1">{form.formState.errors.margin_pct?.message}</p>
-            )}
-          </div>
-
-          {/* Precio Deseado */}
-          <div>
-            <label className="text-sm font-medium mb-2 block">
-              {t('target_price')}
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-2.5 text-sm text-muted-foreground">$</span>
-              <input
-                type="number"
-                value={targetPrice !== undefined && targetPrice !== null ? targetPrice : 0}
-                onChange={handleTargetPriceChange}
-                placeholder="500"
-                min={0}
-                step={10}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pl-8 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              />
-            </div>
-            <input type="hidden" {...form.register('target_price', { valueAsNumber: true })} />
-            <p className="text-xs text-muted-foreground mt-1">{t('target_price_helper')}</p>
-          </div>
-        </FormGrid>
-        <div className="space-y-1">
-          <label className="text-sm font-medium">
-            {t('fields.description')}
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            value={descriptionValue || ''}
-            onChange={(e) => {
-              form.setValue('description', e.target.value, {
-                shouldValidate: false,
-                shouldDirty: true
-              })
-            }}
-            placeholder={t('description_placeholder')}
-            rows={3}
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           />
-          {form.formState.errors.description?.message && (
-            <p className="text-sm text-destructive mt-1">{form.formState.errors.description?.message}</p>
+          <Controller
+            control={control}
+            name="price"
+            render={({ field, fieldState }) => (
+              <AffixedNumber
+                id="service-price"
+                label={hasDiscount ? t('price_before_discount') : t('target_price')}
+                affix="$"
+                value={priceRules ? priceTyped : priceCents > 0 ? (priceCents / 100).toFixed(2) : ''}
+                onChange={(value) => typeFigure('price', value)}
+                inputRef={field.ref}
+                error={fieldError(fieldState.error?.message)}
+              >
+                <p>{t('target_price_helper')}</p>
+                {hasDiscount && (
+                  <p className="text-foreground">
+                    {t('final_price_after_discount', {
+                      discount: discountType === 'percentage' ? `${discountValue}%` : formatCurrency(Math.round(discountValue * 100)),
+                      price: formatCurrency(finalPriceCents),
+                    })}
+                  </p>
+                )}
+                {baseCostCents !== null && finalPriceCents < baseCostCents && (
+                  <p className="text-red-700 dark:text-red-300">{t('margin_warning')}</p>
+                )}
+              </AffixedNumber>
+            )}
+          />
+        </FormGrid>
+        <Controller
+          control={control}
+          name="description"
+          render={({ field, fieldState }) => (
+            <TextareaField
+              id="service-description"
+              label={t('fields.description')}
+              value={field.value}
+              onChange={field.onChange}
+              placeholder={t('description_placeholder')}
+              error={fieldError(fieldState.error?.message)}
+              rows={3}
+            />
           )}
-        </div>
+        />
       </FormSection>
 
       <FormSection title={t('supplies_section')} description={t('supplies_section_hint')}>
-        <div className="space-y-3">
-          {serviceSupplies.map((ss: any, index: number) => (
-            <div key={index} className="space-y-2">
-              {/* Supply selector - full width on mobile */}
-              <div>
-                {index === 0 && (
-                  <label className="text-sm font-medium mb-2 block">
-                    {t('fields.supply')}
-                  </label>
-                )}
-                <SelectWithCreate
-                  value={ss.supply_id}
-                  onValueChange={(value) => handleSupplySelect(value, index)}
-                  options={supplyOptions}
-                  placeholder={t('select_supply')}
-                  canCreate={true}
-                  entityName={t('entities.supply')}
-                  createDialogTitle={t('supplies.create_title')}
-                  createDialogDescription={t('supplies.create_quick_description')}
-                  createFields={[
-                    {
-                      name: 'name',
-                      label: t('fields.name'),
-                      type: 'text',
-                      required: true
-                    },
-                    {
-                      name: 'unit',
-                      label: t('fields.unit'),
-                      type: 'text',
-                      placeholder: 'pza, ml, gr',
-                      required: true
-                    },
-                    {
-                      name: 'cost_per_unit',
-                      label: t('fields.cost_per_unit'),
-                      type: 'number',
-                      placeholder: '0.00',
-                      required: true
-                    }
-                  ]}
-                  onCreateSubmit={onCreateSupply}
-                />
-              </div>
-
-              {/* Quantity + Delete button on same row */}
-              <div className="flex gap-2 items-end">
-                <div className="flex-1 max-w-[120px]">
-                  <InputField
-                    type="number"
-                    label={index === 0 ? t('fields.quantity') : ''}
-                    value={ss.quantity ?? 0}
-                    onChange={(e) => {
-                      const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                      handleQuantityChange(index, val)
-                    }}
-                    min={0}
-                    inputRef={(node) => handleQuantityRef(index, node)}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    onSuppliesChange(serviceSupplies.filter((_: any, i: number) => i !== index))
-                  }}
-                  className="mb-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Button
-              type="button"
-              variant="default"
-              onClick={onOpenMultiSelector}
-              className="flex-1 h-12 px-4 py-3"
-            >
-              <ListChecks className="h-4 w-4 mr-2" />
-              {t('add_multiple_supplies_button')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleAddSupplyRow}
-              className="flex-1 h-12 px-4 py-3"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {t('add_single_supply')}
-            </Button>
-          </div>
-        </div>
+        <RecipeLines options={supplyOptions} clinicSupplies={clinicSupplies} onAddSeveral={onAddSeveral} />
       </FormSection>
 
       <FormSection title={t('costSummary')}>
@@ -344,20 +227,24 @@ export function ServiceForm({
         <div className="grid gap-4 sm:grid-cols-3 pt-4">
           <div className="rounded-lg border bg-card dark:bg-slate-800/50 p-4 shadow-sm">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('variableCost')}</p>
-            <p className="mt-1 text-xl font-semibold">{formatCurrency(variableCostCents)}</p>
+            <p className="mt-1 text-xl font-semibold break-words">{formatCurrency(variableCostCents)}</p>
           </div>
           <div className="rounded-lg border bg-card dark:bg-slate-800/50 p-4 shadow-sm">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('fixedCostTreatment')}</p>
-            <p className="mt-1 text-xl font-semibold">{formatCurrency(totalFixedCostCents)}</p>
-            <p className="text-xs text-muted-foreground mt-1">{t('fixedPerMinute')}: {formatCurrency(fixedCostPerMinuteCents)} x {estMinutes || 0} min</p>
+            <p className="mt-1 text-xl font-semibold break-words">{amount(fixedCostCents)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t('fixedPerMinute')}: {amount(costPerMinuteCents)} x {Number(minutes) || 0} min
+            </p>
           </div>
           <div className="rounded-lg border bg-primary/10 dark:bg-primary/20 p-4 shadow-sm backdrop-blur-sm">
-            <p className="text-xs uppercase tracking-wide text-primary dark:text-primary/80">{t('baseCost')}</p>
-            <p className="mt-1 text-2xl font-bold text-primary dark:text-primary/80">{formatCurrency(totalServiceCostCents)}</p>
+            <p className="text-xs uppercase tracking-wide text-blue-700 dark:text-blue-300">{t('baseCost')}</p>
+            <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 break-words">{amount(baseCostCents)}</p>
           </div>
         </div>
-        {fixedCostPerMinuteCents === 0 && (
-          <p className="text-xs text-amber-600 mt-3">{t('time_settings_warning')}</p>
+        {(costPerMinuteCents === 0 || costPerMinuteCents === null) && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">
+            {t(costPerMinuteCents === null ? 'cost_unknown' : 'time_settings_warning')}
+          </p>
         )}
       </FormSection>
     </div>
