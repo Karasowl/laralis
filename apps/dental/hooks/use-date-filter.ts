@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getPreviousPeriodRange, getSamePeriodLastYear } from '@/lib/calc/metrics'
 import { ALL_TIME_START } from '@/lib/calc/period'
+import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
 // Types moved here to avoid circular dependency with DateFilterBar
 export type DatePeriod = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'allTime' | 'custom'
@@ -27,7 +28,23 @@ interface UseDateFilterReturn {
   setCustomRange: (range: DateRange) => void
 }
 
+/** Today at the clinic. It changes at midnight, also with the page open since yesterday. */
+function useClinicToday(): string {
+  const [today, setToday] = useState(() => toClinicDateISO())
+  useEffect(() => {
+    const update = () => setToday(toClinicDateISO())
+    const interval = setInterval(update, 60_000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  return today
+}
+
 export function useDateFilter(): UseDateFilterReturn {
+  const today = useClinicToday()
   const [period, setPeriod] = useState<DatePeriod>('month')
   const [granularity, setGranularity] = useState<Granularity>('day')
   const [comparison, setComparison] = useState<ComparisonPeriod>('none')
@@ -38,7 +55,7 @@ export function useDateFilter(): UseDateFilterReturn {
 
   // Calculate current range based on period
   const currentRange = useMemo((): DateRange => {
-    const now = new Date()
+    const now = parseLocalDate(today)
     const year = now.getFullYear()
     const month = now.getMonth()
     const day = now.getDate()
@@ -71,11 +88,7 @@ export function useDateFilter(): UseDateFilterReturn {
 
     switch (period) {
       case 'today': {
-        const today = new Date(year, month, day)
-        return {
-          from: formatDate(today),
-          to: formatDate(today)
-        }
+        return { from: today, to: today }
       }
 
       case 'week': {
@@ -125,14 +138,14 @@ export function useDateFilter(): UseDateFilterReturn {
         // The routes start "all time" at the first record of the clinic
         return {
           from: ALL_TIME_START,
-          to: formatDate(new Date(year, month, day))
+          to: today
         }
       }
 
       default:
         return { from: '', to: '' }
     }
-  }, [period, customRange])
+  }, [period, customRange, today])
 
   // Calculate previous range for comparison
   const previousRange = useMemo((): DateRange | undefined => {
