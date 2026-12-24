@@ -104,8 +104,9 @@ describe('SupplyMultiSelector', () => {
     rerender(window(false))
     await waitFor(() => expect(document.activeElement).toBe(opener))
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
-    expect(vi.mocked(opener.scrollIntoView).mock.contexts).toEqual([opener])
-    expect(opener.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    // Other pieces of the window also bring things into view, the button is the last one
+    expect(vi.mocked(opener.scrollIntoView).mock.contexts.at(-1)).toBe(opener)
+    expect(opener.scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' })
   })
 
   it('adds them once when the button is tapped twice, because the window takes a moment to go away', () => {

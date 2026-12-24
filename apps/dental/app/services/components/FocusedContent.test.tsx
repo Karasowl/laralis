@@ -26,7 +26,7 @@ describe('FocusedContent', () => {
 
   it('leaves a number as it was half written when the person comes back from another app', () => {
     const select = vi.spyOn(HTMLInputElement.prototype, 'select')
-    render(<FocusedContent><InputField label="Hours" type="number" defaultValue="7" /></FocusedContent>)
+    render(<FocusedContent><InputField label="Hours" type="number" value="7" /></FocusedContent>)
     const hours = screen.getByLabelText('Hours')
     hours.focus()
     expect(select).toHaveBeenCalledTimes(1)

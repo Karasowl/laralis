@@ -271,7 +271,7 @@ describe('ServiceQuickWizard', () => {
   })
 
   it.each([
-    ['success', { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }, '«Pulpotomía» se creó en tu lista de servicios. El tratamiento se quedó como estaba.'],
+    ['success', { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }, '«Pulpotomía» se creó en tu lista de servicios. El tratamiento se quedó como estaba. Para elegirlo, vuelve a entrar a Tratamientos.'],
     ['error', { offline: true }, '«Pulpotomía» no se creó. No hay conexión. Revisa tu internet e inténtalo de nuevo.'],
   ] as const)('leaves the treatment as it is when the answer arrives after closing the wizard, and says how it ended: %s', async (kind, reply, text) => {
     let arrive = () => {}
