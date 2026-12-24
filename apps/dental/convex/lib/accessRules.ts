@@ -20,8 +20,8 @@ export interface AccessSnapshot {
   userId: string
   email: string | null
   userMetadata: Record<string, unknown>
-  /** Workspaces whose owner_id is this user, oldest first. */
-  ownedWorkspaces: AccessRow[]
+  /** Workspaces they own or appear in as a member, active or not, oldest first. */
+  workspaces: AccessRow[]
   /** Every membership row of the user, inactive ones included, oldest first. */
   workspaceUsers: AccessRow[]
   workspaceMembers: AccessRow[]
@@ -34,8 +34,12 @@ export interface AccessSnapshot {
 
 const HIDDEN_WORKSPACE_STATUSES = new Set(['archived', 'pending_deletion', 'deleted'])
 
-const rowId = (row: AccessRow) => String(row.id ?? row.legacyId)
+export const rowId = (row: AccessRow) => String(row.id ?? row.legacyId)
 const isLive = (row: AccessRow) => row.is_active !== false
+
+function ownsWorkspace(access: AccessSnapshot, workspaceId: string) {
+  return access.workspaces.some((row) => rowId(row) === workspaceId && row.owner_id === access.userId)
+}
 
 export function findClinic(access: AccessSnapshot, clinicId: string): AccessRow | null {
   return access.clinics.find((clinic) => clinic.id === clinicId || clinic.legacyId === clinicId) ?? null
@@ -58,14 +62,16 @@ function liveMemberships(access: AccessSnapshot, workspaceId: string) {
   return (current.length > 0 ? current : access.workspaceMembers.filter(inWorkspace)).filter(isLive)
 }
 
-/** Workspaces the user can open: their own plus the ones they are a member of. */
-export function accessibleWorkspaceIds(access: AccessSnapshot): string[] {
-  const ids = new Set(access.ownedWorkspaces.map(rowId))
-  for (const membership of [...access.workspaceUsers, ...access.workspaceMembers]) {
-    const workspaceId = membership.workspace_id ? String(membership.workspace_id) : null
-    if (workspaceId && liveMemberships(access, workspaceId).length > 0) ids.add(workspaceId)
-  }
-  return Array.from(ids)
+/** Workspaces the user can open: their own plus the ones where they are still a member. */
+export function accessibleWorkspaces(access: AccessSnapshot): AccessRow[] {
+  return access.workspaces.filter(
+    (row) => ownsWorkspace(access, rowId(row)) || liveMemberships(access, rowId(row)).length > 0
+  )
+}
+
+/** Workspaces where the user is still a member, whether or not they own them. */
+export function membershipWorkspaceIds(access: AccessSnapshot): string[] {
+  return access.workspaces.map(rowId).filter((id) => liveMemberships(access, id).length > 0)
 }
 
 /** Whether a request may work on this clinic at all. Each action still needs its permission. */
@@ -77,15 +83,13 @@ export function canEnterClinic(access: AccessSnapshot, clinicId: string): boolea
 
   const workspaceId = clinic.workspace_id != null ? String(clinic.workspace_id) : null
   if (!workspaceId) return false
-  if (access.ownedWorkspaces.some((workspace) => rowId(workspace) === workspaceId)) return true
+  if (ownsWorkspace(access, workspaceId)) return true
   return liveMemberships(access, workspaceId).some((membership) => allowsClinic(membership, id))
 }
 
 /** Clinic for a user who has not chosen one: the oldest that is in use. */
 export function defaultClinicId(access: AccessSnapshot): string | null {
-  const hidden = new Set(
-    access.ownedWorkspaces.filter((row) => HIDDEN_WORKSPACE_STATUSES.has(row.status)).map(rowId)
-  )
+  const hidden = new Set(access.workspaces.filter((row) => HIDDEN_WORKSPACE_STATUSES.has(row.status)).map(rowId))
   const reachable = access.clinics.filter((clinic) => canEnterClinic(access, rowId(clinic)))
   const inUse = reachable.find((clinic) => isLive(clinic) && !hidden.has(String(clinic.workspace_id)))
   const chosen = inUse ?? reachable[0]

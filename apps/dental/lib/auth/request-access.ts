@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { makeFunctionReference } from 'convex/server'
-import { groupRoleGrants, type AccessRow, type AccessSnapshot } from '@/convex/lib/accessRules'
+import { groupRoleGrants, rowId, type AccessRow, type AccessSnapshot } from '@/convex/lib/accessRules'
 import { createSignedInConvexClient, getConvexBridgeSecret, getConvexHttpClient } from '@/lib/convex/client'
 import { withPreviousFunction } from '@/lib/convex/deployed'
 
@@ -14,10 +14,10 @@ import { withPreviousFunction } from '@/lib/convex/deployed'
 
 // String references: the generated API only knows these modules after a Convex deploy.
 const accessRef = makeFunctionReference<'query'>('lib/access:forRequest')
-const permissionKeysRef = makeFunctionReference<'query'>('lib/access:permissionKeys')
 const previousIdentityRef = makeFunctionReference<'query'>('authMigration:currentUserLegacyId')
 const previousAccessRef = makeFunctionReference<'query'>('authBridge:contextForUser')
 const listTableRef = makeFunctionReference<'query'>('migration:listTable')
+const findRowRef = makeFunctionReference<'query'>('migration:findByLegacyId')
 
 type Memory = Map<string, Promise<unknown>>
 const memoryByRequest = new WeakMap<object, Memory>()
@@ -88,23 +88,6 @@ export function getUserAccess(userId: string): Promise<AccessSnapshot> {
   )
 }
 
-/** Every permission that exists, as "resource.action" keys. */
-export function getPermissionKeys(): Promise<string[]> {
-  const secret = getConvexBridgeSecret()
-  return withPreviousFunction(
-    'lib/access:permissionKeys',
-    () => getConvexHttpClient().query(permissionKeysRef, { secret }) as Promise<string[]>,
-    async () => {
-      const rows = (await getConvexHttpClient().query(listTableRef, {
-        secret,
-        table: 'role_permissions',
-        limit: 8000,
-      })) as AccessRow[]
-      return Array.from(new Set(rows.map((row) => `${row.resource}.${row.action}`)))
-    }
-  )
-}
-
 /** Whether an error means that the session is not valid, as opposed to Convex not answering. */
 export function isInvalidSessionError(error: unknown) {
   return error instanceof Error && /"code":"(Unauthenticated|InvalidAuthHeader)"/.test(error.message)
@@ -129,20 +112,25 @@ export function extractConvexAuthUserId(token: string): string | null {
 
 /** The snapshot built from the query that answered before. It leaves out inactive memberships. */
 async function loadPreviousAccess(userId: string, email: string | null): Promise<AccessSnapshot> {
-  const context = (await getConvexHttpClient().query(previousAccessRef, {
-    secret: getConvexBridgeSecret(),
-    userId,
-  })) as AccessRow
-  const customRoles = (await getConvexHttpClient().query(listTableRef, {
-    secret: getConvexBridgeSecret(),
-    table: 'custom_role_templates',
-    limit: 8000,
-  })) as AccessRow[]
+  const convex = getConvexHttpClient()
+  const secret = getConvexBridgeSecret()
+  const context = (await convex.query(previousAccessRef, { secret, userId })) as AccessRow
+  const memberships: AccessRow[] = [...(context.workspaceUsers ?? []), ...(context.workspaceMembers ?? [])]
+  const owned: AccessRow[] = context.workspaces ?? []
+  const others = new Set(memberships.map((row) => String(row.workspace_id)))
+  for (const row of owned) others.delete(rowId(row))
+
+  const [customRoles, ...workspaces] = await Promise.all([
+    convex.query(listTableRef, { secret, table: 'custom_role_templates', limit: 8000 }) as Promise<AccessRow[]>,
+    ...Array.from(others, (legacyId) =>
+      convex.query(findRowRef, { secret, table: 'workspaces', legacyId }) as Promise<AccessRow | null>
+    ),
+  ])
   return {
     userId,
     email: email ?? context.user?.email ?? null,
     userMetadata: context.user?.user_metadata ?? context.user?.raw_user_meta_data ?? {},
-    ownedWorkspaces: context.workspaces ?? [],
+    workspaces: [...owned, ...workspaces.filter((row): row is AccessRow => row !== null)],
     workspaceUsers: context.workspaceUsers ?? [],
     workspaceMembers: context.workspaceMembers ?? [],
     clinicUsers: context.clinicUsers ?? [],

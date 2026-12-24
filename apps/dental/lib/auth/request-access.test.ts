@@ -33,7 +33,7 @@ const accessOf = (userId: string, role = 'editor') => ({
   userId,
   email: `${userId}@laralis.test`,
   userMetadata: {},
-  ownedWorkspaces: [],
+  workspaces: [{ id: 'w1', owner_id: 'somebody' }],
   workspaceUsers: [{ workspace_id: 'w1', role, is_active: true, allowed_clinics: [] }],
   workspaceMembers: [],
   clinicUsers: [],
@@ -125,6 +125,8 @@ describe('with a Convex deployment that does not have the new query', () => {
           }
         case 'migration:listTable':
           return []
+        case 'migration:findByLegacyId':
+          return { id: 'w1', owner_id: 'somebody', name: 'Consultorio' }
         default:
           throw new Error('[Request ID: 1] Server Error')
       }

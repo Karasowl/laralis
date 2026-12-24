@@ -83,7 +83,7 @@ function accessFor(member?: { allowed_clinics: string[]; is_active?: boolean }) 
     userId: USER_ID,
     email: 'qa@example.test',
     userMetadata: {},
-    ownedWorkspaces: member ? [] : [{ id: 'w1', status: 'active' }],
+    workspaces: [{ id: 'w1', status: 'active', owner_id: member ? 'somebody-else' : USER_ID }],
     workspaceUsers: rows,
     workspaceMembers: member ? [{ workspace_id: 'w1', role: 'editor', is_active: true }] : [],
     clinicUsers: [],
@@ -93,7 +93,7 @@ function accessFor(member?: { allowed_clinics: string[]; is_active?: boolean }) 
   }
 }
 
-const noAccess = () => ({ ...accessFor(), ownedWorkspaces: [], clinics: [] })
+const noAccess = () => ({ ...accessFor(), workspaces: [], clinics: [] })
 
 describe('resolveClinicContext auth backend selection', () => {
   beforeEach(() => {

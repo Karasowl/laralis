@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userHasClinicAccess, userHasPermission } from '../authBridge'
-import { forRequest, permissionKeys } from './access'
+import { forRequest } from './access'
 import {
-  accessibleWorkspaceIds,
+  accessibleWorkspaces,
   canEnterClinic,
   defaultClinicId,
   hasPermission,
@@ -66,6 +66,7 @@ function seed(overrides: Record<string, any[]> = {}): Record<string, Record<stri
   }
 }
 
+const workspaceIds = (access: AccessSnapshot) => accessibleWorkspaces(access).map((row) => row.id)
 const accessOf = (ctx: unknown, userId: string): Promise<AccessSnapshot> => runHandler(forRequest, ctx, { secret, userId })
 
 describe('access rules by role', () => {
@@ -76,7 +77,7 @@ describe('access rules by role', () => {
     expect(['a', 'b', 'c'].map((id) => canEnterClinic(access, id))).toEqual([true, true, false])
     expect(hasPermission(access, 'b', 'patients.delete')).toBe(true)
     expect(hasPermission(access, 'c', 'patients.view')).toBe(false)
-    expect(accessibleWorkspaceIds(access)).toEqual(['w1'])
+    expect(workspaceIds(access)).toEqual(['w1'])
   })
 
   it('keeps an assistant inside the clinics allowed to her, even with an unrestricted legacy row', async () => {
@@ -101,14 +102,14 @@ describe('access rules by role', () => {
       const access = await accessOf(ctx, userId)
       expect([canEnterClinic(access, 'a'), canEnterClinic(access, 'b')], userId).toEqual([false, false])
       expect(hasPermission(access, 'a', 'patients.view'), userId).toBe(false)
-      expect(accessibleWorkspaceIds(access).includes('w1'), userId).toBe(false)
+      expect(workspaceIds(access).includes('w1'), userId).toBe(false)
     }
   })
 
   it('still accepts a member who only exists in the legacy table', async () => {
     const access = await accessOf(createFakeCtx(seed({ workspace_users: [] })), 'assistant')
     expect(canEnterClinic(access, 'b')).toBe(true)
-    expect(accessibleWorkspaceIds(access)).toEqual(['w1'])
+    expect(workspaceIds(access)).toEqual(['w1'])
   })
 
   it('starts in a clinic that is in use, not in an archived or deleted one', async () => {
@@ -126,7 +127,6 @@ describe('access rules by role', () => {
 describe('forRequest', () => {
   it('refuses a caller without the server secret', async () => {
     await expect(runHandler(forRequest, createFakeCtx(seed()), { secret: 'wrong', userId: 'owner' })).rejects.toThrow('Unauthorized')
-    await expect(runHandler(permissionKeys, createFakeCtx(seed()), { secret: 'wrong' })).rejects.toThrow('Unauthorized')
   })
 
   it('answers for the verified session and maps it to the id used by the memberships', async () => {
@@ -142,7 +142,9 @@ describe('forRequest', () => {
   it('never returns clinic settings, where the messaging credentials live', async () => {
     const tables = seed()
     Object.assign(tables.clinics[0], { notification_settings: { sms: { twilio_auth_token: 'private' } } })
-    expect(JSON.stringify(await accessOf(createFakeCtx(tables), 'owner'))).not.toContain('private')
+    const access = await accessOf(createFakeCtx(tables), 'owner')
+    expect(access.clinics).toHaveLength(2)
+    expect(JSON.stringify(access)).not.toContain('private')
   })
 
   it('reads the same rows no matter how many other clinics exist', async () => {

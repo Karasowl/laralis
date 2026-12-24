@@ -2,10 +2,8 @@ import {
   getAuthBackend,
   getConvexSessionFromCookieStore,
 } from './convex-session'
-import {
-  getConvexAuthUserLegacyId,
-  getConvexDocumentByLegacyId,
-} from '@/lib/convex/server'
+import { getUserAccess } from '@/lib/auth/request-access'
+import { getConvexAuthUserLegacyId } from '@/lib/convex/server'
 
 export type ServerAuthUser = {
   id: string
@@ -33,7 +31,12 @@ type ResolveServerAuthUserOptions = {
   authBackend?: ReturnType<typeof getAuthBackend>
   getConvexSession?: typeof getConvexSessionFromCookieStore
   getConvexIdentity?: typeof getConvexAuthUserLegacyId
-  getConvexProfile?: typeof getConvexDocumentByLegacyId
+  getConvexProfile?: (userId: string) => Promise<{ user_metadata?: Record<string, unknown> } | null>
+}
+
+/** The profile arrives with the identity, so asking for it does not cost another query. */
+async function profileOfRequest(userId: string) {
+  return { user_metadata: (await getUserAccess(userId)).userMetadata }
 }
 
 /**
@@ -50,7 +53,7 @@ export async function resolveServerAuthUser({
   authBackend = getAuthBackend(),
   getConvexSession = getConvexSessionFromCookieStore,
   getConvexIdentity = getConvexAuthUserLegacyId,
-  getConvexProfile = getConvexDocumentByLegacyId,
+  getConvexProfile = profileOfRequest,
 }: ResolveServerAuthUserOptions): Promise<ServerAuthResolution> {
   let convexError: unknown = null
 
@@ -120,16 +123,10 @@ function isConvexAuthEnabledFor(authBackend: ReturnType<typeof getAuthBackend>) 
 
 async function loadConvexUserMetadata(
   userId: string,
-  getConvexProfile: typeof getConvexDocumentByLegacyId
+  getConvexProfile: NonNullable<ResolveServerAuthUserOptions['getConvexProfile']>
 ) {
   try {
-    const authRow = (await getConvexProfile('supabase_auth_users', userId)) as
-      | {
-          user_metadata?: Record<string, unknown>
-          raw_user_meta_data?: Record<string, unknown>
-        }
-      | null
-    return authRow?.user_metadata ?? authRow?.raw_user_meta_data ?? {}
+    return (await getConvexProfile(userId))?.user_metadata ?? {}
   } catch {
     return {}
   }

@@ -1,10 +1,25 @@
 import { v } from 'convex/values'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { query } from '../_generated/server'
-import { groupRoleGrants, type AccessRow, type AccessSnapshot } from './accessRules'
+import { groupRoleGrants, rowId, type AccessRow, type AccessSnapshot } from './accessRules'
 import { assertServerSecret } from './serverSecret'
 
 const PRIVILEGED_ROLES = new Set(['owner', 'super_admin'])
+
+// What the app shows of a workspace and a clinic. notification_settings stays out on purpose:
+// it holds the credentials that send messages.
+const WORKSPACE_FIELDS = [
+  'id', 'legacyId', 'owner_id', 'name', 'slug', 'description', 'logo_url', 'status', 'onboarding_completed',
+  'onboarding_step', 'setup_started_at', 'setup_last_seen_at', 'setup_completed_at', 'archived_at',
+  'pending_deletion_at', 'deleted_at', 'delete_after', 'created_at', 'updated_at',
+]
+const CLINIC_FIELDS = [
+  'id', 'legacyId', 'workspace_id', 'name', 'slug', 'address', 'phone', 'email', 'is_active', 'currency', 'locale',
+  'price_rounding', 'global_discount_config', 'created_at', 'updated_at',
+]
+const MEMBERSHIP_FIELDS = [
+  'id', 'workspace_id', 'clinic_id', 'role', 'is_active', 'allowed_clinics', 'custom_permissions', 'custom_role_id',
+]
 
 /**
  * Everything the Next.js server needs to authorize one request, in one query and through indexes.
@@ -28,16 +43,6 @@ export const forRequest = query({
   },
 })
 
-/** Every permission that exists, as "resource.action" keys. */
-export const permissionKeys = query({
-  args: { secret: v.string() },
-  handler: async (ctx, args): Promise<string[]> => {
-    assertServerSecret(args.secret)
-    const rows = (await ctx.db.query('role_permissions' as any).collect()) as AccessRow[]
-    return Array.from(new Set(rows.map((row) => `${row.resource}.${row.action}`)))
-  },
-})
-
 async function loadAccess(ctx: any, userId: string, email?: string | null): Promise<AccessSnapshot> {
   const [profile, ownedWorkspaces, workspaceUsers, workspaceMembers, clinicUsers] = await Promise.all([
     findRow(ctx, 'supabase_auth_users', userId),
@@ -46,7 +51,10 @@ async function loadAccess(ctx: any, userId: string, email?: string | null): Prom
     rowsBy(ctx, 'workspace_members', 'by_user', 'user_id', userId),
     rowsBy(ctx, 'clinic_users', 'by_user', 'user_id', userId),
   ])
-  const clinics = await loadClinics(ctx, [...ownedWorkspaces, ...workspaceUsers, ...workspaceMembers], clinicUsers)
+  const [workspaces, clinics] = await Promise.all([
+    loadWorkspaces(ctx, ownedWorkspaces, [...workspaceUsers, ...workspaceMembers]),
+    loadClinics(ctx, [...ownedWorkspaces, ...workspaceUsers, ...workspaceMembers], clinicUsers),
+  ])
 
   // Owners and super admins can do everything, so their role rows are never read.
   const members = workspaceUsers.filter((row) => row.is_active === true && !PRIVILEGED_ROLES.has(row.role))
@@ -63,16 +71,25 @@ async function loadAccess(ctx: any, userId: string, email?: string | null): Prom
     userId,
     email: email ?? (typeof profile?.email === 'string' ? profile.email : null),
     userMetadata: profile?.user_metadata ?? profile?.raw_user_meta_data ?? {},
-    ownedWorkspaces: ownedWorkspaces.map((row) => pick(row, ['id', 'legacyId', 'status'])),
-    workspaceUsers: workspaceUsers.map(toMembership),
-    workspaceMembers: workspaceMembers.map(toMembership),
-    clinicUsers: clinicUsers.map(toMembership),
-    clinics: clinics.map((row) => pick(row, ['id', 'legacyId', 'workspace_id', 'is_active'])),
+    workspaces: workspaces.map((row) => pick(row, WORKSPACE_FIELDS)),
+    workspaceUsers: workspaceUsers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
+    workspaceMembers: workspaceMembers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
+    clinicUsers: clinicUsers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
+    clinics: clinics.map((row) => pick(row, CLINIC_FIELDS)),
     roleGrants: groupRoleGrants(roleRows.flat()),
     customRoles: customRoles.map((row) =>
       pick(row, ['id', 'legacyId', 'scope', 'base_role', 'permissions', 'is_active'])
     ),
   }
+}
+
+async function loadWorkspaces(ctx: any, owned: AccessRow[], memberships: AccessRow[]) {
+  const known = new Set(owned.map(rowId))
+  const others = await loadAll(
+    memberships.map((row) => row.workspace_id).filter((id) => !known.has(String(id))),
+    (id) => findRow(ctx, 'workspaces', id)
+  )
+  return oldestFirst([...owned, ...others])
 }
 
 async function loadClinics(ctx: any, workspaceRows: AccessRow[], clinicUsers: AccessRow[]) {
@@ -81,7 +98,11 @@ async function loadClinics(ctx: any, workspaceRows: AccessRow[], clinicUsers: Ac
     (id) => rowsBy(ctx, 'clinics', 'by_workspace', 'workspace_id', id)
   )
   const direct = await loadAll(clinicUsers.map((row) => row.clinic_id), (id) => findRow(ctx, 'clinics', id))
-  const unique = new Map([...byWorkspace.flat(), ...direct].map((row) => [String(row._id), row]))
+  return oldestFirst([...byWorkspace.flat(), ...direct])
+}
+
+function oldestFirst(rows: AccessRow[]) {
+  const unique = new Map(rows.map((row) => [String(row._id), row]))
   return Array.from(unique.values()).sort((left, right) => left._creationTime - right._creationTime)
 }
 
@@ -102,12 +123,6 @@ async function findRow(ctx: any, table: string, id: string): Promise<AccessRow |
 async function loadAll<T>(ids: unknown[], load: (id: string) => Promise<T | null>): Promise<T[]> {
   const distinct = Array.from(new Set(ids.filter((id) => id != null && id !== '').map(String)))
   return (await Promise.all(distinct.map(load))).filter((row): row is Awaited<T> => row !== null) as T[]
-}
-
-function toMembership(row: AccessRow) {
-  return pick(row, [
-    'id', 'workspace_id', 'clinic_id', 'role', 'is_active', 'allowed_clinics', 'custom_permissions', 'custom_role_id',
-  ])
 }
 
 function pick(row: AccessRow, fields: string[]): AccessRow {
