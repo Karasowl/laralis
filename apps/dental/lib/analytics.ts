@@ -1,4 +1,7 @@
-import { parseLocalDate } from '@/lib/date-utils';
+import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
+import { completedBilledRevenueCents } from '@/lib/calc/metrics';
+import { buildForecastBase } from '@/lib/calc/predictions';
+import { treatmentCostCents } from '@/lib/calc/treatment-cost';
 
 // Lightweight analytics with sendBeacon fallback
 
@@ -112,6 +115,7 @@ export interface TreatmentData {
   price_cents: number;
   amount_paid_cents?: number;
   is_paid?: boolean;
+  is_refunded?: boolean;
   variable_cost_cents: number;
   fixed_per_minute_cents: number;
   minutes: number;
@@ -171,6 +175,10 @@ export interface OperationalMetrics {
 export interface BusinessInsightOptions {
   workingDaysInPeriod?: number;
   hoursPerDay?: number;
+  /** All the treatments of the clinic: a forecast does not depend on the period on screen. */
+  history?: TreatmentData[];
+  /** Today at the clinic, YYYY-MM-DD. */
+  today?: string;
 }
 
 export interface BusinessInsights {
@@ -186,10 +194,6 @@ export interface BusinessInsights {
   };
   patient_insights: PatientInsights;
   operational_metrics: OperationalMetrics;
-}
-
-function toMonthKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth() + 1}`;
 }
 
 function normaliseDate(value: string): Date {
@@ -216,95 +220,54 @@ function emptyPrediction(): RevenuePrediction {
   };
 }
 
-function calculateRevenuePredictions(treatments: TreatmentData[]): BusinessInsights['revenue_predictions'] {
-  if (!treatments.length) {
-    return {
-      next_month: emptyPrediction(),
-      next_quarter: emptyPrediction(),
-      year_end: emptyPrediction(),
-    };
-  }
+function calculateRevenuePredictions(
+  history: TreatmentData[],
+  today: string
+): BusinessInsights['revenue_predictions'] {
+  const incomeTreatments = history.filter(treatment =>
+    treatment.treatment_date && completedBilledRevenueCents(treatment) > 0
+  );
+  const { completeMonths, monthsWithIncome, runningMonthRevenue, currentYearRevenue } =
+    buildForecastBase(incomeTreatments, today);
 
-  const monthly = new Map<string, { revenue: number; count: number }>();
-  for (const treatment of treatments) {
-    if (!treatment.treatment_date || treatment.price_cents <= 0) continue;
-    const date = normaliseDate(treatment.treatment_date);
-    const key = toMonthKey(date);
-    const current = monthly.get(key) ?? { revenue: 0, count: 0 };
-    current.revenue += treatment.price_cents;
-    current.count += 1;
-    monthly.set(key, current);
-  }
-
-  const ordered = Array.from(monthly.entries())
-    .map(([key, stats]) => ({ key, ...stats, date: new Date(`${key}-01`) }))
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  if (ordered.length < 3) {
-    const unavailable = { ...emptyPrediction(), monthsOfData: ordered.length };
+  if (monthsWithIncome < 3) {
+    const unavailable = { ...emptyPrediction(), monthsOfData: monthsWithIncome };
     return { next_month: unavailable, next_quarter: unavailable, year_end: unavailable };
   }
 
-  const latest = ordered.at(-1);
-  const previous = ordered.at(-2);
-  const trend = (() => {
-    if (!latest || !previous) return 'stable' as const;
-    if (latest.revenue > previous.revenue * 1.05) return 'increasing' as const;
-    if (latest.revenue < previous.revenue * 0.95) return 'decreasing' as const;
-    return 'stable' as const;
-  })();
+  const latestRevenue = completeMonths[completeMonths.length - 1].revenue;
+  const previousRevenue = completeMonths[completeMonths.length - 2].revenue;
+  const avgRevenue = completeMonths.reduce((sum, row) => sum + row.revenue, 0) / completeMonths.length;
+  const trend: RevenuePrediction['trend'] = latestRevenue > previousRevenue * 1.05
+    ? 'increasing'
+    : latestRevenue < previousRevenue * 0.95
+      ? 'decreasing'
+      : 'stable';
+  const confidence = clampPercentage(0.4 + Math.min(incomeTreatments.length, 50) / 100);
 
-  const latestRevenue = latest?.revenue ?? 0;
-  const avgRevenue = ordered.reduce((sum, row) => sum + row.revenue, 0) / Math.max(1, ordered.length);
-  const totalCount = ordered.reduce((sum, row) => sum + row.count, 0);
-  const confidence = clampPercentage(0.4 + Math.min(totalCount, 50) / 100);
-  const baseInterval = Math.round(latestRevenue * 0.15);
-  const nextMonthPrediction: RevenuePrediction = {
-    predictedValue: Math.round(latestRevenue || avgRevenue),
-    trend,
-    confidence,
-    confidence_interval: [
-      Math.max(0, Math.round((latestRevenue || avgRevenue) - baseInterval)),
-      Math.round((latestRevenue || avgRevenue) + baseInterval),
-    ],
-    available: true,
-    monthsOfData: ordered.length,
+  const forecast = (value: number, spread: number, confidenceLoss: number): RevenuePrediction => {
+    const predictedValue = Math.round(value);
+    const interval = Math.round(predictedValue * spread);
+    return {
+      predictedValue,
+      trend,
+      confidence: clampPercentage(confidence - confidenceLoss),
+      confidence_interval: [Math.max(0, predictedValue - interval), predictedValue + interval],
+      available: true,
+      monthsOfData: monthsWithIncome,
+    };
   };
 
-  const quarterlyRevenue = Math.round(avgRevenue * 3);
-  const quarterlyInterval = Math.round(quarterlyRevenue * 0.2);
-  const nextQuarterPrediction: RevenuePrediction = {
-    predictedValue: quarterlyRevenue,
-    trend,
-    confidence: clampPercentage(confidence - 0.05),
-    confidence_interval: [
-      Math.max(0, quarterlyRevenue - quarterlyInterval),
-      quarterlyRevenue + quarterlyInterval,
-    ],
-    available: true,
-    monthsOfData: ordered.length,
-  };
-
-  const currentMonth = latest?.date ?? new Date();
-  const monthsLeft = 12 - (currentMonth.getMonth() + 1);
-  const yearEndRevenue = Math.round((ordered.reduce((sum, row) => sum + row.revenue, 0) + avgRevenue * monthsLeft));
-  const yearInterval = Math.round(yearEndRevenue * 0.1);
-  const yearEndPrediction: RevenuePrediction = {
-    predictedValue: yearEndRevenue,
-    trend,
-    confidence: clampPercentage(confidence - 0.1),
-    confidence_interval: [
-      Math.max(0, yearEndRevenue - yearInterval),
-      yearEndRevenue + yearInterval,
-    ],
-    available: true,
-    monthsOfData: ordered.length,
-  };
+  // The month in progress ends at least with an average month, or with what it already has.
+  const monthsAfterThisOne = 12 - Number(today.slice(5, 7));
+  const yearEndRevenue = currentYearRevenue
+    + Math.max(runningMonthRevenue, avgRevenue)
+    + avgRevenue * monthsAfterThisOne;
 
   return {
-    next_month: nextMonthPrediction,
-    next_quarter: nextQuarterPrediction,
-    year_end: yearEndPrediction,
+    next_month: forecast(latestRevenue || avgRevenue, 0.15, 0),
+    next_quarter: forecast(avgRevenue * 3, 0.2, 0.05),
+    year_end: forecast(yearEndRevenue, 0.1, 0.1),
   };
 }
 
@@ -335,10 +298,8 @@ function calculateServiceInsights(treatments: TreatmentData[]): BusinessInsights
       previous: 0,
       lastDate: undefined,
     };
-    const price = treatment.price_cents || 0;
-    const variable = treatment.variable_cost_cents || 0;
-    const fixed = (treatment.fixed_per_minute_cents || 0) * (treatment.minutes || 0);
-    const cost = variable + fixed;
+    const price = completedBilledRevenueCents(treatment);
+    const cost = treatmentCostCents(treatment);
     const profit = price - cost;
     entry.revenue += price;
     entry.cost += cost;
@@ -391,14 +352,10 @@ function calculateServiceInsights(treatments: TreatmentData[]): BusinessInsights
 }
 
 function calculatePatientInsights(treatments: TreatmentData[], patients: PatientData[]): PatientInsights {
-  if (!patients.length) {
-    return { lifetime_value: 0, retention_rate: 0, acquisition_rate: 0 };
-  }
-
   const byPatient = new Map<string, { revenue: number; treatments: number; firstDate: Date }>();
   for (const treatment of treatments) {
     const entry = byPatient.get(treatment.patient_id) ?? { revenue: 0, treatments: 0, firstDate: normaliseDate(treatment.treatment_date) };
-    entry.revenue += treatment.price_cents || 0;
+    entry.revenue += completedBilledRevenueCents(treatment);
     entry.treatments += 1;
     const treatmentDate = normaliseDate(treatment.treatment_date);
     if (treatmentDate < entry.firstDate) entry.firstDate = treatmentDate;
@@ -467,12 +424,12 @@ export function calculateKPIs(
   totalTreatments: number;
 } {
   const completed = treatments.filter(treatment => treatment.status === 'completed');
-  const totalRevenue = completed.reduce((sum, treatment) => sum + (treatment.price_cents || 0), 0);
-  const totalCost = completed.reduce((sum, treatment) => sum
-    + (treatment.variable_cost_cents || 0)
-    + ((treatment.fixed_per_minute_cents || 0) * (treatment.minutes || 0)), 0);
+  const totalRevenue = completed.reduce((sum, treatment) => sum + completedBilledRevenueCents(treatment), 0);
+  const totalCost = completed.reduce((sum, treatment) => sum + treatmentCostCents(treatment), 0);
   const treatmentCount = completed.length;
-  const avgTreatmentValue = Math.round(totalRevenue / Math.max(1, treatmentCount));
+  // A refunded treatment is not a sale, but its materials and time were spent.
+  const salesCount = completed.filter(treatment => treatment.is_refunded !== true).length;
+  const avgTreatmentValue = Math.round(totalRevenue / Math.max(1, salesCount));
   const avgMargin = totalRevenue > 0 ? ((totalRevenue - totalCost) / totalRevenue) * 100 : 0;
 
   // avgPatientsPerDay = unique patients SEEN (with completed treatment) in the period / days
@@ -513,13 +470,14 @@ export function generateBusinessInsights(
   patients: PatientData[],
   options: BusinessInsightOptions = {}
 ): BusinessInsights {
+  const revenuePredictions = calculateRevenuePredictions(
+    options.history ?? treatments,
+    options.today ?? toClinicDateISO()
+  );
+
   if (!treatments.length) {
     return {
-      revenue_predictions: {
-        next_month: emptyPrediction(),
-        next_quarter: emptyPrediction(),
-        year_end: emptyPrediction(),
-      },
+      revenue_predictions: revenuePredictions,
       service_analysis: {
         most_profitable: [],
         growth_opportunities: [],
@@ -538,7 +496,7 @@ export function generateBusinessInsights(
   const completedTreatments = treatments.filter(treatment => treatment.status === 'completed');
 
   return {
-    revenue_predictions: calculateRevenuePredictions(completedTreatments),
+    revenue_predictions: revenuePredictions,
     service_analysis: calculateServiceInsights(completedTreatments),
     patient_insights: calculatePatientInsights(completedTreatments, patients),
     operational_metrics: calculateOperationalMetrics(completedTreatments, options),

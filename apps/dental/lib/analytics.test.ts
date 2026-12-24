@@ -47,6 +47,74 @@ describe('business analytics contracts', () => {
     expect(insights.revenue_predictions.next_month.confidence).toBe(0)
   })
 
+  it('forecasts from complete months, not from the month in progress', () => {
+    const history = [
+      treatment({ id: 's', treatment_date: '2026-09-10', price_cents: 100000 }),
+      treatment({ id: 'o', treatment_date: '2026-10-10', price_cents: 120000 }),
+      treatment({ id: 'n', treatment_date: '2026-11-10', price_cents: 110000 }),
+      treatment({ id: 'd', treatment_date: '2026-12-02', price_cents: 5000 }),
+    ]
+    const { revenue_predictions: forecast } = generateBusinessInsights([history[3]], [], { history, today: '2026-12-03' })
+
+    expect(forecast.next_month).toMatchObject({ available: true, monthsOfData: 3, predictedValue: 110000, trend: 'decreasing' })
+    expect(forecast.next_quarter.predictedValue).toBe(330000)
+    // 330,000 already earned plus an average December
+    expect(forecast.year_end.predictedValue).toBe(440000)
+  })
+
+  it('does not add the income of last year to the end of this one', () => {
+    const history = [
+      treatment({ id: '1', treatment_date: '2025-11-10', price_cents: 500000 }),
+      treatment({ id: '2', treatment_date: '2025-12-10', price_cents: 500000 }),
+      treatment({ id: '3', treatment_date: '2026-01-10', price_cents: 100000 }),
+      treatment({ id: '4', treatment_date: '2026-02-10', price_cents: 100000 }),
+      treatment({ id: '5', treatment_date: '2026-03-10', price_cents: 100000 }),
+    ]
+    const { year_end: yearEnd } = generateBusinessInsights(history, [], { history, today: '2026-04-10' }).revenue_predictions
+
+    // January to March (300,000) plus nine months at the average of 260,000
+    expect(yearEnd.predictedValue).toBe(300000 + 9 * 260000)
+  })
+
+  it('keeps cancelled, pending and refunded treatments out of the forecast', () => {
+    const month = (id: string, date: string) => treatment({ id, treatment_date: date, price_cents: 100000 })
+    const history = [
+      month('1', '2026-09-10'), month('2', '2026-10-10'), month('3', '2026-11-10'),
+      { ...month('4', '2026-11-11'), status: 'cancelled' },
+      { ...month('5', '2026-11-12'), status: 'scheduled' },
+      { ...month('6', '2026-11-13'), is_refunded: true },
+    ]
+    const { next_month: nextMonth } = generateBusinessInsights(history, [], { history, today: '2026-12-03' }).revenue_predictions
+    expect(nextMonth.predictedValue).toBe(100000)
+  })
+
+  it('treats a refund as lost cost, never as income', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1' }),
+      treatment({ id: 't-2', patient_id: 'p-2', is_refunded: true }),
+    ]
+    const kpis = calculateKPIs(treatments, [], { workingDaysInPeriod: 2 })
+    const insights = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    // One sale of 10,000 against the cost of both treatments (2 x 5,000)
+    expect(kpis.avgTreatmentValue).toBe(10000)
+    expect(kpis.avgMargin).toBe(0)
+    expect(kpis.avgPatientsPerDay).toBe(1)
+    expect(insights.service_analysis.most_profitable[0]).toMatchObject({ frequency: 2, roi: 0 })
+    expect(insights.patient_insights.lifetime_value).toBe(5000)
+  })
+
+  it('measures returning patients in a period without new ones', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000 }),
+      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000 }),
+      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000 }),
+    ]
+    const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    expect(insights).toEqual({ lifetime_value: 30000, retention_rate: 0.5, acquisition_rate: 0 })
+  })
+
   it('uses configured capacity and period patient definitions', () => {
     const treatments = [
       treatment({ id: 't-1', patient_id: 'p-1', minutes: 60 }),
