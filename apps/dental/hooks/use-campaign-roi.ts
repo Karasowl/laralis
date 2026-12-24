@@ -61,6 +61,7 @@ export function useCampaignROI(options: UseCampaignROIOptions = {}) {
   const [data, setData] = useState<CampaignROIResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
 
   // `cancelled` + AbortController prevent rapid prop changes (date
   // filter, platform switch) from letting an older response overwrite a
@@ -105,14 +106,10 @@ export function useCampaignROI(options: UseCampaignROIOptions = {}) {
       cancelled = true;
       controller.abort();
     };
-  }, [clinicId, includeArchived, platformId, startDate, endDate]);
+  }, [clinicId, includeArchived, platformId, startDate, endDate, reloads]);
 
   // Manual refetch trigger for consumers (e.g. after a mutation).
-  const refetch = useCallback(() => {
-    // Force re-run by toggling a no-op state. Easiest: just bump a counter.
-    // We rely on the deps list above for real refetching; consumers that
-    // need to force a refresh can re-mount or change a key prop.
-  }, []);
+  const refetch = useCallback(() => setReloads(count => count + 1), []);
 
   const campaigns = Array.isArray(data?.data) ? data!.data : [];
 
