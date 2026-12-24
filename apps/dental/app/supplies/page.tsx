@@ -131,7 +131,10 @@ export default function SuppliesPage() {
   };
 
   const save = async (changes: SupplyChanges) => {
-    if (formDialog.item) return crud.handleUpdate(formDialog.item.id, changes);
+    if (formDialog.item) {
+      // The supply says its clinic, because the cookie may be the one of another open tab
+      return crud.handleUpdate(formDialog.item.id, { ...changes, clinic_id: formDialog.item.clinic_id });
+    }
     const created = await crud.handleCreate(changes);
     if (created) returnToSetup();
     return created;

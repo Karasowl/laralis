@@ -19,7 +19,10 @@ export function DeleteSupplyDialog({ open, supply, onClose, onDeleted }: DeleteS
 
   const remove = async () => {
     if (!supply) return;
-    const response = await fetch(`/api/supplies/${supply.id}`, { method: 'DELETE', credentials: 'include' }).catch(() => null);
+    const response = await fetch(`/api/supplies/${supply.id}?clinicId=${supply.clinic_id ?? ''}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    }).catch(() => null);
     if (response?.ok) {
       toast.success(t('common.deleteSuccess', { entity: t('supplies.entity') }));
       onDeleted();

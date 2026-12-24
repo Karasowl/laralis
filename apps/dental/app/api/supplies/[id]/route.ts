@@ -90,7 +90,8 @@ export async function PUT(
     const body = bodyResult.data as Record<string, any>;
 
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    // The cookie may be the one of another open tab
+    const clinicContext = await resolveClinicContext({ requestedClinicId: body?.clinic_id, cookieStore });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }
@@ -217,7 +218,8 @@ export async function DELETE(
 ): Promise<NextResponse> {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const requestedClinicId = new URL(request.url).searchParams.get('clinicId');
+    const clinicContext = await resolveClinicContext({ requestedClinicId, cookieStore });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }

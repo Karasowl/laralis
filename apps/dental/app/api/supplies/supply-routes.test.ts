@@ -50,7 +50,7 @@ const send = (method: string, path = '', body?: unknown) =>
   new NextRequest(`http://localhost/api/supplies${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 const create = (changes: Row = {}) => POST(send('POST', '', { ...FORM, ...changes }))
 const edit = (id: string, changes: Row = {}) => PUT(send('PUT', `/${id}`, { ...FORM, ...changes }), { params: { id } })
-const remove = (id: string) => DELETE(send('DELETE', `/${id}`), { params: { id } })
+const remove = (id: string, query = '') => DELETE(send('DELETE', `/${id}${query}`), { params: { id } })
 const list = async (query = '') => (await (await GET(send('GET', query))).json()).data as Row[]
 
 const FORM: Row = { name: 'Eyector', category: 'insumo', presentation: 'Bolsa de 100', price_cents: 8500, portions: 100 }
@@ -182,6 +182,16 @@ describe('delete a supply', () => {
     expect((await remove('other')).status).toBe(404)
     expect((await edit('other')).status).toBe(404)
     expect(saved('other')).toMatchObject({ name: 'Guantes de nitrilo' })
+  })
+})
+
+describe('clinic of the request', () => {
+  it('counts more than the cookie, which another tab may have moved to another clinic', async () => {
+    expect((await edit('other', { clinic_id: B, price_cents: 20000 })).status).toBe(200)
+    expect(saved('other')).toMatchObject({ clinic_id: B, price_cents: 20000 })
+    expect((await remove('other', `?clinicId=${B}`)).status).toBe(200)
+    expect(saved('other')).toBeUndefined()
+    expect(saved('gloves')).toMatchObject({ price_cents: 18990 })
   })
 })
 
