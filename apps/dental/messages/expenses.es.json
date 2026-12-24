@@ -53,9 +53,12 @@
       "recurring": "Recurrente",
       "recurringYes": "Recurrente",
       "recurringNo": "No",
-      "searchPlaceholder": "Buscar descripciones",
+      "searchPlaceholder": "Buscar por concepto, proveedor o categoría",
       "emptyTitle": "Aún no hay gastos",
-      "emptyDescription": "Registra tu primer gasto para verlo aquí."
+      "emptyDescription": "Registra tu primer gasto para verlo aquí.",
+      "countLabel": "{count, plural, one {gasto} other {gastos}}",
+      "noMatchTitle": "Ningún gasto coincide",
+      "noMatchDescription": "Cambia la búsqueda o los filtros para ver más gastos."
     },
     "form": {
       "createTitle": "Registrar gasto",
@@ -150,7 +153,9 @@
     "modals": {
       "delete": {
         "title": "Eliminar gasto",
-        "description": "Se eliminará permanentemente \"{description}\"."
+        "description": "Se eliminará permanentemente \"{description}\".",
+        "recurringNote": "Ya no se repetirá. Los gastos que ya creó se quedan.",
+        "stockNote": "También se restará del inventario lo que sumó."
       }
     },
     "messages": {
@@ -160,7 +165,10 @@
       "updateSuccess": "Gasto actualizado correctamente.",
       "updateError": "No se pudo actualizar el gasto.",
       "deleteSuccess": "Gasto eliminado.",
-      "deleteError": "No se pudo eliminar el gasto."
+      "deleteError": "No se pudo eliminar el gasto.",
+      "hiddenByFilters": "No aparece en la lista porque los filtros que tienes puestos lo dejan fuera.",
+      "loadError": "No se pudieron cargar los gastos",
+      "chartsLoadError": "No se pudieron cargar las gráficas y las alertas"
     },
     "categories": {
       "equipos": "Equipos",

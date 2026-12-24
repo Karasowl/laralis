@@ -123,6 +123,14 @@ export default function ExpensesPage() {
     canDelete,
   })
 
+  const deleteDescription = (expense: ExpenseWithRelations) => [
+    t('modals.delete.description', {
+      description: expense.description || expense.vendor || getCategoryLabel(expense.category),
+    }),
+    expense.is_recurring && t('modals.delete.recurringNote'),
+    expense.related_supply_id && expense.quantity && t('modals.delete.stockNote'),
+  ].filter(Boolean).join(' ')
+
   // Filter handlers
   const handleMinAmountChange = useCallback((value: string | number | React.ChangeEvent<HTMLInputElement>) => {
     const v = typeof value === 'object' && 'target' in value ? value.target.value : value
@@ -267,7 +275,7 @@ export default function ExpensesPage() {
           <AlertDescription>{t('summary.expenseGuidanceDescription')}</AlertDescription>
         </Alert>
 
-        <SummaryCards cards={summaryCards} columns={4} />
+        <SummaryCards cards={summaryCards} columns={3} />
 
         <ExpenseSmartFilters
           filters={filters}
@@ -292,7 +300,7 @@ export default function ExpensesPage() {
               searchKey="description"
               searchPlaceholder={t('table.searchPlaceholder')}
               showCount={true}
-              countLabel={t('expenses.title').toLowerCase()}
+              countLabel={t('table.countLabel', { count: expenses.length })}
               emptyState={{
                 icon: Receipt,
                 title: t('table.emptyTitle'),
@@ -316,7 +324,9 @@ export default function ExpensesPage() {
             open={createOpen}
             onOpenChange={(open) => { setCreateOpen(open); if (!open) createForm.reset(getDefaultFormValues()) }}
             title={t('form.createTitle')}
+            description={t('form.createDescription')}
             submitLabel={t('form.submit.create')}
+            cancelLabel={tCommon('cancel')}
             onSubmit={handleCreateSubmit}
             isSubmitting={isSubmitting}
           >
@@ -337,7 +347,9 @@ export default function ExpensesPage() {
             open={Boolean(editExpense)}
             onOpenChange={(open) => { if (!open) closeEditModal() }}
             title={t('form.editTitle')}
+            description={t('form.editDescription')}
             submitLabel={t('form.submit.update')}
+            cancelLabel={tCommon('cancel')}
             onSubmit={handleEditSubmit}
             isSubmitting={isSubmitting}
           >
@@ -359,7 +371,7 @@ export default function ExpensesPage() {
             open={Boolean(deleteTarget)}
             onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
             title={t('modals.delete.title')}
-            description={deleteTarget ? t('modals.delete.description', { description: deleteTarget.description || deleteTarget.vendor || '' }) : undefined}
+            description={deleteTarget ? deleteDescription(deleteTarget) : undefined}
             onConfirm={deleteExpenseConfirmed}
             confirmText={tCommon('delete')}
             cancelText={tCommon('cancel')}

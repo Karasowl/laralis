@@ -53,9 +53,12 @@
       "recurring": "Recurring",
       "recurringYes": "Recurring",
       "recurringNo": "No",
-      "searchPlaceholder": "Search descriptions",
+      "searchPlaceholder": "Search by concept, vendor or category",
       "emptyTitle": "No expenses yet",
-      "emptyDescription": "Start by registering your first expense to see it here."
+      "emptyDescription": "Start by registering your first expense to see it here.",
+      "countLabel": "{count, plural, one {expense} other {expenses}}",
+      "noMatchTitle": "No expense matches",
+      "noMatchDescription": "Change the search or the filters to see more expenses."
     },
     "form": {
       "createTitle": "Register expense",
@@ -150,7 +153,9 @@
     "modals": {
       "delete": {
         "title": "Delete expense",
-        "description": "This will permanently delete \"{description}\"."
+        "description": "This will permanently delete \"{description}\".",
+        "recurringNote": "It will not repeat any more. The expenses it already created stay.",
+        "stockNote": "What it added to the inventory will be taken out too."
       }
     },
     "messages": {
@@ -160,7 +165,10 @@
       "updateSuccess": "Expense updated successfully.",
       "updateError": "Could not update the expense.",
       "deleteSuccess": "Expense deleted.",
-      "deleteError": "Could not delete the expense."
+      "deleteError": "Could not delete the expense.",
+      "hiddenByFilters": "It is not in the list because the filters you chose leave it out.",
+      "loadError": "The expenses could not be loaded",
+      "chartsLoadError": "The charts and the alerts could not be loaded"
     },
     "categories": {
       "equipos": "Equipment",
