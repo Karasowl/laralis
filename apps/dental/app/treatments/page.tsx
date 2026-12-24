@@ -219,7 +219,11 @@ export default function TreatmentsPage() {
               type="button"
               variant={filters.has_balance ? 'default' : 'outline'}
               aria-pressed={filters.has_balance === true}
-              onClick={() => updateList({ filters: { ...filters, has_balance: !filters.has_balance } })}
+              onClick={() => updateList({
+                filters: { ...filters, has_balance: !filters.has_balance },
+                // The ones it counts are done, and the tab of the appointments does not have them
+                ...(!filters.has_balance && listState.type === 'appointments' && { type: 'all' as const }),
+              })}
             >
               <Wallet className="mr-2 h-4 w-4" />
               {/* In its own element, or the page translated by the browser would keep the count of before */}

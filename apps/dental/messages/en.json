@@ -3281,7 +3281,8 @@
     "activity": {
       "visits": "Visits",
       "treatments": "Treat.",
-      "spent": "Spent"
+      "spent": "Spent",
+      "booked": "Due in appointments"
     },
     "whatsapp": {
       "label": "Write on WhatsApp",
@@ -3314,6 +3315,7 @@
     "subtitle": "Record and track patient treatments",
     "listed": "{count, plural, one {treatment} other {treatments}}",
     "owes": "Owes {amount}",
+    "inAppointments": "{amount} in appointments",
     "views": {
       "list": "List",
       "calendar": "Calendar"
@@ -3422,7 +3424,8 @@
       "perTreatment": "per treatment",
       "accountsReceivable": "Accounts Receivable",
       "ignoresFilters": "filters not applied",
-      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}"
+      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}",
+      "owedAndBooked": "{count, plural, one {# treatment with balance} other {# treatments with balance}}. Another {amount} in appointments"
     },
     "payment": {
       "paid": "Paid",

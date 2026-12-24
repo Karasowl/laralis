@@ -3458,7 +3458,8 @@
     "activity": {
       "visits": "Visitas",
       "treatments": "Trat.",
-      "spent": "Gastado"
+      "spent": "Gastado",
+      "booked": "Por cobrar en citas"
     },
     "whatsapp": {
       "label": "Escribir por WhatsApp",
@@ -3509,6 +3510,7 @@
     "subtitle": "Gestiona los tratamientos de tus pacientes",
     "listed": "{count, plural, one {tratamiento} other {tratamientos}}",
     "owes": "Debe {amount}",
+    "inAppointments": "{amount} en citas",
     "views": {
       "list": "Lista",
       "calendar": "Calendario"
@@ -3618,7 +3620,8 @@
       "perTreatment": "Por tratamiento",
       "accountsReceivable": "Cuentas por Cobrar",
       "ignoresFilters": "sin aplicar los filtros",
-      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}"
+      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}",
+      "owedAndBooked": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}. Aparte, {amount} en citas"
     },
     "payment": {
       "paid": "Pagado",

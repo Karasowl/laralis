@@ -3,6 +3,7 @@ import {
   canRefundTreatment,
   canRegisterTreatmentPayment,
   deriveTreatmentPaymentState,
+  getOwedCents,
   getTreatmentOutstandingBalanceCents,
 } from '@/lib/calc/treatment-payment'
 
@@ -76,6 +77,23 @@ describe('treatment payment availability', () => {
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 500, status: 'cancelled' })).toBe(false)
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 500, is_refunded: true })).toBe(false)
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 0, status: 'completed' })).toBe(false)
+  })
+})
+
+describe('getOwedCents', () => {
+  it('keeps what is owed for what is done apart from what the appointments will be', () => {
+    expect(getOwedCents({ status: 'completed', pending_balance_cents: 30000 })).toEqual({ doneCents: 30000, bookedCents: 0 })
+    for (const status of ['scheduled', 'pending', 'in_progress']) {
+      expect(getOwedCents({ status, pending_balance_cents: 200000 })).toEqual({ doneCents: 0, bookedCents: 200000 })
+    }
+  })
+
+  it('is nothing for what nobody will pay', () => {
+    const nothing = { doneCents: 0, bookedCents: 0 }
+    expect(getOwedCents({ status: 'completed', pending_balance_cents: 0 })).toEqual(nothing)
+    expect(getOwedCents({ status: 'cancelled', pending_balance_cents: 30000 })).toEqual(nothing)
+    expect(getOwedCents({ status: 'no_show', pending_balance_cents: 30000 })).toEqual(nothing)
+    expect(getOwedCents({ status: 'completed', pending_balance_cents: 30000, is_refunded: true })).toEqual(nothing)
   })
 })
 

@@ -80,6 +80,18 @@ describe('the record of a patient', () => {
     expect(screen.queryByText('treatments.states.no_show')).toBeNull()
   })
 
+  it('says what they owe for what is done, and apart what the appointments will be', async () => {
+    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 200000, minutes: 30 }
+    treatments = () => new Response(JSON.stringify({ data: [
+      { ...row, id: 't1', status: 'completed', pending_balance_cents: 30000 },
+      { ...row, id: 't2', status: 'scheduled', pending_balance_cents: 200000 },
+    ] }))
+    await open()
+
+    expect(await screen.findByText('$300.00')).toBeDefined()
+    expect(screen.getByText('inAppointments')).toBeDefined()
+  })
+
   it('does not say that nothing was charged when the history could not be read', async () => {
     treatments = () => new Response('{"error":"boom"}', { status: 500 })
     await open()

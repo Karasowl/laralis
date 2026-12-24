@@ -70,8 +70,37 @@ describe('createTreatmentListPage', () => {
     expect(result.data.map((row) => row.id)).toEqual(['treatment-1'])
     expect(result.data[0].status).toBe('pending')
     expect(result.filteredSummary.totalTreatments).toBe(1)
-    expect(result.filteredSummary.pendingBalanceCents).toBe(20000)
+    expect(result.filteredSummary).toMatchObject({ treatmentsWithBalance: 0, pendingBalanceCents: 0, bookedBalanceCents: 20000 })
     expect(result.overallSummary.totalTreatments).toBe(2)
+  })
+
+  // Luis owes 300.00 of a cleaning that was done, and has an appointment of 2,000.00
+  const cleaning = treatment(1, { treatment_date: '2026-08-01', pending_balance_cents: 30000 })
+  const appointment = treatment(2, { treatment_date: '2026-08-20', status: 'scheduled', pending_balance_cents: 200000 })
+  const notOwed = [
+    treatment(3, { status: 'cancelled', pending_balance_cents: 50000 }),
+    treatment(4, { status: 'no_show', pending_balance_cents: 50000 }),
+    treatment(5, { is_refunded: true, pending_balance_cents: 50000 }),
+  ]
+
+  it('counts as owed only what is already done, and the appointments apart', () => {
+    const { overallSummary } = createTreatmentListPage({
+      rows: [cleaning, appointment, ...notOwed], filters: { today: '2026-08-12' }, page: 0, pageSize: 50,
+    })
+
+    expect(overallSummary).toMatchObject({ treatmentsWithBalance: 1, pendingBalanceCents: 30000, bookedBalanceCents: 200000 })
+  })
+
+  it.each([
+    ['all', ['treatment-1']],
+    ['treatments', ['treatment-1']],
+    ['appointments', ['treatment-2']],
+  ] as const)('filters by what has something to charge in the tab "%s"', (typeFilter, found) => {
+    const { data } = createTreatmentListPage({
+      rows: [cleaning, appointment, ...notOwed], filters: { today: '2026-08-12', hasBalance: true, typeFilter }, page: 0, pageSize: 50,
+    })
+
+    expect(data.map(({ id }) => id)).toEqual(found)
   })
 
   it('matches patient and service names supplied by the indexed relation lookup', () => {

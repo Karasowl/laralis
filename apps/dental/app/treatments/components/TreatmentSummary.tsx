@@ -73,7 +73,10 @@ export function TreatmentSummary({ filtered, overall, dates, hasFilters, loading
           value: show(formatCurrency(overall.pendingBalanceCents)),
           subtitle: loading
             ? undefined
-            : t('treatments.summary.treatmentsWithBalance', { count: overall.treatmentsWithBalance }),
+            : t(`treatments.summary.${overall.bookedBalanceCents > 0 ? 'owedAndBooked' : 'treatmentsWithBalance'}`, {
+              count: overall.treatmentsWithBalance,
+              amount: formatCurrency(overall.bookedBalanceCents),
+            }),
           // The other cards follow the filters, and next to them this number would seem to follow them too
           periodLabel: hasFilters ? t('treatments.summary.ignoresFilters') : undefined,
           icon: CreditCard,

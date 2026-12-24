@@ -35,6 +35,7 @@ import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import type { Patient } from '@/lib/types'
 import { cn, getLocalDateISO } from '@/lib/utils'
+import { OwedBadges } from '../components/OwedBadges'
 import { PatientCredit } from '../components/PatientCredit'
 import { usePatientDate } from '../use-patient-date'
 
@@ -246,7 +247,7 @@ const STATUS_COLORS = {
 /** Less side space than the shared table, so the state is seen whole next to the side menu */
 const CELL = 'lg:px-3'
 
-function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: History) {
+function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreatments }: History) {
   const t = useTranslations()
   const formatDay = usePatientDate()
 
@@ -292,7 +293,10 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
 
   return (
     <Card className="p-4 sm:p-6" data-testid="patient-treatment-history">
-      <h2 className="mb-4 text-lg font-semibold">{t('patients.treatment_history')}</h2>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="text-lg font-semibold">{t('patients.treatment_history')}</h2>
+        <OwedBadges owedCents={summary.pendingBalanceCents} bookedCents={summary.bookedBalanceCents} />
+      </div>
       {loadFailed ? (
         <EmptyState
           role="alert"

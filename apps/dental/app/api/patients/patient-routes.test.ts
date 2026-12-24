@@ -269,7 +269,7 @@ describe('listing patients', () => {
 
   it('brings what each one did and owes when it is asked for', async () => {
     expect((await list('?include_activity=true'))[0].activity).toEqual({
-      treatments: 1, visits: 1, spent_cents: 50000, balance_cents: 10000,
+      treatments: 1, visits: 1, spent_cents: 50000, balance_cents: 10000, booked_cents: 0,
     })
     expect((await list())[0]).not.toHaveProperty('activity')
   })
