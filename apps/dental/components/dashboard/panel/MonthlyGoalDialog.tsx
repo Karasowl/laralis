@@ -137,7 +137,7 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
             </Button>
             <Button type="submit" disabled={!canSave}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              {saving ? t('saving') : t('save')}
+              <span>{saving ? t('saving') : t('save')}</span>
             </Button>
           </DialogFooter>
         </form>

@@ -1,4 +1,4 @@
-import { parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import type { PeriodRange } from './panel-period'
 
 const DAY_MS = 86_400_000
@@ -27,7 +27,7 @@ const MIN_DAYS_FOR_A_YEAR = 7
  * Doing a service twice as often earns once more what it earned in the period.
  * The year takes that rhythm, counting only the days that already went by.
  */
-export function gainFromDoubling(profitCents: number, range: PeriodRange, now: Date = new Date()) {
+export function gainFromDoubling(profitCents: number, range: PeriodRange, now: Date = clinicToday()) {
   const from = parseLocalDate(range.from)
   const end = parseLocalDate(range.to)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())

@@ -91,7 +91,10 @@ export function PeriodOverview({
   // With few treatments the patients to see are planned with the prices of the catalog
   const treatmentCount = summary.data?.data.kpis.treatmentCount ?? MIN_TREATMENTS_FOR_TICKET
   const needsPrices = access.breakEven && access.services && treatmentCount < MIN_TREATMENTS_FOR_TICKET
-  const services = usePanelQuery<ServicePrice[]>(needsPrices ? `/api/services?clinicId=${clinicId}` : null, refresh)
+  const services = usePanelQuery<ServicePrice[]>(
+    needsPrices ? `/api/services?clinicId=${clinicId}` : null,
+    { ...refresh, hasNoCard: true }
+  )
   const servicePricesCents = (services.data ?? [])
     .filter((service) => service.is_active !== false)
     .map((service) => Number(service.price_cents) || 0)

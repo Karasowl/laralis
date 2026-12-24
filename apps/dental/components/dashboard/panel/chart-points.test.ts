@@ -49,9 +49,13 @@ describe('labelPoints', () => {
     expect(names(labelPoints(points(2), { from: '2000-01-01', to: '2026-05-20' }, 'month', 'es'))).toEqual(['abr', 'may'])
   })
 
-  it('keeps the names of the route when it sends more points, or halves of a month that it cut', () => {
+  it('keeps the names of the route when it sends more points', () => {
     expect(names(labelPoints(points(32), may, 'day', 'es'))[0]).toBe('r0')
-    expect(names(labelPoints(points(1), may, 'biweek', 'es'))).toEqual(['r0'])
+  })
+
+  it('names the latest halves when the route leaves out what came before the first record', () => {
+    expect(names(labelPoints(points(1), may, 'biweek', 'es'))).toEqual(['16–31 may'])
+    expect(names(labelPoints(points(0), may, 'biweek', 'es'))).toEqual([])
   })
 })
 

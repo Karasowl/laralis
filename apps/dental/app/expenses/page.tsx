@@ -13,6 +13,7 @@ import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { matchesSearch } from '@/app/services/components/matches-search'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
@@ -90,13 +91,13 @@ export default function ExpensesPage() {
   const createForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: getDefaultFormValues(),
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
 
   const editForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: getDefaultFormValues(),
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
 
   // Each form takes its values when it opens. Cleaning them on closing would show an empty form on the way out

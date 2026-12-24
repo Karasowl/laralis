@@ -18,7 +18,8 @@ function useCampaignsAccess() {
   const { clinic, access, loading, failed, noClinics } = usePanelAccess();
   const asks = clinic !== null && !loading && !failed && !access.marketing;
   const answer = usePanelQuery<{ allowed: boolean }>(
-    asks ? `/api/permissions/check?permission=campaigns.view&clinicId=${clinic.id}` : null
+    asks ? `/api/permissions/check?permission=campaigns.view&clinicId=${clinic.id}` : null,
+    { hasNoCard: true }
   );
 
   return { failed, noClinics, loading: loading || answer.loading, denied: answer.data?.allowed === false };

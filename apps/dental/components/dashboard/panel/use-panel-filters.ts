@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { detectPreset, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useDateFilter } from '@/hooks/use-date-filter'
 import { chooseGranularity, type Granularity } from '@/lib/calc/buckets'
-import { parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import type { ChartGranularity } from '../RevenueChart'
 import { allTimeInPicker, resolvePeriodSelection, type PeriodRange } from './panel-period'
 
@@ -20,9 +20,9 @@ function useNewDay(onNewDay: () => void) {
   latest.current = onNewDay
 
   useEffect(() => {
-    let day = new Date().toDateString()
+    let day = clinicToday().toDateString()
     const check = () => {
-      const today = new Date().toDateString()
+      const today = clinicToday().toDateString()
       if (today === day) return
       day = today
       latest.current()

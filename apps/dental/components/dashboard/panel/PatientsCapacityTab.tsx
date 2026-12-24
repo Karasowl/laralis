@@ -20,7 +20,8 @@ export function PatientsCapacityTab({ clinicId, range, canSeeServices }: Patient
     `/api/reports/summary?clinicId=${clinicId}&from=${from}&to=${to}`
   )
   const services = usePanelQuery<{ id: string; name: string }[]>(
-    canSeeServices ? `/api/services?clinicId=${clinicId}` : null
+    canSeeServices ? `/api/services?clinicId=${clinicId}` : null,
+    { hasNoCard: true }
   )
 
   return (

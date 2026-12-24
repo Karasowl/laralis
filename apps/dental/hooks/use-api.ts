@@ -38,6 +38,8 @@ interface ApiResult<T> {
 
 type UseApiOptions = {
   autoFetch?: boolean
+  /** The component shows an error when there is nothing to show, so the general notice would say it twice. */
+  showsOwnError?: boolean
 }
 
 /**
@@ -53,7 +55,17 @@ export function useApi<T = any>(endpoint: string | null, opts: UseApiOptions = {
   const [requested, setRequested] = useState<string | null>(null)
   const key = endpoint && (opts.autoFetch || requested === endpoint) ? endpoint : null
 
-  const { data, error, isLoading, mutate } = useSWR<T, ApiError>(key, getJson, { revalidateOnFocus: false })
+  const isShowing = useRef(false)
+  const { data, error, isLoading, mutate } = useSWR<T, ApiError>(key, getJson, {
+    revalidateOnFocus: false,
+    ...(opts.showsOwnError && {
+      // With something on screen the component says nothing, and that may be old already
+      onError: (failure: ApiError, url: string) => {
+        if (isShowing.current) noticeLoadFailure(url, failure, t)
+      },
+    }),
+  })
+  isShowing.current = data !== undefined
   useOnScreen(key)
 
   const get = useCallback(async (): Promise<ApiResult<T>> => {

@@ -140,6 +140,31 @@ describe('useApi', () => {
     expect(mocks.notices.error).toHaveBeenCalledWith('connection.loadFailed', expect.objectContaining({ id: 'load-failed' }))
   })
 
+  it('leaves the error to a component that shows its own, unless it still shows something old', async () => {
+    const path = newPath()
+    vi.useFakeTimers()
+    api.on(path, { status: 500, body: {} }).on('POST /api/patients', { status: 201, body: {} })
+    const { result } = renderHook(() => useApi(path, { autoFetch: true, showsOwnError: true }), { wrapper })
+    await act(() => vi.advanceTimersByTimeAsync(4000))
+    expect(result.current).toMatchObject({ data: null, error: 'connection.server' })
+    expect(mocks.notices.error).not.toHaveBeenCalled()
+
+    api.on(path, { body: ['Ana'] })
+    await act(async () => {
+      void result.current.refetch()
+      await vi.advanceTimersByTimeAsync(4000)
+    })
+    expect(result.current.data).toEqual(['Ana'])
+
+    api.on(path, { status: 500, body: {} })
+    await act(async () => {
+      await fetch('/api/patients', { method: 'POST' })
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(result.current.data).toEqual(['Ana'])
+    expect(mocks.notices.error).toHaveBeenCalledWith('connection.loadFailed', expect.objectContaining({ id: 'load-failed' }))
+  })
+
   it('says why there is nothing to show', async () => {
     const path = newPath()
     api.on(path, { status: 403, body: { error: 'Forbidden' } })

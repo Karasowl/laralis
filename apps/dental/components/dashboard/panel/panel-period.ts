@@ -1,3 +1,4 @@
+import { clinicToday } from '@/lib/date-utils'
 import type { DatePeriod } from '@/hooks/use-date-filter'
 import type { DatePreset } from '@/components/ui/smart-filters'
 
@@ -26,7 +27,7 @@ const EXACT_PERIODS: Partial<Record<DatePreset, Exclude<DatePeriod, 'custom'>>> 
 }
 
 /** The dates that the picker calls "all time", whatever the routes are asked for. */
-export const allTimeInPicker = (now: Date = new Date()): PeriodRange => ({ from: '2020-01-01', to: toIso(now) })
+export const allTimeInPicker = (now: Date = clinicToday()): PeriodRange => ({ from: '2020-01-01', to: toIso(now) })
 
 /** Decides what a change in the period picker means for the panel. `isReset` comes with "clear all". */
 export function resolvePeriodSelection(
@@ -68,7 +69,7 @@ function toIso(date: Date): string {
 }
 
 /** Whole month in the time zone of the person, not in the one of the server. */
-export function currentMonthRange(now: Date = new Date()): PeriodRange {
+export function currentMonthRange(now: Date = clinicToday()): PeriodRange {
   return {
     from: toIso(new Date(now.getFullYear(), now.getMonth(), 1)),
     to: toIso(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
@@ -79,18 +80,18 @@ export function currentMonthRange(now: Date = new Date()): PeriodRange {
  * People are counted until today: the appointments already booked for the coming
  * days have not brought anybody yet. A period that has not started stays as it is.
  */
-export function untilToday(range: PeriodRange, now: Date = new Date()): PeriodRange {
+export function untilToday(range: PeriodRange, now: Date = clinicToday()): PeriodRange {
   const today = toIso(now)
   return range.from <= today && range.to > today ? { from: range.from, to: today } : range
 }
 
-export function isCurrentCalendarMonth(range: PeriodRange, now: Date = new Date()): boolean {
+export function isCurrentCalendarMonth(range: PeriodRange, now: Date = clinicToday()): boolean {
   const month = currentMonthRange(now)
   return range.from === month.from && range.to === month.to
 }
 
 /** Nothing of the period has happened yet, so there is nothing to compare. */
-export function isUpcomingPeriod(range: PeriodRange, now: Date = new Date()): boolean {
+export function isUpcomingPeriod(range: PeriodRange, now: Date = clinicToday()): boolean {
   return range.from > toIso(now)
 }
 
@@ -98,7 +99,7 @@ export function isUpcomingPeriod(range: PeriodRange, now: Date = new Date()): bo
  * A finished period has no days left to plan for. The ones that end today, such
  * as the last 30 days, look back too: their whole gap does not fit in one day.
  */
-export function isFinishedPeriod(range: PeriodRange, now: Date = new Date()): boolean {
+export function isFinishedPeriod(range: PeriodRange, now: Date = clinicToday()): boolean {
   const today = toIso(now)
   return Boolean(range.to) && (range.to < today || (range.to === today && range.from < today))
 }

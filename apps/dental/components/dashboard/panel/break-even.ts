@@ -6,7 +6,7 @@ import {
   type WorkingDaysConfig,
 } from '@/lib/calc/dates'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import type { PeriodRange } from './panel-period'
 
 /** What the clinic configured, as each route sends it. None of it depends on the period. */
@@ -63,7 +63,7 @@ const VARIABLE_COST_DAYS = 90
 export function buildBreakEven(
   answers: BreakEvenAnswers,
   range: PeriodRange,
-  now: Date = new Date(),
+  now: Date = clinicToday(),
   activity: PeriodActivity = {}
 ): BreakEvenNumbers {
   // "All time" does not pay the rent of the years before the clinic had records

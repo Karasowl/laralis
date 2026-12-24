@@ -35,6 +35,8 @@ interface PanelQueryOptions {
   autoRefresh?: boolean
   /** Leaves the previous numbers until the new ones arrive, instead of a skeleton. */
   keepPrevious?: boolean
+  /** No card says that this read failed, so the general notice of the app has to. */
+  hasNoCard?: boolean
 }
 
 /**
@@ -43,12 +45,12 @@ interface PanelQueryOptions {
  */
 export function usePanelQuery<T>(
   endpoint: string | null,
-  { autoRefresh = false, keepPrevious = false }: PanelQueryOptions = {}
+  { autoRefresh = false, keepPrevious = false, hasNoCard = false }: PanelQueryOptions = {}
 ): PanelQuery<T> {
   const t = useTranslations()
   // The request hook has data of its own when it shares what it loads with the rest of the app.
   // It can go on asking after it stops waiting, and ask again after a change on the screen.
-  const { execute, data: shared, loading: isAsking } = useApi<T>(endpoint)
+  const { execute, data: shared, loading: isAsking } = useApi<T>(endpoint, { showsOwnError: !hasNoCard })
   // `execute` changes on every render, the request must only depend on the address
   const latest = useRef({ endpoint, execute, t })
   latest.current = { endpoint, execute, t }

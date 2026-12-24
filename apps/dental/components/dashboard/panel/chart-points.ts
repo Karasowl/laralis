@@ -47,10 +47,12 @@ function touchedHalves<T>(points: T[], range: PeriodRange): { points: T[]; days:
   const halves = halfMonths(from, to)
   const isTouched = ([first, last]: [Date, Date]) => first <= to && last >= from
 
-  return {
-    points: points.length === halves.length ? points.filter((_, index) => isTouched(halves[index])) : points,
-    days: halves.filter(isTouched).map(([first, last]) => [first < from ? from : first, last > to ? to : last]),
-  }
+  const shown = points.length === halves.length ? points.filter((_, index) => isTouched(halves[index])) : points
+  const days = halves.filter(isTouched)
+    .map(([first, last]): [Date, Date] => [first < from ? from : first, last > to ? to : last])
+
+  // It may also leave out what came before the first record
+  return { points: shown, days: days.slice(-shown.length) }
 }
 
 function pointLabels(days: [Date, Date][], granularity: ChartGranularity, locale: string): string[] {

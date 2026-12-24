@@ -96,7 +96,7 @@ export function CapacityUtilization({ metrics }: CapacityUtilizationProps) {
               <div className="flex-1">
                 <p className="text-sm text-blue-900 dark:text-blue-100">
                   <span className="font-medium">{t('good_balance')}.</span>
-                  {potentialAdditionalPatients > 0 && ` ${t('good_balance_desc', { patients: potentialAdditionalPatients })}`}
+                  {potentialAdditionalPatients > 0 && <span> {t('good_balance_desc', { patients: potentialAdditionalPatients })}</span>}
                 </p>
               </div>
             </div>
@@ -106,7 +106,7 @@ export function CapacityUtilization({ metrics }: CapacityUtilizationProps) {
               <div className="flex-1">
                 <p className="text-sm text-amber-900 dark:text-amber-100">
                   <span className="font-medium">{t('low_capacity_alert')}.</span>
-                  {potentialAdditionalPatients > 0 && ` ${t('low_capacity_desc', { patients: potentialAdditionalPatients })}`}
+                  {potentialAdditionalPatients > 0 && <span> {t('low_capacity_desc', { patients: potentialAdditionalPatients })}</span>}
                 </p>
               </div>
             </div>

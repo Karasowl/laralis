@@ -18,7 +18,7 @@ const PanelCurrencyContext = createContext<MoneyFormat>(DEFAULT_FORMAT)
  */
 export function PanelCurrencyProvider({ children }: { children: ReactNode }) {
   const { currentClinic } = useWorkspace()
-  const { data } = usePanelQuery<{ data: Clinic[] }>(currentClinic ? '/api/clinics' : null)
+  const { data } = usePanelQuery<{ data: Clinic[] }>(currentClinic ? '/api/clinics' : null, { hasNoCard: true })
   const fresh = data?.data?.find((clinic) => clinic.id === currentClinic?.id)
   const clinic: Partial<Clinic> | null = fresh ?? currentClinic
   const currency = clinic?.currency || DEFAULT_FORMAT.currency

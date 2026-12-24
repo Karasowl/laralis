@@ -200,7 +200,7 @@ export function BusinessMetricsGrid({
         perDay={t('day')}
         note={isUpcoming ? tPanel('periodUpcoming') : (
           <>
-            {perWorkedDay && !isPerWorkedDay && t('perWorkedDay', { value: perWorkedDay })}
+            {perWorkedDay && !isPerWorkedDay && <span>{t('perWorkedDay', { value: perWorkedDay })}</span>}
             {pace.status === 'ontrack' && <span className="block">{t('onTrack')}</span>}
             {pace.status === 'behind' && (
               <span className="block">{t('belowTarget', { diff: perDayText(-pace.difference) })}</span>

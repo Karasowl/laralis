@@ -29,6 +29,9 @@ type Oracles = {
       cancelled: number
     }
   }
+  time: {
+    workingDays: number
+  }
   marketing: {
     metaMayo: {
       patients: number
@@ -211,30 +214,39 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
       const reportRange = `from=${oracles.period.from}&to=${oracles.period.to}`
       const tolerance = 0.0001
 
-      cy.request(`/api/reports/summary?${reportRange}`).then((response) => {
-        expect(response.status).to.eq(200)
-        const kpis = response.body.data.kpis
+      cy.request(`/api/treatments?${reportRange}`).then((treatmentsResponse) => {
+        const treatments: Array<{ status: string; treatment_date: string }> = treatmentsResponse.body.data
+        const attended = treatments.filter((treatment) => treatment.status === 'completed')
+        const attendedDays = new Set(attended.map((treatment) => treatment.treatment_date.slice(0, 10))).size
+        // The averages divide by the days that the clinic worked, not by the ones of the calendar: its
+        // schedule, or the days with patients when they are more, because the dataset also has Sundays.
+        const workedDays = Math.max(oracles.time.workingDays, attendedDays)
 
-        // Both KPIs must be exposed by the API. Regression guard: a missing field means the dashboard
-        // would fall back to undefined and silently mis-render the card (the bug reported on 2026-05-12).
-        expect(kpis, 'kpis payload').to.have.property('avgPatientsPerDay')
-        expect(kpis, 'kpis payload').to.have.property('avgNewPatientsPerDay')
+        cy.request(`/api/reports/summary?${reportRange}`).then((response) => {
+          expect(response.status).to.eq(200)
+          const kpis = response.body.data.kpis
 
-        const expectedSeen = oracles.kpis.uniquePatientsSeenInPeriod / oracles.kpis.periodDaysInclusive
-        const expectedNew = oracles.kpis.newPatientsAcquiredInPeriod / oracles.kpis.periodDaysInclusive
+          // Both KPIs must be exposed by the API. Regression guard: a missing field means the dashboard
+          // would fall back to undefined and silently mis-render the card (the bug reported on 2026-05-12).
+          expect(kpis, 'kpis payload').to.have.property('avgPatientsPerDay')
+          expect(kpis, 'kpis payload').to.have.property('avgNewPatientsPerDay')
 
-        expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches seen/day')
-          .to.be.lessThan(tolerance)
-        expect(Math.abs(kpis.avgNewPatientsPerDay - expectedNew), 'avgNewPatientsPerDay matches acquisition/day')
-          .to.be.lessThan(tolerance)
+          const expectedSeen = oracles.kpis.uniquePatientsSeenInPeriod / workedDays
+          const expectedNew = oracles.kpis.newPatientsAcquiredInPeriod / workedDays
 
-        // Invariant that does not depend on the dataset: patients SEEN cannot exceed completed_paid + partial
-        // treatments divided by period days (each treatment is at most one patient-visit).
-        const clinicallyCompleted =
-          oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
-        const upperBound = clinicallyCompleted / oracles.kpis.periodDaysInclusive
-        expect(kpis.avgPatientsPerDay, 'seen/day upper bound (≤ completed treatments / days)')
-          .to.be.lte(upperBound + tolerance)
+          expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches seen/day')
+            .to.be.lessThan(tolerance)
+          expect(Math.abs(kpis.avgNewPatientsPerDay - expectedNew), 'avgNewPatientsPerDay matches acquisition/day')
+            .to.be.lessThan(tolerance)
+
+          // Invariant that does not depend on the dataset: patients SEEN cannot exceed completed_paid + partial
+          // treatments divided by worked days (each treatment is at most one patient-visit).
+          const clinicallyCompleted =
+            oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
+          const upperBound = clinicallyCompleted / workedDays
+          expect(kpis.avgPatientsPerDay, 'seen/day upper bound (≤ completed treatments / worked days)')
+            .to.be.lte(upperBound + tolerance)
+        })
       })
     })
   })
