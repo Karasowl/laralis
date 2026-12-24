@@ -33,8 +33,24 @@ describe('evolution of the cost per new patient', () => {
     })
 
     expect(summary.currentCACCents).toBe(180000)
-    expect(summary.averageCACCents).toBe(180000)
     expect(trend[trend.length - 1].cacCents).toBe(180000)
+  })
+
+  it('compares the period with what a patient has cost since the first record', () => {
+    const { summary } = buildCacTrend({
+      buckets: days('2026-11-01', '2026-11-30'),
+      expenses: [
+        { expense_date: '2026-09-05', amount_cents: 300000 },
+        { expense_date: '2026-11-05', amount_cents: 600000 },
+        // After the period
+        { expense_date: '2026-12-02', amount_cents: 999999 },
+      ],
+      firstVisitDates: ['2026-09-10', '2026-10-03', '2026-10-20', '2026-10-28', '2026-11-12', '2026-11-20', '2026-12-04'],
+    })
+
+    expect(summary.currentCACCents).toBe(300000)
+    // 900,000 between the six patients who arrived until 30 November
+    expect(summary.averageCACCents).toBe(150000)
   })
 
   it('keeps the money and the patients of each bucket', () => {

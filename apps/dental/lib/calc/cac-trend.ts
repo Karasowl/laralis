@@ -22,7 +22,9 @@ export interface CacTrendPoint {
 export interface CacTrend {
   trend: CacTrendPoint[]
   summary: {
+    /** Cost of the period. */
     currentCACCents: number
+    /** Cost since the first record until the end of the period, to compare with. */
     averageCACCents: number
     lowestCACCents: number | null
     highestCACCents: number
@@ -31,19 +33,20 @@ export interface CacTrend {
 
 export function buildCacTrend(params: {
   buckets: TimeBucket[]
-  /** Marketing expenses. The ones outside the buckets are ignored. */
+  /** Every marketing expense. The ones outside the buckets only count in the average. */
   expenses: Array<{ expense_date?: string | null; amount_cents?: number | null }>
-  /** Day (YYYY-MM-DD) of the first visit of each patient. */
+  /** Day (YYYY-MM-DD) of the first visit of every patient. */
   firstVisitDates: Iterable<string>
 }): CacTrend {
   const { buckets } = params
+  const firstVisitDates = Array.from(params.firstVisitDates)
   const totals = new Map(buckets.map(bucket => [bucket.key, { expensesCents: 0, newPatients: 0 }]))
 
   for (const expense of params.expenses) {
     const key = findBucketKey(buckets, String(expense.expense_date || '').slice(0, 10))
     if (key) totals.get(key)!.expensesCents += Number(expense.amount_cents) || 0
   }
-  for (const date of Array.from(params.firstVisitDates)) {
+  for (const date of firstVisitDates) {
     const key = findBucketKey(buckets, date)
     if (key) totals.get(key)!.newPatients += 1
   }
@@ -66,14 +69,19 @@ export function buildCacTrend(params: {
     })
   }
 
+  const lastDay = buckets[buckets.length - 1]?.end ?? ''
+  const historicalCents = params.expenses
+    .filter(expense => String(expense.expense_date || '').slice(0, 10) <= lastDay)
+    .reduce((sum, expense) => sum + (Number(expense.amount_cents) || 0), 0)
+  const historicalPatients = firstVisitDates.filter(date => date <= lastDay).length
+
   const costs = trend.map(point => point.cacCents)
-  const periodCacCents = calculateCAC(spentCents, patients)
   const positiveCosts = costs.filter(cost => cost > 0)
   return {
     trend,
     summary: {
-      currentCACCents: periodCacCents,
-      averageCACCents: periodCacCents,
+      currentCACCents: calculateCAC(spentCents, patients),
+      averageCACCents: calculateCAC(historicalCents, historicalPatients),
       lowestCACCents: positiveCosts.length > 0 ? Math.min(...positiveCosts) : null,
       highestCACCents: Math.max(0, ...costs),
     },
