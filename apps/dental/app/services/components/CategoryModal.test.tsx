@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FormModal } from '@/components/ui/form-modal'
 import { CategoryModal } from './CategoryModal'
 
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -157,5 +159,114 @@ describe('existing category', () => {
     press('delete')
     expect(await screen.findByText('category_not_deleted')).not.toBeNull()
     expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
+describe('keyboard in the list of categories', () => {
+  const kids = { id: 'c3', name: 'odontopediatria', display_name: 'Odontopediatría', is_system: false, clinic_id: 'k1' }
+  const button = (name: string) => screen.getByRole('button', { name })
+  const focused = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent
+  // The window takes the keyboard a moment after it opens
+  const ready = () =>
+    waitFor(() => expect(newName().closest('[role="dialog"]')?.contains(document.activeElement)).toBe(true))
+  /** The answer of a change arrives when the test says so. */
+  const slow = (change: typeof rename) => {
+    let answer: (saved: boolean) => void = () => {}
+    change.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    return (saved: boolean) => act(async () => answer(saved))
+  }
+  /** Like over the form of a supply: a deleted category leaves both windows, and its answer arrives after. */
+  const OverForm = ({ rows, open }: { rows: Array<typeof braces | typeof others>; open: boolean }) => {
+    const [categories, setCategories] = useState(rows)
+    const drop = async (gone: string) => {
+      setCategories((all) => all.filter(({ id }) => id !== gone))
+      await new Promise((resolve) => setTimeout(resolve))
+      return true
+    }
+    return (
+      <>
+        <FormModal open onOpenChange={vi.fn()} title="behind" onSubmit={vi.fn()}>
+          <select>{categories.map(({ id }) => <option key={id}>{id}</option>)}</select>
+        </FormModal>
+        <CategoryModal
+          open={open}
+          onOpenChange={onOpenChange}
+          categories={categories}
+          onCreateCategory={create}
+          onUpdateCategory={rename}
+          onDeleteCategory={drop}
+        />
+      </>
+    )
+  }
+  const deleteBraces = async (rows: Array<typeof braces | typeof others>) => {
+    const { rerender } = render(<OverForm rows={rows} open={false} />)
+    rerender(<OverForm rows={rows} open />)
+    await ready()
+    press('delete: Ortodoncia infantil')
+    press('delete')
+    await waitFor(() => expect(screen.queryByText('Ortodoncia infantil')).toBeNull())
+  }
+
+  it('stays in the name while it is saved and when it is refused, so it is corrected right there', async () => {
+    const answer = slow(rename)
+    render(modal())
+    await ready()
+    press('edit: Ortodoncia infantil')
+    type(oldName(), 'Otros')
+    fireEvent.keyDown(oldName(), { key: 'Enter' })
+    // A disabled field drops the keyboard
+    expect([oldName().disabled, oldName().readOnly]).toEqual([false, true])
+    fireEvent.keyDown(oldName(), { key: 'Enter' })
+    press('update')
+    press('cancel')
+    await answer(false)
+    expect(rename).toHaveBeenCalledTimes(1)
+    expect([oldName().value, oldName().readOnly]).toEqual(['Otros', false])
+    expect(document.activeElement).toBe(oldName())
+  })
+
+  it('goes back to the button that was used, saved or cancelled', async () => {
+    render(modal())
+    await ready()
+    press('edit: Ortodoncia infantil')
+    press('cancel')
+    expect(focused()).toBe('edit: Ortodoncia infantil')
+
+    press('edit: Ortodoncia infantil')
+    type(oldName(), 'Ortopedia')
+    fireEvent.keyDown(oldName(), { key: 'Enter' })
+    await waitFor(() => expect(document.activeElement).toBe(button('edit: Ortodoncia infantil')))
+
+    press('delete: Ortodoncia infantil')
+    fireEvent.click(within(screen.getByRole('group', { name: /question/ })).getByRole('button', { name: 'cancel' }))
+    expect(focused()).toBe('delete: Ortodoncia infantil')
+  })
+
+  it('stays in the button when a category could not be deleted', async () => {
+    const answer = slow(remove)
+    render(modal())
+    await ready()
+    press('delete: Ortodoncia infantil')
+    button('delete').focus()
+    press('delete')
+    expect((button('delete') as HTMLButtonElement).disabled).toBe(false)
+    press('delete')
+    await answer(false)
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(button('delete'))
+  })
+
+  it.each([
+    ['the next category', [others, braces, kids]],
+    ['the previous one after the last', [others, kids, braces]],
+  ])('moves to %s when one is deleted', async (_place, rows) => {
+    await deleteBraces(rows)
+    await waitFor(() => expect(focused()).toBe('edit: Odontopediatría'))
+  })
+
+  it('does not go to the window behind when the last category is deleted', async () => {
+    await deleteBraces([others, braces])
+    await waitFor(() => expect(document.activeElement?.contains(newName())).toBe(true))
   })
 })

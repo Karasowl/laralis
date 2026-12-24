@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useFieldError } from '@/components/pricing/use-field-error'
@@ -11,7 +11,8 @@ import type { CategoryRow } from '@/hooks/use-categories'
 import { cn } from '@/lib/utils'
 
 const MAX_LETTERS = 100
-const ACTION = 'min-h-11 shrink-0 rounded-md px-2 text-sm disabled:opacity-50'
+const ACTION = 'min-h-11 shrink-0 rounded-md px-2 text-sm aria-disabled:opacity-50'
+const CONFIRM = 'h-11 aria-disabled:opacity-50'
 
 /** The key of the text that says what is wrong with a name, or null when it can be saved. */
 export function nameProblem(name: string): string | null {
@@ -33,34 +34,53 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
   const tCommon = useTranslations('common')
   const fieldError = useFieldError()
   const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view')
+  // The button that opened the last mode takes the keyboard again when it comes back
+  const [lastMode, setLastMode] = useState(mode)
   const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | undefined>()
   const [saving, setSaving] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
 
   const id = category.id
   const label = category.display_name || category.name || category.code || ''
   const comesWithLaralis = !!category.is_system && !category.clinic_id
 
   const go = (next: typeof mode) => {
+    setLastMode(mode)
     setMode(next)
     setName(label)
     setProblem(undefined)
   }
+
+  // A disabled control drops the keyboard, so while it saves they keep it and do nothing
+  const press = (action: () => void) => ({ 'aria-disabled': saving, onClick: () => { if (!saving) action() } })
 
   // The page says why the server refused. This tells, next to the category, that nothing changed.
   const save = async (change: () => Promise<boolean>, done: string, failed: string) => {
     setSaving(true)
     const saved = await change()
     setSaving(false)
-    if (!saved) return setProblem(t(failed))
-    toast.success(t(done))
-    go('view')
+    if (saved) {
+      toast.success(t(done))
+      go('view')
+    } else setProblem(t(failed))
+    return saved
   }
 
   const rename = () => {
+    if (saving) return
     const wrong = nameProblem(name)
-    if (wrong) return setProblem(fieldError(wrong))
-    return save(() => onRename(id as string, name.trim()), 'category_renamed', 'category_not_renamed')
+    if (wrong) setProblem(fieldError(wrong))
+    else save(() => onRename(id as string, name.trim()), 'category_renamed', 'category_not_renamed')
+  }
+
+  const remove = async () => {
+    // Its buttons go away with it, so the keyboard moves to a category next to it, or stays in the window
+    const near =
+      box.current?.nextElementSibling?.querySelector('button') ??
+      box.current?.previousElementSibling?.querySelector('button') ??
+      box.current?.closest<HTMLElement>('[tabindex="-1"]')
+    if (await save(() => onDelete(id as string), 'category_deleted', 'category_not_deleted')) near?.focus()
   }
 
   const problemText = problem && (
@@ -73,22 +93,15 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
   if (mode === 'delete') {
     const question = t('category_delete_question', { name: label })
     return (
-      <div role="group" aria-label={question} className="rounded-lg border border-destructive/30 p-3 text-sm">
-        <p className="break-words font-medium">{question}</p>
+      <div ref={box} role="group" aria-label={question} className="break-words rounded-lg border border-destructive/30 p-3 text-sm">
+        <p className="font-medium">{question}</p>
         <p className="text-muted-foreground">{t('category_delete_moves', { category: generalCategory })}</p>
         {problemText}
         <div className="mt-2 flex justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" className="h-11" autoFocus disabled={saving} onClick={() => go('view')}>
+          <Button type="button" variant="ghost" size="sm" className={CONFIRM} autoFocus {...press(() => go('view'))}>
             {tCommon('cancel')}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            className="h-11"
-            disabled={saving}
-            onClick={() => save(() => onDelete(id as string), 'category_deleted', 'category_not_deleted')}
-          >
+          <Button type="button" variant="destructive" size="sm" className={CONFIRM} {...press(remove)}>
             {tCommon('delete')}
           </Button>
         </div>
@@ -104,9 +117,9 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
             aria-label={`${tCommon('edit')}: ${label}`}
             aria-invalid={!!problem}
             autoFocus
-            className="basis-full border-border sm:basis-auto"
+            className="basis-full border-border read-only:opacity-50 sm:basis-auto"
             value={name}
-            disabled={saving}
+            readOnly={saving}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return
@@ -115,8 +128,8 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
               rename()
             }}
           />
-          <button type="button" className={cn(ACTION, 'text-primary')} disabled={saving} onClick={rename}>{tCommon('update')}</button>
-          <button type="button" className={cn(ACTION, 'text-muted-foreground')} disabled={saving} onClick={() => go('view')}>{tCommon('cancel')}</button>
+          <button type="button" className={cn(ACTION, 'text-primary')} {...press(rename)}>{tCommon('update')}</button>
+          <button type="button" className={cn(ACTION, 'text-muted-foreground')} {...press(() => go('view'))}>{tCommon('cancel')}</button>
         </div>
         {problemText}
       </div>
@@ -131,10 +144,22 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
       </Badge>
       {id && !comesWithLaralis && (
         <>
-          <button type="button" className={cn(ACTION, 'text-primary')} aria-label={`${tCommon('edit')}: ${label}`} onClick={() => go('rename')}>
+          <button
+            type="button"
+            className={cn(ACTION, 'text-primary')}
+            aria-label={`${tCommon('edit')}: ${label}`}
+            autoFocus={lastMode === 'rename'}
+            onClick={() => go('rename')}
+          >
             {tCommon('edit')}
           </button>
-          <button type="button" className={cn(ACTION, 'text-destructive')} aria-label={`${tCommon('delete')}: ${label}`} onClick={() => go('delete')}>
+          <button
+            type="button"
+            className={cn(ACTION, 'text-destructive')}
+            aria-label={`${tCommon('delete')}: ${label}`}
+            autoFocus={lastMode === 'delete'}
+            onClick={() => go('delete')}
+          >
             {tCommon('delete')}
           </button>
         </>
