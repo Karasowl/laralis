@@ -2942,7 +2942,9 @@
     },
     "changedMeanwhile": {
       "title": "This changed while you were editing it. It now says:",
+      "patient": "Patient",
       "empty": "Nothing, it is empty now.",
+      "checkPatient": "Before saving again, check below that it is the right patient and that what you wrote is meant for them.",
       "keep": "What you wrote is still below. Saving again keeps only yours, so add there anything that has to stay."
     }
   },

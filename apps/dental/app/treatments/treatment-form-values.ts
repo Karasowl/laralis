@@ -293,8 +293,8 @@ export interface TreatmentChanges {
   margin_pct?: number
   price_cents?: number
   pending_balance_cents?: number
-  /** What may be owed, as far as the form knows, so a payment registered meanwhile is not lost */
-  expected_balance_cents?: number[]
+  /** The money that may be saved, as far as the form knows, so a payment registered meanwhile is not lost */
+  expected_money?: { price_cents: number; balance_cents: number }[]
   status?: TreatmentFormData['status']
   notes?: string
   /** What the notes may say in the server */
@@ -323,7 +323,10 @@ export function toUpdatePayload(values: TreatmentFormData, maybeSaved: Treatment
     changes.pending_balance_cents = pesosToCents(values.pending_balance ?? 0)
   }
   if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {
-    changes.expected_balance_cents = owed.map(pesosToCents)
+    changes.expected_money = maybeSaved.map(({ sale_price, pending_balance }) => ({
+      price_cents: pesosToCents(sale_price ?? 0),
+      balance_cents: pesosToCents(pending_balance ?? 0),
+    }))
   }
   if (isDifferent('status')) changes.status = values.status
   if (isDifferent('notes')) changes.notes = values.notes ?? ''

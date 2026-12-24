@@ -267,13 +267,34 @@ describe('correcting a prescription', () => {
     })
   })
 
-  it('says whose it is now when somebody else corrected the patient', async () => {
+  it('says whose it is now when somebody else corrected the patient, and leaves it that way', async () => {
     onUpdate.mockResolvedValueOnce({ ok: false, changed: { patient_id: 'p2' } })
     open({ kind: 'edit', prescription: saved })
     write(medication(1).getByRole('textbox', { name: 'fields.dosage' }), '3')
     press('common.save')
 
-    expect((await screen.findByRole('alert')).textContent).toContain('Luis')
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('Luis')
+    expect(notice.textContent).toContain('checkPatient')
+    expect(notice.textContent).not.toContain('keep')
+
+    press('common.save')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    const changes = onUpdate.mock.calls[1][1] as any
+    expect(changes).toMatchObject({ items: [{ dosage: '3' }, {}], seen: [{ patient_id: 'p2' }] })
+    expect(changes).not.toHaveProperty('patient_id')
+  })
+
+  it('keeps the patient that this person chose, whoever somebody else put there', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, changed: { patient_id: 'p1' } })
+    open({ kind: 'edit', prescription: saved })
+    press('Luis')
+    press('common.save')
+    await screen.findByRole('alert')
+
+    press('common.save')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onUpdate.mock.calls[1][1]).toEqual({ patient_id: 'p2', seen: [{ patient_id: 'p1' }] })
   })
 
   it('leaves the medicines alone when only the notes changed meanwhile', async () => {

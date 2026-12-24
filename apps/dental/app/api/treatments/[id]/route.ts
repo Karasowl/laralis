@@ -34,11 +34,10 @@ const treatmentUpdateSchema = z.object({
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(),
   pending_balance_cents: centsSchema.optional(),
-  /** What was owed on the screen of whoever changes the money */
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
   /** What may be saved, as far as the form knows. More than one when the answer to a change got lost */
-  expected_balance_cents: z.array(z.number().int().nonnegative()).optional(),
+  expected_money: z.array(z.object({ price_cents: z.number(), balance_cents: z.number() })).optional(),
   seen: z.array(z.object({ patient_id: z.string(), notes: z.string().nullable() }).partial()).optional(),
   snapshot_costs: z.unknown().optional(),
   _allow_service_change: z.boolean().optional(),
@@ -206,7 +205,10 @@ export async function PUT(
 
       const priceBefore = Number(current.price_cents ?? 0)
       const balanceBefore = getTreatmentOutstandingBalanceCents(current)
-      if (body.expected_balance_cents && !body.expected_balance_cents.includes(balanceBefore)) {
+      // Price and balance go together: somebody may have charged just what the price went down
+      const isOnScreen = body.expected_money?.some((known) =>
+        known.price_cents === Math.round(priceBefore) && known.balance_cents === balanceBefore) ?? true
+      if (!isOnScreen) {
         return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
           balance_cents: balanceBefore,
           price_cents: priceBefore,

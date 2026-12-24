@@ -308,10 +308,8 @@ export function TreatmentDialog({
       >
         {isMissingSetup(failedCode) && <MissingSetup />}
         <ChangedMeanwhile
-          texts={[
-            [t('treatments.fields.patient'), changed?.patient_id && nameOf(changed.patient_id)],
-            [t('treatments.fields.notes'), changed?.notes],
-          ]}
+          patient={changed?.patient_id && nameOf(changed.patient_id)}
+          texts={[[t('treatments.fields.notes'), changed?.notes]]}
         />
         <TreatmentForm
           form={form}

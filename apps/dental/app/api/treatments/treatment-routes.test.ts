@@ -443,7 +443,7 @@ describe('editing a treatment', () => {
     missingPermissions = ['treatments.mark_paid']
     Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
     const priceIs = async (price_cents: number) => {
-      expect((await PUT(request('PUT', { price_cents, expected_balance_cents: [0] }), on('booked'))).status).toBe(200)
+      expect((await PUT(request('PUT', { price_cents }), on('booked'))).status).toBe(200)
       return saved('booked')
     }
 
@@ -487,15 +487,15 @@ describe('editing a treatment', () => {
   it('does not undo a payment that was registered with the form open', async () => {
     await PAY(request('POST', { amount_cents: 25000 }), on('booked'))
 
-    const response = await PUT(request('PUT', { pending_balance_cents: 50000, expected_balance_cents: [60000] }), on('booked'))
+    const response = await PUT(request('PUT', { pending_balance_cents: 50000, expected_money: [{ price_cents: 100000, balance_cents: 60000 }] }), on('booked'))
 
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ code: 'balance_changed', balance_cents: 35000, price_cents: 100000 })
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 65000, pending_balance_cents: 35000 })
 
-    await PUT(request('PUT', { pending_balance_cents: 30000, expected_balance_cents: [35000] }), on('booked'))
+    await PUT(request('PUT', { pending_balance_cents: 30000, expected_money: [{ price_cents: 100000, balance_cents: 35000 }] }), on('booked'))
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 70000, pending_balance_cents: 30000 })
-    expect(saved('booked')).not.toHaveProperty('expected_balance_cents')
+    expect(saved('booked')).not.toHaveProperty('expected_money')
   })
 
   it('does not forgive the debt of an old one that was saved without a balance', async () => {
@@ -637,17 +637,19 @@ describe('charging and refunding', () => {
 
 describe('a change sent again after its answer got lost', () => {
   // 1,000.00, of which 400.00 are paid. The wrong price was saved, and whoever sent it does not know
-  const lost = { price_cents: 150000, pending_balance_cents: 110000, expected_balance_cents: [60000] }
+  const opened = { price_cents: 100000, balance_cents: 60000 }
+  const sent = { price_cents: 150000, balance_cents: 110000 }
+  const lost = { price_cents: 150000, pending_balance_cents: 110000, expected_money: [opened] }
 
   it.each([
-    ['the same one', { ...lost, expected_balance_cents: [60000, 110000] }],
-    ['the price of before', { price_cents: 100000, pending_balance_cents: 60000, expected_balance_cents: [60000, 110000] }],
-  ])('takes %s, because the balance is one of the two it may be', async (_name, changes) => {
+    ['the same one', { ...lost, expected_money: [opened, sent] }],
+    ['the price of before', { price_cents: 100000, pending_balance_cents: 60000, expected_money: [opened, sent] }],
+  ])('takes %s, because the money is one of the two it may be', async (_name, changes) => {
     await PUT(request('PUT', lost), on('booked'))
     expect(saved('booked')).toMatchObject({ price_cents: 150000, amount_paid_cents: 40000 })
 
     expect((await PUT(request('PUT', changes), on('booked'))).status).toBe(200)
-    const { expected_balance_cents: _, ...money } = changes
+    const { expected_money: _, ...money } = changes
     expect(saved('booked')).toMatchObject({ ...money, amount_paid_cents: 40000 })
   })
 
@@ -655,9 +657,21 @@ describe('a change sent again after its answer got lost', () => {
     await PUT(request('PUT', lost), on('booked'))
     await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
 
-    const answer = await PUT(request('PUT', { ...lost, expected_balance_cents: [60000, 110000] }), on('booked'))
+    const answer = await PUT(request('PUT', { ...lost, expected_money: [opened, sent] }), on('booked'))
     expect(answer.status).toBe(409)
     expect(await answer.json()).toMatchObject({ code: 'balance_changed', price_cents: 150000, balance_cents: 100000 })
+  })
+
+  it('does not take the payment of somebody else for its own change, when both leave the same balance', async () => {
+    // 100.00 less, which never arrived, and somebody charges 100.00
+    await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
+
+    const answer = await PUT(request('PUT', {
+      price_cents: 90000, pending_balance_cents: 50000,
+      expected_money: [opened, { price_cents: 90000, balance_cents: 50000 }],
+    }), on('booked'))
+    expect(answer.status).toBe(409)
+    expect(saved('booked')).toMatchObject({ price_cents: 100000, amount_paid_cents: 50000 })
   })
 })
 

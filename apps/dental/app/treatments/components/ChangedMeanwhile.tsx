@@ -5,14 +5,17 @@ import { useTranslations } from 'next-intl'
 export const NOTICE_ID = 'changed-meanwhile'
 
 interface ChangedMeanwhileProps {
-  /** Each field with what it says now, or without it when nobody touched it */
+  /** Whose it is now, when somebody else corrected that */
+  patient?: string
+  /** Each text with what it says now, or without it when nobody touched it */
   texts: [label: string, text: string | undefined][]
 }
 
 /** What it says now goes next to what the person wrote, because saving again keeps only theirs */
-export function ChangedMeanwhile({ texts }: ChangedMeanwhileProps) {
+export function ChangedMeanwhile({ patient, texts }: ChangedMeanwhileProps) {
   const t = useTranslations('treatments.changedMeanwhile')
-  const changed = texts.filter(([, text]) => text !== undefined)
+  const changedTexts = texts.filter(([, text]) => text !== undefined)
+  const changed = patient ? [[t('patient'), patient], ...changedTexts] : changedTexts
   if (changed.length === 0) return null
 
   return (
@@ -31,7 +34,8 @@ export function ChangedMeanwhile({ texts }: ChangedMeanwhileProps) {
           </div>
         ))}
       </dl>
-      <p>{t('keep')}</p>
+      {patient && <p>{t('checkPatient')}</p>}
+      {changedTexts.length > 0 && <p>{t('keep')}</p>}
     </section>
   )
 }

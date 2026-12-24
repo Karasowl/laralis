@@ -303,23 +303,25 @@ describe('toUpdatePayload', () => {
 
   it('sends the price and the balance only when they change', () => {
     // With the balance that was on screen, so the server can tell when somebody charged meanwhile
-    const expected_balance_cents = [42525]
+    const expected_money = [{ price_cents: 85050, balance_cents: 42525 }]
     // The price went up and the difference was paid there: the balance is the one it had, and still has to be sent
     expect(toUpdatePayload({ ...opened, sale_price: 900 }, [opened])).toEqual({
-      price_cents: 90000, pending_balance_cents: 42525, expected_balance_cents, seen,
+      price_cents: 90000, pending_balance_cents: 42525, expected_money, seen,
     })
-    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, [opened])).toEqual({ pending_balance_cents: 0, expected_balance_cents, seen })
-    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, [opened])).toEqual({ pending_balance_cents: 10010, expected_balance_cents, seen })
+    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, [opened])).toEqual({ pending_balance_cents: 0, expected_money, seen })
+    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, [opened])).toEqual({ pending_balance_cents: 10010, expected_money, seen })
   })
 
   it('puts back the price that was there when the answer to the wrong one got lost', () => {
     const wrong = { ...opened, sale_price: 77, pending_balance: undefined }
+    // Together: somebody may charge just what the price goes down
+    const expected_money = [{ price_cents: 85050, balance_cents: 42525 }, { price_cents: 7700, balance_cents: 0 }]
 
     expect(toUpdatePayload(opened, [opened, wrong])).toEqual({
-      price_cents: 85050, pending_balance_cents: 42525, expected_balance_cents: [42525, 0], seen: [...seen, ...seen],
+      price_cents: 85050, pending_balance_cents: 42525, expected_money, seen: [...seen, ...seen],
     })
     expect(toUpdatePayload(wrong, [opened, wrong])).toEqual({
-      price_cents: 7700, pending_balance_cents: 0, expected_balance_cents: [42525, 0], seen: [...seen, ...seen],
+      price_cents: 7700, pending_balance_cents: 0, expected_money, seen: [...seen, ...seen],
     })
   })
 

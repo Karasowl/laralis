@@ -109,8 +109,8 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
         className={FIT_SCREEN}
       >
         <ChangedMeanwhile
+          patient={changed?.patient_id && nameOf(changed.patient_id)}
           texts={[
-            [t('prescriptions.fields.patient'), changed?.patient_id && nameOf(changed.patient_id)],
             [t('prescriptions.fields.diagnosis'), changed?.diagnosis],
             [t('prescriptions.fields.medications'), changed?.items?.map(describeMedication).join('\n')],
             [t('prescriptions.fields.notes'), changed?.notes],

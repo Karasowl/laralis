@@ -3121,7 +3121,9 @@
     },
     "changedMeanwhile": {
       "title": "Esto cambió mientras lo corregías. Ahora dice:",
+      "patient": "Paciente",
       "empty": "Nada, quedó vacío.",
+      "checkPatient": "Antes de guardar otra vez, revisa abajo que el paciente sea el correcto y que lo que escribiste sea para esa persona.",
       "keep": "Lo que tú escribiste sigue abajo. Al guardar otra vez queda solo lo tuyo, así que agrega ahí lo que haya que conservar."
     }
   },

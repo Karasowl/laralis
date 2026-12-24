@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { FieldValues, UseFormReturn } from 'react-hook-form'
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { NOTICE_ID } from './ChangedMeanwhile'
 import { focusField } from './PickerField'
 
@@ -40,6 +40,12 @@ export function useSavedValues<Values extends FieldValues>(form: UseFormReturn<V
 
   /** From here on the person has seen it, so saving again goes through unless it changes once more */
   const showChanged = (now: Partial<Values>) => {
+    const [opened] = maybeSaved.current
+    for (const field of Object.keys(now) as Path<Values>[]) {
+      // What this person did not touch must not go back to what it was
+      const isTheirs = JSON.stringify(form.getValues(field)) !== JSON.stringify(opened[field])
+      if (!isTheirs) form.setValue(field, now[field] as Values[typeof field])
+    }
     learn(now)
     flushSync(() => setChanged(now))
     focusField(NOTICE_ID)
