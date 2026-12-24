@@ -1,0 +1,40 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getPresetRange } from '@/components/ui/date-range-picker'
+import { ExpenseSmartFilters } from './ExpenseSmartFilters'
+
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+
+describe('ExpenseSmartFilters', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  const open = (label: string, filters = {}) => {
+    const setFilters = vi.fn()
+    render(<ExpenseSmartFilters filters={filters} setFilters={setFilters} categoryOptions={[]} subcategoryOptions={[]} />)
+    fireEvent.click(screen.getByText(label))
+    return setFilters
+  }
+
+  it('filters once by the exact cents when the person stops typing', () => {
+    const setFilters = open('filters.amount')
+    const [minimum] = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+    for (const typed of ['1', '19', '19.9', '19.99']) {
+      fireEvent.change(minimum, { target: { value: typed } })
+      act(() => { vi.advanceTimersByTime(100) })
+    }
+    expect(minimum.value).toBe('19.99')
+    act(() => { vi.advanceTimersByTime(1000) })
+    const amounts = setFilters.mock.calls.map(([updates]) => updates).filter((updates) => 'min_amount' in updates)
+    // The multiplication alone gives 1998.9999999999998
+    expect(amounts).toEqual([{ min_amount: 1999, max_amount: undefined }])
+  })
+
+  it('does not hide the expenses of next days when the person chooses all time', () => {
+    const { from, to } = getPresetRange('thisMonth')
+    const setFilters = open('thisMonth', { start_date: from, end_date: to })
+    fireEvent.click(screen.getByText('allTime'))
+    expect(setFilters).toHaveBeenCalledWith(expect.objectContaining({ start_date: undefined, end_date: undefined }))
+  })
+})

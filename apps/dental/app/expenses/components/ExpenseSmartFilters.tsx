@@ -1,8 +1,10 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { SmartFilters, FilterConfig, FilterValues } from '@/components/ui/smart-filters'
+import { SmartFilters, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
+import { detectPreset } from '@/components/ui/date-range-picker'
+import { pesosToCents } from '@/lib/money'
 import { type ExpenseFilters } from '@/lib/types/expenses'
 
 interface Option {
@@ -17,6 +19,11 @@ interface ExpenseSmartFiltersProps {
   subcategoryOptions: Option[]
 }
 
+const NO_AMOUNT = { from: '', to: '' }
+const TYPING_PAUSE_MS = 400
+
+const typedCents = (pesos: string) => (pesos === '' ? undefined : pesosToCents(Number(pesos)))
+
 export function ExpenseSmartFilters({
   filters,
   setFilters,
@@ -24,32 +31,36 @@ export function ExpenseSmartFilters({
   subcategoryOptions,
 }: ExpenseSmartFiltersProps) {
   const t = useTranslations('expenses')
+  const { start_date, end_date, min_amount, max_amount } = filters
+  // Exactly what the person types, in pesos. It becomes a filter when they stop typing.
+  const [amount, setAmount] = useState(NO_AMOUNT)
 
-  // Convert internal filter options to SmartFilters format
+  useEffect(() => {
+    if (min_amount === undefined && max_amount === undefined) setAmount(NO_AMOUNT)
+  }, [min_amount, max_amount])
+
+  useEffect(() => {
+    const typed = { min_amount: typedCents(amount.from), max_amount: typedCents(amount.to) }
+    if (typed.min_amount === min_amount && typed.max_amount === max_amount) return
+    const pause = setTimeout(() => setFilters(typed), TYPING_PAUSE_MS)
+    return () => clearTimeout(pause)
+  }, [amount, min_amount, max_amount, setFilters])
+
   const filterConfigs: FilterConfig[] = useMemo(() => [
-    {
-      key: 'date_range',
-      type: 'date-range',
-      label: t('filters.dateRange'),
-    },
+    { key: 'date_range', type: 'date-range', label: t('filters.dateRange') },
     {
       key: 'category',
       type: 'select',
       label: t('filters.category'),
-      options: categoryOptions.filter(o => o.value !== 'all'),
+      options: categoryOptions.filter((option) => option.value !== 'all'),
     },
     {
       key: 'subcategory',
       type: 'select',
       label: t('filters.subcategory'),
-      options: subcategoryOptions.filter(o => o.value !== 'all'),
+      options: subcategoryOptions.filter((option) => option.value !== 'all'),
     },
-    {
-      key: 'amount',
-      type: 'number-range',
-      label: t('filters.amount'),
-      multiplier: 100, // Convert pesos to cents
-    },
+    { key: 'amount', type: 'number-range', label: t('filters.amount') },
     {
       key: 'is_recurring',
       type: 'select',
@@ -61,69 +72,30 @@ export function ExpenseSmartFilters({
     },
   ], [t, categoryOptions, subcategoryOptions])
 
-  // Convert ExpenseFilters to SmartFilters format
-  const filterValues: FilterValues = useMemo(() => ({
-    date_range: {
-      from: filters.start_date || '',
-      to: filters.end_date || '',
-    },
+  // The calendar forgets the days being chosen when it receives another object
+  const dateRange = useMemo(() => ({ from: start_date || '', to: end_date || '' }), [start_date, end_date])
+  const filterValues: FilterValues = {
+    date_range: dateRange,
     category: filters.category || '',
     subcategory: filters.subcategory || '',
-    amount: {
-      from: filters.min_amount ? (filters.min_amount / 100).toString() : '',
-      to: filters.max_amount ? (filters.max_amount / 100).toString() : '',
-    },
-    is_recurring: typeof filters.is_recurring === 'boolean'
-      ? String(filters.is_recurring)
-      : '',
-  }), [filters])
-
-  // Handle changes from SmartFilters
-  const handleChange = (values: FilterValues) => {
-    const updates: Partial<ExpenseFilters> = {}
-
-    // Date range
-    if (values.date_range) {
-      updates.start_date = values.date_range.from || undefined
-      updates.end_date = values.date_range.to || undefined
-    } else {
-      updates.start_date = undefined
-      updates.end_date = undefined
-    }
-
-    // Category
-    updates.category = values.category || undefined
-
-    // Subcategory
-    updates.subcategory = values.subcategory || undefined
-
-    // Amount range (convert back to cents)
-    if (values.amount) {
-      updates.min_amount = values.amount.from ? Number(values.amount.from) * 100 : undefined
-      updates.max_amount = values.amount.to ? Number(values.amount.to) * 100 : undefined
-    } else {
-      updates.min_amount = undefined
-      updates.max_amount = undefined
-    }
-
-    // Recurring filter
-    if (values.is_recurring === 'true') {
-      updates.is_recurring = true
-    } else if (values.is_recurring === 'false') {
-      updates.is_recurring = false
-    } else {
-      updates.is_recurring = undefined
-    }
-
-    setFilters(updates)
+    amount,
+    is_recurring: typeof filters.is_recurring === 'boolean' ? String(filters.is_recurring) : '',
   }
 
-  return (
-    <SmartFilters
-      filters={filterConfigs}
-      values={filterValues}
-      onChange={handleChange}
-      className="mb-4"
-    />
-  )
+  const handleChange = (values: FilterValues) => {
+    setAmount(values.amount ?? NO_AMOUNT)
+
+    // "All time" ends today, which would leave out what is already registered for next days
+    const range = values.date_range ?? { from: '', to: '' }
+    const everyDate = detectPreset(range) === 'allTime'
+    setFilters({
+      start_date: everyDate ? undefined : range.from || undefined,
+      end_date: everyDate ? undefined : range.to || undefined,
+      category: values.category || undefined,
+      subcategory: values.subcategory || undefined,
+      is_recurring: values.is_recurring ? values.is_recurring === 'true' : undefined,
+    })
+  }
+
+  return <SmartFilters filters={filterConfigs} values={filterValues} onChange={handleChange} className="mb-4" />
 }
