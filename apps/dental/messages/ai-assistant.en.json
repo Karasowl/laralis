@@ -318,7 +318,10 @@
       "generating": "Generating...",
       "stop": "Stop",
       "listen": "Listen",
-      "error": "It could not be read aloud. Try again."
+      "error": "It could not be read aloud. Try again.",
+      "amount": "{whole} pesos",
+      "amountWithCents": "{whole} pesos and {cents} cents",
+      "minus": "minus"
     },
     "feedback": {
       "helpful": "Was this response helpful?",

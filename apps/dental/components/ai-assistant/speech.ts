@@ -4,7 +4,7 @@
  * The security policy of the app does not allow audio elements to play generated files. When the
  * browser refuses, the same audio goes through Web Audio, which that policy does not cover.
  */
-import { speechParts, speechText } from './speech-text'
+import { speechParts, speechText, type SpokenMoney } from './speech-text'
 
 export type SpeechState = 'idle' | 'loading' | 'playing' | 'failed'
 
@@ -16,19 +16,20 @@ let output: AudioContext | null = null
 let elementsRefused = false
 let stopCurrent: (() => void) | null = null
 
-function load(text: string): Promise<ArrayBuffer> {
-  const known = kept.get(text)
+function load(text: string, language: string): Promise<ArrayBuffer> {
+  const key = `${language}:${text}`
+  const known = kept.get(key)
   if (known) return known
   const audio = fetch('/api/ai/synthesize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, language }),
   }).then((response) => {
     if (!response.ok) throw new Error(`The voice service answered ${response.status}`)
     return response.arrayBuffer()
   })
-  kept.set(text, audio)
-  audio.catch(() => kept.delete(text))
+  kept.set(key, audio)
+  audio.catch(() => kept.delete(key))
   if (kept.size > KEPT_PARTS) kept.delete(kept.keys().next().value as string)
   return audio
 }
@@ -78,7 +79,11 @@ function playContext(context: AudioContext, data: ArrayBuffer): Playback {
 }
 
 /** Starts reading. Returns how to stop it */
-export function speak(markdown: string, onState: (state: SpeechState) => void): () => void {
+export function speak(
+  markdown: string,
+  { language, money }: { language: string; money?: SpokenMoney },
+  onState: (state: SpeechState) => void
+): () => void {
   stopCurrent?.()
   // Phones only allow sound that starts with a tap, so the output opens before the audio arrives
   output ??= new AudioContext()
@@ -113,12 +118,12 @@ export function speak(markdown: string, onState: (state: SpeechState) => void): 
   }
 
   const read = async () => {
-    const parts = speechParts(speechText(markdown))
+    const parts = speechParts(speechText(markdown, money))
     for (let index = 0; index < parts.length && !stopped; index++) {
-      const audio = await load(parts[index])
+      const audio = await load(parts[index], language)
       if (stopped) return
       // The next piece travels while this one sounds
-      if (parts[index + 1]) load(parts[index + 1]).catch(() => {})
+      if (parts[index + 1]) load(parts[index + 1], language).catch(() => {})
       onState('playing')
       await play(audio)
     }

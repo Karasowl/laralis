@@ -18,10 +18,6 @@ export class DeepgramSTT implements STTProvider {
     const model = options?.model || DEFAULT_MODELS.stt.deepgram
 
     try {
-      // Deepgram expects audio as file in multipart/form-data
-      const formData = new FormData()
-      formData.append('audio', audio, 'recording.webm')
-
       const params = new URLSearchParams({
         model,
         language,
@@ -34,10 +30,12 @@ export class DeepgramSTT implements STTProvider {
         `${PROVIDER_ENDPOINTS.deepgram.base}${PROVIDER_ENDPOINTS.deepgram.transcribe}?${params}`,
         {
           method: 'POST',
+          // The recording goes as it is. Inside a form the service answers "corrupt or unsupported data"
           headers: {
             Authorization: `Token ${config.stt.apiKey}`,
+            'Content-Type': audio.type || 'application/octet-stream',
           },
-          body: formData,
+          body: audio,
         }
       )
 
@@ -48,15 +46,8 @@ export class DeepgramSTT implements STTProvider {
 
       const data = await response.json()
 
-      // Extract transcript from Deepgram response structure
-      const transcript =
-        data?.results?.channels?.[0]?.alternatives?.[0]?.transcript || ''
-
-      if (!transcript) {
-        throw new Error('No transcript returned from Deepgram')
-      }
-
-      return transcript
+      // Empty when nobody spoke
+      return data?.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? ''
     } catch (error) {
       console.error('[DeepgramSTT] Transcription error:', error)
       throw new Error(

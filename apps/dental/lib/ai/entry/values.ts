@@ -21,23 +21,90 @@ export type EntryReading = { value: string | number; problem?: undefined } | { v
 const MAX_TEXT = 2000
 const MAX_PESOS = 90_000_000_000
 
-const numberFrom = (raw: unknown): number | null => {
-  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
-  // "$1,500.50 pesos", "45 min", "75%", "5 años"
-  const match = String(raw).trim().match(/^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(?:pesos|mxn|%|min(?:uto)?s?|minutes?|d[ií]as?|days?|horas?|hours?|meses|months?|porciones|portions?)?\.?$/i)
-  return match ? Number(match[1].replace(/,/g, '') + (match[2] ?? '')) : null
+/** How much each word counts in the unit the form saves */
+const UNITS: Record<string, Array<[word: RegExp, times: number]>> = {
+  money: [[/^(pesos|mxn)$/, 1]],
+  est_minutes: [[/^min(uto|ute)?s?$/, 1], [/^(horas?|hours?|h)$/, 60]],
+  minutes: [[/^min(uto|ute)?s?$/, 1], [/^(horas?|hours?|h)$/, 60]],
+  hours_per_day: [[/^(horas?|hours?|h)$/, 1]],
+  work_days: [[/^(dias?|days?)$/, 1]],
+  real_pct: [[/^(%|por ciento|percent)$/, 1]],
+  portions: [[/^(porcion(es)?|portions?)$/, 1]],
+  depreciation_months: [[/^(mes(es)?|months?)$/, 1], [/^(anos?|years?)$/, 12]],
 }
 
-const YEARS = /^(\d+)\s*(?:años?|years?)$/i
+/** "$1,500.50 pesos", "45 min", "5 años". Null when it is anything else */
+function numberFrom(raw: unknown, unit: string): number | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
+  const match = normalizeText(raw).match(/^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^\d.,]*)\.?$/)
+  if (!match) return null
+  const word = match[3].trim()
+  const times = word ? UNITS[unit]?.find(([pattern]) => pattern.test(word))?.[1] : 1
+  return times ? Number(match[1].replace(/,/g, '') + (match[2] ?? '')) * times : null
+}
+
+const CENTS_APART = /^(.*?\d)\s*(?:pesos)?\s+con\s+(\d{1,2})\s*centavos?\.?$/i
+
+/** Voice writes "1250 pesos con 50 centavos" */
+function pesosFrom(raw: unknown): number | null {
+  const apart = String(raw).trim().match(CENTS_APART)
+  if (!apart) return numberFrom(raw, 'money')
+  const pesos = numberFrom(apart[1], 'money')
+  return pesos !== null && Number.isInteger(pesos) ? pesos + Number(apart[2]) / 100 : null
+}
+
+const MONTHS = [
+  ['enero', 'january'],
+  ['febrero', 'february'],
+  ['marzo', 'march'],
+  ['abril', 'april'],
+  ['mayo', 'may'],
+  ['junio', 'june'],
+  ['julio', 'july'],
+  ['agosto', 'august'],
+  ['septiembre', 'september', 'setiembre'],
+  ['octubre', 'october'],
+  ['noviembre', 'november'],
+  ['diciembre', 'december'],
+]
+
+const DAYS_FROM_TODAY: Record<string, number> = { hoy: 0, today: 0, ayer: -1, yesterday: -1, manana: 1, tomorrow: 1 }
+
+const calendarDay = (year: string, month: number | string, day: string): string | null => {
+  const date = `${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`
+  return isCalendarDay(date) ? date : null
+}
 
 function readDate(raw: string, today: string): string | null {
-  if (isCalendarDay(raw.slice(0, 10)) && /^\d{4}-\d{2}-\d{2}(T|$)/.test(raw)) return raw.slice(0, 10)
-  const slashes = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/)
-  if (slashes) {
-    const day = `${slashes[3]}-${slashes[2].padStart(2, '0')}-${slashes[1].padStart(2, '0')}`
-    return isCalendarDay(day) ? day : null
+  const said = normalizeText(raw).replace(/\.$/, '')
+  if (/^\d{4}-\d{2}-\d{2}(t|$)/.test(said)) return isCalendarDay(said.slice(0, 10)) ? said.slice(0, 10) : null
+  const slashes = said.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/)
+  if (slashes) return calendarDay(slashes[3], slashes[2], slashes[1])
+
+  const words = said.match(/^(\d{1,2})(?: de)? ([a-z]+)(?: del?|,)? (\d{4})$/) ?? said.match(/^([a-z]+) (\d{1,2}),? (\d{4})$/)
+  if (words) {
+    const [day, name] = /^\d/.test(words[1]) ? [words[1], words[2]] : [words[2], words[1]]
+    const month = MONTHS.findIndex((names) => names.includes(name)) + 1
+    return month > 0 ? calendarDay(words[3], month, day) : null
   }
-  return ['hoy', 'today'].includes(normalizeText(raw)) ? today : null
+
+  const days = DAYS_FROM_TODAY[said]
+  if (days === undefined) return null
+  const date = new Date(`${today}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/** Voice writes "ana arroba ejemplo punto com" */
+function emailFrom(said: string): string {
+  if (said.includes('@')) return said.toLowerCase().replace(/\s/g, '')
+  return normalizeText(said)
+    .replace(/\s*\barroba\b\s*/g, '@')
+    .replace(/\s*\bpunto\b\s*/g, '.')
+    .replace(/\s*\bguion bajo\b\s*/g, '_')
+    .replace(/\s*\bguion\b\s*/g, '-')
+    .replace(/\s/g, '')
+    .replace(/\.$/, '')
 }
 
 /**
@@ -50,11 +117,11 @@ export function readEntryValue(field: EntryField, raw: unknown, today: string, l
 
   switch (field.kind) {
     case 'phone': {
-      const digits = said.replace(/[\s().-]/g, '')
+      const digits = said.replace(/[\s(),.-]/g, '')
       return /^\+?\d{10,15}$/.test(digits) ? { value: digits } : { problem: 'phone' }
     }
     case 'email': {
-      const email = said.toLowerCase().replace(/\s/g, '')
+      const email = emailFrom(said)
       return z.string().email().safeParse(email).success ? { value: email } : { problem: 'email' }
     }
     case 'date': {
@@ -63,20 +130,20 @@ export function readEntryValue(field: EntryField, raw: unknown, today: string, l
       return field.past && day > today ? { problem: 'futureDate' } : { value: day }
     }
     case 'money': {
-      const pesos = numberFrom(raw)
+      const pesos = pesosFrom(raw)
       if (pesos === null || pesos <= 0 || pesos > MAX_PESOS) return { problem: 'money' }
       const cents = Math.round(pesos * 100)
       return cents > 0 ? { value: field.unit === 'cents' ? cents : cents / 100 } : { problem: 'money' }
     }
     case 'number': {
-      const years = field.step === 12 ? said.match(YEARS) : null
-      const value = years ? Number(years[1]) * 12 : numberFrom(raw)
+      const value = numberFrom(raw, field.name)
       if (value === null || (!field.decimals && !Number.isInteger(value))) return { problem: 'number' }
       if (value < field.min || value > field.max) return { problem: 'range' }
       return field.step && value % field.step !== 0 ? { problem: 'step' } : { value }
     }
     case 'choice': {
-      const wanted = normalizeText(said)
+      // Voice adds a final period
+      const wanted = normalizeText(said).replace(/\.$/, '')
       const option = field.options.find((key) => key === wanted || normalizeText(labels[key]) === wanted)
       return option ? { value: option } : { problem: 'choice' }
     }

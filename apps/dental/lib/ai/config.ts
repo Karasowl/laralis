@@ -121,7 +121,7 @@ export function getAIConfig(): AIConfig {
       tts: {
         provider: ttsProvider,
         apiKey: ttsApiKey,
-        defaultVoice: getOptionalEnv('AI_TTS_VOICE', 'aura-celeste-es'),
+        defaultVoice: getOptionalEnv('AI_TTS_VOICE', DEFAULT_MODELS.tts.deepgram),
       },
       rateLimiting: {
         enabled: getOptionalEnv('AI_RATE_LIMITING_ENABLED', 'true') === 'true',
@@ -222,7 +222,7 @@ export const DEFAULT_MODELS = {
     deepseek: 'deepseek-chat',
   },
   tts: {
-    deepgram: 'aura-celeste-es',
+    deepgram: 'aura-2-celeste-es',
     fishaudio: 'es-mx-female-1',
     openai: 'nova',
   },

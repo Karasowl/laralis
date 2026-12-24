@@ -318,7 +318,10 @@
       "generating": "Generando...",
       "stop": "Detener",
       "listen": "Escuchar",
-      "error": "No se pudo leer en voz alta. Inténtalo de nuevo."
+      "error": "No se pudo leer en voz alta. Inténtalo de nuevo.",
+      "amount": "{whole} pesos",
+      "amountWithCents": "{whole} pesos con {cents} centavos",
+      "minus": "menos"
     },
     "feedback": {
       "helpful": "¿Fue útil esta respuesta?",

@@ -23,6 +23,7 @@ import type {
   QueryContext,
   QueryResult,
   STTProvider,
+  TTSOptions,
   TTSProvider,
 } from './types'
 
@@ -91,8 +92,8 @@ export class AIService {
     return { answer, thinking, suggestedAction: action }
   }
 
-  async speakText(text: string, voice?: string): Promise<ArrayBuffer> {
-    return this.getTTS().synthesize(text, { voice })
+  async speakText(text: string, options: Pick<TTSOptions, 'voice' | 'language'> = {}): Promise<ArrayBuffer> {
+    return this.getTTS().synthesize(text, options)
   }
 
   /** Which providers are active */

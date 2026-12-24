@@ -8,6 +8,16 @@ describe('speechText', () => {
     )
   })
 
+  it('says pesos, because the voice reads the sign as dollars', () => {
+    const pesos = { amount: (whole: string, cents?: string) => (cents ? `${whole} pesos con ${cents} centavos` : `${whole} pesos`), minus: 'menos' }
+    expect(speechText('Recibiste **$8,700.00** y gastaste $6,100.50.', pesos)).toBe(
+      'Recibiste 8,700 pesos y gastaste 6,100 pesos con 50 centavos.'
+    )
+    expect(speechText('Perdiste -$500 y $-20.00, no −$3.00.', pesos)).toBe('Perdiste menos 500 pesos y menos 20 pesos, no menos 3 pesos.')
+    expect(speechText('| Resina | $2,500.00 |', pesos)).toBe('Resina, 2,500 pesos.')
+    expect(speechText('Son $1,000', undefined)).toBe('Son $1,000.')
+  })
+
   it('reads a table row by row', () => {
     expect(speechText('| Servicio | Ingreso |\n|---|---:|\n| Resina | $2,500.00 |')).toBe('Servicio, Ingreso. Resina, $2,500.00.')
   })

@@ -55,7 +55,7 @@ export const ChatMessage = memo(function ChatMessage({ message, index, clinic, o
         {isLara && (
           <div className="mb-2 flex flex-wrap items-center gap-x-4">
             <span className="text-xs font-medium text-primary">Lara</span>
-            {text && <AudioPlayer text={text} />}
+            {text && <AudioPlayer text={text} currency={clinic.currency} />}
             {thinking && (
               <button
                 type="button"

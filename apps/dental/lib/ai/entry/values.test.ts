@@ -14,12 +14,16 @@ describe('readEntryValue', () => {
     expect(read('expense', 'amount_cents', '500')).toEqual({ value: 50_000 })
     expect(read('service', 'base_price_cents', 900)).toEqual({ value: 90_000 })
     expect(read('expense', 'amount_cents', '19.99')).toEqual({ value: 1999 })
+    // What the voice service writes for "mil doscientos cincuenta pesos con cincuenta centavos"
+    expect(read('expense', 'amount_cents', '1250 pesos con 50 centavos')).toEqual({ value: 125_050 })
+    expect(read('expense', 'amount_cents', '500 pesos.')).toEqual({ value: 50_000 })
+    expect(read('expense', 'amount_cents', '100.50 pesos con 50 centavos')).toEqual({ problem: 'money' })
     for (const wrong of ['0', '-5', 'quinientos', '0.001', '1,5']) expect(read('expense', 'amount_cents', wrong)).toEqual({ problem: 'money' })
   })
 
   it('understands options in the language of the person', () => {
     const labels = { female: 'Femenino', male: 'Masculino', other: 'Otro' }
-    expect(read('patient', 'gender', 'femenino', labels)).toEqual({ value: 'female' })
+    expect(read('patient', 'gender', 'Femenino.', labels)).toEqual({ value: 'female' })
     expect(read('patient', 'gender', 'female', labels)).toEqual({ value: 'female' })
     expect(read('fixedCost', 'frequency', 'ANUAL', { yearly: 'Anual' })).toEqual({ value: 'yearly' })
     expect(read('patient', 'gender', 'mujer', labels)).toEqual({ problem: 'choice' })
@@ -30,13 +34,27 @@ describe('readEntryValue', () => {
     expect(read('expense', 'expense_date', 'Hoy')).toEqual({ value: TODAY })
     expect(read('expense', 'expense_date', '2026-12-01T10:00:00Z')).toEqual({ value: '2026-12-01' })
     expect(read('expense', 'expense_date', '31/02/2026')).toEqual({ problem: 'date' })
-    expect(read('expense', 'expense_date', 'ayer')).toEqual({ problem: 'date' })
+    expect(read('expense', 'expense_date', 'ayer.')).toEqual({ value: '2026-12-22' })
+    expect(read('treatment', 'treatment_date', 'Mañana')).toEqual({ value: '2026-12-24' })
+    expect(read('patient', 'birth_date', '5 de mayo de 1990.')).toEqual({ value: '1990-05-05' })
+    expect(read('patient', 'birth_date', '1 de septiembre del 2001')).toEqual({ value: '2001-09-01' })
+    expect(read('patient', 'birth_date', 'May 5, 1990')).toEqual({ value: '1990-05-05' })
+    expect(read('patient', 'birth_date', '31 de abril de 1990')).toEqual({ problem: 'date' })
+    expect(read('patient', 'birth_date', '5 de mayo')).toEqual({ problem: 'date' })
     expect(read('patient', 'birth_date', '2027-01-01')).toEqual({ problem: 'futureDate' })
     expect(read('treatment', 'treatment_date', '2027-01-01')).toEqual({ value: '2027-01-01' })
   })
 
   it('reads quantities within the limits of the form', () => {
     expect(read('service', 'est_minutes', '45 minutos')).toEqual({ value: 45 })
+    expect(read('service', 'est_minutes', '1 hora.')).toEqual({ value: 60 })
+    expect(read('service', 'est_minutes', '1.5 horas')).toEqual({ value: 90 })
+    expect(read('timeSetting', 'hours_per_day', '8 horas')).toEqual({ value: 8 })
+    expect(read('timeSetting', 'work_days', '22 días')).toEqual({ value: 22 })
+    expect(read('timeSetting', 'work_days', '8 horas')).toEqual({ problem: 'number' })
+    expect(read('timeSetting', 'real_pct', '75 por ciento')).toEqual({ value: 75 })
+    expect(read('asset', 'depreciation_months', '36 meses')).toEqual({ value: 36 })
+    expect(read('expense', 'amount_cents', '45 minutos')).toEqual({ problem: 'money' })
     expect(read('asset', 'depreciation_months', '5 años')).toEqual({ value: 60 })
     expect(read('asset', 'depreciation_months', '30')).toEqual({ problem: 'step' })
     expect(read('timeSetting', 'work_days', '40')).toEqual({ problem: 'range' })
@@ -46,8 +64,12 @@ describe('readEntryValue', () => {
 
   it('cleans phones and emails', () => {
     expect(read('patient', 'phone', '(55) 1234-5678')).toEqual({ value: '5512345678' })
+    expect(read('patient', 'phone', '55, 12 34, 56, 78.')).toEqual({ value: '5512345678' })
     expect(read('patient', 'phone', '1234')).toEqual({ problem: 'phone' })
     expect(read('patient', 'email', 'Ana@Ejemplo.com ')).toEqual({ value: 'ana@ejemplo.com' })
+    expect(read('patient', 'email', 'Ana López arroba ejemplo punto com.')).toEqual({ value: 'analopez@ejemplo.com' })
+    expect(read('patient', 'email', 'ana guion bajo 5 arroba ejemplo punto com punto mx')).toEqual({ value: 'ana_5@ejemplo.com.mx' })
+    expect(read('patient', 'email', 'punto.dental@ejemplo.com')).toEqual({ value: 'punto.dental@ejemplo.com' })
     expect(read('patient', 'email', 'ana arroba ejemplo')).toEqual({ problem: 'email' })
   })
 

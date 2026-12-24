@@ -1,9 +1,25 @@
 /** Longest text the voice service takes in one request */
 const MAX_PART = 500
 
+/** How to say an amount. The voice service reads the sign $ as dollars */
+export interface SpokenMoney {
+  amount: (whole: string, cents?: string) => string
+  minus: string
+}
+
+const AMOUNT = /([-−])?\$\s?([-−])?(\d[\d,]*)(?:\.(\d{2}))?(?!\d)/g
+
 /** What to read aloud from an answer: its words, without the symbols that only give format */
-export function speechText(markdown: string): string {
-  return markdown
+export function speechText(markdown: string, money?: SpokenMoney): string {
+  const said = money
+    ? markdown.replace(AMOUNT, (_match, before, after, digits: string, cents?: string) => {
+        // The comma after an amount belongs to the sentence
+        const whole = digits.replace(/,+$/, '')
+        const amount = money.amount(whole, cents === '00' ? undefined : cents) + digits.slice(whole.length)
+        return before || after ? `${money.minus} ${amount}` : amount
+      })
+    : markdown
+  return said
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, ' ')
