@@ -23,7 +23,7 @@ async function recordFirstVisits(completed: ImportedRecord[]) {
     if (patient_id && (!earlier || day < earlier)) firstDays.set(patient_id, day)
   }
 
-  const clinicIds = [...new Set(completed.map((row) => String(row.clinic_id)))]
+  const clinicIds = Array.from(new Set(completed.map((row) => String(row.clinic_id))))
   const patients = (await Promise.all(
     clinicIds.map((clinicId) => listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>)
   )).flat()
