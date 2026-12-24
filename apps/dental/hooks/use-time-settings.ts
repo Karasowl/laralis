@@ -38,7 +38,10 @@ export interface TimeCalculations {
 interface UseTimeSettingsOptions {
   clinicId?: string
   autoLoad?: boolean
-  /** Reads again when the person comes back to the tab, with the figures on screen meanwhile */
+  /**
+   * Reads again when the person comes back to the tab, with the figures on screen meanwhile. Only for a
+   * screen whose open windows keep what is being typed when these figures change.
+   */
   refreshOnReturn?: boolean
 }
 
@@ -139,11 +142,11 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     const savedMeanwhile = saves.current !== savesBefore
     setLoaded(previous => {
       const last = previous?.clinicId === resolvedClinicId ? previous : null
-      const useSettings = time.success && !(savedMeanwhile && last)
+      const newSettings = time.success && !(savedMeanwhile && last)
       return {
         clinicId: resolvedClinicId,
         settingsRead: time.success || Boolean(last?.settingsRead),
-        settings: useSettings ? toSettings(time.data?.data) : last?.settings ?? null,
+        settings: newSettings ? toSettings(time.data?.data) : last?.settings ?? null,
         fixedCosts: costs.success ? costs.data?.data ?? [] : last?.fixedCosts ?? null,
         depreciationCents: assets.success
           ? assets.data?.data?.monthly_depreciation_cents ?? 0
