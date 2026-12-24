@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTable } from './DataTable'
 import { SearchInput } from './search-input'
 
@@ -251,5 +252,78 @@ describe('DataTable page when the list outside changes', () => {
     rerender(show(readAgain(supplies.slice(0, 100))))
 
     expect(screen.getByText('2 / 2')).not.toBeNull()
+  })
+})
+
+describe('DataTable by the width of the screen', () => {
+  const inTable = vi.fn(() => 'in the table')
+  const inCard = vi.fn(() => 'in a card')
+  const list = (
+    <DataTable
+      data={[{ id: '1' }, { id: '2' }]}
+      columns={[{ key: 'name', label: 'Name', render: inTable }]}
+      mobileColumns={[{ key: 'name', label: 'Name', render: inCard }]}
+    />
+  )
+
+  /** A screen that can be turned */
+  function openOn(device: 'phone' | 'laptop') {
+    const watching = new Set<() => void>()
+    const media = {
+      matches: device === 'phone',
+      addEventListener: (_event: string, onChange: () => void) => watching.add(onChange),
+      removeEventListener: (_event: string, onChange: () => void) => watching.delete(onChange),
+    }
+    vi.stubGlobal('matchMedia', () => media)
+    const turn = () => act(() => {
+      media.matches = !media.matches
+      watching.forEach((onChange) => onChange())
+    })
+    return { turn, watching }
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['the cards on a phone', 'phone', inCard, inTable],
+    ['the table on a laptop', 'laptop', inTable, inCard],
+  ] as const)('draws only %s, also the first time', (_name, device, drawn, other) => {
+    openOn(device)
+    render(list)
+
+    expect(drawn).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+  })
+
+  it('changes when the screen is turned, and stops looking when it closes', () => {
+    const { turn, watching } = openOn('phone')
+    const { unmount } = render(list)
+
+    turn()
+    expect(screen.getAllByText('in the table')).toHaveLength(2)
+    expect(screen.queryByText('in a card')).toBeNull()
+    turn()
+    expect(screen.getAllByText('in a card')).toHaveLength(2)
+
+    unmount()
+    expect(watching.size).toBe(0)
+  })
+
+  it('goes on from what the server drew, which does not know the width', () => {
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(list)
+    expect(container.textContent).toContain('in the table')
+
+    const failed = vi.spyOn(console, 'error')
+    openOn('phone')
+    render(list, { container, hydrate: true })
+
+    expect(failed).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain('in the table')
+    expect(container.textContent).toContain('in a card')
+    failed.mockRestore()
   })
 })

@@ -56,6 +56,16 @@ function getValue<T>(item: T, key: keyof T | string): any {
   return item[key as keyof T];
 }
 
+const PHONE_WIDTH = '(max-width: 767px)';
+
+const isPhoneWidth = () => window.matchMedia?.(PHONE_WIDTH).matches ?? false;
+
+function watchPhoneWidth(onChange: () => void) {
+  const media = window.matchMedia?.(PHONE_WIDTH);
+  media?.addEventListener?.('change', onChange);
+  return () => media?.removeEventListener?.('change', onChange);
+}
+
 function DataTable<T extends { id?: string | number }>({
   className,
   data,
@@ -78,7 +88,9 @@ function DataTable<T extends { id?: string | number }>({
   const searchRef = React.useRef<HTMLInputElement>(null);
   const [searchValue, setSearchValue] = React.useState("");
   const [pageIndex, setPageIndex] = React.useState(0);
-  const [isMobile, setIsMobile] = React.useState(false);
+  // Known before the first draw, so a phone never builds the whole table to throw it away.
+  // The server does not know it, and there the rows have not arrived yet.
+  const isMobile = React.useSyncExternalStore(watchPhoneWidth, isPhoneWidth, () => false);
   const [sortConfig, setSortConfig] = React.useState<{
     key: string;
     direction: 'asc' | 'desc';
@@ -92,17 +104,6 @@ function DataTable<T extends { id?: string | number }>({
     [givenColumns]
   );
 
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
-    const updateLayout = () => setIsMobile(mediaQuery.matches);
-    updateLayout();
-    mediaQuery.addEventListener?.('change', updateLayout);
-
-    return () => mediaQuery.removeEventListener?.('change', updateLayout);
-  }, []);
-  
   const changeSearch = (value: string) => {
     setSearchValue(value);
     setPageIndex(0);
