@@ -49,7 +49,7 @@ describe('readEntry', () => {
     const context = reader({ intent: 'value', value: 'Ana' })
     const answer = await readEntry('treatment', 'patient_id', 'es para la señora Ana', context)
     expect(answer).toMatchObject({ value: null, problem: 'ambiguous', options: ['Ana Pérez', 'Ana López'] })
-    expect(prompt(context.ask)).not.toContain('Pérez')
+    expect(prompt(context.ask)).not.toContain('Ana')
   })
 
   it('finds nobody when the person may not see the patients', async () => {
