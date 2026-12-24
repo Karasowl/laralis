@@ -45,6 +45,28 @@ it('takes the keyboard from the page behind', async () => {
   await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
 })
 
+it('says that the categories could not be read, instead of looking as if there were none', () => {
+  const retry = vi.fn()
+  const window = (loadFailed: boolean) => (
+    <CategoryModal
+      open
+      onOpenChange={onOpenChange}
+      categories={[]}
+      loadFailed={loadFailed}
+      onRetry={retry}
+      onCreateCategory={create}
+      onUpdateCategory={rename}
+      onDeleteCategory={remove}
+    />
+  )
+  const { rerender } = render(window(true))
+  screen.getByText('categories_error')
+  press('retry')
+  expect(retry).toHaveBeenCalledTimes(1)
+  rerender(window(false))
+  expect(screen.queryByText('categories_error')).toBeNull()
+})
+
 describe('new category', () => {
   it('is saved with the name that was typed', async () => {
     render(modal())

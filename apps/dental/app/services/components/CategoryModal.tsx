@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { FormSection, InputField } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
@@ -14,6 +15,9 @@ interface CategoryModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   categories: CategoryRow[]
+  /** The categories could not be read, so an empty list does not mean that there are none */
+  loadFailed?: boolean
+  onRetry?: () => void
   onCreateCategory: (name: string) => Promise<boolean>
   onUpdateCategory: (id: string, name: string) => Promise<boolean>
   onDeleteCategory: (id: string) => Promise<boolean>
@@ -24,6 +28,8 @@ export function CategoryModal({
   open,
   onOpenChange,
   categories,
+  loadFailed = false,
+  onRetry,
   onCreateCategory,
   onUpdateCategory,
   onDeleteCategory,
@@ -68,6 +74,9 @@ export function CategoryModal({
             error={fieldError(problem ?? undefined)}
             className="h-11"
           />
+          {loadFailed && onRetry && (
+            <LoadFailedLine title={t('categories_error')} onRetry={onRetry} className="mt-4" />
+          )}
           {categories.length > 0 && (
             <div className="mt-4 space-y-2">
               <p className="text-sm font-medium text-muted-foreground">{tRoot('existing_categories')}</p>

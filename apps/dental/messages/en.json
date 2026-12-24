@@ -1857,7 +1857,8 @@
     "category_delete_question": "Delete the category {name}?",
     "category_delete_moves": "Whatever is in it will move to {category}.",
     "suggested_price_before_discount": "Price before the discount that leaves you a {margin}% markup",
-    "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now. You can type the price and save."
+    "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now. You can type the price and save.",
+    "categories_error": "The categories could not be loaded"
   },
   "assets": {
     "entity": "Asset",
