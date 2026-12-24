@@ -26,11 +26,17 @@ describe('the date of a treatment in the list', () => {
   })
 })
 
-describe('what each person can do', () => {
-  const owing = { id: 't1', status: 'completed', price_cents: 80000, pending_balance_cents: 30000 } as Treatment
+const owing = { id: 't1', status: 'completed', price_cents: 80000, pending_balance_cents: 30000 } as Treatment
 
-  const showCell = (key: string, allowed: Partial<typeof actions>, treatment = owing) =>
-    render(<>{columnsWith(allowed).columns.find((column) => column.key === key)?.render?.(undefined, treatment, 0)}</>)
+const showCell = (key: string, allowed: Partial<typeof actions>, treatment = owing) =>
+  render(<>{columnsWith(allowed).columns.find((column) => column.key === key)?.render?.(undefined, treatment, 0)}</>)
+
+it('says what the amount next to the notes is', () => {
+  showCell('notes', actions)
+  expect(screen.getByRole('button').textContent).toBe('owes')
+})
+
+describe('what each person can do', () => {
 
   const menuWith = async (allowed: Partial<typeof actions>) => {
     showCell('actions', allowed)

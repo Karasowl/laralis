@@ -232,7 +232,7 @@ function NotesCell({ treatment }: { treatment: Treatment }) {
         {balanceCents > 0 && (
           <Badge variant="warning" className="gap-1 whitespace-nowrap text-xs">
             <Wallet className="h-3 w-3" />
-            {formatCurrency(balanceCents)}
+            {t('owes', { amount: formatCurrency(balanceCents) })}
           </Badge>
         )}
         {notes && <StickyNote className="h-4 w-4 text-muted-foreground" />}
