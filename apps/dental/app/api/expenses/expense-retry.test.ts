@@ -141,12 +141,31 @@ describe('the months that a deleted recurring expense left', () => {
     expect(table('expenses').find(({ id }) => id === 'november')?.parent_expense_id).toBe('template')
   })
 
+  const monthly = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 }
+  const november = () => table('expenses').find(({ id }) => id === 'november')
+
   it('can repeat by themselves, after the months there already are, and never touch the stock', async () => {
-    await correct('november', { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 })
-    expect(table('expenses').find(({ id }) => id === 'november')).toMatchObject({
-      is_recurring: true, parent_expense_id: null, next_recurrence_date: '2027-01-15',
-    })
+    await correct('november', monthly)
+    expect(november()).toMatchObject({ is_recurring: true, parent_expense_id: null, next_recurrence_date: '2027-01-15' })
     await erase('november')
     expect(stored().stock).toBe(40)
+  })
+
+  it('stay together: only one of them repeats, and it remembers the others', async () => {
+    await correct('november', monthly)
+    expect((await list()).map(({ id, parent_expense_id, parent_deleted }) => [id, parent_expense_id, parent_deleted]))
+      .toEqual([['december', 'november', false], ['november', null, false]])
+
+    await correct('november', { is_recurring: false })
+    await correct('november', monthly)
+    expect(november()?.next_recurrence_date).toBe('2027-01-15')
+  })
+
+  it('stay together also when the server stops halfway and the person saves again', async () => {
+    db.failAt = db.writes + 1
+    expect((await correct('november', monthly)).status).toBe(500)
+    await correct('november', monthly)
+    expect(november()?.next_recurrence_date).toBe('2027-01-15')
+    expect(table('expenses').find(({ id }) => id === 'december')?.parent_expense_id).toBe('november')
   })
 })

@@ -83,11 +83,22 @@ export async function getExpenseFromConvex(expenseId: string, clinicId: string):
   }
 }
 
-/** Date of the newest expense that a recurring one already created */
-async function lastCreatedDate(expenseId: string, clinicId: string): Promise<string | null> {
+/** The expenses that a recurring one already created */
+async function createdBy(expenseId: string, clinicId: string) {
   const expenses = await listConvexDocumentsByClinic('expenses', clinicId) as ImportedRecord[]
-  const dates = expenses.filter((row) => row.parent_expense_id === expenseId).map((row) => String(row.expense_date))
+  return expenses.filter((row) => row.parent_expense_id === expenseId)
+}
+
+async function lastCreatedDate(expenseId: string, clinicId: string): Promise<string | null> {
+  const dates = (await createdBy(expenseId, clinicId)).map((row) => String(row.expense_date))
   return dates.sort().pop() ?? null
+}
+
+/** One month takes the place of the recurring expense that was deleted, so its months are never created twice */
+async function takePlaceOf(formerParent: string, expenseId: string, clinicId: string) {
+  const months = (await createdBy(formerParent, clinicId)).map((row) => String(row.id || row.legacyId))
+  await Promise.all(months.filter((id) => id !== expenseId).map((id) =>
+    patchConvexDocumentByLegacyId('expenses', id, { parent_expense_id: expenseId, updated_at: new Date().toISOString() })))
 }
 
 export async function createExpenseInConvex(clinicId: string, rawBody: Record<string, unknown>) {
@@ -204,12 +215,13 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   const parentId = !currentExpense.is_recurring && nextExpense.is_recurring ? currentExpense.parent_expense_id : null
   const formerParent = parentId && !(await getExpenseFromConvex(parentId, clinicId)) ? parentId : null
   if (formerParent) {
+    await takePlaceOf(formerParent, expenseId, clinicId)
     updateData.parent_expense_id = null
     if (!isInStock(currentExpense)) updateData.portions_per_presentation = 0
   }
   updateData.next_recurrence_date = keepsRepetition(currentExpense, nextExpense)
     ? currentExpense.next_recurrence_date ?? null
-    : dueDateAfterEdit(currentExpense, nextExpense, await lastCreatedDate(formerParent || expenseId, clinicId))
+    : dueDateAfterEdit(currentExpense, nextExpense, await lastCreatedDate(expenseId, clinicId))
   updateData.updated_at = new Date().toISOString()
 
   if (!buysTheSame(currentExpense, nextExpense)) {
