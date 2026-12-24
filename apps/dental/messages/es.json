@@ -2701,6 +2701,7 @@
   "patients": {
     "title": "Pacientes",
     "subtitle": "Gestiona tus registros de pacientes",
+    "listed": "{count, plural, one {paciente} other {pacientes}}",
     "patient": "Paciente",
     "totalSpent": "Total Gastado",
     "patientsDescription": "Gestiona registros de pacientes",
@@ -2958,6 +2959,7 @@
     "searchBy": "Buscar por paciente, servicio o notas",
     "emptyTitle": "No hay tratamientos registrados",
     "emptyDescription": "Comienza a registrar tratamientos para tus pacientes",
+    "emptyListDescription": "Registra el primero y aparecerá aquí",
     "noMatchesTitle": "Ningún tratamiento coincide",
     "noMatchesDescription": "Prueba con otra búsqueda o quita algún filtro.",
     "loadFailedTitle": "No se pudieron cargar los tratamientos",
@@ -2973,10 +2975,12 @@
       "registered": "Registrados",
       "excludingCancelled": "Sin contar los cancelados",
       "completionRate": "Tasa de Finalización",
+      "finishedRate": "Tasa de finalización",
       "averagePrice": "Precio Promedio",
       "perTreatment": "Por tratamiento",
       "accountsReceivable": "Cuentas por Cobrar",
-      "treatmentsWithBalance": "{count} tratamientos con saldo"
+      "ignoresFilters": "sin aplicar los filtros",
+      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}"
     },
     "payment": {
       "paid": "Pagado",

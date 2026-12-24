@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FileText, Plus, Wallet } from 'lucide-react'
@@ -59,8 +59,16 @@ export default function TreatmentsPage() {
 
   // The previous rows stay on screen while the next ones arrive
   const isRefreshing = loading && paginationReady
+  const listTop = useRef<HTMLDivElement>(null)
+
+  // Another page has the same totals. Other filters have others, and the old ones would pass for them
+  const totalsOf = JSON.stringify([patientFilter, filters, listState.type, listState.search])
+  const [shownTotals, setShownTotals] = useState(totalsOf)
+  if (!loading && shownTotals !== totalsOf) setShownTotals(totalsOf)
+
   const filteredPatient = patients.find((patient) => patient.id === patientFilter)
-  const isFiltered = patientFilter !== '' || writeListState('', listState) !== ''
+  const hasFilters = writeListState('', { ...listState, pageIndex: 0 }) !== ''
+  const isFiltered = patientFilter !== '' || hasFilters
 
   // Deleting the last row of the last page leaves the person in a page that no longer exists
   useEffect(() => {
@@ -89,7 +97,7 @@ export default function TreatmentsPage() {
       key: 'status',
       label: t('treatments.fields.status'),
       type: 'multi-select',
-      options: ['pending', 'completed', 'cancelled'].map((value) => ({ value, label: t(`treatments.status.${value}`) })),
+      options: ['pending', 'completed', 'cancelled'].map((value) => ({ value, label: t(`treatments.states.${value}`) })),
     },
     {
       key: 'service_id',
@@ -137,7 +145,8 @@ export default function TreatmentsPage() {
             filtered={filteredSummary}
             overall={summary}
             dates={filters.treatment_date}
-            loading={!paginationReady}
+            hasFilters={hasFilters}
+            loading={!paginationReady || (loading && shownTotals !== totalsOf)}
           />
         )}
 
@@ -167,7 +176,7 @@ export default function TreatmentsPage() {
           onSearch={(search) => updateList({ search })}
           placeholder={t('treatments.searchBy')}
           total={paginationReady ? pagination.total : undefined}
-          noun={t('treatments.title')}
+          noun={t('treatments.listed', { count: pagination.total })}
         />
 
         {loadFailed ? (
@@ -180,7 +189,11 @@ export default function TreatmentsPage() {
             action={<Button onClick={() => fetchTreatments()}>{t('treatments.retry')}</Button>}
           />
         ) : (
-          <div aria-busy={isRefreshing} className={cn('transition-opacity', isRefreshing && 'opacity-60')}>
+          <div
+            ref={listTop}
+            aria-busy={isRefreshing}
+            className={cn('scroll-mt-20 transition-opacity', isRefreshing && 'opacity-60')}
+          >
             <DataTable
               columns={columns}
               mobileColumns={mobileColumns}
@@ -190,12 +203,15 @@ export default function TreatmentsPage() {
                 pageIndex,
                 pageCount: pagination.pageCount,
                 totalCount: pagination.total,
-                onPageChange: (next) => updateList({ pageIndex: next }),
+                onPageChange: (next) => {
+                  updateList({ pageIndex: next })
+                  listTop.current?.scrollIntoView({ block: 'start' })
+                },
               }}
               emptyState={{
                 icon: FileText,
                 title: t(isFiltered ? 'treatments.noMatchesTitle' : 'treatments.emptyTitle'),
-                description: t(isFiltered ? 'treatments.noMatchesDescription' : 'treatments.emptyDescription'),
+                description: t(isFiltered ? 'treatments.noMatchesDescription' : 'treatments.emptyListDescription'),
               }}
             />
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus, Users } from 'lucide-react'
@@ -37,6 +37,7 @@ export default function PatientsPage() {
   const pageIndex = Math.min(listState.pageIndex, pageCount - 1)
   const rows = useMemo(() => found.slice(pageIndex * PAGE_SIZE, (pageIndex + 1) * PAGE_SIZE), [found, pageIndex])
 
+  const listTop = useRef<HTMLDivElement>(null)
   const [dialogTarget, setDialogTarget] = useState<PatientDialogTarget | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ListedPatient | null>(null)
   const [viewId, setViewId] = useState<string | null>(null)
@@ -65,7 +66,7 @@ export default function PatientsPage() {
             onSearch={(search) => updateList({ search })}
             placeholder={t('patients.searchBy')}
             total={loading || loadFailed ? undefined : found.length}
-            noun={t('patients.title')}
+            noun={t('patients.listed', { count: found.length })}
           />
           <Button onClick={() => setDialogTarget({})} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
@@ -90,23 +91,28 @@ export default function PatientsPage() {
             action={<Button onClick={() => fetchPatients()}>{t('treatments.retry')}</Button>}
           />
         ) : (
-          <DataTable
-            columns={columns}
-            mobileColumns={mobileColumns}
-            data={rows}
-            loading={loading}
-            serverPagination={{
-              pageIndex,
-              pageCount,
-              totalCount: found.length,
-              onPageChange: (next) => updateList({ pageIndex: next }),
-            }}
-            emptyState={{
-              icon: Users,
-              title: t(isFiltered ? 'patients.no_patients_found' : 'patients.emptyTitle'),
-              description: t(isFiltered ? 'patients.no_matches_description' : 'patients.emptyDescription'),
-            }}
-          />
+          <div ref={listTop} className="scroll-mt-20">
+            <DataTable
+              columns={columns}
+              mobileColumns={mobileColumns}
+              data={rows}
+              loading={loading}
+              serverPagination={{
+                pageIndex,
+                pageCount,
+                totalCount: found.length,
+                onPageChange: (next) => {
+                  updateList({ pageIndex: next })
+                  listTop.current?.scrollIntoView({ block: 'start' })
+                },
+              }}
+              emptyState={{
+                icon: Users,
+                title: t(isFiltered ? 'patients.no_patients_found' : 'patients.emptyTitle'),
+                description: t(isFiltered ? 'patients.no_matches_description' : 'patients.emptyDescription'),
+              }}
+            />
+          </div>
         )}
 
         <PatientDialog

@@ -16,11 +16,12 @@ interface TreatmentSummaryProps {
   /** Of every treatment: what is owed does not depend on the filters */
   overall: Summary
   dates: DateRange
+  hasFilters: boolean
   /** The numbers are not here yet. A zero would read as a real one */
   loading: boolean
 }
 
-export function TreatmentSummary({ filtered, overall, dates, loading }: TreatmentSummaryProps) {
+export function TreatmentSummary({ filtered, overall, dates, hasFilters, loading }: TreatmentSummaryProps) {
   const t = useTranslations()
   const preset = dates.from || dates.to ? detectPreset(dates) : 'allTime'
   const periodLabel = preset === 'allTime'
@@ -49,7 +50,7 @@ export function TreatmentSummary({ filtered, overall, dates, loading }: Treatmen
           color: 'success',
         },
         {
-          label: t('treatments.summary.completionRate'),
+          label: t('treatments.summary.finishedRate'),
           value: show(`${filtered.completionRate.toFixed(1)}%`),
           subtitle: loading ? undefined : `${filtered.completedTreatments}/${filtered.totalTreatments}`,
           periodLabel,
@@ -70,6 +71,8 @@ export function TreatmentSummary({ filtered, overall, dates, loading }: Treatmen
           subtitle: loading
             ? undefined
             : t('treatments.summary.treatmentsWithBalance', { count: overall.treatmentsWithBalance }),
+          // The other cards follow the filters, and next to them this number would seem to follow them too
+          periodLabel: hasFilters ? t('treatments.summary.ignoresFilters') : undefined,
           icon: CreditCard,
           color: 'danger',
         },

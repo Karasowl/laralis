@@ -2519,6 +2519,7 @@
   "patients": {
     "title": "Patients",
     "subtitle": "Manage your patient records",
+    "listed": "{count, plural, one {patient} other {patients}}",
     "patient": "Patient",
     "totalSpent": "Total Spent",
     "patientsDescription": "Manage patient records",
@@ -2768,6 +2769,7 @@
     "searchBy": "Search by patient, service or notes",
     "emptyTitle": "No treatments found",
     "emptyDescription": "No treatments match your search criteria",
+    "emptyListDescription": "Add the first one and it will show up here",
     "noMatchesTitle": "No treatments match",
     "noMatchesDescription": "Try another search or remove a filter.",
     "loadFailedTitle": "Treatments could not be loaded",
@@ -2789,10 +2791,12 @@
       "registered": "registered",
       "excludingCancelled": "Cancelled ones not included",
       "completionRate": "Completion Rate",
+      "finishedRate": "Completion rate",
       "averagePrice": "Average Price",
       "perTreatment": "per treatment",
       "accountsReceivable": "Accounts Receivable",
-      "treatmentsWithBalance": "{count} treatments with balance"
+      "ignoresFilters": "filters not applied",
+      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}"
     },
     "payment": {
       "paid": "Paid",
