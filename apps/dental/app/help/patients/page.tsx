@@ -28,7 +28,6 @@ export default function PatientsGuidePage() {
         title={t('title')}
         description={t('description')}
         backHref="/help"
-        backLabel={t.raw('backToHelp') || 'Back to Help'}
       />
 
       <div className="mt-8 space-y-6">

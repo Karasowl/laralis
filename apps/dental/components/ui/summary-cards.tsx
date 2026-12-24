@@ -32,8 +32,8 @@ interface SummaryCardsProps {
 const colorClasses = {
   default: '',
   primary: 'text-primary',
-  success: 'text-green-600 dark:text-green-400',
-  warning: 'text-yellow-600 dark:text-yellow-400',
+  success: 'text-green-700 dark:text-green-400',
+  warning: 'text-yellow-700 dark:text-yellow-400',
   danger: 'text-red-600 dark:text-red-400',
   info: 'text-primary dark:text-primary/80',
 };
@@ -91,7 +91,16 @@ export function SummaryCard({
         isClickable && 'cursor-pointer hover:shadow-md hover:scale-[1.02]',
         className
       )}
-      onClick={onClick}
+      {...(isClickable && {
+        role: 'button',
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          onClick()
+        },
+      })}
     >
       <div className="space-y-2">
         {/* Header with icon */}
@@ -137,7 +146,7 @@ export function SummaryCard({
                 <span
                   className={cn(
                     'text-xs font-medium',
-                    trend.isPositive ? 'text-green-600' : 'text-red-600'
+                    trend.isPositive ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                   )}
                 >
                   {trend.isPositive ? '↑' : '↓'} {trend.value}%

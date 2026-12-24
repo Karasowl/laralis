@@ -34,7 +34,7 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
             {backHref && (
               <Link
                 href={backHref}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
+                className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground touch:min-h-11"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t('back')}

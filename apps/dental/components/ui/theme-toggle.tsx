@@ -3,6 +3,7 @@
 import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
 import { Moon, Sun } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
 interface ThemeToggleProps {
@@ -10,7 +11,8 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  const { theme, setTheme, resolvedTheme } = useTheme()
+  const t = useTranslations('common')
+  const { setTheme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         setTheme(isDark ? 'light' : 'dark')
       }}
       className={className}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={t(isDark ? 'lightMode' : 'darkMode')}
     >
       {isDark ? (
         <Sun className="h-5 w-5 text-yellow-500 transition-all" />

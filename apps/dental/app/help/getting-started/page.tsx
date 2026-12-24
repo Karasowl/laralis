@@ -31,7 +31,6 @@ export default function GettingStartedPage() {
         title={t('title')}
         description={t('description')}
         backHref="/help"
-        backLabel={t.raw('backToHelp') || 'Back to Help'}
       />
 
       <div className="mt-8 space-y-6">
@@ -55,7 +54,7 @@ export default function GettingStartedPage() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="pl-[4.5rem]">
+              <CardContent className="sm:pl-[4.5rem]">
                 <p className="text-muted-foreground">
                   {t(`${step.key}.content`)}
                 </p>
@@ -73,10 +72,10 @@ export default function GettingStartedPage() {
         </Alert>
 
         {/* Success indicator */}
-        <div className="flex items-center gap-3 text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 className="h-5 w-5" />
           <span className="font-medium">
-            {t.raw('completed') || '¡Listo! Ya puedes empezar a usar Laralis.'}
+            {t('completed')}
           </span>
         </div>
       </div>
