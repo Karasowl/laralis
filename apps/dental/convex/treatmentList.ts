@@ -96,7 +96,7 @@ export function summarizeTreatments(rows: MirroredTreatment[]) {
   }
 }
 
-function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
+export function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
   const status = normalizeStatus(row.status)
   const treatmentDate = String(row.treatment_date ?? '').slice(0, 10)
   const patientId = String(row.patient_id ?? '')

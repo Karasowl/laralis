@@ -33,7 +33,8 @@ import { TreatmentSummary } from './components/TreatmentSummary'
 import { useDialogFromAddress } from './components/use-dialog-from-address'
 import { useStatusChange } from './components/use-status-change'
 import { useLastShown } from './components/window-helpers'
-import { toServerQuery, useTreatmentListState, writeListState } from './list-query'
+import { isInList, toServerQuery, useTreatmentListState, writeListState } from './list-query'
+import type { NewTreatment } from './treatment-form-values'
 
 const PAGE_SIZE = 50
 
@@ -122,6 +123,19 @@ export default function TreatmentsPage() {
   const { changeStatus, asking, answer, stopAsking } = useStatusChange({ treatments, canCharge, onUpdate: updateTreatment })
   const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget, asking].some((target) => target !== null)
   useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
+  /** What is new has to be seen, or it looks like it was not saved. The filters and the search that would hide it go away */
+  const create = async (treatment: NewTreatment) => {
+    const result = await createTreatment(treatment)
+    const { saved } = result
+    if (!saved) return result
+
+    const patient = patients.find(({ id }) => id === saved.patient_id)
+    const service = services.find(({ id }) => id === saved.service_id)
+    const options = { today: getLocalDateISO(), patientId: patientFilter || undefined }
+    if (isInList({ ...saved, patient, service }, listState, options)) updateList({ pageIndex: 0 })
+    else window.history.replaceState(null, '', window.location.pathname)
+    return result
+  }
   const charge = async (id: string, amounts: Charge) => {
     const result = await registerPayment(id, amounts)
     const { current } = result
@@ -290,7 +304,7 @@ export default function TreatmentsPage() {
           optionsFailed={optionsFailed}
           loadRelatedData={loadRelatedData}
           isAllowed={isAllowed}
-          onCreate={createTreatment}
+          onCreate={create}
           onUpdate={updateTreatment}
         />
 

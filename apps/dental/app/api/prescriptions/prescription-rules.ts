@@ -65,6 +65,25 @@ export function currentItems(prescription: Row, items: Row[]): Row[] {
   return inOrder(listed.length > 0 ? listed : own)
 }
 
+export interface PrescriptionFilters {
+  patientId: string | null
+  treatmentId: string | null
+  status: string | null
+  startDate: string | null
+  endDate: string | null
+}
+
+/** Whether the list shows it. The filter that does not come leaves nobody out */
+export function matchesFilters(row: Row, filters: Partial<PrescriptionFilters>): boolean {
+  const date = String(row.prescription_date ?? '')
+  if (filters.patientId && String(row.patient_id) !== filters.patientId) return false
+  if (filters.treatmentId && String(row.treatment_id) !== filters.treatmentId) return false
+  if (filters.status && row.status !== filters.status) return false
+  if (filters.startDate && date < filters.startDate) return false
+  if (filters.endDate && date > filters.endDate) return false
+  return true
+}
+
 export function endsBeforeItStarts(dates: { prescription_date?: string | null; valid_until?: string | null }): boolean {
   return Boolean(dates.valid_until && dates.prescription_date && dates.valid_until < dates.prescription_date)
 }

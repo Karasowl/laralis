@@ -1,3 +1,4 @@
+import { matchesFilters } from '@/app/api/prescriptions/prescription-rules'
 import { normalizeSearchText } from '@/convex/treatmentList'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
@@ -92,3 +93,7 @@ export function toListQuery(filters: PrescriptionFilterValues): Partial<Prescrip
   }
   return Object.fromEntries(Object.entries(query).filter(([, value]) => value !== ''))
 }
+
+/** Whether the list shows it with what is chosen on screen */
+export const isInList = (prescription: Prescription, filters: PrescriptionFilterValues, search: string): boolean =>
+  matchesFilters(prescription, toListQuery(filters)) && searchPrescriptions(toPrescriptionRows([prescription]), search).length > 0

@@ -18,7 +18,8 @@ import { PrescriptionFilters } from './components/PrescriptionFilters'
 import { PrescriptionTable } from './components/PrescriptionTable'
 import { PrescriptionView } from './components/PrescriptionView'
 import { usePrescriptionListState } from './list-query'
-import { toListQuery } from './prescription-list'
+import type { PrescriptionFormData } from './prescription-form-values'
+import { isInList, NO_FILTERS, toListQuery } from './prescription-list'
 
 export default function PrescriptionsPage() {
   const t = useTranslations('prescriptions')
@@ -26,6 +27,7 @@ export default function PrescriptionsPage() {
   const [dialogTarget, setDialogTarget] = useState<PrescriptionDialogTarget | null>(null)
   const [viewTarget, setViewTarget] = useState<Prescription | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Prescription | null>(null)
+  const [newestId, setNewestId] = useState('')
 
   const isAllowed = useAllowed()
   const canEdit = isAllowed('prescriptions.edit')
@@ -56,6 +58,15 @@ export default function PrescriptionsPage() {
 
   // As the list has it now. Somebody else can correct it while it is open, and it would show the dose of before
   const viewed = viewTarget && (prescriptions.find(({ id }) => id === viewTarget.id) ?? viewTarget)
+
+  /** What is new has to be seen, or it looks like it was not saved. The filters and the search that would hide it go away */
+  const create = async (prescription: PrescriptionFormData, requestId?: string) => {
+    const result = await createPrescription(prescription, requestId)
+    if (!result.saved) return result
+    setNewestId(result.saved.id)
+    if (!isInList(result.saved, filters, search)) updateList({ filters: NO_FILTERS, search: '' })
+    return result
+  }
 
   const openEditor = (prescription: Prescription) => {
     setViewTarget(null)
@@ -99,6 +110,7 @@ export default function PrescriptionsPage() {
               loading={loading}
               filters={filters}
               search={search}
+              newestId={newestId}
               onSearch={(changed) => updateList({ search: changed })}
               onView={setViewTarget}
               onEdit={canEdit ? openEditor : undefined}
@@ -113,7 +125,7 @@ export default function PrescriptionsPage() {
           target={dialogTarget}
           onClose={() => setDialogTarget(null)}
           patients={patientList}
-          onCreate={createPrescription}
+          onCreate={create}
           onUpdate={updatePrescription}
         />
 

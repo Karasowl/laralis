@@ -69,6 +69,8 @@ export interface Treatment {
 /** `code` says why it was not saved, when the server gave a reason */
 export interface SaveResult {
   ok: boolean
+  /** As it was stored */
+  saved?: Treatment
   code?: TreatmentErrorCode
   /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
   isFinal?: boolean
@@ -285,7 +287,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       void changeCachedLists<Treatment>('/api/treatments', (rows) => method === 'DELETE'
         ? withoutRow(rows, id)
         : withSavedRow(rows, id, saved, { patient_id: 'patient' }))
-      return { ok: true }
+      return { ok: true, saved }
     } catch (error) {
       console.error('Error saving treatment:', error)
       toast.error(t('treatments.errors.connectionLost'))

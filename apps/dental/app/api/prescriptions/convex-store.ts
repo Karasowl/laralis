@@ -12,22 +12,16 @@ import {
   currentItems,
   isListed,
   isNumberTakenFirst,
+  matchesFilters,
   nextPrescriptionNumber,
   patientContact,
   pick,
   rowId,
   withoutMetadata,
+  type PrescriptionFilters,
   type Row,
 } from './prescription-rules'
 import type { PrescriptionChanges, PrescriptionFields, PrescriptionItemFields } from './request-body'
-
-export interface PrescriptionFilters {
-  patientId: string | null
-  treatmentId: string | null
-  status: string | null
-  startDate: string | null
-  endDate: string | null
-}
 
 export type NewPrescription = PrescriptionFields & { id: string; clinic_id: string; created_by: string }
 
@@ -63,15 +57,7 @@ export async function listPrescriptions(clinicId: string, filters: PrescriptionF
   }
 
   return prescriptions
-    .filter((row) => {
-      const date = String(row.prescription_date ?? '')
-      if (filters.patientId && String(row.patient_id) !== filters.patientId) return false
-      if (filters.treatmentId && String(row.treatment_id) !== filters.treatmentId) return false
-      if (filters.status && row.status !== filters.status) return false
-      if (filters.startDate && date < filters.startDate) return false
-      if (filters.endDate && date > filters.endDate) return false
-      return true
-    })
+    .filter((row) => matchesFilters(row, filters))
     // The last one written goes first, also among those of the same day
     .sort(
       (a, b) =>

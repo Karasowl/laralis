@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import type { NewPrescription, PrescriptionFilters } from './convex-store'
-import { inOrder, type Row } from './prescription-rules'
+import type { NewPrescription } from './convex-store'
+import { inOrder, type PrescriptionFilters, type Row } from './prescription-rules'
 import type { PrescriptionChanges, PrescriptionItemFields } from './request-body'
 
 /** The old database, with the same functions as convex-store. Its number comes from a trigger */

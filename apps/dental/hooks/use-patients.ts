@@ -33,6 +33,8 @@ export interface Platform {
 /** Why it was not saved, when the server gave a reason, and the field to correct */
 export interface PatientSaveResult {
   ok: boolean
+  /** As it was stored */
+  saved?: ListedPatient
   code?: PatientErrorCode
   /** No answer came, or the server broke halfway, so it may be saved */
   isLost?: boolean
@@ -86,7 +88,7 @@ export function usePatients() {
       }
       toast.success(messages.saved)
       void changeCachedLists<ListedPatient>('/api/patients', (patients) => show(patients, result.data))
-      return { ok: true }
+      return { ok: true, saved: result.data }
     } catch (error) {
       console.error('Error saving patient:', error)
       toast.error(t('treatments.errors.connectionLost'))

@@ -18,6 +18,8 @@ const LONGEST_PDF_MS = 60_000
 
 export interface PrescriptionSaveResult {
   ok: boolean
+  /** As it was stored */
+  saved?: Prescription
   /** No answer came, or the server broke halfway, so it may be saved */
   isLost?: boolean
   /** What it says now, when somebody else wrote in it with the form open */
@@ -81,7 +83,7 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
         return { ok: false, isLost: response.status >= 500, changed: result?.changed }
       }
       toast.success(savedMessage)
-      return { ok: true }
+      return { ok: true, saved: result?.data }
     } catch (error) {
       console.error('Error saving prescription:', error)
       toast.error(t('treatments.errors.connectionLost'))
