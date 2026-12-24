@@ -9,8 +9,7 @@ const REFRESH_INTERVAL_MS = 5 * 60 * 1000
 /**
  * Refreshes the numbers every five minutes while the page is visible. Every card of the
  * dashboard uses it, because refreshing only some of them leaves two different incomes
- * of the same month on the screen. Do not enable it while something is loading: the
- * refresh would replace the answer that the person is waiting for.
+ * of the same month on the screen.
  */
 export function useBackgroundRefresh(refresh: () => unknown, enabled: boolean) {
   const latest = useRef(refresh)
@@ -38,13 +37,17 @@ interface QueryState<T> {
 export function useAnalyticsQuery<T>(endpoint: string | null, autoFetch = true) {
   const [state, setState] = useState<QueryState<T>>({ data: null, loading: false, error: null })
   const lastRequest = useRef(0)
+  // A refresh must not replace the answer that the person is waiting for
+  const waiting = useRef(false)
   const { toast } = useToast()
   const t = useTranslations('common')
   const notify = useRef<(message: string) => void>(() => {})
   notify.current = message => toast({ title: t('error'), description: message, variant: 'destructive' })
 
   const load = useCallback(async ({ background = false } = {}) => {
+    if (background && waiting.current) return
     const request = ++lastRequest.current
+    waiting.current = !background && Boolean(endpoint)
     if (!endpoint) {
       setState({ data: null, loading: false, error: null })
       return
@@ -56,10 +59,12 @@ export function useAnalyticsQuery<T>(endpoint: string | null, autoFetch = true) 
       const payload = await response.json().catch(() => null)
       if (request !== lastRequest.current) return
       if (!response.ok) throw new Error(payload?.error || payload?.message || `HTTP ${response.status}`)
+      waiting.current = false
       setState({ data: payload as T, loading: false, error: null })
     } catch (error) {
       // When a refresh fails, what is on screen is still true
       if (request !== lastRequest.current || background) return
+      waiting.current = false
       const message = error instanceof Error ? error.message : 'Unknown error'
       setState({ data: null, loading: false, error: message })
       notify.current(message)
@@ -70,7 +75,7 @@ export function useAnalyticsQuery<T>(endpoint: string | null, autoFetch = true) 
     if (autoFetch) void load()
   }, [autoFetch, load])
 
-  useBackgroundRefresh(() => load({ background: true }), autoFetch && Boolean(endpoint) && !state.loading)
+  useBackgroundRefresh(() => load({ background: true }), autoFetch && Boolean(endpoint))
 
   return { ...state, refetch: load }
 }

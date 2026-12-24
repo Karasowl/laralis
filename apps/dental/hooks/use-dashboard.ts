@@ -59,32 +59,14 @@ interface UseDashboardOptions {
   comparisonEnabled?: boolean
 }
 
-export interface ComparisonData {
-  revenue: {
-    current: number
-    previous: number
-    change: number | null
-    trend: 'up' | 'down' | 'flat' | null
-  }
-  expenses: {
-    current: number
-    previous: number
-    change: number | null
-    trend: 'up' | 'down' | 'flat' | null
-  }
-  treatments: {
-    current: number
-    previous: number
-    change: number | null
-    trend: 'up' | 'down' | 'flat' | null
-  }
-  patients: {
-    current: number
-    previous: number
-    change: number | null
-    trend: 'up' | 'down' | 'flat' | null
-  }
+interface ComparedValue {
+  current: number
+  previous: number
+  change: number | null
+  trend: 'up' | 'down' | 'flat' | null
 }
+
+export type ComparisonData = Record<'revenue' | 'expenses' | 'treatments' | 'patients', ComparedValue>
 
 interface DashboardState {
   metrics: DashboardMetrics
@@ -269,6 +251,8 @@ export function useDashboard(
   // Only the last request may write: a slow answer of the previous period must not
   // replace the numbers of the one that is selected now.
   const lastRequest = useRef(0)
+  // A refresh must not replace the answer that the person is waiting for
+  const waiting = useRef(false)
   const lastChartRequest = useRef(0)
   const granularity = useRef(chartGranularity)
   granularity.current = chartGranularity
@@ -282,7 +266,9 @@ export function useDashboard(
   )
 
   const loadDashboardData = useCallback(async ({ background = false } = {}) => {
+    if (background && waiting.current) return
     const request = ++lastRequest.current
+    waiting.current = !background && Boolean(clinicId)
     if (!clinicId) {
       // If there is no clinic selected, don't keep the UI in skeleton state.
       // Render with empty metrics and wait until a clinic is chosen to fetch.
@@ -327,8 +313,7 @@ export function useDashboard(
         if (request !== lastRequest.current) return
         missing.forEach((index, position) => { results[index] = retried[position] })
       }
-      const stillMissing = findMissingAnswers(results)
-      const isComplete = stillMissing.length === 0
+      const isComplete = findMissingAnswers(results).length === 0
       // When the refresh of every five minutes fails, what is on screen is still true
       if (background && !isComplete) return
 
@@ -345,7 +330,7 @@ export function useDashboard(
 
       // Process comparison data if enabled
       let comparison: ComparisonData | null = null
-      if (comparisonEndpoints.length > 0 && !stillMissing.some(index => index >= baseEndpoints.length)) {
+      if (comparisonEndpoints.length > 0 && isComplete) {
         const previous = DashboardAggregator.aggregateMetrics(results.slice(baseEndpoints.length))
         comparison = {
           revenue: compare(metrics.revenue.current, previous.revenue.current),
@@ -355,6 +340,7 @@ export function useDashboard(
         }
       }
 
+      waiting.current = false
       if (chartRequest === lastChartRequest.current) loadedGranularity.current = detail
       setState(prev => ({
         metrics,
@@ -370,6 +356,7 @@ export function useDashboard(
 
     } catch (err) {
       if (request !== lastRequest.current) return
+      waiting.current = false
       console.error('Dashboard error:', err)
       if (!background) setState(prev => ({ ...prev, error: translate.current('error_generic'), loading: false }))
     }
@@ -380,7 +367,7 @@ export function useDashboard(
     loadDashboardData()
   }, [loadDashboardData])
 
-  useBackgroundRefresh(() => loadDashboardData({ background: true }), Boolean(clinicId) && !state.loading)
+  useBackgroundRefresh(() => loadDashboardData({ background: true }), Boolean(clinicId))
 
   // Changing day, week or month only reloads the chart. The rest of the page stays.
   useEffect(() => {
