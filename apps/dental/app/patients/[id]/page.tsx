@@ -79,6 +79,7 @@ export default function PatientDetailPage() {
     <AppLayout>
       <div className="mx-auto max-w-[1600px] space-y-6 p-4 sm:pb-24 lg:p-8 lg:pb-24" data-testid="patient-detail-page">
         <PageHeader
+          className="[overflow-wrap:anywhere]"
           title={`${patient.first_name} ${patient.last_name ?? ''}`.trim()}
           description={t('patients.detail_description')}
           actions={<BackButton />}
@@ -169,6 +170,8 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
   return (
     <div data-testid="patient-detail-summary">
       <SummaryCards
+        // With the side menu open, four in a row cut the amounts of a small laptop
+        className="lg:grid-cols-2 xl:grid-cols-4"
         cards={[
           {
             label: t('total_revenue'),
@@ -192,7 +195,11 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
             label: t('completion_rate'),
             value: show(`${Math.round(summary.completionRate)}%`),
             icon: CheckCircle,
-            subtitle: t('cancelled', { count: treatments.length - active.length }),
+            subtitle: t('finished', {
+              done: summary.completedTreatments,
+              total: summary.totalTreatments,
+              cancelled: treatments.length - active.length,
+            }),
           },
         ]}
       />
@@ -225,7 +232,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
   const minutes: Column<Treatment> = {
     key: 'minutes',
     label: t('fields.duration'),
-    render: (value) => <Cell icon={Clock}>{value ?? 0} {t('common.minutes')}</Cell>,
+    render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</Cell>,
   }
   const price: Column<Treatment> = {
     key: 'price_cents',
@@ -275,11 +282,15 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
   )
 }
 
-function Cell({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+function Cell({ icon: Icon, className = 'md:min-w-[100px]', children }: {
+  icon: LucideIcon
+  className?: string
+  children: ReactNode
+}) {
   return (
     <div className="flex items-center justify-end gap-2 md:justify-start">
       <Icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-      <span className="[overflow-wrap:anywhere]">{children}</span>
+      <span className={cn('[overflow-wrap:anywhere]', className)}>{children}</span>
     </div>
   )
 }

@@ -41,6 +41,19 @@ describe('the record of a patient', () => {
     expect(screen.getByTestId('patient-detail-summary')).toBeDefined()
   })
 
+  it('explains a rate that leaves out what was cancelled', async () => {
+    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 50000, variable_cost_cents: 0, minutes: 30 }
+    treatments = () => new Response(JSON.stringify({ data: [
+      { ...row, id: 't1', status: 'completed' },
+      { ...row, id: 't2', status: 'cancelled' },
+    ] }))
+    await open()
+
+    // Nobody understands a 100% with one cancelled right below
+    expect(await screen.findByText('100%')).toBeDefined()
+    expect(screen.getByText('finished')).toBeDefined()
+  })
+
   it('does not say that nothing was charged when the history could not be read', async () => {
     treatments = () => new Response('{"error":"boom"}', { status: 500 })
     await open()

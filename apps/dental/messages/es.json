@@ -2895,7 +2895,7 @@
       "total_treatments": "Tratamientos Totales",
       "different_services": "{count, plural, one {# servicio diferente} other {# servicios diferentes}}",
       "completion_rate": "Tasa de Finalización",
-      "cancelled": "{count, plural, one {# cancelado} other {# cancelados}}",
+      "finished": "{done}/{total}{cancelled, plural, =0 {} one {, sin contar # cancelado} other {, sin contar # cancelados}}",
       "completed_treatments": "{count, plural, one {# completado sin reembolso} other {# completados sin reembolso}}"
     }
   },

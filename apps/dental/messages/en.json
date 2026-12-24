@@ -2712,7 +2712,7 @@
       "total_treatments": "Total Treatments",
       "different_services": "{count, plural, one {# different service} other {# different services}}",
       "completion_rate": "Completion Rate",
-      "cancelled": "{count, plural, one {# cancelled} other {# cancelled}}",
+      "finished": "{done}/{total}{cancelled, plural, =0 {} other {, # cancelled not included}}",
       "completed_treatments": "{count} completed, not refunded"
     }
   },
