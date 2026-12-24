@@ -444,6 +444,16 @@ describe('editing a treatment', () => {
     expect(await priceIs(120000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
   })
 
+  it('believes whoever may charge when they lower the price', async () => {
+    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+    await PUT(request('PUT', { price_cents: 50000 }), on('booked'))
+
+    missingPermissions = ['treatments.mark_paid']
+    await PUT(request('PUT', { price_cents: 80000 }), on('booked'))
+
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 50000, pending_balance_cents: 30000, is_paid: false })
+  })
+
   it('believes the debt that somebody wrote after the price went down', async () => {
     missingPermissions = ['treatments.mark_paid']
     Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })

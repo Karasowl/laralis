@@ -212,7 +212,7 @@ export async function PUT(
         const priceCents: number = payload.price_cents ?? priceBefore
         // Read from the balance, because some old ones do not say how much was paid
         const paidOfPrice = Math.max(0, priceBefore - balanceBefore)
-        // A price typed wrong takes with it part of what was paid. It is back when the price is corrected
+        // Whoever may not charge takes part of what was paid with a price typed wrong. It is back when they correct it
         const paidBefore = balanceBefore > 0 ? paidOfPrice : Math.max(paidOfPrice, current.paid_before_lower_price_cents ?? 0)
         let paidBeforeLowerPrice: number | null = null
 
@@ -226,7 +226,7 @@ export async function PUT(
           // full stays that way, unless whoever raises the price may not say that the difference was paid
           const isStillPaid = balanceBefore === 0 && (!cannotCharge || priceCents <= paidBefore)
           payload.pending_balance_cents = isStillPaid ? 0 : priceCents - paidBefore
-          if (priceCents < paidBefore) paidBeforeLowerPrice = paidBefore
+          if (cannotCharge && priceCents < paidBefore) paidBeforeLowerPrice = paidBefore
         }
         if (paidBeforeLowerPrice !== (current.paid_before_lower_price_cents ?? null)) {
           payload.paid_before_lower_price_cents = paidBeforeLowerPrice
