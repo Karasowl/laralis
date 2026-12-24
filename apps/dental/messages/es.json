@@ -3614,6 +3614,20 @@
       "saving": "Guardando...",
       "pendingPayments": "Pagos pendientes ({count})"
     },
+    "complete": {
+      "title": "Completar y cobrar",
+      "charge": "Completar y cobrar",
+      "leaveOwed": "Dejar por cobrar",
+      "back": "Volver",
+      "charged": "Tratamiento completado y cobrado"
+    },
+    "deposit": {
+      "title": "Anticipo",
+      "description": "Lo que el paciente ya pagó. Déjalo vacío si todavía no paga nada.",
+      "amount": "Monto del anticipo",
+      "owed": "Quedan {amount} por cobrar.",
+      "owedEach": "Es el anticipo de cada uno. De cada uno quedan {amount} por cobrar, y de los {count} quedan {total}."
+    },
     "pendingBalance": {
       "title": "Saldo Pendiente",
       "hasPending": "Tiene saldo pendiente",
@@ -3675,6 +3689,8 @@
       "dateRequired": "Pon la fecha",
       "priceRequired": "Pon el precio de venta",
       "priceInvalid": "El precio debe estar entre $0 y $21,474,836",
+      "depositInvalid": "El anticipo no puede ser negativo.",
+      "depositExceedsPrice": "El anticipo no puede ser mayor que el precio.",
       "priceBelowPaid": "El paciente ya pagó más que ese precio. Si lo pagado está mal, corrige primero el saldo.",
       "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceWithPrice,
   emptyTreatmentForm,
   errorsOfChanges,
   getServiceCostBasis,
@@ -8,7 +7,6 @@ import {
   getTreatmentCostCents,
   marginFromPrice,
   priceFromMargin,
-  sumOfCopies,
   toCreatePayload,
   toUpdatePayload,
   treatmentFormSchema,
@@ -140,9 +138,15 @@ describe('treatmentToFormValues', () => {
   })
 
   it.each([0, null])('leaves the balance unmarked when nothing is owed (%s)', (pending_balance_cents) => {
-    expect(treatmentToFormValues({ ...treatment, pending_balance_cents })).toMatchObject({
+    expect(treatmentToFormValues({ ...treatment, status: 'completed', pending_balance_cents })).toMatchObject({
       sale_price: 850.5, pending_balance: undefined, paid: undefined,
     })
+  })
+
+  it('shows as its deposit what was paid of an appointment, also when an old one was saved as paid', () => {
+    expect(treatmentToFormValues(treatment).paid).toBe(425.25)
+    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: 0 }).paid).toBe(850.5)
+    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: 85050 }).paid).toBeUndefined()
   })
 
   it('shows what is owed of an old one that does not have a balance', () => {
@@ -159,6 +163,8 @@ describe('treatmentToFormValues', () => {
 })
 
 describe('treatmentFormSchema', () => {
+  const done = { status: 'completed' as const }
+
   it('accepts a complete treatment', () => {
     expect(errorsOf({})).toEqual({})
   })
@@ -182,36 +188,42 @@ describe('treatmentFormSchema', () => {
   it('rejects half minutes, negative amounts and prices nobody charges', () => {
     expect(errorsOf({ minutes: 30.5 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
     expect(errorsOf({ minutes: 100000 })).toEqual({ minutes: 'treatments.errors.minutesInvalid' })
-    expect(errorsOf({ sale_price: -1 })).toEqual({ sale_price: 'treatments.errors.priceInvalid' })
+    expect(errorsOf({ ...done, sale_price: 1e12 })).toEqual({ sale_price: 'treatments.errors.priceInvalid' })
+    expect(errorsOf({ sale_price: -1 })).toMatchObject({ sale_price: 'treatments.errors.priceInvalid' })
     expect(errorsOf({ sale_price: 1e12 })).toEqual({ sale_price: 'treatments.errors.priceInvalid' })
     expect(errorsOf({ quantity: 0 })).toEqual({ quantity: 'treatments.errors.quantityInvalid' })
   })
 
   it('refuses an amount typed behind the one that was there', () => {
     expect(errorsOf({ sale_price: 850.753 })).toEqual({ sale_price: 'treatments.errors.tooManyDecimals' })
-    expect(errorsOf({ pending_balance: 425.253 })).toEqual({ pending_balance: 'treatments.errors.tooManyDecimals' })
+    expect(errorsOf({ paid: 425.253 })).toEqual({ paid: 'treatments.errors.tooManyDecimals' })
+    expect(errorsOf({ ...done, pending_balance: 425.253 })).toEqual({ pending_balance: 'treatments.errors.tooManyDecimals' })
     for (const amount of [0.07, 1.1, 33.33, 1005.29, 21474836.47]) {
-      expect(errorsOf({ sale_price: amount, pending_balance: amount })).toEqual({})
+      expect(errorsOf({ sale_price: amount, paid: amount })).toEqual({})
+      expect(errorsOf({ ...done, sale_price: amount, pending_balance: amount })).toEqual({})
     }
   })
 
   it('asks for the amount once the balance is marked', () => {
-    expect(errorsOf({ pending_balance: null })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
-    expect(errorsOf({ pending_balance: 0 })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
+    expect(errorsOf({ ...done, pending_balance: null })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
+    expect(errorsOf({ ...done, pending_balance: 0 })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
   })
 
-  it('does not let the balance be higher than the price', () => {
-    expect(errorsOf({ pending_balance: 850.01 })).toEqual({
+  it('does not let the balance, nor the deposit, be higher than the price', () => {
+    expect(errorsOf({ ...done, pending_balance: 850.01 })).toEqual({
       pending_balance: 'treatments.errors.balanceExceedsPrice',
     })
-    expect(errorsOf({ pending_balance: 850 })).toEqual({})
+    expect(errorsOf({ ...done, pending_balance: 850 })).toEqual({})
+    expect(errorsOf({ paid: 850.01 })).toEqual({ paid: 'treatments.errors.depositExceedsPrice' })
+    expect(errorsOf({ paid: 850 })).toEqual({})
+    expect(errorsOf({ paid: -1 })).toEqual({ paid: 'treatments.errors.depositInvalid' })
   })
 
   it('does not take a price under what was already paid, and says it only once', () => {
-    expect(errorsOf({ paid: 400, pending_balance: 600, sale_price: 100 })).toEqual({
+    expect(errorsOf({ ...done, paid: 400, pending_balance: 600, sale_price: 100 })).toEqual({
       sale_price: 'treatments.errors.priceBelowPaid',
     })
-    expect(errorsOf({ paid: 400, pending_balance: undefined, sale_price: 400 })).toEqual({})
+    expect(errorsOf({ ...done, paid: 400, pending_balance: undefined, sale_price: 400 })).toEqual({})
   })
 
   it('asks for a price to complete a treatment', () => {
@@ -231,7 +243,7 @@ describe('treatmentFormSchema', () => {
 
 describe('errorsOfChanges', () => {
   // Saved before these rules: ahead and without an hour, and owing more than its price
-  const old = { ...validForm, treatment_date: '2099-01-01', treatment_time: '', pending_balance: 900 }
+  const old = { ...validForm, treatment_date: '2099-01-01', treatment_time: '', status: 'completed' as const, pending_balance: 900 }
   const errorsAfter = (changes: Partial<TreatmentFormData>) =>
     errorsOfChanges(errorsOf({ ...old, ...changes }), { ...old, ...changes }, [old])
 
@@ -248,7 +260,7 @@ describe('errorsOfChanges', () => {
 
 describe('toCreatePayload', () => {
   it('sends whole cents and leaves the costs to the server', () => {
-    expect(toCreatePayload({ ...validForm, sale_price: 850.5, pending_balance: 425.25, treatment_time: '' })).toEqual({
+    expect(toCreatePayload({ ...validForm, sale_price: 850.5, paid: 425.25, treatment_time: '' })).toEqual({
       patient_id: 'p1',
       service_id: 's1',
       treatment_date: '2026-03-10',
@@ -264,8 +276,16 @@ describe('toCreatePayload', () => {
     })
   })
 
-  it('records the full payment when no balance is marked', () => {
+  it('leaves an appointment owing everything', () => {
     expect(toCreatePayload(validForm)).toMatchObject({
+      price_cents: 85000,
+      pending_balance_cents: 85000,
+      amount_paid_cents: 0,
+    })
+  })
+
+  it('records the full payment of one that is done when no balance is marked', () => {
+    expect(toCreatePayload({ ...validForm, status: 'completed' })).toMatchObject({
       price_cents: 85000,
       pending_balance_cents: 0,
       amount_paid_cents: 85000,
@@ -280,48 +300,8 @@ describe('toCreatePayload', () => {
   })
 })
 
-describe('sumOfCopies', () => {
-  it('adds up in cents what all of them cost, or what is owed for all of them', () => {
-    expect(sumOfCopies(3, 850.75)).toBe(255225)
-    expect(sumOfCopies(3, 552.25)).toBe(165675)
-    expect(sumOfCopies(2, 0.01)).toBe(2)
-    expect(sumOfCopies(100, 1005.29)).toBe(10052900)
-  })
-
-  it.each([undefined, 1, 0, -3, 2.5, 101, Number.NaN])('has nothing to add up with %s of them', (quantity) => {
-    expect(sumOfCopies(quantity, 850.75)).toBeUndefined()
-  })
-
-  it.each([undefined, null, 0, -552.25, Number.NaN, Number.POSITIVE_INFINITY])('has nothing to add up with an amount of %s', (pesos) => {
-    expect(sumOfCopies(3, pesos)).toBeUndefined()
-  })
-})
-
-describe('balanceWithPrice', () => {
-  // 1,000.00, of which 400.00 are paid
-  const owed = { paid: 400, pending_balance: 600 }
-
-  it('moves what is owed as much as the price, because what was paid stays the same', () => {
-    expect(balanceWithPrice(owed, 1200)).toBe(800)
-    expect(balanceWithPrice(owed, 850.5)).toBe(450.5)
-    expect(balanceWithPrice({ paid: 0.2, pending_balance: 0.1 }, 0.4)).toBe(0.2)
-    expect(balanceWithPrice(owed, 400)).toBeUndefined()
-  })
-
-  it('comes back with the right price after one typed wrong', () => {
-    const wrong = { ...owed, pending_balance: balanceWithPrice(owed, 100) }
-    expect(wrong.pending_balance).toBe(600)
-    expect(balanceWithPrice(wrong, 1000)).toBe(600)
-  })
-
-  it('leaves alone the balance that somebody typed', () => {
-    expect(balanceWithPrice({ paid: undefined, pending_balance: 250 }, 1200)).toBe(250)
-    expect(balanceWithPrice({ paid: undefined, pending_balance: undefined }, 1200)).toBeUndefined()
-  })
-})
-
 describe('toUpdatePayload', () => {
-  const opened = treatmentToFormValues(treatment)
+  const opened = treatmentToFormValues({ ...treatment, status: 'completed' })
   /** Whose it was goes with any change */
   const seen = [{ patient_id: 'p1' }]
 
@@ -360,6 +340,20 @@ describe('toUpdatePayload', () => {
     expect(toUpdatePayload(wrong, [opened, wrong])).toEqual({
       price_cents: 7700, pending_balance_cents: 0, expected_money, seen: [...seen, ...seen],
     })
+  })
+
+  it('sends as owed what the deposit of an appointment leaves', () => {
+    const appointment = treatmentToFormValues(treatment)
+    expect(toUpdatePayload(appointment, [appointment])).toEqual({})
+    expect(toUpdatePayload({ ...appointment, paid: 500 }, [appointment])).toEqual({
+      pending_balance_cents: 35050, expected_money: [{ price_cents: 85050, balance_cents: 42525 }], seen,
+    })
+    expect(toUpdatePayload({ ...appointment, paid: undefined }, [appointment])).toMatchObject({ pending_balance_cents: 85050 })
+  })
+
+  it('does not say anything of the money of one that is cancelled', () => {
+    const appointment = treatmentToFormValues(treatment)
+    expect(toUpdatePayload({ ...appointment, status: 'cancelled', pending_balance: 100 }, [appointment])).toEqual({ status: 'cancelled', seen })
   })
 
   it('erases the notes when the person clears them', () => {

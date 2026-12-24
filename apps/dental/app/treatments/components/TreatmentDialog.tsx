@@ -4,22 +4,19 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ExternalLink } from 'lucide-react'
-import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
-import { describePatientError } from '@/app/patients/error-messages'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
 import { toPatientOptions } from '@/lib/patients/patient-options'
-import { sendChange } from '@/lib/patients/send-change'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
+import { centsToPesos } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
-import { describeTreatmentError, isMissingSetup } from '../error-messages'
+import { findQuestion, type PendingChange } from '../change-questions'
+import { isMissingSetup } from '../error-messages'
+import { balanceWithPrice, moneyToFormValues, toStoredMoney } from '../form-money'
 import {
-  balanceWithPrice,
   emptyTreatmentForm,
   errorsOfChanges,
   getServiceCostBasis,
@@ -27,7 +24,6 @@ import {
   getStoredCostBasis,
   getTreatmentCostCents,
   marginFromPrice,
-  moneyToFormValues,
   toCreatePayload,
   toUpdatePayload,
   treatmentFormSchema,
@@ -37,9 +33,12 @@ import {
   type TreatmentFormData,
 } from '../treatment-form-values'
 import { ChangedMeanwhile } from './ChangedMeanwhile'
+import { ChangeWindows } from './ChangeWindows'
 import { useCarefulClose } from './DiscardDialog'
+import { MissingSetup } from './MissingSetup'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
+import { toServiceOption, useQuickCreate } from './use-quick-create'
 import { useSavedValues } from './use-saved-values'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
 
@@ -66,7 +65,7 @@ interface TreatmentDialogProps {
 /** From top to bottom, to take the person to the first one that is wrong */
 const FIELD_ORDER = [
   'patient_id', 'service_id', 'treatment_date', 'treatment_time', 'minutes', 'quantity',
-  'sale_price', 'status', 'pending_balance',
+  'sale_price', 'status', 'paid', 'pending_balance',
 ] as const
 
 const validate = zodResolver(treatmentFormSchema)
@@ -103,8 +102,10 @@ export function TreatmentDialog({
   /** The same until it is saved, so trying again after losing the connection does not add another one */
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
+  const [asking, setAsking] = useState<PendingChange | null>(null)
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
+  const { createPatient, createService } = useQuickCreate(clinicId, loadRelatedData)
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
   useWindowFocus(target !== null)
@@ -212,7 +213,7 @@ export function TreatmentDialog({
 
   /** Somebody charged with the form open: what is owed now goes on screen, to look at it before saving again */
   const showMoney = ({ priceCents, balanceCents }: NonNullable<SaveResult['current']>) => {
-    const money = moneyToFormValues(priceCents, balanceCents)
+    const money = moneyToFormValues(priceCents, balanceCents, form.getValues('status'))
     const typed = form.getValues('sale_price')
     const price = typed === undefined || typed === maybeSaved.current[0].sale_price ? money.sale_price : typed
     learn(money)
@@ -221,53 +222,16 @@ export function TreatmentDialog({
     form.setValue('pending_balance', balanceWithPrice(money, price))
   }
 
-  /** Throws when it is not created, which is how the picker knows it has to stay open */
-  const quickCreate = async (endpoint: string, body: object, describe: typeof describePatientError) => {
-    const answer = await sendChange(endpoint, 'POST', body, clinicId)
-      .then(async (response) => ({ response, result: await response.json().catch(() => ({})) }))
-      .catch(() => null)
-    // Also when it was refused, or its answer got lost: it may exist, and has to be there to choose
-    void loadRelatedData()
-    if (answer?.response.ok) return answer.result.data ?? answer.result
-
-    const reason = answer
-      ? describe(t, answer.response.status, answer.result, '')
-      : t('treatments.errors.connectionLost')
-    // The picker only says that it failed. The reason goes after that, or it would be behind it
-    if (reason) setTimeout(() => toast.error(reason))
-    throw new Error(`${endpoint} did not create it`)
-  }
-
-  /**
-   * The last one that was tried. It may be saved even if its answer got lost, so corrected in the same
-   * quick window, or sent again just the same, it is that patient and not a second one.
-   */
-  const quickPatient = useRef<{ window?: Element; sent: string; id?: string }>()
-
-  const createPatient = async (data: any) => {
-    const sent = JSON.stringify(data)
-    const quickWindow = Array.from(document.querySelectorAll('[role="dialog"]')).pop()
-    const last = quickPatient.current
-    const isSamePatient = last !== undefined && (last.window === quickWindow || last.sent === sent)
-    const id = isSamePatient ? last.id : crypto.randomUUID?.()
-    quickPatient.current = { window: quickWindow, sent, id }
-    return toPatientOptions([await quickCreate('/api/patients', { ...data, request_id: id }, describePatientError)])[0]
-  }
-
-  const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
-    name: data?.name,
-    est_minutes: Number(data?.est_minutes || data?.duration_minutes || 0),
-    description: data?.description || undefined,
-    category: data?.category || undefined,
-  }, describeTreatmentError))
-
   const nameOf = (id: string) =>
     patientOptions.find(({ value }) => value === id)?.label ?? t('treatments.errors.anotherPatient')
 
-  const save = async (values: TreatmentFormData) => {
+  const save = async (values: TreatmentFormData): Promise<SaveResult> => {
     if (!editing) return onCreate({ ...toCreatePayload(values), request_id: requestId.current })
     const changes = toUpdatePayload(values, maybeSaved.current)
-    return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
+    if (Object.keys(changes).length === 0) return { ok: true }
+    const result = await onUpdate(editing.id, changes)
+    if (result.isLost) addSent(values)
+    return result
   }
 
   const showFirstError = (errors: object) =>
@@ -281,12 +245,37 @@ export function TreatmentDialog({
     if (now) showChanged(now)
   }
 
+  /** What has to be answered before saving. Null when nothing has */
+  const ask = (values: TreatmentFormData): PendingChange | null => {
+    if (!editing) return null
+    const treatment = { ...editing, ...toStoredMoney(maybeSaved.current[0]) }
+    const changes = toUpdatePayload(values, maybeSaved.current)
+    const question = findQuestion(treatment, changes, { canCharge: isAllowed('treatments.mark_paid') })
+    return question ? { treatment, changes, question } : null
+  }
+
   const submit = form.handleSubmit(async (values) => {
+    const pending = ask(values)
+    if (pending) return setAsking(pending)
     const result = await save(values)
-    if (result.isLost) addSent(values)
     if (result.ok) onClose()
     else showFailure(result)
   }, showFirstError)
+
+  const answer = async ({ pending_balance_cents: owed }: TreatmentChanges) => {
+    const values = form.getValues()
+    const result = await save(owed === undefined ? values : { ...values, pending_balance: centsToPesos(owed) || undefined })
+    if (result.ok) onClose()
+    else if (result.current) {
+      showMoney(result.current)
+      setAsking(ask(form.getValues()))
+    } else if (!result.isLost) {
+      // The form is where it can be put right
+      setAsking(null)
+      showFailure(result)
+    }
+    return result
+  }
 
   const submitAndAddAnother = form.handleSubmit(async (values) => {
     const result = await save(values)
@@ -346,32 +335,8 @@ export function TreatmentDialog({
         />
       </FormModal>
 
+      <ChangeWindows asking={asking} onClose={() => setAsking(null)} onAnswer={answer} />
       {question}
     </>
   )
 }
-
-/** Where to fix what the clinic has not set up yet. In another tab, because this one has what they wrote */
-function MissingSetup() {
-  const t = useTranslations()
-  const links = [{ href: '/time', label: t('time.title') }, { href: '/fixed-costs', label: t('fixedCosts.title') }]
-
-  return (
-    <div id="missing-setup" role="alert" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
-      <p>{t('treatments.errors.costPerMinuteMissing')}</p>
-      <div className="mt-1 flex flex-wrap gap-x-4">
-        {links.map((link) => (
-          <Link key={link.href} href={link.href} target="_blank" className="inline-flex min-h-[44px] items-center gap-1 underline">
-            {link.label}
-            <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-          </Link>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const toServiceOption = (service: Pick<Service, 'id' | 'name'>): SelectOption => ({
-  value: service.id,
-  label: service.name,
-})

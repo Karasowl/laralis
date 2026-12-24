@@ -22,6 +22,7 @@ import { holdsSlot } from '@/lib/calendar/conflict-detection';
 import { getPushNotificationServiceForRequest } from '@/lib/notifications/qa';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, getConvexDocumentByLegacyId, getConvexTreatmentsPage, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { getStartingMoney } from '@/lib/calc/treatment-money';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
 import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
 import { followFirstVisit } from '@/lib/patients/first-visit';
@@ -548,8 +549,7 @@ export async function POST(request: NextRequest) {
       if (!status) return 'scheduled';
       return status === 'pending' ? 'scheduled' : status;
     })();
-    const amountPaidVal = Number(payloadBody.amount_paid_cents ?? 0);
-    const pendingBalanceVal = Number(payloadBody.pending_balance_cents ?? Math.max(0, priceVal - amountPaidVal));
+    const { amount_paid_cents: paidCents, pending_balance_cents: balanceCents } = payloadBody;
     const quantityRaw = payloadBody.quantity ?? payloadBody.multiplier ?? 1;
     const quantity = Number(quantityRaw);
     if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
@@ -566,9 +566,12 @@ export async function POST(request: NextRequest) {
     if (normalizedStatus === 'completed' && (!priceVal || priceVal <= 0)) {
       return treatmentError(412, 'price_required', 'Tariff/price is required to complete a treatment.');
     }
-    if (amountPaidVal + pendingBalanceVal > priceVal) {
+    if ((paidCents ?? 0) + (balanceCents ?? 0) > priceVal) {
       return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
+    const { paidCents: amountPaidVal, balanceCents: pendingBalanceVal } = getStartingMoney({
+      status: normalizedStatus, priceCents: priceVal, paidCents, balanceCents,
+    });
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
       // With the await, a failure halfway reaches the catch below instead of leaving without an answer

@@ -118,7 +118,7 @@ describe('a form that is being saved', () => {
 
 describe('the money of a treatment that is owed', () => {
   // 800.00, of which 300.00 are paid
-  const owed = { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 }
+  const owed: Treatment = { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 }
   const field = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
   const type = (name: string, value: string) => {
     fireEvent.focus(field(name))
@@ -244,7 +244,7 @@ describe('an error that another field puts right', () => {
   })
 
   it('goes when the price is enough for what is owed', async () => {
-    await openWith({ sale_price: 350, pending_balance: 500 })
+    await openWith({ status: 'completed', sale_price: 350, pending_balance: 500 })
     save()
     await screen.findByText('treatments.errors.balanceExceedsPrice')
 
@@ -282,7 +282,7 @@ describe('an error that another field puts right', () => {
   })
 
   it('goes when they correct what is owed instead of the price', async () => {
-    await openWith({}, { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 })
+    await openWith({}, { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 })
     write('sale_price', '200')
     save()
     await screen.findByText('treatments.errors.priceBelowPaid')
@@ -460,12 +460,13 @@ describe('the lists of the form', () => {
 
   // Owing 1,234.57 of a price that went up by itself, the difference would count as already paid
   it('leave alone the price that was there when the person wrote what is owed', async () => {
-    const { rerender } = render(dialog())
+    const done = { kind: 'create', values: { status: 'completed' } } as const
+    const { rerender } = render(dialog({ target: done }))
     fireEvent.click(await screen.findByRole('button', { name: 'Limpieza' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'treatments.pendingBalance.hasPending' }))
     fireEvent.change(field('pending_balance'), { target: { value: '1234.57' } })
 
-    rerender(dialog({ services: services(150000) as never }))
+    rerender(dialog({ target: done, services: services(150000) as never }))
     await act(async () => {})
     expect(field('sale_price').value).toBe('1234.57')
   })

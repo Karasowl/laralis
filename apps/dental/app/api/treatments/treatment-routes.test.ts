@@ -163,6 +163,20 @@ describe('creating a treatment', () => {
     })
   })
 
+  it.each([
+    ['an appointment, whatever it says that was paid', { status: 'pending', amount_paid_cents: 90000 }, 0],
+    ['one that comes without a state', { status: undefined, amount_paid_cents: 90000 }, 0],
+    ['an appointment that says nothing of its money', { status: 'scheduled', amount_paid_cents: undefined }, 0],
+    ['an appointment with its deposit', { status: 'pending', amount_paid_cents: 20000 }, 20000],
+    ['one that is born cancelled', { status: 'cancelled', amount_paid_cents: 90000, pending_balance_cents: 0 }, 0],
+    ['one that is already done and paid', { status: 'completed', amount_paid_cents: 90000 }, 90000],
+  ])('starts %s owing what nobody has charged', async (_name, body, paid) => {
+    const response = await create({ pending_balance_cents: undefined, treatment_date: '2026-06-09', ...body })
+
+    expect(response.status).toBe(200)
+    expect(tables.treatments[1]).toMatchObject({ price_cents: 90000, amount_paid_cents: paid, pending_balance_cents: 90000 - paid })
+  })
+
   it('refuses an appointment that starts before the previous one ends', async () => {
     const response = await create({ treatment_time: '10:30' })
 
@@ -545,6 +559,17 @@ describe('editing a treatment', () => {
     await PUT(request('PUT', { pending_balance_cents: 30000, expected_money: [{ price_cents: 100000, balance_cents: 35000 }] }), on('booked'))
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 70000, pending_balance_cents: 30000 })
     expect(saved('booked')).not.toHaveProperty('expected_money')
+  })
+
+  it('completes an appointment and charges the rest at once, or leaves it owed', async () => {
+    await PUT(request('PUT', { status: 'completed' }), on('booked'))
+    expect(saved('booked')).toMatchObject({ status: 'completed', amount_paid_cents: 40000, pending_balance_cents: 60000, is_paid: false })
+
+    Object.assign(saved('booked')!, { status: 'scheduled' })
+    const expected_money = [{ price_cents: 100000, balance_cents: 60000 }]
+    const response = await PUT(request('PUT', { status: 'completed', pending_balance_cents: 0, expected_money }), on('booked'))
+    expect(response.status).toBe(200)
+    expect(saved('booked')).toMatchObject({ status: 'completed', amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
   })
 
   it('does not forgive the debt of an old one that was saved without a balance', async () => {

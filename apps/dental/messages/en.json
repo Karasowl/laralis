@@ -3418,6 +3418,20 @@
       "saving": "Saving...",
       "pendingPayments": "Pending payments ({count})"
     },
+    "complete": {
+      "title": "Complete and charge",
+      "charge": "Complete and charge",
+      "leaveOwed": "Leave it owed",
+      "back": "Go back",
+      "charged": "Treatment completed and charged"
+    },
+    "deposit": {
+      "title": "Deposit",
+      "description": "What the patient already paid. Leave it empty if nothing has been paid yet.",
+      "amount": "Deposit amount",
+      "owed": "{amount} is left to charge.",
+      "owedEach": "This is the deposit of each one. {amount} is left to charge for each one, and {total} for all {count}."
+    },
     "pendingBalance": {
       "title": "Pending Balance",
       "hasPending": "Has pending balance",
@@ -3453,6 +3467,8 @@
       "dateRequired": "Enter the date",
       "priceRequired": "Enter the sale price",
       "priceInvalid": "The price must be between $0 and $21,474,836",
+      "depositInvalid": "The deposit cannot be negative.",
+      "depositExceedsPrice": "The deposit cannot be higher than the price.",
       "priceBelowPaid": "The patient already paid more than that price. If what was paid is wrong, correct the balance first.",
       "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",

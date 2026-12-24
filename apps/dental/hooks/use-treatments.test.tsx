@@ -156,6 +156,22 @@ describe('saving a treatment', () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
   })
 
+  it('knows that one was completed and charged when it is sent again after its answer got lost', async () => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    const complete = () => act(() => result.current.updateTreatment('t1', {
+      status: 'completed', pending_balance_cents: 0, expected_money: [{ price_cents: 60000, balance_cents: 45000 }],
+    }))
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await complete()).toMatchObject({ isLost: true })
+    answers(409, { code: 'balance_changed', balance_cents: 0, price_cents: 60000 })
+    expect(await complete()).toEqual({ ok: true })
+    expect(toast.success).toHaveBeenCalledWith('treatments.complete.charged')
+
+    // When nothing got lost, somebody else did it
+    expect(await complete()).toMatchObject({ ok: false, code: 'balance_changed', current: { balanceCents: 0 } })
+  })
+
   it('tells apart what trying again would not change', async () => {
     const pay = () => saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
 

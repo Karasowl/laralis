@@ -6,6 +6,7 @@ import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
+import { DepositField } from './DepositField'
 import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
@@ -61,6 +62,7 @@ export function TreatmentForm({
   const isOpen = useIsOpen()
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
+  const status = useWatch({ control: form.control, name: 'status' })
   const notes = form.register('notes')
   const { errors } = form.formState
 
@@ -146,10 +148,11 @@ export function TreatmentForm({
           errorText={errorText}
         />
         <PriceFields form={form} costCents={costCents} errorText={errorText} disabled={isRefunded} />
-        <StatusField form={form} errorText={errorText} isRefunded={isRefunded} />
+        <StatusField form={form} errorText={errorText} isNew={!isEditing} isRefunded={isRefunded} />
       </FormSection>
 
-      {!isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
+      {status === 'pending' && <DepositField form={form} errorText={errorText} />}
+      {status === 'completed' && !isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
 
       <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField

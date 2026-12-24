@@ -24,7 +24,7 @@ interface TreatmentActions {
   onPay?: (treatment: Treatment) => void
   onRefund?: (treatment: Treatment) => void
   onDelete?: (treatment: Treatment) => void
-  onStatusChange?: (id: string, status: Treatment['status']) => Promise<unknown>
+  onStatusChange?: (treatment: Treatment, status: Treatment['status']) => Promise<unknown>
 }
 
 /** Less side space than the shared table, so a laptop shows every column at once */
@@ -121,7 +121,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       ) : (
         <StatusMenu
           value={treatment.status}
-          onChange={onStatusChange && ((next) => onStatusChange(treatment.id, next))}
+          onChange={onStatusChange && ((next) => onStatusChange(treatment, next))}
         />
       ),
     }

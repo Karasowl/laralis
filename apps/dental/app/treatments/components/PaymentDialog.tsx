@@ -19,7 +19,7 @@ import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
-import { hasWholeCents } from '../treatment-form-values'
+import { hasWholeCents } from '../form-money'
 import { keepNumber, useReturnFocus } from './window-helpers'
 
 interface PaymentDialogProps {
@@ -34,6 +34,8 @@ interface PaymentDialogProps {
     patient?: { first_name: string; last_name: string }
   } | null
   onSubmit: (treatmentId: string, amountCents: number, balanceCents: number) => Promise<SaveResult>
+  /** The treatment is being completed, and this completes it without charging it */
+  onLeaveOwed?: () => Promise<SaveResult>
 }
 
 export function PaymentDialog({
@@ -41,14 +43,18 @@ export function PaymentDialog({
   onOpenChange,
   treatment,
   onSubmit,
+  onLeaveOwed,
 }: PaymentDialogProps) {
   const t = useTranslations('treatments.payment')
+  const tComplete = useTranslations('treatments.complete')
   const tErrors = useTranslations('treatments.errors')
   const [amount, setAmount] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [saving, setSaving] = useState<'charge' | 'leave'>()
+  const isSubmitting = saving !== undefined
   const [balanceChanged, setBalanceChanged] = useState(false)
   const leaveOpener = useReturnFocus(open)
 
+  const isCompleting = onLeaveOwed !== undefined
   const treatmentId = treatment?.id
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
   /** `ifSavedCents` is what would be owed if the payment that got no answer was saved */
@@ -77,14 +83,14 @@ export function PaymentDialog({
     const wasSaved = !isOpening && shown.current.ifSavedCents === balanceCents
     shown.current = { treatmentId, balanceCents }
     if (wasSaved) {
-      toast.success(t('paymentSuccess'))
+      toast.success(isCompleting ? tComplete('charged') : t('paymentSuccess'))
       close()
       return
     }
     if (isOpening) suggestBalance()
     else setAmount('')
     setBalanceChanged(!isOpening)
-  }, [open, treatmentId, balanceCents, isSubmitting, close, suggestBalance, t])
+  }, [open, treatmentId, balanceCents, isSubmitting, isCompleting, close, suggestBalance, t, tComplete])
 
   if (!treatment) return null
 
@@ -94,15 +100,20 @@ export function PaymentDialog({
     : !hasWholeCents(Number(amount)) && tErrors('tooManyDecimals')
   const isValid = amountCents > 0 && !problem
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!isValid || isSubmitting) return
-
-    setIsSubmitting(true)
-    const { ok, isFinal, isLost } = await onSubmit(treatment.id, amountCents, balanceCents)
-    shown.current.ifSavedCents = isLost ? balanceCents - amountCents : undefined
-    setIsSubmitting(false)
+  const save = async (which: 'charge' | 'leave', send: () => Promise<SaveResult>) => {
+    if (isSubmitting) return
+    setSaving(which)
+    const { ok, isFinal, isLost } = await send()
+    shown.current.ifSavedCents = isLost && which === 'charge' ? balanceCents - amountCents : undefined
+    setSaving(undefined)
     if (ok || isFinal) close()
+  }
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    // This window can be open on top of a form, and React would send that one too
+    event.stopPropagation()
+    if (isValid) void save('charge', () => onSubmit(treatment.id, amountCents, balanceCents))
   }
 
   const patientName = treatment.patient
@@ -112,14 +123,14 @@ export function PaymentDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       <DialogContent
-        className="max-h-[95vh] overflow-y-auto sm:max-w-[425px]"
+        className="max-h-[95vh] overflow-y-auto sm:max-w-[480px]"
         // The shared window would give the cursor back to the button that charges, and `leaveOpener` avoids it
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CreditCard className="h-5 w-5" />
-            {t('registerPayment')}
+            {onLeaveOwed ? tComplete('title') : t('registerPayment')}
           </DialogTitle>
           <DialogDescription className="[overflow-wrap:anywhere]">
             {[patientName, treatment.service?.name].filter(Boolean).join(', ')}
@@ -199,15 +210,28 @@ export function PaymentDialog({
           <DialogFooter className="gap-2 sm:gap-0">
             <Button
               type="button"
-              variant="outline"
+              variant={onLeaveOwed ? 'ghost' : 'outline'}
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              {t('cancel')}
+              {onLeaveOwed ? tComplete('back') : t('cancel')}
             </Button>
+            {onLeaveOwed && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => save('leave', onLeaveOwed)}
+                disabled={isSubmitting}
+              >
+                {saving === 'leave' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <span>{tComplete('leaveOwed')}</span>
+              </Button>
+            )}
             <Button type="submit" disabled={!isValid || isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              <span>{isSubmitting ? t('saving') : t('registerPayment')}</span>
+              {saving === 'charge' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <span>
+                {saving === 'charge' ? t('saving') : onLeaveOwed ? tComplete('charge') : t('registerPayment')}
+              </span>
             </Button>
           </DialogFooter>
         </form>

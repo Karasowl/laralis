@@ -27,7 +27,7 @@ const newOne: TreatmentDialogTarget = { kind: 'create', values: {} }
 const editOf = (service: Service): TreatmentDialogTarget => ({
   kind: 'edit',
   treatment: {
-    id: 't2', patient_id: 'p2', patient: luis, service_id: service.id, service, status: 'pending',
+    id: 't2', patient_id: 'p2', patient: luis, service_id: service.id, service, status: 'completed',
     treatment_date: '2026-03-10', minutes: 45, price_cents: 80000, pending_balance_cents: 30000,
   } as unknown as Treatment,
 })

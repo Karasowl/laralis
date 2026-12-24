@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { moneyWithStatus } from '../form-money'
 import type { TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT } from './PickerField'
 
@@ -13,19 +14,23 @@ const STATUSES = ['pending', 'completed', 'cancelled'] as const
 interface StatusFieldProps {
   form: UseFormReturn<TreatmentFormData>
   errorText: (field: keyof TreatmentFormData) => string | undefined
+  isNew: boolean
   isRefunded: boolean
 }
 
-export function StatusField({ form, errorText, isRefunded }: StatusFieldProps) {
+export function StatusField({ form, errorText, isNew, isRefunded }: StatusFieldProps) {
   const t = useTranslations()
   const status = useWatch({ control: form.control, name: 'status' })
   const error = errorText('status')
   const message = error || (isRefunded && t('treatments.refund.alreadyRefunded'))
 
-  const change = (value: string) => form.setValue('status', value as TreatmentFormData['status'], {
-    shouldDirty: true,
-    shouldValidate: true,
-  })
+  const change = (value: string) => {
+    const next = value as TreatmentFormData['status']
+    const money = moneyWithStatus(form.getValues(), next, isNew)
+    form.setValue('paid', money.paid)
+    form.setValue('pending_balance', money.pending_balance)
+    form.setValue('status', next, { shouldDirty: true, shouldValidate: true })
+  }
 
   return (
     <div>

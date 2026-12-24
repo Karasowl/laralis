@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { isCompletedAndCharged } from '@/app/treatments/change-questions'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
@@ -320,7 +321,11 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   const updateTreatment = useCallback((id: string, changes: TreatmentChanges) =>
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
-      saved: () => t('common.updateSuccess', { entity }),
+      saved: () => isCompletedAndCharged(changes) ? t('treatments.complete.charged') : t('common.updateSuccess', { entity }),
+      // The money is the one that was sent
+      wasDone: (_status, { code, price_cents: price, balance_cents: nowOwed }, isRetry) =>
+        isRetry && code === 'balance_changed' && nowOwed === changes.pending_balance_cents
+        && price === (changes.price_cents ?? price),
     }), [entity, save, t])
 
   const deleteTreatment = useCallback((id: string) =>
