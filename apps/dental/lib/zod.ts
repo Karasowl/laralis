@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { isCalendarDate } from '@/lib/calendar/clinic-time';
 import { isPastDay } from '@/lib/patients/past-day';
 import { isBirthDate } from '@/lib/patients/patient-fields';
 import { getLocalDateISO } from '@/lib/utils';
