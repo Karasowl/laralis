@@ -105,12 +105,16 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
       const count = completedPaid.length
-      const activity = {
+      const firstDateOf = (rows: ImportedRecord[]) => firstRecordDate(rows.map(row => row.treatment_date), todayISO)
+      // Days that have not come yet, or before the first patient, do not lower the average
+      const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
-        firstRecord: firstRecordDate(convexTreatments.map((row: any) => row.treatment_date), todayISO),
-      }
-      // Days that have not come yet do not lower the average
-      const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, activity)
+        firstRecord: firstDateOf(convexTreatments.filter(row => row.status === 'completed')),
+      })
+      const planned = plannedCostsPeriod({ from: startISO, to: endISO }, {
+        today: todayISO,
+        firstRecord: firstDateOf(convexTreatments),
+      })
       const days = countDays(elapsed.from, elapsed.to)
 
       return NextResponse.json({
@@ -119,7 +123,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
           period,
           range: { from: startISO, to: endISO },
           // From this day the clinic has fixed costs to pay
-          active_from: plannedCostsPeriod({ from: startISO, to: endISO }, activity).from,
+          active_from: planned.from,
+          // First day with patients of the range, to measure the pace
+          elapsed_from: elapsed.from,
           total_cents: totalCents,
           completed_count: count,
           average_daily_cents: Math.round(totalCents / days),

@@ -160,7 +160,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         : '&period=month'
 
       const loadParts = () => fetchAll<any[]>([
-        { endpoint: `/api/fixed-costs?clinicId=${clinicId}` },
+        // Without a limit the route answers only the 50 newest, and the rent is the oldest
+        { endpoint: `/api/fixed-costs?clinicId=${clinicId}&limit=1000` },
         { endpoint: `/api/assets/summary?clinicId=${clinicId}` },
         { endpoint: `/api/settings/time?clinicId=${clinicId}` },
         { endpoint: `/api/reports/revenue?clinicId=${clinicId}${dateParams}` },
@@ -226,29 +227,19 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       const workingDaysConfig: WorkingDaysConfig | null =
         timeSettings?.working_days_config || null
 
-      let workingDaysResult: {
-        workingDays: number
-        elapsedWorkingDays: number
-        elapsedDays: number
-        remainingWorkingDays: number
-      }
+      const now = new Date()
+      const rangeStart = activeFrom ? parseLocalDate(activeFrom) : new Date(now.getFullYear(), now.getMonth(), 1)
+      const rangeEnd = endDate ? parseLocalDate(endDate) : new Date(now.getFullYear(), now.getMonth() + 1, 0)
+      const countWorkingDays = (from: Date) => workingDaysConfig
+        ? calculateWorkingDaysInRange(from, rangeEnd, getEffectivePattern(workingDaysConfig))
+        : estimateConfiguredWorkingDaysInRange(from, rangeEnd, workDays)
 
-      if (workingDaysConfig) {
-        const rangeStart = activeFrom ? parseLocalDate(activeFrom) : new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-        const rangeEnd = endDate ? parseLocalDate(endDate) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
-        workingDaysResult = calculateWorkingDaysInRange(
-          rangeStart,
-          rangeEnd,
-          getEffectivePattern(workingDaysConfig)
-        )
-      } else {
-        const now = new Date()
-        workingDaysResult = estimateConfiguredWorkingDaysInRange(
-          activeFrom ? parseLocalDate(activeFrom) : new Date(now.getFullYear(), now.getMonth(), 1),
-          endDate ? parseLocalDate(endDate) : new Date(now.getFullYear(), now.getMonth() + 1, 0),
-          workDays
-        )
-      }
+      const workingDaysResult = countWorkingDays(rangeStart)
+      // A clinic that opened on the 17th did not work the days before, and its pace
+      // is measured only with the ones it did
+      const { elapsedWorkingDays, elapsedDays } = revenuePayload?.elapsed_from
+        ? countWorkingDays(parseLocalDate(revenuePayload.elapsed_from))
+        : workingDaysResult
 
       // API returns { data: { total_cents: ... } } - extract the correct field
       const currentRevenueCents = Number(
@@ -287,7 +278,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         currentRevenueCents,
         calculations.monthlyTargetCents ?? 0,
         calculations.dailyTargetCents ?? 0,
-        workingDaysResult.elapsedWorkingDays
+        elapsedWorkingDays
       )
 
       setData({
@@ -314,9 +305,9 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         revenueGapCents: progress.revenueGapCents,
         daysToBreakEven: progress.daysToBreakEven,
         progressPercentage: progress.progressPercentage,
-        actualDaysWorked: workingDaysResult.elapsedWorkingDays,
+        actualDaysWorked: elapsedWorkingDays,
         totalWorkDaysInPeriod: workingDaysResult.workingDays,
-        elapsedDays: workingDaysResult.elapsedDays,
+        elapsedDays,
         remainingWorkingDays: workingDaysResult.remainingWorkingDays
       })
     } catch (err) {
