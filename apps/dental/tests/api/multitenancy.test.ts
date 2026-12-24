@@ -1,266 +1,152 @@
+// @vitest-environment node
 /**
- * Tests críticos de aislamiento multi-tenant
- * Verifican que los datos están correctamente aislados entre clínicas
+ * A clinic never sees nor changes what belongs to another one. Each test asks the real routes, with a
+ * session and with the data of three clinics stored together: two of Ana and one of Luis.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { NextRequest } from 'next/server';
-import { mockSupabaseClient } from '../setup';
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ANA, CENTRO, EVA, NORTE, SUR, app, call, sessionToken, type Row } from '@/tests/helpers/in-memory-app'
+import { GET as listPlatforms } from '@/app/api/marketing/platforms/route'
+import { GET as listPatients, POST as createPatient } from '@/app/api/patients/route'
+import { DELETE as deletePatient, GET as getPatient, PUT as updatePatient } from '@/app/api/patients/[id]/route'
+import { GET as listServices } from '@/app/api/services/route'
+import { GET as getWorkspace } from '@/app/api/workspaces/route'
+import { CONVEX_SESSION_COOKIE_NAME } from '@/lib/auth/convex-session'
 
-// Mock de las funciones de clínica
-vi.mock('@/lib/clinic', () => ({
-  getClinicIdOrDefault: vi.fn()
-}));
+const PATIENT_OF_LUIS = 'patient-sur'
+const DENIED = { status: 403, body: { error: 'Clinic access denied' } }
 
-import { getClinicIdOrDefault } from '@/lib/clinic';
+const patient = (id: string, clinic_id: string, first_name: string) => ({
+  id, clinic_id, first_name, last_name: 'Prueba', email: `${id}@laralis.test`, created_at: '2026-01-01T00:00:00.000Z',
+})
+const service = (id: string, clinic_id: string, name: string) => ({ id, clinic_id, name, est_minutes: 30, price_cents: 50000 })
+const platform = (id: string, clinic_id: string | null, display_name: string) => ({
+  id, clinic_id, display_name, entity_type: 'marketing_platform', is_system: clinic_id === null, is_active: true,
+})
+
+const sorted = (rows: Row[], field: string) => rows.map((row) => row[field]).sort()
+
+beforeEach(async () => {
+  app.reset({
+    patients: [
+      patient('patient-1', CENTRO, 'Juan'),
+      patient('patient-2', CENTRO, 'María'),
+      patient('patient-norte', NORTE, 'Rosa'),
+      patient(PATIENT_OF_LUIS, SUR, 'Pedro'),
+    ],
+    services: [
+      service('service-1', CENTRO, 'Limpieza'),
+      service('service-norte', NORTE, 'Corona'),
+      service('service-sur', SUR, 'Resina'),
+    ],
+    categories: [
+      platform('platform-1', null, 'Meta Ads'),
+      platform('platform-2', CENTRO, 'Volantes'),
+      platform('platform-norte', NORTE, 'Radio'),
+      platform('platform-sur', SUR, 'Perifoneo'),
+      { id: 'category-1', clinic_id: CENTRO, entity_type: 'expense', name: 'Renta', display_name: 'Renta' },
+    ],
+  })
+  await app.signIn(ANA, CENTRO)
+})
 
 describe('Multi-Tenancy - Aislamiento de Datos', () => {
-  const clinic1Id = 'clinic-1-uuid';
-  const clinic2Id = 'clinic-2-uuid';
-  const user1Id = 'user-1-uuid';
-  const user2Id = 'user-2-uuid';
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe('Patients API', () => {
     it('debe devolver solo pacientes de la clínica actual', async () => {
-      // Mock del usuario autenticado
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
+      const { status, body } = await call(listPatients, '/api/patients')
+      expect(status).toBe(200)
+      expect(sorted(body.data, 'first_name')).toEqual(['Juan', 'María'])
+      expect(body.data.every((row: Row) => row.clinic_id === CENTRO)).toBe(true)
 
-      // Mock de clinic ID
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(clinic1Id);
-
-      // Mock de la consulta de pacientes
-      const mockPatients = [
-        { id: 'patient-1', clinic_id: clinic1Id, first_name: 'Juan' },
-        { id: 'patient-2', clinic_id: clinic1Id, first_name: 'María' }
-      ];
-
-      mockSupabaseClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: mockPatients,
-          error: null
-        })
-      });
-
-      // Simular request
-      const request = new NextRequest('http://localhost/api/patients');
-      
-      // Importar y ejecutar la API
-      const { GET } = await import('@/app/api/patients/route');
-      const response = await GET(request);
-      const data = await response.json();
-
-      // Verificaciones
-      expect(mockSupabaseClient.from).toHaveBeenCalledWith('patients');
-      expect(data.data).toHaveLength(2);
-      expect(data.data.every((p: any) => p.clinic_id === clinic1Id)).toBe(true);
-    });
+      // The same person with her other clinic selected sees only that one
+      await app.signIn(ANA, NORTE)
+      expect(sorted((await call(listPatients, '/api/patients')).body.data, 'first_name')).toEqual(['Rosa'])
+    })
 
     it('debe rechazar acceso sin autenticación', async () => {
-      // Mock de usuario no autenticado
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: null },
-        error: new Error('No user')
-      });
-
-      const request = new NextRequest('http://localhost/api/patients');
-      const { GET } = await import('@/app/api/patients/route');
-      const response = await GET(request);
-
-      expect(response.status).toBe(401);
-    });
+      const refused = {
+        'without a session': undefined,
+        'with a session signed by somebody else': await sessionToken(ANA, { secret: 'another-secret' }),
+        'with an expired session': await sessionToken(ANA, { maxAgeSeconds: -1 }),
+      }
+      for (const [name, token] of Object.entries(refused)) {
+        app.cookies.delete(CONVEX_SESSION_COOKIE_NAME)
+        if (token) app.cookies.set(CONVEX_SESSION_COOKIE_NAME, token)
+        expect(await call(listPatients, '/api/patients'), name).toEqual({ status: 401, body: { error: 'Unauthorized' } })
+      }
+    })
 
     it('debe rechazar acceso sin contexto de clínica', async () => {
-      // Mock del usuario autenticado
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
+      await app.signIn(EVA)
+      expect(await call(listPatients, '/api/patients')).toEqual(DENIED)
 
-      // Mock de clinic ID null
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(null);
-
-      const request = new NextRequest('http://localhost/api/patients');
-      const { GET } = await import('@/app/api/patients/route');
-      const response = await GET(request);
-
-      expect(response.status).toBe(400);
-      const data = await response.json();
-      expect(data.error).toBe('No clinic context available');
-    });
-  });
+      // Writing the clinic of another person in the cookie opens nothing
+      await app.signIn(EVA, CENTRO)
+      expect(await call(listPatients, '/api/patients')).toEqual(DENIED)
+    })
+  })
 
   describe('Services API', () => {
     it('debe filtrar servicios por clinic_id', async () => {
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
-
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(clinic1Id);
-
-      const mockServices = [
-        { id: 'service-1', clinic_id: clinic1Id, name: 'Limpieza' }
-      ];
-
-      mockSupabaseClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: mockServices,
-          error: null
-        })
-      });
-
-      const request = new NextRequest('http://localhost/api/services');
-      const { GET } = await import('@/app/api/services/route');
-      const response = await GET(request);
-      const data = await response.json();
-
-      expect(data.data).toHaveLength(1);
-      expect(data.data[0].clinic_id).toBe(clinic1Id);
-    });
-  });
+      const { status, body } = await call(listServices, '/api/services')
+      expect(status).toBe(200)
+      expect(body).toHaveLength(1)
+      expect(body[0]).toMatchObject({ id: 'service-1', name: 'Limpieza', clinic_id: CENTRO })
+    })
+  })
 
   describe('Marketing Platforms API', () => {
     it('debe devolver solo plataformas del sistema O de la clínica actual', async () => {
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
-
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(clinic1Id);
-
-      const mockPlatforms = [
-        { id: 'platform-1', clinic_id: null, is_system: true, display_name: 'Meta Ads' },
-        { id: 'platform-2', clinic_id: clinic1Id, is_system: false, display_name: 'Custom Platform' }
-      ];
-
-      mockSupabaseClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        or: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: mockPlatforms,
-          error: null
-        })
-      });
-
-      const request = new NextRequest('http://localhost/api/marketing/platforms');
-      const { GET } = await import('@/app/api/marketing/platforms/route');
-      const response = await GET(request);
-      const data = await response.json();
-
-      expect(data.data).toHaveLength(2);
-      // Debe incluir plataformas del sistema (clinic_id null) y de la clínica actual
-      expect(data.data.some((p: any) => p.is_system && !p.clinic_id)).toBe(true);
-      expect(data.data.some((p: any) => !p.is_system && p.clinic_id === clinic1Id)).toBe(true);
-    });
-  });
+      const { status, body } = await call(listPlatforms, '/api/marketing/platforms')
+      expect(status).toBe(200)
+      expect(sorted(body.data, 'display_name')).toEqual(['Meta Ads', 'Volantes'])
+      expect(body.data.some((row: Row) => row.is_system && !row.clinic_id)).toBe(true)
+      expect(body.data.some((row: Row) => !row.is_system && row.clinic_id === CENTRO)).toBe(true)
+    })
+  })
 
   describe('Cross-Clinic Access Prevention', () => {
     it('debe prevenir acceso a datos de otra clínica via URL manipulation', async () => {
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
+      // The id of a patient of Luis in the address, alone and together with the clinic of Luis
+      const patientOfLuis = await call(getPatient, `/api/patients/${PATIENT_OF_LUIS}`, { id: PATIENT_OF_LUIS })
+      expect(patientOfLuis.status).toBe(404)
+      expect(JSON.stringify(patientOfLuis.body)).not.toContain('Pedro')
+      expect(await call(getPatient, `/api/patients/${PATIENT_OF_LUIS}?clinicId=${SUR}`, { id: PATIENT_OF_LUIS })).toEqual(DENIED)
+      expect(await call(listPatients, `/api/patients?clinicId=${SUR}`)).toEqual(DENIED)
 
-      // Usuario intenta acceder a datos de clinic2 pero su contexto es clinic1
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(clinic1Id);
-
-      // Mock que simula que no encuentra datos porque clinic_id no coincide
-      mockSupabaseClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: null,
-          error: { code: 'PGRST116', message: 'Row not found' }
-        })
-      });
-
-      // Intentar acceder a un paciente específico (esto debería fallar si el paciente no pertenece a la clínica)
-      const request = new NextRequest('http://localhost/api/patients/other-clinic-patient-id');
-      const { GET } = await import('@/app/api/patients/[id]/route');
-      const response = await GET(request, { params: { id: 'other-clinic-patient-id' } });
-
-      expect(response.status).toBe(404);
-    });
-  });
+      // With the clinic of Luis in the cookie she stays in one of hers
+      await app.signIn(ANA, SUR)
+      expect(sorted((await call(listPatients, '/api/patients')).body.data, 'first_name')).toEqual(['Juan', 'María'])
+    })
+  })
 
   describe('Workspace Isolation', () => {
     it('debe devolver solo workspaces del usuario propietario', async () => {
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
+      expect((await call(getWorkspace, '/api/workspaces')).body.workspace).toMatchObject({ id: 'workspace-ana', owner_id: ANA })
+      expect(sorted((await call(getWorkspace, '/api/workspaces?list=true')).body, 'id')).toEqual(['workspace-ana'])
 
-      const mockWorkspaces = [
-        { id: 'workspace-1', owner_id: user1Id, name: 'Mi Clínica' }
-      ];
-
-      mockSupabaseClient.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue({
-          data: mockWorkspaces,
-          error: null
-        })
-      });
-
-      const request = new NextRequest('http://localhost/api/workspaces');
-      const { GET } = await import('@/app/api/workspaces/route');
-      const response = await GET(request);
-      const data = await response.json();
-
-      // Debe haber filtrado por owner_id = user1Id
-      expect(mockSupabaseClient.from).toHaveBeenCalledWith('workspaces');
-      expect(data.workspace.owner_id).toBe(user1Id);
-    });
-  });
+      app.cookies.set('workspaceId', 'workspace-luis')
+      expect((await call(getWorkspace, '/api/workspaces')).body.workspace.owner_id).toBe(ANA)
+    })
+  })
 
   describe('Data Modification Security', () => {
     it('debe validar clinic_id en operaciones de escritura', async () => {
-      mockSupabaseClient.auth.getUser.mockResolvedValue({
-        data: { user: { id: user1Id } },
-        error: null
-      });
+      const before = app.rows('patients')
+      const body = { first_name: 'Test', last_name: 'Patient', email: 'test@example.com' }
 
-      vi.mocked(getClinicIdOrDefault).mockResolvedValue(clinic1Id);
+      // Nothing is created in the clinic of Luis, and his patient is not changed nor deleted
+      expect(await call(createPatient, '/api/patients', { method: 'POST', body: { ...body, clinic_id: SUR } })).toEqual(DENIED)
+      const changes = [
+        await call(updatePatient, `/api/patients/${PATIENT_OF_LUIS}`, { method: 'PUT', body, id: PATIENT_OF_LUIS }),
+        await call(deletePatient, `/api/patients/${PATIENT_OF_LUIS}`, { method: 'DELETE', id: PATIENT_OF_LUIS }),
+      ]
+      expect(changes.map(({ status }) => status)).toEqual([404, 404])
+      expect(app.rows('patients')).toEqual(before)
 
-      mockSupabaseClient.from.mockReturnValue({
-        insert: vi.fn().mockReturnThis(),
-        select: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { id: 'new-patient', clinic_id: clinic1Id },
-          error: null
-        })
-      });
-
-      const patientData = {
-        first_name: 'Test',
-        last_name: 'Patient',
-        email: 'test@example.com'
-      };
-
-      const request = new NextRequest('http://localhost/api/patients', {
-        method: 'POST',
-        body: JSON.stringify(patientData)
-      });
-
-      const { POST } = await import('@/app/api/patients/route');
-      const response = await POST(request);
-      const data = await response.json();
-
-      // Verificar que se insertó con el clinic_id correcto
-      expect(data.data.clinic_id).toBe(clinic1Id);
-    });
-  });
-});
+      const created = await call(createPatient, '/api/patients', { method: 'POST', body })
+      expect(created.status).toBe(200)
+      expect(created.body.data.clinic_id).toBe(CENTRO)
+      expect(app.row('patients', created.body.data.id)).toMatchObject({ ...body, clinic_id: CENTRO })
+    })
+  })
+})
