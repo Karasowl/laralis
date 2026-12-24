@@ -18,6 +18,8 @@ export interface ListedService extends ServicePricing {
   duration_minutes?: number | null
   margin_pct?: number | string | null
   discount_reason?: string | null
+  /** The discount came from the one for all the services. Without it, somebody put it in this one */
+  discount_is_general?: boolean | null
   fixed_cost_cents?: number | null
   variable_cost_cents?: number | null
   total_cost_cents?: number | null
@@ -46,6 +48,10 @@ function configuredMarkupOf({ margin_pct }: ListedService): number | null {
 export function hasDiscount({ discount_type, discount_value }: ServicePricing): boolean {
   return (discount_type === 'percentage' || discount_type === 'fixed') && Number(discount_value) > 0
 }
+
+/** A discount that somebody put in this service. The one for all the services does not touch it. */
+export const hasOwnDiscount = (service: ServicePricing & { discount_is_general?: boolean | null }): boolean =>
+  hasDiscount(service) && service.discount_is_general !== true
 
 function discountText(service: ListedService): string | null {
   if (!hasDiscount(service)) return null

@@ -24,9 +24,11 @@ export interface DiscountRules {
   priceCents?: number
   /** False when no service has a discount, so choosing none would do nothing */
   removable?: boolean
+  /** False when every service has its own discount, so the one for all of them would do nothing */
+  applicable?: boolean
 }
 
-export const discountSchema = ({ priceCents, removable = true }: DiscountRules = {}) =>
+export const discountSchema = ({ priceCents, removable = true, applicable = true }: DiscountRules = {}) =>
   z
     .object({
       discount_type: z.enum(['none', 'percentage', 'fixed']),
@@ -41,6 +43,8 @@ export const discountSchema = ({ priceCents, removable = true }: DiscountRules =
 
       if (type === 'none') {
         if (!removable) reject('discount_type', 'services.errors.discount_type')
+      } else if (!applicable) {
+        reject('discount_type', 'services.errors.discount_all_own')
       } else if (!(value > 0)) {
         reject('discount_value', 'services.errors.discount_amount')
       } else if (type === 'percentage') {

@@ -73,6 +73,8 @@ export const serviceInputSchema = z.object({
     schema.min(0, 'services.errors.discount').max(MAX_DISCOUNT_VALUE, 'services.errors.discount')
   ),
   discount_reason: optionalText(500, 'services.errors.reason_long'),
+  /** It is the discount for all the services, not one for this service */
+  discount_is_general: z.boolean().nullish(),
   supplies: z.array(recipeLineSchema).optional(),
 })
 
@@ -142,6 +144,10 @@ export function serviceChanges(current: ServicePricing, input: ServiceInput): Re
   }
   return Object.fromEntries(Object.entries(changes).filter(([, column]) => column !== undefined))
 }
+
+/** Remembers where a discount came from, so the next one for all the services changes only the one before */
+export const discountOrigin = ({ discount_type, discount_value, discount_is_general }: ServiceInput) =>
+  discount_type === undefined && discount_value === undefined ? {} : { discount_is_general: discount_is_general === true }
 
 /** The text of the first problem in the language of the person. */
 export function describeInputProblem(

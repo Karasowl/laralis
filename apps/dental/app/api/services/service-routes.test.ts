@@ -127,6 +127,32 @@ describe('PUT /api/services/[id]', () => {
     expect(saved()).toMatchObject({ price_cents: 74950, original_price_cents: 89950, discount_value: 150 })
   })
 
+  it('does not touch with the discount for all the one that somebody put by hand', async () => {
+    const general = { discount_type: 'percentage', discount_value: 5, discount_reason: null, discount_is_general: true }
+    const response = await update(general)
+    expect(response.status).toBe(200)
+    expect((await response.json()).data).toMatchObject({ price_cents: 80955, discount_value: 10, discount_reason: 'Verano' })
+    expect(calls).toEqual([])
+
+    await update(general, 'limpieza')
+    expect(saved()).toMatchObject({ price_cents: 61750, original_price_cents: 65000, discount_value: 5, discount_is_general: true })
+  })
+
+  it('remembers which discounts came from the one for all, until somebody puts another by hand', async () => {
+    Object.assign(tables.services[0], { discount_is_general: true })
+    await update({ discount_type: 'percentage', discount_value: 15, discount_is_general: true })
+    expect(saved()).toMatchObject({ price_cents: 76458, discount_is_general: true })
+    patch.mockClear()
+    await update({ original_price_cents: 100000 })
+    expect(saved()).not.toHaveProperty('discount_is_general')
+    patch.mockClear()
+    await update({ discount_value: 20 })
+    expect(saved()).toMatchObject({ discount_value: 20, discount_is_general: false })
+    patch.mockClear()
+    await update({ discount_type: 'none' })
+    expect(saved()).toMatchObject({ discount_type: 'none', discount_is_general: false })
+  })
+
   it('starts from the price patients pay when its original is out of date', async () => {
     Object.assign(tables.services[1], { price_cents: 70000 })
     await update({ discount_type: 'percentage', discount_value: 10 }, 'limpieza')

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { hasOwnDiscount } from '@/app/services/components/service-row';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -10,7 +11,7 @@ import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexD
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import type { ImportedRecord } from '../clinic-costs';
 import { canSetPrices, pricePermissionError } from '../price-permission';
-import { describeInputProblem, mergeRecipe, movesPrice, serviceChanges, serviceInputSchema } from '../service-input';
+import { describeInputProblem, discountOrigin, mergeRecipe, movesPrice, serviceChanges, serviceInputSchema } from '../service-input';
 import {
   byId,
   deleteRecipeRows,
@@ -162,6 +163,11 @@ export async function PUT(
       return NextResponse.json({ error: 'Service not found', message: t('services.errors.not_found') }, { status: 404 });
     }
 
+    // Somebody may have given it its own discount after the window of the one for all read the list
+    if (parsed.data.discount_is_general && hasOwnDiscount(current)) {
+      return NextResponse.json({ data: normalizeConvexRecord(current), message: 'Service keeps its own discount' });
+    }
+
     const changes = serviceChanges(current, parsed.data);
     if (typeof changes === 'string') return invalid(t(changes));
     if (movesPrice(current, changes) && !(await canSetPrices(userId, clinicId))) return pricePermissionError();
@@ -177,10 +183,11 @@ export async function PUT(
       if (unknownSupply) return invalid(t('services.errors.supply_missing'));
 
       if (recipe) await replaceRecipe(clinicId, params.id, recipe);
-      await patchConvexDocumentByLegacyId('services', params.id, { ...changes, updated_at });
+      const columns = { ...changes, ...discountOrigin(parsed.data), updated_at };
+      await patchConvexDocumentByLegacyId('services', params.id, columns);
 
       return NextResponse.json({
-        data: { ...normalizeConvexRecord(current), ...changes, updated_at },
+        data: { ...normalizeConvexRecord(current), ...columns },
         message: 'Service updated successfully'
       });
     }
