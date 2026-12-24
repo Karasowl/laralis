@@ -30,6 +30,7 @@ export function CategoryBreakdownCard({ costs, depreciationCents, nameOf }: Cate
     ? [{ category: 'depreciation', label: t('fixedCosts.categories.depreciation'), totalCents: depreciationCents }]
     : []
   const totalCents = [...manual, ...automatic].reduce((sum, line) => sum + line.totalCents, 0)
+  if (totalCents === 0) return null
 
   return (
     <Card>

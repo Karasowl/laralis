@@ -213,7 +213,7 @@ export default function FixedCostsPage() {
               />
             </div>
 
-            <div className="order-1 lg:order-2">
+            <div className="order-1 lg:order-2 empty:hidden">
               <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} nameOf={nameOf} />
             </div>
           </div>
