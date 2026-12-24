@@ -19,7 +19,9 @@ export function useCarefulClose({ isSaving, hasChanges, onClose }: FormWindow) {
   const requestClose = () => {
     // The answer is on its way. It would find another window open, and close that one
     if (isSaving) return
-    if (hasChanges()) setIsAsking(true)
+    // The shared window may have just asked the same, and its question is still on the screen
+    const wasAsked = document.querySelector('[role="alertdialog"][data-state="open"]') !== null
+    if (hasChanges() && !wasAsked) setIsAsking(true)
     else onClose()
   }
 

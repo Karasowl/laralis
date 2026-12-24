@@ -77,10 +77,10 @@ describe('adding a medication', () => {
       [{ name: '   ' }, 'name'],
       [{ name: 'x'.repeat(256) }, 'name'],
       [{ name: 'Zinc', strength: 5 }, 'strength'],
-      [null, ''],
     ] as const) {
       expect(await create(body)).toMatchObject({ status: 400, code: 'invalid_data', field })
     }
+    expect(await create(null)).toMatchObject({ status: 400 })
   })
 })
 

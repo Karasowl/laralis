@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SelectOption } from '@/components/ui/select-with-create'
@@ -11,9 +12,9 @@ let wizard: { onValueChange: (value: string) => void; onCreatedOption: (option: 
 vi.mock('@/components/ui/select-with-create', async (importOriginal) => {
   const { SelectWithCreate } = await importOriginal<typeof import('@/components/ui/select-with-create')>()
   return {
-    SelectWithCreate: (props: any) => {
+    SelectWithCreate: (props: ComponentProps<typeof SelectWithCreate>) => {
       if (props.createMode !== 'serviceWizard') return <SelectWithCreate {...props} />
-      wizard = props
+      wizard = props as typeof wizard
       return <p data-testid="service">{props.value}</p>
     },
   }
@@ -64,11 +65,15 @@ const write = (name: string, value: string) => fireEvent.change(
 )
 const openQuickWindow = async () => {
   fireEvent.click(patientPicker())
-  fireEvent.click(await screen.findByRole('button', { name: 'patients.addPatient' }))
+  const add = (await screen.findByText('patients.addPatient')).closest('button')!
+  // As the browser does: Enter also presses the button, unless the key was already taken
+  if (fireEvent.keyDown(add, { key: 'Enter' })) fireEvent.click(add)
   await screen.findByRole('dialog', { name: 'patients.create_title' })
 }
-/** With Escape, that closes it also while it is saving. The button to cancel waits then */
-const closeQuickWindow = () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'patients.create_title' }), { key: 'Escape' })
+const quickWindow = () => screen.getByRole('dialog', { name: 'patients.create_title' })
+const cancelQuickWindow = () => fireEvent.click(within(quickWindow()).getByRole('button', { name: 'cancel' }))
+/** While it is saving. The button to cancel waits then */
+const closeQuickWindow = () => fireEvent.keyDown(quickWindow(), { key: 'Escape' })
 const choose = async (name: string) => {
   fireEvent.click(patientPicker())
   fireEvent.click(await screen.findByRole('option', { name }))
@@ -80,8 +85,8 @@ const finishWizard = () => act(async () => {
 })
 /** What was sent when Create was pressed, and how to answer it */
 const create = async (firstName: string, lastName: string) => {
-  write('first_name', firstName)
-  write('last_name', lastName)
+  fireEvent.change(within(quickWindow()).getByLabelText(/fields\.first_name/), { target: { value: firstName } })
+  fireEvent.change(within(quickWindow()).getByLabelText(/fields\.last_name/), { target: { value: lastName } })
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'create' })) })
   return sent[sent.length - 1]
 }
@@ -105,14 +110,14 @@ describe('a patient added from the form of a treatment, whose answer got lost', 
     await openQuickWindow()
     const rosita = await create('Rosita', 'Mal')
     await loseAnswer(rosita)
-    closeQuickWindow()
+    cancelQuickWindow()
     await openQuickWindow()
     const beto = await create('Beto', 'Sol')
     expect(beto.body.request_id).toEqual(expect.any(String))
     expect(beto.body.request_id).not.toBe(rosita.body.request_id)
 
     await loseAnswer(beto)
-    closeQuickWindow()
+    cancelQuickWindow()
     await openQuickWindow()
     expect((await create('Beto', 'Sol')).body.request_id).toBe(beto.body.request_id)
   })
@@ -208,6 +213,37 @@ describe('what was added from the form of a treatment', () => {
     await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
 
     expect(patientPicker().textContent).toBe('Luis Prueba')
+  })
+
+  it.each([
+    [
+      'its quick window open again',
+      openQuickWindow,
+      async () => {
+        // It stays open: somebody else may be half written in it
+        cancelQuickWindow()
+        await choose('Eva Prueba')
+      },
+    ],
+    [
+      'the list of patients open',
+      async () => { fireEvent.click(patientPicker()) },
+      async () => { fireEvent.click(screen.getByRole('option', { name: 'Eva Prueba' })) },
+    ],
+  ])('leaves who was chosen when a patient arrives after closing its quick window, with %s', async (_name, goOn, chooseEva) => {
+    // The open list hides the rest from a screen reader
+    const chosen = () => within(document.getElementById('treatment-patient_id')!).getByRole('combobox', { hidden: true }).textContent
+    render(dialog(editOf(cleaning)))
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    closeQuickWindow()
+    await goOn()
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+    expect(chosen()).toBe('Luis Prueba')
+
+    // She was left out that time only
+    await chooseEva()
+    expect(chosen()).toBe('Eva Prueba')
   })
 
   it('takes the place of who was chosen before when its quick window is still open', async () => {

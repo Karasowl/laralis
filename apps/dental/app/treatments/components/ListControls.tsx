@@ -51,7 +51,7 @@ export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
             className={cn(TAB, type === option ? TAB_ON : TAB_OFF)}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
-            {t(label)}
+            <span>{t(label)}</span>
           </button>
         ))}
       </div>

@@ -166,12 +166,15 @@ export function PaymentDialog({
                       setAmount(e.target.value)
                       isSuggested.current = false
                     }}
-                    // What is typed after the first touch takes its place instead of going behind it
+                    // What is typed after the first touch takes its place instead of going behind it. When the
+                    // button of a mouse is let go, the browser would take the selection away
+                    onMouseUp={(e) => isSuggested.current && e.preventDefault()}
                     onClick={(e) => {
                       if (isSuggested.current) e.currentTarget.select()
                       isSuggested.current = false
                     }}
-                    className="pl-9"
+                    // It opens selected, and the selected text of the app is almost white in the light theme
+                    className="pl-9 selection:text-foreground"
                     placeholder={t('amountPlaceholder')}
                     aria-invalid={Boolean(problem)}
                     aria-describedby="payment-amount-error"
