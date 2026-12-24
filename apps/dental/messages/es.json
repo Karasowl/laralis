@@ -3324,7 +3324,8 @@
       "goalAboveBreakEven": "Lo que tu meta pide por encima del punto de equilibrio",
       "goalBelowBreakEven": "Tu meta de {amount} no cubre los costos, por eso se usa el punto de equilibrio",
       "workDaysOfMonth": "{days, plural, one {# día laboral al mes} other {# días laborales al mes}}",
-      "monthlyFixedWithDepreciation": "Al mes, con la depreciación del equipo incluida"
+      "monthlyFixedWithDepreciation": "Al mes, con la depreciación del equipo incluida",
+      "contributionPerHundred": "Por cada {hundred} de ingresos, {margin} contribuyen a cubrir costos fijos y generar utilidad"
     }
   },
   "settings_duplicate2": {

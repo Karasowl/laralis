@@ -3349,7 +3349,8 @@
       "goalAboveBreakEven": "What your goal asks for above the break-even point",
       "goalBelowBreakEven": "Your goal of {amount} does not cover the costs, so the break-even point is used",
       "workDaysOfMonth": "{days, plural, one {# work day per month} other {# work days per month}}",
-      "monthlyFixedWithDepreciation": "Per month, including equipment depreciation"
+      "monthlyFixedWithDepreciation": "Per month, including equipment depreciation",
+      "contributionPerHundred": "For every {hundred} of revenue, {margin} contributes to covering fixed costs and profit"
     }
   },
   "expenses": {

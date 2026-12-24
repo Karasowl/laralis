@@ -5,6 +5,7 @@ import { PieChart } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { HelpTip } from '@/components/dashboard/panel/HelpTip'
+import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 
 interface ContributionAnalysisProps {
   numbers: BreakEvenNumbers
@@ -19,6 +20,7 @@ export function ContributionAnalysis({
   contributionMargin = numbers.contributionMargin,
 }: ContributionAnalysisProps) {
   const t = useTranslations('equilibrium')
+  const { format } = usePanelCurrency()
 
   const formatPercent = (value: number) => `${value.toFixed(1)}%`
 
@@ -70,7 +72,10 @@ export function ContributionAnalysis({
 
         <div className="space-y-2 rounded-lg bg-muted/50 p-4">
           <p className="text-sm text-muted-foreground">
-            {t('contribution_explanation', { margin: contributionMargin.toFixed(2) })}
+            {t('sections.contributionPerHundred', {
+              hundred: format(100_00),
+              margin: format(Math.round(contributionMargin * 100)),
+            })}
           </p>
           <p className="text-xs text-muted-foreground">
             {numbers.variableCostSource === 'calculated'
