@@ -22,6 +22,15 @@ describe('comparePlannedVsActual', () => {
     expect(result.category_breakdown[0].variance_pct).toBeCloseTo(-5.6, 1)
   })
 
+  it('puts the same cost with the same name in one row', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'Gas', category: 'utilities', amount_cents: 80000 }, { concept: 'Contador', category: 'other', amount_cents: 50000 }],
+      [{ category: 'Servicios', subcategory: 'Gas', amount_cents: 80000 }, { category: 'Otros', subcategory: 'Contador', amount_cents: 50000 }]
+    )
+    expect(rows).toHaveLength(2)
+    expect(rows.every(row => row.variance_cents === 0)).toBe(true)
+  })
+
   it('believes the concept before the category, and keeps the words of the person', () => {
     expect(plannedCostCategory({ concept: 'Luz', category: 'other' })).toBe('Servicios')
     expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')

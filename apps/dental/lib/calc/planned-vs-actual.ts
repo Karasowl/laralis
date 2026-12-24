@@ -30,15 +30,18 @@ const SHARED_CATEGORIES = new Set([
 ])
 
 /**
- * The concept decides when it names a known category. If it does not ("Asistente"), the
- * category of the cost does, so it meets the expenses of the same kind.
+ * The most specific name decides when it is a known category. If it is not ("Asistente",
+ * "Gas"), the general one does, so a planned cost meets the expenses of the same kind.
  */
-export function plannedCostCategory(cost: PlannedCost): string {
-  const byConcept = normalizeCostCategory(cost.concept)
-  if (SHARED_CATEGORIES.has(byConcept)) return byConcept
-  const byCategory = normalizeCostCategory(cost.category)
-  return SHARED_CATEGORIES.has(byCategory) ? byCategory : byConcept
+function costKind(specific: string | null | undefined, general: string | null | undefined): string {
+  const bySpecific = normalizeCostCategory(specific || general)
+  if (SHARED_CATEGORIES.has(bySpecific)) return bySpecific
+  const byGeneral = normalizeCostCategory(general)
+  return SHARED_CATEGORIES.has(byGeneral) ? byGeneral : bySpecific
 }
+
+export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept, cost.category)
+const actualCostCategory = (cost: ActualCost) => costKind(cost.subcategory, cost.category)
 
 function sumByCategory<T extends { amount_cents?: number | null }>(
   rows: T[],
@@ -54,7 +57,7 @@ function sumByCategory<T extends { amount_cents?: number | null }>(
 
 export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCost[]) {
   const plannedTotals = sumByCategory(planned, plannedCostCategory)
-  const actualTotals = sumByCategory(actual, cost => normalizeCostCategory(cost.subcategory || cost.category))
+  const actualTotals = sumByCategory(actual, actualCostCategory)
   const total = (totals: Map<string, number>) => Array.from(totals.values()).reduce((sum, cents) => sum + cents, 0)
   const plannedCents = total(plannedTotals)
   const actualCents = total(actualTotals)
