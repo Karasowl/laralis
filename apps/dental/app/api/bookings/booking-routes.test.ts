@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOOKING, CLINIC, add, answer, askedAlso, askedBy, confirm, fake, remove, rowsOf, startFake, stopFake } from './bookings.test-helper'
+import { BOOKING, CLINIC, add, answer, askedAlso, askedBy, check, confirm, fake, remove, rowsOf, startFake, stopFake } from './bookings.test-helper'
 
 vi.mock('next/headers', async () => (await import('./bookings.test-helper')).modules.headers)
 vi.mock('@/lib/clinic', async () => (await import('./bookings.test-helper')).modules.clinic)
@@ -114,16 +114,29 @@ describe('confirming a request from the public page', () => {
     expect(fake.tables.treatments.map((row) => row.patient_id)).toEqual([fake.tables.patients[1].id, fake.tables.patients[1].id])
   })
 
-  it('leaves alone the appointment that it already had when a late try of the form puts it back to pending', async () => {
+  it.each(['confirm', 'reject'] as const)('leaves alone the appointment that it had when a late try of the form brings it back and somebody goes to %s it', async (action) => {
     await confirm()
-    const charged = { treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 }
-    Object.assign(fake.tables.treatments[0], charged)
+    const [appointment] = fake.tables.treatments
     askedBy({ status: 'pending', patient_id: null, treatment_id: null, confirmed_at: null })
+    // It does not fight for the hour with its own appointment
+    expect((await check()).data).toMatchObject({ status: 'pending', conflicts: [] })
 
-    expect(await confirm()).toMatchObject({ status: 200, data: { status: 'confirmed' } })
+    const charged = { patient_id: 'ana', treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 }
+    Object.assign(appointment, charged)
+    expect(await answer(action)).toMatchObject({ status: 409, error: 'already_answered', booking_status: 'confirmed' })
     expect(fake.tables.treatments).toHaveLength(1)
     expect(fake.tables.treatments[0]).toMatchObject(charged)
-    expect(fake.tables.public_bookings[0]).toMatchObject({ status: 'confirmed', treatment_id: fake.tables.treatments[0].id })
+    expect(fake.tables.public_bookings[0]).toMatchObject({ status: 'confirmed', patient_id: 'ana', treatment_id: appointment.id })
+  })
+
+  it('gets another appointment when somebody takes back the one that it had at that same moment', async () => {
+    await confirm()
+    const [{ id }] = fake.tables.treatments
+    askedBy({ status: 'pending', treatment_id: null })
+    fake.beforeSaving = () => remove('treatments', id)
+
+    expect(await confirm()).toMatchObject({ status: 200, data: { status: 'confirmed', treatment_id: id } })
+    expect(fake.tables.treatments).toMatchObject([{ id, treatment_time: '10:00', status: 'scheduled' }])
   })
 
   it('makes no appointment for a time that is over', async () => {

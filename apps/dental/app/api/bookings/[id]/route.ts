@@ -325,7 +325,7 @@ export async function PATCH(
 
       return parsed.data.action === 'confirm'
         ? await confirmRequest({ booking, clinicId, userId, patientId: parsed.data.patient_id })
-        : await rejectRequest({ booking, clinicId, rejectionReason: parsed.data.rejection_reason })
+        : await rejectRequest({ booking, clinicId, userId, rejectionReason: parsed.data.rejection_reason })
     }
 
     const { data: booking, error: bookingError } = await supabaseAdmin

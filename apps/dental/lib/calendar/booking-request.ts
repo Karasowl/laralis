@@ -17,6 +17,9 @@ export function cameFromForm(booking: Record<string, any>, requestId: string | u
   return booking.id === bookingIdFor(booking.clinic_id, requestId, booking as RequestedTime)
 }
 
+/** Its appointment takes the id from the request, so confirming it twice never makes two */
+export const appointmentIdOf = (booking: Record<string, any>): string => idFromRequest(booking.clinic_id, booking.id, 'treatment')
+
 /** Its hour already started. It can not become an appointment any more, so it holds no hour either */
 export function isRequestOver(booking: Record<string, any>, now: ClinicMoment = getClinicNow()): boolean {
   return minutesUntil(now, { date: booking.requested_date, minutes: timeToMinutes(booking.requested_time) ?? 0 }) < 0

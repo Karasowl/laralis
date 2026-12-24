@@ -1,5 +1,5 @@
 import { readFixedCostPerMinuteCents } from '@/app/api/services/clinic-costs'
-import { isRequestOver } from '@/lib/calendar/booking-request'
+import { appointmentIdOf, isRequestOver } from '@/lib/calendar/booking-request'
 import { getClinicNow } from '@/lib/calendar/clinic-time'
 import { checkConflicts, onlineRequestId } from '@/lib/calendar/conflict-detection'
 import type { PendingRequest, RequestCheck } from '@/lib/calendar/pending-request'
@@ -65,7 +65,10 @@ export async function checkRequest(booking: Row, clinicId: string, withContact: 
     time: normalizeTime(booking.requested_time) ?? '',
     duration_minutes: getRequestMinutes(booking, rows),
   }
-  const { conflicts } = checkConflicts(asked, listAppointments(rows, asked.date), onlineRequestId(booking.id))
+  // A late try of the form can bring back one that was confirmed. Its own appointment does not take its hour
+  const ownId = appointmentIdOf(booking)
+  const others = listAppointments(rows, asked.date).filter(({ id }) => id !== ownId)
+  const { conflicts } = checkConflicts(asked, others, onlineRequestId(booking.id))
   return {
     status,
     conflicts,

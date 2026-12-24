@@ -2,12 +2,11 @@ import { NextResponse } from 'next/server'
 import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/costs'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
 import { answerRequest } from '@/lib/calendar/answer-request'
-import { isRequestOver } from '@/lib/calendar/booking-request'
+import { appointmentIdOf, isRequestOver } from '@/lib/calendar/booking-request'
 import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
 import { getRequestMinutes, getRequestPriceCents, normalizeTime } from '@/lib/calendar/schedule'
 import { findBlockingAppointments, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic } from '@/lib/convex/server'
-import { idFromRequest } from '@/lib/patients/request-id'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { findRequestPatient } from './request-patient'
 
@@ -39,6 +38,29 @@ const patientChoiceNeeded = () => NextResponse.json(
   { status: 409 }
 )
 
+const confirmedWith = (appointment: Row, userId: string, now: string) => ({
+  status: 'confirmed' as const,
+  patient_id: appointment.patient_id,
+  treatment_id: appointment.id,
+  confirmed_at: now,
+  confirmed_by: userId,
+  updated_at: now,
+})
+
+/**
+ * The answer that it already has, or 'pending'. A late try of the form can bring back a request that was
+ * confirmed. Its appointment is still there, and since then somebody may have moved it or charged it, so
+ * only the request changes.
+ */
+async function readAnswer(booking: Row, clinicId: string, userId: string): Promise<string | null> {
+  if (booking.status !== 'pending') return booking.status
+  const appointment = (await getConvexDocumentByLegacyId('treatments', appointmentIdOf(booking))) as Row | null
+  if (!appointment) return 'pending'
+
+  const saved = await answerRequest(clinicId, booking.id, confirmedWith(appointment, userId, new Date().toISOString()))
+  return saved.status
+}
+
 /**
  * Turns the request into an appointment, not charged yet, with the price that the patient saw and the
  * costs of today. Another request for the same hour does not stop it: the staff chooses.
@@ -51,7 +73,8 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
   /** The record that somebody chose, null for a new one, and undefined when nobody chose */
   patientId?: string | null
 }) {
-  if (booking.status !== 'pending') return alreadyAnswered(booking.status)
+  const answer = await readAnswer(booking, clinicId, userId)
+  if (answer !== 'pending') return alreadyAnswered(answer)
   if (isRequestOver(booking)) {
     return NextResponse.json(
       { error: 'booking_time_passed', message: 'The time of this booking request is already over.' },
@@ -86,7 +109,7 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
   const marginPct = Number(service.margin_pct ?? 0)
   const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({ pendingBalanceCents: priceCents, status: 'scheduled' })
   const treatment = {
-    id: idFromRequest(clinicId, booking.id, 'treatment'),
+    id: appointmentIdOf(booking),
     clinic_id: clinicId,
     patient_id: patient.id,
     service_id: serviceId,
@@ -113,14 +136,7 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
     created_at: now,
     updated_at: now,
   }
-  const changes = {
-    status: 'confirmed' as const,
-    patient_id: patient.id,
-    treatment_id: treatment.id,
-    confirmed_at: now,
-    confirmed_by: userId,
-    updated_at: now,
-  }
+  const changes = confirmedWith(treatment, userId, now)
 
   const saved = await answerRequest(clinicId, booking.id, changes, [
     ...(patient.record ? [patient.record] : []),
@@ -157,12 +173,14 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
 }
 
 /** Lets go of the hour. The patient gets no message: the clinic answers them on its own */
-export async function rejectRequest({ booking, clinicId, rejectionReason }: {
+export async function rejectRequest({ booking, clinicId, userId, rejectionReason }: {
   booking: Row
   clinicId: string
+  userId: string
   rejectionReason?: string | null
 }) {
-  if (booking.status !== 'pending') return alreadyAnswered(booking.status)
+  const answer = await readAnswer(booking, clinicId, userId)
+  if (answer !== 'pending') return alreadyAnswered(answer)
 
   const changes = {
     status: 'rejected' as const,

@@ -99,8 +99,8 @@ async function findRow(ctx: any, table: string, legacyId: string): Promise<(Doc 
  * same moment one is told that it already had its answer. The appointment and the patient of a
  * confirmed one are saved in this same transaction, so nothing stays halfway either. A new row never
  * goes over one that is there: somebody may have corrected that patient or charged that appointment.
- * It comes back without an answer and still 'pending' when the record of the patient is not there any
- * more.
+ * It comes back without an answer and still 'pending' when that patient, or an appointment that it had
+ * from before, is not there any more.
  */
 export const answerRequest = mutation({
   args: {
@@ -126,10 +126,14 @@ export const answerRequest = mutation({
     if (request.status !== 'pending') return { answered: false, status: String(request.status) }
 
     const isWhole = (row: Doc) => Boolean(row.clinic_id)
-    // The record that the appointment goes to may have been deleted since somebody chose it
+    const isNew = (table: string, id: string) =>
+      args.rows.some((added) => added.table === table && added.legacyId === id && isWhole(added.row))
+    const isMissing = async (table: string, id?: string | null) => id && !isNew(table, id) && !(await findRow(ctx, table, id))
+    // Somebody may have deleted the record that the appointment goes to, or the appointment that it already had
     const patientId = args.rows.find(({ table }) => table === 'treatments')?.row.patient_id
-    const isNewPatient = args.rows.some(({ table, legacyId, row }) => table === 'patients' && legacyId === patientId && isWhole(row))
-    if (patientId && !isNewPatient && !(await findRow(ctx, 'patients', patientId))) return { answered: false, status: 'pending' }
+    if ((await isMissing('patients', patientId)) || (await isMissing('treatments', args.changes.treatment_id))) {
+      return { answered: false, status: 'pending' }
+    }
 
     const now = new Date().toISOString()
     for (const { table, legacyId, row } of args.rows) {

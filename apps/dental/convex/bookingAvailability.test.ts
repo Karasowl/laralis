@@ -62,6 +62,17 @@ describe('answering a request from the public page', () => {
     expect(ctx.stored).toEqual({ public_bookings: [expect.objectContaining({ status: 'pending' })] })
   })
 
+  it('is not confirmed without its appointment, which comes with the answer or was there from before', async () => {
+    const ctx = createFakeCtx({ public_bookings: [request] })
+    const again = { ...confirmation, rows: [] }
+    expect(await runHandler(answerRequest, ctx, again)).toEqual({ answered: false, status: 'pending' })
+    expect(ctx.stored.public_bookings).toMatchObject([{ status: 'pending' }])
+
+    ctx.stored.treatments = [{ _id: 'treatments:9', _creationTime: 9, legacyId: 't1', treatment_time: '12:00' }]
+    expect(await runHandler(answerRequest, ctx, again)).toEqual({ answered: true, status: 'confirmed' })
+    expect(ctx.stored.treatments).toMatchObject([{ treatment_time: '12:00' }])
+  })
+
   it.each(['confirmed', 'rejected', 'cancelled'])('saves nothing of an answer to one that is already %s', async (status) => {
     const ctx = createFakeCtx({ public_bookings: [{ ...request, status }] })
 
