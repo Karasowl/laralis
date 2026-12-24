@@ -23,7 +23,10 @@ export interface ProfitBreakdown {
   real_margin_pct: number
   theoretical_profit_cents: number
   theoretical_margin_pct: number
-  /** Planned costs minus registered expenses. Positive: less was spent than planned. */
+  /**
+   * Materials and planned fixed costs minus registered expenses. Positive: less was
+   * spent than planned. Depreciation is a cost, but nobody pays it or registers it.
+   */
   difference_cents: number
   gross_profit_cents: number
   gross_margin_pct: number
@@ -48,7 +51,7 @@ export function calculateProfit(input: ProfitInput): ProfitBreakdown {
     real_margin_pct: realMarginPct,
     theoretical_profit_cents: theoreticalProfitCents,
     theoretical_margin_pct: marginPct(theoreticalProfitCents, input.billedRevenueCents),
-    difference_cents: plannedCostsCents - input.expensesCents,
+    difference_cents: input.variableCostsCents + input.configuredFixedCents - input.expensesCents,
     gross_profit_cents: grossProfitCents,
     gross_margin_pct: marginPct(grossProfitCents, input.billedRevenueCents),
     net_profit_cents: realProfitCents,

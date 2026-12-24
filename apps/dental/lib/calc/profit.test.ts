@@ -24,11 +24,15 @@ describe('profit of a period', () => {
   })
 
   it('says how much less was spent than planned, without mixing pending payments', () => {
-    // Planned: 344,000 + 4,680,000 + 200,000. Registered: 1,090,000.
-    expect(calculateProfit(may).difference_cents).toBe(4134000)
+    // Planned: 344,000 + 4,680,000. Registered: 1,090,000.
+    expect(calculateProfit(may).difference_cents).toBe(3934000)
     // The same expenses with everything still to be collected
-    expect(calculateProfit({ ...may, revenueCents: 0 }).difference_cents).toBe(4134000)
-    expect(calculateProfit({ ...may, expensesCents: 6000000 }).difference_cents).toBe(-776000)
+    expect(calculateProfit({ ...may, revenueCents: 0 }).difference_cents).toBe(3934000)
+    expect(calculateProfit({ ...may, expensesCents: 6000000 }).difference_cents).toBe(-976000)
+  })
+
+  it('sees no difference when exactly the plan was spent, because nobody registers depreciation', () => {
+    expect(calculateProfit({ ...may, expensesCents: 344000 + 4680000 }).difference_cents).toBe(0)
   })
 
   it('has no margin without income', () => {
