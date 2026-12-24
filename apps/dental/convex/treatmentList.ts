@@ -141,6 +141,14 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
   return true
 }
 
+function newestFirst(left: MirroredTreatment, right: MirroredTreatment) {
+  for (const field of ['treatment_date', 'treatment_time', 'created_at']) {
+    const order = String(right[field] ?? '').localeCompare(String(left[field] ?? ''))
+    if (order !== 0) return order
+  }
+  return 0
+}
+
 export function createTreatmentListPage(params: {
   rows: MirroredTreatment[]
   filters: TreatmentListFilters
@@ -158,17 +166,10 @@ export function createTreatmentListPage(params: {
     : normalizedRows
   const filteredRows = scopedRows
     .filter((row) => matchesFilters(row, params.filters))
-    .sort((left, right) => {
-      const byDate = String(right.treatment_date ?? '').localeCompare(
-        String(left.treatment_date ?? '')
-      )
-      if (byDate !== 0) return byDate
-      const byTime = String(right.treatment_time ?? '').localeCompare(
-        String(left.treatment_time ?? '')
-      )
-      if (byTime !== 0) return byTime
-      return String(right.created_at ?? '').localeCompare(String(left.created_at ?? ''))
-    })
+    // The appointments start with the next one, or a full agenda would leave the one of tomorrow at the end
+    .sort((left, right) =>
+      params.filters.typeFilter === 'appointments' ? newestFirst(right, left) : newestFirst(left, right)
+    )
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const page = Math.min(requestedPage, pageCount - 1)
   const offset = page * pageSize

@@ -103,6 +103,33 @@ describe('createTreatmentListPage', () => {
     expect(data.map(({ id }) => id)).toEqual(found)
   })
 
+  describe('the order', () => {
+    const booked = (id: string, treatment_date: string, treatment_time: string | null) =>
+      treatment(1, { id, status: 'scheduled', treatment_date, treatment_time })
+    const agenda = [
+      booked('in three months', '2026-11-12', '09:00'),
+      booked('tomorrow late', '2026-08-13', '17:30'),
+      booked('today', '2026-08-12', '09:00'),
+      booked('tomorrow early', '2026-08-13', '09:00'),
+      treatment(1, { id: 'yesterday', treatment_date: '2026-08-11' }),
+    ]
+    const listed = (typeFilter: 'all' | 'appointments', page = 0) => createTreatmentListPage({
+      rows: agenda, filters: { today: '2026-08-12', typeFilter }, page, pageSize: 2,
+    }).data.map(({ id }) => id)
+
+    it('starts the appointments with the next one, page after page', () => {
+      expect([listed('appointments'), listed('appointments', 1)]).toEqual([
+        ['today', 'tomorrow early'], ['tomorrow late', 'in three months'],
+      ])
+    })
+
+    it('starts the others with the newest', () => {
+      expect([listed('all'), listed('all', 1), listed('all', 2)]).toEqual([
+        ['in three months', 'tomorrow late'], ['tomorrow early', 'today'], ['yesterday'],
+      ])
+    })
+  })
+
   it('matches patient and service names supplied by the indexed relation lookup', () => {
     const rows = [
       treatment(1, { patient_id: 'patient-match' }),
