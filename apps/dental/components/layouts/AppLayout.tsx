@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useT } from '@/lib/i18n'
 import { useTranslations } from 'next-intl'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useTheme } from '@/components/providers/theme-provider'
@@ -39,6 +39,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const t = useT()
   const tProfile = useTranslations('profile')
   const pathname = usePathname()
+  const router = useRouter()
   const { workspace, user } = useWorkspace()
   const { can, canAny, loading: permissionsLoading, error: permissionsError } = usePermissions()
   const onboardingCompleted = workspace?.onboarding_completed !== false
@@ -63,6 +64,13 @@ export function AppLayout({ children }: AppLayoutProps) {
     showFinance: canViewFinance,
     can: permissionsUnknown ? undefined : can,
   })
+  // Everyone enters through the panel. Who does not have it starts on the first screen of their menu, not on a "denied"
+  const firstScreen = navigationSections[0]?.items[0]?.href
+  const leavesPanel = pathname === '/' && onboardingCompleted && !canViewFinance && Boolean(firstScreen)
+  useEffect(() => {
+    if (leavesPanel) router.replace(firstScreen)
+  }, [leavesPanel, firstScreen, router])
+
   const footerItems = onboardingCompleted
     ? [{ href: '/settings', label: t('navigation.settings'), icon: SettingsIcon }]
     : []
@@ -157,7 +165,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Page Content. The room below lets the last control scroll clear of the assistant button. */}
         <main className="min-h-[calc(100dvh-4rem)] overflow-x-clip pb-24" data-testid="app-main-content">
-          {mounted ? children : <PageSkeleton />}
+          {mounted && !leavesPanel ? children : <PageSkeleton />}
         </main>
       </div>
 
