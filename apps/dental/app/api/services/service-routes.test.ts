@@ -207,6 +207,11 @@ describe('POST /api/services', () => {
     expect(calls).toEqual(['upsert service_supplies', 'upsert services'])
   })
 
+  it('is born active, because the public booking page refuses the services that are not', async () => {
+    await create({})
+    expect(upsert).toHaveBeenCalledWith('services', expect.any(String), expect.objectContaining({ is_active: true }))
+  })
+
   it('keeps accepting a target price in pesos, and the cost with its markup', async () => {
     expect((await (await create({ target_price: 2500 })).json()).data.price_cents).toBe(250000)
     expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(13000)

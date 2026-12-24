@@ -34,6 +34,7 @@ async function createServiceInConvex(clinicId: string, service: Record<string, u
   const id = crypto.randomUUID();
   const serviceDocument = {
     // Column defaults Postgres used to apply
+    is_active: true,
     fixed_cost_per_minute_cents: 0,
     variable_cost_cents: 0,
     ...service,
