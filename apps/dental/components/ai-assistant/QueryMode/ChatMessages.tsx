@@ -51,6 +51,7 @@ function useFollowMessages({ messages, busy, sessionId }: LaraChat) {
 
   const count = messages.length
   const lastRole = messages[count - 1]?.role
+  const card = messages[count - 1]?.card
   const shown = useRef(sessionId)
   useLayoutEffect(() => {
     const box = container.current
@@ -66,13 +67,14 @@ function useFollowMessages({ messages, busy, sessionId }: LaraChat) {
     }
     const bubbles = box.querySelectorAll<HTMLElement>('[data-lara-message-role]')
     const last = bubbles[bubbles.length - 1]
-    if (busy || lastRole !== 'assistant' || !last) return toEnd('auto')
+    // A card waits for an answer, so its buttons have to be in sight, also under a problem
+    if (busy || lastRole !== 'assistant' || !last || card) return toEnd('auto')
     // The question stays above its answer when both fit
     const question = bubbles[bubbles.length - 2]
     const target = question && last.offsetHeight + question.offsetHeight < box.clientHeight ? question : last
     box.scrollTo({ top: target.offsetTop - box.offsetTop - 16, behavior: 'auto' })
     onScroll()
-  }, [busy, count, lastRole, onScroll, sessionId, toEnd])
+  }, [busy, card, count, lastRole, onScroll, sessionId, toEnd])
 
   return { container, away, onScroll, onUserScroll, toEnd }
 }
