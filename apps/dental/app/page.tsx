@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -15,6 +15,8 @@ import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SmartFilters } from '@/components/ui/smart-filters'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
+const loadCharts = () => import('@/components/dashboard/panel/OverviewCharts')
 
 // The panel opens on the summary, the other tabs download when somebody opens them.
 // Next only builds these when each call carries its own options.
@@ -47,6 +49,18 @@ export default function DashboardPage() {
     periodOnly: tab !== 'overview',
   })
 
+  // The charts are the heaviest part. They download while the session is read, when the network is idle
+  useEffect(() => { loadCharts().catch(() => undefined) }, [])
+
+  // The summary has more filters, which take two or three rows on a phone. The other tabs
+  // keep the height the bar had there, so the tabs stay under the finger.
+  const filterBar = useRef<HTMLDivElement>(null)
+  const [filterBarHeight, setFilterBarHeight] = useState(0)
+  const openTab = (next: string) => {
+    if (tab === 'overview') setFilterBarHeight(filterBar.current?.offsetHeight ?? 0)
+    setTab(next)
+  }
+
   const isDenied = !loading && !failed && !access.panel
   const clinicId = loading || failed ? undefined : clinic?.id
   const panelTab = {
@@ -66,15 +80,15 @@ export default function DashboardPage() {
 
           {!failed && !isDenied && (
             <>
-              {/* Two rows on phones, also with a single filter, so the tabs stay under the finger */}
-              <SmartFilters
-                filters={filters}
-                values={values}
-                onChange={onChange}
-                className="min-h-[76px] content-start sm:min-h-0"
-              />
+              <div
+                ref={filterBar}
+                className={tab === 'overview' ? 'max-sm:min-h-[76px]' : 'max-md:min-h-[var(--filter-bar)]'}
+                style={{ '--filter-bar': `${filterBarHeight}px` } as CSSProperties}
+              >
+                <SmartFilters filters={filters} values={values} onChange={onChange} />
+              </div>
 
-              <Tabs value={tab} onValueChange={setTab} className="space-y-6">
+              <Tabs value={tab} onValueChange={openTab} className="space-y-6">
                 <TabsList className="grid h-auto w-full grid-cols-2 gap-2 p-2 md:max-w-2xl md:grid-cols-4">
                   {TABS.map(({ value, label }) => (
                     <TabsTrigger

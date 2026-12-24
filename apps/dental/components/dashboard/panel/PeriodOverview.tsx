@@ -20,7 +20,7 @@ import { KpiCards } from './KpiCards'
 import { PanelBlock } from './PanelBlock'
 import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
-import { BusinessMetricsSkeleton, ChartsSkeleton, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
+import { BusinessMetricsSkeleton, ChartsSkeleton, GOAL_HEIGHT, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
 import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
 import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
 import type { ServiceMetric } from './service-slices'
@@ -30,7 +30,7 @@ import type { PanelComparison } from './use-panel-filters'
 import { usePanelQuery, type PanelQuery } from './use-panel-query'
 import { usePeriodNumbers } from './use-period-numbers'
 
-// The charts weigh more than the rest of the panel, the numbers do not wait for them
+// The charts weigh more than the rest of the panel. The page downloads them ahead, and the numbers do not wait for them
 const OverviewCharts = memo(dynamic(
   () => import('./OverviewCharts').then((module) => module.OverviewCharts),
   { ssr: false, loading: () => <ChartsSkeleton /> }
@@ -100,7 +100,7 @@ export function PeriodOverview({
 
       {access.breakEven && isMonth && !breakEven.failed && (
         above.loading || breakEven.loading || (costs && revenue.loading)
-          ? <Skeleton className="h-[92px] sm:h-[80px]" />
+          ? <Skeleton className={GOAL_HEIGHT} />
           : costs && revenue.data && (
             <GoalSection
               clinicId={clinicId}
@@ -178,16 +178,14 @@ export function PeriodOverview({
         </PanelBlock>
       </div>
 
-      {revenue.loading ? <ChartsSkeleton /> : (
-        <OverviewCharts
-          clinicId={clinicId}
-          range={range}
-          granularity={granularity}
-          onGranularityChange={onGranularityChange}
-          serviceMetric={serviceMetric}
-          onServiceMetricChange={onServiceMetricChange}
-        />
-      )}
+      <OverviewCharts
+        clinicId={clinicId}
+        range={range}
+        granularity={granularity}
+        onGranularityChange={onGranularityChange}
+        serviceMetric={serviceMetric}
+        onServiceMetricChange={onServiceMetricChange}
+      />
     </>
   )
 }

@@ -154,7 +154,8 @@ export function BreakEvenProgress({
   return (
     <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', styles.border)}>
       <div className="space-y-2 px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
+        {/* With a long state the title takes two lines on a narrow phone, see GOAL_HEIGHT */}
+        <div className="flex min-h-12 items-center justify-between gap-2 min-[375px]:min-h-0">
           <div className="flex min-w-0 items-center gap-2">
             <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <h3 className="font-semibold">{t('title')}</h3>

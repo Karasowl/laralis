@@ -41,7 +41,7 @@ export function GoalSection({ clinicId, numbers, goalCents, onGoalSaved, current
   }
 
   return (
-    <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 border-2 px-4 py-3">
+    <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 border-2 px-4 py-3 sm:min-h-24">
       <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       <div className="min-w-0 flex-1 basis-48">
         <h3 className="font-semibold">{t('title')}</h3>
