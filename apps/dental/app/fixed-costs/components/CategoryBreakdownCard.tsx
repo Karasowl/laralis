@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { Card } from '@/components/ui/card'
 import type { FixedCost } from '@/hooks/use-fixed-costs'
 import { formatCurrency } from '@/lib/money'
-import { groupByCategory, type CategoryTotal } from '../category-breakdown'
+import { groupByCategory } from '../category-breakdown'
 
 const CATEGORY_COLORS: Record<string, string> = {
   rent: 'bg-green-500',
@@ -15,9 +15,11 @@ const CATEGORY_COLORS: Record<string, string> = {
   depreciation: 'bg-primary/100',
 }
 const OTHER_COLOR = 'bg-gray-500'
+const UNKNOWN = '-'
 
 interface CategoryBreakdownCardProps {
   costs: FixedCost[]
+  /** Null until it is known. Without it every percentage would be wrong, so none is shown. */
   depreciationCents: number | null
   /** The name of a stored category */
   nameOf: (category: string) => string
@@ -26,11 +28,15 @@ interface CategoryBreakdownCardProps {
 export function CategoryBreakdownCard({ costs, depreciationCents, nameOf }: CategoryBreakdownCardProps) {
   const t = useTranslations()
   const manual = groupByCategory(costs, nameOf)
-  const automatic: CategoryTotal[] = depreciationCents
-    ? [{ category: 'depreciation', label: t('fixedCosts.categories.depreciation'), totalCents: depreciationCents }]
-    : []
-  const totalCents = [...manual, ...automatic].reduce((sum, line) => sum + line.totalCents, 0)
-  if (totalCents === 0) return null
+  if (manual.length === 0 && !depreciationCents) return null
+
+  // Its line waits in its place, so on a phone the list below does not move when the amount arrives
+  const automatic: BreakdownLine[] = depreciationCents === 0
+    ? []
+    : [{ category: 'depreciation', label: t('fixedCosts.categories.depreciation'), totalCents: depreciationCents }]
+  const totalCents = depreciationCents === null
+    ? null
+    : manual.reduce((sum, line) => sum + line.totalCents, depreciationCents)
 
   return (
     <Card>
@@ -44,10 +50,16 @@ export function CategoryBreakdownCard({ costs, depreciationCents, nameOf }: Cate
   )
 }
 
+interface BreakdownLine {
+  category: string
+  label: string
+  totalCents: number | null
+}
+
 interface BreakdownSectionProps {
   title: string
-  lines: CategoryTotal[]
-  totalCents: number
+  lines: BreakdownLine[]
+  totalCents: number | null
 }
 
 function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
@@ -58,7 +70,7 @@ function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
       <h4 className="text-xs sm:text-sm font-medium text-muted-foreground mb-2 sm:mb-3">{title}</h4>
       <div className="space-y-3 sm:space-y-4">
         {lines.map((line) => {
-          const percentage = (line.totalCents / totalCents) * 100
+          const percentage = totalCents === null || line.totalCents === null ? null : (line.totalCents / totalCents) * 100
           const color = CATEGORY_COLORS[line.category] || OTHER_COLOR
           return (
             <div key={line.label} className="space-y-1.5 sm:space-y-2">
@@ -69,14 +81,14 @@ function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
                   <span className="text-xs sm:text-sm font-medium min-w-0 break-words">{line.label}</span>
                 </div>
                 <span className="ml-auto text-xs sm:text-sm font-semibold tabular-nums shrink-0">
-                  {formatCurrency(line.totalCents)}
+                  {line.totalCents === null ? UNKNOWN : formatCurrency(line.totalCents)}
                 </span>
               </div>
               <div className="w-full bg-muted rounded-full h-1.5 sm:h-2">
-                <div className={`h-1.5 sm:h-2 rounded-full ${color}`} style={{ width: `${percentage}%` }} />
+                <div className={`h-1.5 sm:h-2 rounded-full ${color}`} style={{ width: `${percentage ?? 0}%` }} />
               </div>
               <div className="text-[10px] sm:text-xs text-muted-foreground text-right">
-                {percentage.toFixed(1)}%
+                {percentage === null ? UNKNOWN : `${percentage.toFixed(1)}%`}
               </div>
             </div>
           )

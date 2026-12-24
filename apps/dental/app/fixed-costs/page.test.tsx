@@ -26,10 +26,21 @@ it.each(['Renta del local', 'Luz y agua'])('says in the menu of %s that it is ab
 
 it('waits for the costs and the assets before it says what part of the total is each one', () => {
   const ready = costs.current
-  costs.current = { ...ready, fixedCosts: [], loading: true, summary: { totalCents: null, manualCents: null, manualCount: 0, depreciationCents: 210000, assetCount: 2, depreciationFailed: false } }
+  const withoutAssets = { totalCents: null, manualCents: 3700000, manualCount: 2, depreciationCents: null, assetCount: 0, depreciationFailed: false }
+  const text = () => document.body.textContent
+  costs.current = { ...ready, fixedCosts: [], loading: true, summary: { ...withoutAssets, manualCents: null, manualCount: 0 } }
   const { rerender } = render(<FixedCostsPage />)
-  expect(screen.queryByText('fixedCosts.categoryBreakdown')).toBeNull()
+  expect(text()).not.toContain('fixedCosts.categoryBreakdown')
+
+  // The card is above the list on a phone. If it came later, it would push the list under the finger.
+  costs.current = { ...ready, summary: withoutAssets }
+  rerender(<FixedCostsPage />)
+  screen.getByText('fixedCosts.categoryBreakdown')
+  screen.getByText('fixedCosts.categories.depreciation')
+  expect(text()).not.toContain('%')
+
   costs.current = ready
   rerender(<FixedCostsPage />)
-  expect(screen.getByText('5.4%')).not.toBeNull()
+  screen.getByText('94.6%')
+  screen.getByText('5.4%')
 })

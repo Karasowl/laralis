@@ -21,6 +21,7 @@ import { useCategories } from '@/hooks/use-categories'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { categoryNamer } from './category-breakdown'
 import { CategoryBreakdownCard } from './components/CategoryBreakdownCard'
 import { FixedCostFormModal } from './components/FixedCostFormModal'
@@ -175,7 +176,8 @@ export default function FixedCostsPage() {
           <LoadFailed title={t('fixedCosts.loadFailed')} onRetry={retry} />
         ) : (
           <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
-            <div className="lg:col-span-2 order-2 lg:order-1">
+            {/* When there is nothing to divide, the list takes the place of the card */}
+            <div className={cn('order-2 lg:order-1', summary.totalCents === 0 ? 'lg:col-span-3' : 'lg:col-span-2')}>
               <DataTable
                 columns={columns}
                 mobileColumns={mobileColumns}
@@ -192,8 +194,7 @@ export default function FixedCostsPage() {
             </div>
 
             <div className="order-1 lg:order-2 empty:hidden">
-              {/* With only one of its parts, every percentage would be wrong */}
-              {summary.totalCents !== null && (
+              {summary.manualCents !== null && (
                 <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} nameOf={nameOf} />
               )}
             </div>
