@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
 import { useFieldError } from '@/components/pricing/use-field-error';
 import { FormGrid, InputField, SelectField } from '@/components/ui/form-field';
 import { FormModal } from '@/components/ui/form-modal';
@@ -54,18 +55,23 @@ export function SupplyFormModal({
     defaultValues: toFormValues(supply, categories.usual),
   });
   const { dirtyFields } = form.formState;
+  const timesOpened = useRef(0);
 
   // Only when it opens: a refresh of the list must not erase what is being typed
   useEffect(() => {
-    if (open) form.reset(toFormValues(supply, categories.usual));
+    if (!open) return;
+    timesOpened.current += 1;
+    form.reset(toFormValues(supply, categories.usual));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const save = async (changes: SupplyChanges) => {
+    const savedForm = timesOpened.current;
     // A purchase may have changed the stock while the form was open, so it only goes when the person changed it
     if (supply && !dirtyFields.stock_quantity) delete changes.stock_quantity;
     if (supply && !dirtyFields.min_stock_alert) delete changes.min_stock_alert;
-    if (await onSave(changes)) onClose();
+    // While a slow save ends the person may have closed this form and opened another one
+    if ((await onSave(changes)) && timesOpened.current === savedForm) onClose();
   };
 
   const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
@@ -105,7 +111,7 @@ export function SupplyFormModal({
         // Without a column the fields push the buttons out of a low screen
         className="flex flex-col"
       >
-        <div className="space-y-4">
+        <div className="space-y-4" onWheel={leaveNumberOnWheel}>
           {input('name', t('supplies.form.name'), { required: true })}
 
           <div className="grid gap-2">
