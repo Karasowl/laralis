@@ -57,7 +57,13 @@ export function useExpenseColumns({
       },
     }
     const withActions = canEdit || canDelete ? [actionsColumn] : []
+    const categoryLine = (expense: ExpenseWithRelations) =>
+      [getCategoryLabel(expense.category), expense.subcategory && getSubcategoryLabel(expense.subcategory)]
+        .filter(Boolean)
+        .join(' - ')
 
+    // Next to the side menu every column fits only from xl on. Before that, the description tells the rest,
+    // so the amount is never behind the menu of each row.
     const columns: Column<ExpenseWithRelations>[] = [
       {
         key: 'expense_date',
@@ -69,6 +75,7 @@ export function useExpenseColumns({
       {
         key: 'category',
         label: t('table.category'),
+        className: 'hidden xl:table-cell',
         render: (_, expense) => (
           <div className="flex flex-col gap-1">
             <Badge variant="outline" className="w-fit max-w-[11rem]" title={getCategoryLabel(expense.category)}>
@@ -94,14 +101,15 @@ export function useExpenseColumns({
             {expense.vendor && (
               <p className="text-xs text-muted-foreground line-clamp-1" title={expense.vendor}>{expense.vendor}</p>
             )}
-            {expense.is_recurring && recurringBadge('lg:hidden')}
+            <p className="text-xs text-muted-foreground xl:hidden">{categoryLine(expense)}</p>
+            {expense.is_recurring && recurringBadge('xl:hidden')}
           </div>
         ),
       },
       {
         key: 'amount_cents',
         label: t('table.amount'),
-        className: 'text-right',
+        className: 'text-right md:pr-8 lg:pr-5',
         sortable: true,
         render: (value) => (
           <span className="font-semibold whitespace-nowrap">{formatCurrency(Number(value) || 0)}</span>
@@ -111,8 +119,7 @@ export function useExpenseColumns({
       {
         key: 'is_recurring',
         label: t('table.recurring'),
-        className: 'text-center lg:px-3',
-        hideOnTablet: true,
+        className: 'hidden xl:table-cell text-center lg:px-3',
         render: (value) =>
           value ? recurringBadge() : <span className="text-xs text-muted-foreground">{t('table.recurringNo')}</span>,
       },
@@ -127,10 +134,7 @@ export function useExpenseColumns({
           <div className="flex flex-col items-end gap-0.5 [overflow-wrap:anywhere]">
             <p className="font-medium text-foreground">{nameOf(expense)}</p>
             {expense.vendor && <p className="text-xs text-muted-foreground">{expense.vendor}</p>}
-            <p className="text-xs text-muted-foreground">
-              {getCategoryLabel(expense.category)}
-              {expense.subcategory && ` - ${getSubcategoryLabel(expense.subcategory)}`}
-            </p>
+            <p className="text-xs text-muted-foreground">{categoryLine(expense)}</p>
             {expense.is_recurring && recurringBadge('mt-1')}
           </div>
         ),
