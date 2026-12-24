@@ -25,6 +25,12 @@ export function isFutureDate(date: string | null | undefined): boolean {
   return Boolean(date) && String(date) > getLocalDateISO()
 }
 
+/** Not when an amount was typed behind the one that was there: 300 after 850.75 reads 850.75300 */
+export function hasWholeCents(pesos: number): boolean {
+  const cents = pesos * 100
+  return Math.abs(cents - Math.round(cents)) < 1e-6
+}
+
 const minutesSchema = z
   .number({
     required_error: 'treatments.errors.minutesInvalid',
@@ -41,6 +47,7 @@ const priceSchema = z
   })
   .min(0, 'treatments.errors.priceInvalid')
   .max(centsToPesos(MAX_PRICE_CENTS), 'treatments.errors.priceInvalid')
+  .refine(hasWholeCents, 'treatments.errors.tooManyDecimals')
 
 const quantitySchema = z
   .number({ invalid_type_error: 'treatments.errors.quantityInvalid' })
@@ -83,6 +90,8 @@ export const treatmentFormSchema = z
     } else if (data.pending_balance !== undefined) {
       if (data.pending_balance === null || data.pending_balance <= 0) {
         fail('pending_balance', 'treatments.errors.balanceRequired')
+      } else if (!hasWholeCents(data.pending_balance)) {
+        fail('pending_balance', 'treatments.errors.tooManyDecimals')
       } else if (pesosToCents(data.pending_balance) > pesosToCents(data.sale_price)) {
         fail('pending_balance', 'treatments.errors.balanceExceedsPrice')
       }
@@ -206,7 +215,7 @@ export function getServiceDefaults(service: ServiceCosts) {
     }
   }
 
-  const salePrice = centsToPesos(Number(service.price_cents))
+  const salePrice = centsToPesos(Math.round(Number(service.price_cents)))
   return { minutes, sale_price: salePrice, margin_pct: marginFromPrice(costCents, salePrice) }
 }
 

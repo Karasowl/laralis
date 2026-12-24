@@ -29,6 +29,46 @@ describe('PaymentDialog', () => {
     expect(submitButton.disabled).toBe(false)
   })
 
+  it('does not take an amount typed behind the one that was there', async () => {
+    const onSubmit = vi.fn(async () => ({ ok: true }))
+    render(
+      <PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment, pending_balance_cents: 2575 }} onSubmit={onSubmit} />
+    )
+    const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
+    expect(amountInput.value).toBe('25.75')
+
+    // They wanted to charge 10, and only owe 25.75
+    fireEvent.change(amountInput, { target: { value: '25.7510' } })
+    fireEvent.submit(amountInput)
+
+    expect(screen.getByText('tooManyDecimals')).toBeDefined()
+    expect(amountInput.getAttribute('aria-invalid')).toBe('true')
+    expect((screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('selects the amount it wrote on the first touch, so what is typed takes its place', () => {
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+    render(<PaymentDialog open onOpenChange={vi.fn()} treatment={treatment} onSubmit={vi.fn(async () => ({ ok: true }))} />)
+    const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
+    const touches = () => {
+      select.mockClear()
+      fireEvent.click(amountInput)
+      return select.mock.calls.length
+    }
+
+    // The second one is to put the cursor somewhere
+    expect([touches(), touches()]).toEqual([1, 0])
+
+    fireEvent.click(screen.getByRole('button', { name: 'payFull' }))
+    expect(touches()).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'payFull' }))
+    fireEvent.change(amountInput, { target: { value: '10' } })
+    expect(touches()).toBe(0)
+    select.mockRestore()
+  })
+
   it('stays open with the amount typed when the payment is not saved', async () => {
     const onOpenChange = vi.fn()
     const onSubmit = vi.fn(async () => ({ ok: false }))

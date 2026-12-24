@@ -3095,6 +3095,7 @@
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
       "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
+      "tooManyDecimals": "Escribe el monto con dos decimales como máximo",
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
       "alreadySaved": "Esto ya se había guardado. Cierra esta ventana y revísalo en la lista.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",

@@ -18,6 +18,7 @@ import type { SaveResult } from '@/hooks/use-treatments'
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { hasWholeCents } from '../treatment-form-values'
 import { keepNumber, useReturnFocus } from './window-helpers'
 
 interface PaymentDialogProps {
@@ -51,6 +52,13 @@ export function PaymentDialog({
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
   /** `ifSavedCents` is what would be owed if the payment that got no answer was saved */
   const shown = useRef<{ treatmentId?: string; balanceCents?: number; ifSavedCents?: number }>({})
+  /** The amount is the one the window wrote, and nobody has touched it */
+  const isSuggested = useRef(false)
+
+  const suggestBalance = useCallback(() => {
+    setAmount(String(centsToPesos(balanceCents)))
+    isSuggested.current = true
+  }, [balanceCents])
 
   const close = useCallback(() => {
     leaveOpener()
@@ -72,15 +80,18 @@ export function PaymentDialog({
       close()
       return
     }
-    setAmount(isOpening ? String(centsToPesos(balanceCents)) : '')
+    if (isOpening) suggestBalance()
+    else setAmount('')
     setBalanceChanged(!isOpening)
-  }, [open, treatmentId, balanceCents, isSubmitting, close, t])
+  }, [open, treatmentId, balanceCents, isSubmitting, close, suggestBalance, t])
 
   if (!treatment) return null
 
   const amountCents = pesosToCents(Number(amount) || 0)
-  const exceedsBalance = amountCents > balanceCents
-  const isValid = amountCents > 0 && !exceedsBalance
+  const problem = amountCents > balanceCents
+    ? t('amountExceedsBalance')
+    : !hasWholeCents(Number(amount)) && tErrors('tooManyDecimals')
+  const isValid = amountCents > 0 && !problem
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -146,10 +157,18 @@ export function PaymentDialog({
                     inputMode="decimal"
                     step="0.01"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) => {
+                      setAmount(e.target.value)
+                      isSuggested.current = false
+                    }}
+                    // What is typed after the first touch takes its place instead of going behind it
+                    onClick={(e) => {
+                      if (isSuggested.current) e.currentTarget.select()
+                      isSuggested.current = false
+                    }}
                     className="pl-9"
                     placeholder={t('amountPlaceholder')}
-                    aria-invalid={exceedsBalance}
+                    aria-invalid={Boolean(problem)}
                     aria-describedby="payment-amount-error"
                   />
                 </div>
@@ -157,16 +176,14 @@ export function PaymentDialog({
                   type="button"
                   variant="outline"
                   className="px-4"
-                  onClick={() => setAmount(String(centsToPesos(balanceCents)))}
+                  onClick={suggestBalance}
                   disabled={balanceCents <= 0}
                 >
                   {t('payFull')}
                 </Button>
               </div>
               <p id="payment-amount-error" aria-live="polite" className="text-sm text-destructive empty:hidden">
-                {exceedsBalance
-                  ? t('amountExceedsBalance')
-                  : balanceChanged && tErrors('balanceChanged', { amount: formatCurrency(balanceCents) })}
+                {problem || (balanceChanged && tErrors('balanceChanged', { amount: formatCurrency(balanceCents) }))}
               </p>
             </div>
           </div>

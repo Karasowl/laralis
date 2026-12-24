@@ -2885,6 +2885,7 @@
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
       "balanceExceedsPrice": "The balance cannot be higher than the sale price",
+      "tooManyDecimals": "Enter the amount with two decimals at most",
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
       "alreadySaved": "This was already saved. Close this window and check it in the list.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",

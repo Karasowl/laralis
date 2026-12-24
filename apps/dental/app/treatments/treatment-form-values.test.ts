@@ -167,6 +167,14 @@ describe('treatmentFormSchema', () => {
     expect(errorsOf({ quantity: 0 })).toEqual({ quantity: 'treatments.errors.quantityInvalid' })
   })
 
+  it('refuses an amount typed behind the one that was there', () => {
+    expect(errorsOf({ sale_price: 850.753 })).toEqual({ sale_price: 'treatments.errors.tooManyDecimals' })
+    expect(errorsOf({ pending_balance: 425.253 })).toEqual({ pending_balance: 'treatments.errors.tooManyDecimals' })
+    for (const amount of [0.07, 1.1, 33.33, 1005.29, 21474836.47]) {
+      expect(errorsOf({ sale_price: amount, pending_balance: amount })).toEqual({})
+    }
+  })
+
   it('asks for the amount once the balance is marked', () => {
     expect(errorsOf({ pending_balance: null })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
     expect(errorsOf({ pending_balance: 0 })).toEqual({ pending_balance: 'treatments.errors.balanceRequired' })
