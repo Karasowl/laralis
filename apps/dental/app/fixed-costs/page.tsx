@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
+import { useAccess } from '@/components/pricing/use-access'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,13 +18,12 @@ import { SummaryCards } from '@/components/ui/summary-cards'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
-import { usePermissions } from '@/hooks/use-permissions'
 import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 import { CategoryBreakdownCard } from './components/CategoryBreakdownCard'
 import { FixedCostFormModal } from './components/FixedCostFormModal'
 
-const NO_VALUE = '—'
+const NO_VALUE = '-'
 const showAmount = (cents: number | null) => (cents === null ? NO_VALUE : formatCurrency(cents))
 
 export default function FixedCostsPage() {
@@ -32,10 +32,10 @@ export default function FixedCostsPage() {
   const { currentClinic } = useCurrentClinic()
   const { workspace } = useWorkspace()
   const router = useRouter()
-  const { can } = usePermissions()
-  const canCreate = can('fixed_costs.create')
-  const canEdit = can('fixed_costs.edit')
-  const canDelete = can('fixed_costs.delete')
+  const { allowed, loading: permissionsLoading } = useAccess()
+  const canCreate = allowed('fixed_costs.create')
+  const canEdit = allowed('fixed_costs.edit')
+  const canDelete = allowed('fixed_costs.delete')
   const {
     fixedCosts,
     loading,
@@ -129,97 +129,105 @@ export default function FixedCostsPage() {
     : t('assets.count', { count: summary.assetCount })
   const depreciationNote = summary.depreciationFailed ? t('fixedCosts.summary.unavailable') : countedAssets
 
+  // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
+  if (!permissionsLoading && !allowed('fixed_costs.view')) {
+    return (
+      <AppLayout>
+        <PermissionGate permission="fixed_costs.view" fallbackType="message">{null}</PermissionGate>
+      </AppLayout>
+    )
+  }
+
   return (
     <AppLayout>
-      <PermissionGate permission="fixed_costs.view" fallbackType="message">
-        <div className="container mx-auto p-6 max-w-7xl space-y-6">
-          <PageHeader
-            title={t('fixedCosts.title')}
-            subtitle={t('fixedCosts.subtitle')}
-            actions={
-              canCreate ? (
-                <Button onClick={() => formDialog.show(null)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('fixedCosts.addCost')}
-                </Button>
-              ) : undefined
-            }
-          />
+      <div className="container mx-auto p-6 max-w-7xl space-y-6">
+        <PageHeader
+          title={t('fixedCosts.title')}
+          subtitle={t('fixedCosts.subtitle')}
+          actions={
+            // The button keeps its place while the permissions are read, so the page does not jump
+            permissionsLoading || canCreate ? (
+              <Button onClick={() => formDialog.show(null)} disabled={!canCreate}>
+                <Plus className="h-4 w-4 mr-2" />
+                {t('fixedCosts.addCost')}
+              </Button>
+            ) : undefined
+          }
+        />
 
-          <SummaryCards
-            cards={[
-              {
-                label: t('fixedCosts.summary.totalMonthly'),
-                value: showAmount(summary.totalCents),
-                subtitle: t('fixedCosts.summary.includingDepreciation'),
-                icon: Receipt,
-                color: 'primary'
-              },
-              {
-                label: t('fixedCosts.summary.manualCosts'),
-                value: showAmount(summary.manualCents),
-                subtitle: summary.manualCents === null
-                  ? undefined
-                  : t('fixedCosts.summary.conceptsCount', { count: summary.manualCount }),
+        <SummaryCards
+          cards={[
+            {
+              label: t('fixedCosts.summary.totalMonthly'),
+              value: showAmount(summary.totalCents),
+              subtitle: t('fixedCosts.summary.includingDepreciation'),
+              icon: Receipt,
+              color: 'primary'
+            },
+            {
+              label: t('fixedCosts.summary.manualCosts'),
+              value: showAmount(summary.manualCents),
+              subtitle: summary.manualCents === null
+                ? undefined
+                : t('fixedCosts.summary.conceptsCount', { count: summary.manualCount }),
+              icon: Calculator,
+              color: 'success'
+            },
+            {
+              label: t('fixedCosts.summary.depreciation'),
+              value: showAmount(summary.depreciationCents),
+              subtitle: depreciationNote,
+              icon: TrendingUp,
+              color: 'info'
+            },
+          ]}
+          columns={3}
+        />
+
+        <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
+          <div className="lg:col-span-2 order-2 lg:order-1">
+            <DataTable
+              columns={columns}
+              mobileColumns={mobileColumns}
+              data={fixedCosts}
+              loading={loading}
+              showCount={!failed}
+              countLabel={t('fixedCosts.countLabel', { count: fixedCosts.length })}
+              emptyState={{
                 icon: Calculator,
-                color: 'success'
-              },
-              {
-                label: t('fixedCosts.summary.depreciation'),
-                value: showAmount(summary.depreciationCents),
-                subtitle: depreciationNote,
-                icon: TrendingUp,
-                color: 'info'
-              },
-            ]}
-            columns={3}
-          />
-
-          <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
-            <div className="lg:col-span-2 order-2 lg:order-1">
-              <DataTable
-                columns={columns}
-                mobileColumns={mobileColumns}
-                data={fixedCosts}
-                loading={loading}
-                showCount={!failed}
-                countLabel={t('fixedCosts.countLabel', { count: fixedCosts.length })}
-                emptyState={{
-                  icon: Calculator,
-                  title: failed ? t('fixedCosts.loadFailed') : t('fixedCosts.noFixedCosts'),
-                  description: failed
-                    ? t('fixedCosts.messages.loadError')
-                    : t('fixedCosts.noFixedCostsDescription')
-                }}
-              />
-            </div>
-
-            <div className="order-1 lg:order-2">
-              <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} />
-            </div>
+                title: failed ? t('fixedCosts.loadFailed') : t('fixedCosts.noFixedCosts'),
+                description: failed
+                  ? t('fixedCosts.messages.loadError')
+                  : t('fixedCosts.noFixedCostsDescription')
+              }}
+            />
           </div>
 
-          <FixedCostFormModal
-            open={formDialog.open}
-            cost={formDialog.item}
-            onClose={formDialog.hide}
-            onSave={handleSave}
-          />
-
-          <ConfirmDialog
-            open={deleteDialog.open}
-            onOpenChange={(open) => { if (!open) deleteDialog.hide() }}
-            title={t('fixedCosts.delete')}
-            description={t('fixedCosts.deleteNamed', { concept: deleteDialog.item?.concept ?? '' })}
-            confirmText={t('common.delete')}
-            cancelText={t('common.cancel')}
-            variant="destructive"
-            onConfirm={async () => {
-              if (deleteDialog.item) await deleteFixedCost(deleteDialog.item.id)
-            }}
-          />
+          <div className="order-1 lg:order-2">
+            <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} />
+          </div>
         </div>
-      </PermissionGate>
+
+        <FixedCostFormModal
+          open={formDialog.open}
+          cost={formDialog.item}
+          onClose={formDialog.hide}
+          onSave={handleSave}
+        />
+
+        <ConfirmDialog
+          open={deleteDialog.open}
+          onOpenChange={(open) => { if (!open) deleteDialog.hide() }}
+          title={t('fixedCosts.delete')}
+          description={t('fixedCosts.deleteNamed', { concept: deleteDialog.item?.concept ?? '' })}
+          confirmText={t('common.delete')}
+          cancelText={t('common.cancel')}
+          variant="destructive"
+          onConfirm={async () => {
+            if (deleteDialog.item) await deleteFixedCost(deleteDialog.item.id)
+          }}
+        />
+      </div>
     </AppLayout>
   )
 }
