@@ -38,6 +38,8 @@ export interface TimeCalculations {
 interface UseTimeSettingsOptions {
   clinicId?: string
   autoLoad?: boolean
+  /** Reads again when the person comes back to the tab, with the figures on screen meanwhile */
+  refreshOnReturn?: boolean
 }
 
 /** What was read for one clinic. A null cost means that it could not be read. */
@@ -58,6 +60,8 @@ const EMPTY_SETTINGS: TimeSettings = {
 }
 const NO_COSTS: FixedCost[] = []
 const SILENT = { updateState: false, showErrorToast: false }
+// The same pause as the other costs screens, which read with SWR
+const RETURN_PAUSE_MS = 5000
 // Answer of the API when the role cannot see the data. It is not a failure.
 const FORBIDDEN = 'Forbidden'
 // Texts of the browsers when a request does not reach the server
@@ -75,7 +79,7 @@ const toSettings = (row?: TimeSettings | null): TimeSettings | null =>
     : null
 
 export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
-  const { clinicId, autoLoad = true } = options
+  const { clinicId, autoLoad = true, refreshOnReturn = false } = options
   const t = useTranslations()
 
   // Resolve clinicId robustly: prop -> cookie -> localStorage
@@ -106,29 +110,40 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(0)
   const lastRead = useRef(0)
+  const lastReadEnd = useRef(0)
+  // Readings and saves without an answer yet
+  const waiting = useRef(0)
+  // Saves that ended well
+  const saves = useRef(0)
 
   // Never mix the figures of two clinics
   const data = loaded && loaded.clinicId === resolvedClinicId ? loaded : null
 
-  /** Reads everything again. What fails keeps its last value. Returns false when something failed. */
-  const refreshData = useCallback(async (): Promise<boolean> => {
+  const readAll = useCallback(async (inSilence: boolean): Promise<boolean> => {
     if (!resolvedClinicId) return false
     const read = ++lastRead.current
-    setPending(count => count + 1)
+    const savesBefore = saves.current
+    waiting.current += 1
+    if (!inSilence) setPending(count => count + 1)
     const [time, costs, assets] = await Promise.all([
       readSettings(SILENT),
       readFixedCosts(SILENT),
       readAssets(SILENT),
     ])
-    setPending(count => count - 1)
+    waiting.current -= 1
+    lastReadEnd.current = Date.now()
+    if (!inSilence) setPending(count => count - 1)
     if (read !== lastRead.current) return true
 
+    // When a save ended in the meantime, this reading may bring the settings from before it
+    const savedMeanwhile = saves.current !== savesBefore
     setLoaded(previous => {
       const last = previous?.clinicId === resolvedClinicId ? previous : null
+      const useSettings = time.success && !(savedMeanwhile && last)
       return {
         clinicId: resolvedClinicId,
         settingsRead: time.success || Boolean(last?.settingsRead),
-        settings: time.success ? toSettings(time.data?.data) : last?.settings ?? null,
+        settings: useSettings ? toSettings(time.data?.data) : last?.settings ?? null,
         fixedCosts: costs.success ? costs.data?.data ?? [] : last?.fixedCosts ?? null,
         depreciationCents: assets.success
           ? assets.data?.data?.monthly_depreciation_cents ?? 0
@@ -136,9 +151,12 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
       }
     })
     const failed = [time, costs, assets].find(result => !result.success && result.error !== FORBIDDEN)
-    setError(failed?.error ?? null)
+    if (!failed || !inSilence) setError(failed?.error ?? null)
     return !failed
   }, [resolvedClinicId, readSettings, readFixedCosts, readAssets])
+
+  /** Reads everything again. What fails keeps its last value. Returns false when something failed. */
+  const refreshData = useCallback(() => readAll(false), [readAll])
 
   // Only the clinic matters: useApi gives new functions whenever the texts change, and that would
   // read everything again
@@ -146,6 +164,20 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     if (autoLoad && resolvedClinicId) void refreshData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLoad, resolvedClinicId])
+
+  useEffect(() => {
+    if (!refreshOnReturn) return
+    const onReturn = () => {
+      const rested = Date.now() - lastReadEnd.current >= RETURN_PAUSE_MS
+      if (document.visibilityState !== 'hidden' && waiting.current === 0 && rested) void readAll(true)
+    }
+    window.addEventListener('focus', onReturn)
+    document.addEventListener('visibilitychange', onReturn)
+    return () => {
+      window.removeEventListener('focus', onReturn)
+      document.removeEventListener('visibilitychange', onReturn)
+    }
+  }, [refreshOnReturn, readAll])
 
   const settings = data?.settings ?? EMPTY_SETTINGS
   const fixedCosts = data?.fixedCosts ?? NO_COSTS
@@ -184,8 +216,10 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
       return false
     }
 
+    waiting.current += 1
     setPending(count => count + 1)
     const result = await postSettings({ ...changes, clinic_id: resolvedClinicId }, SILENT)
+    waiting.current -= 1
     setPending(count => count - 1)
 
     if (!result.success) {
@@ -195,6 +229,7 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
     }
 
     const saved = toSettings(result.data?.data)
+    if (saved) saves.current += 1
     setLoaded(previous =>
       previous?.clinicId === resolvedClinicId && saved ? { ...previous, settings: saved, settingsRead: true } : previous
     )

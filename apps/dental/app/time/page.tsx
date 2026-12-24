@@ -49,7 +49,8 @@ export default function TimeSettingsPage() {
     saveSettings,
     refreshData
   } = useTimeSettings({
-    clinicId: currentClinic?.id
+    clinicId: currentClinic?.id,
+    refreshOnReturn: true
   })
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false)

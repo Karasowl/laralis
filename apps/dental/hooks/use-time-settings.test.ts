@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { toastSuccess, toastError } = vi.hoisted(() => ({ toastSuccess: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }))
@@ -13,6 +13,8 @@ import { useTimeSettings } from './use-time-settings'
 type Reply = { status?: number; body: unknown }
 let replies: Record<string, () => Reply>
 const posts: Array<Record<string, unknown>> = []
+// An answer that is on its way until the test lets it go
+let onItsWay: { reads?: Promise<void>; save?: Promise<void> }
 
 // Clinic A holds the figures of the reference clinic: 33,750.50 of costs plus 2,100.00 of depreciation
 const COSTS = [
@@ -24,6 +26,7 @@ const TIME = { work_days: 22, hours_per_day: 8, real_pct: 80, monthly_goal_cents
 
 beforeEach(() => {
   posts.length = 0
+  onItsWay = {}
   toastSuccess.mockClear()
   toastError.mockClear()
   replies = {
@@ -38,9 +41,11 @@ beforeEach(() => {
     if (init?.method === 'POST') {
       const body = JSON.parse(String(init.body))
       posts.push(body)
+      await onItsWay.save
       return Response.json({ data: { ...TIME, ...body } })
     }
     const { status = 200, body } = replies[url]()
+    await onItsWay.reads
     return Response.json(body, { status })
   }))
 })
@@ -118,5 +123,129 @@ describe('useTimeSettings', () => {
     await act(async () => { expect(await result.current.saveSettings({ work_days: 20 })).toBe(false) })
     expect(toastError).toHaveBeenCalledWith('time.messages.noConnection')
     expect(result.current.settings.work_days).toBe(22)
+  })
+})
+
+describe('coming back to the tab', () => {
+  const RENT_GOES_UP = [{ ...COSTS[0], amount_cents: 3500000 }, ...COSTS.slice(1)]
+  const requests = () => vi.mocked(fetch).mock.calls.length
+  const held = () => {
+    let release = () => {}
+    const answer = new Promise<void>((resolve) => { release = resolve })
+    return { answer, release: () => act(async () => release()) }
+  }
+  /** From another tab the browser tells it twice */
+  const comeBack = (afterMs: number) => {
+    vi.advanceTimersByTime(afterMs)
+    return act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('focus'))
+    })
+  }
+  const open = (refreshOnReturn = true) => {
+    const loading: boolean[] = []
+    const view = renderHook(() => {
+      const time = useTimeSettings({ clinicId: 'A', refreshOnReturn })
+      loading.push(time.loading)
+      return time
+    })
+    return { ...view, loading }
+  }
+  const openAndRead = async (refreshOnReturn?: boolean) => {
+    const view = open(refreshOnReturn)
+    await waitFor(() => expect(view.result.current.ready).toBe(true))
+    vi.mocked(fetch).mockClear()
+    view.loading.length = 0
+    return view
+  }
+
+  // Only the clock: waitFor needs the timers
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }) })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('shows what changed from another device, without saying that it is loading', async () => {
+    const { result, loading } = await openAndRead()
+    replies['/api/fixed-costs?clinicId=A'] = () => ({ body: { data: RENT_GOES_UP } })
+    await comeBack(5000)
+    await waitFor(() => expect(result.current.totalFixedCosts).toBe(5235050))
+    expect(result.current.calculations.fixedCostPerMinuteCents).toBe(620)
+    expect(requests()).toBe(3)
+    expect(loading).not.toContain(true)
+  })
+
+  it('rests 5 seconds after each reading', async () => {
+    await openAndRead()
+    await comeBack(4999)
+    expect(requests()).toBe(0)
+    await comeBack(1)
+    expect(requests()).toBe(3)
+    await comeBack(4999)
+    expect(requests()).toBe(3)
+    await comeBack(1)
+    expect(requests()).toBe(6)
+  })
+
+  it('does not read when the person leaves the tab, nor after leaving the screen', async () => {
+    const { unmount } = await openAndRead()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await comeBack(5000)
+    visibility.mockRestore()
+    unmount()
+    await comeBack(5000)
+    expect(requests()).toBe(0)
+  })
+
+  it('does not read until the first reading ends', async () => {
+    const { answer, release } = held()
+    onItsWay.reads = answer
+    const { result } = open()
+    await comeBack(60000)
+    expect(requests()).toBe(3)
+    await release()
+    expect(result.current.ready).toBe(true)
+  })
+
+  it('does not read while something is being saved', async () => {
+    const { result } = await openAndRead()
+    const { answer, release } = held()
+    onItsWay.save = answer
+    act(() => { void result.current.saveSettings({ work_days: 20 }) })
+    await comeBack(5000)
+    expect(requests()).toBe(1)
+    await release()
+    expect(result.current.settings.work_days).toBe(20)
+    await comeBack(0)
+    expect(requests()).toBe(4)
+  })
+
+  it('keeps what was saved when a reading that began before brings the settings of then', async () => {
+    const { result } = await openAndRead()
+    const { answer, release } = held()
+    onItsWay.reads = answer
+    replies['/api/fixed-costs?clinicId=A'] = () => ({ body: { data: RENT_GOES_UP } })
+    await comeBack(5000)
+    await act(async () => { await result.current.saveSettings({ work_days: 20 }) })
+    await release()
+    expect(result.current.totalFixedCosts).toBe(5235050)
+    expect(result.current.settings.work_days).toBe(20)
+  })
+
+  it('says nothing and keeps the figures when it cannot read', async () => {
+    const { result } = await openAndRead()
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'))
+    await comeBack(5000)
+    expect(requests()).toBe(3)
+    expect(result.current.totalFixedCosts).toBe(3585050)
+    expect(result.current.error).toBeNull()
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('stays still where the screen did not ask for it', async () => {
+    await openAndRead(false)
+    await comeBack(5000)
+    expect(requests()).toBe(0)
   })
 })

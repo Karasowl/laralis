@@ -3,12 +3,17 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TimeSettingsPage from './page'
 
-const time = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+const time = vi.hoisted(() => ({ current: {} as Record<string, unknown>, options: {} }))
 
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => true }) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'A' }, clinics: [], loading: false }) }))
-vi.mock('@/hooks/use-time-settings', () => ({ useTimeSettings: () => time.current }))
+vi.mock('@/hooks/use-time-settings', () => ({
+  useTimeSettings: (options: object) => {
+    time.options = options
+    return time.current
+  },
+}))
 vi.mock('@/hooks/use-categories', () => ({
   useCategories: (type: string) => ({
     categories: type === 'fixed_costs' ? [{ clinic_id: null, name: 'rent', display_name: 'Alquiler' }] : [],
@@ -36,6 +41,11 @@ beforeEach(() => {
 })
 
 describe('Time screen', () => {
+  it('asks for its figures again when the person comes back to the tab', () => {
+    render(<TimeSettingsPage />)
+    expect(time.options).toEqual({ clinicId: 'A', refreshOnReturn: true })
+  })
+
   it('keeps the keyboard on the button that reads everything again, and reads only once', async () => {
     let end = (_updated: boolean) => {}
     refreshData.mockImplementationOnce(() => new Promise((resolve) => { end = resolve }))
