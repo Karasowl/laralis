@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { verifyClinicAccess } from '@/lib/auth/verify-clinic-access'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -133,6 +134,8 @@ export async function GET(request: NextRequest) {
     if (!(await verifyClinicAccess(user.id, clinicId))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const forbidden = await forbiddenIfMissingPermission(user.id, clinicId, 'patients.view')
+    if (forbidden) return forbidden
 
     if (shouldReturnConvexData('patients')) {
       const data = await getPatientStatsFromConvex(clinicId, startDate, endDate)

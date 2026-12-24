@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getLocale } from 'next-intl/server'
 import { resolveClinicContext } from '@/lib/clinic'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { cookies } from 'next/headers'
 import { buildAcquisitionTrend } from '@/lib/calc/acquisition-trend'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
@@ -31,6 +32,9 @@ export async function GET(request: NextRequest) {
         { status: 403 }
       )
     }
+
+    const forbidden = await forbiddenIfMissingPermission(clinicContext.userId, clinicContext.clinicId, 'patients.view')
+    if (forbidden) return forbidden
 
     const months = parseInt(searchParams.get('months') || '12', 10)
     const projectionMonths = parseInt(searchParams.get('projectionMonths') || '3', 10)

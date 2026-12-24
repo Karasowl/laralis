@@ -11,6 +11,7 @@ import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { verifyClinicAccess } from '@/lib/auth/verify-clinic-access'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -151,6 +152,8 @@ export async function GET(request: NextRequest) {
     if (!(await verifyClinicAccess(user.id, clinicId))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const forbidden = await forbiddenIfMissingPermission(user.id, clinicId, 'financial_reports.view')
+    if (forbidden) return forbidden
 
     if (shouldReturnConvexData('treatments')) {
       const result = await getTopServicesFromConvex({ clinicId, metric, limit, startDate, endDate })
