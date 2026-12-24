@@ -74,7 +74,11 @@ export function isCurrentCalendarMonth(range: PeriodRange, now: Date = new Date(
   return range.from === month.from && range.to === month.to
 }
 
-/** A finished period has no days left to plan for. */
+/**
+ * A finished period has no days left to plan for. The ones that end today, such
+ * as the last 30 days, look back too: their whole gap does not fit in one day.
+ */
 export function isFinishedPeriod(range: PeriodRange, now: Date = new Date()): boolean {
-  return Boolean(range.to) && range.to < toIso(now)
+  const today = toIso(now)
+  return Boolean(range.to) && (range.to < today || (range.to === today && range.from < today))
 }

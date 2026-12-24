@@ -60,9 +60,15 @@ describe('current and finished periods', () => {
     expect(isCurrentCalendarMonth({ from: '2026-04-01', to: '2026-04-30' }, now)).toBe(false)
   })
 
-  it('treats a period as finished only after its last day', () => {
+  it('treats a period as finished when no later day is left to plan for', () => {
     expect(isFinishedPeriod({ from: '2026-04-01', to: '2026-04-30' }, now)).toBe(true)
-    expect(isFinishedPeriod({ from: '2026-05-20', to: '2026-05-20' }, now)).toBe(false)
     expect(isFinishedPeriod(may, now)).toBe(false)
+  })
+
+  it('looks back in the periods that end today, like the last 30 days', () => {
+    expect(isFinishedPeriod({ from: '2026-04-21', to: '2026-05-20' }, now)).toBe(true)
+    expect(isFinishedPeriod({ from: '2020-01-01', to: '2026-05-20' }, now)).toBe(true)
+    // Today by itself still has patients to come
+    expect(isFinishedPeriod({ from: '2026-05-20', to: '2026-05-20' }, now)).toBe(false)
   })
 })

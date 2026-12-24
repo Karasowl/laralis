@@ -69,7 +69,7 @@ const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surfac
   },
   danger: {
     icon: AlertCircle,
-    text: 'text-destructive dark:text-red-400',
+    text: 'text-red-700 dark:text-red-400',
     surface: 'bg-destructive/10 dark:bg-destructive/20',
     border: 'border-destructive/30 dark:border-destructive/40',
     bar: 'bg-destructive',
