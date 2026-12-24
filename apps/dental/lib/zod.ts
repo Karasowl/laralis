@@ -88,52 +88,55 @@ export const zServiceSupply = z.object({
 export type ZServiceSupply = z.infer<typeof zServiceSupply>;
 
 // Form schemas for client-side (may differ slightly for UX)
-// They carry no texts: the messages come translated from components/providers/zod-messages.ts
 export const zFixedCostForm = z.object({
-  category: z.string().min(1),
-  concept: z.string().min(1),
+  category: z.string().min(1, 'Category is required'),
+  concept: z.string().min(1, 'Concept is required'),
   frequency: z.enum(['monthly', 'weekly', 'biweekly', 'quarterly', 'yearly']).default('monthly'),
   amount_pesos: z
     .coerce
     .number()
-    .positive()
+    .positive('Amount must be positive')
     // Prevent exceeding Postgres BIGINT limit (9,223,372,036,854,775,807 cents)
     // This is approximately $92,233,720,368,547,758.07 - practically unlimited
-    .max(Number.MAX_SAFE_INTEGER / 100)
+    .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
+      message: 'Amount too large',
+    })
     .transform((pesos) => Math.round(pesos * 100)), // to cents
 });
 
 export const zSupplyForm = z.object({
-  name: z.string().min(1),
-  category: z.string().min(1), // Changed from enum to string to support dynamic categories from DB
-  presentation: z.string().min(1),
+  name: z.string().min(1, 'Name is required'),
+  category: z.string().min(1, 'Category is required'), // Changed from enum to string to support dynamic categories from DB
+  presentation: z.string().min(1, 'Presentation is required'),
   price_pesos: z
     .coerce
     .number()
-    .positive()
-    .max(Number.MAX_SAFE_INTEGER / 100),
-  portions: z.coerce.number().int().min(1),
+    .positive('Price must be positive')
+    .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
+      message: 'Price too large',
+    }),
+  portions: z.coerce.number().int().min(1, 'Portions must be at least 1'),
   // Inventory fields
-  stock_quantity: z.coerce.number().int().min(0).optional(),
-  min_stock_alert: z.coerce.number().int().min(0).optional(),
+  stock_quantity: z.coerce.number().int().min(0, 'Stock cannot be negative').optional(),
+  min_stock_alert: z.coerce.number().int().min(0, 'Alert threshold cannot be negative').optional(),
 });
 
 export const zServiceForm = z.object({
-  name: z.string().min(1),
-  est_minutes: z.coerce.number().int().positive()
+  name: z.string().min(1, 'Name is required'),
+  est_minutes: z.coerce.number().int().positive('Duration must be greater than 0')
 });
 
 export const zServiceSupplyForm = z.object({
   service_id: z.string().uuid(),
   supply_id: z.string().uuid(),
-  qty: z.coerce.number().nonnegative()
+  qty: z.coerce.number().nonnegative('Quantity must be non-negative')
 });
 
 export const zSettingsTimeForm = z.object({
-  work_days: z.coerce.number().int().min(1).max(31),
-  hours_per_day: z.coerce.number().min(1).max(24),
-  real_pct: z.coerce.number().min(0).max(100),
-  monthly_goal_cents: z.coerce.number().int().positive().nullable().optional(),
+  work_days: z.coerce.number().int().min(1, 'Must be at least 1 day').max(31, 'Cannot exceed 31 days'),
+  hours_per_day: z.coerce.number().min(1, 'Must be at least 1 hour').max(24, 'Cannot exceed 24 hours'),
+  real_pct: z.coerce.number().min(0, 'Cannot be negative').max(100, 'Cannot exceed 100%'),
+  monthly_goal_cents: z.coerce.number().int().positive('Goal must be positive').nullable().optional(),
 });
 
 // Validation schema for Asset (server-side)
@@ -155,19 +158,21 @@ export const zAsset = z.object({
 
 // Form schema for Asset (client-side)
 export const zAssetForm = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1, 'Name is required'),
   category: z.string().optional(),
   purchase_price_pesos: z
     .coerce
     .number()
-    .positive()
-    .max(Number.MAX_SAFE_INTEGER / 100),
+    .positive('Price must be positive')
+    .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, {
+      message: 'Price too large',
+    }),
   depreciation_months: z
     .coerce
     .number()
     .int()
-    .min(1)
-    .multipleOf(12),
+    .min(1, 'Months must be at least 1')
+    .refine((value) => value % 12 === 0, { message: 'Months must be a multiple of 12' }),
   purchase_date: z.string().optional(),
 });
 
@@ -195,9 +200,9 @@ export const zPatient = z.object({
 
 // Form schema for Patient (client-side)
 export const zPatientForm = z.object({
-  first_name: z.string().min(1),
-  last_name: z.string().min(1),
-  email: z.string().email().optional().or(z.literal('')),
+  first_name: z.string().min(1, 'First name is required'),
+  last_name: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Invalid email').optional().or(z.literal('')),
   phone: z.string().optional(),
   birth_date: z.string().optional(),
   first_visit_date: z.string().optional(),
