@@ -65,6 +65,8 @@ export const treatmentFormSchema = z
     notes: z.string().optional(),
     // undefined: nothing is owed. null: marked as owed, amount still to be typed
     pending_balance: z.number().nullable().optional(),
+    // What was already paid of one that is owed. Nobody types it. It is forgotten when they type the balance
+    paid: z.number().optional(),
   })
   .superRefine((data, ctx) => {
     const fail = (path: string, message: string) =>
@@ -76,7 +78,9 @@ export const treatmentFormSchema = z
     if (isFutureDate(data.treatment_date) && !data.treatment_time && data.status !== 'cancelled') {
       fail('treatment_time', 'settings.calendar.timeRequired')
     }
-    if (data.pending_balance !== undefined) {
+    if (data.paid !== undefined && data.sale_price < data.paid) {
+      fail('sale_price', 'treatments.errors.priceBelowPaid')
+    } else if (data.pending_balance !== undefined) {
       if (data.pending_balance === null || data.pending_balance <= 0) {
         fail('pending_balance', 'treatments.errors.balanceRequired')
       } else if (pesosToCents(data.pending_balance) > pesosToCents(data.sale_price)) {
@@ -206,10 +210,18 @@ export function getServiceDefaults(service: ServiceCosts) {
   return { minutes, sale_price: salePrice, margin_pct: marginFromPrice(costCents, salePrice) }
 }
 
+/** The money of a saved treatment */
+export function moneyToFormValues(priceCents: number, balanceCents: number) {
+  return {
+    sale_price: centsToPesos(priceCents),
+    pending_balance: balanceCents > 0 ? centsToPesos(balanceCents) : undefined,
+    paid: balanceCents > 0 ? centsToPesos(Math.max(0, priceCents - balanceCents)) : undefined,
+  }
+}
+
 export function treatmentToFormValues(treatment: StoredTreatment): TreatmentFormData {
-  const salePrice = centsToPesos(treatment.price_cents || 0)
+  const money = moneyToFormValues(treatment.price_cents || 0, treatment.pending_balance_cents ?? 0)
   const costCents = getTreatmentCostCents(getStoredCostBasis(treatment), treatment.minutes)
-  const balanceCents = treatment.pending_balance_cents ?? 0
 
   return {
     patient_id: treatment.patient_id || '',
@@ -217,17 +229,23 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
     treatment_date: treatment.treatment_date || '',
     treatment_time: (treatment.treatment_time || '').slice(0, 5),
     minutes: treatment.minutes || DEFAULT_MINUTES,
-    margin_pct: costCents > 0 ? marginFromPrice(costCents, salePrice) : treatment.margin_pct ?? 0,
-    sale_price: salePrice,
+    margin_pct: costCents > 0 ? marginFromPrice(costCents, money.sale_price) : treatment.margin_pct ?? 0,
     status: treatment.status || 'pending',
     notes: treatment.notes || '',
-    pending_balance: balanceCents > 0 ? centsToPesos(balanceCents) : undefined,
+    ...money,
   }
 }
 
-/** What was already paid stays the same when the price changes, so what is owed moves with it */
-export function moveBalance(balance: number, fromPrice: number, toPrice: number): number | undefined {
-  const balanceCents = pesosToCents(balance) + pesosToCents(toPrice) - pesosToCents(fromPrice)
+/**
+ * What is owed with another price. What was already paid stays the same, so the balance is what moves.
+ * A price under what was paid can not be saved, so until it is corrected the balance waits as it was.
+ */
+export function balanceWithPrice(
+  { paid, pending_balance }: Pick<TreatmentFormData, 'paid' | 'pending_balance'>,
+  price: number
+): TreatmentFormData['pending_balance'] {
+  if (paid === undefined || price < paid) return pending_balance
+  const balanceCents = pesosToCents(price) - pesosToCents(paid)
   return balanceCents > 0 ? centsToPesos(balanceCents) : undefined
 }
 
@@ -283,12 +301,15 @@ export function toUpdatePayload(values: TreatmentFormData, opened: TreatmentForm
   }
   if (values.minutes !== opened.minutes) changes.minutes = values.minutes
   if (values.margin_pct !== opened.margin_pct) changes.margin_pct = Math.max(0, values.margin_pct ?? 0)
-  if (values.sale_price !== opened.sale_price) changes.price_cents = pesosToCents(values.sale_price ?? 0)
-  if ((values.pending_balance ?? 0) !== (opened.pending_balance ?? 0)) {
+  const changesPrice = values.sale_price !== opened.sale_price
+  const balanceBefore = opened.pending_balance ?? 0
+  if (changesPrice) changes.price_cents = pesosToCents(values.sale_price ?? 0)
+  // With another price, the same balance means that something was paid. What is on screen is what is saved
+  if ((values.pending_balance ?? 0) !== balanceBefore || (changesPrice && balanceBefore > 0)) {
     changes.pending_balance_cents = pesosToCents(values.pending_balance ?? 0)
   }
   if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {
-    changes.expected_balance_cents = pesosToCents(opened.pending_balance ?? 0)
+    changes.expected_balance_cents = pesosToCents(balanceBefore)
   }
   if (values.status !== opened.status) changes.status = values.status
   if ((values.notes ?? '') !== (opened.notes ?? '')) changes.notes = values.notes ?? ''

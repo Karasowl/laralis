@@ -13,6 +13,7 @@ export type TreatmentErrorCode =
   | 'patient_not_found'
   | 'payment_exceeds_balance'
   | 'payment_not_allowed'
+  | 'price_below_paid'
   | 'price_required'
   | 'refund_not_allowed'
   | 'same_slot_batch'

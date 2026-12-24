@@ -43,6 +43,7 @@ beforeEach(() => {
   fetchMock.mockClear()
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  Element.prototype.scrollIntoView = () => {}
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -118,8 +119,40 @@ describe('the money of a treatment that is owed', () => {
     })))
   })
 
+  it('remembers what is owed after a price typed wrong', async () => {
+    const onUpdate = vi.fn(async () => ({ ok: true }))
+    await openOwed(onUpdate)
+
+    type('sale_price', '80')
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    expect(await screen.findByText('treatments.errors.priceBelowPaid')).toBeDefined()
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    type('sale_price', '800')
+    await waitFor(() => expect(screen.queryByText('treatments.errors.priceBelowPaid')).toBeNull())
+    expect(field('pending_balance').value).toBe('500')
+  })
+
+  it('keeps the balance that somebody types, whatever they do to the price', async () => {
+    const onUpdate = vi.fn(async () => ({ ok: true }))
+    await openOwed(onUpdate)
+
+    // It costs 200.00 more, and they pay them there
+    type('sale_price', '1000')
+    type('pending_balance', '500')
+    type('sale_price', '1100')
+    expect(field('pending_balance').value).toBe('500')
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', expect.objectContaining({
+      price_cents: 110000, pending_balance_cents: 50000,
+    })))
+  })
+
   it('shows what is owed now when somebody charged with the form open', async () => {
-    const onUpdate = vi.fn(async (..._args: any[]): Promise<any> => ({ ok: false, code: 'balance_changed', balanceCents: 10000 }))
+    const onUpdate = vi.fn(async (..._args: any[]): Promise<any> => ({
+      ok: false, code: 'balance_changed', current: { priceCents: 80000, balanceCents: 10000 },
+    }))
     await openOwed(onUpdate)
     type('sale_price', '1000')
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))

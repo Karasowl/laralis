@@ -96,12 +96,13 @@ export default function TreatmentsPage() {
   const charge = async (id: string, amountCents: number, balanceCents: number) => {
     const result = await registerPayment(id, amountCents, balanceCents)
     // Paid in full meanwhile, it leaves the list that only has debts, and this copy is what the window shows
-    if (result.balanceCents !== undefined) {
-      const pending_balance_cents = result.balanceCents
+    if (result.current) {
+      const { priceCents, balanceCents: nowOwed } = result.current
       setPaymentTarget((target) => target && {
         ...target,
-        pending_balance_cents,
-        amount_paid_cents: target.price_cents - pending_balance_cents,
+        price_cents: priceCents,
+        pending_balance_cents: nowOwed,
+        amount_paid_cents: priceCents - nowOwed,
       })
     }
     return result

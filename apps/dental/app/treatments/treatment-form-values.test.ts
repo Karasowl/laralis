@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  balanceWithPrice,
   emptyTreatmentForm,
   errorsOfChanges,
   getServiceCostBasis,
   getServiceDefaults,
   getTreatmentCostCents,
   marginFromPrice,
-  moveBalance,
   priceFromMargin,
   toCreatePayload,
   toUpdatePayload,
@@ -126,9 +126,10 @@ describe('treatmentToFormValues', () => {
     expect(treatmentToFormValues(treatment).margin_pct).toBe(183)
   })
 
-  it('leaves the balance unmarked when nothing is owed', () => {
-    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: 0 }).pending_balance).toBeUndefined()
-    expect(treatmentToFormValues({ ...treatment, pending_balance_cents: null }).pending_balance).toBeUndefined()
+  it.each([0, null])('leaves the balance unmarked when nothing is owed (%s)', (pending_balance_cents) => {
+    expect(treatmentToFormValues({ ...treatment, pending_balance_cents })).toMatchObject({
+      sale_price: 850.5, pending_balance: undefined, paid: undefined,
+    })
   })
 
   it('opens a treatment sold below its cost as something that can be saved', () => {
@@ -176,6 +177,13 @@ describe('treatmentFormSchema', () => {
       pending_balance: 'treatments.errors.balanceExceedsPrice',
     })
     expect(errorsOf({ pending_balance: 850 })).toEqual({})
+  })
+
+  it('does not take a price under what was already paid, and says it only once', () => {
+    expect(errorsOf({ paid: 400, pending_balance: 600, sale_price: 100 })).toEqual({
+      sale_price: 'treatments.errors.priceBelowPaid',
+    })
+    expect(errorsOf({ paid: 400, pending_balance: undefined, sale_price: 400 })).toEqual({})
   })
 
   it('asks for a price to complete a treatment', () => {
@@ -237,16 +245,26 @@ describe('toCreatePayload', () => {
   })
 })
 
-describe('moveBalance', () => {
+describe('balanceWithPrice', () => {
+  // 1,000.00, of which 400.00 are paid
+  const owed = { paid: 400, pending_balance: 600 }
+
   it('moves what is owed as much as the price, because what was paid stays the same', () => {
-    expect(moveBalance(600, 1000, 1200)).toBe(800)
-    expect(moveBalance(600, 1000, 850.5)).toBe(450.5)
-    expect(moveBalance(0.3, 0.3, 0.4)).toBe(0.4)
+    expect(balanceWithPrice(owed, 1200)).toBe(800)
+    expect(balanceWithPrice(owed, 850.5)).toBe(450.5)
+    expect(balanceWithPrice({ paid: 0.2, pending_balance: 0.1 }, 0.4)).toBe(0.2)
+    expect(balanceWithPrice(owed, 400)).toBeUndefined()
   })
 
-  it('owes nothing when the price goes down to what was paid, or under it', () => {
-    expect(moveBalance(600, 1000, 400)).toBeUndefined()
-    expect(moveBalance(600, 1000, 100)).toBeUndefined()
+  it('comes back with the right price after one typed wrong', () => {
+    const wrong = { ...owed, pending_balance: balanceWithPrice(owed, 100) }
+    expect(wrong.pending_balance).toBe(600)
+    expect(balanceWithPrice(wrong, 1000)).toBe(600)
+  })
+
+  it('leaves alone the balance that somebody typed', () => {
+    expect(balanceWithPrice({ paid: undefined, pending_balance: 250 }, 1200)).toBe(250)
+    expect(balanceWithPrice({ paid: undefined, pending_balance: undefined }, 1200)).toBeUndefined()
   })
 })
 
@@ -268,7 +286,10 @@ describe('toUpdatePayload', () => {
   it('sends the price and the balance only when they change', () => {
     // With the balance that was on screen, so the server can tell when somebody charged meanwhile
     const expected_balance_cents = 42525
-    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({ price_cents: 90000, expected_balance_cents })
+    // The price went up and the difference was paid there: the balance is the one it had, and still has to be sent
+    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({
+      price_cents: 90000, pending_balance_cents: 42525, expected_balance_cents,
+    })
     expect(toUpdatePayload({ ...opened, pending_balance: undefined }, opened)).toEqual({ pending_balance_cents: 0, expected_balance_cents })
     expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, opened)).toEqual({ pending_balance_cents: 10010, expected_balance_cents })
   })

@@ -2878,6 +2878,7 @@
       "dateRequired": "Enter the date",
       "priceRequired": "Enter the sale price",
       "priceInvalid": "The price must be between $0 and $21,474,836",
+      "priceBelowPaid": "The patient already paid more than that price. If what was paid is wrong, correct the balance first.",
       "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",

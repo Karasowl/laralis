@@ -78,6 +78,7 @@ export async function POST(
       if (expected_balance_cents !== undefined && expected_balance_cents !== currentBalance) {
         return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
           balance_cents: currentBalance,
+          price_cents: Number(treatment.price_cents ?? 0),
         })
       }
       if (amount_cents > currentBalance) {

@@ -3087,6 +3087,7 @@
       "dateRequired": "Pon la fecha",
       "priceRequired": "Pon el precio de venta",
       "priceInvalid": "El precio debe estar entre $0 y $21,474,836",
+      "priceBelowPaid": "El paciente ya pagó más que ese precio. Si lo pagado está mal, corrige primero el saldo.",
       "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",

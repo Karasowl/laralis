@@ -98,8 +98,8 @@ export interface Treatment {
 export interface SaveResult {
   ok: boolean
   code?: TreatmentErrorCode
-  /** What is owed now, when it was not what the person had on screen */
-  balanceCents?: number
+  /** The money that is saved now, when it is not what the person had on screen */
+  current?: { priceCents: number; balanceCents: number }
 }
 
 interface UseTreatmentsOptions {
@@ -272,7 +272,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
       if (!response.ok && !alreadyDeleted) {
         toast.error(describeTreatmentError(t, response.status, result, messages.failed))
-        return { ok: false, code: result.code, balanceCents: result.balance_cents }
+        const { code, price_cents: priceCents, balance_cents: balanceCents } = result
+        return { ok: false, code, ...(code === 'balance_changed' && { current: { priceCents, balanceCents } }) }
       }
 
       showCalendarSyncToast(result.calendarSync, t)

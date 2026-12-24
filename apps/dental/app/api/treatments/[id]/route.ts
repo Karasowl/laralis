@@ -192,44 +192,43 @@ export async function PUT(
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
       }
 
+      const priceBefore = Number(current.price_cents ?? 0)
       const balanceBefore = getTreatmentOutstandingBalanceCents(current)
       if (body.expected_balance_cents !== undefined && body.expected_balance_cents !== balanceBefore) {
         return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
           balance_cents: balanceBefore,
+          price_cents: priceBefore,
         })
       }
 
-      // Who sends only what was paid leaves out what is owed, and the other way around. A new price
-      // does not change what was paid: with a debt the debt moves, and without one it is still paid in full
-      if (payload.pending_balance_cents === undefined) {
-        const priceBefore = Number(current.price_cents ?? 0)
-        const priceCents = payload.price_cents ?? priceBefore
+      const changesMoney = [payload.price_cents, payload.pending_balance_cents, payload.amount_paid_cents]
+        .some((cents) => cents !== undefined)
+      if (changesMoney) {
+        const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
+        const priceCents: number = payload.price_cents ?? priceBefore
+        // Read from the balance, because some old ones do not say how much was paid
+        const paidBefore = Math.max(0, priceBefore - balanceBefore)
+
         if (payload.amount_paid_cents !== undefined) {
-          payload.pending_balance_cents = Math.max(0, priceCents - payload.amount_paid_cents)
-        } else if (payload.price_cents !== undefined && balanceBefore > 0) {
-          payload.pending_balance_cents = Math.max(0, balanceBefore + priceCents - priceBefore)
+          payload.pending_balance_cents ??= Math.max(0, priceCents - payload.amount_paid_cents)
+        } else if (payload.pending_balance_cents === undefined) {
+          if (balanceBefore > 0 && priceCents < paidBefore) {
+            return treatmentError(400, 'price_below_paid', 'The patient already paid more than that price.')
+          }
+          // A new price does not change what was paid, so what is owed moves with it. One that was paid in
+          // full stays that way, unless whoever raises the price may not say that the difference was paid
+          const isStillPaid = balanceBefore === 0 && (!cannotCharge || priceCents <= priceBefore)
+          payload.pending_balance_cents = isStillPaid ? 0 : priceCents - paidBefore
         }
+        // The screens edit the price and the balance, and what was paid follows from both
+        payload.amount_paid_cents ??= Math.max(0, priceCents - payload.pending_balance_cents)
+
+        const paidNow = Math.max(payload.amount_paid_cents, priceCents - payload.pending_balance_cents)
+        if (cannotCharge && paidNow > paidBefore) return cannotCharge
       }
 
       const problem = await findUpdateProblem(clinicId, current, payload)
       if (problem) return problem
-
-      // The screens edit the price and the balance. What was paid follows from both, read here
-      // because the browser may not know yet about a payment registered in another tab.
-      const changesMoney = payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
-      if (changesMoney && payload.amount_paid_cents === undefined) {
-        const balance = payload.pending_balance_cents ?? balanceBefore
-        payload.amount_paid_cents = Math.max(0, Number(payload.price_cents ?? current.price_cents ?? 0) - balance)
-      }
-
-      // Lowering what is owed registers a payment, so it takes the same permission as charging
-      const registersPayment =
-        payload.amount_paid_cents > Number(current.amount_paid_cents || 0) &&
-        (body.amount_paid_cents !== undefined || (body.pending_balance_cents ?? balanceBefore) < balanceBefore)
-      if (registersPayment) {
-        const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
-        if (cannotCharge) return cannotCharge
-      }
 
       // Reproduce trigger 73 (calculate_treatment_is_paid), which also fires on UPDATE:
       // re-derive is_paid + clamp pending from the effective status/pending when either

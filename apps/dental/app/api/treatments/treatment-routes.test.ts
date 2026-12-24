@@ -321,12 +321,20 @@ describe('editing a treatment', () => {
   it.each([
     ['goes up', 120000, { amount_paid_cents: 40000, pending_balance_cents: 80000, is_paid: false }],
     ['goes down', 50000, { amount_paid_cents: 40000, pending_balance_cents: 10000, is_paid: false }],
-    ['goes under what was paid', 30000, { amount_paid_cents: 30000, pending_balance_cents: 0, is_paid: true }],
+    ['goes down to what was paid', 40000, { amount_paid_cents: 40000, pending_balance_cents: 0, is_paid: true }],
   ])('does not make up a payment when the price %s', async (_name, price_cents, expected) => {
     missingPermissions = ['treatments.mark_paid']
 
     expect((await PUT(request('PUT', { price_cents }), on('booked'))).status).toBe(200)
     expect(saved('booked')).toMatchObject({ price_cents, ...expected })
+  })
+
+  it('does not forget the debt for a price typed wrong, under what was paid', async () => {
+    const response = await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ code: 'price_below_paid' })
+    expect(saved('booked')).toMatchObject({ price_cents: 100000, amount_paid_cents: 40000, pending_balance_cents: 60000 })
   })
 
   it('keeps as paid the one that owed nothing when its price changes', async () => {
@@ -336,13 +344,34 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 120000, pending_balance_cents: 0 })
   })
 
+  it('leaves as owed what a higher price adds when who edits may not charge', async () => {
+    missingPermissions = ['treatments.mark_paid']
+    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+
+    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
+
+    // Down to nothing and up again does not pay it either
+    await PUT(request('PUT', { price_cents: 0, pending_balance_cents: 0 }), on('booked'))
+    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 120000, is_paid: false })
+  })
+
+  it('lets who may not charge correct the price of an old one that only says it is paid', async () => {
+    missingPermissions = ['treatments.mark_paid']
+    Object.assign(saved('booked')!, { amount_paid_cents: 0, pending_balance_cents: null, is_paid: true })
+
+    expect((await PUT(request('PUT', { price_cents: 90000 }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ price_cents: 90000, amount_paid_cents: 90000 })
+  })
+
   it('does not undo a payment that was registered with the form open', async () => {
     await PAY(request('POST', { amount_cents: 25000 }), on('booked'))
 
     const response = await PUT(request('PUT', { pending_balance_cents: 50000, expected_balance_cents: 60000 }), on('booked'))
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toMatchObject({ code: 'balance_changed', balance_cents: 35000 })
+    expect(await response.json()).toMatchObject({ code: 'balance_changed', balance_cents: 35000, price_cents: 100000 })
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 65000, pending_balance_cents: 35000 })
 
     await PUT(request('PUT', { pending_balance_cents: 30000, expected_balance_cents: 35000 }), on('booked'))
@@ -367,13 +396,15 @@ describe('editing a treatment', () => {
   it.each([
     ['lowering what is owed', { pending_balance_cents: 0 }],
     ['raising what was paid', { amount_paid_cents: 100000 }],
+    ['owing less than a higher price adds', { price_cents: 200000, pending_balance_cents: 150000 }],
+    ['a price that somebody else has to charge', { price_cents: 110000, pending_balance_cents: 0 }],
   ])('takes the permission to charge for %s', async (_name, changes) => {
     missingPermissions = ['treatments.mark_paid']
 
     const response = await PUT(request('PUT', changes), on('booked'))
 
     expect(response.status).toBe(403)
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 40000, pending_balance_cents: 60000 })
+    expect(saved('booked')).toMatchObject({ price_cents: 100000, amount_paid_cents: 40000, pending_balance_cents: 60000 })
   })
 
   it.each([
