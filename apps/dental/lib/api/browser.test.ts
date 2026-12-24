@@ -191,6 +191,7 @@ describe('watchApiRequests', () => {
   const onChanged = vi.fn()
   const onSignedOut = vi.fn()
   let clinicId: string
+  let named: string | undefined
   let stop: () => void
 
   beforeEach(() => {
@@ -198,7 +199,14 @@ describe('watchApiRequests', () => {
     onChanged.mockReset()
     onSignedOut.mockReset()
     clinicId = 'north'
-    stop = watchApiRequests({ onChanging, onChanged, onSignedOut, activeClinicId: () => clinicId })
+    named = undefined
+    stop = watchApiRequests({
+      onChanging,
+      onChanged,
+      onSignedOut,
+      activeClinicId: () => clinicId,
+      clinicToName: (path) => (path === '/api/permissions/session' ? undefined : named),
+    })
   })
 
   afterEach(() => {
@@ -258,6 +266,29 @@ describe('watchApiRequests', () => {
 
     expect((await fetch('/api/fixed-costs', { method: 'POST', body: '{}' })).status).toBe(401)
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/fixed-costs', '/api/permissions/session'])
+  })
+
+  it('says which clinic a request is for while the cookie has the one of another tab', async () => {
+    setSignedIn(true)
+    fetchMock.mockImplementation(async (url: string) => json({}, url === '/api/expenses' ? 401 : 200))
+    const sent = () => fetchMock.mock.calls.map(([url, init]) => [url, new Headers(init?.headers).get('x-clinic-id')])
+
+    await fetch('/api/patients')
+    named = 'north'
+    await fetch('/api/patients')
+    await fetch('/api/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    await fetch('https://example.test/api/patients')
+
+    expect(sent()).toEqual([
+      ['/api/patients', null],
+      ['/api/patients', 'north'],
+      ['/api/expenses', 'north'],
+      ['/api/permissions/session', null],
+      ['/api/expenses', 'north'],
+      ['https://example.test/api/patients', null],
+    ])
+    expect(new Headers(fetchMock.mock.calls[2][1].headers).get('Content-Type')).toBe('application/json')
+    expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'POST', body: '{}' })
   })
 
   it('renews once for all the requests that found the session expired', async () => {

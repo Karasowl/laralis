@@ -8,6 +8,7 @@ import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePermissions } from '@/hooks/use-permissions'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { EmailSettings } from './EmailSettings'
 import { PushCard } from './PushCard'
 import { toFormSettings, type NotificationSettings } from './settings'
@@ -31,6 +32,8 @@ export function NotificationsClient() {
   const [saving, setSaving] = useState(false)
   const [version, setVersion] = useState(0)
   const [replyToError, setReplyToError] = useState<string>()
+  const hasChanges = stored !== null && JSON.stringify(state) !== JSON.stringify(stored.settings)
+  useUnsavedWork(hasChanges)
 
   const load = useCallback(async () => {
     setFailure(null)
@@ -61,7 +64,6 @@ export function NotificationsClient() {
     )
   }
 
-  const hasChanges = JSON.stringify(state) !== JSON.stringify(stored.settings)
   const change = (next: Partial<NotificationSettings>) => {
     setState({ ...state, ...next })
     if ('reply_to_email' in next) setReplyToError(undefined)

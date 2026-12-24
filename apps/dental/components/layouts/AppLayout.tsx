@@ -17,6 +17,7 @@ import { getNavigationSections } from './NavigationConfig'
 import { useMounted, useSidebarCollapsed } from './use-frame-state'
 import { Button } from '@/components/ui/button'
 import { PageSkeleton } from '@/components/ui/page-skeleton'
+import { touchArea } from '@/components/ui/touch-area'
 import { ContextIndicator } from './ContextIndicator'
 import { Sun, Moon, Activity, Settings as SettingsIcon } from 'lucide-react'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -85,6 +86,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   } : undefined
 
   const isDark = !mounted || theme === 'dark'
+  const homeHref = onboardingCompleted ? '/' : '/setup'
 
   return (
     <div className="min-h-screen bg-background overflow-x-clip" data-testid="app-shell">
@@ -93,18 +95,25 @@ export function AppLayout({ children }: AppLayoutProps) {
         isOpen={mobileMenuOpen}
         onToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
         logo={
-          <Link
-            href={onboardingCompleted ? '/' : '/setup'}
-            className="flex min-w-0 items-center gap-3 no-underline"
-          >
-            <div className="flex h-[36px] w-[36px] flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-500 to-violet-500 shadow-lg">
-              <Activity className="h-[20px] w-[20px] text-white" />
-            </div>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href={homeHref} aria-label="Laralis" className={cn(touchArea, 'flex-shrink-0 rounded-xl')}>
+              <div className="flex h-[36px] w-[36px] items-center justify-center rounded-xl bg-gradient-to-tr from-blue-500 to-violet-500 shadow-lg">
+                <Activity className="h-[20px] w-[20px] text-white" />
+              </div>
+            </Link>
             <div className="min-w-0">
-              <p className="font-bold text-base leading-tight text-foreground">Laralis</p>
-              <ContextIndicator className="mt-0.5" compact interactive={false} />
+              {/* The same link as the picture, so the keyboard only stops once */}
+              <Link
+                href={homeHref}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="block w-fit font-bold text-base leading-tight text-foreground no-underline"
+              >
+                Laralis
+              </Link>
+              <ContextIndicator className="mt-0.5" compact />
             </div>
-          </Link>
+          </div>
         }
       />
 

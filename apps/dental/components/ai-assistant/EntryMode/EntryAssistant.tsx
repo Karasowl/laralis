@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, FileEdit, X } from 'lucide-react'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import type { Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { AssistantDialog, iconButton } from '../AssistantDialog'
@@ -31,6 +32,7 @@ export function EntryAssistant({ open, onClose, clinic, can, returnFocus }: Entr
   const { format, money } = useValueFormat(clinic)
   const form = useEntryForm(clinic, format)
   const { entity, step, data, leave } = form
+  useUnsavedWork(step !== 'saved' && (Object.keys(data).length > 0 || form.draft.trim() !== ''))
   const [discarding, setDiscarding] = useState(false)
 
   const forget = useCallback(() => {

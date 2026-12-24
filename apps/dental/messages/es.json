@@ -238,7 +238,15 @@
     "reset": "Reiniciar y Eliminar",
     "menu": "Menú principal",
     "openMenu": "Abrir menú",
-    "closeMenu": "Cerrar menú"
+    "closeMenu": "Cerrar menú",
+    "changeClinic": "Cambiar de clínica. Ahora estás en {name}",
+    "openingClinic": "Abriendo {name}…",
+    "leaveUnsaved": {
+      "title": "¿Cambiar de clínica sin guardar?",
+      "description": "Se perderá lo que escribiste y todavía no has guardado.",
+      "confirm": "Cambiar sin guardar",
+      "keep": "Seguir aquí"
+    }
   },
   "inbox": {
     "title": "Bandeja de entrada",

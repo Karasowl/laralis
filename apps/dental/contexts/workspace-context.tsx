@@ -16,6 +16,7 @@ import { isAppPath, useWorkspaceRedirects } from './use-workspace-redirects';
 import {
   chooseClinic,
   chooseWorkspace,
+  isActiveWorkspace,
   isHiddenWorkspace,
   type AppUser,
   type Clinic,
@@ -28,7 +29,10 @@ interface WorkspaceContextType {
   workspace: Workspace | null;
   workspaces: Workspace[];
   currentClinic: Clinic | null;
+  /** Those of the active workspace. */
   clinics: Clinic[];
+  /** All the ones they can work in, also in their other workspaces. */
+  openableClinics: Clinic[];
   /** What the person can do in the active clinic. Null while it is not known, or without access to any. */
   access?: EffectivePermissions | null;
   /** True until the first answer of the server. It is not over when that answer fails. */
@@ -49,6 +53,7 @@ const WorkspaceContext = createContext<WorkspaceContextType>({
   workspaces: [],
   currentClinic: null,
   clinics: [],
+  openableClinics: [],
   loading: true,
   error: null,
   setWorkspace: () => {},
@@ -106,7 +111,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     () => selectActive(session, choice, shown.current, onSetupPath),
     [session, choice, onSetupPath]
   );
-  const { workspaces, workspace, clinics, currentClinic } = active;
+  const { workspaces, workspace, clinics, openableClinics, currentClinic } = active;
   useEffect(() => {
     if (session) shown.current = { workspaceId: workspace?.id, clinicId: currentClinic?.id };
   }, [session, workspace?.id, currentClinic?.id]);
@@ -150,6 +155,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       workspaces,
       currentClinic,
       clinics,
+      openableClinics,
       access,
       loading,
       error: errorMessage,
@@ -160,7 +166,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       refreshUser: reload,
       signOut,
     }),
-    [user, workspace, workspaces, currentClinic, clinics, access, loading, errorMessage, setWorkspace, setCurrentClinic, reload]
+    [user, workspace, workspaces, currentClinic, clinics, openableClinics, access, loading, errorMessage, setWorkspace, setCurrentClinic, reload]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
@@ -182,14 +188,18 @@ function selectActive(
     [picked.workspace?.id, session?.access?.workspaceId, shown.workspaceId, storedWorkspaceId()],
     onSetupPath
   );
-  const clinics = withRow(session?.clinics ?? [], picked.clinic).filter((row) => row.workspace_id === workspace?.id);
+  const everyClinic = withRow(session?.clinics ?? [], picked.clinic);
+  const clinics = everyClinic.filter((row) => row.workspace_id === workspace?.id);
+  // A workspace that is not finished only opens in its setup
+  const openable = workspaces.filter((row) => row.id === workspace?.id || isActiveWorkspace(row)).map(({ id }) => id);
+  const openableClinics = everyClinic.filter((row) => openable.includes(row.workspace_id));
   const currentClinic = chooseClinic(clinics, [
     picked.clinic?.id,
     session?.access?.clinicId,
     shown.clinicId,
     storedClinicId(),
   ]);
-  return { workspaces, workspace, clinics, currentClinic };
+  return { workspaces, workspace, clinics, openableClinics, currentClinic };
 }
 
 /** The rows with one that was just created or changed on screen. */

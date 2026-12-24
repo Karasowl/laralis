@@ -15,6 +15,7 @@ const DEPTH = '__openLayers'
 
 let layers: HTMLElement[] = []
 let last = { depth: 0, url: '' }
+let dropping = false
 
 const depthOf = (state: unknown) => Number((state as Record<string, unknown> | null)?.[DEPTH] ?? 0)
 const openLayers = () => layers.filter((layer) => layer.isConnected && layer.dataset.state !== 'closed')
@@ -34,6 +35,7 @@ function addEntryIfNeeded() {
 function handleBack() {
   const from = last
   rememberEntry()
+  if (dropping) return
   const wentBackInThisPage = last.url === from.url && last.depth < from.depth
   if (!wentBackInThisPage) return
 
@@ -45,6 +47,29 @@ function handleBack() {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   // A window that asks before closing, or that cannot be closed, is still there.
   window.setTimeout(addEntryIfNeeded, 0)
+}
+
+const BACK_TAKES_AT_MOST_MS = 500
+
+/**
+ * Takes out the entries of the layers that are closed. For a page that is about to load from the start in the
+ * place of this one: they would stay under it, and going back would load it again instead of leaving.
+ */
+export function dropClosedLayers(): Promise<void> {
+  const depth = depthOf(window.history.state)
+  if (depth === 0 || openLayers().length > 0) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      dropping = false
+      window.clearTimeout(timer)
+      window.removeEventListener('popstate', done)
+      resolve()
+    }
+    const timer = window.setTimeout(done, BACK_TAKES_AT_MOST_MS)
+    dropping = true
+    window.addEventListener('popstate', done)
+    window.history.go(-depth)
+  })
 }
 
 /** Goes inside the content of a dialog, drawer or menu. */

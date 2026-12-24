@@ -238,7 +238,15 @@
     "reset": "Reset & Delete",
     "menu": "Main menu",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "changeClinic": "Change clinic. You are in {name}",
+    "openingClinic": "Opening {name}…",
+    "leaveUnsaved": {
+      "title": "Change clinic without saving?",
+      "description": "What you wrote and have not saved yet will be lost.",
+      "confirm": "Change without saving",
+      "keep": "Stay here"
+    }
   },
   "inbox": {
     "title": "Inbox",

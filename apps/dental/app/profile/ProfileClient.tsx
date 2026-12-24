@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 
 const FIELDS = ['first_name', 'last_name', 'phone'] as const
 type Profile = Record<(typeof FIELDS)[number], string>
@@ -34,6 +35,7 @@ export function ProfileClient({ user }: { user: { user_metadata?: UserMetadata }
   const [draft, setDraft] = useState<Profile | null>(null)
   const [saving, setSaving] = useState(false)
   const profile = profileOf(user?.user_metadata)
+  useUnsavedWork(draft !== null && FIELDS.some((field) => draft[field] !== profile[field]))
 
   const save = async (event: FormEvent) => {
     event.preventDefault()

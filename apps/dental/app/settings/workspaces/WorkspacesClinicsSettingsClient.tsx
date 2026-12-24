@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Building2, Loader2, Pencil, Plus, Trash } from 'lucide-react'
 import { toast } from 'sonner'
+import { useOpenClinic } from '@/components/layouts/use-open-clinic'
 import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,7 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
 export default function WorkspacesClinicsSettingsClient() {
   const t = useTranslations('settings.places')
   const { user, workspace: activeWorkspace, currentClinic, setCurrentClinic, refreshClinics } = useWorkspace()
+  const { openClinic, opening, windows } = useOpenClinic()
   const { can } = usePermissions()
   const canEdit = can('settings.edit')
 
@@ -53,7 +55,6 @@ export default function WorkspacesClinicsSettingsClient() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [clinics, setClinics] = useState<Clinic[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [opening, setOpening] = useState<string | null>(null)
   const [form, setForm] = useState<{ open: boolean; clinic: Clinic | null }>({ open: false, clinic: null })
   const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -103,21 +104,6 @@ export default function WorkspacesClinicsSettingsClient() {
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  const openClinic = async (clinic: Clinic) => {
-    if (opening) return
-    setOpening(clinic.id)
-    try {
-      await request('/api/clinics', 'POST', { clinicId: clinic.id })
-      localStorage.setItem('selectedWorkspaceId', clinic.workspace_id)
-      localStorage.setItem('selectedClinicId', clinic.id)
-      // A full load: no screen may keep showing data of the previous clinic.
-      window.location.reload()
-    } catch (error) {
-      notifyFailure(error, t('errors.open'))
-      setOpening(null)
-    }
-  }
-
   const openWorkspace = async (workspace: Workspace) => {
     if (workspace.id === selectedId || opening) return
     setSelectedId(workspace.id)
@@ -125,7 +111,7 @@ export default function WorkspacesClinicsSettingsClient() {
     try {
       // One without clinics is only shown, to be able to add the first one.
       const [first] = await loadClinics(workspace.id)
-      if (first && workspace.id !== activeWorkspaceId) await openClinic(first)
+      if (first && workspace.id !== activeWorkspaceId) openClinic(first)
     } catch {
       setLoadFailed(true)
     }
@@ -320,6 +306,8 @@ export default function WorkspacesClinicsSettingsClient() {
           <div className="rounded border p-6 text-center text-sm text-muted-foreground">{t('noClinics')}</div>
         )}
       </Card>
+
+      {windows}
 
       <ClinicFormModal
         open={form.open}

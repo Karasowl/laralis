@@ -17,8 +17,12 @@ const mocks = vi.hoisted(() => {
     getConvexSessionFromCookieStore: vi.fn(),
     rpc,
     shouldReturnConvexData: vi.fn(() => false),
+    /** What the request brings besides its cookies */
+    headers: new Headers(),
   }
 })
+
+vi.mock('next/headers', () => ({ cookies: vi.fn(), headers: () => mocks.headers }))
 
 vi.mock('@/lib/auth/convex-session', () => ({
   getAuthBackend: () => mocks.authBackend,
@@ -98,6 +102,7 @@ const noAccess = () => ({ ...accessFor(), workspaces: [], clinics: [] })
 describe('resolveClinicContext auth backend selection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.headers = new Headers()
     mocks.authBackend = 'dual'
     mocks.getConvexSessionFromCookieStore.mockResolvedValue(null)
     mocks.getSignedInAccess.mockResolvedValue(null)
@@ -209,6 +214,7 @@ describe('resolveClinicContext auth backend selection', () => {
 describe('resolveClinicContext active clinic', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.headers = new Headers()
     mocks.authBackend = 'convex'
     mocks.getConvexSessionFromCookieStore.mockResolvedValue(null)
     mocks.getSignedInAccess.mockResolvedValue(accessFor())
@@ -245,6 +251,23 @@ describe('resolveClinicContext active clinic', () => {
       userId: USER_ID,
     })
     expect(cookieStore.set).not.toHaveBeenCalled()
+  })
+
+  it('works in the clinic that a tab names, and leaves the cookie to the tab in use', async () => {
+    const cookieStore = createCookieStore(CLINIC_ID)
+    mocks.headers = new Headers({ 'x-clinic-id': OTHER_CLINIC_ID })
+    expect(await resolveClinicContext({ cookieStore })).toEqual({ clinicId: OTHER_CLINIC_ID, userId: USER_ID })
+    // What the address or the form say is more exact
+    expect(await resolveClinicContext({ requestedClinicId: CLINIC_ID, cookieStore })).toEqual({
+      clinicId: CLINIC_ID,
+      userId: USER_ID,
+    })
+
+    mocks.headers = new Headers({ 'x-clinic-id': FOREIGN_CLINIC_ID })
+    expect(await resolveClinicContext({ cookieStore })).toEqual(denied)
+    expect(await resolveClinicContext({ cookieStore, canMove: true })).toEqual(denied)
+    expect(cookieStore.set).not.toHaveBeenCalled()
+    expect(cookieStore.delete).not.toHaveBeenCalled()
   })
 
   it('remembers the clinic of someone who had none, or had one without access', async () => {

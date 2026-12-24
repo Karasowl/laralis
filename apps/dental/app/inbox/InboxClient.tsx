@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { cn } from '@/lib/utils'
 import { ConversationList } from './ConversationList'
 import { ConversationPanel } from './ConversationPanel'
@@ -37,6 +38,7 @@ export default function InboxClient() {
 
   const [search, setSearch] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+  useUnsavedWork(Object.values(drafts).some((draft) => draft.trim() !== ''))
   const cameFromList = useRef(false)
   const listScroll = useRef(0)
 

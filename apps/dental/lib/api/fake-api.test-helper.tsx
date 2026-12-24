@@ -3,12 +3,14 @@ import { mutate } from 'swr'
 import { vi } from 'vitest'
 import { SwrProvider } from '@/components/providers/swr-provider'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
+import { TAB_CLINIC_HEADER } from '@/lib/tab-clinic'
 
 /**
  * An /api that lives in memory, for the tests of the shared hooks.
  *
  * It answers by path, and like the real one it takes the clinic from the cookie when a request does not
- * name it. Import it before the hooks, so the provider watches the requests of the test.
+ * name it, nor the tab that sends it. Import it before the hooks, so the provider watches the requests of
+ * the test.
  */
 
 export type Answer = { status?: number; body?: unknown } | Error
@@ -33,13 +35,14 @@ export class FakeApi {
     const method = init?.method ?? 'GET'
     this.requests.push(`${method === 'GET' ? '' : `${method} `}${url.pathname}${url.search}`)
     const cookie = document.cookie.match(/clinicId=([^;]+)/)?.[1] ?? null
+    const tab = new Headers(init?.headers).get(TAB_CLINIC_HEADER)
     const handler = this.handlers.get(`${method} ${url.pathname}`) ?? this.handlers.get(url.pathname)
     const answer = handler
       ? await handler({
           url,
           method,
           body: init?.body ? JSON.parse(String(init.body)) : undefined,
-          clinicId: url.searchParams.get('clinicId') ?? cookie,
+          clinicId: url.searchParams.get('clinicId') ?? tab ?? cookie,
         })
       : { status: 404, body: { error: `Nothing at ${url.pathname}` } }
     if (answer instanceof Error) throw answer
@@ -75,6 +78,7 @@ export function sessionFor(clinicId: string | null) {
 export function forgetAll() {
   void mutate(() => true, undefined, { revalidate: true })
   localStorage.clear()
+  sessionStorage.clear()
   for (const name of ['clinicId', 'workspaceId']) document.cookie = `${name}=; path=/; max-age=0`
 }
 
