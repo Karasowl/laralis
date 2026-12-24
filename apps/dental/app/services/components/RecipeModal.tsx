@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { FormProvider, useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { Card } from '@/components/ui/card'
 import { FormModal } from '@/components/ui/form-modal'
 import { formatCurrency } from '@/lib/money'
@@ -60,7 +61,7 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
         maxWidth="lg"
         className="flex flex-col"
       >
-        <div className="space-y-4">
+        <div className="space-y-4" onWheel={leaveNumberOnWheel}>
           <Card className="p-4 bg-muted flex justify-between items-center gap-2">
             <span className="text-sm font-medium">{t('variableCost')}</span>
             <span className="text-lg font-bold">{formatCurrency(recipeDraftCostCents(lines, prices))}</span>

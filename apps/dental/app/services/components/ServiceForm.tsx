@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Controller, useFormContext } from 'react-hook-form'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { priceAfterDiscount } from '@/components/pricing/service-price'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
@@ -83,7 +84,7 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
   const finalPriceCents = priceAfterDiscount(priceCents, discountType, discountValue)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onWheel={leaveNumberOnWheel}>
       <FormSection title={t('basic_information')}>
         <FormGrid columns={2}>
           <Controller
