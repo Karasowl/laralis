@@ -11,6 +11,19 @@ links: [docs/devlog/2026-12-24-debug-union.md]
 
 # Decisiones que dejó la depuración general
 
+**Contestadas por Ismael el 2026-12-24.** Las 1 a 8 van con lo recomendado, y todas las demás recomendadas también entran en esta versión, la
+0.9.0. Aclaraciones:
+
+- **1 a 9, 11 y 12:** como dice "Recomendado".
+- **10, existencias:** es una función nueva y va aparte. No entra aquí.
+- **13, textos legales:** se corrige el nombre del proveedor de datos y se quitan los correos de laralis.com hasta que exista uno que alguien lea.
+- **14, idioma:** se queda como ya está puesto.
+- **La asistente no cobra.** Lo que crea nace por cobrar.
+- **Presupuesto (panel 2 y costos 12):** se compara contra el plan de todo el mes en todos lados. La renta se paga de golpe, y repartir el plan por
+  días da falsas alarmas.
+- **Campañas (cálculo 6):** una campaña cuenta a sus pacientes nuevos del periodo y solo su gasto directo.
+- **También entran** pacientes 24 y 36, y panel 8, 11 y 15, con su recomendación.
+
 La app se quedó como estaba en todos estos casos, salvo donde dice "ya está puesto". Las ocho zonas anotaron unas 100 preguntas, varias
 repetidas. Aquí están juntas. El detalle de cada una sigue en su bitácora. Todos los ejemplos son inventados.
 
