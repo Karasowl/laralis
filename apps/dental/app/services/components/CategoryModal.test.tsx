@@ -15,9 +15,9 @@ vi.mock('next-intl', () => {
 const others = { id: 'c1', code: 'otros', name: 'otros', display_name: 'Otros', is_system: true, clinic_id: null }
 const braces = { id: 'c2', name: 'ortodoncia_infantil', display_name: 'Ortodoncia infantil', is_system: false, clinic_id: 'k1' }
 
-const create = vi.fn(async (_name: string) => true)
-const rename = vi.fn(async (_id: string, _name: string) => true)
-const remove = vi.fn(async (_id: string) => true)
+const create = vi.fn()
+const rename = vi.fn()
+const remove = vi.fn()
 const onOpenChange = vi.fn()
 
 beforeEach(() => {
