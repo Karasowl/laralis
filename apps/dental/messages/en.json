@@ -2779,6 +2779,7 @@
       "hasBalance": "With pending balance"
     },
     "sale_price_helper": "What the patient pays. The markup follows it.",
+    "sale_price_helper_each": "This is the price of each one. The {count} of them add up to {total}.",
     "timeHelp": "Appointment time (optional)",
     "checkingSchedule": "Checking the schedule...",
     "onlineRequest": "Request from the booking page, not confirmed yet",
@@ -2851,6 +2852,7 @@
       "hasPending": "Has pending balance",
       "amount": "Pending amount",
       "helperText": "Amount the patient owes for this treatment",
+      "helperTextEach": "This is what they owe for each one. For all {count} they owe {total}.",
       "label": "Pending balance",
       "description": "If the patient still owes part of the treatment, mark it here. After saving, Register payment will appear directly in the list."
     },

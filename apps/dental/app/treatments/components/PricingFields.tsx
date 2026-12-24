@@ -7,8 +7,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { balanceWithPrice, marginFromPrice, priceFromMargin, type TreatmentFormData } from '../treatment-form-values'
+import { balanceWithPrice, marginFromPrice, priceFromMargin, sumOfCopies, type TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT } from './PickerField'
 import { readNumber } from './ScheduleFields'
 
@@ -27,6 +28,11 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
   const t = useTranslations()
   const marginPct = useWatch({ control: form.control, name: 'margin_pct' })
   const salePrice = useWatch({ control: form.control, name: 'sale_price' })
+  const quantity = useWatch({ control: form.control, name: 'quantity' })
+  const priceOfAll = sumOfCopies(quantity, salePrice)
+  const priceHelp = priceOfAll === undefined
+    ? t('treatments.sale_price_helper')
+    : t('treatments.sale_price_helper_each', { count: quantity, total: formatCurrency(priceOfAll) })
   const priceError = errorText('sale_price')
 
   const setPrice = (price: number | undefined, shouldValidate = false) => {
@@ -93,7 +99,7 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
         </div>
         {priceError
           ? <p id="treatment-sale_price-help" className="mt-1 text-sm text-destructive">{priceError}</p>
-          : <p id="treatment-sale_price-help" className="mt-1 text-xs text-muted-foreground">{t('treatments.sale_price_helper')}</p>}
+          : <p id="treatment-sale_price-help" className="mt-1 text-xs text-muted-foreground">{priceHelp}</p>}
       </div>
     </FormGrid>
   )
@@ -103,7 +109,13 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
 export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
   const t = useTranslations()
   const balance = useWatch({ control: form.control, name: 'pending_balance' })
+  const quantity = useWatch({ control: form.control, name: 'quantity' })
   const isPending = balance !== undefined
+  // Each copy is saved with this whole balance, and whoever types what is owed for all of them must see it before saving
+  const owedForAll = sumOfCopies(quantity, balance)
+  const help = owedForAll === undefined
+    ? t('treatments.pendingBalance.helperText')
+    : t('treatments.pendingBalance.helperTextEach', { count: quantity, total: formatCurrency(owedForAll) })
   const error = errorText('pending_balance')
 
   const change = (value: number | null | undefined) => {
@@ -152,7 +164,7 @@ export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
               id="treatment-pending_balance-help"
               className={cn('mt-1', error ? 'text-sm text-destructive' : 'text-xs text-amber-700 dark:text-amber-300')}
             >
-              {error || t('treatments.pendingBalance.helperText')}
+              {error || help}
             </p>
           </div>
         </div>

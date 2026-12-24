@@ -261,6 +261,16 @@ export function balanceWithPrice(
   return balanceCents > 0 ? centsToPesos(balanceCents) : undefined
 }
 
+/**
+ * What the copies add up to, in cents. Each one is saved with the whole price and the whole balance, so
+ * it is what the patient ends up paying or owing. Nothing when there is only one.
+ */
+export function sumOfCopies(quantity: number | undefined, pesos: number | null | undefined): number | undefined {
+  if (quantity === undefined || quantity < 2 || !quantitySchema.safeParse(quantity).success) return undefined
+  const cents = pesosToCents(pesos ?? 0)
+  return cents > 0 && Number.isFinite(cents) ? quantity * cents : undefined
+}
+
 /** The server reads the costs by itself, so the form only sends what the person decided */
 export function toCreatePayload(values: TreatmentFormData) {
   const priceCents = pesosToCents(values.sale_price ?? 0)

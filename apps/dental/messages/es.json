@@ -2962,6 +2962,7 @@
       "hasBalance": "Con saldo pendiente"
     },
     "sale_price_helper": "Lo que paga el paciente. El recargo se ajusta solo.",
+    "sale_price_helper_each": "Es el precio de cada uno. Los {count} suman {total}.",
     "timeHelp": "Hora de la cita (opcional)",
     "checkingSchedule": "Revisando el horario...",
     "onlineRequest": "Solicitud de la página de reservas, sin confirmar",
@@ -3035,6 +3036,7 @@
       "hasPending": "Tiene saldo pendiente",
       "amount": "Monto pendiente",
       "helperText": "Monto que el paciente debe por este tratamiento",
+      "helperTextEach": "Es lo que debe de cada uno. Por los {count} debe {total}.",
       "label": "Saldo pendiente",
       "description": "Si el paciente todavía debe una parte, márcalo aquí. Al guardar aparecerá Registrar pago directamente en la lista."
     },

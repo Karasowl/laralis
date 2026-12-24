@@ -8,6 +8,7 @@ import {
   getTreatmentCostCents,
   marginFromPrice,
   priceFromMargin,
+  sumOfCopies,
   toCreatePayload,
   toUpdatePayload,
   treatmentFormSchema,
@@ -257,6 +258,23 @@ describe('toCreatePayload', () => {
       pending_balance_cents: 0,
       amount_paid_cents: 85000,
     })
+  })
+})
+
+describe('sumOfCopies', () => {
+  it('adds up in cents what all of them cost, or what is owed for all of them', () => {
+    expect(sumOfCopies(3, 850.75)).toBe(255225)
+    expect(sumOfCopies(3, 552.25)).toBe(165675)
+    expect(sumOfCopies(2, 0.01)).toBe(2)
+    expect(sumOfCopies(100, 1005.29)).toBe(10052900)
+  })
+
+  it.each([undefined, 1, 0, -3, 2.5, 101, Number.NaN])('has nothing to add up with %s of them', (quantity) => {
+    expect(sumOfCopies(quantity, 850.75)).toBeUndefined()
+  })
+
+  it.each([undefined, null, 0, -552.25, Number.NaN, Number.POSITIVE_INFINITY])('has nothing to add up with an amount of %s', (pesos) => {
+    expect(sumOfCopies(3, pesos)).toBeUndefined()
   })
 })
 
