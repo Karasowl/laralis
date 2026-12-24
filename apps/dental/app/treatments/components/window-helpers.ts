@@ -41,6 +41,7 @@ export function useWindowFocus(isOpen: boolean) {
     return () => {
       cancelAnimationFrame(frame)
       opener?.focus({ preventScroll: true })
+      waitForRelease()
     }
   }, [isOpen])
 }
@@ -63,11 +64,30 @@ export function useReturnFocus(isOpen: boolean) {
       const places = [opener.current, ...menus.current]
       places.find((button) => button?.isConnected)?.focus({ preventScroll: true })
       keepCursor(places)
+      waitForRelease()
     }
   }, [isOpen])
 
   /** For when one more Enter on the button that opened it would do the same thing again */
   return useCallback(() => { opener.current = null }, [])
+}
+
+/**
+ * The Enter that closed a window may still be down, and it goes on in the button that has the cursor
+ * now. That one can open the menu of the next patient and choose its first option: to charge them.
+ */
+function waitForRelease() {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!event.repeat) return stop()
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  const stop = () => {
+    document.removeEventListener('keydown', onKeyDown, true)
+    document.removeEventListener('keyup', stop, true)
+  }
+  document.addEventListener('keydown', onKeyDown, true)
+  document.addEventListener('keyup', stop, true)
 }
 
 /**

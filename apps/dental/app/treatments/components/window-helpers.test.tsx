@@ -201,6 +201,33 @@ describe('the windows of the zone', () => {
     })
   })
 
+  // Held down, it opened the menu where the cursor went on, and its first option: to charge the next patient
+  it.each(['payment', 'delete', 'form'])('%s closed with a long Enter does nothing else until the key is let go', async (name) => {
+    function Form({ open, close }: OpenProps) {
+      useWindowFocus(open)
+      return <FormModal open={open} onOpenChange={close} title="form"><input /></FormModal>
+    }
+    const heard = vi.fn()
+    render(<div onKeyDown={heard}><Page Window={{ ...windows, form: Form }[name]!} /></div>)
+    const opener = screen.getByText('opener')
+    opener.focus()
+    fireEvent.click(opener)
+    const dialog = await screen.findByRole(name === 'delete' ? 'alertdialog' : 'dialog')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+    heard.mockClear()
+
+    // False when the browser was told not to go on with it
+    expect(fireEvent.keyDown(opener, { key: 'Enter', repeat: true })).toBe(false)
+    expect(heard).not.toHaveBeenCalled()
+
+    fireEvent.keyUp(opener, { key: 'Enter' })
+    expect(fireEvent.keyDown(opener, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(opener, { key: 'ArrowDown', repeat: true })).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(2)
+  })
+
   it('still knows what it was showing while it slides out', () => {
     let close: () => void = () => undefined
     function Title() {
