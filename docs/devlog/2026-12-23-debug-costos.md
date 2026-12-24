@@ -12,7 +12,7 @@ La cadena es esta. Lo que se desgasta un activo cada mes se suma a los costos fi
 
 Se usó la aplicación como la usaría la doctora, en teléfono, tableta y laptop, con los cinco roles, en español y en inglés, en claro y en oscuro. Cada error se reprodujo antes de tocar nada. Si era una cuenta o una ruta, primero se escribió la prueba que fallaba y después el arreglo. Al final de cada arreglo se volvió a usar la pantalla.
 
-Quedaron corregidos 126 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
+Quedaron corregidos 156 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
 
 **Hay que desplegar Convex.** `apps/dental/convex/recurringExpenses.ts` cambió. La app nueva funciona con la versión publicada y la función nueva funciona con la app publicada, así que el orden no importa. Mientras no se despliegue siguen dos fallas de los gastos recurrentes: el día 31 se corre al pasar por un mes corto, y los meses creados solos pierden su vínculo con el costo fijo.
 
@@ -199,6 +199,13 @@ Quedaron corregidos 126 errores, agrupados abajo por pantalla. Los nombres, prec
 - **Causa:** la base anterior marcaba sola como activo a cada servicio nuevo. Convex no pone valores por defecto y la ruta no lo hacía. La página de reservas rechaza lo que no trae la marca.
 - **Qué cambió:** cada servicio nuevo se guarda como activo (`d79a134`). Los que ya se guardaron sin la marca siguen rechazados hasta que se corrija quien la lee, `app/api/public/book/route.ts:544`, que es de otra zona.
 - **Cómo se comprobó:** lo encontró la revisión de los commits que tocan datos. Con la ruta real, sin la marca la reserva contesta 400 y con la marca contesta 201. Quedó una prueba.
+
+
+### Servicios no contaba los equipos viejos comprados desde un gasto
+- **Qué se veía:** con un equipo de $240,000 a 5 años registrado hace tiempo desde un gasto, la pantalla de Tiempo decía $4.72 por minuto y la de Servicios seguía en $4.24. El costo de cada servicio salía más bajo de lo real.
+- **Causa:** esos equipos se guardaron con otros nombres de campo. Activos y Tiempo ya los leían, y la cuenta de servicios tenía su propia lectura.
+- **Qué cambió:** la cuenta de servicios usa la misma lectura de activos que las otras pantallas (`0ead188`). Ningún precio guardado se mueve.
+- **Cómo se comprobó:** prueba que fallaba antes, con la cuenta hecha a mano: $39,850.50 entre 8,448 minutos son $4.72.
 
 ### La lista enseñaba un precio tachado, un recargo y un costo por minuto que no eran los reales
 - **Qué se veía:** Extracción vale $1,200.00 y con $150 de descuento se cobra en $1,050.00, pero la lista tachaba $490.62. Resina vale $899.50 y con 10% se cobra en $809.55, pero tachaba $606.06. Un servicio con recargo cero o sin recargo aparecía con 30%. Un doctor veía "120 minutos x $0.00/min" junto a un costo fijo de $625.20. En el teléfono, el desglose abierto se cerraba solo un segundo después de volver a la app.
@@ -542,7 +549,179 @@ Quedaron corregidos 126 errores, agrupados abajo por pantalla. Los nombres, prec
 
 ## Activos, costos fijos y tiempo
 
-Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar. Por ahora están en los mensajes de los commits.
+### El botón Guardar de Ajustar Configuración no hacía nada y las horas productivas salían mal
+- **Qué se veía:** Tocar Guardar no mandaba nada ni avisaba, así que no se podía cambiar el tiempo de trabajo. Los botones estaban en inglés, se leía time.min_hours_help, el texto de Actualizar Patrón se salía de su botón y al borrar los días para escribir 24 quedaba 024. Salían 141 horas y 8,460 minutos al mes, y 1,690 horas y 101,400 minutos al año. No aceptaba 7.5 horas.
+- **Causa:** Los días de la semana llegaban vacíos y la validación los rechazaba en un campo cuyo error no se enseña. Las horas se redondeaban y después se multiplicaban por 60. Cada tecla se convertía en número. La pantalla tenía su propia copia de las fórmulas.
+- **Qué cambió:** Guarda lo que hay en la ventana, conserva lo que la persona escribe, acepta medias horas y explica cada error junto a su campo. Las cuentas usan lib/calc/tiempo.ts. La pantalla ya no desaparece mientras guarda o actualiza. Actualizar y Actualizar Patrón dicen si funcionaron, si faltan datos o si falló la conexión. (`cce975e`)
+- **Cómo se comprobó:** En la app a 1280: 140.8 horas, 1,689.6 al año, 8,448 minutos, 101,376 al año, 4.24 por minuto y 254.40 por hora, igual que a mano. Con 20 días y 7.5 horas un doble clic mandó un solo guardado y el minuto pasó a 4.98. A 360 los errores salen en español y no se envía nada. También en inglés y en modo oscuro. Los tres avisos de los botones se vieron con y sin conexión. Seis pruebas del cálculo y del guardado.
+
+### Guardar solo una parte del tiempo de trabajo borraba los días elegidos y la meta mensual
+- **Qué se veía:** La persona elegía los días de la semana que trabaja o escribía su meta mensual, y desaparecían en cuanto otra pantalla guardaba solo las horas o los días.
+- **Causa:** La ruta no devolvía los días elegidos y al guardar escribía vacío todo lo que no venía en la petición.
+- **Qué cambió:** La ruta devuelve los días elegidos y conserva lo que la petición no menciona. Rechaza con un texto claro lo que dejaría mal el costo por minuto, como 0% de productividad o 40 días. El porcentaje guardado como 0.57 vuelve como 57 y no como 56.99999999999999. (`a3268a1`)
+- **Cómo se comprobó:** Pruebas de la ruta que fallaban antes del cambio. En la app, guardar una meta de 85,250 desde el dashboard conservó 22 días, 8 horas y 80%.
+
+### Se podía guardar una semana sin ningún día de trabajo
+- **Qué se veía:** Al quitar todos los días, la semana quedaba guardada sin días de trabajo y las metas por día no tenían entre qué dividirse.
+- **Causa:** La ruta aceptaba cualquier combinación, también una semana detectada con muy pocos tratamientos.
+- **Qué cambió:** Si no queda ningún día marcado se guarda como sin configurar y se usa la cantidad de días del mes. Si solo falla la semana detectada, se usa la que marcó la persona. (`5a575f1`)
+- **Cómo se comprobó:** Prueba de la ruta que fallaba antes, con la semana vacía y con una semana detectada sin días suficientes.
+
+### El desglose de costos en Tiempo mostraba códigos en inglés
+- **Qué se veía:** Decía salaries, utilities y rent en lugar del nombre que la dentista le puso a cada costo.
+- **Causa:** La pantalla leía un dato que la ruta no manda (name) y caía en la categoría sin traducir. El dato se llama concept.
+- **Qué cambió:** Se muestra el nombre del costo, por ejemplo Sueldo de asistente, y debajo su categoría traducida, Salarios. (`6ceaad9`)
+- **Cómo se comprobó:** En la app, con los tres costos de la clínica de prueba, en español y en inglés.
+
+### El administrador veía ceros falsos en Tiempo y un botón que fallaba
+- **Qué se veía:** Con el rol administrador, que puede cambiar el tiempo pero no ver costos ni activos, la pantalla decía $0.00 por minuto y ofrecía Actualizar Patrón, que terminaba en un error.
+- **Causa:** La pantalla no miraba los permisos y tomaba como cero lo que no podía leer.
+- **Qué cambió:** Ahora muestra guiones y el texto Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto. El botón solo sale para quien puede usarlo. (`43a06a5`)
+- **Cómo se comprobó:** En la app con administrador, que además guardó bien. Doctor, asistente, recepcionista y visor leen Acceso Denegado.
+
+### Un activo comprado desde un gasto salía en $NaN y no sumaba
+- **Qué se veía:** El equipo registrado al capturar un gasto aparecía con $NaN y NaN meses, y su depreciación no entraba en los costos fijos. Los activos nuevos no contaban en la configuración inicial y con más de 50 la lista salía cortada.
+- **Causa:** El gasto lo guardaba con otros nombres: acquisition_cost_cents, useful_life_years y acquisition_date. Los activos nuevos se guardaban sin is_active, que antes ponía la base de datos. La ruta devolvía 50 por omisión.
+- **Qué cambió:** La ruta lee los dos juegos de nombres sin reescribir lo guardado. Los nuevos se guardan completos y activos, con el valor de venta en null como hacía la base anterior. La lista llega entera. También se rechazan montos negativos y nombres de puros espacios. Son campos que escribe la ruta, así que no hace falta desplegar Convex. (`99266cd`)
+- **Cómo se comprobó:** En la app, con un equipo de 24,000.00 a 5 años comprado desde un gasto: 138,000.00 de inversión, 3 activos, 52 meses en promedio, 2,500.00 al mes y 30,000.00 al año, igual que a mano. 24 pruebas de las rutas.
+
+### Con más de 50 costos fijos la lista y el total salían cortados
+- **Qué se veía:** Con 58 costos solo se veían y se sumaban 50, así que el costo por minuto salía más bajo de lo real. Los costos nuevos no contaban en la configuración inicial. Un pago semanal enviado por el asistente se guardaba como si fuera mensual.
+- **Causa:** La ruta devolvía 50 por omisión, no guardaba is_active e ignoraba la frecuencia que manda el asistente.
+- **Qué cambió:** La ruta devuelve todos salvo que se pidan páginas, guarda los nuevos como activos y convierte cada frecuencia a su monto mensual. También rechaza montos negativos y nombres de puros espacios. (`3c1978b`)
+- **Cómo se comprobó:** En la app con 58 costos y 57 activos: 39,256.00 más 7,600.00 de depreciación dan 46,856.00, que entre los 8,064 minutos puestos en ese momento dan 5.81 por minuto, igual que a mano. El estado de la configuración inicial pasó de falso a verdadero. Se borraron los datos de prueba. 20 pruebas de las rutas.
+
+### Activos: ventana en inglés, números que saltaban y sin forma de editar o eliminar desde el teléfono
+- **Qué se veía:** La ventana decía Add Asset, Name y Save, mostraba assets.formCategoryLabel y daba los errores en inglés. Al borrar 36 aparecía un 1 y escribir 24 daba 124. Por debajo de 768 no había menú para editar ni eliminar. Al editar, la categoría salía vacía.
+- **Causa:** Faltaban textos en español, cada tecla se convertía en número con un valor de repuesto, las columnas del teléfono no incluían las acciones y la ventana no cargaba la categoría guardada.
+- **Qué cambió:** Todos los textos están en los dos idiomas, se conserva lo que la persona escribe y se convierte al guardar, las tarjetas del teléfono tienen un menú de 44 puntos y la categoría se carga al editar. El error de un campo desaparece al corregirlo. La parte de lib/zod.ts de la ventana quedó en el commit 11f02e6. (`8757de9`)
+- **Cómo se comprobó:** En la app a 1280 y 360: un nombre de puros espacios, -5 y 18 meses se rechazan con su motivo, pegar $1,234.50 deja 1234.50, un doble clic en Guardar manda un solo guardado, y editar y eliminar desde el teléfono funcionan. Revisado también a 320, 390, 768, 1024 y 844x390, en inglés y en modo oscuro.
+
+### Costos fijos: textos en inglés, el monto que se volvía 0 y errores que no se iban
+- **Qué se veía:** Las ventanas decían Save y Cancel, los errores salían en inglés, al borrar el monto aparecía un 0 y se leía 4 Activo. A quien usa la app en inglés le salía en español la confirmación de eliminar.
+- **Causa:** Las ventanas no recibían sus textos, cada tecla se convertía en número y el conteo usaba una palabra fija.
+- **Qué cambió:** Textos en los dos idiomas, el monto se conserva como se escribe y el conteo distingue uno de varios. La cuenta de semanal, quincenal, trimestral y anual a mensual vive en un solo archivo con pruebas. La pantalla bajó de 540 a 236 líneas. (`19ab801`)
+- **Cómo se comprobó:** En la app, $12,345.60 pegado como pago anual guarda 1,028.80 al mes, igual que a mano. Un doble clic manda un solo guardado. Editar sin tocar nada conserva monto y categoría. Revisado a 1280 y 360, en español y en inglés.
+
+### Crear una categoría desde el formulario guardaba también el activo o el costo sin terminar
+- **Qué se veía:** Al tocar Nueva categoría y crearla, se guardaba al mismo tiempo el activo o el costo a medio llenar, sin categoría, y se cerraba todo.
+- **Causa:** El envío de la ventana pequeña también llegaba al formulario de atrás, porque la ventana compartida no lo detiene.
+- **Qué cambió:** El formulario de activos y el de costos fijos detienen ese envío. Solo se crea la categoría, queda elegida y el formulario sigue abierto. El código quedó en el commit eaa92c2 y las pruebas en 120c053. La misma falla sigue viva en Tratamientos y va en la lista de otras zonas. (`120c053`)
+- **Cómo se comprobó:** Dos pruebas que fallaban antes. En la app, en los dos formularios y en los dos idiomas, sale una sola petición y al guardar se manda con la categoría nueva.
+
+### Guardar otra vez después de perder la señal dejaba dos activos o dos costos (ruta)
+- **Qué se veía:** Si la señal se cortaba justo después de guardar, la persona leía un error, guardaba otra vez y quedaban dos registros iguales. El costo por minuto subía.
+- **Causa:** La ruta creaba un registro nuevo en cada petición y no tenía cómo saber que era el mismo.
+- **Qué cambió:** La ruta reconoce por su identificador lo que ya guardó y contesta con eso. Nunca usa ni pisa un registro de otra clínica. (`c9f22e4`)
+- **Cómo se comprobó:** Dos pruebas por ruta que fallaban antes, una con la petición repetida y otra con el identificador de otra clínica.
+
+### Guardar otra vez después de perder la señal dejaba dos registros (pantalla) y un guardado lento cerraba el siguiente formulario
+- **Qué se veía:** Además de lo anterior, si un guardado tardaba y la persona cerraba y abría otro formulario, la respuesta tardía cerraba el nuevo y se perdía lo escrito.
+- **Causa:** La pantalla mandaba cada intento como algo nuevo, no volvía a leer la lista después de una falla y cerraba cualquier ventana abierta al terminar.
+- **Qué cambió:** Repite el identificador mientras lo escrito sea igual, vuelve a leer la lista después de una falla y solo cierra el formulario que se guardó. (`532169f`)
+- **Cómo se comprobó:** En la app, cortando la respuesta: antes quedaban 2 registros y ahora 1, en activos y en costos. Con una respuesta de 3.5 segundos el segundo formulario sigue abierto con lo escrito, en activos y en tiempo. Cinco pruebas.
+
+### Con otra clínica abierta en otra pestaña no se podía eliminar
+- **Qué se veía:** Al eliminar decía Este activo ya no existe o es de otra clínica, aunque estaba en la pantalla. Lo mismo en costos fijos.
+- **Causa:** La petición no decía de qué clínica era y la ruta usaba la última elegida en el navegador, que la otra pestaña ya había cambiado.
+- **Qué cambió:** La petición dice la clínica del registro. La ruta sigue revisando que la persona tenga acceso y que el registro sea de esa clínica. (`2699472`)
+- **Cómo se comprobó:** En la app con la clínica cambiada desde otra pestaña: antes 404, ahora 200 en las dos pantallas y solo cambia la clínica que se ve. Prueba del hook.
+
+### Un doble clic en Eliminar mandaba dos borrados
+- **Qué se veía:** Después de Activo eliminado exitosamente salía Este activo ya no existe o es de otra clínica. Recarga la página.
+- **Causa:** El segundo clic llegaba al botón mientras el cuadro se cerraba.
+- **Qué cambió:** El segundo clic se ignora, en activos y en costos fijos. (`fd27214`)
+- **Cómo se comprobó:** Prueba que fallaba antes. En la app a 360 y 1280, en las dos pantallas, sale una sola petición y un solo aviso.
+
+### En teléfonos chicos el botón Cancelar quedaba cortado en la ventana de tiempo
+- **Qué se veía:** A 320 y 360 de ancho el último botón se salía de la pantalla.
+- **Causa:** La ventana compartida corta lo último cuando el formulario es más alto que la pantalla.
+- **Qué cambió:** La ventana de tiempo deja los botones siempre visibles y desplaza el contenido. (`058325a`)
+- **Cómo se comprobó:** Medido en la app a 320x568, 360x740, 768x1024, 844x390 y 1280x720. Los dos botones quedan dentro.
+
+### Activos decía $0.00 cuando no se podían cargar
+- **Qué se veía:** Con la conexión caída las tarjetas mostraban $0.00, como si no hubiera activos.
+- **Causa:** La pantalla tomaba una lectura fallida como una lista vacía.
+- **Qué cambió:** Mientras no se conocen los activos sale un guion en lugar de cero. (`81b9db0`)
+- **Cómo se comprobó:** En la app con la petición cortada salen guiones, y al volver la conexión aparecen los 114,000.00.
+
+### Costos fijos sumaba cero cuando la depreciación no cargaba
+- **Qué se veía:** El total salía más bajo, sin la depreciación de los activos, y nada lo decía.
+- **Causa:** Lo que no se pudo leer entraba en la suma como cero.
+- **Qué cambió:** El total y la depreciación muestran un guion y el texto No se pudo cargar. Recarga la página. (`6e58070`)
+- **Cómo se comprobó:** En la app con esa petición cortada, y con la conexión de vuelta el total es 35,850.50.
+
+### Al cambiar de clínica salía un cero en costos fijos
+- **Qué se veía:** Por un momento el total decía $0.00 mientras llegaban los costos de la otra clínica.
+- **Causa:** La pantalla ya no contaba los costos de la clínica anterior y todavía no tenía los nuevos.
+- **Qué cambió:** Mientras llegan se muestra como cargando y no como cero. (`f81cce6`)
+- **Cómo se comprobó:** Prueba del hook que fallaba antes, y en la app al cambiar de clínica.
+
+### En tableta y con nombres largos se perdían montos y acciones de los activos
+- **Qué se veía:** Con un nombre de 120 letras el menú de editar y eliminar quedaba fuera de la tabla. A 1024 las tarjetas cortaban los montos de más de un millón.
+- **Causa:** El nombre pedía todo el ancho y cuatro tarjetas no caben a 1024 junto al menú lateral.
+- **Qué cambió:** El nombre se parte en varias líneas y a 1024 las tarjetas van de dos en dos. (`56320ed`)
+- **Cómo se comprobó:** En la app a 768, 1024, 1100 y 1280, con nombres de 120 letras y montos de 9,999,999.99.
+
+### Con nombres largos se perdían las acciones de los costos fijos
+- **Qué se veía:** El menú de editar y eliminar quedaba fuera de la pantalla.
+- **Causa:** El concepto pedía todo el ancho de la tabla.
+- **Qué cambió:** El concepto se parte en varias líneas, en la tabla y en el resumen por categoría. (`ba007d7`)
+- **Cómo se comprobó:** En la app a 768, 1024, 1100 y 1280, con nombres de 120 letras.
+
+### En el teléfono el nombre de cada costo salía cortado en Tiempo
+- **Qué se veía:** Se leía solo el principio del nombre, y en un teléfono no hay forma de ver el resto.
+- **Causa:** El texto estaba limitado a una línea.
+- **Qué cambió:** El nombre completo ocupa las líneas que necesite. (`f3f8021`)
+- **Cómo se comprobó:** En la app a 320 y 360 con nombres largos.
+
+### Al registrar el primer activo en la configuración inicial salían dos avisos
+- **Qué se veía:** La misma felicitación aparecía dos veces antes de volver a la guía.
+- **Causa:** Avisaban el guardado y también la revisión que hace la pantalla al cargar.
+- **Qué cambió:** Avisa solo el guardado y regresa a la guía una vez. (`38c7ae5`)
+- **Cómo se comprobó:** En la app con una clínica en configuración inicial, un aviso y regreso a /setup.
+
+### A 320 en inglés el monto mensual se salía de su tarjeta
+- **Qué se veía:** El texto $1,600.00/month cruzaba el borde.
+- **Causa:** El monto y la palabra no se podían separar en dos líneas.
+- **Qué cambió:** Puede bajar de línea antes de la diagonal. (`14efc67`)
+- **Cómo se comprobó:** En la app a 320 en inglés y en español.
+
+### La rueda del ratón cambiaba los números de la ventana de tiempo
+- **Qué se veía:** Al bajar por la ventana con el cursor sobre un campo, 20 pasaba a 18, 7.5 a 5.5, 80 a 78 y 85250 a 85248, sin que la persona lo notara.
+- **Causa:** El navegador cambia el número del campo activo cuando gira la rueda.
+- **Qué cambió:** El campo deja de estar activo y la ventana baja con normalidad. (`d2b1130`)
+- **Cómo se comprobó:** En la app, girando la rueda sobre los cuatro campos, ninguno cambia.
+
+### Al abrir las ventanas el teclado seguía en la página de atrás
+- **Qué se veía:** Quien usa el teclado tenía que recorrer la página de atrás para llegar al formulario, y al cerrar perdía su lugar.
+- **Causa:** La ventana compartida no toma el teclado al abrir ni lo devuelve al cerrar.
+- **Qué cambió:** Las ventanas de activos, costos y tiempo usan la pieza que ya existe para eso en Servicios. (`d1005f6`)
+- **Cómo se comprobó:** En la app, el primer tabulador cae en el primer campo y Escape regresa al botón, en las tres ventanas.
+
+### Ordenar los costos por categoría daba un orden sin sentido
+- **Qué se veía:** Salían Equipo, Seguros, Mantenimiento, Renta.
+- **Causa:** Ordenaba por el código oculto en inglés y no por el nombre que se lee.
+- **Qué cambió:** Cada renglón lleva el nombre que se lee y se ordena por él. (`59d9c99`)
+- **Cómo se comprobó:** En la app: Equipo, Mantenimiento, Renta, Salarios, Seguros, Servicios.
+
+### Con la sesión terminada se leía Unauthorized
+- **Qué se veía:** Al guardar salía esa palabra en inglés, sin decir qué hacer.
+- **Causa:** El texto viene en inglés de la revisión de la clínica y las rutas lo pasaban tal cual.
+- **Qué cambió:** Dice Sesión expirada. Por favor inicia sesión nuevamente. El bloqueo no cambia, solo el texto. Otras rutas de costos ya usan la misma pieza. (`08b49d2`)
+- **Cómo se comprobó:** Tres pruebas que fallaban antes. En la app el formulario sigue abierto con lo escrito y al entrar de nuevo se guarda.
+
+### Sin permiso se leía You do not have permission: assets.create
+- **Qué se veía:** Si la dueña le quitaba el permiso a alguien con la pantalla abierta, al guardar salía ese texto en inglés con un código.
+- **Causa:** El texto viene en inglés de la revisión de permisos y las rutas lo pasaban tal cual.
+- **Qué cambió:** Dice No tienes permiso para acceder a esta función, al guardar activos, costos fijos y tiempo. El bloqueo no cambia, solo el texto. Al eliminar todavía sale en inglés, porque ese texto es de un archivo compartido. (`f855838`)
+- **Cómo se comprobó:** Cinco pruebas que fallaban antes. En la app con administrador y recepcionista, en los dos idiomas. El formulario sigue abierto con lo escrito.
+
+### A quien ya no pertenece a la clínica le salía Clinic access denied
+- **Qué se veía:** Una persona dada de baja con la pantalla abierta leía ese texto en inglés al guardar.
+- **Causa:** Solo se traducía el aviso de sesión terminada.
+- **Qué cambió:** Lee el mismo aviso de falta de permiso, en su idioma. El bloqueo no cambia, solo el texto. (`a120204`)
+- **Cómo se comprobó:** Prueba que fallaba antes. No se dio de baja a nadie en la app, porque las cuentas son compartidas.
 
 ## Gastos
 
@@ -889,22 +1068,56 @@ Un gasto mensual de $500 del 15 de agosto se cancela, y en diciembre se activa o
 - **Opción B:** seguir desde la próxima fecha, el 15 de enero. Un gasto nuevo con fecha pasada seguiría creando sus meses.
 - **Recomiendo B.** Cancelar casi siempre quiere decir que esos meses no se pagaron.
 
+### 17. Cuántas quincenas tiene un año
+Un sueldo de $5,000 por quincena se cuenta hoy como un pago cada 14 días, 26 al año, y suma $10,833.33 al mes. En México la quincena se paga el 15 y el último día del mes, 24 al año, y serían $10,000.00. Con 8,448 minutos de trabajo la diferencia es de 10 centavos por minuto.
+- **Opción A:** dejar 26 pagos.
+- **Opción B:** usar 24 pagos. Lo ya guardado no cambia, porque se guarda el monto del mes.
+- **Recomiendo B.** La palabra que lee la persona es "Quincenal".
+
+### 18. Productividad menor de 50% o mayor de 95%
+La ventana de Tiempo acepta de 50 a 95%. Un consultorio que empieza puede estar en 40%. Con $35,850.50 de costos, 22 días y 8 horas, el minuto cuesta $8.49 con 40% y $6.79 con 50%. Obligarlo a poner 50 le hace creer que una limpieza de 45 minutos cuesta $76 menos de lo real.
+- **Opción A:** dejar los límites.
+- **Opción B:** aceptar de 10 a 100% y avisar cuando el número sea raro.
+- **Recomiendo B.**
+
+### 19. Días del mes y días de la semana que no coinciden
+En la misma ventana se escribe cuántos días se trabaja al mes y se marcan los días de la semana. Una dentista escribe 22 y marca lunes, miércoles y viernes, que son 13 al mes. El costo por minuto usa 22 y sale $4.24. Con 13 serían $7.18. El punto de equilibrio usa los días marcados.
+- **Opción A:** dejarlo así.
+- **Opción B:** avisar cuando no coinciden.
+- **Opción C:** sacar el número de los días marcados y quitar el campo.
+- **Recomiendo B.** Avisa del error sin mover los costos de nadie.
+
+### 20. Eliminar un equipo que se compró desde un gasto
+Al eliminar en Activos el compresor de la decisión 15, desaparece su desgaste del mes y el gasto de $12,000 se queda, apuntando a un equipo que ya no existe. La base anterior no lo permitía.
+- **Opción A:** permitirlo, como hoy.
+- **Opción B:** impedirlo y explicar por qué.
+- **Opción C:** permitirlo y quitar también el enlace en el gasto.
+- **Recomiendo C.** El dinero sí se gastó, así que el gasto se queda, sin un enlace roto.
+
 ## Errores en archivos de otra zona
 
 No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se propone. Las rutas parten de `apps/dental`.
 
-### Seguridad, para revisar primero
+### Para revisar primero
 
 - **El correo y la contraseña pueden quedar escritos en la dirección.** `components/auth/AuthForm.tsx:48`. Si la persona entra a su cuenta antes de que terminen de cargar los programas de la página, el navegador manda el formulario por su cuenta y los datos van a la dirección, al historial y a los registros del servidor. Reproducir: retrasar los archivos de `/_next/static/chunks`, escribir datos inventados en `/auth/login` y tocar Enter. Propuesta: agregar `method="post"`. Revisar también `/auth/reset-password` y `/auth/convex-reset-password`. (configuracion)
 - **Una petición que nombra una clínica ajena no se niega.** `lib/clinic.ts:237-263`. Contesta en silencio con la clínica guardada en el navegador, para leer y para guardar. No enseña datos ajenos, pero guarda en un lugar que la petición no pidió. Reproducir: `GET /api/supplies?clinicId=` con un identificador inventado contesta 200. Propuesta: contestar 403 cuando la persona no tiene acceso a la que nombró. (configuracion)
+- **Crear un paciente desde un tratamiento nuevo guarda también el tratamiento**, con el paciente que estaba elegido antes y marcado como pagado. `components/ui/form-modal.tsx:71-81`. El envío de la ventana pequeña llega también al formulario de atrás. Reproducir: en Tratamientos, Agregar, elegir a Ana y Extracción, abrir otra vez Paciente, crear a Berta y tocar Crear. Salen dos peticiones, la de Berta y un tratamiento de Ana por $1,050.00 pagado. Propuesta: `e.stopPropagation()` después de `e.preventDefault()` en `handleSubmit`. En costos ya se evitó pantalla por pantalla. (base-visual)
+- `app/api/public/book/route.ts:544`. **Los pacientes no pueden reservar los servicios que se crearon en la aplicación desde que guarda en Convex.** La página los ofrece y al enviar contesta 400, porque les falta la marca `is_active`. Los nuevos ya se guardan con ella (`d79a134`). Los que ya existen siguen rechazados. Propuesta: rechazar solo cuando `service.is_active === false`. (pacientes)
+- `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`. (pacientes)
+- `components/layouts/MobileHeader.tsx:27-48`, con el logo de `AppLayout.tsx:101-116`. **A 320 y 360 de ancho el botón del menú queda fuera de la pantalla** y el teléfono no tiene otra navegación. A 390 sale cortado. Reproducir: cualquier pantalla a 360 con un espacio y una clínica que sumen unas 25 letras, el botón va de 370 a 414. Propuesta probada en el navegador: `min-w-0 flex-1 overflow-hidden` en la caja del logo, `shrink-0` en la de los botones y `min-w-0` en el enlace. Sus nombres para lector de pantalla están en inglés. (base-visual)
+- `contexts/workspace-context.tsx:272-276,440-460`. **Con mala señal, si falla una sola vez la lista de espacios de trabajo, la aplicación cree que la persona no tiene clínica y la manda a la bienvenida que ofrece crear una.** Reproducir: con la sesión iniciada abrir `/expenses` y cortar la primera petición a `/api/workspaces?list=true`. Propuesta: redirigir solo cuando el servidor contestó una lista vacía, y si falló mostrar un botón para intentar de nuevo. (configuracion)
 
 ### base-visual
 
+- `components/ui/select-with-create.tsx:192-241` y `category-select.tsx`. En el teléfono la lista de categorías queda cortada. A 360x740 "Otros" y "Nueva categoría" quedan debajo de la pantalla y solo se llega escribiendo en el buscador. Es la misma causa que la de servicios, más abajo.
+- `components/ui/ConfirmDialog.tsx:65`. Un doble clic en confirmar lo manda dos veces mientras el cuadro se cierra. Propuesta: empezar `handleConfirm` con `if (!open) return`. En costos ya se evitó desde las pantallas.
+- `components/ui/summary-cards.tsx:45`. Cuatro tarjetas a 1024 junto al menú cortan montos de más de un millón. Propuesta: `lg:grid-cols-2 xl:grid-cols-4`.
+- `lib/format.ts:21`. Los montos negativos salen como $-33,750.50. Propuesta: el signo antes, -$33,750.50.
 - `app/styles/base.css:174-178`. En modo oscuro todos los botones se ponen grises al pasar el ratón, también el azul de guardar y el rojo de eliminar. En el teléfono se quedan grises después de tocarlos. Propuesta: aplicar la regla solo a botones sin color propio y dentro de `@media (hover: hover)`.
 - `components/ui/date-range-picker.tsx:114-128,163`. Con la aplicación en inglés el calendario sale en español. A 1280x800 el panel se sale por arriba y se corta "Hoy". "Todo el tiempo" y "Este año" terminan hoy y esconden lo que tiene fecha posterior. En Gastos ya se compensó. Propuesta: leer el idioma con `useLocale`, no mandar fecha final en "Todo el tiempo" y limitar el alto.
 - `components/ui/form-field.tsx:314`. "No options available" está fijo en inglés. `messages/es.json:130`: "Jovenes" no lleva acento.
 - `hooks/use-api.ts:85,101`. Si la dirección cambia mientras una respuesta viene en camino, la respuesta vieja reemplaza a la nueva. Después de una falla los datos quedan vacíos y la lista parece no tener nada.
-- `components/layouts/MobileHeader.tsx:27-48`, con el logo de `AppLayout.tsx:101-116`. **A 320 y 360 de ancho el botón del menú queda fuera de la pantalla** y el teléfono no tiene otra navegación. A 390 sale cortado. Reproducir: cualquier pantalla a 360 con un espacio y una clínica que sumen unas 25 letras, el botón va de 370 a 414. Propuesta probada en el navegador: `min-w-0 flex-1 overflow-hidden` en la caja del logo, `shrink-0` en la de los botones y `min-w-0` en el enlace. Sus nombres para lector de pantalla están en inglés.
 - `components/ui/form-modal.tsx:104`. En pantallas bajas los botones de guardar y cancelar no se alcanzan. Reproducir: Nuevo tratamiento a 844x390. Propuesta: `flex flex-col` en el contenido. Las ventanas de costos ya lo piden por su cuenta.
 - `components/ui/form-modal.tsx:60,61,111,216`, `mobile-modal.tsx:108` y `dialog.tsx:72`. Textos en inglés por defecto: "Cancel", "Save", "Close" y "Dialog content". Propuesta: `common.cancel`, `common.save` y `common.close`.
 - `components/ui/form-modal.tsx`. Un toque fuera de la ventana, Escape o el botón Atrás del teléfono cierran y se pierde lo escrito, sin preguntar.
@@ -931,9 +1144,8 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### pacientes
 
-- `app/api/public/book/route.ts:544`. **Los pacientes no pueden reservar los servicios que se crearon en la aplicación desde que guarda en Convex.** La página los ofrece y al enviar contesta 400, porque les falta la marca `is_active`. Los nuevos ya se guardan con ella (`d79a134`). Los que ya existen siguen rechazados. Propuesta: rechazar solo cuando `service.is_active === false`.
+- `hooks/use-treatments.ts:371,390`. Cuando un tratamiento no se guarda, el aviso dice `common.createError`. Propuesta: pasarle `entity`.
 - Altas de pacientes y de tratamientos. Con mala señal, si el servidor guarda y la respuesta se pierde, volver a tocar Guardar puede crear lo mismo dos veces, como pasaba en Gastos. No se probó ahí. Propuesta: usar `useDialogSave` de `app/assets/use-dialog-save.ts`, que repite el identificador, y que la ruta devuelva el registro que ya tiene.
-- `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`.
 - `app/treatments/page.tsx:679,703`. Al editar un tratamiento, el precio y el saldo se redondean a pesos enteros. Uno de $809.55 queda en $810.00 con solo abrir y guardar. Propuesta: `price_cents / 100` sin redondear.
 - `app/treatments/page.tsx:277` y `TreatmentForm.tsx`. Al elegir un servicio, el precio dice $0 y el margen 60, sea cual sea el servicio. Al guardar sí usa el del servicio. Propuesta: llenar los dos campos al elegir.
 - `app/api/treatments/route.ts:246,616`. Un servicio sin insumos, como una valoración, no se puede registrar (contesta 412 y la persona lee "precondition_failed"). La regla del proyecto dice que un servicio no necesita insumos.
@@ -945,6 +1157,8 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### calculo
 
+- **Los equipos comprados desde un gasto antes de esta rama no suman en todas partes.** Se guardaron con otros nombres (`acquisition_cost_cents`, `useful_life_years`). Activos, Costos fijos, Tiempo y Servicios ya los leen. Falta en `app/api/treatments/route.ts:86-89`, `app/api/time/cost-per-minute/route.ts:26-30,91-94`, `app/api/equilibrium/route.ts:76-80`, `app/api/analytics/profit-analysis/route.ts:112-116`, `lib/ai/ClinicSnapshotService.ts:740-752` y `lib/ai/data-tools/catalog.ts:148-155`. Un equipo de $240,000 a 5 años mueve el minuto de $4.24 a $4.72. Propuesta: `summarizeAssets(rows.map(normalizeAssetRecord))` de `app/api/assets/asset-record.ts`.
+- `lib/calc/dates.ts:361-366`. Actualizar Patrón, en Tiempo, cuenta tratamientos y no días. Un solo sábado con 5 pacientes en dos meses queda como día de trabajo. Propuesta: contar fechas distintas por día de la semana.
 - `app/api/time/cost-per-minute/route.ts:81`, `app/api/treatments/route.ts:90`, `app/api/equilibrium/route.ts:83`, `app/api/reports/summary/route.ts:271` y `lib/ai/ClinicSnapshotService.ts:329,581-626`. Leen `work_days` antes que `working_days_per_month`. Con horarios guardados desde la aplicación toman el número viejo. La primera contesta $22.59 por minuto cuando el correcto es $5.21. Propuesta: `working_days_per_month ?? work_days`, como en `app/api/services/clinic-costs.ts`.
 - `lib/calc/variable.ts`. El costo por porción se redondea al centavo antes de multiplicarlo. Una bolsa de 1,000 torundas de $45.00 cuenta como 5 centavos cada una en lugar de 4.5, y una caja de 100,000 piezas de $189.90 cuenta como $0.00. Lo mismo el costo por minuto. Propuesta: guardar la fracción y redondear al final.
 - `lib/calc`: `calculateRequiredMargin` contesta 0 cuando el precio está por debajo del costo, así que una pérdida se lee como "sin ganancia". `calculateDiscountAmount` toma el descuento fijo en centavos y la aplicación lo guarda en pesos.
@@ -952,7 +1166,10 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### configuracion
 
-- `contexts/workspace-context.tsx:272-276,440-460`. **Con mala señal, si falla una sola vez la lista de espacios de trabajo, la aplicación cree que la persona no tiene clínica y la manda a la bienvenida que ofrece crear una.** Reproducir: con la sesión iniciada abrir `/expenses` y cortar la primera petición a `/api/workspaces?list=true`. Propuesta: redirigir solo cuando el servidor contestó una lista vacía, y si falló mostrar un botón para intentar de nuevo.
+- `lib/clinic.ts:296-306`. Con la sesión vencida y la galleta todavía guardada, las rutas contestan 500 y no 401. La persona lee "Intenta de nuevo" y no funciona hasta que recarga. Propuesta: `try` y `catch` alrededor de `getConvexAuthUserLegacyId()`, como en `lib/auth/server-auth.ts`.
+- `lib/middleware/with-permission.ts:91-120` y `lib/permissions/check.ts:55-88`. Contestan en inglés ("Unauthorized", "You do not have permission: assets.delete"). Se lee al eliminar un activo o un costo fijo con la sesión terminada. Propuesta: traducir `message` y dejar `error` como está, porque `hooks/use-time-settings.ts` lo usa.
+- `lib/export/checksum.ts:158`. La exportación de la clínica falla con 500 si un activo no trae `disposal_value_cents`. Propuesta: comparar con `!= null`.
+- `components/layouts/NavigationConfig.tsx:132`. El administrador puede cambiar el tiempo de trabajo y no ve Tiempo en el menú. Propuesta: mostrarlo según `settings.view`.
 - `app/api/setup/status/route.ts:51-52`. Dice que no hay costos fijos ni activos cuando los guardados no traen la marca `is_active`. Propuesta: contar todo lo que no tenga `is_active` en `false`.
 - `contexts/workspace-context.tsx:330-341` con `GET /api/clinics`. A un miembro se le listan clínicas que no puede abrir y se escoge la primera, así que todo contesta 403.
 - `hooks/use-current-clinic.ts` y `hooks/use-permissions.ts`. Usan la clínica guardada en el navegador, que otra pestaña pudo cambiar, y no la del encabezado. Además se piden de nuevo en cada pantalla. En costos se resolvió con `components/pricing/use-screen-clinic.ts`.
@@ -965,6 +1182,8 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### panel
 
+- `components/dashboard/BreakEvenProgress.tsx:59,174-191`. Después de guardar la meta del mes la tarjeta sigue con la anterior hasta recargar, y salen dos avisos. Propuesta: usar el `saveSettings` que ya tiene la página.
+- `components/dashboard/CategoryBreakdown.tsx:140` y `app/api/analytics/planned-vs-actual/route.ts:175-179,306-310`. Textos fijos en inglés.
 - `hooks/use-dashboard.ts:127-128`. El aviso de existencias bajas nunca aparece. Lee `data[4].supplies.lowStock` y la ruta contesta `lowStock` sin ese nivel.
 - `app/api/dashboard/supplies/route.ts:25-32`. Un insumo sin mínimo guardado cuenta con 0 y el resto de la aplicación usa 10. El valor del inventario siempre es 0, porque lee campos que nadie guarda.
 - `lib/notifications/product-push.ts:12,13,31,32`. La notificación de existencias bajas está solo en español, dice unidades cuando se cuentan porciones y usa 0 como mínimo.
@@ -977,6 +1196,8 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### lara
 
+- **Consecuencia de esta rama.** `components/ai-assistant/EntryMode/GenericEntryFlow.tsx:161-166`. Los mensajes de los formularios de costos ahora son claves de traducción. Al faltar un dato, Lara enseñaba "name: Name is required" y ahora enseña "name: assets.validation.name". Propuesta: traducir cada mensaje como hace `components/pricing/use-field-error.ts` y decir el campo con su nombre en español.
+- `app/api/actions/update-time-settings/route.ts:24-26`. Lara acepta 0% de productividad, 40 días o 30 horas. Con 0% el costo por minuto queda en cero. Propuesta: los límites de `zSettingsTime` en `lib/zod.ts`.
 - `lib/ai/ClinicSnapshotService.ts:655`. Un servicio sin la marca `is_active` cuenta como "sin precio". En una clínica con pocos tratamientos, Lara dice que hacen falta 0 tratamientos para cubrir los costos cuando faltan 38. Propuesta: `s.is_active !== false`.
 - `lib/ai/actions/analytics-actions.ts:98,116`. El punto de equilibrio de Lara se calcula con cero de depreciación para los equipos registrados en Activos, porque lee otros nombres de campo. Visto en el código, sin ejecutarlo. Propuesta: usar la lectura de `app/api/assets/asset-record.ts`.
 - `app/api/actions/create-expense/route.ts:58` y `lib/ai/actions/pricing-actions.ts:833`. Lara acepta una categoría de otra clínica al registrar un gasto. Propuesta: rechazarla como hace `app/api/expenses/expense-links.ts`.
