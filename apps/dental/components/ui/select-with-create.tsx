@@ -104,6 +104,8 @@ export function SelectWithCreate({
   const currentValue = value ?? ''
   const selectedOption = computedOptions.find((option) => option.value === currentValue)
 
+  const emptyLabel = placeholder || tCommon('select')
+
   const filteredOptions = React.useMemo(() => {
     if (!search) return computedOptions;
     return computedOptions.filter((option) => matchesSearch(option.label, search));
@@ -171,7 +173,8 @@ export function SelectWithCreate({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            aria-label={placeholder || tCommon('select')}
+            // The name also says what is chosen, or a screen reader would never read it
+            aria-label={selectedOption ? `${emptyLabel}: ${selectedOption.label}` : emptyLabel}
             className={cn(
               'w-full justify-between px-3 font-normal sm:h-12',
               !currentValue && 'text-muted-foreground',
@@ -179,7 +182,7 @@ export function SelectWithCreate({
             )}
             disabled={disabled}
           >
-            <span className="truncate">{selectedOption ? selectedOption.label : (placeholder || tCommon('select'))}</span>
+            <span className="truncate">{selectedOption ? selectedOption.label : emptyLabel}</span>
             <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>

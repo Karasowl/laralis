@@ -2801,7 +2801,8 @@
     "lessThan": "Debe ser menor que {max}",
     "multipleOf": "Debe ser múltiplo de {value}",
     "minItems": "Agrega al menos {min}",
-    "date": "Escribe una fecha válida"
+    "date": "Escribe una fecha válida",
+    "tooLarge": "El número es demasiado grande"
   },
   "patients": {
     "title": "Pacientes",

@@ -29,6 +29,12 @@ describe('messages of the forms', () => {
     expect(found.real_pct).toEqual(['Debe ser un número'])
   })
 
+  it('does not answer a huge amount with another huge number', () => {
+    const cost = { category: 'renta', concept: 'Local', amount_pesos: 1e17 }
+
+    expect(errors(zFixedCostForm, cost).amount_pesos).toEqual(['El número es demasiado grande'])
+  })
+
   it('explains emails, whole numbers and years', () => {
     expect(errors(zPatientForm, { first_name: 'Ana', last_name: 'Ruiz', email: 'ana@' }).email).toEqual(['Debe ser un correo válido'])
     expect(errors(zSupplyForm, { name: 'Guantes', category: 'x', presentation: 'Caja', price_pesos: 10, portions: 2.5 }).portions).toEqual(['Debe ser un número entero'])

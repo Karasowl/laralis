@@ -90,3 +90,18 @@ export function useOutsideGuard(isChanged: () => boolean) {
     if (isChanged() || Date.now() - openedAt.current < 250) event.preventDefault()
   }, [isChanged])
 }
+
+/**
+ * Takes the person to the first field that was not accepted. On a phone it can be far above the
+ * button to save, and saving seemed to do nothing.
+ */
+export function goToFirstProblem(root: HTMLElement | null) {
+  // Some forms write the message by hand, next to a field that does not say it is wrong
+  const problem = root?.querySelector<HTMLElement>('[aria-invalid="true"], p.text-destructive')
+  if (!problem) return
+  const field = problem.matches('p')
+    ? problem.parentElement?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select, button')
+    : problem
+  field?.focus({ preventScroll: true })
+  problem.scrollIntoView({ block: 'center' })
+}

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it, vi } from 'vitest'
+import { NumberWheelGuard } from '@/components/providers/number-wheel-guard'
 import { InputField, TextareaField } from './form-field'
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
@@ -117,5 +118,18 @@ describe('InputField with numbers', () => {
     })
 
     expect(save).toHaveBeenCalledWith({ minutes: 75 })
+  })
+
+  it('does not let the mouse wheel change the number', async () => {
+    render(<><NumberWheelGuard /><Portions /></>)
+    const field = screen.getByLabelText<HTMLInputElement>('Porciones')
+    field.focus()
+
+    fireEvent.wheel(field, { deltaY: 100 })
+    // The browser only changes a number that can be written
+    expect(field.readOnly).toBe(true)
+
+    await waitFor(() => expect(field.readOnly).toBe(false))
+    expect(document.activeElement).toBe(field)
   })
 })

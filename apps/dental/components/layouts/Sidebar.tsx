@@ -157,7 +157,7 @@ export function Sidebar({
         {account && <div className="border-t p-3 flex-shrink-0">{account}</div>}
 
         {/* Version Badge - Footer */}
-        <div className="mt-auto border-t p-3 flex-shrink-0">
+        <div className={cn("mt-auto border-t py-3 flex-shrink-0", isCollapsed ? "flex justify-center px-0" : "px-3")}>
           <VersionBadge />
         </div>
       </div>

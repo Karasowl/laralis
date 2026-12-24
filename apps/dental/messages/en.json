@@ -3284,7 +3284,8 @@
     "lessThan": "It must be less than {max}",
     "multipleOf": "It must be a multiple of {value}",
     "minItems": "Add at least {min}",
-    "date": "Enter a valid date"
+    "date": "Enter a valid date",
+    "tooLarge": "The number is too large"
   },
   "equilibrium": {
     "title": "Break-even Point",

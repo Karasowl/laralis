@@ -1,5 +1,8 @@
 import { z, type ZodErrorMap, type ZodIssueOptionalMessage } from 'zod'
 
+/** Over this, saying the limit does not help: it is only the largest number that can be stored. */
+const LARGE = 1e9
+
 /** Texts inside "validation". */
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -20,6 +23,7 @@ function messageFor(issue: ZodIssueOptionalMessage, t: Translate): string {
     case 'too_big': {
       const max = Number(issue.maximum)
       if (issue.type === 'string') return t('maxLength', { max })
+      if (max > LARGE) return t('tooLarge')
       return issue.inclusive ? t('max', { max }) : t('lessThan', { max })
     }
 

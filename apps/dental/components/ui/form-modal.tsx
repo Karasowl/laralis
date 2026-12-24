@@ -15,7 +15,7 @@ import {
   MobileModalFooter,
   MobileModalTrigger,
 } from '@/components/ui/mobile-modal';
-import { useChangedInside } from '@/components/ui/window-guards';
+import { goToFirstProblem, useChangedInside } from '@/components/ui/window-guards';
 import { cn } from '@/lib/utils';
 
 type MaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
@@ -84,6 +84,7 @@ export function FormModal({
   const t = useTranslations('common');
   // Track which button triggered the submit (for showing correct spinner)
   const [activeSubmit, setActiveSubmit] = React.useState<'primary' | 'secondary' | null>(null);
+  const [answers, setAnswers] = React.useState(0);
   const [askingToDiscard, setAskingToDiscard] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -95,6 +96,11 @@ export function FormModal({
     forget();
     setAskingToDiscard(false);
   }, [open, forget]);
+
+  // Once the answer is on screen
+  React.useEffect(() => {
+    if (answers > 0) goToFirstProblem(formRef.current);
+  }, [answers]);
 
   // X, Escape, the Back button and dragging the window can happen by accident. "Cancel" cannot.
   const handleOpenChange = (next: boolean) => {
@@ -120,6 +126,7 @@ export function FormModal({
       if (source === 'secondary' && !rejected) forget();
     } finally {
       setActiveSubmit(null);
+      setAnswers((count) => count + 1);
     }
   };
 

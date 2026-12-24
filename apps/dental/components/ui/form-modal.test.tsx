@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FormModal } from './form-modal'
 
 describe('FormModal', () => {
@@ -42,6 +42,58 @@ describe('FormModal', () => {
     await act(async () => finish())
 
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  describe('when a field is not accepted', () => {
+    const scrolledTo: Element[] = []
+
+    beforeEach(() => {
+      scrolledTo.length = 0
+      Element.prototype.scrollIntoView = function () { scrolledTo.push(this) }
+    })
+
+    it('takes the person to the first one', async () => {
+      function Supply() {
+        const [failed, setFailed] = useState(false)
+        return (
+          <FormModal open onOpenChange={() => {}} title="Crear insumo" onSubmit={() => setFailed(true)} submitLabel="Guardar">
+            <input aria-label="Nombre" />
+            <input aria-label="Presentación" aria-invalid={failed || undefined} />
+            <input aria-label="Precio" aria-invalid={failed || undefined} />
+          </FormModal>
+        )
+      }
+      render(<Supply />)
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      })
+
+      expect(document.activeElement).toBe(screen.getByLabelText('Presentación'))
+      expect(scrolledTo).toEqual([screen.getByLabelText('Presentación')])
+    })
+
+    it('finds the field also when the form writes the message by hand', async () => {
+      function Treatment() {
+        const [failed, setFailed] = useState(false)
+        return (
+          <FormModal open onOpenChange={() => {}} title="Crear tratamiento" onSubmit={() => setFailed(true)} submitLabel="Guardar">
+            <div>
+              <button type="button" role="combobox" aria-expanded="false" aria-controls="patients">Seleccionar paciente</button>
+              {failed && <p className="text-sm text-destructive">Este campo es requerido</p>}
+            </div>
+          </FormModal>
+        )
+      }
+      render(<Treatment />)
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      })
+
+      expect(document.activeElement).toBe(screen.getByRole('combobox'))
+      expect(scrolledTo).toEqual([screen.getByText('Este campo es requerido')])
+    })
   })
 
   function Patient({ onClose }: { onClose: () => void }) {

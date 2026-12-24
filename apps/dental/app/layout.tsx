@@ -7,6 +7,7 @@ import { WorkspaceProvider } from '@/contexts/workspace-context';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { BrowserExtensionsCleanup } from '@/components/providers/browser-extensions-cleanup';
 import { IntlProvider } from '@/components/providers/intl-provider';
+import { NumberWheelGuard } from '@/components/providers/number-wheel-guard';
 import { SwrProvider } from '@/components/providers/swr-provider';
 import { FloatingAssistant } from '@/components/ai-assistant/FloatingAssistant';
 import { TawkChat } from '@/components/tawk-chat';
@@ -49,6 +50,7 @@ export default async function RootLayout({
           <FloatingAssistant />
           <TawkChat />
           <CloseOnBackListener />
+          <NumberWheelGuard />
           <Toaster />
         </WorkspaceProvider>
       </SwrProvider>
