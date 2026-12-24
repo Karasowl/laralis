@@ -7,6 +7,8 @@ import { getCurrentUser } from '@/lib/auth/current-user';
 import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server';
 import { seedClinicDefaultsInConvex } from '@/lib/convex/clinic-seed';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend';
+import { resolveClinicContext } from '@/lib/clinic';
+import { isWorkspaceVisible, withFirst } from '@/lib/security/visible-clinics';
 import { applyAllOrNothing, type RowOperation } from '@/lib/snapshots';
 import {
   forbiddenIfMissingWorkspacePermission,
@@ -244,8 +246,19 @@ export async function GET(request: NextRequest) {
         return NextResponse.json([]);
       }
 
-      const workspaces = await readWorkspacesByIds(accessibleWorkspaceIds, { ascending: false });
-      return NextResponse.json(workspaces.filter(isVisibleWorkspace));
+      const workspaces = (await readWorkspacesByIds(accessibleWorkspaceIds, { ascending: false }))
+        .filter(isVisibleWorkspace);
+      const visible = await Promise.all(workspaces.map((workspace) => isWorkspaceVisible(user.id, workspace)));
+      const list = workspaces.filter((_, index) => visible[index]);
+      if (list.length < 2 || cookieStore.get('workspaceId')?.value) return NextResponse.json(list);
+
+      // Nothing selected yet: the screens open the first one, so it has to be the workspace of
+      // the clinic that the other routes are already answering for.
+      const context = await resolveClinicContext({ cookieStore });
+      const clinic = 'error' in context
+        ? null
+        : (await getConvexDocumentByLegacyId('clinics', context.clinicId)) as { workspace_id?: string } | null;
+      return NextResponse.json(withFirst(list, clinic?.workspace_id));
     }
 
     // Comportamiento original para obtener workspace actual

@@ -74,6 +74,20 @@ export const fakeConvexServer = {
     },
   }),
   getConvexDocumentByLegacyId: async (name: string, id: string) => table(name).get(id) ?? null,
+  /** Same rule as convex/authBridge.ts: an empty list of allowed clinics means all of them. */
+  convexUserHasClinicAccess: async (userId: string, clinicId: string) => {
+    const isMember = (row: Row) => row.user_id === userId && row.is_active === true
+    if (Array.from(table('clinic_users').values()).some((row) => isMember(row) && row.clinic_id === clinicId)) return true
+    const workspaceId = table('clinics').get(clinicId)?.workspace_id
+    return Array.from(table('workspace_users').values()).some((row) => {
+      const allowed = (row.allowed_clinics ?? []) as string[]
+      return isMember(row) && row.workspace_id === workspaceId && (allowed.length === 0 || allowed.includes(clinicId))
+    })
+  },
+  userHasActiveWorkspaceMembershipFromConvex: async (workspaceId: string, userId: string) =>
+    Array.from(table('workspace_users').values()).some(
+      (row) => row.workspace_id === workspaceId && row.user_id === userId && row.is_active === true
+    ),
   listConvexTable: async (name: string) => Array.from(table(name).values()),
   listConvexDocumentsByClinic: async (name: string, clinicId: string) =>
     Array.from(table(name).values()).filter((row) => row.clinic_id === clinicId),
