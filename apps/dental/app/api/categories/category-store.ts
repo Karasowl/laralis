@@ -7,6 +7,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { ownNames } from './category-names'
 
 export type CategoryRecord = Record<string, any>
 
@@ -138,11 +139,11 @@ export async function createCategory(clinicId: string, type: string, name: strin
   return saved
 }
 
-/** Rows keep the shown name or the key of the category, depending on the screen that saved them. */
+/** It goes before the change of the category: if the signal drops in the middle, the person can repeat it. */
 async function moveRows(clinicId: string, type: string, category: CategoryRecord, toName: string) {
   const table = REFERENCE_TABLES[entityTypeOf(type) ?? '']
   if (!table) return
-  const names = [category.display_name, category.name].filter(Boolean)
+  const names = ownNames(category, await listCategories(clinicId, type))
   const rows = (await listConvexDocumentsByClinic(table, clinicId)) as CategoryRecord[]
   const changes = { category: toName, updated_at: new Date().toISOString() }
   await Promise.all(
@@ -157,6 +158,7 @@ export async function renameCategory(clinicId: string, type: string, category: C
   const code = codeFromName(name)
   const names = { code, name: category.category_type_id ? name : code, display_name: name, updated_at: now }
   let saved: CategoryRecord = { ...category, ...names }
+  await moveRows(clinicId, type, category, name)
 
   if (!category.clinic_id) {
     // Every clinic shares this one, so the clinic gets its own copy and stops seeing the shared one
@@ -177,15 +179,13 @@ export async function renameCategory(clinicId: string, type: string, category: C
   } else {
     await patchConvexDocumentByLegacyId('categories', category.id, names)
   }
-
-  await moveRows(clinicId, type, category, name)
   return saved
 }
 
 /** The rows that used the category go to the general one. A shared category stays for the other clinics. */
 export async function deleteCategory(clinicId: string, type: string, category: CategoryRecord) {
+  await moveRows(clinicId, type, category, entityTypeOf(type) === 'expense' ? 'Otros' : 'otros')
   if (category.clinic_id) {
     await patchConvexDocumentByLegacyId('categories', category.id, { is_active: false, updated_at: new Date().toISOString() })
   }
-  await moveRows(clinicId, type, category, entityTypeOf(type) === 'expense' ? 'Otros' : 'otros')
 }

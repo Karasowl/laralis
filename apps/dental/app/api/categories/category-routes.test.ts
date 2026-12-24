@@ -6,6 +6,8 @@ type Row = Record<string, any>
 let tables: Record<string, Row[]> = {}
 let allowed: (permission: string) => boolean = () => true
 let signedIn = true
+/** How many changes still reach Convex before the signal drops */
+let changesLeft = Infinity
 
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
@@ -40,6 +42,7 @@ vi.mock('@/lib/convex/server', () => ({
     tables[table] = [...(tables[table] ?? []), row]
   },
   patchConvexDocumentByLegacyId: async (table: string, id: string, changes: Row) => {
+    if (changesLeft-- <= 0) throw new Error('fetch failed')
     Object.assign(rowOf(table, id) ?? {}, changes)
   },
 }))
@@ -68,6 +71,7 @@ const own = (id: string, clinic_id: string, display_name: string, more: Row = {}
 beforeEach(() => {
   allowed = () => true
   signedIn = true
+  changesLeft = Infinity
   tables = {
     categories: [
       system('sys-insumo', 'supply', 'insumo', 'Insumo Médico'),
@@ -201,6 +205,60 @@ describe('a deleted category', () => {
     await rename('sys-lab', 'Laboratorio externo')
     await remove(tables.categories.at(-1)!.id)
     expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio', 'Ortodoncia'])
+  })
+})
+
+describe('two categories with the same key, from before repeated names were refused', () => {
+  const stored = () => tables.supplies.map((row) => row.category)
+
+  beforeEach(() => {
+    tables.categories.push(own('own-insumo', 'a', 'Insumo', { name: 'insumo' }), own('own-lab', 'a', 'Laboratorio', { name: 'laboratorio' }))
+    tables.supplies = ['insumo', 'Insumo', 'laboratorio', 'Laboratorio'].map((category, index) => ({ id: `s${index}`, clinic_id: 'a', category }))
+  })
+
+  it('moves only the supplies of the one that is deleted', async () => {
+    await remove('own-insumo')
+    expect(stored()).toEqual(['insumo', 'otros', 'laboratorio', 'Laboratorio'])
+    await remove('own-lab')
+    expect(stored()).toEqual(['insumo', 'otros', 'laboratorio', 'Laboratorio'])
+  })
+
+  it('moves only the supplies of the one that is renamed', async () => {
+    await rename('own-insumo', 'Desechables')
+    expect(stored()).toEqual(['insumo', 'Desechables', 'laboratorio', 'Laboratorio'])
+  })
+
+  it('does not mind a subcategory with the same name', async () => {
+    tables.categories.push(own('sub', 'a', 'Ortodoncia', { parent_id: 'sys-lab' }))
+    tables.supplies = [{ id: 's1', clinic_id: 'a', category: 'Ortodoncia' }]
+    await rename('orto', 'Brackets')
+    expect(stored()).toEqual(['Brackets'])
+  })
+})
+
+describe('when the signal drops in the middle', () => {
+  const stored = () => tables.supplies.map((row) => row.category)
+
+  beforeEach(() => {
+    tables.supplies = ['s1', 's2', 's3'].map((id) => ({ id, clinic_id: 'a', category: 'Ortodoncia' }))
+    changesLeft = 1
+  })
+
+  it('renaming again changes the supplies that were left behind', async () => {
+    expect((await rename('orto', 'Brackets')).status).toBe(500)
+    expect(await names('type=supplies')).toContain('Ortodoncia')
+    changesLeft = Infinity
+    expect((await rename('orto', 'Brackets')).status).toBe(200)
+    expect(stored()).toEqual(['Brackets', 'Brackets', 'Brackets'])
+  })
+
+  it('a category stays in the list until all its supplies have moved, so it can be deleted again', async () => {
+    expect((await remove('orto')).status).toBe(500)
+    expect(await names('type=supplies')).toContain('Ortodoncia')
+    changesLeft = Infinity
+    expect((await remove('orto')).status).toBe(200)
+    expect(stored()).toEqual(['otros', 'otros', 'otros'])
+    expect(await names('type=supplies')).not.toContain('Ortodoncia')
   })
 })
 

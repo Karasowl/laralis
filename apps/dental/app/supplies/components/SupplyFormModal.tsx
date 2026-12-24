@@ -5,6 +5,7 @@ import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
+import { ownNames } from '@/app/api/categories/category-names';
 import { useDialogSave } from '@/app/assets/use-dialog-save';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
 import { FocusedContent } from '@/app/services/components/FocusedContent';
@@ -79,7 +80,7 @@ export function SupplyFormModal({
   const changeCategory = async (id: string, moveTo: string, change: () => Promise<boolean>) => {
     const row = categories.rows.find((known) => known.id === id);
     const changed = await change();
-    if (changed && row && [row.name, row.display_name].includes(String(category))) form.setValue('category', moveTo);
+    if (changed && row && ownNames(row, categories.rows).includes(String(category))) form.setValue('category', moveTo);
     if (changed) onCategoriesMoved();
     return changed;
   };
