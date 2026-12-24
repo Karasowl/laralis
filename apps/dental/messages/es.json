@@ -3167,7 +3167,7 @@
     "contribution_analysis": "Análisis de Contribución",
     "variable_costs": "Costos Variables",
     "contribution_margin": "Margen de Contribución",
-    "contribution_explanation": "Por cada $100 de ingresos, ${margin} contribuyen a cubrir costos fijos y generar utilidad",
+    "contribution_explanation": "De cada $100 de ingresos, {margin} queda para cubrir costos fijos y generar utilidad",
     "safety_margin": "Margen de Seguridad",
     "safety_amount": "Monto de Seguridad",
     "safety_percentage": "Porcentaje de Seguridad",
@@ -4176,19 +4176,19 @@
       "losses": "Con pérdidas",
       "tooltips": {
         "avgTicket": {
-          "formula": "Ingresos Totales ÷ Número de Tratamientos",
+          "formula": "Precio de los tratamientos completados ÷ Número de tratamientos completados",
           "explanation": "El ingreso promedio que generas por cada tratamiento realizado. Un ticket más alto indica servicios de mayor valor."
         },
         "patientsNeeded": {
-          "formula": "Punto de Equilibrio ÷ (Ticket Promedio × Días Laborables)",
+          "formula": "Ingreso que falta ÷ (Ticket Promedio × Días laborables que quedan)",
           "explanation": "Cuántos pacientes necesitas atender diariamente para cubrir todos tus costos fijos y variables."
         },
         "currentPatients": {
-          "formula": "Pacientes únicos atendidos en el período ÷ Días del período",
+          "formula": "Pacientes únicos atendidos en el período ÷ Días laborables transcurridos",
           "explanation": "Tu promedio real de pacientes únicos atendidos por día. Cuenta cada paciente una sola vez aunque tenga varios tratamientos en el período."
         },
         "newPatients": {
-          "formula": "Pacientes nuevos con primera visita en el período ÷ Días del período",
+          "formula": "Pacientes nuevos con primera visita en el período ÷ Días laborables transcurridos",
           "explanation": "Tasa de adquisición de pacientes nuevos: cuántos pacientes registraron su primera visita por día. No mide pacientes atendidos, mide crecimiento."
         },
         "netProfit": {
@@ -4450,7 +4450,7 @@
         "current": "Ganancia actual",
         "ifDouble": "Si duplicas ventas",
         "potential": "Potencial anual",
-        "belowExpected": "debajo del esperado",
+        "belowExpected": "deja menos por venta y se vende menos que los demás",
         "profitPerSale": "Ganancia/venta",
         "suggestion": "Sugerencia",
         "reviewPricing": "Revisar precio o reducir costos",

@@ -3192,7 +3192,7 @@
     "contribution_analysis": "Contribution Analysis",
     "variable_costs": "Variable Costs",
     "contribution_margin": "Contribution Margin",
-    "contribution_explanation": "For every $100 of revenue, ${margin} contributes to covering fixed costs and profit",
+    "contribution_explanation": "Of every $100 of revenue, {margin} is left to cover fixed costs and make a profit",
     "safety_margin": "Safety Margin",
     "safety_amount": "Safety Amount",
     "safety_percentage": "Safety Percentage",
@@ -3911,19 +3911,19 @@
       "losses": "Losses",
       "tooltips": {
         "avgTicket": {
-          "formula": "Total Revenue ÷ Number of Treatments",
+          "formula": "Price of completed treatments ÷ Number of completed treatments",
           "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services."
         },
         "patientsNeeded": {
-          "formula": "Break-Even Point ÷ (Avg Ticket × Work Days)",
+          "formula": "Missing revenue ÷ (Avg Ticket × Work days left)",
           "explanation": "How many patients you need to see daily to cover all your fixed and variable costs."
         },
         "currentPatients": {
-          "formula": "Unique patients seen in period ÷ Period days",
+          "formula": "Unique patients seen in period ÷ Work days so far",
           "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period."
         },
         "newPatients": {
-          "formula": "New patients with first visit in period ÷ Period days",
+          "formula": "New patients with first visit in period ÷ Work days so far",
           "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload."
         },
         "netProfit": {
@@ -4182,7 +4182,7 @@
         "current": "Current profit",
         "ifDouble": "If you double sales",
         "potential": "Annual potential",
-        "belowExpected": "below expected",
+        "belowExpected": "earns less per sale and sells less than the others",
         "profitPerSale": "Profit/sale",
         "suggestion": "Suggestion",
         "reviewPricing": "Review pricing or reduce costs",
