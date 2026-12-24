@@ -2109,6 +2109,7 @@
     }
   },
   "fixedCosts": {
+    "categoryExample": "ej., Vigilancia",
     "title": "Costos Fijos",
     "subtitle": "Gastos mensuales recurrentes de tu clínica",
     "addCost": "Agregar Costo Fijo",
@@ -2196,6 +2197,7 @@
     "loadFailed": "No pudimos mostrar tus costos fijos"
   },
   "assets": {
+    "categoryExample": "ej., Esterilización",
     "entity": "Activo",
     "pageTitle": "Activos",
     "pageSubtitle": "Administra los activos fijos del consultorio",

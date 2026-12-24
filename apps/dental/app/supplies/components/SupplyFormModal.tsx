@@ -81,14 +81,16 @@ export function SupplyFormModal({
     return saveAndClose(changedValues(wanted, stored, form.getValues()));
   };
 
-  const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
+  const [typedPrice, typedPortions] = form.watch(['price_pesos', 'portions']);
   const priceCents = pesosToCents(Number(typedPrice) || 0);
   const portions = Number(typedPortions) || 0;
 
   const changeCategory = async (id: string, moveTo: string, change: () => Promise<boolean>) => {
     const row = categories.rows.find((known) => known.id === id);
     const changed = await change();
-    if (changed && row && ownNames(row, categories.rows).includes(String(category))) form.setValue('category', moveTo);
+    // The one that the form has now: while it was saved the person may have opened another supply
+    const chosen = String(form.getValues('category'));
+    if (changed && row && ownNames(row, categories.rows).includes(chosen)) form.setValue('category', moveTo);
     if (changed) onCategoriesMoved();
     return changed;
   };
@@ -196,11 +198,8 @@ export function SupplyFormModal({
         categories={categories.shownRows}
         loadFailed={categories.failed}
         onRetry={categories.retry}
-        onCreateCategory={async (name) => {
-          const created = await categories.createCategory(name);
-          if (created) form.setValue('category', name);
-          return created;
-        }}
+        onCreateCategory={categories.createCategory}
+        onCreated={(name) => form.setValue('category', name)}
         onUpdateCategory={(id, name) => changeCategory(id, name, () => categories.updateCategory(id, name))}
         onDeleteCategory={(id) => changeCategory(id, 'otros', () => categories.deleteCategory(id))}
       />

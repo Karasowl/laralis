@@ -22,13 +22,23 @@ const ENTITY_TYPES: Record<string, string> = {
 }
 
 // Tables that keep the category of each row as text
-const REFERENCE_TABLES: Record<string, string> = { service: 'services', supply: 'supplies', expense: 'expenses' }
+const REFERENCE_TABLES: Record<string, string> = {
+  service: 'services',
+  supply: 'supplies',
+  expense: 'expenses',
+  asset: 'assets',
+  fixed_cost: 'fixed_costs',
+}
+
+// Services and supplies have always received the key of the general category, and the others its name
+const KEEPS_GENERAL_KEY = ['service', 'supply']
 
 // Texts with the names of the categories that come with Laralis. The rows keep them in Spanish
 const NAME_TEXTS: Record<string, string> = {
   service: 'services.categories',
   supply: 'supplies.categories',
   expense: 'expenses.categories',
+  asset: 'assets.categories',
   fixed_cost: 'fixedCosts.categories',
 }
 
@@ -213,7 +223,7 @@ export async function renameCategory(clinicId: string, type: string, category: C
 
 /** The rows that used the category go to the general one. A shared category stays for the other clinics. */
 export async function deleteCategory(clinicId: string, type: string, category: CategoryRecord) {
-  await moveRows(clinicId, type, category, entityTypeOf(type) === 'expense' ? 'Otros' : 'otros')
+  await moveRows(clinicId, type, category, KEEPS_GENERAL_KEY.includes(entityTypeOf(type) ?? '') ? 'otros' : 'Otros')
   if (category.clinic_id) {
     await patchConvexDocumentByLegacyId('categories', category.id, { is_active: false, updated_at: new Date().toISOString() })
   }

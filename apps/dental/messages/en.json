@@ -1439,6 +1439,7 @@
     "fixed_costs_missing": "Your fixed costs are missing. Add them to know what each minute costs you"
   },
   "fixedCosts": {
+    "categoryExample": "e.g., Security",
     "title": "Fixed Costs",
     "subtitle": "Recurring monthly expenses of your clinic",
     "addCost": "Add Fixed Cost",
@@ -2043,6 +2044,7 @@
     "no_supplies_yet": "You have no supplies yet. If this service uses any, add it in Supplies so it counts in its cost. If it uses none, there is no need to."
   },
   "assets": {
+    "categoryExample": "e.g., Sterilization",
     "entity": "Asset",
     "title": "Assets",
     "subtitle": "Equipment and investments with depreciation",

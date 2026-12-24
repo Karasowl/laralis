@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
+import { ManageCategories } from '@/app/services/components/ManageCategories';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { AppLayout } from '@/components/layouts/AppLayout';
 import { LoadFailed } from '@/components/pricing/LoadFailed';
@@ -235,6 +236,12 @@ export default function AssetsPage() {
     <CrudPageLayout
       title={t('assets.pageTitle')}
       subtitle={t('assets.pageSubtitle')}
+      headerActions={
+        // It keeps its place while the permissions are read, so the page does not jump
+        (permissionsLoading || canEdit) && (
+          <ManageCategories type="assets" disabled={!canEdit} onMoved={crud.refresh} />
+        )
+      }
       items={assets}
       loading={firstLoad}
       columns={columns}
