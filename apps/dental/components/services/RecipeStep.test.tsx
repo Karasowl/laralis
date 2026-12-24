@@ -174,4 +174,15 @@ describe('RecipeStep', () => {
     press('Siguiente')
     expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
   })
+
+  it('says why a supply could not be added, also after the reminder', async () => {
+    api['POST /api/supplies'] = { offline: true }
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Siguiente')
+    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    press('Agregar')
+    expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
+  })
 })

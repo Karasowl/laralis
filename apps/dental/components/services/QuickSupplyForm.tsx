@@ -36,7 +36,7 @@ export function QuickSupplyForm({ form, reminded, onCreate, onAdded }: QuickSupp
     reset()
     onAdded()
   })
-  const warning = reminded ? t('services.wizard.supply_not_added') : problem
+  const warning = problem ?? (reminded ? t('services.wizard.supply_not_added') : null)
 
   return (
     <WizardForm onSubmit={add} className="space-y-3 border-t border-border pt-3" aria-label={t('services.wizard.new_supply')}>
