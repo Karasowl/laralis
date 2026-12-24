@@ -8,7 +8,7 @@ const data = (values: Record<string, string | number>): EntryData =>
 describe('entryRequest', () => {
   it('saves a service with the price the person said, without a margin on top', () => {
     const { url, body } = entryRequest('service', data({ name: 'Limpieza', est_minutes: 40, base_price_cents: 90_000 }), clinic)
-    expect(url).toBe('/api/services')
+    expect(url).toBe('/api/services?clinicId=c1')
     expect(body).toEqual({ name: 'Limpieza', est_minutes: 40, original_price_cents: 90_000, clinic_id: 'c1' })
   })
 
@@ -51,9 +51,14 @@ describe('entryRequest', () => {
     }
   })
 
+  it('names the clinic in the address, because some endpoints only look there or in the cookie of the last tab', () => {
+    const entities = ['patient', 'treatment', 'service', 'supply', 'asset', 'fixedCost', 'expense', 'campaign', 'platform', 'category', 'timeSetting', 'patientSource'] as const
+    for (const entity of entities) expect(entryRequest(entity, data({ type: 'expense' }), clinic).url).toContain('clinicId=c1')
+  })
+
   it('uses the names each endpoint expects', () => {
     expect(entryRequest('platform', data({ name: 'Volantes' }), clinic)).toEqual({
-      url: '/api/marketing/platforms', body: { display_name: 'Volantes', clinic_id: 'c1' },
+      url: '/api/marketing/platforms?clinicId=c1', body: { display_name: 'Volantes', clinic_id: 'c1' },
     })
     expect(entryRequest('category', data({ name: 'Papelería', type: 'expense' }), clinic)).toEqual({
       url: '/api/categories?type=expenses&clinicId=c1', body: { name: 'Papelería' },

@@ -33,8 +33,8 @@ let lastId = 0
 const message = (role: EntryMessage['role'], text: string): EntryMessage => ({ id: ++lastId, role, text })
 
 /** Saving the schedule replaces the whole record, and it also holds the monthly goal and the weekdays */
-async function restOfSchedule(url: string, clinicId: string): Promise<Record<string, unknown>> {
-  const response = await fetch(`${url}?clinicId=${clinicId}`)
+async function restOfSchedule(url: string): Promise<Record<string, unknown>> {
+  const response = await fetch(url)
   if (!response.ok) throw new Error(`The schedule answered ${response.status}`)
   const { monthly_goal_cents = null, working_days_config } = (await response.json()).data ?? {}
   return { monthly_goal_cents, ...(working_days_config && { working_days_config }) }
@@ -197,7 +197,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
       requestId: requestId.current,
     })
     try {
-      if (entity === 'timeSetting') Object.assign(body, await restOfSchedule(url, clinic.id))
+      if (entity === 'timeSetting') Object.assign(body, await restOfSchedule(url))
     } catch (error) {
       console.error('[Lara entry] Could not read the schedule:', error)
       return fail('notSent')

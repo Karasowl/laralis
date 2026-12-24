@@ -60,27 +60,29 @@ export function entryRequest(entity: EntityType, data: EntryData, { clinicId, wo
     Object.entries(data).flatMap(([name, entry]) => (entry ? [[name, entry.value]] : []))
   )
   const inClinic = { ...plain, clinic_id: clinicId }
+  // Some endpoints ignore the clinic of the body and take the one of the cookie, which another tab may have changed
+  const at = (path: string) => `/api/${path}${path.includes('?') ? '&' : '?'}clinicId=${clinicId}`
   // The endpoints that recognize a repeated try read one name or the other
   const once = { ...inClinic, ...(requestId && { id: requestId }) }
   const onceByRequest = { ...inClinic, ...(requestId && { request_id: requestId }) }
 
   switch (entity) {
     case 'patient':
-      return { url: '/api/patients', body: onceByRequest }
+      return { url: at('patients'), body: onceByRequest }
     case 'treatment':
-      return { url: '/api/treatments', body: treatmentBody(onceByRequest, data.service_id?.detail ?? {}) }
+      return { url: at('treatments'), body: treatmentBody(onceByRequest, data.service_id?.detail ?? {}) }
     case 'service': {
       const { base_price_cents, ...service } = inClinic as Record<string, unknown>
       // The person says what the patient pays. A base price would get the margin on top
-      return { url: '/api/services', body: { ...service, original_price_cents: base_price_cents } }
+      return { url: at('services'), body: { ...service, original_price_cents: base_price_cents } }
     }
     case 'supply':
-      return { url: '/api/supplies', body: once }
+      return { url: at('supplies'), body: once }
     case 'asset':
-      return { url: '/api/assets', body: once }
+      return { url: at('assets'), body: once }
     case 'fixedCost':
       return {
-        url: '/api/fixed-costs',
+        url: at('fixed-costs'),
         body: {
           ...(requestId && { id: requestId }),
           clinic_id: clinicId,
@@ -90,20 +92,20 @@ export function entryRequest(entity: EntityType, data: EntryData, { clinicId, wo
         },
       }
     case 'expense':
-      return { url: '/api/expenses', body: { ...once, ...data.category?.detail } }
+      return { url: at('expenses'), body: { ...once, ...data.category?.detail } }
     case 'campaign':
-      return { url: '/api/marketing/campaigns', body: inClinic }
+      return { url: at('marketing/campaigns'), body: inClinic }
     case 'platform':
-      return { url: '/api/marketing/platforms', body: { display_name: plain.name, clinic_id: clinicId } }
+      return { url: at('marketing/platforms'), body: { display_name: plain.name, clinic_id: clinicId } }
     case 'category':
-      return { url: `/api/categories?type=${CATEGORY_TYPES[String(plain.type)]}&clinicId=${clinicId}`, body: { name: plain.name } }
+      return { url: at(`categories?type=${CATEGORY_TYPES[String(plain.type)]}`), body: { name: plain.name } }
     case 'clinic':
       return { url: `/api/workspaces/${workspaceId}/clinics`, body: plain }
     case 'workspace':
       return { url: '/api/workspaces', body: plain }
     case 'timeSetting':
-      return { url: '/api/settings/time', body: inClinic }
+      return { url: at('settings/time'), body: inClinic }
     case 'patientSource':
-      return { url: '/api/patient-sources', body: inClinic }
+      return { url: at('patient-sources'), body: inClinic }
   }
 }
