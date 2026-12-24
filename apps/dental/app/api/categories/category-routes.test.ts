@@ -114,8 +114,9 @@ describe('categories of another clinic', () => {
 describe('permission of a category', () => {
   it('is the one of its own type, whatever the address says', async () => {
     allowed = (permission) => permission === 'services.edit'
-    expect((await rename('orto', 'Otra', 'type=services')).status).toBe(403)
-    expect((await remove('orto', 'type=services')).status).toBe(403)
+    for (const answer of [await rename('orto', 'Otra', 'type=services'), await remove('orto', 'type=services')]) {
+      expect([answer.status, (await answer.json()).error]).toEqual([403, 'permissions.denied.description'])
+    }
     expect(rowOf('categories', 'orto')).toMatchObject({ display_name: 'Ortodoncia', is_active: true })
   })
 

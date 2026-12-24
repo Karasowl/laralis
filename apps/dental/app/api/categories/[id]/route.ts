@@ -51,7 +51,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       if (!cat) return NextResponse.json({ error: t('not_found') }, { status: 404 })
       const type = await categoryTypeOf(cat, clinicId, typeCode)
       const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
-      if (forbiddenType) return forbiddenType
+      if (forbiddenType) return permissionError()
       const same = await findSameName(clinicId, type, newNameRaw, params.id)
       if (same) return NextResponse.json({ error: t('duplicate', { name: shownName(same) }) }, { status: 409 })
       return NextResponse.json({ data: await renameCategory(clinicId, type, cat, newNameRaw) })
@@ -218,7 +218,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
       }
       const type = await categoryTypeOf(cat, clinicId, typeCode)
       const forbiddenType = await forbiddenIfMissingPermission(user.id, clinicId, categoryPermission(type, 'edit'))
-      if (forbiddenType) return forbiddenType
+      if (forbiddenType) return permissionError()
       await deleteCategory(clinicId, type, cat)
       return NextResponse.json({ data: { id: params.id, [cat.clinic_id ? 'deleted' : 'remapped']: true } })
     }
