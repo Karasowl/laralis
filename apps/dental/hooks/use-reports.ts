@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { BusinessInsights } from '@/lib/analytics'
 
 interface UseReportsOptions {
@@ -49,7 +49,11 @@ export function useReports(options: UseReportsOptions = {}) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // A slow answer of the previous period must not replace the selected one
+  const lastRequest = useRef(0)
+
   const fetchReportsData = useCallback(async () => {
+    const request = ++lastRequest.current
     if (!clinicId) {
       setDashboardData(EMPTY_DASHBOARD)
       setInsights(null)
@@ -73,14 +77,16 @@ export function useReports(options: UseReportsOptions = {}) {
       }
 
       const json = (await response.json()) as ReportsSummaryResponse
+      if (request !== lastRequest.current) return
       setDashboardData(json.data.dashboard || EMPTY_DASHBOARD)
       setInsights(json.data.insights)
       setKpis(json.data.kpis)
     } catch (err) {
+      if (request !== lastRequest.current) return
       const message = err instanceof Error ? err.message : 'Unknown error'
       setError(message)
     } finally {
-      setLoading(false)
+      if (request === lastRequest.current) setLoading(false)
     }
   }, [clinicId, startDate, endDate])
 

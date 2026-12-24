@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
@@ -9,7 +9,7 @@ import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 type ImportedRecord = Record<string, any>
 
@@ -54,7 +54,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const { period = 'month', from, to } = parsed.data
     const clinicId = context.clinicId
-    const now = new Date()
+    const now = clinicToday()
 
     let rangeStart: Date
     let rangeEnd: Date
@@ -86,7 +86,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const endISO = formatISO(rangeEnd)
 
     const millisecondsPerDay = 24 * 60 * 60 * 1000
-    const days = Math.max(1, Math.ceil((rangeEnd.getTime() - rangeStart.getTime() + millisecondsPerDay) / millisecondsPerDay))
+    const days = Math.max(1, Math.round((rangeEnd.getTime() - rangeStart.getTime()) / millisecondsPerDay) + 1)
 
     if (shouldReturnConvexData('treatments')) {
       const convexTreatments = (await listConvexDocumentsByClinic('treatments', clinicId, 10000))
@@ -120,7 +120,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const { data: treatments, error } = await supabaseAdmin
       .from('treatments')
-      .select('price_cents, amount_paid_cents, is_paid, treatment_date, status')
+      .select('price_cents, amount_paid_cents, is_paid, is_refunded, treatment_date, status')
       .eq('clinic_id', clinicId)
       .eq('status', 'completed')
       .gte('treatment_date', startISO)
