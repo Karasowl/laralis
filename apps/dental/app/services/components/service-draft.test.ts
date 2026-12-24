@@ -32,14 +32,14 @@ describe('a service that already existed', () => {
     expect(figures(draft).markup).toBeCloseTo(247.5, 1)
   })
 
-  it('sends nothing but its name when nothing else changed', () => {
-    expect(payload(draft, resina)).toEqual({ name: 'Resina simple' })
-    expect(payload({ ...draft, price: '899.5' }, resina)).toEqual({ name: 'Resina simple' })
+  it('sends nothing when nothing changed', () => {
+    expect(payload(draft, resina)).toEqual({})
+    expect(payload({ ...draft, price: '899.5' }, resina)).toEqual({})
   })
 
   it('sends only what changed', () => {
     expect(payload({ ...draft, est_minutes: '45', description: 'Una cara' }, resina)).toEqual({
-      name: 'Resina simple', est_minutes: 45, description: 'Una cara',
+      est_minutes: 45, description: 'Una cara',
     })
   })
 
@@ -52,7 +52,7 @@ describe('a service that already existed', () => {
 
   it('stores the markup that a typed price leaves', () => {
     expect(payload({ ...draft, price: '300' }, resina)).toEqual({
-      name: 'Resina simple', original_price_cents: 30000, margin_pct: 15.9,
+      original_price_cents: 30000, margin_pct: 15.9,
     })
   })
 
@@ -65,13 +65,12 @@ describe('a service that already existed', () => {
   it('works the price out from a typed markup', () => {
     const typed = { ...draft, margin_pct: '80', priceRules: false }
     expect(figures(typed).priceCents).toBe(46593)
-    expect(payload(typed, resina)).toEqual({ name: 'Resina simple', original_price_cents: 46593, margin_pct: 80 })
+    expect(payload(typed, resina)).toEqual({ original_price_cents: 46593, margin_pct: 80 })
   })
 
   it('sends the whole recipe when one quantity changes, with decimals', () => {
     const changed = { ...draft, supplies: [draft.supplies[0], { supply_id: 'alcohol', quantity: '0.05' }, { supply_id: '', quantity: '1' }] }
     expect(payload(changed, resina)).toEqual({
-      name: 'Resina simple',
       supplies: [{ supply_id: 'guantes', qty: 2 }, { supply_id: 'alcohol', qty: 0.05 }],
     })
   })

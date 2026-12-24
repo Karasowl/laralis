@@ -85,14 +85,11 @@ describe('what a supply accepts', () => {
     [{ min_stock_alert: 1.5 }, 'supplies.errors.stock'],
     [{ min_stock_alert: -3 }, 'supplies.errors.stock'],
     [{ name: '   ' }, 'supplies.errors.name'],
-    [{ name: undefined }, 'supplies.errors.name'],
     [{ name: 'a'.repeat(201) }, 'supplies.errors.name_long'],
     [{ category: ' ' }, 'supplies.errors.category'],
     [{ presentation: ' ' }, 'supplies.errors.presentation'],
     [{ portions: 0 }, 'supplies.errors.portions'],
     [{ portions: 2.5 }, 'supplies.errors.portions_whole'],
-    [{ portions: null }, 'supplies.errors.portions'],
-    [{ price_cents: null }, 'supplies.errors.price'],
     [{ price_cents: undefined, price_pesos: 'abc' }, 'supplies.errors.price'],
     [{ price_cents: undefined, price_pesos: 9e20 }, 'supplies.errors.price_high'],
   ])('rejects %j with a reason and saves nothing', async (changes, reason) => {
@@ -102,6 +99,27 @@ describe('what a supply accepts', () => {
     }
     expect(tables.supplies).toHaveLength(3)
     expect(saved('gloves')).toEqual(gloves)
+  })
+
+  it.each([
+    [{ name: undefined }, 'supplies.errors.name'],
+    [{ portions: null }, 'supplies.errors.portions'],
+    [{ price_cents: null }, 'supplies.errors.price'],
+  ])('needs everything when it is new and keeps what an edit does not say: %j', async (changes, reason) => {
+    const response = await create(changes)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ message: reason })
+
+    const [field] = Object.keys(changes)
+    expect((await edit('gloves', changes)).status).toBe(200)
+    expect(saved('gloves')?.[field]).toBe(gloves[field])
+  })
+
+  it('keeps the correction that another device made while this one had the form open', async () => {
+    const change = (changes: Row) => PUT(send('PUT', '/gloves', { clinic_id: A, ...changes }), { params: { id: 'gloves' } })
+    expect((await change({ price_pesos: 250 })).status).toBe(200)
+    expect((await (await change({ name: 'Guantes azules' })).json()).data).toMatchObject({ price_cents: 25000, cost_per_portion_cents: 250 })
+    expect(saved('gloves')).toMatchObject({ ...gloves, name: 'Guantes azules', price_cents: 25000, updated_at: expect.any(String) })
   })
 
   it('stores clean texts and whole cents', async () => {

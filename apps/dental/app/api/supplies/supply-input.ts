@@ -15,15 +15,20 @@ const inputSchema = zSupply.pick({
 })
 
 export type SupplyInput = z.infer<typeof inputSchema>
+/** An edit brings only what the person changed */
+export type SupplyChanges = Partial<SupplyInput>
 
-/** The clean supply of a request, or the key of the text that says what is wrong with it. */
-export function readSupplyInput(body: Record<string, unknown>): { data: SupplyInput } | { problem: string } {
+/** The clean values of a request, or the key of the text that says what is wrong with them. */
+const readWith = <T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) => (body: Record<string, unknown>): { data: T } | { problem: string } => {
   // An empty value counts as not sent
   const sent = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null && value !== ''))
   if ('price_pesos' in sent) sent.price_cents = pesosToCents(Number(sent.price_pesos))
-  const parsed = inputSchema.safeParse(sent)
+  const parsed = schema.safeParse(sent)
   return parsed.success ? { data: parsed.data } : { problem: parsed.error.issues[0].message }
 }
+
+export const readSupplyInput = readWith(inputSchema)
+export const readSupplyChanges = readWith(inputSchema.partial())
 
 /** Some screens show `error` and others `message`, so both carry the same text. */
 export const refuse = (text: string, status: number) => NextResponse.json({ error: text, message: text }, { status })

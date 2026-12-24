@@ -63,7 +63,7 @@ export default function FixedCostsPage() {
     return true
   }
 
-  const handleSave = async (changes: FixedCostChanges, newId?: string) => {
+  const handleSave = async (changes: Partial<FixedCostChanges>, newId?: string) => {
     if (formDialog.item) {
       const saved = await updateFixedCost(formDialog.item, changes)
       if (saved) finishSetupStep()

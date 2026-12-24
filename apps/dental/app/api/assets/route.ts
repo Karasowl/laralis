@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { zAsset } from '@/lib/zod';
 import { normalizeAssetRecord, type ImportedRecord } from './asset-record';
 import { assetError, readAssetRequest } from './asset-request';
 import { resolveSentId } from './sent-id';
@@ -98,7 +99,7 @@ export const GET = withPermission(
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const received = await readAssetRequest(request, 'assets.create');
+    const received = await readAssetRequest(request, 'assets.create', zAsset);
     if ('response' in received) return received.response as NextResponse;
 
     const { depreciation_months, ...rest } = received.asset;

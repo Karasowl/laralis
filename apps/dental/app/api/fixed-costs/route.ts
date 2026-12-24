@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { zFixedCost } from '@/lib/zod';
 import { normalizeFixedCostRecord, type ImportedRecord } from './fixed-cost-record';
 import { fixedCostError, readFixedCostRequest } from './fixed-cost-request';
 
@@ -97,7 +98,7 @@ export const GET = withPermission(
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const received = await readFixedCostRequest(request, 'fixed_costs.create');
+    const received = await readFixedCostRequest(request, 'fixed_costs.create', zFixedCost);
     if ('response' in received) return received.response as NextResponse;
     const row = { clinic_id: received.clinicId, ...received.cost };
 

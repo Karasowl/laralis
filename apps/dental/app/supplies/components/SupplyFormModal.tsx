@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
 import { ownNames } from '@/app/api/categories/category-names';
+import { changedValues } from '@/app/assets/changed-values';
 import { useDialogSave } from '@/app/assets/use-dialog-save';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
 import { FocusedContent } from '@/app/services/components/FocusedContent';
@@ -32,7 +33,8 @@ interface SupplyFormModalProps {
   categories: SupplyCategories;
   canManageCategories: boolean;
   onClose: () => void;
-  onSave: (changes: SupplyChanges, newId?: string) => Promise<boolean>;
+  /** All the fields for a new supply, only what changed for one that existed */
+  onSave: (changes: Partial<SupplyChanges>, newId?: string) => Promise<boolean>;
   /** The supplies of a category that was renamed or deleted moved to another one */
   onCategoriesMoved: () => void;
 }
@@ -57,7 +59,6 @@ export function SupplyFormModal({
     resolver: zodResolver(zSupplyForm) as unknown as Resolver<SupplyFormValues, unknown, SupplyChanges>,
     defaultValues: toFormValues(supply, categories.usual),
   });
-  const { dirtyFields } = form.formState;
 
   // Only when it opens: a refresh of the list must not erase what is being typed
   useEffect(() => {
@@ -66,12 +67,9 @@ export function SupplyFormModal({
   }, [open]);
 
   const saveAndClose = useDialogSave(open, onSave, onClose);
-  const save = (changes: SupplyChanges) => {
-    // A purchase may have changed the stock while the form was open, so it only goes when the person changed it
-    if (supply && !dirtyFields.stock_quantity) delete changes.stock_quantity;
-    if (supply && !dirtyFields.min_stock_alert) delete changes.min_stock_alert;
-    return saveAndClose(changes);
-  };
+  // A purchase may also have changed the stock while the form was open
+  const save = (sent: SupplyChanges) =>
+    saveAndClose(supply ? changedValues(sent, toFormValues(supply, categories.usual), form.getValues()) : sent);
 
   const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
   const priceCents = pesosToCents(Number(typedPrice) || 0);

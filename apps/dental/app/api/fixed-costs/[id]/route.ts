@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { zFixedCost } from '@/lib/zod';
 import { normalizeFixedCostRecord, type ImportedRecord } from '../fixed-cost-record';
 import { fixedCostError, readFixedCostRequest } from '../fixed-cost-request';
 
@@ -52,7 +53,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     const fixedCostId = request.nextUrl.pathname.split('/').pop();
     if (!fixedCostId) return fixedCostError('fixedCosts.messages.notFound', 400);
 
-    const received = await readFixedCostRequest(request, 'fixed_costs.edit');
+    const received = await readFixedCostRequest(request, 'fixed_costs.edit', zFixedCost.partial());
     if ('response' in received) return received.response as NextResponse;
     const { clinicId, cost } = received;
 

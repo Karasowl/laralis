@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { changedValues } from '@/app/assets/changed-values'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { FormModal } from '@/components/ui/form-modal'
 import { useApi } from '@/hooks/use-api'
@@ -23,7 +24,8 @@ interface TimeSettingsDialogProps {
   clinicId?: string
   /** The detection reads the treatments, which some roles cannot see */
   canDetectDays: boolean
-  onSave: (settings: TimeSettings) => Promise<boolean>
+  /** Only what the person changed */
+  onSave: (changes: Partial<TimeSettings>) => Promise<boolean>
 }
 
 const LOOKBACK_DAYS = 60
@@ -91,13 +93,14 @@ export function TimeSettingsDialog({
   const save = useDialogSave(open, onSave, () => onOpenChange(false))
   const handleSave = (data: z.output<typeof zSettingsTimeForm>) => {
     const goalCents = pesosToCents(data.monthly_goal_pesos)
-    return save({
+    const changes: TimeSettings = {
       work_days: data.work_days,
       hours_per_day: data.hours_per_day,
       real_pct: data.real_pct,
       monthly_goal_cents: goalCents > 0 ? goalCents : null,
       working_days_config: form.getValues('working_days_config'),
-    })
+    }
+    return save(changedValues(changes, settings))
   }
 
   return (

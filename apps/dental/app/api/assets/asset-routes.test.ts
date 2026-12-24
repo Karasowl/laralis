@@ -124,6 +124,19 @@ describe('assets saved from an expense', () => {
   })
 })
 
+describe('two devices with the same asset', () => {
+  it('keep each their own correction', async () => {
+    assets = [{ id: 'chair', clinic_id: OPEN_CLINIC, name: 'Sillón', category: 'Dental', purchase_price_cents: 9600000, depreciation_months: 60, purchase_date: '2026-01-15' }]
+    expect((await edit('chair', { purchase_price_pesos: 90000 })).status).toBe(200)
+    expect((await edit('chair', { name: 'Sillón uno' })).json.data).toMatchObject({ name: 'Sillón uno', purchase_price_cents: 9000000 })
+    expect((await edit('chair', { depreciation_months: 36 })).status).toBe(200)
+    expect(assets[0]).toMatchObject({
+      name: 'Sillón uno', category: 'Dental', purchase_price_cents: 9000000, depreciation_months: 36, depreciation_years: 3, purchase_date: '2026-01-15',
+    })
+    expect((await edit('chair', { name: '' })).status).toBe(400)
+  })
+})
+
 describe('assets list', () => {
   const many = (count: number) => Array.from({ length: count }, (_, index) => ({
     id: `a${index}`,

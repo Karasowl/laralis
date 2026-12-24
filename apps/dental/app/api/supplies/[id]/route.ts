@@ -10,7 +10,7 @@ import { sendLowStockAlertPush } from '@/lib/notifications/product-push';
 import { patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { noticeLowStock } from '../low-stock-notice';
-import { readSupplyInput, refuse } from '../supply-input';
+import { readSupplyChanges, refuse } from '../supply-input';
 import { findSupply, isSupplyNameTaken, servicesUsingSupply, updateSupply } from '../supply-store';
 
 export const dynamic = 'force-dynamic'
@@ -101,13 +101,14 @@ export async function PUT(
     if (forbidden) return permissionError();
 
     const t = await getTranslations();
-    const input = readSupplyInput(body);
+    const input = readSupplyChanges(body);
     if ('problem' in input) return refuse(t(input.problem), 400);
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
       const current = await findSupply(params.id, clinicId);
       if (!current) return refuse(t('supplies.errors.not_found'), 404);
-      if (await isSupplyNameTaken(clinicId, input.data.name, current)) return refuse(t('supplies.errors.duplicate'), 409);
+      const { name = current.name } = input.data;
+      if (await isSupplyNameTaken(clinicId, name, current)) return refuse(t('supplies.errors.duplicate'), 409);
       const data = await updateSupply(params.id, current, input.data);
       if (data.stock_quantity !== current.stock_quantity || data.min_stock_alert !== current.min_stock_alert) {
         await noticeLowStock(request, clinicId, data);

@@ -126,7 +126,7 @@ export default function SuppliesPage() {
     router.push('/setup');
   };
 
-  const save = async (changes: SupplyChanges, newId?: string) => {
+  const save = async (changes: Partial<SupplyChanges>, newId?: string) => {
     if (formDialog.item) {
       const { id, clinic_id } = formDialog.item;
       // The supply says its clinic, because the cookie may be the one of another open tab

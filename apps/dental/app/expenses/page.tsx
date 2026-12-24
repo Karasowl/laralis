@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
 import { isInStock } from '@/app/api/expenses/expense-filters'
+import { changedValues } from '@/app/assets/changed-values'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
@@ -143,11 +144,11 @@ export default function ExpensesPage() {
 
   const saveEdit = useDialogSave(
     editDialog.open,
-    async (values: ExpenseFormData) => (editDialog.item ? updateExpense(editDialog.item.id, values) : false),
+    async (changes: Partial<ExpenseFormData>) => (editDialog.item ? updateExpense(editDialog.item.id, changes) : false),
     editDialog.hide
   )
   const handleEditSubmit = editForm.handleSubmit(async (values) => {
-    if (canEdit) await saveEdit(values)
+    if (canEdit) await saveEdit(changedValues(values, mapExpenseToFormValues(editDialog.item), editForm.getValues()))
   })
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing

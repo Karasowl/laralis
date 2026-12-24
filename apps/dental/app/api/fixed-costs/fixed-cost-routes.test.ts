@@ -89,6 +89,16 @@ describe('fixed costs list', () => {
   })
 })
 
+describe('two devices with the same fixed cost', () => {
+  it('keep each their own correction', async () => {
+    costs = [{ id: 'c1', clinic_id: OPEN_CLINIC, ...RENT }]
+    expect((await edit('c1', { amount_cents: 1900000 })).status).toBe(200)
+    expect((await edit('c1', { concept: 'Renta del local' })).json.data).toMatchObject({ amount_cents: 1900000 })
+    expect(costs[0]).toMatchObject({ category: 'rent', concept: 'Renta del local', amount_cents: 1900000 })
+    expect((await edit('c1', { concept: ' ' })).status).toBe(400)
+  })
+})
+
 describe('create a fixed cost', () => {
   it('stores it active, so the initial setup recognizes it', async () => {
     expect((await create({ ...RENT, concept: '  Renta  ' })).status).toBe(201)

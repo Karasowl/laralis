@@ -62,7 +62,7 @@ export default function AssetsPage() {
   const summary = useMemo(() => summarizeAssets(assets), [assets]);
   const averageYears = Math.round((summary.average_depreciation_months / 12) * 10) / 10;
 
-  const handleSave = async (changes: AssetChanges, newId?: string) => {
+  const handleSave = async (changes: Partial<AssetChanges>, newId?: string) => {
     if (formDialog.item) {
       const { id, clinic_id } = formDialog.item;
       // The asset says its clinic, because the cookie may be the one of another open tab

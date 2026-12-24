@@ -73,10 +73,10 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     loading,
     failed,
     summary,
-    createFixedCost: (changes: FixedCostChanges, newId?: string) =>
+    createFixedCost: (changes: Partial<FixedCostChanges>, newId?: string) =>
       reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh),
     // The cost says its clinic, because the cookie may be the one of another open tab
-    updateFixedCost: (cost: FixedCost, changes: FixedCostChanges) =>
+    updateFixedCost: (cost: FixedCost, changes: Partial<FixedCostChanges>) =>
       reloadOnFailure(crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }), crud.refresh),
     deleteFixedCost: (cost: FixedCost) =>
       reloadOnFailure(crud.handleDelete(`${cost.id}?clinicId=${cost.clinic_id}`), crud.refresh),

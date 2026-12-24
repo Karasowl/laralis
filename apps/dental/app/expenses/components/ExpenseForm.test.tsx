@@ -8,6 +8,7 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => t, useLocale: () => 'es' }
 })
 
+import { changedValues } from '@/app/assets/changed-values'
 import { expenseFormSchema, type ExpenseFormData, type ExpenseWithRelations } from '@/lib/types/expenses'
 import { ExpenseForm } from './ExpenseForm'
 import { getDefaultFormValues, mapExpenseToFormValues } from './useExpenseOptions'
@@ -23,8 +24,10 @@ function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expen
     resolver: zodResolver(expenseFormSchema),
     defaultValues: expense ? mapExpenseToFormValues(expense) : { ...getDefaultFormValues(), ...values },
   })
+  const save = form.handleSubmit((values) =>
+    saved(expense ? changedValues(values, mapExpenseToFormValues(expense), form.getValues()) : values))
   return (
-    <form onSubmit={form.handleSubmit(saved)} noValidate>
+    <form onSubmit={save} noValidate>
       <ExpenseForm
         form={form}
         t={(key) => key}
@@ -61,6 +64,23 @@ describe('ExpenseForm', () => {
     save()
     await waitFor(() => expect(saved).toHaveBeenCalled())
     expect(saved.mock.lastCall?.[0].amount_pesos).toBe(0.5)
+  })
+
+  it('edits only what the person changed, and the whole repetition when it starts or stops', async () => {
+    const repetition = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 10 } as const
+    const stop = { is_recurring: false, recurrence_interval: undefined, recurrence_day: undefined }
+    for (const [row, changes] of [[{}, repetition], [repetition, stop]] as const) {
+      saved.mockClear()
+      const { unmount } = render(<Fixture expense={expense(row)} />)
+      type('form.fields.vendor', 'Telmex')
+      save()
+      await waitFor(() => expect(saved.mock.lastCall?.[0]).toEqual({ vendor: 'Telmex' }))
+      fireEvent.click(screen.getByLabelText('form.fields.isRecurring'))
+      save()
+      await waitFor(() => expect(Object.keys(saved.mock.lastCall?.[0]).sort()).toEqual([...Object.keys(changes), 'vendor'].sort()))
+      expect(saved.mock.lastCall?.[0]).toEqual({ ...changes, vendor: 'Telmex' })
+      unmount()
+    }
   })
 
   it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', () => {

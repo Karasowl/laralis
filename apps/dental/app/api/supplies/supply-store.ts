@@ -6,7 +6,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
-import type { SupplyInput } from './supply-input'
+import type { SupplyChanges, SupplyInput } from './supply-input'
 
 export type SupplyRecord = Record<string, any>
 
@@ -64,8 +64,8 @@ export async function createSupply(clinicId: string, input: SupplyInput, sentId?
   return presentSupply(row)
 }
 
-export async function updateSupply(id: string, current: SupplyRecord, input: SupplyInput): Promise<SupplyRecord> {
-  const changes = { ...input, updated_at: new Date().toISOString() }
+export async function updateSupply(id: string, current: SupplyRecord, edited: SupplyChanges): Promise<SupplyRecord> {
+  const changes = { ...edited, updated_at: new Date().toISOString() }
   await patchConvexDocumentByLegacyId('supplies', id, changes)
   return presentSupply({ ...current, ...changes })
 }

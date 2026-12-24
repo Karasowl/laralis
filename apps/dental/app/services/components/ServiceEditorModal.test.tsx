@@ -59,7 +59,7 @@ describe('ServiceEditorModal', () => {
     expect(field('price_before_discount').value).toBe('899.50')
     expect(screen.getByTestId('category').textContent).toBe('Otros')
     save()
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Resina simple' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({}))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 

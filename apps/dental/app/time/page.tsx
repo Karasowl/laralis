@@ -60,8 +60,8 @@ export default function TimeSettingsPage() {
     else toast.error(t('refresh_error'))
   }
 
-  const handleSave = async (data: TimeSettings) => {
-    const success = await saveSettings(data)
+  const handleSave = async (changes: Partial<TimeSettings>) => {
+    const success = await saveSettings(changes)
     if (!success) return false
 
     const fromSetup = (typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1')

@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { zAsset } from '@/lib/zod';
 import { normalizeAssetRecord, type ImportedRecord } from '../asset-record';
 import { assetError, readAssetRequest } from '../asset-request';
 
@@ -18,10 +19,11 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     const assetId = request.nextUrl.pathname.split('/').pop();
     if (!assetId) return assetError('assets.messages.notFound', 400);
 
-    const received = await readAssetRequest(request, 'assets.edit');
+    const received = await readAssetRequest(request, 'assets.edit', zAsset.partial());
     if ('response' in received) return received.response as NextResponse;
     const { clinicId, asset } = received;
-    const changes: Record<string, unknown> = { ...asset, depreciation_years: asset.depreciation_months / 12 };
+    const changes: Record<string, unknown> = { ...asset };
+    if (asset.depreciation_months) changes.depreciation_years = asset.depreciation_months / 12;
 
     if (shouldUseConvexOnlyWritePath('assets')) {
       const current = await getAssetFromConvex(assetId, clinicId);

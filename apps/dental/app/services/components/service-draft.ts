@@ -142,14 +142,14 @@ export function changedRecipe(lines: RecipeDraftLine[], service?: EditableServic
   return service && recipeKey(recipe) === recipeKey(stored) ? undefined : recipe
 }
 
-/** Everything for a new service. For one that existed, its name and only what changed. */
+/** Everything for a new service. For one that existed, only what changed. */
 export function servicePayload(draft: ServiceDraft, figures: ServiceFigures, service?: EditableService) {
   const before = service && draftFromService(service)
   const margin = figures.markup === null ? undefined : Math.round(Math.min(MAX_MARGIN_PCT, Math.max(0, figures.markup)) * 100) / 100
   const priceChanged = !service || !draft.priceRules || figures.priceCents !== priceBeforeDiscount(service)
 
   const payload = {
-    name: draft.name.trim(),
+    name: draft.name.trim() === before?.name ? undefined : draft.name.trim(),
     category: draft.category === before?.category ? undefined : draft.category || undefined,
     est_minutes: draft.est_minutes === before?.est_minutes ? undefined : Number(draft.est_minutes),
     description: draft.description === before?.description ? undefined : draft.description.trim() || null,

@@ -15,6 +15,7 @@ import { centsToPesos } from '@/lib/money';
 import type { Asset } from '@/lib/types';
 import { getLocalDateISO } from '@/lib/utils';
 import { zAssetForm } from '@/lib/zod';
+import { changedValues } from '../changed-values';
 import { useDialogSave } from '../use-dialog-save';
 
 /** The numbers stay as the person typed them. The schema converts them when saving. */
@@ -39,7 +40,8 @@ interface AssetFormModalProps {
   /** The asset to change, null to add one */
   asset: Asset | null;
   onClose: () => void;
-  onSave: (changes: AssetChanges, newId?: string) => Promise<boolean>;
+  /** All the fields for a new asset, only what changed for one that existed */
+  onSave: (changes: Partial<AssetChanges>, newId?: string) => Promise<boolean>;
 }
 
 const DEFAULT_MONTHS = 36;
@@ -67,13 +69,16 @@ export function AssetFormModal({ open, asset, onClose, onSave }: AssetFormModalP
   }, [open]);
 
   const save = useDialogSave(open, onSave, onClose);
-  const handleSave = (data: z.output<typeof zAssetForm>) => save({
-    name: data.name,
-    category: data.category || undefined,
-    purchase_price_pesos: data.purchase_price_pesos,
-    depreciation_months: data.depreciation_months,
-    purchase_date: data.purchase_date || null,
-  });
+  const handleSave = (data: z.output<typeof zAssetForm>) => {
+    const changes: AssetChanges = {
+      name: data.name,
+      category: data.category || undefined,
+      purchase_price_pesos: data.purchase_price_pesos,
+      depreciation_months: data.depreciation_months,
+      purchase_date: data.purchase_date || null,
+    };
+    return save(asset ? changedValues(changes, toFormValues(asset), form.getValues()) : changes);
+  };
 
   return (
     <FormModal

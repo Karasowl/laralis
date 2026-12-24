@@ -23,7 +23,8 @@ describe('FixedCostFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /save/ }))
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
     expect(onSave).toHaveBeenCalledWith(
-      { category: 'Limpieza', concept: 'Renta', amount_cents: 1850050 },
+      // Only what changed, so a correction made from another device stays
+      { category: 'Limpieza' },
       expect.any(String)
     )
   })
