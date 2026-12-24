@@ -4,12 +4,13 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback,
 import useSWR from 'swr';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { withRedirect } from '@/components/auth/safe-redirect';
 import { ApiError, SESSION_URL, getJson, getJsonNow, requestErrorMessage, setSignedIn } from '@/lib/api/browser';
 import { useOnScreen } from '@/lib/api/browser-cache';
 import { closeSession } from '@/lib/auth/close-session';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
 import { storedClinicId, storedWorkspaceId } from './active-clinic';
-import { keepsOpenWindow } from './open-window';
+import { keepsOpenWindow, signedOutOnPurpose } from './open-window';
 import { useActiveClinic } from './use-active-clinic';
 import { isAppPath, useWorkspaceRedirects } from './use-workspace-redirects';
 import {
@@ -221,7 +222,9 @@ function useSignedOutCleanup(session: WorkspaceSession | null | undefined, pathn
     setSignedIn(session !== null);
     const previous = lastUserId.current;
     if (session === null) {
-      if (previous && isAppPath(pathname)) window.location.assign('/auth/login');
+      if (!previous || !isAppPath(pathname)) return;
+      // An expired session goes back to the same page. After signing out, the next person starts from the panel.
+      window.location.assign(signedOutOnPurpose() ? '/auth/login' : withRedirect('/auth/login', pathname));
       return;
     }
     lastUserId.current = session.user.id;

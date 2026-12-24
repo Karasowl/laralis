@@ -11,6 +11,7 @@ import {
   isConvexAuthEnabled,
   verifyConvexSessionToken,
 } from './lib/auth/convex-session';
+import { withRedirect } from './components/auth/safe-redirect';
 import { isEntryPath, isPublicPath } from './lib/auth/route-access';
 import { restoreRedirect } from './lib/auth/session-redirect';
 
@@ -369,7 +370,7 @@ async function gateConvexAuthenticatedRoute(
   const authed = knownAuthenticated ?? await convexAuth.isAuthenticated();
 
   if (!authed && !isPublicPath(pathname)) {
-    return nextjsMiddlewareRedirect(request, '/auth/login');
+    return nextjsMiddlewareRedirect(request, withRedirect('/auth/login', pathname));
   }
   if (authed && isEntryPath(pathname)) {
     return nextjsMiddlewareRedirect(request, '/');
