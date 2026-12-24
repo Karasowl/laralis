@@ -55,8 +55,8 @@ describe('FormModal', () => {
         secondaryAction={{ label: 'Guardar y agregar otro', onClick: saveAndAddAnother }}
       >
         <input aria-label="Fecha" type="date" min="1900-01-01" max="2100-12-31" value={date} onChange={() => {}} />
-        {/* A price that only moves from 10 in 10 with the arrows. It was always possible to save another one here */}
-        <input aria-label="Precio" type="number" step={10} value={1253} onChange={() => {}} />
+        {/* The browser would refuse this price. Here it could always be saved, and it still can */}
+        <input aria-label="Precio" type="number" max={1000} value={1253} onChange={() => {}} />
       </FormModal>
     )
     const press = () => act(async () => {
