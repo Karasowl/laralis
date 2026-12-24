@@ -20,7 +20,7 @@ export const WizardField = React.forwardRef<HTMLInputElement, WizardFieldProps>(
         <Input
           id={id}
           ref={ref}
-          className={cn(error && 'border-destructive', className)}
+          className={cn('border-border', error && 'border-destructive', className)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           {...input}
