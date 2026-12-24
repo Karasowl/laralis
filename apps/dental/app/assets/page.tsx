@@ -8,13 +8,13 @@ import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { AppLayout } from '@/components/layouts/AppLayout';
+import { useAccess } from '@/components/pricing/use-access';
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CrudPageLayout } from '@/components/ui/crud-page-layout';
 import { SummaryCards } from '@/components/ui/summary-cards';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { usePermissions } from '@/hooks/use-permissions';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
 import { formatNumber } from '@/lib/format';
@@ -26,7 +26,7 @@ import { useItemDialog } from './use-item-dialog';
 
 const EXAMPLE_PRICE_CENTS = 100000;
 const EXAMPLE_MONTHS = 36;
-const NO_VALUE = '—';
+const NO_VALUE = '-';
 
 export default function AssetsPage() {
   const t = useTranslations();
@@ -34,10 +34,10 @@ export default function AssetsPage() {
   const locale = useLocale() === 'en' ? 'en' : 'es';
   const router = useRouter();
   const { currentClinic, workspace } = useWorkspace();
-  const { can, loading: permissionsLoading } = usePermissions();
-  const canCreate = can('assets.create');
-  const canEdit = can('assets.edit');
-  const canDelete = can('assets.delete');
+  const { allowed, loading: permissionsLoading } = useAccess();
+  const canCreate = allowed('assets.create');
+  const canEdit = allowed('assets.edit');
+  const canDelete = allowed('assets.delete');
 
   const crud = useSwrCrud<Asset>({
     endpoint: '/api/assets',
@@ -163,7 +163,7 @@ export default function AssetsPage() {
           color: 'primary'
         },
         {
-          label: t('businessSetup.assets.depreciationPeriod'),
+          label: t('assets.averageLife'),
           value: amountsUnknown
             ? NO_VALUE
             : t('assets.yearsCount', { count: averageYears, years: formatNumber(averageYears, locale) }),
@@ -241,7 +241,7 @@ export default function AssetsPage() {
     };
   }, [crud.loading, assets.length, clinicId, workspace?.onboarding_completed, router, setupT]);
 
-  if (!permissionsLoading && !can('assets.view')) {
+  if (!permissionsLoading && !allowed('assets.view')) {
     return (
       <AppLayout>
         <div className="p-4 lg:p-8 max-w-[1600px] mx-auto">

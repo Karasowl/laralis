@@ -1875,7 +1875,6 @@
     "assets": {
       "totalInvestment": "Inversión Total",
       "assets": "activos",
-      "depreciationPeriod": "Periodo de Depreciación",
       "years": "años",
       "months": "meses",
       "perMonth": "por mes",
@@ -2033,7 +2032,8 @@
     "monthsCount": "{count, plural, one {# mes} other {# meses}}",
     "deleteTitle": "Eliminar activo",
     "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
-    "loadFailed": "No pudimos mostrar tus activos"
+    "loadFailed": "No pudimos mostrar tus activos",
+    "averageLife": "Vida útil promedio"
   },
   "settings": {
     "title": "Configuración",

@@ -1047,7 +1047,6 @@
     "assets": {
       "totalInvestment": "Total Investment",
       "assets": "assets",
-      "depreciationPeriod": "Depreciation Period",
       "years": "years",
       "months": "months",
       "perMonth": "per month",
@@ -1910,7 +1909,8 @@
     "monthsCount": "{count, plural, one {# month} other {# months}}",
     "deleteTitle": "Delete asset",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
-    "loadFailed": "We could not show your assets"
+    "loadFailed": "We could not show your assets",
+    "averageLife": "Average useful life"
   },
   "settings": {
     "title": "Settings",
