@@ -5,6 +5,7 @@ import {
   getServiceDefaults,
   getTreatmentCostCents,
   marginFromPrice,
+  moveBalance,
   priceFromMargin,
   toCreatePayload,
   toUpdatePayload,
@@ -217,6 +218,19 @@ describe('toCreatePayload', () => {
   })
 })
 
+describe('moveBalance', () => {
+  it('moves what is owed as much as the price, because what was paid stays the same', () => {
+    expect(moveBalance(600, 1000, 1200)).toBe(800)
+    expect(moveBalance(600, 1000, 850.5)).toBe(450.5)
+    expect(moveBalance(0.3, 0.3, 0.4)).toBe(0.4)
+  })
+
+  it('owes nothing when the price goes down to what was paid, or under it', () => {
+    expect(moveBalance(600, 1000, 400)).toBeUndefined()
+    expect(moveBalance(600, 1000, 100)).toBeUndefined()
+  })
+})
+
 describe('toUpdatePayload', () => {
   const opened = treatmentToFormValues(treatment)
 
@@ -233,9 +247,11 @@ describe('toUpdatePayload', () => {
   })
 
   it('sends the price and the balance only when they change', () => {
-    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({ price_cents: 90000 })
-    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, opened)).toEqual({ pending_balance_cents: 0 })
-    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, opened)).toEqual({ pending_balance_cents: 10010 })
+    // With the balance that was on screen, so the server can tell when somebody charged meanwhile
+    const expected_balance_cents = 42525
+    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({ price_cents: 90000, expected_balance_cents })
+    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, opened)).toEqual({ pending_balance_cents: 0, expected_balance_cents })
+    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, opened)).toEqual({ pending_balance_cents: 10010, expected_balance_cents })
   })
 
   it('erases the notes when the person clears them', () => {

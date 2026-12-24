@@ -207,6 +207,12 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
   }
 }
 
+/** What was already paid stays the same when the price changes, so what is owed moves with it */
+export function moveBalance(balance: number, fromPrice: number, toPrice: number): number | undefined {
+  const balanceCents = pesosToCents(balance) + pesosToCents(toPrice) - pesosToCents(fromPrice)
+  return balanceCents > 0 ? centsToPesos(balanceCents) : undefined
+}
+
 /** The server reads the costs by itself, so the form only sends what the person decided */
 export function toCreatePayload(values: TreatmentFormData) {
   const priceCents = pesosToCents(values.sale_price ?? 0)
@@ -239,6 +245,8 @@ export interface TreatmentChanges {
   margin_pct?: number
   price_cents?: number
   pending_balance_cents?: number
+  /** What was owed when the form was opened, so a payment registered meanwhile is not lost */
+  expected_balance_cents?: number
   status?: TreatmentFormData['status']
   notes?: string
 }
@@ -260,6 +268,9 @@ export function toUpdatePayload(values: TreatmentFormData, opened: TreatmentForm
   if (values.sale_price !== opened.sale_price) changes.price_cents = pesosToCents(values.sale_price ?? 0)
   if ((values.pending_balance ?? 0) !== (opened.pending_balance ?? 0)) {
     changes.pending_balance_cents = pesosToCents(values.pending_balance ?? 0)
+  }
+  if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {
+    changes.expected_balance_cents = pesosToCents(opened.pending_balance ?? 0)
   }
   if (values.status !== opened.status) changes.status = values.status
   if ((values.notes ?? '') !== (opened.notes ?? '')) changes.notes = values.notes ?? ''

@@ -98,6 +98,8 @@ export interface Treatment {
 export interface SaveResult {
   ok: boolean
   code?: TreatmentErrorCode
+  /** What is owed now, when it was not what the person had on screen */
+  balanceCents?: number
 }
 
 interface UseTreatmentsOptions {
@@ -270,7 +272,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
       if (!response.ok && !alreadyDeleted) {
         toast.error(describeTreatmentError(t, response.status, result, messages.failed))
-        return { ok: false, code: result.code }
+        return { ok: false, code: result.code, balanceCents: result.balance_cents }
       }
 
       showCalendarSyncToast(result.calendarSync, t)

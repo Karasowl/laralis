@@ -32,6 +32,8 @@ const treatmentUpdateSchema = z.object({
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(),
   pending_balance_cents: z.coerce.number().int().nonnegative().optional(),
+  /** What was owed on the screen of whoever changes the money */
+  expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.unknown().optional(),
@@ -190,10 +192,23 @@ export async function PUT(
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
       }
 
-      // Who sends only what was paid leaves out what is owed, and the other way around
-      if (payload.amount_paid_cents !== undefined && payload.pending_balance_cents === undefined) {
-        const priceCents = Number(payload.price_cents ?? current.price_cents ?? 0)
-        payload.pending_balance_cents = Math.max(0, priceCents - payload.amount_paid_cents)
+      const balanceBefore = getTreatmentOutstandingBalanceCents(current)
+      if (body.expected_balance_cents !== undefined && body.expected_balance_cents !== balanceBefore) {
+        return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
+          balance_cents: balanceBefore,
+        })
+      }
+
+      // Who sends only what was paid leaves out what is owed, and the other way around. A new price
+      // does not change what was paid: with a debt the debt moves, and without one it is still paid in full
+      if (payload.pending_balance_cents === undefined) {
+        const priceBefore = Number(current.price_cents ?? 0)
+        const priceCents = payload.price_cents ?? priceBefore
+        if (payload.amount_paid_cents !== undefined) {
+          payload.pending_balance_cents = Math.max(0, priceCents - payload.amount_paid_cents)
+        } else if (payload.price_cents !== undefined && balanceBefore > 0) {
+          payload.pending_balance_cents = Math.max(0, balanceBefore + priceCents - priceBefore)
+        }
       }
 
       const problem = await findUpdateProblem(clinicId, current, payload)
@@ -201,7 +216,6 @@ export async function PUT(
 
       // The screens edit the price and the balance. What was paid follows from both, read here
       // because the browser may not know yet about a payment registered in another tab.
-      const balanceBefore = getTreatmentOutstandingBalanceCents(current)
       const changesMoney = payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
       if (changesMoney && payload.amount_paid_cents === undefined) {
         const balance = payload.pending_balance_cents ?? balanceBefore
@@ -211,7 +225,7 @@ export async function PUT(
       // Lowering what is owed registers a payment, so it takes the same permission as charging
       const registersPayment =
         payload.amount_paid_cents > Number(current.amount_paid_cents || 0) &&
-        (body.amount_paid_cents !== undefined || payload.pending_balance_cents < balanceBefore)
+        (body.amount_paid_cents !== undefined || (body.pending_balance_cents ?? balanceBefore) < balanceBefore)
       if (registersPayment) {
         const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
         if (cannotCharge) return cannotCharge
@@ -222,11 +236,8 @@ export async function PUT(
       // changed (Supabase mode gets this from the DB trigger).
       if (payload.status !== undefined || payload.pending_balance_cents !== undefined) {
         const effectiveStatus = payload.status !== undefined ? payload.status : current.status
-        const effectivePending = payload.pending_balance_cents !== undefined
-          ? payload.pending_balance_cents
-          : current.pending_balance_cents
         const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
-          pendingBalanceCents: effectivePending,
+          pendingBalanceCents: payload.pending_balance_cents ?? balanceBefore,
           status: effectiveStatus,
         })
         payload.pending_balance_cents = pendingBalanceCents

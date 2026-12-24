@@ -132,7 +132,7 @@ export function TreatmentForm({
           onMinutesChange={onMinutesChange}
           errorText={errorText}
         />
-        <PriceFields form={form} costCents={costCents} errorText={errorText} />
+        <PriceFields form={form} costCents={costCents} isSaved={editingId !== undefined} errorText={errorText} />
         <SelectField
           id="treatment-status"
           label={t('treatments.fields.status')}

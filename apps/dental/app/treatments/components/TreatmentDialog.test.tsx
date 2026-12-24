@@ -85,6 +85,53 @@ describe('an appointment opened from the calendar', () => {
   })
 })
 
+describe('the money of a treatment that is owed', () => {
+  // 800.00, of which 300.00 are paid
+  const owed = { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 }
+  const field = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
+  const type = (name: string, value: string) => {
+    fireEvent.focus(field(name))
+    fireEvent.change(field(name), { target: { value } })
+    fireEvent.blur(field(name))
+  }
+  const openOwed = async (onUpdate: (...args: any[]) => Promise<any>) => {
+    render(
+      <TreatmentDialog
+        target={{ kind: 'edit', treatment: owed }} onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={onUpdate}
+      />
+    )
+    await screen.findByRole('dialog')
+  }
+
+  it('moves the balance with the price', async () => {
+    const onUpdate = vi.fn(async () => ({ ok: true }))
+    await openOwed(onUpdate)
+    expect(field('pending_balance').value).toBe('500')
+
+    type('sale_price', '1000')
+    expect(field('pending_balance').value).toBe('700')
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', expect.objectContaining({
+      price_cents: 100000, pending_balance_cents: 70000, expected_balance_cents: 50000,
+    })))
+  })
+
+  it('shows what is owed now when somebody charged with the form open', async () => {
+    const onUpdate = vi.fn(async (..._args: any[]): Promise<any> => ({ ok: false, code: 'balance_changed', balanceCents: 10000 }))
+    await openOwed(onUpdate)
+    type('sale_price', '1000')
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(field('pending_balance').value).toBe('300'))
+
+    onUpdate.mockResolvedValue({ ok: true })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({ price_cents: 100000, pending_balance_cents: 30000, expected_balance_cents: 10000 })
+  })
+})
+
 describe('a new treatment', () => {
   const openNew = (isAllowed: IsAllowed) => render(
     <TreatmentDialog

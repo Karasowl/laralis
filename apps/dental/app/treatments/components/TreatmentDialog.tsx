@@ -12,6 +12,7 @@ import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
+import { centsToPesos } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
 import { isMissingSetup } from '../error-messages'
 import {
@@ -21,6 +22,7 @@ import {
   getStoredCostBasis,
   getTreatmentCostCents,
   marginFromPrice,
+  moveBalance,
   toCreatePayload,
   toUpdatePayload,
   treatmentFormSchema,
@@ -151,6 +153,17 @@ export function TreatmentDialog({
     }
   }
 
+  /** Somebody charged with the form open: what is owed now goes on screen, to look at it before saving again */
+  const showBalance = (balanceCents: number) => {
+    const { sale_price: priceBefore = 0 } = opened.current
+    const balance = centsToPesos(balanceCents)
+    opened.current = { ...opened.current, pending_balance: balance || undefined }
+    form.setValue(
+      'pending_balance',
+      balance ? moveBalance(balance, priceBefore, form.getValues('sale_price') ?? priceBefore) : undefined
+    )
+  }
+
   const createPatient = async (data: any) => {
     try {
       return toPatientOption(await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (status, error) => {
@@ -187,6 +200,7 @@ export function TreatmentDialog({
   const submit = form.handleSubmit(async (values) => {
     const result = await save(values)
     setFailedCode(result.code)
+    if (result.balanceCents !== undefined) showBalance(result.balanceCents)
     if (result.ok) onClose()
   }, showFirstError)
 

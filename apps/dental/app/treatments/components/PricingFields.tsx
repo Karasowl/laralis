@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { Wallet } from 'lucide-react'
@@ -8,7 +9,7 @@ import { FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { marginFromPrice, priceFromMargin, type TreatmentFormData } from '../treatment-form-values'
+import { marginFromPrice, moveBalance, priceFromMargin, type TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT } from './PickerField'
 import { readNumber } from './ScheduleFields'
 
@@ -17,8 +18,14 @@ interface MoneyFieldsProps {
   errorText: (field: keyof TreatmentFormData) => string | undefined
 }
 
+interface PriceFieldsProps extends MoneyFieldsProps {
+  costCents: number
+  /** It was saved before, so part of it may be paid */
+  isSaved: boolean
+}
+
 /** The price rules and the markup follows it. Typing the markup sets the price instead */
-export function PriceFields({ form, errorText, costCents }: MoneyFieldsProps & { costCents: number }) {
+export function PriceFields({ form, errorText, costCents, isSaved }: PriceFieldsProps) {
   const t = useTranslations()
   const marginPct = useWatch({ control: form.control, name: 'margin_pct' })
   const salePrice = useWatch({ control: form.control, name: 'sale_price' })
@@ -37,6 +44,21 @@ export function PriceFields({ form, errorText, costCents }: MoneyFieldsProps & {
     form.setValue('margin_pct', marginFromPrice(costCents, value), { shouldDirty: true })
   }
 
+  // On leaving the field and not on every key, because 1200 goes through 1, 12 and 120
+  const priceBefore = useRef<number>()
+  const followPrice = {
+    onFocus: () => {
+      priceBefore.current = form.getValues('sale_price') ?? priceBefore.current
+    },
+    onBlur: () => {
+      const { sale_price: price, pending_balance: balance } = form.getValues()
+      const before = priceBefore.current
+      if (!isSaved || !balance || price === undefined || before === undefined || price === before) return
+      form.setValue('pending_balance', moveBalance(balance, before, price), { shouldDirty: true, shouldValidate: true })
+      priceBefore.current = price
+    },
+  }
+
   return (
     <FormGrid columns={2}>
       <div>
@@ -49,6 +71,7 @@ export function PriceFields({ form, errorText, costCents }: MoneyFieldsProps & {
             type="number"
             value={marginPct ?? ''}
             onChange={(event) => changeMargin(readNumber(event.target.value))}
+            {...followPrice}
             placeholder="60"
             step="any"
             // Without a cost there is nothing to add a markup to
@@ -73,6 +96,7 @@ export function PriceFields({ form, errorText, costCents }: MoneyFieldsProps & {
             type="number"
             value={salePrice ?? ''}
             onChange={(event) => changePrice(readNumber(event.target.value))}
+            {...followPrice}
             placeholder="500"
             step="any"
             aria-invalid={Boolean(priceError)}
