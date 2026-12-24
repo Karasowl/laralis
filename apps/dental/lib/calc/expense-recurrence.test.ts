@@ -15,8 +15,10 @@ describe('recurring expense controls', () => {
     expect(getDefaultRecurrenceDay('2026-08-19', 'yearly')).toBe(19)
   })
 
-  it('keeps weekly recurrence inside the supported 1 to 7 range', () => {
-    expect(getDefaultRecurrenceDay('2026-08-19', 'weekly')).toBe(7)
+  it('uses the weekday of the expense for weekly recurrence, from Monday 1 to Sunday 7', () => {
+    expect(getDefaultRecurrenceDay('2026-08-19', 'weekly')).toBe(3)
+    expect(getDefaultRecurrenceDay('2026-08-17', 'weekly')).toBe(1)
+    expect(getDefaultRecurrenceDay('2026-08-23', 'weekly')).toBe(7)
     expect(getDefaultRecurrenceDay('', 'weekly')).toBe(1)
   })
 })
