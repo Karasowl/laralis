@@ -134,8 +134,15 @@ async function loadPreviousAccess(userId: string, email: string | null): Promise
     workspaceUsers: context.workspaceUsers ?? [],
     workspaceMembers: context.workspaceMembers ?? [],
     clinicUsers: context.clinicUsers ?? [],
-    clinics: context.clinics ?? [],
+    clinics: (context.clinics ?? []).map(withoutCredentials),
     roleGrants: groupRoleGrants(context.rolePermissions ?? []),
     customRoles,
   }
+}
+
+/** The new query never returns them: the clinics of a snapshot reach the browser of every member. */
+function withoutCredentials(clinic: AccessRow): AccessRow {
+  const visible = { ...clinic }
+  delete visible.notification_settings
+  return visible
 }
