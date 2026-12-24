@@ -302,8 +302,9 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   850.75, y se cobraba completo.
 - **Causa:** el campo aceptaba más de dos decimales y los cortaba.
 - **Cambio:** el primer toque selecciona el monto, así que lo que se escribe toma su lugar. Una cantidad con más de dos decimales no se
-  acepta, tampoco en el precio ni en el saldo del formulario.
-- **Comprobado:** pruebas de la ventana, y cobrar la mitad tocando el monto en un teléfono.
+  acepta, tampoco en el precio ni en el saldo del formulario. Con ratón, al soltar el botón el navegador quitaba esa selección y el 300 volvía
+  a quedar detrás. No se podía cobrar, pero estorbaba. Se vio al cerrar y ya funciona con ratón y con dedo.
+- **Comprobado:** pruebas de la ventana, y en la app, en laptop y en teléfono: tocar el monto, esperar de 0 a 1 segundo y escribir 300 deja 300.
 
 ### Un precio mal escrito y corregido dejaba debiendo lo que ya estaba pagado
 - **Se veía:** alguien que no puede cobrar escribía 100 en lugar de 1000 en un tratamiento pagado. Al corregirlo, el paciente quedaba
@@ -420,9 +421,10 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   nuevo cambiaban también el precio y los minutos.
 - **Causa:** el selector elige lo que se acaba de crear aunque su ventana ya no esté. La pieza es de otra zona y se usa en toda la app.
 - **Cambio:** en Tratamientos, lo que llega con su ventana cerrada ya no reemplaza lo elegido. La persona o el servicio nuevo queda en la
-  lista para elegirlo. Con la ventana abierta entra solo, como siempre.
+  lista para elegirlo. Con la ventana abierta entra solo, como siempre. Un paciente que llega tarde tampoco entra si la persona ya volvió a
+  abrir esa ventana o la lista.
 - **Comprobado:** pruebas del formulario que fallan con el código anterior, y en la app a 360 y 1280 con el guardado detenido unos segundos:
-  el tratamiento quedó con Olmo, $800.00 y su saldo de $300.00, y Eva quedó registrada.
+  el tratamiento quedó con Olmo, $800.00 y su saldo de $300.00, y Eva quedó registrada. También con la ventana o la lista abiertas otra vez.
 
 ### El precio escrito se cambiaba solo al terminar de llegar un servicio nuevo
 - **Se veía:** se creaba un servicio desde el tratamiento y, mientras se actualizaba la lista, la persona escribía el precio o los minutos. Al
@@ -516,6 +518,8 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   en la app con la lista fallando y con la lista lenta.
 - **El filtro Paciente traía a todos sin orden.** Ahora van en orden alfabético. Prueba de la página y uso en la app con más de 300 nombres.
 - **Los botones de "¿Cerrar sin guardar?" salían partidos en dos líneas** a 820, 1280 y 1920. La ventana es un poco más ancha.
+- **En tema claro, el monto propuesto al cobrar casi no se leía.** Abre seleccionado, y el texto seleccionado de la app es casi blanco. Ahora
+  se lee en claro y en oscuro. Visto en la app.
 
 ## Pacientes
 
@@ -702,6 +706,30 @@ Con el código final, la app compilada y la clínica inventada, con 336 paciente
 - **Tamaños.** Pacientes, Tratamientos y la ficha de 390 a 1920 y con el teléfono acostado, las ventanas de 390 a 1440, y los nombres del
   calendario desde 320. Nada de esta zona se sale ni se encima. El menú del encabezado sí se sale a menos de 414, y es de otra zona.
 
+## Al juntar las ocho ramas
+
+El 24 de diciembre se juntaron en una copia las ocho ramas del trabajo: esta, `uwxg9z` (`7130c050`), `7y679h` (`bb3cf58f`), `d7zzqp`
+(`92976966`), `vtuwvb` (`2336c0f6`), `xmd0sc` (`ce76743c`), `f28ak7` (`dba77afd`) y `31rhmu` (`398097dd`). Esta no choca con ninguna. Entre las
+demás solo chocan `messages/en.json` y `messages/es.json`.
+
+**Lo que se ajustó aquí para que encajen.** La rama de las ventanas compartidas cambió dos cosas que estos formularios daban por hechas:
+
+- **Agregar un paciente podía dejar el tratamiento a nombre del anterior.** En un tratamiento de Luis se agregaba a Eva, se guardaba bien y el
+  formulario seguía con Luis. Para saber si la ventana rápida seguía abierta se miraba si el botón del selector había desaparecido, y con esa
+  rama ya no desaparece. Ahora se mira la ventana que mandó el alta. Funciona con las dos versiones.
+- **"¿Cerrar sin guardar?" se preguntaba dos veces,** porque esa rama también pregunta. Ahora sale una sola vez.
+- Las pruebas que buscaban un botón por un nombre o un detalle que otra rama cambió ya sirven con las dos versiones.
+
+**Lo que se probó con todo junto,** compilado y con la clínica inventada: los seis usos de arriba, los cobros con la respuesta perdida, el
+monto a cobrar en laptop y en teléfono, un paciente, un servicio, un precio y una campaña que llegan tarde, también con su ventana abierta
+otra vez, y cerrar Paciente, Tratamiento y Receta con la X, Escape, Cancelar, Atrás del navegador y Atrás de Android. Se guardó y se cobró lo
+mismo que con esta rama sola, y Atrás del navegador, que aquí sale sin preguntar, ahí ya pregunta. Las pruebas de esta zona también pasan. Se
+usaron las funciones de Convex de esta rama, como cuando se publica la app antes que Convex.
+
+**Cuidado al juntar los textos.** Dos ramas cambiaron de forma distinta algunas claves de `inbox`, `settings`, `services`, `equilibrium` y
+`dashboardComponents`. Ninguna es de esta zona. Unas traen la palabra en singular o plural con `{days, plural, ...}` y otras no, y se puede
+perder la corrección sin que nada avise.
+
 ## Lo que no se pudo comprobar
 
 - Un iPhone, Safari y Firefox reales, un lector de pantalla y el traductor de Chrome. La traducción se imitó cambiando los textos igual que él.
@@ -722,7 +750,7 @@ Con el código final, la app compilada y la clínica inventada, con 336 paciente
    hooks/use-prescriptions hooks/use-medications --coverage.enabled=false`.
 4. Desde la raíz, `npm run typecheck:dental` y `npm run i18n:check:dental`.
 
-Con el código final pasan las 978 pruebas de la zona, en 85 archivos. No falta ningún texto en español ni en inglés. La revisión de tipos da
+Con el código final pasan las 982 pruebas de la zona, en 85 archivos. No falta ningún texto en español ni en inglés. La revisión de tipos da
 173 errores que ya estaban, ninguno en esta zona. `main` trae 187.
 
 ## Archivos y textos
@@ -783,9 +811,8 @@ Campos nuevos que escriben las rutas y que Convex acepta sin migración: `prescr
   avisa.
 - Una cita que tarda en abrir y encuentra otra ventana delante no se abre, y no avisa.
 - Una receta que deja de entrar en el filtro con su detalle abierto se queda como estaba al abrirla.
-- En un tratamiento, dos servicios creados seguidos, cerrando la ventana del primero mientras guarda, dejan elegido el primero. Antes de este
-  cierre quedaba el último. Y si algo creado llega justo con la lista abierta, entra en lugar de lo elegido, como ya pasaba. Los dos casos se
-  ven en pantalla, son raros y se corrigen con el cambio de `components/ui/select-with-create.tsx` que está al final de este documento.
+- En un tratamiento, si se cierra el asistente de un servicio mientras guarda y se abre otra vez, o se abre la lista, el que llega tarde entra
+  en lugar del elegido. Se ve en pantalla y es raro. Con la rama que trae el asistente nuevo ya no pasa, visto en la app con las ocho juntas.
 - Un correo viejo mal escrito, como `ana@`, no deja guardar el teléfono de esa ficha. Lo frena el navegador, ya pasaba y no se pierde nada.
 
 ## Commits que llevan revisión
@@ -805,7 +832,7 @@ pidió once. Los diecinueve están hechos. La segunda usó las rutas y las venta
 200,000 textos al azar en el PDF. No encontró fichas equivocadas, pagos ni deudas inventadas, ni recetas mezcladas.
 
 Al cerrar, cada uno de estos tuvo una sola revisión: `6b406b44`, `b0529297`, `bb5c82a5`, `60525e07`, `e3957a3e`, `9a262a16`, `da7cf233`,
-`42cda4ca`, `131631ce`, `d026a795`, `29785312`, `cf4afb3a` y `c31deb29`.
+`42cda4ca`, `131631ce`, `d026a795`, `29785312`, `cf4afb3a`, `c31deb29`, `9e4f57a2`, `5fe9b2db` y `ce33396b`.
 
 - **Las rutas.** Con 20,000 historias inventadas de tratamientos y 20,000 de pacientes, 17,201 reenvíos dejaron justo lo pedido y 2,799
   contestaron que ya estaba guardado. Pidió un cambio, conservar la primera visita escrita a mano, y es `d026a795`.
@@ -814,6 +841,9 @@ Al cerrar, cada uno de estos tuvo una sola revisión: `6b406b44`, `b0529297`, `b
   `cf4afb3a` y `c31deb29`.
 - **Lo último.** Miró solo esos cuatro y `131631ce`, con el código de antes y el de ahora, en un navegador de verdad con ratón, teclado y dedo.
   Lo que se manda a guardar es siempre lo que se ve. Encontró tres casos raros, que están en "Límites que quedan", y ningún hueco de acceso.
+- **Al juntar.** Miró solo `9e4f57a2` y `5fe9b2db`, en esta rama y junto con la de las ventanas compartidas, con pruebas y en el navegador.
+  Siempre que la ventana dejó cobrar, cobró lo que se veía en el campo. Del paciente pidió un cambio, que no entre quien llega tarde cuando
+  ya se abrió otra ventana, y es `ce33396b`. Miró solo ese pedazo en 239 recorridos al azar, sin ningún cambio indebido, y lo aprobó.
 
 ## Decisiones para Ismael
 
@@ -1075,6 +1105,8 @@ De lo encontrado, esto queda sin corregir porque es raro o casi no se nota. Las 
 
 ### Ideas
 
+- Al bajar por la semana del calendario, que el nombre de cada día se quede a la vista. Lo impedía el marco de la app, y la rama de las
+  ventanas compartidas ya lo quitó. Falta `sticky top-16 z-10 bg-card` en `app/treatments/calendar/components/WeekView.tsx:85`.
 - Ordenar la lista de pacientes, filtrar por reembolsados y volver solo al calendario después de agendar desde ahí.
 - Usar el catálogo de medicamentos en la receta (`tasks/backlog.md:22` lo da por terminado y el formulario no lo usa) y enseñar las notas
   para farmacia.
@@ -1116,6 +1148,33 @@ persona equivocada. No se cambió nada ni se mandó ningún mensaje.
 
 Ninguno se corrigió, porque esos archivos son de otras sesiones. Las líneas se comprobaron en esta rama. Donde dice "probado", el cambio
 se probó en una copia.
+
+### Lo que sigue pendiente con las ocho ramas juntas
+
+La lista se volvió a leer en la copia con las ocho ramas. **La mayoría ya quedó resuelta en la rama de su zona. De lo alto y lo medio, esto
+sigue igual.** Las líneas de este apartado son las de esa copia. Lo bajo no se revisó todo.
+
+- **Página en blanco cuando la sesión ya no se puede renovar** (alta). `middleware.ts:371`. Visto en esa copia: pedir `/patients` con una sesión
+  que ya no sirve contesta 200, sin contenido y con la dirección de entrar en la cabecera. El cambio está abajo, en "Entrar, sesión y clínica
+  activa".
+- **Lo que se crea desde un selector queda elegido aunque su ventana ya se haya cerrado** (media, dato mal).
+  `components/ui/select-with-create.tsx:144-154`. En Tratamientos ya no pasa, porque lo cuidan el formulario y el asistente nuevo de
+  servicios. Falta en la categoría de un servicio, un activo o un costo fijo. El código está abajo, en "Ventanas y formularios compartidos".
+- **La ventana no se cierra hasta volver a bajar toda la lista** (media). `hooks/use-swr-crud.ts:150`, que espera a `refresh()`.
+- **El texto seleccionado casi no se lee en claro** (media). `app/globals.css:33`. En el monto a cobrar ya se corrigió desde su ventana.
+- **Una fecha mal guardada tumba toda la pantalla** (media). `lib/format.ts:82`.
+- **Los medicamentos recetados se cortan en los 10,000 más viejos** (media cuando se llegue). Falta el índice en `convex/schema.ts`.
+- **Recordarme no hace nada** (baja). `app/auth/login/page.tsx:93`.
+- **Con las cookies bloqueadas no abre la reserva en línea** (baja). `components/providers/convex-auth-provider.tsx:17`.
+- **Detalles** (baja). Dos botones pegados en teléfono (`components/ui/dialog.tsx:100`), lo que se teclea después de borrar la búsqueda con la
+  X se pierde (`components/ui/search-input.tsx:60`), el botón Agregar no existe mientras carga (`components/ui/crud-page-layout.tsx:154`), el
+  icono de fecha no se ve en oscuro (`app/globals.css:75`) y los gastos automáticos traen una nota en inglés
+  (`convex/recurringExpenses.ts:109`).
+- **La página traducida debería dejar de caerse en Chrome,** porque la app ya le pide no traducirla (`app/layout.tsx:22`). No se comprobó con
+  el traductor real. Los textos sueltos siguen en `components/ui/select.tsx:136`, `components/ui/form-modal.tsx:182` y `187` y
+  `components/auth/AuthForm.tsx:75` y `78`, por si otro navegador traduce de todos modos.
+
+Lo que sigue es la lista completa, como estaba en esta rama.
 
 ### Entrar, sesión y clínica activa
 
