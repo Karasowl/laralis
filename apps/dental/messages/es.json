@@ -5069,7 +5069,12 @@
     "rejected": {
       "title": "Invitación Rechazada",
       "description": "Has rechazado la invitación."
-    }
+    },
+    "notLoaded": {
+      "title": "No pudimos abrir la invitación",
+      "description": "Revisa tu conexión y vuelve a intentarlo."
+    },
+    "otherEmail": "Esta invitación es para {email}. Cierra sesión y entra con ese correo para aceptarla."
   },
   "permissions": {
     "locked": {

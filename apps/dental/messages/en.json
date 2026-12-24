@@ -5064,7 +5064,12 @@
     "rejected": {
       "title": "Invitation Declined",
       "description": "You've declined the invitation."
-    }
+    },
+    "notLoaded": {
+      "title": "We could not open the invitation",
+      "description": "Check your connection and try again."
+    },
+    "otherEmail": "This invitation is for {email}. Sign out and sign in with that email to accept it."
   },
   "permissions": {
     "locked": {
