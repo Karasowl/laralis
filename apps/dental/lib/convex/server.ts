@@ -1,15 +1,13 @@
-import { makeFunctionReference } from 'convex/server'
 import { createHash } from 'crypto'
 import { api } from '@/convex/_generated/api'
+import { hasPermission, isClinicMember } from '@/convex/lib/accessRules'
 import { buildTreatmentPage, type TreatmentPageRequest } from '@/convex/lib/treatmentPage'
-import { createSignedInConvexClient, getConvexBridgeSecret, getConvexHttpClient } from './client'
+import { forgetRequestAccess, getSignedInAccess, getUserAccess } from '@/lib/auth/request-access'
+import { getConvexBridgeSecret, getConvexHttpClient } from './client'
 import { encodeConvexValue, prepareConvexRow } from './legacy'
 import { readConvexRows } from './reads'
 
-// String-based reference so this typechecks before `convex/_generated/api` includes
-// the authMigration module (the operator deploys it with the Convex Auth schema).
-const currentUserLegacyIdRef = makeFunctionReference<'query'>('authMigration:currentUserLegacyId')
-
+export { extractConvexAuthUserId } from '@/lib/auth/request-access'
 export { getConvexHttpClient } from './client'
 export { getLegacyIdForTable, prepareConvexRow, decodeConvexValue } from './legacy'
 
@@ -137,27 +135,14 @@ export async function consumeConvexPasswordReset(params: {
   })
 }
 
+/** Same rule as the SQL function check_user_permission. Asking several times in a request is free. */
 export async function convexUserHasPermission(userId: string, clinicId: string, permission: string) {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-
-  return getConvexHttpClient().query(api.authBridge.userHasPermission, {
-    secret,
-    userId,
-    clinicId,
-    permission,
-  })
+  return hasPermission(await getUserAccess(userId), clinicId, permission)
 }
 
+/** Same rule as the SQL function is_clinic_member. */
 export async function convexUserHasClinicAccess(userId: string, clinicId: string) {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-
-  return getConvexHttpClient().query(api.authBridge.userHasClinicAccess, {
-    secret,
-    userId,
-    clinicId,
-  })
+  return isClinicMember(await getUserAccess(userId), clinicId)
 }
 
 /**
@@ -175,56 +160,23 @@ export async function userHasActiveWorkspaceMembershipFromConvex(
   workspaceId: string,
   userId: string
 ): Promise<boolean> {
-  const rows = (await listConvexDocumentsByWorkspace('workspace_users', workspaceId)) as Array<
-    Record<string, any>
-  >
-  return rows.some(
-    (row) =>
-      String(row.workspace_id) === String(workspaceId) &&
-      String(row.user_id) === String(userId) &&
-      row.is_active === true
+  const access = await getUserAccess(userId)
+  return access.workspaceUsers.some(
+    (row) => String(row.workspace_id) === String(workspaceId) && row.is_active === true
   )
 }
 
 /**
- * Resolve the application user id of the currently-authenticated Convex Auth user
- * by reading the @convex-dev/auth token and querying authMigration:currentUserLegacyId.
- * Migrated users retain their Supabase UUID. Native Convex registrations use the
- * Convex user id embedded in the already-verified access token.
- * Meaningful under AUTH_BACKEND=convex or dual. Callers gate on Convex auth being
- * enabled. The dynamic import keeps @convex-dev/auth out of the Supabase-only graph.
+ * Application user id of the person signed in with @convex-dev/auth, or null without a session.
+ * Migrated users retain their Supabase UUID. Native Convex registrations use the Convex user id
+ * embedded in the already-verified access token.
  */
 export async function getConvexAuthUserLegacyId(): Promise<{
   legacyId: string | null
   email: string | null
 } | null> {
-  const { convexAuthNextjsToken } = await import('@convex-dev/auth/nextjs/server')
-  const token = await convexAuthNextjsToken()
-  if (!token) return null
-  const client = createSignedInConvexClient(token)
-  if (!client) return null
-  const result = (await client.query(currentUserLegacyIdRef, {})) as {
-    legacyId: string | null
-    email: string | null
-  } | null
-  if (!result) return null
-  return {
-    legacyId: result.legacyId ?? extractConvexAuthUserId(token),
-    email: result.email,
-  }
-}
-
-export function extractConvexAuthUserId(token: string): string | null {
-  try {
-    const payloadPart = token.split('.')[1]
-    if (!payloadPart) return null
-    const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8')) as { sub?: unknown }
-    if (typeof payload.sub !== 'string') return null
-    const userId = payload.sub.split('|')[0]
-    return userId || null
-  } catch {
-    return null
-  }
+  const access = await getSignedInAccess()
+  return access ? { legacyId: access.userId, email: access.email } : null
 }
 
 /**
@@ -247,13 +199,25 @@ export async function convexCheckSlotAvailable(params: {
   return Boolean(result)
 }
 
+/** Rows that decide who can do what. Writing one makes the answer kept for this request obsolete. */
+const ACCESS_TABLES = new Set([
+  'workspaces', 'clinics', 'workspace_users', 'workspace_members', 'clinic_users',
+  'role_permissions', 'custom_role_templates', 'supabase_auth_users',
+])
+
+function noteWrite(table: string) {
+  if (ACCESS_TABLES.has(table)) forgetRequestAccess()
+}
+
 export async function upsertConvexDocumentByLegacyId(table: string, legacyId: string, row: Record<string, unknown>) {
-  return getConvexHttpClient().mutation(api.migration.upsertByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.upsertByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
     row: prepareConvexRow(row, table, legacyId),
   })
+  noteWrite(table)
+  return result
 }
 
 export async function replaceConvexTableSnapshot(table: string, rows: Array<Record<string, unknown>>, source?: string) {
@@ -266,20 +230,24 @@ export async function replaceConvexTableSnapshot(table: string, rows: Array<Reco
 }
 
 export async function patchConvexDocumentByLegacyId(table: string, legacyId: string, patch: Record<string, unknown>) {
-  return getConvexHttpClient().mutation(api.migration.patchByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.patchByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
     patch: encodeConvexValue(patch) as Record<string, unknown>,
   })
+  noteWrite(table)
+  return result
 }
 
 export async function deleteConvexDocumentByLegacyId(table: string, legacyId: string) {
-  return getConvexHttpClient().mutation(api.migration.deleteByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.deleteByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
   })
+  noteWrite(table)
+  return result
 }
 
 export async function uploadConvexStorageObject(params: {

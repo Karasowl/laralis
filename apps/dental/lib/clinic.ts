@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from './supabaseAdmin';
 import { createClient } from './supabase/server';
-import { getConvexSessionFromCookieStore, isConvexAuthEnabled, getAuthBackend, type ConvexSessionPayload } from './auth/convex-session';
-import { getConvexAuthContext, convexUserHasClinicAccess, getConvexAuthUserLegacyId } from './convex/server';
+import { getConvexSessionFromCookieStore, isConvexAuthEnabled, getAuthBackend } from './auth/convex-session';
+import { convexUserHasClinicAccess } from './convex/server';
+import { getSignedInAccess, getUserAccess, isInvalidSessionError } from './auth/request-access';
+import { canEnterClinic, defaultClinicId, type AccessSnapshot } from '@/convex/lib/accessRules';
 import { shouldReturnConvexData } from './data-backend';
 
 const CLINIC_COOKIE_NAME = 'clinicId';
@@ -219,55 +221,45 @@ async function hasClinicAccess(
   return Boolean(ownedWorkspace);
 }
 
-async function resolveConvexClinicContext({
-  session,
+/**
+ * Picks the clinic of a request for an identity that Convex already verified.
+ *
+ * The clinicId cookie is the clinic the person chose on screen. A request that names another clinic
+ * works on that one and leaves the cookie alone: a second tab, or a clinic without access, must not
+ * change what the rest of the app is showing.
+ */
+function resolveConvexClinicContext({
+  access,
+  sessionClinicId,
   requestedClinicId,
   cookieStore,
 }: {
-  session: ConvexSessionPayload;
+  access: AccessSnapshot;
+  sessionClinicId?: string | null;
   requestedClinicId?: string | null;
   cookieStore: ReturnType<typeof cookies>;
-}): Promise<ClinicContextSuccess | { error: ClinicContextError }> {
-  try {
-    const context = await getConvexAuthContext(session.sub);
-    const accessibleClinicIds = new Set<string>(
-      (context.clinics || []).flatMap((clinic) => [clinic.id, clinic.legacyId].filter(Boolean))
-    );
-    const candidateClinicIds: string[] = [];
-    const normalizedRequested = requestedClinicId && isUuid(requestedClinicId)
-      ? requestedClinicId
-      : null;
+}): ClinicContextSuccess | { error: ClinicContextError } {
+  const cookieClinicId = getClinicIdFromCookies(cookieStore);
+  const canUse = (clinicId: string | null | undefined): clinicId is string =>
+    isUuid(clinicId) && canEnterClinic(access, clinicId);
+  const denied = { error: { status: 403, message: 'Clinic access denied' } };
 
-    if (normalizedRequested) candidateClinicIds.push(normalizedRequested);
-
-    const cookieClinicId = getClinicIdFromCookies(cookieStore);
-    if (isUuid(cookieClinicId) && !candidateClinicIds.includes(cookieClinicId)) {
-      candidateClinicIds.push(cookieClinicId);
+  if (isUuid(requestedClinicId)) {
+    if (!canUse(requestedClinicId)) {
+      if (cookieClinicId && !canUse(cookieClinicId)) clearClinicIdCookie(cookieStore);
+      return denied;
     }
-
-    if (session.clinicId && isUuid(session.clinicId) && !candidateClinicIds.includes(session.clinicId)) {
-      candidateClinicIds.push(session.clinicId);
-    }
-
-    const defaultClinicId = context.defaultClinic?.id;
-    if (defaultClinicId && isUuid(defaultClinicId) && !candidateClinicIds.includes(defaultClinicId)) {
-      candidateClinicIds.push(defaultClinicId);
-    }
-
-    for (const clinicId of candidateClinicIds) {
-      if (!accessibleClinicIds.has(clinicId)) continue;
-      if (!cookieClinicId || cookieClinicId !== clinicId) {
-        setClinicIdCookie(clinicId, cookieStore);
-      }
-      return { clinicId, userId: session.sub };
-    }
-
-    if (cookieClinicId) clearClinicIdCookie(cookieStore);
-    return { error: { status: 403, message: 'Clinic access denied' } };
-  } catch (error) {
-    console.error('[clinic] Failed resolving Convex clinic context', error);
-    return { error: { status: 401, message: 'Unauthorized' } };
+    if (!canUse(cookieClinicId)) setClinicIdCookie(requestedClinicId, cookieStore);
+    return { clinicId: requestedClinicId, userId: access.userId };
   }
+
+  const clinicId = [cookieClinicId, sessionClinicId, defaultClinicId(access)].find(canUse);
+  if (!clinicId) {
+    if (cookieClinicId) clearClinicIdCookie(cookieStore);
+    return denied;
+  }
+  if (cookieClinicId !== clinicId) setClinicIdCookie(clinicId, cookieStore);
+  return { clinicId, userId: access.userId };
 }
 
 export async function resolveClinicContext({
@@ -279,26 +271,29 @@ export async function resolveClinicContext({
 }): Promise<ClinicContextSuccess | { error: ClinicContextError }> {
   const authBackend = getAuthBackend();
 
-  // A valid Convex session is already a verified identity. Resolve it before
-  // creating a Supabase client so dual mode does not make a redundant network
-  // request to Supabase on every authenticated API call.
+  // Both Convex session forms are verified identities: the signed cookie and the
+  // @convex-dev/auth token. Resolve them before creating a Supabase client so dual mode
+  // does not make a redundant network request to Supabase on every authenticated call.
   if (isConvexAuthEnabled()) {
-    const convexSession = await getConvexSessionFromCookieStore(cookieStore);
-    if (convexSession) {
-      return resolveConvexClinicContext({ session: convexSession, requestedClinicId, cookieStore });
-    }
-  }
-
-  // @convex-dev/auth is a second valid Convex session form in both dual and pure
-  // Convex modes. Resolve it before Supabase just like the HMAC cookie above.
-  if (isConvexAuthEnabled()) {
-    const identity = await getConvexAuthUserLegacyId();
-    if (identity?.legacyId) {
-      return resolveConvexClinicContext({
-        session: { sub: identity.legacyId, email: identity.email ?? '', iat: 0, exp: 0 },
-        requestedClinicId,
-        cookieStore,
-      });
+    try {
+      const session = await getConvexSessionFromCookieStore(cookieStore);
+      const access = session ? await getUserAccess(session.sub) : await getSignedInAccess();
+      if (access) {
+        return resolveConvexClinicContext({
+          access,
+          sessionClinicId: session?.clinicId,
+          requestedClinicId,
+          cookieStore,
+        });
+      }
+    } catch (error) {
+      // An expired session has to say so, or the browser cannot renew it. Anything else is
+      // Convex not answering, which must not look like being signed out.
+      if (!isInvalidSessionError(error)) {
+        console.error('[clinic] Failed resolving Convex clinic context', error);
+        return { error: { status: 503, message: 'Service unavailable' } };
+      }
+      return { error: { status: 401, message: 'Unauthorized' } };
     }
   }
 
