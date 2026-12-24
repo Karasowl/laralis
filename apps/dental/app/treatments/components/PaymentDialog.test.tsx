@@ -51,21 +51,24 @@ describe('PaymentDialog', () => {
     const select = vi.spyOn(HTMLInputElement.prototype, 'select')
     render(<PaymentDialog open onOpenChange={vi.fn()} treatment={treatment} onSubmit={vi.fn(async () => ({ ok: true }))} />)
     const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
-    const touches = () => {
+    const touch = () => {
       select.mockClear()
+      const staysSelected = !fireEvent.mouseUp(amountInput)
       fireEvent.click(amountInput)
-      return select.mock.calls.length
+      return { selects: select.mock.calls.length, staysSelected }
     }
+    const all = { selects: 1, staysSelected: true }
+    const onlyCursor = { selects: 0, staysSelected: false }
 
     // The second one is to put the cursor somewhere
-    expect([touches(), touches()]).toEqual([1, 0])
+    expect([touch(), touch()]).toEqual([all, onlyCursor])
 
     fireEvent.click(screen.getByRole('button', { name: 'payFull' }))
-    expect(touches()).toBe(1)
+    expect(touch()).toEqual(all)
 
     fireEvent.click(screen.getByRole('button', { name: 'payFull' }))
     fireEvent.change(amountInput, { target: { value: '10' } })
-    expect(touches()).toBe(0)
+    expect(touch()).toEqual(onlyCursor)
     select.mockRestore()
   })
 
