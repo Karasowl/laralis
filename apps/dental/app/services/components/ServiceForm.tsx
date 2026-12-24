@@ -10,8 +10,9 @@ import { CategorySelect } from '@/components/ui/category-select'
 import { InputField, TextareaField, FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { PROPOSED_PRICE_STEP_CENTS } from '@/lib/calc/tarifa'
 import { formatCurrency } from '@/lib/money'
+import { AffixedNumber } from './AffixedNumber'
 import { RecipeLines } from './RecipeLines'
 import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
 import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
@@ -25,44 +26,6 @@ interface ServiceFormProps {
   figures: ServiceFigures
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
-}
-
-interface AffixedNumberProps {
-  id: string
-  label: string
-  affix: '$' | '%'
-  value: string
-  onChange: (value: string) => void
-  inputRef: React.Ref<HTMLInputElement>
-  error?: string
-  children: React.ReactNode
-}
-
-function AffixedNumber({ id, label, affix, value, onChange, inputRef, error, children }: AffixedNumberProps) {
-  return (
-    <div>
-      <Label htmlFor={id} className="text-sm font-medium mb-2 block">{label}</Label>
-      <div className="relative">
-        <Input
-          ref={inputRef}
-          id={id}
-          type="number"
-          inputMode="decimal"
-          step="any"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onFocus={(event) => event.target.select()}
-          aria-invalid={Boolean(error)}
-          aria-describedby={`${id}-help`}
-          className={cn('h-11', affix === '$' ? 'pl-8' : 'pr-8', error && 'border-destructive')}
-        />
-        <span aria-hidden className={cn('absolute top-3 text-sm text-muted-foreground', affix === '$' ? 'left-3' : 'right-3')}>{affix}</span>
-      </div>
-      <div id={`${id}-help`} className="mt-1 space-y-1 text-xs text-muted-foreground">
-        {error ? <p className="text-sm text-destructive">{error}</p> : children}
-      </div>
-    </div>
-  )
 }
 
 /** An unknown cost is not a cost of zero */
@@ -168,7 +131,7 @@ export function ServiceForm({
                 inputRef={field.ref}
                 error={fieldError(fieldState.error?.message)}
               >
-                <p>{t('margin_pct_helper')}</p>
+                <p>{t('margin_pct_helper', { step: formatCurrency(PROPOSED_PRICE_STEP_CENTS) })}</p>
               </AffixedNumber>
             )}
           />

@@ -6,11 +6,10 @@ import {
   type RecipeLine,
   type ServicePricing,
 } from '@/components/pricing/service-price'
-import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+import { PROPOSED_MARKUP_PCT, proposedPriceCents } from '@/lib/calc/tarifa'
 import { calculateTreatmentCost } from '@/lib/calc/variable'
 import { pesosToCents } from '@/lib/money'
 
-const DEFAULT_MARGIN_PCT = 30
 export const MAX_MARGIN_PCT = 999.99
 const MAX_PRICE_PESOS = 21_474_836.47
 const MAX_QUANTITY = 99_999_999.99
@@ -92,7 +91,7 @@ export function newServiceDraft(category: string): ServiceDraft {
     category,
     est_minutes: '30',
     description: '',
-    margin_pct: String(DEFAULT_MARGIN_PCT),
+    margin_pct: String(PROPOSED_MARKUP_PCT),
     price: '',
     priceRules: false,
     supplies: [],
@@ -127,7 +126,7 @@ export function serviceFigures(draft: ServiceDraft, costPerMinuteCents: number |
     : calculateTreatmentCost(Math.max(0, numberOrZero(draft.est_minutes)), costPerMinuteCents, variableCostCents)
   const typedMargin = Math.min(MAX_MARGIN_PCT, Math.max(0, numberOrZero(draft.margin_pct)))
   if (!draft.priceRules) {
-    return { ...cost, priceCents: calcularPrecioFinal(cost.baseCostCents ?? 0, typedMargin), markup: typedMargin }
+    return { ...cost, priceCents: proposedPriceCents(cost.baseCostCents ?? 0, typedMargin), markup: typedMargin }
   }
   const priceCents = pesosToCents(Math.max(0, numberOrZero(draft.price)))
   return { ...cost, priceCents, markup: cost.baseCostCents === null ? null : markupPercent(priceCents, cost.baseCostCents) }
@@ -145,10 +144,13 @@ export function changedRecipe(lines: RecipeDraftLine[], service?: EditableServic
   return service && recipeKey(recipe) === recipeKey(stored) ? undefined : recipe
 }
 
+/** The markup as it is stored: never negative, with two decimals and within the limit of the app. */
+export const storableMarkup = (markup: number) => Math.round(Math.min(MAX_MARGIN_PCT, Math.max(0, markup)) * 100) / 100
+
 /** Everything for a new service. For one that existed, only what changed. */
 export function servicePayload(draft: ServiceDraft, figures: ServiceFigures, service?: EditableService) {
   const before = service && draftFromService(service)
-  const margin = figures.markup === null ? undefined : Math.round(Math.min(MAX_MARGIN_PCT, Math.max(0, figures.markup)) * 100) / 100
+  const margin = figures.markup === null ? undefined : storableMarkup(figures.markup)
   const priceChanged = !service || !draft.priceRules || figures.priceCents !== priceBeforeDiscount(service)
 
   const payload = {

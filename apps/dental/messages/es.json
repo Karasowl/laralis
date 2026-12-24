@@ -1887,7 +1887,7 @@
       "discount_amount": "Monto de Descuento",
       "discount_reason": "Razón (opcional)"
     },
-    "margin_pct_helper": "Porcentaje que se suma al costo base. Ejemplo: costo 100 más 30% da precio 130.",
+    "margin_pct_helper": "Porcentaje que se suma al costo base. El precio que resulta va al múltiplo de {step} más cercano. Ejemplo: costo 500 más 40% da precio 700.",
     "target_price": "Precio Deseado",
     "target_price_helper": "Escribe el precio y el recargo se ajusta solo.",
     "discount_section": "Descuentos (Opcional)",
@@ -2015,8 +2015,8 @@
       "supply_existed": "«{name}» ya estaba en tus insumos. Se agregó a la receta con el costo que tiene guardado.",
       "supply_not_added": "Este insumo todavía no está en la receta. Presiona Agregar o borra lo que escribiste.",
       "round_to": "Redondear a",
-      "price_zero": "El precio queda en {price}. Elige un redondeo menor o aumenta los minutos, los insumos o el recargo.",
-      "price_below_cost": "El precio queda por debajo del costo, que es {cost}. Elige un redondeo menor o sube el recargo.",
+      "price_zero": "El precio queda en {price}. Escribe otro, elige un redondeo menor o aumenta los minutos, los insumos o el recargo.",
+      "price_below_cost": "El precio queda por debajo del costo, que es {cost}. Escribe otro, elige un redondeo menor o sube el recargo.",
       "no_permission": "Tu cuenta no puede crear servicios. Pide a quien administra la clínica que lo agregue y después elígelo en la lista.",
       "created_after_closing": "«{name}» se creó en tu lista de servicios. El tratamiento se quedó como estaba. Para elegirlo, vuelve a entrar a Tratamientos.",
       "not_created_after_closing": "«{name}» no se creó. {reason}"

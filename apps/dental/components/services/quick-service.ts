@@ -1,6 +1,8 @@
 import { z } from 'zod'
-import { recipeCostCents } from '@/components/pricing/service-price'
-import { calculateTariff } from '@/lib/calc/tarifa'
+import { storableMarkup } from '@/app/services/components/service-draft'
+import { markupPercent, recipeCostCents } from '@/components/pricing/service-price'
+import { proposedPriceCents } from '@/lib/calc/tarifa'
+import { calculateTreatmentCost } from '@/lib/calc/variable'
 import { pesosToCents } from '@/lib/money'
 
 export interface CatalogSupply {
@@ -24,8 +26,10 @@ export interface QuickService {
   basics: ServiceBasics
   /** What was typed for each supply of the recipe, by the id of the supply */
   quantities: Record<string, string>
-  /** The price goes to the nearest multiple of these pesos */
+  /** The proposed price goes to the nearest multiple of these pesos */
   roundTo: number
+  /** The price that the person typed, or null while the proposed one is good */
+  price: string | null
 }
 
 const isBetween = (typed: string, min: number, max: number) =>
@@ -52,31 +56,27 @@ const positiveOrZero = (typed: string): number => {
 }
 
 /** What the service costs and what will be charged for it, with what is typed so far. */
-export function serviceFigures({ basics, quantities, roundTo }: QuickService, supplies: CatalogSupply[], perMinuteCents: number) {
+export function serviceFigures({ basics, quantities, roundTo, price }: QuickService, supplies: CatalogSupply[], perMinuteCents: number) {
   const recipe = supplies.map((supply) => ({ qty: quantities[supply.id], supply }))
-  const tariff = calculateTariff({
-    durationMinutes: positiveOrZero(basics.minutes),
-    fixedPerMinuteCents: perMinuteCents,
-    variableCostCents: recipeCostCents(recipe),
-    marginPercentage: positiveOrZero(basics.markup) / 100,
-    roundingStepCents: pesosToCents(roundTo),
-  })
-  return {
-    fixedCostCents: tariff.fixedCostCents,
-    variableCostCents: tariff.variableCostCents,
-    costCents: tariff.baseCostCents,
-    priceCents: tariff.roundedPriceCents ?? tariff.finalPriceCents,
+  const { fixedCostCents, variableCostCents, baseCostCents: costCents } =
+    calculateTreatmentCost(positiveOrZero(basics.minutes), perMinuteCents, recipeCostCents(recipe))
+  const costs = { fixedCostCents, variableCostCents, costCents }
+  if (price === null) {
+    const markup = positiveOrZero(basics.markup)
+    return { ...costs, priceCents: proposedPriceCents(costCents, markup, pesosToCents(roundTo)), markup }
   }
+  const priceCents = pesosToCents(positiveOrZero(price))
+  return { ...costs, priceCents, markup: markupPercent(priceCents, costCents) }
 }
 
 export type ServiceFigures = ReturnType<typeof serviceFigures>
 
 /** The price and the markup go as the person saw them, because the API does not work them out again. */
-export function servicePayload({ basics, quantities }: QuickService, priceCents: number) {
+export function servicePayload({ basics, quantities }: QuickService, { priceCents, markup }: ServiceFigures) {
   return {
     name: basics.name.trim(),
     est_minutes: Number(basics.minutes),
-    margin_pct: Number(basics.markup),
+    margin_pct: markup === null ? Number(basics.markup) : storableMarkup(markup),
     original_price_cents: priceCents,
     supplies: Object.entries(quantities).map(([supply_id, quantity]) => ({ supply_id, qty: Number(quantity) })),
   }

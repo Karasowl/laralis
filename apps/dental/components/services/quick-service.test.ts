@@ -13,6 +13,7 @@ const service = (changes: Partial<QuickService> = {}): QuickService => ({
   basics: { name: 'Pulpotomía', minutes: '30', markup: '60' },
   quantities: {},
   roundTo: 50,
+  price: null,
   ...changes,
 })
 
@@ -25,6 +26,7 @@ describe('serviceFigures', () => {
       variableCostCents: 4790,
       costCents: 17510,
       priceCents: 30000,
+      markup: 60,
     })
     expect(serviceFigures({ ...recipe, roundTo: 1 }, SUPPLIES, PER_MINUTE).priceCents).toBe(28000)
     expect(serviceFigures({ ...recipe, roundTo: 10 }, SUPPLIES, PER_MINUTE).priceCents).toBe(28000)
@@ -39,7 +41,17 @@ describe('serviceFigures', () => {
       variableCostCents: 575,
       costCents: 19655,
       priceCents: 26200,
+      markup: 33.5,
     })
+  })
+
+  it('takes the price that the person typed as it is, with the markup that it leaves', () => {
+    // 127.20 of cost, 199.99 is 57.2% more
+    const typed = serviceFigures(service({ price: '199.99' }), SUPPLIES, PER_MINUTE)
+    expect(typed).toMatchObject({ costCents: 12720, priceCents: 19999 })
+    expect(typed.markup).toBeCloseTo(57.2, 1)
+    expect(serviceFigures(service({ price: '100' }), SUPPLIES, PER_MINUTE).markup).toBeLessThan(0)
+    expect(serviceFigures(service({ price: '' }), SUPPLIES, PER_MINUTE).priceCents).toBe(0)
   })
 
   it('does not round the cost of one portion before multiplying it', () => {
@@ -48,7 +60,7 @@ describe('serviceFigures', () => {
 
   it('counts nothing for what is half written, for a supply that is gone or for one without portions', () => {
     const recipe = service({ basics: { name: '', minutes: '', markup: '-' }, quantities: { anesthesia: '', gloves: '-3', gone: '4', old: '2' } })
-    expect(serviceFigures(recipe, SUPPLIES, PER_MINUTE)).toEqual({ fixedCostCents: 0, variableCostCents: 0, costCents: 0, priceCents: 0 })
+    expect(serviceFigures(recipe, SUPPLIES, PER_MINUTE)).toEqual({ fixedCostCents: 0, variableCostCents: 0, costCents: 0, priceCents: 0, markup: 0 })
   })
 })
 
@@ -86,17 +98,25 @@ describe('foldText', () => {
 })
 
 describe('servicePayload', () => {
+  const payload = (quick: QuickService) => servicePayload(quick, serviceFigures(quick, SUPPLIES, PER_MINUTE))
+
   it('sends the price and the markup that the person saw', () => {
+    // 190.80 + 5.75 + 1.90 = 198.45, x 1.335 = 264.93
     const recipe = service({ basics: { name: '  Pulpotomía ', minutes: '45', markup: '33.5' }, quantities: { anesthesia: '0.25', mask: '1' } })
-    expect(servicePayload(recipe, 30000)).toEqual({
+    expect(payload(recipe)).toEqual({
       name: 'Pulpotomía',
       est_minutes: 45,
       margin_pct: 33.5,
-      original_price_cents: 30000,
+      original_price_cents: 25000,
       supplies: [
         { supply_id: 'anesthesia', qty: 0.25 },
         { supply_id: 'mask', qty: 1 },
       ],
     })
+  })
+
+  it('sends the markup that a typed price leaves, never a negative one', () => {
+    expect(payload(service({ price: '199.99' }))).toMatchObject({ original_price_cents: 19999, margin_pct: 57.22 })
+    expect(payload(service({ price: '100' }))).toMatchObject({ original_price_cents: 10000, margin_pct: 0 })
   })
 })

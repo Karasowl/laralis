@@ -62,10 +62,11 @@ describe('a service that already existed', () => {
     expect(payload(loss, resina)).toMatchObject({ original_price_cents: 10000, margin_pct: 0 })
   })
 
-  it('works the price out from a typed markup', () => {
+  it('works the price out from a typed markup, to the nearest 50 pesos', () => {
+    // 258.85 x 1.8 = 465.93
     const typed = { ...draft, margin_pct: '80', priceRules: false }
-    expect(figures(typed).priceCents).toBe(46593)
-    expect(payload(typed, resina)).toEqual({ original_price_cents: 46593, margin_pct: 80 })
+    expect(figures(typed).priceCents).toBe(45000)
+    expect(payload(typed, resina)).toEqual({ original_price_cents: 45000, margin_pct: 80 })
   })
 
   it('sends the whole recipe when one quantity changes, with decimals', () => {
@@ -79,15 +80,17 @@ describe('a service that already existed', () => {
 describe('a new service', () => {
   const draft = { ...newServiceDraft('Otros'), name: ' Corona ', est_minutes: '50' }
 
-  it('follows its cost with the markup until a price is typed', () => {
-    expect(figures(draft)).toMatchObject({ baseCostCents: 21200, priceCents: 27560, markup: 30 })
+  it('follows its cost with 40% on top, to the nearest 50 pesos, until a price is typed', () => {
+    // 50 x 4.24 = 212.00, x 1.4 = 296.80
+    expect(figures(draft)).toMatchObject({ baseCostCents: 21200, priceCents: 30000, markup: 40 })
     expect(payload(draft)).toEqual({
-      name: 'Corona', category: 'Otros', est_minutes: 50, description: null, margin_pct: 30, original_price_cents: 27560, supplies: [],
+      name: 'Corona', category: 'Otros', est_minutes: 50, description: null, margin_pct: 40, original_price_cents: 30000, supplies: [],
     })
+    expect(figures({ ...draft, price: '296.80', priceRules: true }).priceCents).toBe(29680)
   })
 
   it('does not break while a figure is half written', () => {
-    for (const margin_pct of ['', '-', '-5']) expect(figures({ ...draft, margin_pct }).priceCents).toBe(21200)
+    for (const margin_pct of ['', '-', '-5']) expect(figures({ ...draft, margin_pct }).priceCents).toBe(20000)
     expect(figures({ ...draft, est_minutes: '' }).baseCostCents).toBe(0)
     expect(figures({ ...draft, price: '', priceRules: true }).priceCents).toBe(0)
   })

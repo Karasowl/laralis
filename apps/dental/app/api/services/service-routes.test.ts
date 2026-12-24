@@ -219,7 +219,9 @@ describe('POST /api/services', () => {
 
   it('keeps accepting a target price in pesos, and the cost with its markup', async () => {
     expect((await (await create({ target_price: 2500 })).json()).data.price_cents).toBe(250000)
-    expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(13000)
+    // 100.00 x 1.3 = 130.00, to the nearest 50 pesos like the form
+    expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(15000)
+    expect((await (await create({ base_price_cents: 50000 })).json()).data).toMatchObject({ price_cents: 70000, margin_pct: 40 })
   })
 
   it('does not accept a service without its minutes, because it would have no cost and no price', async () => {

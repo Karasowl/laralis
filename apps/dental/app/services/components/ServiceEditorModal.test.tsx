@@ -75,11 +75,14 @@ describe('ServiceEditorModal', () => {
 
   it('works out the price from the markup and the markup from the price, on each key', () => {
     const { field, type } = open()
-    expect(field('target_price').value).toBe('165.36')
+    // 127.20 of cost x 1.4 = 178.08, to the nearest 50 pesos
+    expect(field('fields.margin_pct').value).toBe('40')
+    expect(field('target_price').value).toBe('200.00')
+    // 254.40 x 1.4 = 356.16
     type(/fields\.duration/, '60')
-    expect(field('target_price').value).toBe('330.72')
-    type('fields.margin_pct', '0')
-    expect(field('target_price').value).toBe('254.40')
+    expect(field('target_price').value).toBe('350.00')
+    type('fields.margin_pct', '60')
+    expect(field('target_price').value).toBe('400.00')
     type('target_price', '508.80')
     expect(field('fields.margin_pct').value).toBe('100')
     type('target_price', '200')
@@ -96,7 +99,7 @@ describe('ServiceEditorModal', () => {
     type('fields.margin_pct', '50')
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 19080, supplies: [],
+      name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 20000, supplies: [],
     }, expect.any(String)))
   })
 

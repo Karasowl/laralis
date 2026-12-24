@@ -1849,7 +1849,7 @@
       "discount_amount": "Discount Amount",
       "discount_reason": "Reason (optional)"
     },
-    "margin_pct_helper": "Percentage added to base cost. Example: cost 100 plus 30% gives a price of 130.",
+    "margin_pct_helper": "Percentage added to base cost. The resulting price goes to the nearest multiple of {step}. Example: cost 500 plus 40% gives a price of 700.",
     "target_price": "Target Price",
     "target_price_helper": "Type the price and the markup adjusts by itself.",
     "discount_section": "Discounts (Optional)",
@@ -1977,8 +1977,8 @@
       "supply_existed": "“{name}” was already in your supplies. It was added to the recipe with its stored cost.",
       "supply_not_added": "This supply is not in the recipe yet. Press Add or clear what you wrote.",
       "round_to": "Round to",
-      "price_zero": "The price comes to {price}. Choose a smaller rounding or increase the minutes, the supplies or the markup.",
-      "price_below_cost": "The price is below the cost, which is {cost}. Choose a smaller rounding or raise the markup.",
+      "price_zero": "The price comes to {price}. Type another one, choose a smaller rounding or increase the minutes, the supplies or the markup.",
+      "price_below_cost": "The price is below the cost, which is {cost}. Type another one, choose a smaller rounding or raise the markup.",
       "no_permission": "Your account cannot create services. Ask whoever manages the clinic to add it and then choose it from the list.",
       "created_after_closing": "“{name}” was created in your list of services. The treatment stayed as it was. To choose it, open Treatments again.",
       "not_created_after_closing": "“{name}” was not created. {reason}"

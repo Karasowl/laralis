@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing } from '@/components/pricing/service-price'
-import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+import { proposedPriceCents } from '@/lib/calc/tarifa'
 import { numberFrom } from '@/lib/validation'
 
 // Some imported price columns were INTEGER, so prices keep that limit
@@ -9,7 +9,6 @@ const MAX_DISCOUNT_VALUE = 99_999_999.99
 const MAX_QUANTITY = 99_999_999.99
 const MIN_QUANTITY = 0.0001
 const MAX_MINUTES = 24 * 60
-export const DEFAULT_MARGIN_PCT = 30
 
 /** The messages are translation keys. An empty value counts as not sent. */
 const optionalNumber = (message: string, rule: (schema: z.ZodNumber) => z.ZodNumber) =>
@@ -98,7 +97,7 @@ export function requestedPriceCents(input: ServiceInput): number | undefined {
 export function newServicePriceCents(input: ServiceInput): number {
   const requested = requestedPriceCents(input)
   if (requested !== undefined) return requested
-  return calcularPrecioFinal(Math.round(input.base_price_cents ?? 0), input.margin_pct ?? DEFAULT_MARGIN_PCT)
+  return proposedPriceCents(Math.round(input.base_price_cents ?? 0), input.margin_pct)
 }
 
 /**

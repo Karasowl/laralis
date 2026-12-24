@@ -12,9 +12,9 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { priceAfterDiscount } from '@/components/pricing/service-price';
+import { PROPOSED_MARKUP_PCT } from '@/lib/calc/tarifa';
 import { fixedCostPerMinuteCents } from './clinic-costs';
 import {
-  DEFAULT_MARGIN_PCT,
   describeInputProblem,
   mergeRecipe,
   newServicePriceCents,
@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
         est_minutes,
         description: input.description ?? null,
         original_price_cents, // Price before the discount
-        margin_pct: input.margin_pct ?? DEFAULT_MARGIN_PCT,
+        margin_pct: input.margin_pct ?? PROPOSED_MARKUP_PCT,
         discount_type,
         discount_value,
         discount_reason: input.discount_reason ?? null,
