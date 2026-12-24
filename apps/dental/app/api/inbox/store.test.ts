@@ -69,8 +69,8 @@ describe('the inbox on Convex', () => {
 
   it('does not repeat a patient that already exists', async () => {
     fakeConvex.seed('patients', [{ id: 'p1', clinic_id: 'clinic', first_name: 'Eva', last_name: 'Ruiz', email: 'EVA@laralis.test' }])
-    expect(await convertLead(await read(), { firstName: 'Otra' })).toMatchObject({ duplicate: 'DUPLICATE_PATIENT_EMAIL' })
-    expect(await convertLead(await read(), { firstName: 'eva', lastName: 'RUIZ', email: 'x@laralis.test' })).toMatchObject({ duplicate: 'DUPLICATE_PATIENT_NAME' })
+    expect(await convertLead(await read(), { firstName: 'Otra' })).toMatchObject({ duplicate: { code: 'DUPLICATE_PATIENT_EMAIL' } })
+    expect(await convertLead(await read(), { firstName: 'eva', lastName: 'RUIZ', email: 'x@laralis.test' })).toMatchObject({ duplicate: { code: 'DUPLICATE_PATIENT_NAME' } })
   })
 
   it('takes the conversation of whoever answers, and keeps why an answer did not go out', async () => {

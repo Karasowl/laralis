@@ -318,7 +318,6 @@
         "email": "Write a complete email or leave it empty.",
         "phone": "Write the complete phone or leave it empty.",
         "DUPLICATE_PATIENT_EMAIL": "You already have a patient with that email.",
-        "DUPLICATE_PATIENT_NAME": "You already have a patient with that name. If it is another person, add their second last name.",
         "notAllowed": "You are not allowed to create patients.",
         "generic": "The patient was not created. Try again."
       }

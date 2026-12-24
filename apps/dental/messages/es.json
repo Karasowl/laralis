@@ -318,7 +318,6 @@
         "email": "Escribe un correo completo o déjalo vacío.",
         "phone": "Escribe el teléfono completo o déjalo vacío.",
         "DUPLICATE_PATIENT_EMAIL": "Ya tienes un paciente con ese correo.",
-        "DUPLICATE_PATIENT_NAME": "Ya tienes un paciente con ese nombre. Si es otra persona, agrega su segundo apellido.",
         "notAllowed": "No tienes permiso para crear pacientes.",
         "generic": "No se creó el paciente. Intenta de nuevo."
       }

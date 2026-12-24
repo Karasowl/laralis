@@ -13,6 +13,7 @@ import {
 } from '@/lib/convex/server'
 import { CLINIC_TIME_ZONE } from '@/lib/ai/data-tools/values'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
+import { findDuplicatePatient } from '@/lib/patients/patient-lookup'
 import { applyAllOrNothing, toStoredRow, type RowOperation } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
 
@@ -164,15 +165,14 @@ export async function storeReply(params: {
 const dayInMexico = (moment: unknown) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TIME_ZONE }).format(new Date(String(moment)))
 
-const sameText = (left: unknown, right: unknown) =>
-  Boolean(left) && String(left).trim().toLowerCase() === String(right ?? '').trim().toLowerCase()
-
 type Person = {
   firstName: string
   lastName?: string | null
   email?: string | null
   phone?: string | null
   notes?: string | null
+  /** Whoever converts already saw who has that name, and says that it is somebody else */
+  allowSameName?: boolean
 }
 
 /**
@@ -195,15 +195,13 @@ export async function convertLead(conversation: InboxRow, person: Person) {
     }
   }
 
-  const name = `${person.firstName} ${person.lastName ?? ''}`.trim()
   const email = person.email || lead?.email || null
-  const patients = (await listConvexDocumentsByClinic('patients', conversation.clinic_id)) as InboxRow[]
-  if (email && patients.some((patient) => sameText(patient.email, email))) {
-    return { duplicate: 'DUPLICATE_PATIENT_EMAIL', data: { email } }
-  }
-  if (patients.some((patient) => sameText(`${patient.first_name ?? ''} ${patient.last_name ?? ''}`, name))) {
-    return { duplicate: 'DUPLICATE_PATIENT_NAME', data: { name } }
-  }
+  const duplicate = findDuplicatePatient(
+    (await listConvexDocumentsByClinic('patients', conversation.clinic_id)) as InboxRow[],
+    { first_name: person.firstName, last_name: person.lastName, email },
+    { allowSameName: person.allowSameName }
+  )
+  if (duplicate) return { duplicate }
 
   const now = new Date().toISOString()
   const patient = {
