@@ -10,10 +10,11 @@ export async function GET() {
   try {
     const { user } = await getCurrentUser(cookies())
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    const { two_factor: twoFactor } = await loadMfaPreferences(user.id)
+    const { two_factor: twoFactor, two_factor_pending: pending } = await loadMfaPreferences(user.id)
     return NextResponse.json({
       data: {
         enabled: Boolean(twoFactor?.enabled && twoFactor.secret),
+        hasPendingSetup: Boolean(pending?.secret),
         recoveryCodesLeft: twoFactor?.recoveryCodes?.length ?? 0,
         lastVerifiedAt: twoFactor?.verifiedAt ?? null,
       },
