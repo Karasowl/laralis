@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { authErrorKey } from '@/components/auth/auth-errors'
 import {
   ApiError,
   expireAnswers,
@@ -297,6 +298,16 @@ describe('watchApiRequests', () => {
     await expect(fetch('/api/patients')).rejects.toBe(cancelled)
   })
 
+  it('leaves the error of the browser to the sign in, which recognizes it and tries again', async () => {
+    setOfflineMessage('Sin conexión')
+    const lost = new TypeError('Failed to fetch')
+    fetchMock.mockRejectedValue(lost)
+
+    await expect(fetch('/api/auth', { method: 'POST' })).rejects.toBe(lost)
+    await expect(fetch('/api/auth/convex-logout', { method: 'POST' })).rejects.toBe(lost)
+    expect(authErrorKey('verify', lost)).toBe('errors.networkError')
+  })
+
   it('waits for the connection to open a screen, instead of leaving the app', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response('screen'))
@@ -322,5 +333,14 @@ describe('watchApiRequests', () => {
     await fetch('/api/auth/convex-logout', { method: 'POST' })
     expect(onSignedOut).toHaveBeenCalledTimes(1)
     expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['did not arrive', async () => { throw new TypeError('Failed to fetch') }],
+    ['failed', async () => json({ error: 'Internal' }, 500)],
+  ])('does not take the session as closed when the sign out %s', async (_what, answer) => {
+    fetchMock.mockImplementation(answer)
+    await fetch('/api/auth/convex-logout', { method: 'POST' }).catch(() => null)
+    expect(onSignedOut).not.toHaveBeenCalled()
   })
 })

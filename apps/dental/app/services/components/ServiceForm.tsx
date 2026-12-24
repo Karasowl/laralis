@@ -121,7 +121,7 @@ export function ServiceForm({
                   onValueChange={field.onChange}
                   placeholder={categoryLabel || t('select_category')}
                   // A long name takes more lines instead of leaving the field or being cut
-                  className="mt-1 h-auto min-h-11 sm:h-auto sm:min-h-12 py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal"
+                  className="mt-2 h-auto min-h-11 sm:h-auto sm:min-h-12 py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal"
                 />
               )}
             />
@@ -151,7 +151,7 @@ export function ServiceForm({
               value={amount(baseCostCents)}
               readOnly
               aria-describedby="service-base-cost-help"
-              className="mt-1 h-10 sm:h-12 bg-muted text-muted-foreground"
+              className="mt-2 h-10 sm:h-12 bg-muted text-muted-foreground"
             />
             <p id="service-base-cost-help" className="text-xs text-muted-foreground mt-1">{t('auto_base_price_hint')}</p>
           </div>

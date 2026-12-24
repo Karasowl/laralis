@@ -168,11 +168,13 @@ function submitEntryValue(value: string) {
   cy.wait('@laraEntryChat').its('response.statusCode').should('eq', 200)
 }
 
+/** The screen shows the name of the field in the language of the person. `data-field` has the one the form saves. */
+function expectEntryField(field: string) {
+  cy.get('[data-testid="lara-entry-current-field"]', { timeout: 30000 }).should('have.attr', 'data-field', field)
+}
+
 function submitEntryField(expectedField: string, value: string) {
-  cy.get('[data-testid="lara-entry-current-field"]', { timeout: 30000 }).should(
-    'contain.text',
-    expectedField
-  )
+  expectEntryField(expectedField)
   submitEntryValue(value)
 }
 
@@ -181,6 +183,11 @@ function setupEntryIntercept() {
     req.headers['x-laralis-qa-ai'] = 'mock'
     req.continue()
   }).as('laraEntryChat')
+}
+
+/** The address names the clinic of the window, because the one of the cookie may have changed in another tab. */
+function interceptSave(path: string, alias: string) {
+  cy.intercept('POST', `/api/${path}?clinicId=*`).as(alias)
 }
 
 function loginOwnerAtQaClinic() {
@@ -301,12 +308,12 @@ describe('Stage Lara entry mode', () => {
     cy.assertNotInSetupFlow()
 
     setupEntryIntercept()
-    cy.intercept('POST', '/api/patients').as('createPatient')
+    interceptSave('patients', 'createPatient')
 
     openEntryEntity('patient')
-    submitEntryField('first name', firstName)
-    submitEntryField('last name', lastName)
-    cy.get('[data-testid="lara-entry-current-field"]', { timeout: 30000 }).should('contain.text', 'phone')
+    submitEntryField('first_name', firstName)
+    submitEntryField('last_name', lastName)
+    expectEntryField('phone')
     Cypress._.times(6, () => {
       cy.get('[data-testid="lara-entry-skip-field"]').should('be.enabled').click()
     })
@@ -335,17 +342,17 @@ describe('Stage Lara entry mode', () => {
 
     loginOwnerAtQaClinic()
     setupEntryIntercept()
-    cy.intercept('POST', '/api/services').as('createService')
+    interceptSave('services', 'createService')
 
     openEntryEntity('service')
     submitEntryField('name', name)
     submitEntryField('category', 'preventivo')
     submitEntryField('description', 'Servicio QA creado por Lara')
-    submitEntryField('est minutes', '45')
-    submitEntryField('base price cents', '25')
+    submitEntryField('est_minutes', '45')
+    submitEntryField('base_price_cents', '25')
 
     cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', name)
-    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '2500')
+    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '$25.00')
     saveEntry('@createService')
 
     cy.request(`/api/services?search=${encodeURIComponent(name)}`).then((response) => {
@@ -362,17 +369,17 @@ describe('Stage Lara entry mode', () => {
 
     loginOwnerAtQaClinic()
     setupEntryIntercept()
-    cy.intercept('POST', '/api/supplies').as('createSupply')
+    interceptSave('supplies', 'createSupply')
 
     openEntryEntity('supply')
     submitEntryField('name', name)
     submitEntryField('category', 'material')
     submitEntryField('presentation', 'Caja')
-    submitEntryField('price pesos', '120')
+    submitEntryField('price_pesos', '120')
     submitEntryField('portions', '12')
 
     cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', name)
-    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '120')
+    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '$120.00')
     saveEntry('@createSupply')
 
     cy.request(`/api/supplies?search=${encodeURIComponent(name)}`).then((response) => {
@@ -389,17 +396,17 @@ describe('Stage Lara entry mode', () => {
 
     loginOwnerAtQaClinic()
     setupEntryIntercept()
-    cy.intercept('POST', '/api/expenses').as('createExpense')
+    interceptSave('expenses', 'createExpense')
 
     openEntryEntity('expense')
-    submitEntryField('expense date', '2026-05-10')
+    submitEntryField('expense_date', '2026-05-10')
     submitEntryField('category', 'Insumos')
-    submitEntryField('amount cents', '17')
+    submitEntryField('amount_cents', '17')
     submitEntryField('description', 'Gasto QA creado por Lara')
     submitEntryField('vendor', vendor)
 
     cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', vendor)
-    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '1700')
+    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '$17.00')
     saveEntry('@createExpense')
 
     cy.request(`/api/expenses?vendor=${encodeURIComponent(vendor)}`).then((response) => {
@@ -416,17 +423,17 @@ describe('Stage Lara entry mode', () => {
 
     loginOwnerAtQaClinic()
     setupEntryIntercept()
-    cy.intercept('POST', '/api/assets').as('createAsset')
+    interceptSave('assets', 'createAsset')
 
     openEntryEntity('asset')
     submitEntryField('name', name)
     submitEntryField('category', 'equipo')
-    submitEntryField('purchase price pesos', '12000')
-    submitEntryField('depreciation months', '60')
-    submitEntryField('purchase date', '2026-05-10')
+    submitEntryField('purchase_price_pesos', '12000')
+    submitEntryField('depreciation_months', '60')
+    submitEntryField('purchase_date', '2026-05-10')
 
     cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', name)
-    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '12000')
+    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '$12,000.00')
     saveEntry('@createAsset')
 
     cy.request(`/api/assets?search=${encodeURIComponent(name)}`).then((response) => {
@@ -446,16 +453,16 @@ describe('Stage Lara entry mode', () => {
 
     loginOwnerAtQaClinic()
     setupEntryIntercept()
-    cy.intercept('POST', '/api/fixed-costs').as('createFixedCost')
+    interceptSave('fixed-costs', 'createFixedCost')
 
     openEntryEntity('fixedCost')
     submitEntryField('category', category)
     submitEntryField('concept', concept)
     submitEntryField('frequency', 'monthly')
-    submitEntryField('amount pesos', '5000')
+    submitEntryField('amount_pesos', '5000')
 
     cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', concept)
-    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '5000')
+    cy.get('[data-testid="lara-entry-preview-panel"]').should('contain.text', '$5,000.00')
     saveEntry('@createFixedCost')
 
     cy.request(`/api/fixed-costs?category=${encodeURIComponent(category)}`).then((response) => {

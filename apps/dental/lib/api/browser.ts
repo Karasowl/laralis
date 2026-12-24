@@ -297,11 +297,12 @@ export interface ApiWatcher {
  * Watches every request of this tab to /api, also those of screens that call fetch directly:
  *
  * - onChanging and onChanged surround each request that changes data, whether it works or not.
- * - onSignedOut is called when the person signs out from any of the menus.
+ * - onSignedOut is called when the person signs out from any of the menus, once the server did it. If it
+ *   failed, the menu says that the session is still open, which matters on a shared computer.
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
  *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
  *   change is not sent again if the clinic is another one by then, because it would be saved there.
- * - Without connection, the error carries a text that can be shown as it is.
+ * - Without connection, the error carries a text that can be shown as it is, except in /api/auth.
  *
  * It also takes care of the requests with which Next.js opens a screen. When one fails, Next.js loads
  * the address again from the start, and without connection that takes the person out of the app.
@@ -330,16 +331,17 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
     const clinicId = activeClinicId()
     try {
       const response = await send(input, init)
+      if (path === LOGOUT_URL && response.ok) onSignedOut()
       const canRenew = signedIn && !path.startsWith('/api/auth') && path !== SESSION_URL && !(input instanceof Request)
       if (response.status !== 401 || !canRenew || !(await renewSession())) return response
       if (changes && activeClinicId() !== clinicId) return response
       return await send(input, init)
     } catch (error) {
       // The screens show the message of the error. The one of the browser is always in English.
-      throw error instanceof TypeError ? new TypeError(offlineMessage) : error
+      // Those of the session word their own, and their library tries again only if it reads the original.
+      throw error instanceof TypeError && !path.startsWith('/api/auth') ? new TypeError(offlineMessage) : error
     } finally {
       if (changes) onChanged()
-      if (path === LOGOUT_URL) onSignedOut()
     }
   }
   window.fetch = watched
