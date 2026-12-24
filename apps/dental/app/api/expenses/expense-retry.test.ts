@@ -34,7 +34,7 @@ vi.mock('@/lib/convex/server', () => ({
 }))
 
 import { DELETE, PUT } from './[id]/route'
-import { POST } from './route'
+import { GET, POST } from './route'
 
 const chair = { create_asset: true, asset_name: 'Sillón', asset_useful_life_years: 5 }
 const box = { related_supply_id: 'gloves', quantity: 1 }
@@ -93,4 +93,31 @@ it('takes back the portions that a purchase added, although the supply comes in 
   expect(stored().stock).toBe(240)
   await erase(PURCHASE)
   expect(stored().stock).toBe(40)
+})
+
+describe('the months that a deleted recurring expense left', () => {
+  const month = (id: string, expense_date: string) => ({
+    id, expense_date, clinic_id: 'a', category: 'Otros', amount_cents: 59900, is_recurring: false,
+    parent_expense_id: 'template', auto_processed: false, ...box,
+  })
+  const list = async () => (await (await GET(new NextRequest('http://localhost/api/expenses'))).json()).data as Row[]
+
+  beforeEach(() => {
+    db.tables.expenses = [month('november', '2026-11-15'), month('december', '2026-12-15')]
+  })
+
+  it('say that nobody repeats them now', async () => {
+    expect((await list()).map(({ parent_deleted }) => parent_deleted)).toEqual([true, true])
+    table('expenses').push({ ...month('template', '2026-10-15'), parent_expense_id: null, is_recurring: true })
+    expect((await list()).some(({ parent_deleted }) => parent_deleted)).toBe(false)
+  })
+
+  it('can repeat by themselves, after the months there already are, and never touch the stock', async () => {
+    await correct('november', { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 })
+    expect(table('expenses').find(({ id }) => id === 'november')).toMatchObject({
+      is_recurring: true, parent_expense_id: null, next_recurrence_date: '2027-01-15',
+    })
+    await erase('november')
+    expect(stored().stock).toBe(40)
+  })
 })

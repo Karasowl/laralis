@@ -115,6 +115,12 @@ describe('ExpenseForm', () => {
     expect(field('form.fields.notes').value).toBe('Local')
   })
 
+  it('offers to repeat an automatic expense when the recurring one was deleted', () => {
+    render(<Fixture expense={expense({ parent_expense_id: 'p', parent_deleted: true })} />)
+    expect(screen.queryByText('form.fields.generatedHelp')).toBeNull()
+    expect(screen.getByLabelText('form.fields.isRecurring')).toBeTruthy()
+  })
+
   it('says that an expense keeps its links although the lists no longer have them, or did not arrive', () => {
     const links = { category: 'Marketing', campaign_id: 'm', related_fixed_cost_id: 'f', related_supply_id: 's', quantity: 1 }
     const { unmount } = render(<Fixture expense={expense(links)} />)

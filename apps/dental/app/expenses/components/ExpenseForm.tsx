@@ -194,7 +194,11 @@ export function ExpenseForm({
             />
           )}
         </FormGrid>
-        <ExpenseRecurrenceFields form={form} t={t} isGenerated={Boolean(expense?.parent_expense_id) && !expense?.is_recurring} />
+        <ExpenseRecurrenceFields
+          form={form}
+          t={t}
+          isGenerated={Boolean(expense?.parent_expense_id) && !expense?.parent_deleted && !expense?.is_recurring}
+        />
       </FormSection>
 
       <FormSection title={t('fields.expense_category')} description={t('fields.expense_category_help')}>

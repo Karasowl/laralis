@@ -43,10 +43,12 @@ export function matchesExpenseFilters(row: ImportedRecord, filters: ExpenseFilte
 
 /**
  * The daily job copies the supply of an expense without adding it to the stock. All the others added it,
- * also the ones that were linked while editing before the app wrote the mark there.
+ * also the ones that were linked while editing before the app wrote the mark there. A copy that stopped
+ * being one says that its boxes added no portions.
  */
 export const isInStock = (row: ImportedRecord) =>
-  Boolean(row.related_supply_id && row.quantity) && (row.auto_processed === true || !row.parent_expense_id)
+  Boolean(row.related_supply_id && row.quantity) && row.portions_per_presentation !== 0 &&
+  (row.auto_processed === true || !row.parent_expense_id)
 
 /** An expense without the mark is fixed, which is how the form shows it */
 export const isFixedExpense = (row: ImportedRecord) => !row.is_variable || row.is_variable === 'false'

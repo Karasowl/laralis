@@ -49,13 +49,14 @@ export interface Expense {
   related_asset_id?: string
   related_supply_id?: string
   quantity?: number
-  portions_per_presentation?: number | null  // Portions of each box when it was bought
+  portions_per_presentation?: number | null  // Portions of each box when it was bought, 0 if it added none to the stock
   auto_processed: boolean
   // Recurring expense configuration
   recurrence_interval?: RecurrenceInterval | null  // weekly, monthly, yearly (null from DB)
   recurrence_day?: number | null  // Day of month (1-31) or week (1-7 for weekly)
   next_recurrence_date?: string | null  // Next scheduled generation date
   parent_expense_id?: string  // Reference to template expense (null if template)
+  parent_deleted?: boolean  // Worked out by the list: nobody creates more expenses like this one
   // Budget tracking
   related_fixed_cost_id?: string  // Reference to planned fixed cost for budget vs actual analysis
   created_at: string
