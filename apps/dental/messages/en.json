@@ -2462,7 +2462,7 @@
       "buffer_minutes": "Free minutes between appointments",
       "buffer_minutes_help": "To clean and prepare the office. Your page leaves them free before and after each appointment.",
       "require_phone": "Ask for the phone",
-      "require_phone_desc": "Without a phone the request cannot be sent.",
+      "require_phone_desc": "If you turn it off, your patient leaves a phone or an email, whichever they want.",
       "require_notes": "Ask for the reason",
       "require_notes_desc": "Your patient has to write why they are coming.",
       "hours_title": "Hours",
@@ -5393,7 +5393,7 @@
       "notes": "Any additional information we should know?"
     },
     "hints": {
-      "emailConfirmation": "Leave your email or your phone so the clinic can reply to you."
+      "contact": "Leave your email or your phone, whichever you prefer, so the clinic can reply to you."
     },
     "actions": {
       "back": "Back",
@@ -5428,6 +5428,7 @@
       "sendFailed": "We couldn't send your request. Try again in a few minutes.",
       "nameRequired": "Enter your name",
       "nameTooLong": "That name is too long",
+      "contactRequired": "Leave your email or your phone, whichever you prefer",
       "emailInvalid": "Check your email. It should look like ana@email.com",
       "phoneRequired": "Enter your phone, the clinic asks for it",
       "phoneInvalid": "Enter the 10 digits of your phone. If it is from another country, start with + and its code",

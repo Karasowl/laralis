@@ -119,6 +119,34 @@ describe('sending the request', () => {
     expect(server.sent).toHaveLength(0)
   })
 
+  it('asks for a phone or an email, and is happy with either', async () => {
+    server.onClinic = () => clinicWith({ require_phone: false })
+    await openCalendar()
+    await pickTime()
+    expect(screen.getByText('booking.hints.contact')).toBeTruthy()
+    type('name', 'Ana Prueba')
+    submit()
+
+    const message = await screen.findByText('booking.errors.contactRequired')
+    for (const name of ['email', 'phone']) {
+      expect(field(name).getAttribute('aria-invalid')).toBe('true')
+      expect(field(name).getAttribute('aria-describedby')).toBe(message.id)
+    }
+    expect(document.activeElement).toBe(field('email'))
+    expect(server.sent).toHaveLength(0)
+
+    type('phone', '55 0000 0001')
+    await waitFor(() => expect(screen.queryByText('booking.errors.contactRequired')).toBeNull())
+    expect(field('email').getAttribute('aria-invalid')).toBe('false')
+
+    type('phone', '')
+    await screen.findByText('booking.errors.contactRequired')
+    type('email', 'ana@laralis.test')
+    await waitFor(() => expect(field('phone').getAttribute('aria-invalid')).toBe('false'))
+    submit()
+    await waitFor(() => expect(server.sent).toMatchObject([{ patient_email: 'ana@laralis.test', patient_phone: null }]))
+  })
+
   it('keeps what was written when someone else takes the time', async () => {
     server.onBook = () => ({ status: 409, body: { error: 'This time slot is no longer available', code: 'slot_taken' } })
     await openCalendar()

@@ -119,6 +119,18 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings ?? []).toHaveLength(0)
   })
 
+  it('needs a phone or an email, whichever they want, and the phone when the clinic asks for it', async () => {
+    expect((await book({ patient_phone: null })).status).toBe(400)
+    expect((await book({ patient_phone: undefined, patient_email: null })).status).toBe(400)
+    expect(tables.public_bookings ?? []).toHaveLength(0)
+    expect((await book({ patient_phone: null, patient_email: 'eva@example.com' })).status).toBe(201)
+
+    tables.clinics[0].booking_config.require_phone = true
+    const byEmail = { request_id: OTHER_FORM, requested_time: '11:00', patient_email: 'eva@example.com' }
+    expect((await book({ ...byEmail, patient_phone: null })).status).toBe(400)
+    expect((await book(byEmail)).status).toBe(201)
+  })
+
   it('looks for the patient again when the name was corrected before sending it again', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 

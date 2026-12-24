@@ -528,6 +528,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 400 }
       )
     }
+    // Without any of them the clinic would have no way to answer
+    if (!data.patient_phone && !data.patient_email) {
+      return NextResponse.json(
+        { error: 'A phone number or an email is required' },
+        { status: 400 }
+      )
+    }
 
     if (config.require_notes && !data.patient_notes) {
       return NextResponse.json(

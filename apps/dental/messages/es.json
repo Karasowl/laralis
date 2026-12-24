@@ -2902,7 +2902,7 @@
       "buffer_minutes": "Minutos libres entre citas",
       "buffer_minutes_help": "Para limpiar y preparar el consultorio. Tu página los deja libres antes y después de cada cita.",
       "require_phone": "Pedir el teléfono",
-      "require_phone_desc": "Sin teléfono no se puede enviar la solicitud.",
+      "require_phone_desc": "Si lo apagas, tu paciente deja su teléfono o su correo, el que quiera.",
       "require_notes": "Pedir el motivo",
       "require_notes_desc": "Tu paciente tiene que escribir por qué viene.",
       "hours_title": "Horario",
@@ -5407,7 +5407,7 @@
       "notes": "¿Alguna información adicional que debamos saber?"
     },
     "hints": {
-      "emailConfirmation": "Deja tu correo o tu teléfono para que la clínica pueda responderte."
+      "contact": "Deja tu correo o tu teléfono, el que prefieras, para que la clínica pueda responderte."
     },
     "actions": {
       "back": "Atrás",
@@ -5442,6 +5442,7 @@
       "sendFailed": "No pudimos enviar tu solicitud. Intenta de nuevo en unos minutos.",
       "nameRequired": "Escribe tu nombre",
       "nameTooLong": "Ese nombre es demasiado largo",
+      "contactRequired": "Deja tu correo o tu teléfono, el que prefieras",
       "emailInvalid": "Revisa tu correo. Debe verse así: ana@correo.com",
       "phoneRequired": "Escribe tu teléfono, la clínica lo pide",
       "phoneInvalid": "Escribe los 10 dígitos de tu teléfono. Si es de otro país, empieza con + y su clave",
