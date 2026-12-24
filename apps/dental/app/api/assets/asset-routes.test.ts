@@ -86,6 +86,18 @@ beforeEach(() => {
   askedPermissions.length = 0
 })
 
+describe('the day an asset was bought', () => {
+  it.each(['2026-02-31', '2026-13-45', '31/02/2026', 'mañana'])('refuses %s, which is not in the calendar', async (purchase_date) => {
+    expect((await create({ ...CHAIR, purchase_date })).status).toBe(400)
+    expect(assets).toEqual([])
+  })
+
+  it('may be missing', async () => {
+    for (const purchase_date of [undefined, null, '2026-01-31']) expect((await create({ ...CHAIR, purchase_date })).status).toBe(201)
+    expect(assets.map((row) => row.purchase_date ?? null)).toEqual([null, null, '2026-01-31'])
+  })
+})
+
 describe('assets saved from an expense', () => {
   beforeEach(() => { assets = [{ ...FROM_EXPENSE }] })
 

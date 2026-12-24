@@ -235,7 +235,7 @@
       "expenseNotFound": "Ese gasto ya no está en esta clínica.",
       "categoryNotFound": "Esa categoría ya no existe. Elige otra.",
       "dateRequired": "Elige la fecha del gasto.",
-      "dateInvalid": "Revisa el año de la fecha.",
+      "dateInvalid": "Revisa la fecha, sobre todo el año.",
       "categoryRequired": "Elige una categoría.",
       "amountInvalid": "Escribe el monto con números.",
       "amountPositive": "El monto debe ser mayor a 0.",

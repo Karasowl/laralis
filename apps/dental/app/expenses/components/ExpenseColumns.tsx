@@ -8,6 +8,7 @@ import { type Column } from '@/components/ui/DataTable'
 import { type ExpenseWithRelations } from '@/lib/types/expenses'
 import { formatCurrency } from '@/lib/money'
 import { formatDate } from '@/lib/format'
+import { isRealDay } from '@/lib/zod'
 import { useExpenseLabels } from './useExpenseLabels'
 
 interface UseExpenseColumnsProps {
@@ -31,7 +32,9 @@ export function useExpenseColumns({
 
   const { columns, mobileColumns } = useMemo(() => {
     const nameOf = (expense: ExpenseWithRelations) => expense.description || t('table.noDescription')
-    const showDate = (value: unknown) => (value ? formatDate(String(value), locale) : '-')
+    // Other programs could store any text as the date. It is shown as it is, so the person can correct it
+    const showDate = (value: unknown) =>
+      isRealDay(String(value ?? '').slice(0, 10)) ? formatDate(String(value), locale) : String(value || '-')
     const recurringBadge = (className = '') => (
       <Badge variant="secondary" className={`w-fit bg-primary/10 text-blue-700 dark:text-blue-300 border-primary/30 ${className}`}>
         {t('table.recurringYes')}

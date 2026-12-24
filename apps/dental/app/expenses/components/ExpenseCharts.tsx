@@ -5,6 +5,7 @@ import { TrendingUp, CalendarRange } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { formatCurrency } from '@/lib/money'
+import { isRealDay } from '@/lib/zod'
 
 interface CategoryBreakdown {
   category: string
@@ -35,9 +36,8 @@ export function ExpenseCharts({
 }: ExpenseChartsProps) {
   const locale = useLocale()
   const monthName = (month: string) => {
-    if (!/^\d{4}-\d{2}$/.test(month)) return month
-    const firstDay = new Date(`${month}-01T00:00:00Z`)
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(firstDay)
+    if (!isRealDay(`${month}-01`)) return month
+    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01`))
   }
 
   return (

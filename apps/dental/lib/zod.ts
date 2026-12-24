@@ -22,6 +22,12 @@ export type ZClinic = z.infer<typeof zClinic>;
 // Same message when a field is missing and when it holds something else
 const required = (message: string) => ({ required_error: message, invalid_type_error: message });
 
+/** February 31 is written like a day, but it is not in the calendar. */
+export const isRealDay = (day: string): boolean => {
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+};
+
 // Validation schema for FixedCost. The messages are translation keys.
 export const zFixedCost = z.object({
   id: z.string().uuid().optional(),
@@ -219,7 +225,10 @@ export const zAsset = z.object({
     .int('assets.validation.months')
     .positive('assets.validation.months')
     .refine((value) => value % 12 === 0, { message: 'assets.validation.months_years' }),
-  purchase_date: z.string(required('validation.invalid')).nullish(),
+  purchase_date: z
+    .string(required('validation.invalid'))
+    .refine((value) => isRealDay(value.slice(0, 10)), { message: 'validation.invalid' })
+    .nullish(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });

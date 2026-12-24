@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRealDay } from '@/lib/zod'
 
 // Expense categorization for financial analysis
 export const VARIABLE_EXPENSE_CATEGORIES = {
@@ -130,7 +131,7 @@ export type ExpenseSubcategory = keyof typeof EXPENSE_SUBCATEGORIES
 const expenseDate = z
   .string({ required_error: 'expenses.validation.dateRequired' })
   .min(1, 'expenses.validation.dateRequired')
-  .refine((value) => !value || /^20\d\d-\d\d-\d\d/.test(value), 'expenses.validation.dateInvalid')
+  .refine((value) => !value || (value.startsWith('20') && isRealDay(value.slice(0, 10))), 'expenses.validation.dateInvalid')
   .transform((value) => value.slice(0, 10))
 
 const categoryName = z

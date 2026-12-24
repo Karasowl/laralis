@@ -32,6 +32,14 @@ describe('expense form', () => {
     expect(expenseDbSchema.partial().parse({ expense_date: '2026-10-12T15:00:00Z' })).toEqual({ expense_date: '2026-10-12' })
   })
 
+  it('refuses a day that is not in the calendar', () => {
+    for (const expense_date of ['2026-02-31', '2026-13-45', '2026-00-10', '24/12/2026', 'ayer']) {
+      expect(problems({ expense_date })).toEqual({ expense_date: 'expenses.validation.dateInvalid' })
+      expect(expenseDbSchema.partial().safeParse({ expense_date }).success).toBe(false)
+    }
+    expect(problems({ expense_date: '2028-02-29' })).toEqual({})
+  })
+
   it('asks how much was bought when the expense adds stock', () => {
     expect(problems({ related_supply_id: 's', quantity: '' })).toEqual({ quantity: 'expenses.validation.quantityRequired' })
     expect(problems({ related_supply_id: 's', quantity: '1.5' })).toEqual({ quantity: 'expenses.validation.wholeNumber' })

@@ -235,7 +235,7 @@
       "expenseNotFound": "That expense is no longer in this clinic.",
       "categoryNotFound": "That category no longer exists. Choose another one.",
       "dateRequired": "Choose the date of the expense.",
-      "dateInvalid": "Check the year of the date.",
+      "dateInvalid": "Check the date, above all the year.",
       "categoryRequired": "Choose a category.",
       "amountInvalid": "Write the amount with numbers.",
       "amountPositive": "The amount must be greater than 0.",

@@ -53,6 +53,14 @@ describe('GET /api/expenses/stats', () => {
     expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 4451613, actual: 2910000 })
   })
 
+  it('leaves out of the plan the days that are not in the calendar', async () => {
+    add('2026-12-05', 100000)
+    for (const day of ['2026-13-45', '2026-02-31', '24/12/2026', 'ayer']) add(day, 100)
+    const data = await stats()
+    expect(data.vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 100400 })
+    expect(data.total_amount).toBe(100400)
+  })
+
   it('takes the plan of the current month until today when there are no expenses', async () => {
     expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 0 })
   })
