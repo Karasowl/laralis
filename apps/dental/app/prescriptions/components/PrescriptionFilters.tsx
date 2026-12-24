@@ -47,9 +47,10 @@ export function PrescriptionFilters({ filters, onFiltersChange, patients }: Pres
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>{t('filters.all')}</SelectItem>
+                {/* Each text in its own element, or on a page translated by the browser touching this takes the whole screen away */}
+                <SelectItem value={ALL}><span>{t('filters.all')}</span></SelectItem>
                 {PRESCRIPTION_STATUSES.map((status) => (
-                  <SelectItem key={status} value={status}>{t(`status.${status}`)}</SelectItem>
+                  <SelectItem key={status} value={status}><span>{t(`status.${status}`)}</span></SelectItem>
                 ))}
               </SelectContent>
             </Select>
