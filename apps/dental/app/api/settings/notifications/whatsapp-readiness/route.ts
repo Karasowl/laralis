@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { resolveClinicContext } from '@/lib/clinic'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { clinicActor } from '@/lib/security/clinic-actor'
 import { getWhatsAppConfig } from '@/lib/whatsapp/service'
 import { getProviderFromConfig } from '@/lib/whatsapp/providers'
 import type { WhatsAppConfig, WhatsAppProvider } from '@/lib/whatsapp/types'
@@ -93,24 +91,10 @@ function buildChecks(config: WhatsAppConfig): ReadinessCheck[] {
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const clinicContext = await resolveClinicContext({ cookieStore })
+    const actor = await clinicActor('settings.view')
+    if ('error' in actor) return actor.error
 
-    if ('error' in clinicContext) {
-      return NextResponse.json(
-        { error: clinicContext.error.message },
-        { status: clinicContext.error.status }
-      )
-    }
-
-    const forbidden = await forbiddenIfMissingPermission(
-      clinicContext.userId,
-      clinicContext.clinicId,
-      'settings.view'
-    )
-    if (forbidden) return forbidden
-
-    const config = await getWhatsAppConfig(clinicContext.clinicId)
+    const config = await getWhatsAppConfig(actor.clinicId)
     if (!config) {
       return NextResponse.json(
         { error: 'WhatsApp configuration could not be loaded' },
@@ -123,7 +107,7 @@ export async function GET(request: NextRequest) {
       .filter((check) => check.required)
       .every((check) => check.status === 'pass')
     const origin = request.headers.get('origin') || request.nextUrl.origin
-    const webhookUrl = `${origin}/api/whatsapp/webhook?clinicId=${encodeURIComponent(clinicContext.clinicId)}`
+    const webhookUrl = `${origin}/api/whatsapp/webhook?clinicId=${encodeURIComponent(actor.clinicId)}`
 
     return NextResponse.json({
       ready,
