@@ -131,11 +131,11 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
     return saved.status === 'pending' ? patientChoiceNeeded() : alreadyAnswered(saved.status)
   }
 
-  // Somebody else may have saved the same time between the check above and this one
+  // Somebody else may have saved the same time between the check above and this one. A new record stays,
+  // because another request of the same person may be using it by now
   if (await wasSlotTakenFirst({ clinicId, date, ownId: treatment.id })) {
     await applyRowOperations([
       { op: 'delete', table: 'treatments', id: treatment.id },
-      ...(patient.isNew ? [{ op: 'delete' as const, table: 'patients', id: patient.id }] : []),
       {
         op: 'patch',
         table: 'public_bookings',

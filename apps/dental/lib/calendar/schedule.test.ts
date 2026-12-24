@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/convex/server', () => ({}))
 
-import { listAppointments, type ScheduleRow, type ScheduleRows } from './schedule'
+import { getQuotedPriceCents, listAppointments, type ScheduleRow, type ScheduleRows } from './schedule'
 
 const DAY = '2026-06-10'
 const now = { date: DAY, minutes: 12 * 60 }
@@ -66,5 +66,21 @@ describe('who has the hours of a day', () => {
       publishedServices: [{ service_id: 'cleaning', custom_duration_minutes: 45 }],
     }
     expect(listAppointments(rows, DAY, { now }).map((row) => row.duration_minutes)).toEqual([45, 20])
+  })
+})
+
+describe('the price that a request saves', () => {
+  it('is the one of the service, and the lowest of the two when it is sent again', () => {
+    expect(getQuotedPriceCents({ price_cents: 60000 })).toBe(60000)
+    expect(getQuotedPriceCents({ price_cents: 50000 }, { quoted_price_cents: 60000 })).toBe(50000)
+    expect(getQuotedPriceCents({ price_cents: 70000 }, { quoted_price_cents: 60000 })).toBe(60000)
+  })
+
+  it('is there even if one of the two is missing, and one of zero is a price', () => {
+    // It was sent for the first time before requests saved their price
+    expect(getQuotedPriceCents({ price_cents: 60000 }, {})).toBe(60000)
+    expect(getQuotedPriceCents({ price_cents: null }, { quoted_price_cents: 60000 })).toBe(60000)
+    expect(getQuotedPriceCents({ price_cents: 60000 }, { quoted_price_cents: 0 })).toBe(0)
+    expect(getQuotedPriceCents({})).toBeNull()
   })
 })

@@ -39,6 +39,19 @@ describe('answering a request from the public page', () => {
     expect(ctx.stored.patients).toMatchObject([{ id: 'p1', clinic_id: 'a', first_name: 'Eva' }])
   })
 
+  it('never writes a new row over one that was already there', async () => {
+    const charged = { id: 't1', legacyId: 't1', clinic_id: 'a', patient_id: 'p1', treatment_time: '12:00', amount_paid_cents: 5000 }
+    const corrected = { id: 'p1', legacyId: 'p1', clinic_id: 'a', first_name: 'Eva', last_name: 'Solís' }
+    const ctx = createFakeCtx({ public_bookings: [request], patients: [corrected], treatments: [charged] })
+    const [, appointment] = confirmation.rows
+    const patient = { table: 'patients', legacyId: 'p1', row: { clinic_id: 'a', first_name: 'Eva', last_name: 'Sol' } }
+
+    expect(await runHandler(answerRequest, ctx, { ...confirmation, rows: [patient, appointment] })).toMatchObject({ answered: true })
+    expect(ctx.stored.treatments).toEqual([expect.objectContaining({ ...charged })])
+    expect(ctx.stored.treatments[0]).not.toHaveProperty('status')
+    expect(ctx.stored.patients).toMatchObject([corrected])
+  })
+
   it('stays without an answer when the patient that it was going to was deleted', async () => {
     const ctx = createFakeCtx({ public_bookings: [request] })
     const [, appointment] = confirmation.rows

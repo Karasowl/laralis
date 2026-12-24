@@ -97,8 +97,10 @@ async function findRow(ctx: any, table: string, legacyId: string): Promise<(Doc 
 /**
  * Confirms or rejects a request from the public page, only once: of two people who answer it at the
  * same moment one is told that it already had its answer. The appointment and the patient of a
- * confirmed one are saved in this same transaction, so nothing stays halfway either. It comes back
- * without an answer and still 'pending' when the record of that patient is not there any more.
+ * confirmed one are saved in this same transaction, so nothing stays halfway either. A new row never
+ * goes over one that is there: somebody may have corrected that patient or charged that appointment.
+ * It comes back without an answer and still 'pending' when the record of the patient is not there any
+ * more.
  */
 export const answerRequest = mutation({
   args: {
@@ -123,20 +125,21 @@ export const answerRequest = mutation({
     if (!request || request.clinic_id !== args.clinicId) return { answered: false, status: null }
     if (request.status !== 'pending') return { answered: false, status: String(request.status) }
 
+    const isWhole = (row: Doc) => Boolean(row.clinic_id)
     // The record that the appointment goes to may have been deleted since somebody chose it
     const patientId = args.rows.find(({ table }) => table === 'treatments')?.row.patient_id
-    const isNewPatient = args.rows.some(({ table, legacyId, row }) => table === 'patients' && legacyId === patientId && row.clinic_id)
+    const isNewPatient = args.rows.some(({ table, legacyId, row }) => table === 'patients' && legacyId === patientId && isWhole(row))
     if (patientId && !isNewPatient && !(await findRow(ctx, 'patients', patientId))) return { answered: false, status: 'pending' }
 
     const now = new Date().toISOString()
     for (const { table, legacyId, row } of args.rows) {
       const saved = await findRow(ctx, table, legacyId)
-      if (saved) {
-        await ctx.db.patch(saved._id, { ...row, convex_updated_at: now })
-      } else {
+      if (!saved) {
         await ctx.db.insert(table as any, {
           ...row, id: legacyId, legacyId, legacyTable: table, convex_created_at: now, convex_updated_at: now,
         })
+      } else if (!isWhole(row)) {
+        await ctx.db.patch(saved._id, { ...row, convex_updated_at: now })
       }
     }
     await ctx.db.patch(request._id, { ...args.changes, convex_updated_at: now })

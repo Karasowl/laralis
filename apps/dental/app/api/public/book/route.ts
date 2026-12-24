@@ -25,6 +25,7 @@ import {
 import { bookingIdFor } from '@/lib/calendar/booking-request'
 import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
+import { getQuotedPriceCents } from '@/lib/calendar/schedule'
 import { fetchBusyTimes, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
 import { isFullPhone } from '@/lib/patients/phone-numbers'
@@ -651,6 +652,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             patient_phone: data.patient_phone || null,
             patient_notes: data.patient_notes || null,
             patient_id: await findPatientInConvex(data),
+            quoted_price_cents: getQuotedPriceCents(service, saved),
             request_attempt: data.attempt,
           }))
         }
@@ -748,7 +750,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         requested_date: data.requested_date,
         requested_time: data.requested_time,
         // The page shows it, and the clinic may change it before it confirms
-        quoted_price_cents: service.price_cents ?? null,
+        quoted_price_cents: getQuotedPriceCents(service),
         status: 'pending',
         treatment_id: null,
         confirmed_at: null,

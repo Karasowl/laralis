@@ -37,6 +37,15 @@ export function getRequestMinutes(
 export const getRequestPriceCents = (booking: ScheduleRow, service: ScheduleRow | null | undefined): number =>
   Number(booking.quoted_price_cents ?? service?.price_cents ?? 0)
 
+/**
+ * The price that a request saves: the one on the page. When it is sent again the page may have another
+ * one by then, and the patient gets the lowest of the two.
+ */
+export function getQuotedPriceCents(service: ScheduleRow, sentBefore?: ScheduleRow): number | null {
+  const shown = [sentBefore?.quoted_price_cents, service.price_cents].filter((price) => price != null)
+  return shown.length > 0 ? Math.min(...shown) : null
+}
+
 export async function readScheduleRows(clinicId: string, { withPatients = true } = {}): Promise<ScheduleRows> {
   const [treatments, bookings, patients, services, publishedServices] = (await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId),

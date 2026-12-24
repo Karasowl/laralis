@@ -15,7 +15,6 @@ export interface RequestPatient {
   contactNotes: string[]
   /** What the record needs saved, if anything */
   record: RowOfAnswer | null
-  isNew: boolean
 }
 
 const idOf = (row: Row) => String(row.id ?? row.legacyId)
@@ -121,7 +120,7 @@ export async function findRequestPatient({ booking, clinicId, choice, now }: {
     const id = idOf(patient)
     const isMissingSomething = Object.keys(missing).length > 0
     const record = isMissingSomething ? { table: 'patients' as const, id, row: { ...missing, updated_at: now } } : null
-    return { id, contactNotes, record, isNew: false }
+    return { id, contactNotes, record }
   }
 
   const id = idFromRequest(clinicId, booking.id, 'patient')
@@ -140,5 +139,5 @@ export async function findRequestPatient({ booking, clinicId, choice, now }: {
     created_at: now,
     updated_at: now,
   }
-  return { id, contactNotes, record: { table: 'patients', id, row }, isNew: true }
+  return { id, contactNotes, record: { table: 'patients', id, row } }
 }

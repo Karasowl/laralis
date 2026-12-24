@@ -91,7 +91,8 @@ describe('confirming a request from the public page', () => {
     expect(fake.tables.patients[1]).toMatchObject(corrected)
   })
 
-  it('leaves everything as it was when somebody took the hour at that same moment', async () => {
+  it('goes on waiting when somebody took the hour at that same moment, and is confirmed for the same record later', async () => {
+    askedAlso('tuesday', { requested_date: '2026-06-23' })
     fake.beforeSaving = () => {
       add('treatments', {
         id: 'just-made', treatment_date: '2026-06-22', treatment_time: '10:15', duration_minutes: 30, status: 'scheduled',
@@ -102,8 +103,27 @@ describe('confirming a request from the public page', () => {
       status: 409, error: 'appointment_conflict', conflicts: [{ appointmentId: 'just-made' }],
     })
     expect(fake.tables.treatments.map(({ id }) => id)).toEqual(['just-made'])
-    expect(fake.tables.patients).toHaveLength(1)
     expect(fake.tables.public_bookings[0]).toMatchObject({ status: 'pending', patient_id: null, treatment_id: null, confirmed_at: null })
+
+    // The record stays, because another appointment of the same person may have it by now
+    expect((await confirm('tuesday')).status).toBe(200)
+    Object.assign(fake.tables.patients[1], { notes: 'Alergia a la penicilina' })
+    remove('treatments', 'just-made')
+    expect((await confirm()).status).toBe(200)
+    expect(fake.tables.patients).toMatchObject([{ first_name: 'Ana' }, { first_name: 'Eva', notes: 'Alergia a la penicilina' }])
+    expect(fake.tables.treatments.map((row) => row.patient_id)).toEqual([fake.tables.patients[1].id, fake.tables.patients[1].id])
+  })
+
+  it('leaves alone the appointment that it already had when a late try of the form puts it back to pending', async () => {
+    await confirm()
+    const charged = { treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 }
+    Object.assign(fake.tables.treatments[0], charged)
+    askedBy({ status: 'pending', patient_id: null, treatment_id: null, confirmed_at: null })
+
+    expect(await confirm()).toMatchObject({ status: 200, data: { status: 'confirmed' } })
+    expect(fake.tables.treatments).toHaveLength(1)
+    expect(fake.tables.treatments[0]).toMatchObject(charged)
+    expect(fake.tables.public_bookings[0]).toMatchObject({ status: 'confirmed', treatment_id: fake.tables.treatments[0].id })
   })
 
   it('makes no appointment for a time that is over', async () => {
