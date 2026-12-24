@@ -54,6 +54,9 @@ export default function PrescriptionsPage() {
     reload: () => void loadPatients(),
   }), [loadPatients, loadingPatients, patients, patientsFailed])
 
+  // As the list has it now. Somebody else can correct it while it is open, and it would show the dose of before
+  const viewed = viewTarget && (prescriptions.find(({ id }) => id === viewTarget.id) ?? viewTarget)
+
   const openEditor = (prescription: Prescription) => {
     setViewTarget(null)
     setDialogTarget({ kind: 'edit', prescription })
@@ -115,7 +118,7 @@ export default function PrescriptionsPage() {
         />
 
         <PrescriptionView
-          prescription={viewTarget}
+          prescription={viewed}
           onClose={() => setViewTarget(null)}
           onEdit={canEdit ? openEditor : undefined}
         />

@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { translatePage } from '@/lib/patients/translated-page'
+import type { Prescription } from '@/lib/types'
 import { NO_FILTERS } from '../prescription-list'
 import { PrescriptionFilters } from './PrescriptionFilters'
+import { PrescriptionView } from './PrescriptionView'
 
 /** The browser translates what is new right after it is painted */
 const step = (action: () => void) => act(async () => action())
@@ -30,4 +32,25 @@ it('the filter of the state changes with the page translated by the browser', as
     await step(() => fireEvent.keyDown(screen.getByRole('option', { name }), { key: 'Enter' }))
     expect(state.textContent).toBe(name)
   }
+})
+
+it('the detail that is open says what changed with the page translated by the browser', async () => {
+  const medication = { id: 'i1', medication_name: 'Amoxicilina', medication_strength: '500 mg', quantity: '21' }
+  const saved = {
+    id: 'rx-1', prescription_number: '2026-00001', prescription_date: '2026-12-01', status: 'active',
+    prescriber_name: 'Dra. Uno', prescriber_specialty: 'Endodoncia', prescriber_license: '111', items: [medication],
+  }
+  const corrected = {
+    ...saved, prescriber_name: 'Dra. Dos', prescriber_license: '222',
+    items: [{ ...medication, medication_strength: '875 mg', quantity: '14' }],
+  }
+  const viewOf = (prescription: unknown) => <PrescriptionView prescription={prescription as Prescription} onClose={vi.fn()} />
+  const { rerender } = render(viewOf(saved))
+  await step(() => rerender(viewOf(corrected)))
+
+  const text = screen.getByRole('dialog').textContent
+  expect(text).toContain('Dra. DosEndodoncia')
+  expect(text).toContain('fields.license: 222')
+  expect(text).toContain('1. Amoxicilina 875 mg')
+  expect(text).toContain('fields.quantity: 14')
 })
