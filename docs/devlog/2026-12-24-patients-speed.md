@@ -2,7 +2,7 @@
 
 - Tarea: TASK-20261223-debug-general
 - PR: ninguno. Los cambios están en la rama `claude/ismael-cloud-rules-6oywhl`, que sale de `debug/union-2026-12-23` y ya trae la rama de cobros
-- Estado: medido, con los cambios elegidos. Todavía no se cambia nada de la app: se construye sobre la versión final de cobros
+- Estado: los cambios 1 y 4 ya están en la rama. El 2 y el 3 se construyen sobre la versión final de cobros
 - Bitácora anterior: [usar la app como la clínica](2026-12-24-debug-uso-clinica.md), de donde sale la medida de 8.9 segundos
 
 ## Contexto
@@ -79,14 +79,104 @@ viajan sin comprimir.
 2. **Cada fila trae lo que la pantalla enseña, busca, filtra y edita.** De la campaña y la plataforma, solo el nombre. Se aplica nada más a la respuesta
    de esta pantalla. La que reciben Tratamientos, Recetas y el alta rápida queda igual, letra por letra. En `app/api/patients/route.ts`.
 3. **Las ventanas de editar, ver la ficha y borrar bajan en cuanto se ve la lista**, y no antes. En `app/patients`.
-4. **La tabla compartida empieza con la forma que toca** cuando los datos ya están en memoria. En `components/ui/DataTable.tsx`. Entrar y volver a
-   Tratamientos, Servicios, Gastos e Insumos quedó igual o un poco mejor.
+4. **La tabla compartida empieza con la forma que toca** cuando los datos ya están en memoria. En `components/ui/DataTable.tsx`.
 
 El cálculo de lo que cada quien hizo y debe no se mueve de lugar ni se repite, y sigue sin salir para quien no puede ver tratamientos. No hace falta
 desplegar nada en Convex.
 
 Comprobado en la copia, con años de datos, como dueña y como asistente: las 2,530 filas dicen lo mismo y van en el mismo orden, y el texto de las páginas
 1 y 2 es idéntico.
+
+## Lo que ya está en la rama
+
+Va sobre la unión `e034960b`, que ya trae costos y panel.
+
+### Cambio 1: la lista se pide junto con la página (`f9189b99` y `a654e9e2`)
+
+- **Causa:** la lista la pide la pantalla, y la pantalla no existe hasta que llega y arranca todo su código.
+- **Qué cambió:** la página le dice al navegador, en su cabecera `Link`, que vaya trayendo la lista de la clínica que está en la cookie. Es la misma
+  dirección que usa la pantalla, así que cuando ella la pide recibe la que ya viene en camino. La sesión ya se adelantaba de esta forma.
+- **Archivos:** `next.config.mjs` y su prueba, `next.config.test.tsx`.
+- **Cómo se comprobó:** la prueba arma la pantalla de verdad y compara la dirección que pide con la que adelanta la página, con dos clínicas. En la app
+  compilada, un contador delante del servidor anotó cada pedido que llega:
+
+| Caso | Qué llega al servidor |
+|---|---|
+| Abrir, recargar, volver con Atrás desde otra página o abrir con una búsqueda en la dirección | Una lista, la de la clínica de la cookie |
+| Entrar desde otra pantalla de la app | No se adelanta nada. Una lista, como antes |
+| Cambiar de clínica desde el encabezado, y regresar (con la rama de cuenta junta) | Una lista, la de la clínica nueva. Ninguna de la anterior |
+| Sin sesión | Lleva a iniciar sesión y la lista no se pide. Al entrar, una lista |
+| Sin clínica en la cookie, o con una que no se entiende | No se adelanta nada. La pantalla la pide como antes |
+| Quien no puede ver pacientes | El servidor la niega una vez, sin datos, igual que antes |
+| La cookie trae una clínica a la que la persona ya no puede entrar | El servidor la niega una vez, sin datos, y la pantalla pide la suya. Antes no había ese pedido de más |
+
+La página no se guarda en el navegador (`no-store`), así que nunca repite el adelanto de una clínica anterior. Si al abrirla se renueva la entrada a la
+cuenta, la lista ya lleva la renovada.
+
+**En iPhone no cambia nada, a propósito.** Se probó con WebKit 2.52, el motor de Safari, y ahí la lista bajaba dos veces, 383 KB cada una: Safari no le
+da a la pantalla lo que la página adelantó. Por eso se adelanta solo en Chrome y los navegadores hechos con él (Samsung, Edge). En los demás la pantalla la
+pide como antes. El porqué se probó con una página mínima, combinación por combinación:
+
+| Cómo se adelanta | Cómo la pide la pantalla | Chromium | WebKit |
+|---|---|---|---|
+| `crossorigin=use-credentials` | `credentials: 'include'`, lo que hace la app | Una vez | **Dos veces** |
+| Sin `crossorigin` | `credentials: 'include'`, lo que hace la app | Dos veces | Dos veces |
+| Sin `crossorigin` | además con `mode: 'no-cors'` | Una vez | Una vez, pero con lo guardado |
+
+La última tampoco sirve. Al abrir Pacientes por segunda vez, WebKit entregó la lista de la primera sin preguntar al servidor, aunque la respuesta dijera
+`no-store`. En Chrome se comprobó que cada apertura la trae del servidor, también al recargar y con Atrás, y con la cabecera que agrega Vercel.
+
+### Cambio 4: la tabla compartida empieza con la forma que toca (`a28db6f8`)
+
+- **Causa:** la tabla sabía el ancho de la pantalla después de dibujarse la primera vez. En un teléfono, al volver a una lista que ya estaba en memoria,
+  armaba completa la de computadora, la tiraba y armaba las tarjetas.
+- **Qué cambió:** lo sabe antes de ese primer dibujo. Al girar el aparato sigue cambiando.
+- **Archivos:** `components/ui/DataTable.tsx` y su prueba.
+- **Cómo se comprobó:** antes y después dicen el mismo texto y se ven igual punto por punto Pacientes, Tratamientos, Servicios, Gastos, Insumos, Costos fijos y
+  Recetas, en teléfono, tableta y laptop, en claro y en oscuro, al abrirlas y al volver. También la ficha de una persona y las campañas de Mercadotecnia, al
+  abrirlas. Al girar el teléfono y la tableta se conservan la búsqueda y la lista. Ningún aviso en la consola. Lo que se armaba de más al volver en un
+  teléfono, y ya no:
+
+| Pantalla | Filas | Celdas |
+|---|---|---|
+| Tratamientos | 33 | 320 |
+| Pacientes | 31 | 240 |
+| Insumos, también al abrirla | 6 | 45 |
+| Costos fijos | 6 | 25 |
+| Servicios | 4 | 24 |
+| Gastos | 4 | 21 |
+
+### Cuánto dieron estos dos
+
+Medida oficial, con las dos versiones en turnos dentro de la misma tanda. "Sin ellos" es la unión con cobros:
+
+| En segundos | Sin ellos | Con ellos | Vueltas |
+|---|---|---|---|
+| **Abrir Pacientes en frío** | **9.27** | **7.72** | 5 |
+| Volver a Pacientes | 0.68 | 0.57 | 9 |
+| Al volver a Pacientes, sin responder al dedo | 0.30 | 0.21 | 9 |
+| Volver a Servicios | 1.13 | 0.74 | 6 |
+| Volver a Insumos | 0.72 | 0.64 | 6 |
+| Volver a Tratamientos | 1.29 | 1.25 | 6 |
+| Volver a Gastos | 0.86 | 0.89 | 6 |
+
+Abrir en frío mejora por el cambio 1, y volver por el 4. En Tratamientos y Gastos la diferencia es menor que la variación entre una vuelta y otra, así que
+quedan igual. Los regresos de esas cuatro se midieron de dos en dos pantallas a la vez, por eso salen más altos que los de arriba.
+
+Las demás pantallas en frío, dos vueltas de cada una: Tratamientos 8.35 y 8.09, Servicios 7.23 y 7.29, Gastos 6.69 y 6.73, Insumos 6.74 y 6.64. Quedan
+igual. Pacientes, otra vez en esa tanda, 9.03 y 7.58.
+
+### Cómo probarlo
+
+1. `npx vitest run next.config.test.tsx components/ui/DataTable.test.tsx` en `apps/dental`.
+2. En Chrome, con las herramientas de desarrollo abiertas en Red, abrir Pacientes: hay un solo pedido a `/api/patients` y empieza antes de que termine de
+   bajar el código.
+3. En un teléfono, ir a otra pantalla y volver a Pacientes, a Tratamientos y a Gastos.
+
+### Riesgos y cómo regresar
+
+- Cada cambio se quita por separado, revirtiendo sus commits. Ninguno guarda nada ni toca Convex.
+- Si la pantalla cambia la dirección con que pide su lista, el adelanto deja de servir y la lista bajaría dos veces. La prueba falla en ese caso.
 
 ## Lo que se midió y no se hará
 
@@ -97,6 +187,8 @@ Comprobado en la copia, con años de datos, como dueña y como asistente: las 2,
 
 ## Falta
 
-1. Juntar la versión final de cobros y construir los cambios con sus pruebas.
-2. Volver a medir, también las demás pantallas en frío.
+1. Juntar la versión final de cobros y construir los cambios 2 y 3 con sus pruebas.
+2. Volver a medir todo, también con años de datos.
 3. Los cinco usos reales y la comparación de los filtros en las listas completas.
+
+Como idea, aparte: que el iPhone también gane lo del cambio 1. Con esta técnica no se puede, tendría que pedirla la propia página antes de que llegue el código.
