@@ -10,7 +10,7 @@ This file tracks all changes to the database schema across versions.
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v8-2026-12-24.md](schemas/SCHEMA-v8-2026-12-24.md)
 
-- New optional fields: `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents` and `public_bookings.request_attempt`.
+- New optional fields: `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents`, `public_bookings.request_attempt` and `public_bookings.last_retry`.
 - New indexes: `workspaces.by_owner`, `by_user` on `workspace_users`, `workspace_members` and `clinic_users`, and `role_permissions.by_role`.
 
 ---

@@ -12,7 +12,7 @@ This file always points to the most recent schema version. When the schema chang
 ## What's New in v8
 
 **Optional fields that let a repeated or corrected operation end well** (Convex only, no migration):
-- `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents` and `public_bookings.request_attempt`.
+- `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents`, `public_bookings.request_attempt` and `public_bookings.last_retry`.
 - Indexes by owner, person and role on the tables that authorize each request.
 
 ## What was New in v7
