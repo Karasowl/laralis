@@ -6,8 +6,12 @@ import {
 } from '@/lib/auth/convex-session'
 import { verifyBridgePassword } from '@/lib/auth/password-bridge'
 import { getConvexAuthContext, getConvexHttpClient } from '@/lib/convex/server'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
+
+// Convex Auth limits its own attempts. Without this one, guessing here would have no limit.
+const attempts = rateLimit({ uniqueTokenPerInterval: 20, interval: 60_000 })
 
 export async function POST(request: NextRequest) {
   const bridgeSecret = process.env.CONVEX_AUTH_BRIDGE_SECRET
@@ -23,6 +27,10 @@ export async function POST(request: NextRequest) {
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
+  }
+  const { success: canTry } = await attempts.check(request, undefined, `convex-login:${email}`)
+  if (!canTry) {
+    return NextResponse.json({ error: 'Too many attempts', code: 'TOO_MANY_ATTEMPTS' }, { status: 429 })
   }
 
   const credential = await getConvexHttpClient().query(api.authBridge.credentialByEmail, {
