@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { getClinicToday } from '@/lib/calendar/clinic-time'
-import { listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { pickFirstVisit } from '@/lib/patients/first-visit'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300 // A clinic may turn this on with months of backlog
 
 type ImportedRecord = Record<string, any>
 
@@ -15,54 +17,49 @@ function normalizeConvexRecord(row: ImportedRecord) {
 }
 
 /** The first visit of a patient is the day of their first completed treatment */
-async function recordFirstVisits(completed: ImportedRecord[]) {
-  const firstDays = new Map<string, string>()
-  for (const { patient_id, treatment_date } of completed) {
-    const day = treatment_date.slice(0, 10)
-    const earlier = firstDays.get(patient_id)
-    if (patient_id && (!earlier || day < earlier)) firstDays.set(patient_id, day)
-  }
-
-  const clinicIds = Array.from(new Set(completed.map((row) => String(row.clinic_id))))
-  const patients = (await Promise.all(
-    clinicIds.map((clinicId) => listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>)
-  )).flat()
-  for (const { id, first_visit_date } of patients) {
-    const day = firstDays.get(id)
-    if (!day || (first_visit_date && first_visit_date <= day)) continue
-    await patchConvexDocumentByLegacyId('patients', id, { first_visit_date: day, updated_at: new Date().toISOString() })
-  }
+async function recordFirstVisit(patient: ImportedRecord | undefined, day: string) {
+  if (!patient) return
+  const firstVisit = pickFirstVisit(patient, [day])
+  if (firstVisit === (patient.first_visit_date?.slice(0, 10) || null)) return
+  await patchConvexDocumentByLegacyId('patients', patient.id, {
+    first_visit_date: firstVisit,
+    updated_at: new Date().toISOString(),
+  })
+  patient.first_visit_date = firstVisit
 }
 
 async function completeInConvex(clinicIds: string[], today: string) {
-  const treatments = (await Promise.all(
-    clinicIds.map((clinicId) => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>)
+  const readAll = async (table: string) => (await Promise.all(
+    clinicIds.map((clinicId) => listConvexDocumentsByClinic(table, clinicId) as Promise<ImportedRecord[]>)
   )).flat()
-  const past = treatments.filter((row) =>
-    ['pending', 'scheduled'].includes(row.status) && row.treatment_date && row.treatment_date.slice(0, 10) < today
-  )
+  const isPast = (row: ImportedRecord | null): row is ImportedRecord =>
+    ['pending', 'scheduled'].includes(row?.status) && Boolean(row?.treatment_date) && row?.treatment_date.slice(0, 10) < today
+
+  const [treatments, patients] = await Promise.all([readAll('treatments'), readAll('patients')])
+  const patientsById = new Map(patients.map((row) => [row.id, row]))
+  const past = treatments.filter(isPast).sort((a, b) => a.treatment_date.localeCompare(b.treatment_date))
 
   // One at a time, so a clinic with a long backlog does not flood the database
-  const completed: ImportedRecord[] = []
-  for (const row of past) {
+  let updated = 0
+  let failed = 0
+  for (const { id } of past) {
     try {
-      await patchConvexDocumentByLegacyId('treatments', row.id, {
+      // Somebody may have cancelled it or moved it since the list was read
+      const row = await getConvexDocumentByLegacyId('treatments', id) as ImportedRecord | null
+      if (!isPast(row)) continue
+      // First, because what is left pending when the time runs out is done the next day
+      await recordFirstVisit(patientsById.get(row.patient_id), row.treatment_date.slice(0, 10))
+      await patchConvexDocumentByLegacyId('treatments', id, {
         status: 'completed',
         updated_at: new Date().toISOString(),
       })
-      completed.push(row)
+      updated += 1
     } catch (error) {
-      console.error(`[cron/complete-appointments] Could not complete ${row.id}:`, error)
+      failed += 1
+      console.error(`[cron/complete-appointments] Could not complete ${id}:`, error)
     }
   }
-
-  try {
-    await recordFirstVisits(completed)
-  } catch (error) {
-    // The appointments are completed already, and that is what this task is for
-    console.error('[cron/complete-appointments] Could not record the first visits:', error)
-  }
-  return { updated: completed.length, failed: past.length - completed.length }
+  return { updated, failed }
 }
 
 /**
