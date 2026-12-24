@@ -289,4 +289,24 @@ describe('the PDF', () => {
     await act(() => result.current.downloadPDF(prescription))
     expect(pdfRequests()).toHaveLength(2)
   })
+
+  it('gives up when nobody answers, so it can be asked for again', async () => {
+    const waiting = new AbortController()
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(waiting.signal)
+    const { result } = open()
+    await waitFor(() => expect(listRequests()).toHaveLength(1))
+    vi.stubGlobal('fetch', vi.fn((_input: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('No answer', 'TimeoutError')))
+    })))
+
+    await act(async () => {
+      const downloading = result.current.downloadPDF(prescription)
+      waiting.abort()
+      await downloading
+    })
+    expect(limit).toHaveBeenCalledWith(60_000)
+    expect(toast.error).toHaveBeenCalledWith('auth.errors.networkError', { id: 'notice-1' })
+    expect(result.current.isDownloading).toBe(false)
+    limit.mockRestore()
+  })
 })

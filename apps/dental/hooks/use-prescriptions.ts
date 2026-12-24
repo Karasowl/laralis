@@ -13,6 +13,9 @@ import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient, Prescription } from '@/lib/types'
 import { useSwrCrud } from './use-swr-crud'
 
+/** The first one of the day takes several seconds. After this it is not coming, and no other could be asked for */
+const LONGEST_PDF_MS = 60_000
+
 interface UsePrescriptionsOptions {
   patientId?: string
   treatmentId?: string
@@ -102,7 +105,10 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     const notice = toast.loading(t('prescriptions.messages.pdf_preparing'))
 
     try {
-      const response = await fetch(withClinic(`/api/prescriptions/${id}/pdf`, clinicId), { credentials: 'include' })
+      const response = await fetch(withClinic(`/api/prescriptions/${id}/pdf`, clinicId), {
+        credentials: 'include',
+        signal: AbortSignal.timeout?.(LONGEST_PDF_MS),
+      })
       if (response.ok) {
         saveFile(await response.blob(), readFileName(response.headers.get('Content-Disposition'), `${prescription_number}.pdf`))
         toast.success(t('prescriptions.messages.pdf_downloaded'), { id: notice })
