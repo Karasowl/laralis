@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
+import { clinicError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { readJson } from '@/lib/validation';
@@ -92,9 +93,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     let clinicId: string | null = null;
     if (databaseReady) {
       const ctx = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
-      if ('error' in ctx) {
-        return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status });
-      }
+      if ('error' in ctx) return await clinicError(ctx.error);
       const forbidden = await forbiddenIfMissingPermission(ctx.userId, ctx.clinicId, 'settings.view');
       if (forbidden) return forbidden;
       clinicId = ctx.clinicId;
@@ -133,9 +132,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     let clinicId: string | null = null;
     if (databaseReady) {
       const ctx = await resolveClinicContext({ requestedClinicId: typeof body?.clinic_id === 'string' ? body.clinic_id : null, cookieStore });
-      if ('error' in ctx) {
-        return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status });
-      }
+      if ('error' in ctx) return await clinicError(ctx.error);
       const forbidden = await forbiddenIfMissingPermission(ctx.userId, ctx.clinicId, 'settings.edit');
       if (forbidden) return forbidden;
       clinicId = ctx.clinicId;

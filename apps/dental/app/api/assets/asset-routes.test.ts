@@ -8,6 +8,7 @@ const OTHER_TAB_CLINIC = '22222222-2222-4222-8222-222222222222'
 type Row = Record<string, any>
 let assets: Row[] = []
 let denied: string | null = null
+let signedIn = true
 const askedPermissions: string[] = []
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
@@ -16,10 +17,10 @@ vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/auth/convex-session', () => ({ getAuthBackend: () => 'convex' }))
 // The cookie is the one of the last tab that was used
 vi.mock('@/lib/clinic', () => ({
-  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
-    clinicId: requestedClinicId || OTHER_TAB_CLINIC,
-    userId: 'u',
-  }),
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    signedIn
+      ? { clinicId: requestedClinicId || OTHER_TAB_CLINIC, userId: 'u' }
+      : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions/check', () => {
   const allowed = (permission: string) => { askedPermissions.push(permission); return permission !== denied }
@@ -79,6 +80,7 @@ const FROM_EXPENSE = {
 }
 
 beforeEach(() => {
+  signedIn = true
   assets = []
   denied = null
   askedPermissions.length = 0
@@ -157,6 +159,12 @@ describe('create an asset', () => {
       is_active: true,
       disposal_value_cents: null,
     })
+  })
+
+  it('says in the language of the person that the session ended', async () => {
+    signedIn = false
+    expect(await create(CHAIR)).toMatchObject({ status: 401, json: { message: 't:sessionError' } })
+    expect(assets).toHaveLength(0)
   })
 
   it('is not stored twice when its answer got lost and the person saves again', async () => {

@@ -4,13 +4,17 @@ import { NextRequest } from 'next/server'
 
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 let rows: Array<Record<string, unknown>> = []
+let signedIn = true
 const insert = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { rows.push({ ...row }) })
 const patch = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { Object.assign(rows[0], row) })
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
 vi.mock('@/lib/supabase', () => ({ isSupabaseConfigured: () => true }))
-vi.mock('@/lib/clinic', () => ({ resolveClinicContext: async () => ({ clinicId: CLINIC, userId: 'u' }) }))
+vi.mock('@/lib/clinic', () => ({
+  resolveClinicContext: async () =>
+    signedIn ? { clinicId: CLINIC, userId: 'u' } : { error: { status: 401, message: 'Unauthorized' } },
+}))
 vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
@@ -56,9 +60,16 @@ beforeEach(() => {
   insert.mockClear()
   patch.mockClear()
   rows = [{ ...STORED }]
+  signedIn = true
 })
 
 describe('time settings route', () => {
+  it('says in the language of the person that the session ended', async () => {
+    signedIn = false
+    expect(await save({ work_days: 20 })).toMatchObject({ status: 401, json: { error: 't:sessionError' } })
+    expect(patch).not.toHaveBeenCalled()
+  })
+
   it('returns the working days the clinic chose', async () => {
     expect((await read()).working_days_config).toEqual(DAYS)
   })

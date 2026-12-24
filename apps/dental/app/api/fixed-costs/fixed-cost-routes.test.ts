@@ -8,6 +8,7 @@ const OTHER_TAB_CLINIC = '22222222-2222-4222-8222-222222222222'
 type Row = Record<string, any>
 let costs: Row[] = []
 let denied: string | null = null
+let signedIn = true
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
@@ -15,10 +16,10 @@ vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/auth/convex-session', () => ({ getAuthBackend: () => 'convex' }))
 // The cookie is the one of the last tab that was used
 vi.mock('@/lib/clinic', () => ({
-  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
-    clinicId: requestedClinicId || OTHER_TAB_CLINIC,
-    userId: 'u',
-  }),
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    signedIn
+      ? { clinicId: requestedClinicId || OTHER_TAB_CLINIC, userId: 'u' }
+      : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions/check', () => ({
   userHasPermission: async (_user: string, _clinic: string, permission: string) => permission !== denied,
@@ -63,6 +64,7 @@ const edit = async (id: string, body: object) => {
 const remove = (id: string) => DELETE(send(`/${id}?clinicId=${OPEN_CLINIC}`, 'DELETE'))
 
 beforeEach(() => {
+  signedIn = true
   costs = []
   denied = null
 })
@@ -96,6 +98,12 @@ describe('create a fixed cost', () => {
   it('goes to the clinic of the screen, not to the one of another open tab', async () => {
     await create(RENT)
     expect(costs[0].clinic_id).toBe(OPEN_CLINIC)
+  })
+
+  it('says in the language of the person that the session ended', async () => {
+    signedIn = false
+    expect(await create(RENT)).toMatchObject({ status: 401, json: { message: 't:sessionError' } })
+    expect(costs).toHaveLength(0)
   })
 
   it('is not stored twice when its answer got lost and the person saves again', async () => {

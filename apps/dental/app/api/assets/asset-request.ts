@@ -6,6 +6,7 @@ import { pesosToCents } from '@/lib/money';
 import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions';
 import { readJson } from '@/lib/validation';
 import { zAsset } from '@/lib/zod';
+import { clinicError } from './clinic-error';
 
 /** Answer with a text that the screen can show as it comes */
 export async function assetError(key: string, status: number) {
@@ -26,9 +27,7 @@ export async function readAssetRequest(request: NextRequest, permission: Permiss
     ? body.clinic_id
     : request.nextUrl.searchParams.get('clinicId');
   const context = await resolveClinicContext({ requestedClinicId, cookieStore: cookies() });
-  if ('error' in context) {
-    return { response: NextResponse.json({ error: context.error.message }, { status: context.error.status }) };
-  }
+  if ('error' in context) return { response: await clinicError(context.error) };
   const { clinicId, userId } = context;
   const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission);
   if (forbidden) return { response: forbidden };

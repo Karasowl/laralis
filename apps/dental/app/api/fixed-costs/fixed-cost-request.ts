@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { clinicError } from '@/app/api/assets/clinic-error';
 import { toMonthlyCents } from '@/app/fixed-costs/monthly-amount';
 import { resolveClinicContext } from '@/lib/clinic';
 import { pesosToCents } from '@/lib/money';
@@ -27,9 +28,7 @@ export async function readFixedCostRequest(request: NextRequest, permission: Per
     ? body.clinic_id
     : request.nextUrl.searchParams.get('clinicId');
   const context = await resolveClinicContext({ requestedClinicId, cookieStore: cookies() });
-  if ('error' in context) {
-    return { response: NextResponse.json({ error: context.error.message }, { status: context.error.status }) };
-  }
+  if ('error' in context) return { response: await clinicError(context.error) };
   const { clinicId, userId } = context;
   const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission);
   if (forbidden) return { response: forbidden };
