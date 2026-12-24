@@ -4545,6 +4545,15 @@
       "importStats": "Estadísticas de Importación",
       "estimatedDuration": "Tiempo Estimado",
       "diskSpace": "Espacio en Disco"
+    },
+    "panel": {
+      "loadError": "No se pudieron cargar estos datos",
+      "loadErrorHelp": "Revisa tu conexión a internet y vuelve a intentarlo"
+    },
+    "lowStock": {
+      "title": "Alertas",
+      "message": "{count, plural, one {Hay # insumo agotado o por acabarse} other {Hay # insumos agotados o por acabarse}}",
+      "action": "Ver insumos"
     }
   },
   "aiAssistant": {

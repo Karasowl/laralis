@@ -4277,6 +4277,15 @@
       "importStats": "Import Statistics",
       "estimatedDuration": "Estimated Time",
       "diskSpace": "Disk Space"
+    },
+    "panel": {
+      "loadError": "These numbers could not be loaded",
+      "loadErrorHelp": "Check your internet connection and try again"
+    },
+    "lowStock": {
+      "title": "Alerts",
+      "message": "{count, plural, one {# supply is out of stock or running low} other {# supplies are out of stock or running low}}",
+      "action": "View supplies"
     }
   },
   "aiAssistant": {

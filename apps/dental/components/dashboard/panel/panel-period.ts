@@ -1,0 +1,80 @@
+import type { DatePeriod } from '@/hooks/use-date-filter'
+import type { DatePreset } from '@/components/ui/date-range-picker'
+
+export interface PeriodRange {
+  from: string
+  to: string
+}
+
+export type PeriodSelection =
+  | { action: 'keep' }
+  | { action: 'period'; period: Exclude<DatePeriod, 'custom'> }
+  | { action: 'custom'; range: PeriodRange }
+
+/**
+ * Presets whose range is exactly the one useDateFilter builds for the same name.
+ * Any other preset (last 7, 30 or 90 days, this year...) must travel as a custom
+ * range, otherwise the panel shows different days than the ones chosen.
+ */
+const EXACT_PERIODS: Partial<Record<DatePreset, Exclude<DatePeriod, 'custom'>>> = {
+  today: 'today',
+  thisWeek: 'week',
+  thisMonth: 'month',
+  allTime: 'allTime',
+}
+
+/** Decides what a change in the period picker means for the panel. */
+export function resolvePeriodSelection(
+  incoming: Partial<PeriodRange> | undefined,
+  current: PeriodRange,
+  detectPreset: (range: PeriodRange) => DatePreset
+): PeriodSelection {
+  if (!incoming) return { action: 'keep' }
+
+  const range = { from: incoming.from || '', to: incoming.to || '' }
+
+  // "Clear all" sends an empty range: go back to how the panel opens
+  if (!range.from && !range.to) return { action: 'period', period: 'month' }
+  if (!range.from || !range.to) return { action: 'keep' }
+  if (range.from === current.from && range.to === current.to) return { action: 'keep' }
+
+  const period = EXACT_PERIODS[detectPreset(range)]
+  return period ? { action: 'period', period } : { action: 'custom', range }
+}
+
+export type PeriodLabel = 'today' | 'week' | 'month' | 'year' | 'period'
+
+/** Which wording the cards use ("Ingresos del mes", "Ingresos del periodo"...). */
+export function periodLabelFor(preset: DatePreset): PeriodLabel {
+  switch (preset) {
+    case 'today': return 'today'
+    case 'thisWeek': return 'week'
+    case 'thisMonth': return 'month'
+    case 'thisYear': return 'year'
+    default: return 'period'
+  }
+}
+
+function toIso(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/** Whole month in the time zone of the person, not in the one of the server. */
+export function currentMonthRange(now: Date = new Date()): PeriodRange {
+  return {
+    from: toIso(new Date(now.getFullYear(), now.getMonth(), 1)),
+    to: toIso(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
+export function isCurrentCalendarMonth(range: PeriodRange, now: Date = new Date()): boolean {
+  const month = currentMonthRange(now)
+  return range.from === month.from && range.to === month.to
+}
+
+/** A finished period has no days left to plan for. */
+export function isFinishedPeriod(range: PeriodRange, now: Date = new Date()): boolean {
+  return Boolean(range.to) && range.to < toIso(now)
+}
