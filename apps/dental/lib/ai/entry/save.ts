@@ -1,5 +1,6 @@
-/** What to send to save each record, the same way its screen does. Pure functions */
+/** What to send to save each record, the same way its screen does */
 import { calculateRequiredMargin } from '@/lib/calc/tarifa'
+import { toClinicDateISO } from '@/lib/date-utils'
 import type { EntityType } from '../contexts/EntityContextBuilder'
 
 export interface EntryValue {
@@ -68,7 +69,8 @@ export function entryRequest(entity: EntityType, data: EntryData, { clinicId, wo
 
   switch (entity) {
     case 'patient':
-      return { url: at('patients'), body: onceByRequest }
+      // The form of the screen opens with today as the first visit
+      return { url: at('patients'), body: { first_visit_date: toClinicDateISO(), ...onceByRequest } }
     case 'treatment':
       return { url: at('treatments'), body: treatmentBody(onceByRequest, data.service_id?.detail ?? {}) }
     case 'service': {

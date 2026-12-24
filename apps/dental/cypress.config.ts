@@ -3017,18 +3017,18 @@ export default defineConfig({
 
           if (usesLocalConvex()) {
             // The cron also processed the recurring expense of the QA dataset. Undo it for the next specs.
-            const { data: generated } = await client
+            const { data: expenses } = await client
               .from('expenses')
               .select('id, parent_expense_id, expense_date')
-              .ilike('notes', '%[Auto-generated from recurring expense]')
               .order('expense_date', { ascending: false });
-            for (const row of generated || []) {
+            const generated = (expenses || []).filter((row) => row.parent_expense_id);
+            for (const row of generated) {
               await client
                 .from('expenses')
                 .update({ next_recurrence_date: row.expense_date })
                 .eq('id', row.parent_expense_id);
             }
-            await deleteByIds('expenses', (generated || []).map((row) => row.id));
+            await deleteByIds('expenses', generated.map((row) => row.id));
           }
 
           if (context?.clinicId) {

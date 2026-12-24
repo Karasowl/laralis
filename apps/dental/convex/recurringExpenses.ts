@@ -106,7 +106,7 @@ export const processDue = mutation({
         campaign_id: tpl.campaign_id ?? null,
         related_supply_id: tpl.related_supply_id ?? null,
         quantity: tpl.quantity ?? null,
-        notes: `${tpl.notes ?? ''} [Auto-generated from recurring expense]`,
+        notes: tpl.notes ?? null,
         parent_expense_id: tpl.id ?? tpl.legacyId,
         // DB-default columns set explicitly to keep the Supabase row shape 1:1.
         is_paid: true,

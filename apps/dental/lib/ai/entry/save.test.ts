@@ -1,11 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { entryRequest, monthlyCents, type EntryData } from './save'
 
 const clinic = { clinicId: 'c1', workspaceId: 'w1' }
 const data = (values: Record<string, string | number>): EntryData =>
   Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value }]))
 
+afterEach(() => { vi.useRealTimers() })
+
 describe('entryRequest', () => {
+  it('saves a patient with today as the first visit, like the form of the screen', () => {
+    // Already the 24th in UTC, still the 23rd in the clinic
+    vi.useFakeTimers({ now: new Date('2026-12-24T03:00:00Z') })
+    expect(entryRequest('patient', data({ first_name: 'Ana', last_name: 'Ruiz' }), clinic).body)
+      .toEqual({ first_name: 'Ana', last_name: 'Ruiz', first_visit_date: '2026-12-23', clinic_id: 'c1' })
+  })
+
   it('saves a service with the price the person said, without a margin on top', () => {
     const { url, body } = entryRequest('service', data({ name: 'Limpieza', est_minutes: 40, base_price_cents: 90_000 }), clinic)
     expect(url).toBe('/api/services?clinicId=c1')

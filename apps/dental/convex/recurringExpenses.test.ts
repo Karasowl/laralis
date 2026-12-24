@@ -68,6 +68,12 @@ describe('processDue', () => {
     expect(rows[1]).toMatchObject({ invoice_number: null, vendor: 'Telmex' })
   })
 
+  it('copies the notes of the person as they are, and leaves them empty without them', async () => {
+    rows = [template({ notes: 'Contrato 2026' }), template({ _id: 'u', id: 'u1' })]
+    await run('2026-02-28')
+    expect(rows.filter((row) => row.parent_expense_id).map((row) => row.notes)).toEqual(['Contrato 2026', null])
+  })
+
   it('does nothing for a cancelled expense, a generated one or a future date', async () => {
     rows = [
       template({ is_recurring: false }),
