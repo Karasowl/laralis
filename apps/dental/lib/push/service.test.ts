@@ -3,6 +3,11 @@ import webpush from 'web-push'
 import { describe, expect, it, vi } from 'vitest'
 import { PushNotificationService, type PushNotificationStore, type PushSubscriptionRow, type WebPushAdapter } from './service'
 
+// Our types of the library only have what the app uses.
+const library = webpush as unknown as {
+  generateRequestDetails(...request: unknown[]): { headers: { Topic?: string } }
+}
+
 const phone = crypto.createECDH('prime256v1')
 phone.generateKeys()
 const subscription: PushSubscriptionRow = {
@@ -30,7 +35,7 @@ describe('alerts to the phone', () => {
     const adapter: WebPushAdapter = {
       setVapidDetails: () => undefined,
       sendNotification: async (target, payload, options) => {
-        topics.push(webpush.generateRequestDetails(target, payload as string, options).headers.Topic)
+        topics.push(library.generateRequestDetails(target, payload, options).headers.Topic)
       },
     }
     const service = new PushNotificationService(adapter, store, { requireVapidConfig: false })

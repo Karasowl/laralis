@@ -8,6 +8,18 @@ const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
 const send = (url: string, body: object) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
+/**
+ * Whether this device gets the alerts of the clinic on the screen. The subscription of the
+ * browser is one for all the clinics, and each clinic keeps its own list of devices.
+ */
+async function isDeviceSubscribed(): Promise<boolean> {
+  const registration = await navigator.serviceWorker.getRegistration()
+  const subscription = await registration?.pushManager.getSubscription()
+  if (!subscription) return false
+  const response = await fetch('/api/notifications/push/subscribe', { cache: 'no-store' })
+  return response.ok && (await response.json()).endpoints.includes(subscription.endpoint)
+}
+
 /** Alerts of the browser on this device, and the copy of the subscription that the server keeps. */
 export function usePushNotifications() {
   const [isSupported, setIsSupported] = useState(false)
@@ -18,9 +30,8 @@ export function usePushNotifications() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return
     setIsSupported(true)
     if (!('Notification' in window) || Notification.permission !== 'granted') return
-    navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => setIsSubscribed(Boolean(subscription)))
+    isDeviceSubscribed()
+      .then(setIsSubscribed)
       .catch((error) => console.error('[usePushNotifications] Failed to check the subscription:', error))
   }, [])
 
