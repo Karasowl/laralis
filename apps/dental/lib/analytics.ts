@@ -249,9 +249,14 @@ function calculateRevenuePredictions(
       : 'stable';
   const confidence = clampPercentage(0.4 + Math.min(incomeTreatments.length, 50) / 100);
 
-  const forecast = (value: number, spread: number, confidenceLoss: number): RevenuePrediction => {
+  const forecast = (
+    value: number,
+    spread: number,
+    confidenceLoss: number,
+    alreadyEarned = 0
+  ): RevenuePrediction => {
     const predictedValue = Math.round(value);
-    const interval = Math.round(predictedValue * spread);
+    const interval = Math.round((predictedValue - alreadyEarned) * spread);
     return {
       predictedValue,
       trend,
@@ -272,7 +277,7 @@ function calculateRevenuePredictions(
     // Same base for both: a quarter can not be less than one of its months
     next_month: forecast(avgRevenue, 0.15, 0),
     next_quarter: forecast(avgRevenue * 3, 0.2, 0.05),
-    year_end: forecast(yearEndRevenue, 0.1, 0.1),
+    year_end: forecast(yearEndRevenue, 0.2, 0.1, currentYearRevenue + runningMonthRevenue),
   };
 }
 

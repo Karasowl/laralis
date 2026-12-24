@@ -3064,7 +3064,7 @@
         "nextQuarter": "Próximo trimestre",
         "yearEnd": "Cierre anual",
         "range": "Rango estimado",
-        "insufficientData": "No se muestra pronóstico. Hay {months} meses con datos y se requieren al menos 3."
+        "insufficientData": "No se muestra pronóstico. Hay {months} meses completos con ingresos y se requieren al menos 3."
       },
       "services": {
         "mostProfitable": "Servicios más rentables",

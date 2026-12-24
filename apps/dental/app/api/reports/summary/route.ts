@@ -249,7 +249,11 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const elapsedDays = schedule?.weekdays
       ? calculateWorkingDaysInRange(elapsedStart, elapsedEnd, getEffectivePattern(schedule.weekdays))
       : estimateConfiguredWorkingDaysInRange(elapsedStart, elapsedEnd, schedule?.workDaysPerMonth || 20)
-    const workingDaysInPeriod = Math.max(1, elapsedDays.workingDays)
+    // A clinic can work more days than its schedule says, and they were days of work
+    const workedDays = new Set(
+      treatments.filter(row => row.status === 'completed').map(row => row.treatment_date.slice(0, 10))
+    ).size
+    const workingDaysInPeriod = Math.max(1, elapsedDays.workingDays, workedDays)
 
     const insights = generateBusinessInsights(treatments, patients, {
       workingDaysInPeriod,

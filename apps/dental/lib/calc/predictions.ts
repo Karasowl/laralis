@@ -63,7 +63,7 @@ export interface ForecastBase {
   monthsWithIncome: number
   /** Income so far of the month in progress. It is never compared with a whole month. */
   runningMonthRevenue: number
-  /** Income of the complete months of this calendar year. */
+  /** Income of this calendar year before the month in progress. */
   currentYearRevenue: number
 }
 
@@ -72,9 +72,13 @@ function previousMonthKey(month: string): string {
   return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`
 }
 
+/** Opening after this day leaves less than half a month, which is not a month. */
+const LAST_OPENING_DAY_OF_A_MONTH = 15
+
 /**
  * Prepares the income history for a forecast made today (YYYY-MM-DD at the clinic):
- * up to twelve complete months, with the month in progress kept apart.
+ * up to twelve complete months, with the month in progress kept apart. The month in
+ * which the clinic opened only counts when it opened in its first half.
  */
 export function buildForecastBase(
   data: Array<{ price_cents: number; treatment_date: string }>,
@@ -82,11 +86,14 @@ export function buildForecastBase(
 ): ForecastBase {
   const revenueByMonth = new Map(groupByMonth(data).map(item => [item.month, item.revenue]))
   const runningMonth = today.slice(0, 7)
-  const firstMonth = Array.from(revenueByMonth.keys()).sort()[0]
+  const firstDay = data.map(item => item.treatment_date.slice(0, 10)).sort()[0]
+  const openingMonth = firstDay?.slice(0, 7)
+  const openedLate = Number(firstDay?.slice(8, 10)) > LAST_OPENING_DAY_OF_A_MONTH
 
   const completeMonths: MonthlyRevenue[] = []
   let month = previousMonthKey(runningMonth)
-  while (firstMonth && month >= firstMonth && completeMonths.length < MAX_FORECAST_MONTHS) {
+  while (openingMonth && month >= openingMonth && completeMonths.length < MAX_FORECAST_MONTHS) {
+    if (openedLate && month === openingMonth) break
     completeMonths.unshift({ month, revenue: revenueByMonth.get(month) || 0 })
     month = previousMonthKey(month)
   }
@@ -96,9 +103,9 @@ export function buildForecastBase(
     completeMonths,
     monthsWithIncome: completeMonths.filter(item => item.revenue > 0).length,
     runningMonthRevenue: revenueByMonth.get(runningMonth) || 0,
-    currentYearRevenue: completeMonths
-      .filter(item => item.month.slice(0, 4) === runningMonth.slice(0, 4))
-      .reduce((sum, item) => sum + item.revenue, 0),
+    currentYearRevenue: Array.from(revenueByMonth.entries())
+      .filter(([item]) => item.slice(0, 4) === runningMonth.slice(0, 4) && item < runningMonth)
+      .reduce((sum, [, revenue]) => sum + revenue, 0),
   }
 }
 

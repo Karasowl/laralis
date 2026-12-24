@@ -219,6 +219,19 @@ describe('buildForecastBase', () => {
     expect(base.runningMonthRevenue).toBe(5000)
   })
 
+  it('leaves out the month in which the clinic opened near the end', () => {
+    const data = [
+      { price_cents: 200000, treatment_date: '2026-09-28' },
+      { price_cents: 3000000, treatment_date: '2026-10-10' },
+      { price_cents: 3000000, treatment_date: '2026-11-10' },
+    ]
+    const base = buildForecastBase(data, '2026-12-23')
+
+    expect(base.completeMonths.map(month => month.month)).toEqual(['2026-10', '2026-11'])
+    // That money was still earned this year
+    expect(base.currentYearRevenue).toBe(6200000)
+  })
+
   it('counts a month without income as zero', () => {
     const base = buildForecastBase([row('2026-01-10', 90000), row('2026-03-10', 90000)], '2026-04-02')
     expect(base.completeMonths.map(item => item.revenue)).toEqual([90000, 0, 90000])

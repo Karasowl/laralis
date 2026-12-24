@@ -2883,7 +2883,7 @@
         "nextQuarter": "Next quarter",
         "yearEnd": "Year end",
         "range": "Expected range",
-        "insufficientData": "No forecast is shown. There are {months} months with data and at least 3 are required."
+        "insufficientData": "No forecast is shown. There are {months} complete months with income and at least 3 are required."
       },
       "services": {
         "mostProfitable": "Most profitable services",

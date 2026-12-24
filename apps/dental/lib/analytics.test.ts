@@ -62,6 +62,17 @@ describe('business analytics contracts', () => {
     expect(forecast.year_end.predictedValue).toBe(440000)
   })
 
+  it('does not forecast a year below what it already earned', () => {
+    const history = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(month =>
+      treatment({ id: month, treatment_date: `2026-${month}-10`, price_cents: 400000 }))
+    history.push(treatment({ id: 'd', treatment_date: '2026-12-02', price_cents: 280000 }))
+    const { year_end: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-23' }).revenue_predictions
+
+    // 11 months of 4,000 and an average December. 46,800 are already in the till.
+    expect(forecast.predictedValue).toBe(4800000)
+    expect(forecast.confidence_interval).toEqual([4776000, 4824000])
+  })
+
   it('never forecasts a quarter below one of its months', () => {
     const history = [
       treatment({ id: 'a', treatment_date: '2026-09-10', price_cents: 20000 }),
