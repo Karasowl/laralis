@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormModal } from '@/components/ui/form-modal'
 import { Badge } from '@/components/ui/badge'
@@ -95,7 +95,7 @@ export function CategoryModal({
         <InputField
           label={t('categoryName')}
           value={newCategoryName}
-          onChange={(v) => setNewCategoryName(String(v))}
+          onChange={(event) => setNewCategoryName((event as ChangeEvent<HTMLInputElement>).target.value)}
           placeholder={t('categoryNamePlaceholder')}
         />
         <div className="mt-4 space-y-2">
