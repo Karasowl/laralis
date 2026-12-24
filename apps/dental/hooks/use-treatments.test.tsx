@@ -4,13 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn(async () => undefined)
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
+const answered = vi.hoisted(() => ({ byPath: {} as Record<string, unknown> }))
 
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/patients/use-clinic-id', () => ({
   useClinicId: () => 'clinic-1',
   withClinic: (path: string, clinicId: string) => `${path}?clinicId=${clinicId}`,
 }))
-vi.mock('./use-api', () => ({ useApi: () => ({ data: null, loading: false, get: vi.fn() }) }))
+vi.mock('./use-api', () => ({
+  useApi: (path: string) => {
+    const data = answered.byPath[path.split('?')[0]] ?? null
+    return { data, loading: false, get: async () => ({ success: true, data }) }
+  },
+}))
 vi.mock('./use-swr-crud', () => ({
   useSwrCrud: () => ({ items: [], response: undefined, loading: false, isValidating: false, refresh }),
 }))
@@ -27,6 +33,7 @@ function saving<T>(change: (treatments: ReturnType<typeof useTreatments>) => Pro
 
 beforeEach(() => {
   vi.clearAllMocks()
+  answered.byPath = {}
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -34,6 +41,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('what the form offers', () => {
+  it('reads the patients and the services, each one in the shape its route answers with', async () => {
+    answered.byPath = { '/api/patients': { data: [{ id: 'p1' }] }, '/api/services': [{ id: 's1' }] }
+
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+
+    expect(result.current.patients).toEqual([{ id: 'p1' }])
+    expect(result.current.services).toEqual([{ id: 's1' }])
+    expect((await result.current.loadRelatedData()).services).toEqual([{ id: 's1' }])
+  })
 })
 
 describe('saving a treatment', () => {

@@ -121,17 +121,24 @@ interface UseTreatmentsOptions {
   }
 }
 
+/** The route of the services answers with the list itself, and the one of the patients puts it in `data` */
+type ListAnswer<T> = T[] | { data?: T[] }
+
+function readList<T>(answer: ListAnswer<T> | null | undefined): T[] {
+  return (Array.isArray(answer) ? answer : answer?.data) ?? []
+}
+
 export function useTreatments(options: UseTreatmentsOptions = {}) {
   const { autoLoad = true, patientId, listQuery } = options
   const t = useTranslations()
 
   const clinicId = useClinicId()
-  const patientsApi = useApi<{ data: Patient[] }>(withClinic('/api/patients', clinicId))
-  const servicesApi = useApi<{ data: Service[] }>(withClinic('/api/services', clinicId))
+  const patientsApi = useApi<ListAnswer<Patient>>(withClinic('/api/patients', clinicId))
+  const servicesApi = useApi<ListAnswer<Service>>(withClinic('/api/services', clinicId))
   const { get: loadPatients } = patientsApi
   const { get: loadServices } = servicesApi
-  const patients = useMemo<Patient[]>(() => patientsApi.data?.data ?? [], [patientsApi.data])
-  const services = useMemo<Service[]>(() => servicesApi.data?.data ?? [], [servicesApi.data])
+  const patients = useMemo(() => readList(patientsApi.data), [patientsApi.data])
+  const services = useMemo(() => readList(servicesApi.data), [servicesApi.data])
   const normalizedSearch = listQuery?.search?.trim().toLowerCase() || ''
   const hasListQuery = listQuery !== undefined
   const listPage = listQuery?.page ?? 0
@@ -237,7 +244,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   // Bring again what the form offers, after creating a patient or a service from it
   const loadRelatedData = useCallback(async () => {
     const [, latestServices] = await Promise.all([loadPatients(), loadServices()])
-    return { services: latestServices.data?.data ?? [] }
+    return { services: readList(latestServices.data) }
   }, [loadPatients, loadServices])
 
   /** Sends one change and shows it in the list. The person always hears how it ended */
