@@ -303,7 +303,8 @@ export default function AssetsPage() {
         cancelText={t('common.cancel')}
         variant="destructive"
         onConfirm={async () => {
-          if (deleteDialog.item) await crud.handleDelete(deleteDialog.item.id);
+          const asset = deleteDialog.item;
+          if (asset) await crud.handleDelete(`${asset.id}?clinicId=${asset.clinic_id}`);
         }}
       />
     </CrudPageLayout>

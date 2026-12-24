@@ -65,4 +65,10 @@ describe('useFixedCosts', () => {
     await result.current.updateFixedCost({ id: 'c1', clinic_id: 'A' } as FixedCost, changes)
     expect(crud.handleUpdate).toHaveBeenCalledWith('c1', { ...changes, clinic_id: 'A' })
   })
+
+  it('sends the clinic of the cost when it is deleted', async () => {
+    const { result } = renderHook(() => useFixedCosts({ clinicId: 'A' }))
+    await result.current.deleteFixedCost({ id: 'c1', clinic_id: 'A' } as FixedCost)
+    expect(crud.handleDelete).toHaveBeenCalledWith('c1?clinicId=A')
+  })
 })

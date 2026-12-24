@@ -76,7 +76,7 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     // The cost says its clinic, because the cookie may be the one of another open tab
     updateFixedCost: (cost: FixedCost, changes: FixedCostChanges) =>
       crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }),
-    deleteFixedCost: crud.handleDelete,
+    deleteFixedCost: (cost: FixedCost) => crud.handleDelete(`${cost.id}?clinicId=${cost.clinic_id}`),
     /** Reads again the list, and the depreciation when it could not be read */
     retry: () => {
       void crud.refresh()
