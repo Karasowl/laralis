@@ -51,7 +51,6 @@
       "optional": "opcional",
       "currentValue": "Ahora dice: {value}",
       "keepField": "Dejar igual",
-      "editField": "Corregir {field}",
       "missing": "Falta",
       "empty": "Sin dato",
       "perMonth": "Se guarda por mes: {amount}.",
@@ -175,7 +174,6 @@
       "listening": "Escuchando...",
       "analyzing": "Analizando datos...",
       "thinking": "Razonando...",
-      "queryError": "Error al procesar la consulta",
       "actionReady": "Preparé esta acción. Revísala y confírmala si estás de acuerdo.",
       "noData": "No hay datos suficientes para responder",
       "speak": "Presiona para hablar",
@@ -270,12 +268,8 @@
       "missingRequired": "Falta información requerida",
       "saveFailed": "Error al guardar",
       "queryFailed": "Error al consultar datos",
-      "noClinicSelected": "No hay clínica seleccionada",
       "unauthorized": "No autorizado",
-      "tokenLimitReached": "Has alcanzado el límite de tokens para esta conversación. Por favor, inicia una nueva conversación.",
-      "overloaded": "El servidor está sobrecargado. Por favor, inténtalo de nuevo en unos momentos.",
-      "serverError": "Error del servidor. Por favor, inténtalo de nuevo.",
-      "contentBlocked": "La IA bloqueó esta pregunta por sus políticas de seguridad. Reformúlala o pregunta otra cosa."
+      "overloaded": "El servidor está sobrecargado. Por favor, inténtalo de nuevo en unos momentos."
     },
     "status": {
       "idle": "Listo",
@@ -314,8 +308,6 @@
     },
     "messages": {
       "greeting": "¡Hola! Soy Lara, tu asistente de IA. ¿En qué puedo ayudarte hoy?",
-      "queryError": "Lo siento, hubo un error al procesar tu consulta. Por favor, inténtalo de nuevo.",
-      "actionExecutedSuccess": "Acción ejecutada con éxito",
       "previousField": "Anterior",
       "currentField": "Dato actual"
     },
