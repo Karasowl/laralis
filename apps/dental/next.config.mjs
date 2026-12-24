@@ -61,6 +61,11 @@ const securityHeaders = [
       ])
 ];
 
+// What a page asks for while its code is on the way, instead of after it. The address and the credentials
+// are the ones that the screen uses, so when it asks, the browser gives it what is already coming.
+const preload = (url) => `<${url}>; rel=preload; as=fetch; crossorigin=use-credentials`;
+const openedAsPage = { type: 'header', key: 'sec-fetch-dest', value: 'document' };
+
 const nextConfig = {
   // Skip ESLint during build while outstanding rule migrations are addressed
   eslint: {
@@ -82,12 +87,24 @@ const nextConfig = {
         headers: securityHeaders,
       },
       {
-        // Every screen of the app starts by asking for the session. This way it travels at the same
-        // time as the code, instead of after it.
+        // Every screen of the app starts by asking for the session.
         source: '/:path((?!api/|_next/|auth/|book/|invite/|terms|privacy).*)',
-        has: [{ type: 'header', key: 'sec-fetch-dest', value: 'document' }],
+        has: [openedAsPage],
+        headers: [{ key: 'Link', value: preload('/api/permissions/session') }],
+      },
+      {
+        // Patients also starts by asking for its whole list, and it is the one of the clinic in this
+        // cookie. This header takes the place of the one above, so it says the session again.
+        source: '/patients',
+        has: [openedAsPage, { type: 'cookie', key: 'clinicId', value: '(?<clinic>[0-9a-f-]{36})' }],
         headers: [
-          { key: 'Link', value: '</api/permissions/session>; rel=preload; as=fetch; crossorigin=use-credentials' },
+          {
+            key: 'Link',
+            value: [
+              '/api/permissions/session',
+              '/api/patients?clinic_id=:clinic&clinicId=:clinic&include_activity=true',
+            ].map(preload).join(', '),
+          },
         ],
       },
     ];
