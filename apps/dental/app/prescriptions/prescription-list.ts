@@ -2,7 +2,8 @@ import { normalizeSearchText } from '@/convex/treatmentList'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
 import { matchesPatientSearch } from '@/lib/patients/patient-lookup'
-import type { Patient, Prescription, PrescriptionStatus } from '@/lib/types'
+import { personName } from '@/lib/patients/patient-options'
+import type { Prescription, PrescriptionStatus } from '@/lib/types'
 
 export interface PrescriptionFilterValues {
   status: string
@@ -27,17 +28,6 @@ export const PRESCRIPTION_STATUSES: PrescriptionStatus[] = ['active', 'dispensed
 
 /** A cancelled prescription stays as it was, for the record */
 export const canEditPrescription = ({ status }: Pick<Prescription, 'status'>) => status !== 'cancelled'
-
-export function personName(person: { first_name?: string | null; last_name?: string | null } | null | undefined): string {
-  return [person?.first_name, person?.last_name].map((name) => name?.trim()).filter(Boolean).join(' ')
-}
-
-/** The patients to choose from, in alphabetical order */
-export function toPatientOptions(patients: Patient[]) {
-  return patients
-    .map((patient) => ({ value: patient.id, label: personName(patient) }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'es'))
-}
 
 /** A day in words, or null when what is saved is not a date */
 export function formatDay(value: string | null | undefined, locale: string): string | null {

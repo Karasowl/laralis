@@ -291,6 +291,15 @@ describe('the lists of the form', () => {
     expect(field('sale_price').value).toBe('900')
   })
 
+  it('tell apart two patients who are called the same', async () => {
+    const twins = [{ ...patient, phone: '722 555 0101' }, { ...patient, id: 'p2', phone: '722 555 0102' }]
+    const { rerender } = render(dialog({ patients: twins as never }))
+    expect(await screen.findByRole('button', { name: 'Ana Prueba (722 555 0101)' })).toBeDefined()
+
+    rerender(dialog({ patients: twins as never, target: { kind: 'edit', treatment } }))
+    expect(screen.getAllByRole('button', { name: /Ana Prueba/ })).toHaveLength(2)
+  })
+
   it('do not offer a service that is no longer given, except to who already had it', async () => {
     const { rerender } = render(dialog())
     await screen.findByRole('dialog')

@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
+import { personName } from '@/lib/patients/patient-options'
 import type { Prescription } from '@/lib/types'
-import { canEditPrescription, formatDay, personName, sortedMedications } from '../prescription-list'
+import { canEditPrescription, formatDay, sortedMedications } from '../prescription-list'
 
 interface PrescriptionViewProps {
   /** The one to read, or null while it is closed */

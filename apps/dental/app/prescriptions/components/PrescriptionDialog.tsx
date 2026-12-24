@@ -8,6 +8,7 @@ import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { withCurrentOption } from '@/app/treatments/components/PickerField'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
+import { personName } from '@/lib/patients/patient-options'
 import type { Prescription } from '@/lib/types'
 import { getLocalDateISO } from '@/lib/utils'
 import {
@@ -18,7 +19,6 @@ import {
   type PrescriptionChanges,
   type PrescriptionFormData,
 } from '../prescription-form-values'
-import { personName } from '../prescription-list'
 import type { PatientList } from './PatientPicker'
 import { PrescriptionForm } from './PrescriptionForm'
 

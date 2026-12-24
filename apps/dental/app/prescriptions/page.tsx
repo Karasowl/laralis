@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { usePrescriptions } from '@/hooks/use-prescriptions'
+import { toPatientOptions } from '@/lib/patients/patient-options'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import type { Prescription } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,7 @@ import { PrescriptionDialog, type PrescriptionDialogTarget } from './components/
 import { PrescriptionFilters } from './components/PrescriptionFilters'
 import { PrescriptionTable } from './components/PrescriptionTable'
 import { PrescriptionView } from './components/PrescriptionView'
-import { hasFilters, NO_FILTERS, toListQuery, toPatientOptions } from './prescription-list'
+import { hasFilters, NO_FILTERS, toListQuery } from './prescription-list'
 
 export default function PrescriptionsPage() {
   const t = useTranslations('prescriptions')
@@ -46,7 +47,7 @@ export default function PrescriptionsPage() {
   } = usePrescriptions(toListQuery(filters))
 
   const patientList = useMemo(() => ({
-    options: toPatientOptions(patients),
+    options: toPatientOptions(patients).sort((a, b) => a.label.localeCompare(b.label, 'es')),
     loading: loadingPatients,
     failed: patientsFailed,
     reload: () => void loadPatients(),

@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { XCircle } from 'lucide-react'
 import { useLastShown, useReturnFocus } from '@/app/treatments/components/window-helpers'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { personName } from '@/lib/patients/patient-options'
 import type { Prescription } from '@/lib/types'
-import { personName } from '../prescription-list'
 
 interface CancelPrescriptionDialogProps {
   /** The one to cancel, or null while it is closed */

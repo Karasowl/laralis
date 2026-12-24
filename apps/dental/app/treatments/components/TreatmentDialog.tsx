@@ -12,8 +12,9 @@ import { describePatientError } from '@/app/patients/error-messages'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
-import type { IsAllowed } from '@/lib/patients/use-allowed'
+import { toPatientOptions } from '@/lib/patients/patient-options'
 import { sendChange } from '@/lib/patients/send-change'
+import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
 import { describeTreatmentError, isMissingSetup } from '../error-messages'
 import {
@@ -139,7 +140,7 @@ export function TreatmentDialog({
   )
 
   const patientOptions = useMemo(
-    () => withCurrentOption(patients.map(toPatientOption), editing?.patient && toPatientOption(editing.patient)),
+    () => withCurrentOption(toPatientOptions(patients), editing?.patient && toPatientOptions([editing.patient])[0]),
     [patients, editing]
   )
   const serviceOptions = useMemo(
@@ -228,7 +229,7 @@ export function TreatmentDialog({
     const sent = JSON.stringify(data)
     if (sent !== quickPatient.current.sent) quickPatient.current = { sent, id: crypto.randomUUID?.() }
     const body = { ...data, request_id: quickPatient.current.id }
-    return toPatientOption(await quickCreate('/api/patients', body, describePatientError))
+    return toPatientOptions([await quickCreate('/api/patients', body, describePatientError)])[0]
   }
 
   const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
@@ -336,10 +337,6 @@ function MissingSetup() {
   )
 }
 
-const toPatientOption = (patient: Patient): SelectOption => ({
-  value: patient.id,
-  label: `${patient.first_name} ${patient.last_name ?? ''}`.trim(),
-})
 const toServiceOption = (service: Pick<Service, 'id' | 'name'>): SelectOption => ({
   value: service.id,
   label: service.name,

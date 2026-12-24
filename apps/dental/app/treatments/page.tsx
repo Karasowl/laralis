@@ -17,6 +17,7 @@ import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { formatDate } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 import { useAllowed } from '@/lib/patients/use-allowed'
+import { toPatientOptions } from '@/lib/patients/patient-options'
 import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
 import { DeleteDialog } from './components/DeleteDialog'
@@ -157,10 +158,7 @@ export default function TreatmentsPage() {
       key: 'patient_id',
       label: t('treatments.filters.patient'),
       type: 'multi-select',
-      options: patients.map((patient) => ({
-        value: patient.id,
-        label: `${patient.first_name} ${patient.last_name ?? ''}`.trim(),
-      })),
+      options: toPatientOptions(patients),
     },
     { key: 'price_cents', label: t('treatments.fields.price'), type: 'number-range' },
     { key: 'has_balance', label: t('treatments.filters.hasBalance'), type: 'boolean' },

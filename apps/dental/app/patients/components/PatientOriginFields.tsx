@@ -10,6 +10,7 @@ import { TouchRadioGroup } from '@/components/ui/mobile-form-advanced'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
 import type { PatientOrigins, Platform } from '@/hooks/use-patients'
 import { ACQUISITION_TYPES, resolveAcquisitionType, type AcquisitionType } from '@/lib/patients/acquisition'
+import { toPatientOptions } from '@/lib/patients/patient-options'
 import type { Patient } from '@/lib/types'
 import type { ZPatientForm } from '@/lib/zod'
 import { NewCampaignFields } from './NewCampaignFields'
@@ -40,10 +41,6 @@ const EXPLANATIONS = {
 
 const toOption = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name })
 const toPlatformOption = (platform: Platform) => ({ value: platform.id, label: platform.display_name || platform.name })
-const toPatientOption = (patient: Pick<Patient, 'id' | 'first_name' | 'last_name'>) => ({
-  value: patient.id,
-  label: `${patient.first_name} ${patient.last_name ?? ''}`.trim(),
-})
 
 export function PatientOriginFields({ form, patients, origins, patient, campaignError }: PatientOriginFieldsProps) {
   const t = useTranslations()
@@ -63,8 +60,8 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
     patient?.platform && toPlatformOption(patient.platform)
   ), [origins.platforms, patient])
   const referrerOptions = useMemo(() => withCurrentOption(
-    patients.filter(({ id }) => id !== patient?.id).map(toPatientOption),
-    patient?.referred_by && toPatientOption(patient.referred_by)
+    toPatientOptions(patients.filter(({ id }) => id !== patient?.id)),
+    patient?.referred_by && toPatientOptions([patient.referred_by])[0]
   ), [patients, patient])
 
   const setDetail = (field: (typeof DETAILS)[number]) => (value: string) =>

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Patient, Prescription } from '@/lib/types'
+import type { Prescription } from '@/lib/types'
 import {
   formatDay,
-  personName,
   searchPrescriptions,
   sortedMedications,
   toListQuery,
-  toPatientOptions,
   toPrescriptionRows,
 } from './prescription-list'
 
@@ -20,31 +18,6 @@ const prescription = (changes: object = {}) => ({
   items: [{ id: 'i1', medication_name: 'Amoxicilina', sort_order: 0 }],
   ...changes,
 }) as unknown as Prescription
-
-describe('personName', () => {
-  it('does not write "undefined" or "null" when a name is missing', () => {
-    expect(personName({ first_name: 'Ana', last_name: null })).toBe('Ana')
-    expect(personName({ first_name: ' Ana ', last_name: undefined })).toBe('Ana')
-    expect(personName({ first_name: 'Ana', last_name: 'Luz' })).toBe('Ana Luz')
-    expect(personName(null)).toBe('')
-  })
-})
-
-describe('toPatientOptions', () => {
-  it('puts the patients in alphabetical order, also the ones with accents', () => {
-    const patients = [
-      { id: 'p1', first_name: 'Pablo', last_name: 'Luz' },
-      { id: 'p2', first_name: 'Óscar', last_name: null },
-      { id: 'p3', first_name: 'Ana', last_name: 'Sol' },
-    ] as unknown as Patient[]
-
-    expect(toPatientOptions(patients)).toEqual([
-      { value: 'p3', label: 'Ana Sol' },
-      { value: 'p2', label: 'Óscar' },
-      { value: 'p1', label: 'Pablo Luz' },
-    ])
-  })
-})
 
 describe('formatDay', () => {
   it('shows the day that was saved, not the one before', () => {
