@@ -69,7 +69,8 @@ export function ServicesTable<T extends ListedService>({
         type: 'multi-select',
         options: shownCategories.map((name) => ({ value: name, label: name })),
       },
-      { key: 'price', label: t('filters.priceRange'), type: 'number-range' },
+      // The price is already in pesos, and the filter writes the $ sign only when it has a multiplier
+      { key: 'price', label: t('filters.priceRange'), type: 'number-range', multiplier: 1 },
       { key: 'minutes', label: t('filters.durationRange'), type: 'number-range' },
       {
         key: 'hasDiscount',

@@ -142,7 +142,8 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
   it('says that nothing was found, not that there are no services', () => {
     show()
     search('ortodoncia')
-    expect(screen.getByText('no_results')).not.toBeNull()
+    // The shared table is changing to its own text, which says the same
+    expect(screen.getByText(/^no_?results$/i)).not.toBeNull()
     expect(screen.queryByText('no_services')).toBeNull()
   })
 
@@ -155,15 +156,19 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     expect(names()).toEqual(['Extracción', 'Limpieza dental'])
   })
 
-  it('filters by price with cents and by discount', () => {
+  it('filters by price with cents and by discount', async () => {
     show({ services: [{ ...cleaning, price_cents: 1999 }, extraction] })
     fireEvent.click(screen.getByRole('button', { name: 'filters.priceRange' }))
     fireEvent.change(screen.getByPlaceholderText('∞'), { target: { value: '19.99' } })
-    expect(names()).toEqual(['Limpieza dental'])
+    // The filter may rest while the person types
+    await waitFor(() => expect(names()).toEqual(['Limpieza dental']))
+    expect(screen.getByText(/\$0 - \$19\.99$/)).not.toBeNull()
     fireEvent.change(screen.getByPlaceholderText('∞'), { target: { value: '' } })
+    await waitFor(() => expect(names()).toEqual(['Extracción', 'Limpieza dental']))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'discount' }))
+    // The filter goes before the table, whose header may be a button with the same name
+    fireEvent.click(screen.getAllByRole('button', { name: 'discount' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'filters.hasDiscount' }))
     expect(names()).toEqual(['Extracción'])
   })
@@ -180,17 +185,21 @@ it('leaves the keyboard in the search of the phone when it is cleared, to type a
 
 describe('order of the ServicesTable', () => {
   const firstColumn = () => Array.from(document.querySelectorAll('tbody tr td:nth-child(2)'), (cell) => cell.textContent)
+  const sortBy = (name: string) => {
+    const header = screen.getByRole('columnheader', { name })
+    fireEvent.click(header.querySelector('button') ?? header)
+  }
 
   it('sorts names as a person would, and discounts by what they take off', () => {
     screenIs('desktop')
     const filling = { ...cleaning, id: 's3', name: 'Resina', price_cents: 58500, discount_type: 'percentage', discount_value: 10 }
     show({ services: [filling, { ...cleaning, name: 'Óxido nitroso' }, { ...extraction, name: 'extracción' }] })
 
-    fireEvent.click(screen.getByRole('columnheader', { name: 'name' }))
+    sortBy('name')
     expect(firstColumn()).toEqual(['extracción', 'Óxido nitroso', 'Resina'])
 
     // 10% of 650 pesos is less than 150 pesos
-    fireEvent.click(screen.getByRole('columnheader', { name: 'discount' }))
+    sortBy('discount')
     expect(firstColumn()).toEqual(['Óxido nitroso', 'Resina', 'extracción'])
   })
 })
