@@ -13,6 +13,7 @@ const read = async (id = 'c1') => {
 
 describe('the inbox on Convex', () => {
   beforeEach(() => {
+    vi.stubEnv('CONVEX_AUTH_BRIDGE_SECRET', 'test')
     fakeConvex.reset()
     fakeConvex.seed('inbox_conversations', [
       // 19:00 of the 5th in Mexico.
@@ -47,6 +48,16 @@ describe('the inbox on Convex', () => {
     const again = await convertLead(await read(), { firstName: 'Eva', lastName: 'Ruiz' })
     expect(again).toMatchObject({ alreadyLinked: true })
     expect(fakeConvex.rows('patients').filter((row) => row.clinic_id === 'clinic')).toHaveLength(1)
+  })
+
+  it('can be tried again when the connection drops, and keeps what arrived meanwhile', async () => {
+    const seen = await read()
+    fakeConvex.failOnBatch(1)
+    await expect(convertLead(seen, { firstName: 'Eva', lastName: 'Ruiz' })).rejects.toThrow('connection lost')
+    expect(fakeConvex.rows('leads')[0]).toMatchObject({ status: 'new' })
+    fakeConvex.seed('inbox_conversations', [{ ...seen, id: 'c1', unread_count: 3 }])
+    expect(await convertLead(seen, { firstName: 'Eva', lastName: 'Ruiz' })).toMatchObject({ alreadyLinked: false })
+    expect(await read()).toMatchObject({ unread_count: 3, patient_id: expect.any(String) })
   })
 
   it('does not repeat a patient that already exists', async () => {

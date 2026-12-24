@@ -13,7 +13,7 @@ import {
 } from '@/lib/convex/server'
 import { CLINIC_TIME_ZONE } from '@/lib/ai/data-tools/values'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
-import { toStoredRow } from '@/lib/snapshots'
+import { applyAllOrNothing, toStoredRow, type RowOperation } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows of Convex, which has no types for them
@@ -223,15 +223,18 @@ export async function convertLead(conversation: InboxRow, person: Person) {
     created_at: now,
     updated_at: now,
   }
-  await upsertConvexDocumentByLegacyId('patients', patient.id, patient)
-  if (lead) {
-    await patchConvexDocumentByLegacyId('leads', String(lead.id), {
-      status: 'converted',
-      converted_patient_id: patient.id,
-      converted_at: now,
-      updated_at: now,
-    })
-  }
-  const updated = await updateConversation(conversation, { patient_id: patient.id })
+  // The three together. A patient without its links would look like a duplicate the next time.
+  // The conversation is read again because a message may have arrived.
+  const found = await findConversation(String(conversation.id), String(conversation.clinic_id))
+  const latest = 'error' in found ? conversation : found.conversation
+  const updated: InboxRow = { ...latest, patient_id: patient.id, updated_at: now }
+  const converted = { status: 'converted', converted_patient_id: patient.id, converted_at: now, updated_at: now }
+  const operations: RowOperation[] = [
+    { op: 'put', table: 'patients', row: patient },
+    ...(lead ? [{ op: 'put' as const, table: 'leads', row: { ...toStoredRow(lead), ...converted } }] : []),
+    { op: 'put', table: 'inbox_conversations', row: { ...updated, id: String(conversation.id) } },
+  ]
+  const before: Record<string, InboxRow | null> = { leads: lead && toStoredRow(lead), inbox_conversations: latest }
+  await applyAllOrNothing(operations, (table) => before[table])
   return { patient, conversation: updated, alreadyLinked: false }
 }
