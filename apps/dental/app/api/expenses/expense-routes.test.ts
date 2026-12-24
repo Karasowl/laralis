@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 type Row = Record<string, any>
@@ -58,6 +58,8 @@ beforeEach(() => {
     })),
   }
 })
+
+afterEach(() => vi.useRealTimers())
 
 describe('expense routes', () => {
   it('creates, lists, edits and deletes an expense of the clinic', async () => {
@@ -156,11 +158,24 @@ describe('recurring expenses', () => {
     expect((await update(data.id, { ...form, expense_date: '2026-07-10', recurrence_day: 10 })).data.next_recurrence_date).toBe('2026-08-10')
   })
 
-  it('stops when the repetition is cancelled and continues where it was when it comes back', async () => {
+  it('stops when the repetition is cancelled and continues on the next date when it comes back', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z'), toFake: ['Date'] })
+    const stop = { is_recurring: false, recurrence_interval: null, recurrence_day: null }
+    const again = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 }
+
     const id = await generatedUntilDecember()
-    const cancelled = await update(id, { ...form, is_recurring: false, recurrence_interval: undefined, recurrence_day: undefined })
-    expect(cancelled.data).toMatchObject({ is_recurring: false, next_recurrence_date: null })
-    expect((await update(id, form)).data.next_recurrence_date).toBe('2027-01-15')
+    expect((await update(id, stop)).data).toMatchObject({ is_recurring: false, next_recurrence_date: null })
+    expect((await update(id, again)).data.next_recurrence_date).toBe('2027-01-15')
+
+    // Cancelled before it created a month: the ones of September to December were not paid
+    const { data: paid } = await create({ ...monthly, amount_cents: 50000 })
+    await update(paid.id, stop)
+    expect((await update(paid.id, again)).data).toMatchObject({ next_recurrence_date: '2027-01-15', amount_cents: 50000 })
+  })
+
+  it('creates the past months of a new expense with a past date', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z'), toFake: ['Date'] })
+    expect((await create(monthly)).data.next_recurrence_date).toBe('2026-09-15')
   })
 })
 

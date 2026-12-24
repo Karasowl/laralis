@@ -19,6 +19,7 @@ import {
 import { ExpensePurchaseFields } from './ExpensePurchaseFields'
 import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
 import { RemoteSelectField } from './RemoteSelectField'
+import { RepeatedAmountNotice } from './RepeatedAmountNotice'
 import { useExpenseLabels } from './useExpenseLabels'
 import type { FailedLists } from './useExpenseOptions'
 
@@ -104,17 +105,22 @@ export function ExpenseForm({
             control={form.control}
             name="amount_pesos"
             render={({ field, fieldState }) => (
-              <InputField
-                ref={field.ref}
-                type="number"
-                label={t('form.fields.amount')}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                // Without limits, so the browser does not answer first in its own words
-                step="any"
-                error={fieldError(fieldState.error?.message)}
-                required
-              />
+              <div>
+                <InputField
+                  ref={field.ref}
+                  type="number"
+                  label={t('form.fields.amount')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  // Without limits, so the browser does not answer first in its own words
+                  step="any"
+                  error={fieldError(fieldState.error?.message)}
+                  required
+                />
+                {expense?.is_recurring && form.watch('is_recurring') && (
+                  <RepeatedAmountNotice expense={expense} amount={field.value} />
+                )}
+              </div>
             )}
           />
           <Controller

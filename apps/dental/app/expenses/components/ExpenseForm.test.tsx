@@ -122,6 +122,29 @@ describe('ExpenseForm', () => {
     }
   })
 
+  it('says that a new amount also corrects the first month of a recurring expense', () => {
+    const NOTICE = 'form.fields.repeatedAmountNotice'
+    const rent = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 1, amount_cents: 1850000 } as const
+    const { unmount } = render(<Fixture expense={expense(rent)} />)
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    type('form.fields.amount', '19500')
+    expect(screen.getByText(NOTICE)).toBeTruthy()
+    // The same amount, or nothing yet, changes no month
+    for (const amount of ['18500.00', '']) {
+      type('form.fields.amount', amount)
+      expect(screen.queryByText(NOTICE)).toBeNull()
+    }
+    // Without the repetition it is an expense like any other
+    type('form.fields.amount', '19500')
+    fireEvent.click(screen.getByLabelText('form.fields.isRecurring'))
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    unmount()
+
+    render(<Fixture expense={expense({ amount_cents: 1850000 })} />)
+    type('form.fields.amount', '19500')
+    expect(screen.queryByText(NOTICE)).toBeNull()
+  })
+
   it('marks as variable what changes with the treatments, and the person can say otherwise', () => {
     render(<Fixture />)
     expect(isVariable()).toBe(false)

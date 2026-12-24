@@ -90,6 +90,7 @@
         "recurrenceIntervalYearly": "Anual",
         "recurrenceDay": "Día de repetición",
         "recurrenceDayHelp": "Del 1 al 31. En los meses más cortos se registra el último día.",
+        "repeatedAmountNotice": "El monto nuevo también corrige el gasto del {date}. Los que ya se crearon después se quedan igual y los que vienen llegarán con este monto.",
         "relatedSupply": "Actualizar inventario de",
         "relatedSupplyNone": "No actualizar inventario",
         "relatedFixedCost": "Vincular a costo fijo",

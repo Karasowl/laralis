@@ -90,6 +90,7 @@
         "recurrenceIntervalYearly": "Yearly",
         "recurrenceDay": "Repeat day",
         "recurrenceDayHelp": "From 1 to 31. In shorter months it is added on the last day.",
+        "repeatedAmountNotice": "The new amount also corrects the expense of {date}. The ones already created after it stay the same, and the next ones will come with this amount.",
         "relatedSupply": "Update inventory for",
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",

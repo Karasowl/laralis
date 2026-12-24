@@ -44,6 +44,18 @@ describe('dueDateAfterEdit', () => {
     expect(dueDateAfterEdit(before, after, lastCreated)).toBe(next)
   })
 
+  it('continues on the next date when it repeats again, without the months that it was stopped', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z') })
+    const after = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15, expense_date: '2026-08-15' }
+    // As the screen leaves it when it is cancelled
+    const cancelled = { ...after, is_recurring: false, recurrence_interval: null, recurrence_day: null, next_recurrence_date: null }
+    expect(dueDateAfterEdit(cancelled, after, null)).toBe('2027-01-15')
+    expect(dueDateAfterEdit(cancelled, after, '2026-10-15')).toBe('2027-01-15')
+    expect(dueDateAfterEdit({ ...cancelled, recurrence_interval: 'monthly' }, after, null)).toBe('2027-01-15')
+    // The one of today is not in the past
+    expect(dueDateAfterEdit(cancelled, { ...after, recurrence_day: 24 }, null)).toBe('2026-12-24')
+  })
+
   it('does not create the past months of an old expense that never repeated', () => {
     vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z') })
     const after = { ...rent, expense_date: '2025-09-15' }

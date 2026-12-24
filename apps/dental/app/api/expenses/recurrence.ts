@@ -57,7 +57,11 @@ export function dueDateAfterEdit(before: Repetition, after: Repetition, lastCrea
   let due = following(!startsOver && created && created > after.expense_date ? created : after.expense_date)
   while (startsOver && created && due <= created) due = following(due)
 
-  // An old expense without a next date never repeated, and its past periods are not created now
-  while (before.is_recurring && !before.next_recurrence_date && due < clinicToday()) due = following(due)
+  // An expense that was here and starts to repeat, or repeats again, continues on the next date: what passed
+  // while it was stopped was almost never paid. Only a new expense with a past date creates its past periods.
+  // An old one without a next date never repeated either
+  const wasStopped = !repeats(before) || !before.next_recurrence_date
+  const today = clinicToday()
+  while (wasStopped && due < today) due = following(due)
   return due
 }
