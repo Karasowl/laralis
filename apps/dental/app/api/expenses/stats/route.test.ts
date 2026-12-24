@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 type Row = Record<string, any>
@@ -24,7 +24,10 @@ const add = (expense_date: string, amount_cents: number, body: Row = {}) =>
 
 beforeEach(() => {
   db.tables = { expenses: [], fixed_costs: [{ clinic_id: 'a', amount_cents: 3000000 }, { clinic_id: 'b', amount_cents: 1 }] }
+  // Already the 16th in UTC, still the 15th in the clinic
+  vi.useFakeTimers({ now: new Date('2026-12-16T02:00:00Z') })
 })
+afterEach(() => vi.useRealTimers())
 
 describe('GET /api/expenses/stats', () => {
   it('compares the fixed expenses with the plan of the chosen dates', async () => {
@@ -34,6 +37,26 @@ describe('GET /api/expenses/stats', () => {
       .toEqual({ planned: 3000000, actual: 3100000, variance: 100000, variance_percentage: 3.3 })
     // 15 of the 30 days of November
     expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 1500000, actual: 3000000 })
+  })
+
+  it('compares all the expenses with the plan of all their months, not of one', async () => {
+    add('2026-10-20', 2900000)
+    add('2026-11-05', 2900000)
+    // October and November whole, and 15 of the 31 days of December
+    expect((await stats()).vs_fixed_costs)
+      .toEqual({ planned: 7451613, actual: 5800000, variance: -1651613, variance_percentage: -22.2 })
+  })
+
+  it('takes the plan of the current month until today when there are no expenses', async () => {
+    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 0 })
+  })
+
+  it('completes the end of the dates that is missing', async () => {
+    add('2026-10-20', 2900000)
+    add('2026-12-31', 100000)
+    expect((await stats('?end_date=2026-10-31')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 2900000 })
+    // An expense written down for a next day takes its days of plan with it
+    expect((await stats('?start_date=2026-12-01')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 100000 })
   })
 
   it('counts as fixed an expense without the variable mark, as the form shows it', async () => {

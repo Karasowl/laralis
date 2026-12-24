@@ -7,8 +7,8 @@ import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { CLINIC_TIME_ZONE } from '@/lib/ai/data-tools/values'
 import { isFixedExpense } from '../expense-filters'
+import { clinicToday } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
 
@@ -73,8 +73,8 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         .filter(p => Math.abs(p.price_change_percentage) >= 15)
         .sort((a, b) => Math.abs(b.price_change_percentage) - Math.abs(a.price_change_percentage))
 
-      // Budget alert: the current month of the clinic, whose evening is already tomorrow in UTC
-      const endDate = new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TIME_ZONE }).format(new Date())
+      // Budget alert: the current month of the clinic
+      const endDate = clinicToday()
       const startDate = `${endDate.slice(0, 7)}-01`
 
       if (!shouldReturnConvexData('expenses')) {

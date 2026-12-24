@@ -7,6 +7,7 @@ import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
 import { isFixedExpense, matchesExpenseFilters, readExpenseFilters } from '../expense-filters'
+import { planPeriod } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
 
@@ -113,9 +114,8 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         .sort((a, b) => a.month.localeCompare(b.month))
 
       const monthlyPlannedCents = (fixedCosts || []).reduce((sum, f) => sum + (f.amount_cents || 0), 0)
-      const plannedCents = startDate && endDate
-        ? prorateMonthlyAmountForRange(monthlyPlannedCents, startDate, endDate)
-        : monthlyPlannedCents
+      const period = planPeriod(periodExpenses.map((e) => String(e.expense_date || '').slice(0, 10)), startDate, endDate)
+      const plannedCents = prorateMonthlyAmountForRange(monthlyPlannedCents, period.from, period.to)
 
       // CRITICAL: Only compare FIXED expenses against planned fixed costs
       // Variable expenses are excluded because they are tied to treatments.
