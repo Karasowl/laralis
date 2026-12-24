@@ -28,6 +28,8 @@ export interface CategoryOption {
   code?: string | null
   name?: string | null
   display_name?: string | null
+  is_system?: boolean | null
+  clinic_id?: string | null
 }
 
 export type ProfitStatus = 'loss' | 'low' | 'ok'
@@ -92,14 +94,20 @@ export function priceFigures(service: ListedService) {
 
 export type PriceFigures = ReturnType<typeof priceFigures>
 
+/** Every clinic has these ones, and none can change them. */
+export const comesWithLaralis = ({ is_system, clinic_id }: CategoryOption) => !!is_system && !clinic_id
+
 /**
  * Names of the categories. Each service keeps the id, the code or the name of its own, depending on
  * the screen that saved it. Null when there is no name to show.
+ * The ones that come with Laralis are stored in Spanish, so `translate` gives their name in other languages.
  */
-export function categoryLabeler(categories: CategoryOption[]) {
+export function categoryLabeler(categories: CategoryOption[], translate?: (code: string) => string | undefined) {
   const labels = new Map<string, string>()
-  for (const { id, code, name, display_name } of categories) {
-    const label = display_name || name || code
+  for (const category of categories) {
+    const { id, code, name, display_name } = category
+    const translated = comesWithLaralis(category) ? translate?.(normalizeText(code || name)) : undefined
+    const label = translated || display_name || name || code
     for (const key of [id, code, name, display_name].map(normalizeText)) {
       if (label && key && !labels.has(key)) labels.set(key, label)
     }

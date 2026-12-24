@@ -13,7 +13,8 @@ import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { ServiceMobileCard } from './ServiceMobileCard'
 import { ServicePricePopover } from './ServicePricePopover'
-import { categoryLabeler, serviceRow, type CategoryOption, type ListedService, type ServiceRow } from './service-row'
+import { serviceRow, type CategoryOption, type ListedService, type ServiceRow } from './service-row'
+import { useCategoryLabeler } from './use-category-labeler'
 
 const NO_CATEGORIES: CategoryOption[] = []
 
@@ -53,10 +54,11 @@ export function ServicesTable<T extends ListedService>({
   // Each layout has its own box, so what was typed in one cannot stay hiding services in the other
   useEffect(() => setSearch(''), [isPhone])
 
-  const rows = useMemo(() => {
-    const labelOf = categoryLabeler(categories)
-    return services.map((service) => serviceRow(service, labelOf(service.category) ?? t('no_category')))
-  }, [services, categories, t])
+  const labelOf = useCategoryLabeler(categories)
+  const rows = useMemo(
+    () => services.map((service) => serviceRow(service, labelOf(service.category) ?? t('no_category'))),
+    [services, labelOf, t]
+  )
 
   const filterConfigs = useMemo((): FilterConfig[] => {
     const shownCategories = Array.from(new Set(rows.map((row) => row.category))).sort((a, b) => a.localeCompare(b))

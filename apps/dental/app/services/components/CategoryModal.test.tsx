@@ -7,8 +7,9 @@ import { CategoryModal } from './CategoryModal'
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('next-intl', () => {
+  // Any text is its key, except the category that comes with Laralis
   const t = Object.assign(
-    (key: string, values?: Record<string, unknown>) => [key, ...Object.values(values ?? {})].join(' '),
+    (key: string, values?: Record<string, unknown>) => [key === 'otros' ? 'Other' : key, ...Object.values(values ?? {})].join(' '),
     { has: () => true }
   )
   return { useTranslations: () => t }
@@ -106,9 +107,10 @@ describe('new category', () => {
 describe('existing category', () => {
   it('leaves alone the ones that come with Laralis', () => {
     render(modal())
+    expect(screen.getByText('Other')).not.toBeNull()
     expect(screen.getByText('category_default')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'edit: Otros' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'delete: Otros' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'edit: Other' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'delete: Other' })).toBeNull()
   })
 
   it('is renamed with Enter, without creating another one', async () => {
@@ -142,7 +144,7 @@ describe('existing category', () => {
     press('delete: Ortodoncia infantil')
     expect(remove).not.toHaveBeenCalled()
     const question = screen.getByRole('group', { name: 'category_delete_question Ortodoncia infantil' })
-    expect(within(question).getByText('category_delete_moves Otros')).not.toBeNull()
+    expect(within(question).getByText('category_delete_moves Other')).not.toBeNull()
     fireEvent.click(within(question).getByRole('button', { name: 'cancel' }))
     expect(screen.queryByRole('group', { name: /question/ })).toBeNull()
 

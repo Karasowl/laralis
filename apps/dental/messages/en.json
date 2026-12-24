@@ -1742,7 +1742,9 @@
       "periodoncia": "Periodontics",
       "otros": "Other",
       "create_title": "Create Category",
-      "create_description": "Enter the category name and an optional description"
+      "create_description": "Enter the category name and an optional description",
+      "diagnostico": "Diagnostic",
+      "emergencia": "Emergency"
     },
     "supplies": {
       "create_title": "Create Supply",

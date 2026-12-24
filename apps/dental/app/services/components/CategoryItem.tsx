@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { CategoryRow } from '@/hooks/use-categories'
 import { cn } from '@/lib/utils'
+import { comesWithLaralis } from './service-row'
 
 const MAX_LETTERS = 100
 const ACTION = 'min-h-11 shrink-0 rounded-md px-2 text-sm aria-disabled:opacity-50'
@@ -23,13 +24,15 @@ export function nameProblem(name: string): string | null {
 
 interface CategoryItemProps {
   category: CategoryRow
+  /** The name that the person reads */
+  label: string
   /** Where the things of this category go when it is deleted */
   generalCategory: string
   onRename: (id: string, name: string) => Promise<boolean>
   onDelete: (id: string) => Promise<boolean>
 }
 
-export function CategoryItem({ category, generalCategory, onRename, onDelete }: CategoryItemProps) {
+export function CategoryItem({ category, label, generalCategory, onRename, onDelete }: CategoryItemProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const fieldError = useFieldError()
@@ -42,8 +45,7 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
   const box = useRef<HTMLDivElement>(null)
 
   const id = category.id
-  const label = category.display_name || category.name || category.code || ''
-  const comesWithLaralis = !!category.is_system && !category.clinic_id
+  const isShared = comesWithLaralis(category)
 
   const go = (next: typeof mode) => {
     setLastMode(mode)
@@ -140,9 +142,9 @@ export function CategoryItem({ category, generalCategory, onRename, onDelete }: 
     <div className="flex items-center">
       <Badge variant="secondary" className="min-w-0 flex-1 justify-start rounded-2xl text-xs">
         <span className="min-w-0 break-words">{label}</span>
-        {comesWithLaralis && <span className="ml-2 shrink-0 font-normal text-muted-foreground">{t('category_default')}</span>}
+        {isShared && <span className="ml-2 shrink-0 font-normal text-muted-foreground">{t('category_default')}</span>}
       </Badge>
-      {id && !comesWithLaralis && (
+      {id && !isShared && (
         <>
           <button
             type="button"

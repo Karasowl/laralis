@@ -1758,7 +1758,9 @@
       "periodoncia": "Periodoncia",
       "otros": "Otros",
       "create_title": "Crear Categoría",
-      "create_description": "Ingresa el nombre y una descripción opcional para la categoría"
+      "create_description": "Ingresa el nombre y una descripción opcional para la categoría",
+      "diagnostico": "Diagnóstico",
+      "emergencia": "Emergencia"
     },
     "supplies": {
       "create_title": "Crear Insumo",

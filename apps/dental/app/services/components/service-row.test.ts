@@ -130,4 +130,20 @@ describe('categoryLabeler', () => {
     expect(labelOf('  ')).toBeNull()
     expect(labelOf('0c9f8d11-aaaa-4bbb-8ccc-1234567890ab')).toBeNull()
   })
+
+  it('translates the ones that come with Laralis, whatever a service keeps of them, and never what the clinic wrote', () => {
+    const english: Record<string, string> = { cirugia: 'Surgery', otros: 'Other' }
+    const shared = { is_system: true, clinic_id: null }
+    const nameOf = categoryLabeler(
+      [
+        { id: 'c1', name: 'cirugia', display_name: 'Cirugía', ...shared },
+        { id: 'c2', name: 'laser', display_name: 'Láser', ...shared },
+        { id: 'c3', name: 'otros', display_name: 'Otros', is_system: false, clinic_id: 'norte' },
+      ],
+      (code) => english[code]
+    )
+    for (const stored of ['c1', 'cirugia', 'Cirugía', 'CIRUGÍA ']) expect(nameOf(stored)).toBe('Surgery')
+    expect(nameOf('laser')).toBe('Láser')
+    expect(nameOf('otros')).toBe('Otros')
+  })
 })

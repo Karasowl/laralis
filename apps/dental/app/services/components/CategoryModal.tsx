@@ -9,7 +9,7 @@ import { FormModal } from '@/components/ui/form-modal'
 import type { CategoryRow } from '@/hooks/use-categories'
 import { CategoryItem, nameProblem } from './CategoryItem'
 import { FocusedContent } from './FocusedContent'
-import { categoryLabeler } from './service-row'
+import { useCategoryLabeler } from './use-category-labeler'
 
 interface CategoryModalProps {
   open: boolean
@@ -38,6 +38,7 @@ export function CategoryModal({
   const tCommon = useTranslations('common')
   const tRoot = useTranslations()
   const fieldError = useFieldError()
+  const labelOf = useCategoryLabeler(categories)
   const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -81,15 +82,19 @@ export function CategoryModal({
             <div className="mt-4 space-y-2">
               <p className="text-sm font-medium text-muted-foreground">{tRoot('existing_categories')}</p>
               <div className="flex flex-col gap-2">
-                {categories.map((category) => (
-                  <CategoryItem
-                    key={category.id || category.code || category.name}
-                    category={category}
-                    generalCategory={categoryLabeler(categories)('otros') as string}
-                    onRename={onUpdateCategory}
-                    onDelete={onDeleteCategory}
-                  />
-                ))}
+                {categories.map((category) => {
+                  const key = category.id || category.code || category.name
+                  return (
+                    <CategoryItem
+                      key={key}
+                      category={category}
+                      label={labelOf(key) ?? ''}
+                      generalCategory={labelOf('otros') as string}
+                      onRename={onUpdateCategory}
+                      onDelete={onDeleteCategory}
+                    />
+                  )
+                })}
               </div>
             </div>
           )}
