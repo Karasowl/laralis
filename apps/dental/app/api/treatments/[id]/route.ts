@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { followFirstVisit } from '@/lib/patients/first-visit';
 import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time';
@@ -273,26 +274,10 @@ export async function PUT(
         }
       }
 
-      if (updated.patient_id && updated.status === 'completed') {
-        try {
-          const treatments = await listConvexDocumentsByClinic('treatments', clinicId)
-          const completedDates = treatments
-            .filter((row: any) => row.patient_id === updated.patient_id && row.status === 'completed' && row.treatment_date)
-            .map((row: any) => String(row.treatment_date))
-            .sort()
-          const earliest = completedDates[0]
-          if (earliest) {
-            const patient = await getConvexDocumentByLegacyId('patients', updated.patient_id) as Record<string, any> | null
-            if (patient && (!patient.first_visit_date || String(patient.first_visit_date) > earliest)) {
-              await patchConvexDocumentByLegacyId('patients', updated.patient_id, {
-                first_visit_date: earliest,
-                updated_at: new Date().toISOString(),
-              })
-            }
-          }
-        } catch (e) {
-          console.warn('[treatments PUT] Failed to adjust Convex patient first_visit_date:', e)
-        }
+      try {
+        await followFirstVisit(clinicId, current, updated)
+      } catch (e) {
+        console.warn('[treatments PUT] Failed to adjust Convex patient first_visit_date:', e)
       }
 
       return NextResponse.json({
@@ -515,6 +500,11 @@ export async function DELETE(
       }
 
       await deleteConvexDocumentByLegacyId('treatments', params.id)
+      try {
+        await followFirstVisit(clinicId, treatment, null)
+      } catch (e) {
+        console.warn('[treatments DELETE] Failed to adjust Convex patient first_visit_date:', e)
+      }
 
       return NextResponse.json({ data: null, message: 'Treatment deleted successfully' })
     }

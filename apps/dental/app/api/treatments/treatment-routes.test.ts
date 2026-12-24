@@ -302,6 +302,32 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toEqual(before)
   })
 
+  it('keeps the first visit of each patient where their treatments say', async () => {
+    const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
+    tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
+    const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
+
+    // The year typed wrong
+    await create({ treatment_date: '2025-06-09', status: 'completed' })
+    const { id } = tables.treatments[1]
+    expect(firstVisits()).toEqual(['2025-06-09', null])
+
+    await PUT(request('PUT', { treatment_date: '2026-06-09' }), on(id))
+    expect(firstVisits()).toEqual(['2026-06-09', null])
+
+    await PUT(request('PUT', { patient_id: OTHER_PATIENT }), on(id))
+    expect(firstVisits()).toEqual([null, '2026-06-09'])
+
+    await PUT(request('PUT', { status: 'cancelled' }), on(id))
+    expect(firstVisits()).toEqual([null, null])
+
+    await PUT(request('PUT', { status: 'completed' }), on(id))
+    expect(firstVisits()).toEqual([null, '2026-06-09'])
+
+    await DELETE(request('DELETE'), on(id))
+    expect(firstVisits()).toEqual([null, null])
+  })
+
   it('leaves without an hour the one whose hour was cleared', async () => {
     await PUT(request('PUT', { treatment_time: '' }), on('booked'))
     expect(saved('booked')).toMatchObject({ treatment_time: null })
