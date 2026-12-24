@@ -4,6 +4,7 @@ import { pesosToCents } from '@/lib/money'
 import { hasDiscount, type ListedService } from './service-row'
 
 const MAX_FIXED_PESOS = 99_999_999.99
+const MAX_REASON = 500
 
 /** The amount stays as it was typed, so a half written one never changes under the cursor. */
 export interface DiscountDraft {
@@ -32,10 +33,11 @@ export const discountSchema = ({ priceCents, removable = true }: DiscountRules =
       discount_value: z.string(),
       discount_reason: z.string(),
     })
-    .superRefine(({ discount_type: type, discount_value }, ctx) => {
+    .superRefine(({ discount_type: type, discount_value, discount_reason }, ctx) => {
       const reject = (field: keyof DiscountDraft, message: string) =>
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message })
       const value = Number(discount_value)
+      if (type !== 'none' && discount_reason.length > MAX_REASON) reject('discount_reason', 'services.errors.reason_long')
 
       if (type === 'none') {
         if (!removable) reject('discount_type', 'services.errors.discount_type')

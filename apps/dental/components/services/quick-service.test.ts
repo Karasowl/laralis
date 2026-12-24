@@ -66,6 +66,7 @@ describe('basicsSchema', () => {
 
   it('explains each field that is empty or makes no sense', () => {
     expect(problems({ name: '   ' })).toEqual(['services.errors.name'])
+    expect(problems({ name: 'a'.repeat(201) })).toEqual(['services.errors.name_long'])
     for (const minutes of ['', '0', '-5', '45.5', '1441']) expect(problems({ minutes })).toEqual(['services.errors.minutes'])
     for (const markup of ['', '-1', '1000']) expect(problems({ markup })).toEqual(['services.errors.margin'])
   })

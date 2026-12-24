@@ -107,6 +107,8 @@ describe('serviceDraftSchema', () => {
 
   it('explains each problem next to its field', () => {
     expect(problems({ name: '  ' })).toEqual(['name services.errors.name'])
+    expect(problems({ name: 'a'.repeat(201) })).toEqual(['name services.errors.name_long'])
+    expect(problems({ description: 'a'.repeat(5001) })).toEqual(['description services.errors.description_long'])
     expect(problems({ est_minutes: '' })).toEqual(['est_minutes services.errors.minutes'])
     expect(problems({ est_minutes: '1.5' })).toEqual(['est_minutes services.errors.minutes'])
     expect(problems({ price: '' })).toEqual(['price services.errors.price'])

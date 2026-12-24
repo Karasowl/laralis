@@ -142,7 +142,9 @@ export function DiscountDialog({
                 placeholder={t('discount_reason_placeholder')}
                 aria-describedby={`${id}-reason-help`}
                 {...form.register('discount_reason')}
+                {...errorProps('discount_reason')}
               />
+              {errorText('discount_reason')}
               <p id={`${id}-reason-help`} className="text-xs text-muted-foreground mt-1">{t('discount_reason_helper')}</p>
             </div>
           )}

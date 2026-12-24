@@ -33,7 +33,7 @@ const isBetween = (typed: string, min: number, max: number) =>
 
 // Same limits as the API. The messages are translation keys.
 export const basicsSchema = z.object({
-  name: z.string().trim().min(1, 'services.errors.name'),
+  name: z.string().trim().min(1, 'services.errors.name').max(200, 'services.errors.name_long'),
   minutes: z
     .string()
     .refine((typed) => isBetween(typed, 1, 24 * 60) && Number.isInteger(Number(typed)), 'services.errors.minutes'),

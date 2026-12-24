@@ -2,10 +2,9 @@
 
 import { useMemo, type ChangeEvent } from 'react'
 import { useForm, Controller } from 'react-hook-form'
-import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
+import { FormGrid, FormSection, InputField, SelectField, TextareaField } from '@/components/ui/form-field'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { getDefaultRecurrenceDay } from '@/lib/calc/expense-recurrence'
@@ -108,35 +107,41 @@ export function ExpenseForm({
           <Controller
             control={form.control}
             name="description"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <InputField
+                ref={field.ref}
                 label={t('form.fields.description')}
                 value={field.value}
                 onChange={field.onChange}
                 placeholder={t('form.fields.descriptionPlaceholder')}
+                error={fieldError(fieldState.error?.message)}
               />
             )}
           />
           <Controller
             control={form.control}
             name="vendor"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <InputField
+                ref={field.ref}
                 label={t('form.fields.vendor')}
                 value={field.value}
                 onChange={field.onChange}
                 placeholder={t('form.fields.vendorPlaceholder')}
+                error={fieldError(fieldState.error?.message)}
               />
             )}
           />
           <Controller
             control={form.control}
             name="invoice_number"
-            render={({ field }) => (
+            render={({ field, fieldState }) => (
               <InputField
+                ref={field.ref}
                 label={t('form.fields.invoice')}
                 value={field.value}
                 onChange={field.onChange}
+                error={fieldError(fieldState.error?.message)}
               />
             )}
           />
@@ -144,16 +149,16 @@ export function ExpenseForm({
         <Controller
           control={form.control}
           name="notes"
-          render={({ field }) => (
-            <div className="space-y-1">
-              <Label htmlFor="expense-notes">{t('form.fields.notes')}</Label>
-              <Textarea
-                id="expense-notes"
-                value={field.value || ''}
-                onChange={(event) => field.onChange(event.target.value)}
-                rows={3}
-              />
-            </div>
+          render={({ field, fieldState }) => (
+            <TextareaField
+              ref={field.ref}
+              id="expense-notes"
+              label={t('form.fields.notes')}
+              value={field.value || ''}
+              onChange={field.onChange}
+              error={fieldError(fieldState.error?.message)}
+              rows={3}
+            />
           )}
         />
       </FormSection>

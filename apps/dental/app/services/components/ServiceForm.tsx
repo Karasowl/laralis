@@ -199,13 +199,14 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
         <Controller
           control={control}
           name="description"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <TextareaField
               id="service-description"
               label={t('fields.description')}
               value={field.value}
               onChange={field.onChange}
               placeholder={t('description_placeholder')}
+              error={fieldError(fieldState.error?.message)}
               rows={3}
             />
           )}

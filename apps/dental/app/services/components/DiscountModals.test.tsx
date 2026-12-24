@@ -92,6 +92,16 @@ describe('SingleDiscountModal', () => {
     expect(onApply).not.toHaveBeenCalled()
   })
 
+  it('explains next to the reason that it is too long', async () => {
+    const { onApply } = openSingle(cleaning)
+    type('type', 'percentage')
+    type('percentage', '10')
+    type('reason', 'a'.repeat(501))
+    press('apply_discount')
+    expect((await screen.findByText('services.errors.reason_long')).id).toBe(field('reason').getAttribute('aria-describedby'))
+    expect(onApply).not.toHaveBeenCalled()
+  })
+
   it('removes the discount even when the amount was left empty', async () => {
     const { onApply } = openSingle(filling)
     type('percentage', '')

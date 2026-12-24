@@ -64,12 +64,12 @@ export const recipeDraftSchema = z.array(
 
 export const serviceDraftSchema = z
   .object({
-    name: z.string().trim().min(1, 'services.errors.name'),
+    name: z.string().trim().min(1, 'services.errors.name').max(200, 'services.errors.name_long'),
     category: z.string(),
     est_minutes: z
       .string()
       .refine((value) => isBetween(value, 1, 1440) && Number.isInteger(Number(value)), 'services.errors.minutes'),
-    description: z.string(),
+    description: z.string().max(5000, 'services.errors.description_long'),
     margin_pct: z.string(),
     price: z.string(),
     priceRules: z.boolean(),
