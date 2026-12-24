@@ -256,8 +256,12 @@ async function createTreatmentsInConvex(
     return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
   }
 
-  if (savedBefore && (await Promise.all(ids.map((id) => read('treatments', id)))).some(wasChangedSinceSaved)) {
-    return treatmentError(409, 'already_saved', 'This form was saved before, and what it saved was changed since.');
+  if (savedBefore) {
+    const oneMore = idFromRequest(clinicId, payloadBody.request_id, treatmentCount);
+    const [savedMore, ...rows] = await Promise.all([oneMore, ...ids].map((id) => read('treatments', id)));
+    if (savedMore || rows.some(wasChangedSinceSaved)) {
+      return treatmentError(409, 'already_saved', 'This form saved more than it asks for now, or it was changed since.');
+    }
   }
 
   if (takesTime) {

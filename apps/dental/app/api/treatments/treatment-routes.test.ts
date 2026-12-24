@@ -224,6 +224,17 @@ describe('creating a treatment', () => {
     expect(saved(id)).toMatchObject({ amount_paid_cents: 90000, pending_balance_cents: 0, is_paid: true })
   })
 
+  it('says that three were saved when the form is sent again asking for one', async () => {
+    const batch = { treatment_date: '2026-06-09', treatment_time: '', status: 'completed', request_id: FORM }
+    await create({ ...batch, quantity: 3 })
+
+    const again = await create({ ...batch, quantity: 1 })
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({ code: 'already_saved' })
+    expect(tables.treatments).toHaveLength(4)
+  })
+
   it('registers a service that uses no supplies, like a first visit', async () => {
     tables.service_supplies = []
 
