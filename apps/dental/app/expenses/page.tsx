@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
 import { useDialogSave } from '@/app/assets/use-dialog-save'
+import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -75,9 +76,8 @@ export default function ExpensesPage() {
   } = useExpenseOptions({ clinicId })
 
   const [createOpen, setCreateOpen] = useState(false)
-  const [editExpense, setEditExpense] = useState<ExpenseWithRelations | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<ExpenseWithRelations | null>(null)
-  const [deleteLoading, setDeleteLoading] = useState(false)
+  const editDialog = useItemDialog<ExpenseWithRelations>()
+  const deleteDialog = useItemDialog<ExpenseWithRelations>()
   const [search, setSearch] = useState('')
 
   const createForm = useForm<ExpenseFormData>({
@@ -92,7 +92,7 @@ export default function ExpensesPage() {
     mode: 'onBlur',
   })
 
-  // Modal handlers
+  // Each form takes its values when it opens. Cleaning them on closing would show an empty form on the way out
   const openCreateModal = useCallback(() => {
     if (!canCreate) return
     const values = getDefaultFormValues()
@@ -103,26 +103,17 @@ export default function ExpensesPage() {
     setCreateOpen(true)
   }, [createForm, canCreate, categoryOptions])
 
-  const closeCreateModal = useCallback(() => {
-    setCreateOpen(false)
-    createForm.reset(getDefaultFormValues())
-  }, [createForm])
-
+  const showEdit = editDialog.show
   const openEditModal = useCallback((expense: ExpenseWithRelations) => {
     if (!canEdit) return
-    setEditExpense(expense)
     editForm.reset(mapExpenseToFormValues(expense))
-  }, [editForm, canEdit])
-
-  const closeEditModal = useCallback(() => {
-    setEditExpense(null)
-    editForm.reset(mapExpenseToFormValues(undefined))
-  }, [editForm])
+    showEdit(expense)
+  }, [editForm, canEdit, showEdit])
 
   // Use columns hook
   const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel } = useExpenseColumns({
     onEdit: openEditModal,
-    onDelete: setDeleteTarget,
+    onDelete: deleteDialog.show,
     canEdit,
     canDelete,
   })
@@ -145,25 +136,15 @@ export default function ExpensesPage() {
     expense.related_supply_id && expense.quantity && expense.auto_processed && t('modals.delete.stockNote'),
   ].filter(Boolean).join(' ')
 
-  const deleteExpenseConfirmed = async () => {
-    if (!canDelete) return
-    if (!deleteTarget) return
-    setDeleteLoading(true)
-    const success = await deleteExpense(deleteTarget.id)
-    // With a slow connection the person may already be deciding about another one
-    if (success) setDeleteTarget((current) => (current?.id === deleteTarget.id ? null : current))
-    setDeleteLoading(false)
-  }
-
-  const saveNew = useDialogSave(createOpen, createExpense, closeCreateModal)
+  const saveNew = useDialogSave(createOpen, createExpense, () => setCreateOpen(false))
   const handleCreateSubmit = createForm.handleSubmit(async (values) => {
     if (canCreate) await saveNew(values)
   })
 
   const saveEdit = useDialogSave(
-    Boolean(editExpense),
-    async (values: ExpenseFormData) => (editExpense ? updateExpense(editExpense.id, values) : false),
-    closeEditModal
+    editDialog.open,
+    async (values: ExpenseFormData) => (editDialog.item ? updateExpense(editDialog.item.id, values) : false),
+    editDialog.hide
   )
   const handleEditSubmit = editForm.handleSubmit(async (values) => {
     if (canEdit) await saveEdit(values)
@@ -264,7 +245,7 @@ export default function ExpensesPage() {
         {canCreate && (
           <FormModal
             open={createOpen}
-            onOpenChange={(open) => { if (!open) closeCreateModal() }}
+            onOpenChange={setCreateOpen}
             title={t('form.createTitle')}
             description={t('form.createDescription')}
             submitLabel={t('form.submit.create')}
@@ -290,8 +271,8 @@ export default function ExpensesPage() {
 
         {canEdit && (
           <FormModal
-            open={Boolean(editExpense)}
-            onOpenChange={(open) => { if (!open) closeEditModal() }}
+            open={editDialog.open}
+            onOpenChange={(open) => { if (!open) editDialog.hide() }}
             title={t('form.editTitle')}
             description={t('form.editDescription')}
             submitLabel={t('form.submit.update')}
@@ -304,7 +285,7 @@ export default function ExpensesPage() {
               <ExpenseForm
                 form={editForm}
                 t={t}
-                expense={editExpense}
+                expense={editDialog.item}
                 categoryOptions={categoryOptions.slice(1)}
                 getSubcategoriesForCategory={getSubcategoriesForCategory}
                 supplyOptions={supplyOptions}
@@ -317,15 +298,14 @@ export default function ExpensesPage() {
 
         {canDelete && (
           <ConfirmDialog
-            open={Boolean(deleteTarget)}
-            onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+            open={deleteDialog.open}
+            onOpenChange={(open) => { if (!open) deleteDialog.hide() }}
             title={t('modals.delete.title')}
-            description={deleteTarget ? deleteDescription(deleteTarget) : undefined}
-            onConfirm={deleteExpenseConfirmed}
+            description={deleteDialog.item ? deleteDescription(deleteDialog.item) : undefined}
+            onConfirm={deleteDialog.confirm((expense) => deleteExpense(expense.id))}
             confirmText={tCommon('delete')}
             cancelText={tCommon('cancel')}
             variant="destructive"
-            loading={deleteLoading}
           />
         )}
       </div>
