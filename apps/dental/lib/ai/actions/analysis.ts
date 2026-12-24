@@ -140,7 +140,7 @@ export function patientRetention(
     const patient = String(treatment.patient_id)
     visits.set(patient, (visits.get(patient) ?? new Set()).add(day))
   }
-  const first = firstVisitByPatient(rows.treatments)
+  const first = firstVisitByPatient(rows.treatments, today)
   const counts = Array.from(visits.values(), (days) => days.size)
   const isNew = (patient: string) => inRange(first.get(patient) ?? '', range)
   const newPatients = Array.from(visits.keys()).filter(isNew).length
@@ -218,13 +218,14 @@ const METRICS: Record<NonNullable<ActionParams['compare_periods']['metrics']>[nu
 
 export function comparePeriods(
   params: ActionParams['compare_periods'],
-  rows: { treatments: Row[]; expenses: Row[] }
+  rows: { treatments: Row[]; expenses: Row[] },
+  today: string
 ) {
   const first = { from: params.period1_start, to: params.period1_end }
   const second = { from: params.period2_start, to: params.period2_end }
   const wanted = params.metrics?.length ? params.metrics.flatMap((metric) => METRICS[metric] ?? []) : null
   const values = (range: DateRange): Record<ComparedMetric, number> => {
-    const totals = periodTotals(rows, range)
+    const totals = periodTotals(rows, range, today)
     return {
       income: totals.income_cents,
       expenses: totals.expenses_cents ?? 0,

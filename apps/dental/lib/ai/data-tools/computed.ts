@@ -3,7 +3,7 @@
  * the same number a person sees, instead of working it out again.
  */
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
-import { firstVisitByPatient, treatmentCost, treatmentIncome } from '../snapshot/period-totals'
+import { firstVisitByPatient, treatmentCost, treatmentIncome, treatmentProfit } from '../snapshot/period-totals'
 import { cents, dayOf } from '../snapshot/rows'
 import { assetDepreciation, serviceCosts, type ServiceCost } from '../snapshot/service-costs'
 import type { DataRow } from './catalog'
@@ -15,7 +15,7 @@ export function withTreatmentMoney(row: DataRow): DataRow {
     income_cents: treatmentIncome(row),
     pending_balance_cents: sold ? getTreatmentOutstandingBalanceCents(row) : 0,
     cost_cents: treatmentCost(row),
-    profit_cents: sold ? cents(row.price_cents) - treatmentCost(row) : 0,
+    profit_cents: treatmentProfit(row),
   }
 }
 
@@ -29,8 +29,8 @@ export const withoutFinances = (row: DataRow): DataRow =>
   Object.fromEntries(Object.entries(row).filter(([field]) => !FINANCE_FIELDS.includes(field)))
 
 /** The day of the first appointment is the day the panel counts a patient as new */
-export function withVisits(patients: DataRow[], treatments: DataRow[]): DataRow[] {
-  const first = firstVisitByPatient(treatments)
+export function withVisits(patients: DataRow[], treatments: DataRow[], today: string): DataRow[] {
+  const first = firstVisitByPatient(treatments, today)
   const last = new Map<string, string>()
   for (const treatment of treatments) {
     const day = dayOf(treatment.treatment_date)

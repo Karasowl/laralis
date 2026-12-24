@@ -18,7 +18,7 @@ import { resolveAcquisitionType } from '@/lib/patients/acquisition'
 import { loadCostInputs, loadRecipes } from '../snapshot/sources'
 import { DATA_CATALOG, isHiddenField, type DataRow, type DataTableName } from './catalog'
 import { FINANCE_FIELDS, withDepreciation, withoutFinances, withServiceCosts, withTreatmentMoney, withVisits } from './computed'
-import { isEmpty } from './values'
+import { clinicToday, isEmpty } from './values'
 
 // Upper bound of the Convex listByClinic query
 export const SOURCE_ROW_CAP = 10_000
@@ -174,7 +174,7 @@ export class ClinicDataLoader {
       return (await this.can('financial_reports.view')) ? priced : priced.map(withoutFinances)
     }
     if (table === 'assets') return rows.map(withDepreciation)
-    if (table === 'patients' && (await this.canRead('treatments'))) return withVisits(rows, await this.rows('treatments'))
+    if (table === 'patients' && (await this.canRead('treatments'))) return withVisits(rows, await this.rows('treatments'), clinicToday())
     if (table === 'services') {
       const [costs, supplies, recipes] = await Promise.all([loadCostInputs(this), this.rows('supplies'), loadRecipes(rows)])
       return withServiceCosts(rows, { ...costs, supplies, recipes })

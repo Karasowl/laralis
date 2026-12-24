@@ -61,9 +61,9 @@ const ANALYSTS: { [A in ActionType]?: Analyst<A> } = {
     const [rows, treatments] = await Promise.all([loadPriceRows(loader), loader.rows('treatments')])
     return outcome(analysis.suppliesToBuy(params, { ...rows, treatments }, today), reports.suppliesReport, text)
   },
-  compare_periods: async (params, { loader, text }) => {
+  compare_periods: async (params, { loader, today, text }) => {
     const [treatments, expenses] = await Promise.all([loader.rows('treatments'), loader.rows('expenses')])
-    return outcome(analysis.comparePeriods(params, { treatments, expenses }), reports.comparisonReport, text)
+    return outcome(analysis.comparePeriods(params, { treatments, expenses }, today), reports.comparisonReport, text)
   },
 }
 

@@ -31,23 +31,19 @@ export function breakEven(
   today: string
 ): BreakEven {
   const fixed = monthlyFixedCosts(rows)
-  // Both ends count, so 90 days back are 91 calendar days
-  const range = lastDays(today, LOOKBACK_DAYS + 1)
-  const sample = rows.treatments.filter(
-    (row) => row.status === 'completed' && cents(row.price_cents) > 0 && inRange(dayOf(row.treatment_date), range)
-  )
-  const billed = sample.reduce((total, row) => total + cents(row.price_cents), 0)
-  const materials = sample.reduce(
-    (total, row) => total + Math.min(cents(row.variable_cost_cents), cents(row.price_cents)),
-    0
-  )
-  const share = sample.length > 0 ? materials / billed : ASSUMED_VARIABLE_COST_PCT / 100
+  const range = lastDays(today, LOOKBACK_DAYS)
+  const completed = rows.treatments.filter((row) => row.status === 'completed' && inRange(dayOf(row.treatment_date), range))
+  // A refunded treatment used its materials and left no income
+  const sold = completed.filter((row) => !row.is_refunded && cents(row.price_cents) > 0)
+  const billed = sold.reduce((total, row) => total + cents(row.price_cents), 0)
+  const materials = completed.reduce((total, row) => total + cents(row.variable_cost_cents), 0)
+  const share = billed > 0 ? Math.min(1, materials / billed) : ASSUMED_VARIABLE_COST_PCT / 100
   const needed =
     share < 1
       ? calculateBreakEvenPoint({ monthlyFixedCostsCents: fixed.total_cents, averageVariablePercentage: share })
           .breakEvenRevenueCents
       : null
-  const average = sample.length > 0 ? Math.round(billed / sample.length) : null
+  const average = sold.length > 0 ? Math.round(billed / sold.length) : null
 
   return {
     fixed_costs_cents: fixed.manual_cents,
@@ -55,8 +51,8 @@ export function breakEven(
     fixed_total_cents: fixed.total_cents,
     variable_cost_pct: round2(share * 100),
     contribution_margin_pct: round2((1 - share) * 100),
-    variable_cost_source: sample.length > 0 ? 'last_90_days' : 'assumed',
-    treatments_used: sample.length,
+    variable_cost_source: billed > 0 ? 'last_90_days' : 'assumed',
+    treatments_used: sold.length,
     revenue_needed_cents: needed,
     average_treatment_cents: average,
     treatments_needed: needed !== null && average ? calculateRequiredServices(needed, average) : null,

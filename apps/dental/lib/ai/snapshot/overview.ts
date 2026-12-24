@@ -130,7 +130,7 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
   const month = monthRange(today)
   const recent = lastDays(today, 30)
   const sees = { finances, expenses, treatments: seesTreatments, patients: seesPatients }
-  const totals = (range: DateRange) => visible(periodTotals({ treatments: named, expenses: expenseRows }, range), sees)
+  const totals = (range: DateRange) => visible(periodTotals({ treatments: named, expenses: expenseRows }, range, today), sees)
   const fixed = monthlyFixedCosts(costs)
 
   return {

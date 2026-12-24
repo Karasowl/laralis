@@ -74,7 +74,7 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   patients: {
     permission: 'patients.view',
     description:
-      'Patients. first_appointment_date = first appointment that was not cancelled, the day the panel counts the patient as new; last_completed_date = last time they were attended; created_at = when the record was captured. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
+      'Patients. first_appointment_date = first appointment that was not cancelled, the day the panel counts the patient as new, empty until that day comes; last_completed_date = last time they were attended; created_at = when the record was captured. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
     fields: [
       'id', 'first_name', 'last_name', 'full_name', 'phone', 'email', 'birth_date', 'gender', 'city',
       'first_appointment_date', 'last_completed_date', 'created_at', 'campaign_id', 'campaign_name', 'source_id',
@@ -91,7 +91,7 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   treatments: {
     permission: 'treatments.view',
     description:
-      'Treatments and appointments (past and future). income_cents = money received, already 0 for the ones that were refunded or not completed: sum it for the income of any period. pending_balance_cents = what the patient still owes. price_cents = price agreed. cost_cents and profit_cents use the cost saved the day it was done. To count patients who actually came, use count_distinct patient_id with status=completed.',
+      'Treatments and appointments (past and future). income_cents = money received, already 0 for the ones that were refunded or not completed: sum it for the income of any period. pending_balance_cents = what the patient still owes. price_cents = price agreed. cost_cents and profit_cents use the cost saved the day it was done, and a refunded one has its cost as a loss. To count patients who actually came, use count_distinct patient_id with status=completed.',
     fields: [
       'id', 'patient_id', 'patient_name', 'patient_acquisition_type', 'patient_campaign_name', 'patient_platform_name',
       'patient_referred_by_name', 'patient_source_name', 'service_id',

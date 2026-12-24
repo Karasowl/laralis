@@ -17,8 +17,10 @@ export interface DateRange {
 export interface ServiceTotals {
   service_id: string
   service_name: string
+  /** Completed and not refunded */
   count: number
   billed_cents: number
+  /** Of every completed one: what a refunded treatment used was spent anyway */
   cost_cents: number
   profit_cents: number
 }
@@ -62,12 +64,15 @@ export function lastDays(today: string, days: number): DateRange {
 
 export const inRange = (day: string, { from, to }: DateRange) => day !== '' && day >= from && day <= to
 
-/** First appointment of each patient that was not cancelled: the day the panel counts them as new */
-export function firstVisitByPatient(treatments: Row[]): Map<string, string> {
+/**
+ * First appointment of each patient that was not cancelled: the day every screen counts them as new.
+ * Someone whose appointment has not come yet is not in the map.
+ */
+export function firstVisitByPatient(treatments: Row[], today: string): Map<string, string> {
   const first = new Map<string, string>()
   for (const treatment of treatments) {
     const day = dayOf(treatment.treatment_date)
-    if (!treatment.patient_id || !day || treatment.status === 'cancelled') continue
+    if (!treatment.patient_id || !day || day > today || treatment.status === 'cancelled') continue
     const patient = String(treatment.patient_id)
     const known = first.get(patient)
     if (!known || day < known) first.set(patient, day)
@@ -78,16 +83,27 @@ export function firstVisitByPatient(treatments: Row[]): Map<string, string> {
 /** Money received for one treatment, as the panel adds it up */
 export const treatmentIncome = (treatment: Row) => (treatment.is_refunded ? 0 : collectedRevenueCents(treatment))
 
-/** Cost saved in the treatment the day it was done, so later price or cost changes do not alter it */
+/**
+ * Cost saved in the treatment the day it was done, so later price or cost changes do not alter it.
+ * Imported rows have the long names of the columns and newer ones both.
+ */
 export const treatmentCost = (treatment: Row) =>
-  Math.round((Number(treatment.fixed_cost_per_minute_cents) || 0) * (Number(treatment.minutes ?? treatment.duration_minutes) || 0)) +
-  cents(treatment.variable_cost_cents)
+  Math.round(
+    (Number(treatment.fixed_cost_per_minute_cents ?? treatment.fixed_per_minute_cents) || 0) *
+      (Number(treatment.duration_minutes ?? treatment.minutes) || 0)
+  ) + cents(treatment.variable_cost_cents)
+
+/** What it left: a refunded treatment gave its money back, and its cost was already spent */
+export const treatmentProfit = (treatment: Row) =>
+  treatment.status === 'completed' ? billedFor(treatment) - treatmentCost(treatment) : 0
+
+const billedFor = (treatment: Row) => (treatment.is_refunded ? 0 : completedBilledRevenueCents(treatment))
 
 const sum = (rows: Row[], amount: (row: Row) => number) => rows.reduce((total, row) => total + amount(row), 0)
 
-function serviceTotals(sold: Row[]): ServiceTotals[] {
+function serviceTotals(completed: Row[]): ServiceTotals[] {
   const byService = new Map<string, ServiceTotals>()
-  for (const treatment of sold) {
+  for (const treatment of completed) {
     const id = String(treatment.service_id ?? '')
     const entry = byService.get(id) ?? {
       service_id: id,
@@ -97,8 +113,8 @@ function serviceTotals(sold: Row[]): ServiceTotals[] {
       cost_cents: 0,
       profit_cents: 0,
     }
-    entry.count += 1
-    entry.billed_cents += completedBilledRevenueCents(treatment)
+    if (!treatment.is_refunded) entry.count += 1
+    entry.billed_cents += billedFor(treatment)
     entry.cost_cents += treatmentCost(treatment)
     entry.profit_cents = entry.billed_cents - entry.cost_cents
     byService.set(id, entry)
@@ -107,7 +123,7 @@ function serviceTotals(sold: Row[]): ServiceTotals[] {
 }
 
 /** Without expenses (the person may not see them) the result has no expenses and no profit */
-export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, range: DateRange): PeriodTotals {
+export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, range: DateRange, today: string): PeriodTotals {
   const inPeriod = rows.treatments.filter((row) => inRange(dayOf(row.treatment_date), range))
   const active = inPeriod.filter((row) => row.status !== 'cancelled')
   const completed = active.filter((row) => row.status === 'completed')
@@ -129,9 +145,9 @@ export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, rang
     },
     patients: {
       attended: countUniqueCompletedPatientsInRange(rows.treatments, range.from, range.to),
-      new: patientsAcquiredInRange(firstVisitByPatient(rows.treatments), range.from, range.to).size,
+      new: patientsAcquiredInRange(firstVisitByPatient(rows.treatments, today), range.from, range.to).size,
     },
-    services: serviceTotals(sold),
+    services: serviceTotals(completed),
   }
   if (!rows.expenses) return totals
 

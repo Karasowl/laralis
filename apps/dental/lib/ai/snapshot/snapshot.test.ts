@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 
 import { breakEven } from './break-even'
-import { lastDays, monthRange, periodTotals, previousMonth } from './period-totals'
+import { lastDays, monthRange, periodTotals, previousMonth, treatmentCost } from './period-totals'
 import { fixedCostPerMinute, serviceCosts } from './service-costs'
 
 const DECEMBER = { from: '2026-12-01', to: '2026-12-31' }
+const YEAR_END = '2026-12-31'
 
 const treatment = (extra: Record<string, unknown>) => ({
   id: 't',
@@ -44,7 +45,7 @@ const expenses = [
 ]
 
 describe('periodTotals', () => {
-  const totals = periodTotals({ treatments: december, expenses }, DECEMBER)
+  const totals = periodTotals({ treatments: december, expenses }, DECEMBER, YEAR_END)
 
   it('counts as income only what was paid for completed, non refunded treatments', () => {
     expect(totals.income_cents).toBe(340_000)
@@ -59,6 +60,11 @@ describe('periodTotals', () => {
   it('counts patients like the panel', () => {
     // Attended: distinct patients with a completed treatment. New: their first appointment is in the range
     expect(totals.patients).toEqual({ attended: 6, new: 6 })
+  })
+
+  it('does not count someone as new before the day of their appointment', () => {
+    // Fabio comes on the 29th and Luz on the 31st
+    expect(periodTotals({ treatments: december }, DECEMBER, '2026-12-23').patients.new).toBe(4)
   })
 
   it('includes the first and the last day of the range, and nothing outside', () => {
@@ -76,19 +82,25 @@ describe('periodTotals', () => {
   })
 
   it('ranks services by the profit they left, with the cost saved in each treatment', () => {
-    // 5 treatments of 1,000 with a cost of 30 x 5 + 50 = 200 each
+    // 5 treatments of 1,000. Each one cost 30 x 5 + 50 = 200, and so did the refunded one, which left no money
     expect(totals.services).toEqual([
-      { service_id: 's', service_name: 'Resina', count: 5, billed_cents: 500_000, cost_cents: 100_000, profit_cents: 400_000 },
+      { service_id: 's', service_name: 'Resina', count: 5, billed_cents: 500_000, cost_cents: 120_000, profit_cents: 380_000 },
     ])
   })
 
+  it('reads the cost of a treatment with any of the names its columns had', () => {
+    const imported = treatment({ minutes: undefined, duration_minutes: 60 })
+    const recent = treatment({ fixed_cost_per_minute_cents: undefined, fixed_per_minute_cents: 500 })
+    expect([treatmentCost(imported), treatmentCost(recent)]).toEqual([35_000, 20_000])
+  })
+
   it('has no margin to report without income', () => {
-    const empty = periodTotals({ treatments: [], expenses }, DECEMBER)
+    const empty = periodTotals({ treatments: [], expenses }, DECEMBER, YEAR_END)
     expect(empty).toMatchObject({ income_cents: 0, profit_cents: -45_050, profit_margin_pct: null })
   })
 
   it('leaves out what comes from data the person cannot see', () => {
-    const noExpenses = periodTotals({ treatments: december }, DECEMBER)
+    const noExpenses = periodTotals({ treatments: december }, DECEMBER, YEAR_END)
     expect(noExpenses.income_cents).toBe(340_000)
     expect(noExpenses).not.toHaveProperty('expenses_cents')
     expect(noExpenses).not.toHaveProperty('profit_cents')
@@ -166,8 +178,10 @@ describe('breakEven', () => {
     const result = breakEven({
       ...fixed,
       treatments: [
-        treatment({ price_cents: 100_000, variable_cost_cents: 20_000, treatment_date: '2026-09-24' }),
-        treatment({ price_cents: 100_000, variable_cost_cents: 0, treatment_date: '2026-09-23' }),
+        treatment({ price_cents: 100_000, variable_cost_cents: 15_000, treatment_date: '2026-09-25' }),
+        // Its materials were used, and the money went back
+        treatment({ price_cents: 100_000, variable_cost_cents: 5_000, is_refunded: true }),
+        treatment({ price_cents: 100_000, variable_cost_cents: 0, treatment_date: '2026-09-24' }),
         treatment({ price_cents: 100_000, variable_cost_cents: 90_000, status: 'cancelled' }),
       ],
     }, '2026-12-23')

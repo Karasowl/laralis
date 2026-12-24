@@ -13,6 +13,7 @@ import { AIProviderFactory } from './factory'
 import { buildOverviewPrompt } from './prompts/overview-prompt'
 import { buildAnalyticsSystemPrompt } from './prompts/query-prompt'
 import { answeredTurns, runQueryLoop } from './query-loop'
+import { readableReasoning, reasoningNote } from './reasoning'
 import { buildOverview } from './snapshot/overview'
 import type {
   ActionSuggestion,
@@ -77,6 +78,7 @@ export class AIService {
       buildAnalyticsSystemPrompt({ locale, actions: names }),
       buildDataToolsPrompt(today),
       buildOverviewPrompt(overview),
+      reasoningNote(locale),
     ].join('\n')
 
     const { answer, thinking, action } = await runQueryLoop({
@@ -89,7 +91,7 @@ export class AIService {
       prepareAction: async (call) => suggest(call, await actionContext(loader)),
       signal,
     })
-    return { answer, thinking, suggestedAction: action }
+    return { answer, thinking: readableReasoning(thinking, locale), suggestedAction: action }
   }
 
   async speakText(text: string, options: Pick<TTSOptions, 'voice' | 'language'> = {}): Promise<ArrayBuffer> {

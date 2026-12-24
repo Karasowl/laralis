@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { readableReasoning } from '@/lib/ai/reasoning'
 import type { ActionSuggestion } from '@/lib/ai/types'
 import * as api from './chat-api'
 import { ChatError, type AnswerMode, type ChatProblem, type ChatSession, type MessageMetadata } from './chat-api'
@@ -110,7 +111,7 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
               id: newId(),
               role,
               text: content,
-              thinking: metadata?.thinking,
+              thinking: readableReasoning(metadata?.thinking, locale),
               responseTimeMs: metadata?.responseTimeMs,
               // Cards from before they listed their changes cannot be confirmed safely
               action: metadata?.suggestedAction?.preview ? metadata.suggestedAction : undefined,
@@ -136,7 +137,7 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
       chat.saves = chat.loaded
       await chat.loaded
     },
-    [change, clinicId, enter]
+    [change, clinicId, enter, locale]
   )
 
   const loadSessions = useCallback(async () => {

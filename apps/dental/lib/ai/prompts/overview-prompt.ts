@@ -55,7 +55,7 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
     (totals.expenses_by_category ?? []).map((item) => `${label(item.category || 'no category')} ${money(item.amount_cents)}`).join(', ') || 'none'
   const byService = (totals: VisibleTotals) =>
     (totals.services ?? [])
-      .map((item) => `${label(item.service_name)}: ${item.count}, billed ${money(item.billed_cents)}, cost ${money(item.cost_cents)}, profit ${money(item.profit_cents)}`)
+      .map((item) => `${label(item.service_name)}: ${item.count} sold, billed ${money(item.billed_cents)}, cost ${money(item.cost_cents)}, profit ${money(item.profit_cents)}`)
       .join('\n  - ')
 
   return [
@@ -67,7 +67,7 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
     ...(sees.finances
       ? [
           '',
-          `What each service left, best profit first (completed, not refunded, with the cost of the day it was done):`,
+          `What each service left, best profit first (cost of the day it was done. A refunded one is not sold and adds only its cost):`,
           `- This month:\n  - ${byService(periods.this_month) || 'nothing yet'}`,
           `- Last month:\n  - ${byService(periods.last_month) || 'nothing'}`,
         ]

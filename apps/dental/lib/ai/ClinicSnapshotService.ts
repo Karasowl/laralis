@@ -121,7 +121,7 @@ export class ClinicSnapshotService {
     const [treatments, patients, services, supplies, expenses, leads, conversations] = tables
     const [recipes, messages] = await Promise.all([loadRecipes(services), loadMessages(supabase, conversations, range)])
 
-    const totals = periodTotals({ treatments, expenses }, range)
+    const totals = periodTotals({ treatments, expenses }, range, today)
     const even = breakEven({ treatments, ...costs }, today)
     const schedule = clinicSchedule(costs.timeSettings)
     const fixed = monthlyFixedCosts(costs)

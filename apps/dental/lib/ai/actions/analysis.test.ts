@@ -166,7 +166,8 @@ describe('comparePeriods', () => {
     const expenses = [{ expense_date: '2026-12-31', amount_cents: 30_000 }]
     const result = comparePeriods(
       { period1_start: '2026-11-01', period1_end: '2026-11-30', period2_start: '2026-12-01', period2_end: '2026-12-31' },
-      { treatments, expenses }
+      { treatments, expenses },
+      '2026-12-31'
     )
     expect(result.metrics).toEqual([
       { metric: 'income', before: 100_000, after: 150_000, change_pct: 50 },
@@ -181,7 +182,8 @@ describe('comparePeriods', () => {
   it('keeps only the metrics asked for', () => {
     const result = comparePeriods(
       { period1_start: '2026-11-01', period1_end: '2026-11-30', period2_start: '2026-12-01', period2_end: '2026-12-31', metrics: ['treatments'] },
-      { treatments: [], expenses: [] }
+      { treatments: [], expenses: [] },
+      '2026-12-31'
     )
     expect(result.metrics.map((row) => row.metric)).toEqual(['treatments'])
   })
