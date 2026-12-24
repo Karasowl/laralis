@@ -6,7 +6,7 @@ import { buildAcquisitionTrend } from '@/lib/calc/acquisition-trend'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
-import { elapsedDaysPeriod, firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
+import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
@@ -49,16 +49,13 @@ export async function GET(request: NextRequest) {
 
     const todayISO = formatDateToISO(today)
     const firstRecord = firstRecordDate(firstTreatmentDate.values(), todayISO)
-    // The days that have not come yet, or before the clinic opened, are not days without
-    // new patients
-    const elapsed = elapsedDaysPeriod({
-      from: startDate
-        ? resolveAllTimeStart(startDate, { today: todayISO, firstRecord })
-        : formatDateToISO(new Date(today.getFullYear(), today.getMonth() - months + 1, 1)),
-      to: endDate ?? todayISO,
-    }, { today: todayISO, firstRecord })
-    const rangeStart = parseLocalDate(elapsed.from)
-    const rangeEnd = parseLocalDate(elapsed.to)
+    const start = startDate
+      ? resolveAllTimeStart(startDate, { today: todayISO, firstRecord })
+      : formatDateToISO(new Date(today.getFullYear(), today.getMonth() - months + 1, 1))
+    // The days that have not come yet are not days without new patients
+    const end = endDate && endDate < todayISO ? endDate : todayISO
+    const rangeStart = parseLocalDate(start)
+    const rangeEnd = parseLocalDate(end)
 
     // Adaptive granularity: short ranges -> daily buckets, etc.
     const granularity = chooseGranularity(rangeStart, rangeEnd)
