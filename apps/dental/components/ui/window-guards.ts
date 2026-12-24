@@ -11,11 +11,19 @@ export function useSharedRef<T>(own: React.MutableRefObject<T | null>, given: Re
   }, [own, given])
 }
 
-/** The menu that opened the window is about to disappear, so its button is what must get the focus back. */
-function currentOpener() {
+/**
+ * What gets the focus back, in order. The menu or the list that opened the window is about to disappear
+ * with its options, and then it is the button of that menu or list.
+ */
+function currentOpeners() {
   const active = document.activeElement as HTMLElement | null
   const menuButtonId = active?.closest('[role="menu"]')?.getAttribute('aria-labelledby')
-  return (menuButtonId && document.getElementById(menuButtonId)) || active
+  const listId = active?.closest('[data-radix-popper-content-wrapper]')?.querySelector('[role="dialog"]')?.id
+  return [
+    menuButtonId ? document.getElementById(menuButtonId) : null,
+    active,
+    listId ? document.querySelector<HTMLElement>(`[aria-controls="${listId}"]`) : null,
+  ]
 }
 
 /**
@@ -23,18 +31,42 @@ function currentOpener() {
  * Radix only does it for windows that have their own Trigger, and most of ours are opened from state.
  */
 export function useReturnFocus() {
-  const opener = React.useRef<HTMLElement | null>(null)
+  const openers = React.useRef<(HTMLElement | null)[]>([])
 
   const rememberOpener = React.useCallback(() => {
-    opener.current = currentOpener()
+    openers.current = currentOpeners()
   }, [])
 
   const returnFocus = React.useCallback((event: Event) => {
     event.preventDefault()
-    if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+    openers.current.find((opener) => opener?.isConnected)?.focus({ preventScroll: true })
   }, [])
 
   return { rememberOpener, returnFocus }
+}
+
+/** Nobody reads something new and answers it in less */
+const DOUBLE_TAP_MS = 500
+
+/**
+ * A button may appear right where another one was tapped, and a double tap would press both.
+ * Goes in `onClickCapture` of what contains the new button, and starts to count again when `shown` changes.
+ * The click of a key does not count, so a button that the keyboard can reach by accident needs it in
+ * `onKeyDownCapture` too.
+ */
+export function useDoubleTapGuard(shown?: string | number) {
+  // Until it is on screen nobody can have read it
+  const shownAt = React.useRef(Infinity)
+  React.useEffect(() => {
+    shownAt.current = Date.now()
+  }, [shown])
+
+  return (event: React.MouseEvent | React.KeyboardEvent) => {
+    const isAnswer = 'key' in event ? event.key === 'Enter' || event.key === ' ' : event.detail > 0
+    if (!isAnswer || Date.now() - shownAt.current >= DOUBLE_TAP_MS) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
 }
 
 const FIELDS =

@@ -1454,7 +1454,11 @@
     "categories": {
       "local": "Premises",
       "provisions": "Provisions",
-      "depreciation": "Depreciation"
+      "depreciation": "Depreciation",
+      "marketing": "Marketing",
+      "administrative": "Administrative",
+      "taxes": "Taxes",
+      "otros": "Other"
     },
     "items": {
       "rent": "Rent",
@@ -2062,7 +2066,16 @@
     "deleteTitle": "Delete asset",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
     "loadFailed": "We could not show your assets",
-    "averageLife": "Average useful life"
+    "averageLife": "Average useful life",
+    "categories": {
+      "equipment": "Dental equipment",
+      "furniture": "Furniture",
+      "technology": "Technology",
+      "instruments": "Instruments",
+      "infrastructure": "Infrastructure",
+      "vehicle": "Vehicles",
+      "otros": "Other"
+    }
   },
   "settings": {
     "hub": {

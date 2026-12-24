@@ -57,10 +57,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 const patientPicker = () => within(document.getElementById('treatment-patient_id')!).getByRole('combobox')
 const box = (name: string) => (document.getElementById(name) as HTMLInputElement).value
-const write = (name: string, value: string) => fireEvent.change(document.getElementById(name)!, { target: { value } })
+const write = (name: string, value: string) => fireEvent.change(document.querySelector(`[id$="-${name}"]`)!, { target: { value } })
 const openQuickWindow = async () => {
   fireEvent.click(patientPicker())
-  fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'patients.addPatient' }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('button', { name: 'patients.addPatient' }))
   await screen.findByRole('dialog', { name: 'patients.create_title' })
 }
 const closeQuickWindow = () => fireEvent.click(screen.getByRole('button', { name: 'cancel' }))

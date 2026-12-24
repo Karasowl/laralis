@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   format,
+  startOfDay,
   startOfMonth,
   endOfMonth,
   startOfWeek,
@@ -31,6 +32,18 @@ export interface CalendarProps {
   numberOfMonths?: 1 | 2
 }
 
+const MONDAY_FIRST = { weekStartsOn: 1 } as const
+
+/** Where each key goes from a day. The keyboard walks the days with these, and Tab leaves the calendar. */
+const DAY_KEYS: Record<string, (day: Date) => Date> = {
+  ArrowLeft: (day) => addDays(day, -1),
+  ArrowRight: (day) => addDays(day, 1),
+  ArrowUp: (day) => addDays(day, -7),
+  ArrowDown: (day) => addDays(day, 7),
+  Home: (day) => startOfWeek(day, MONDAY_FIRST),
+  End: (day) => startOfDay(endOfWeek(day, MONDAY_FIRST)),
+}
+
 export function Calendar({
   mode = 'single',
   selected,
@@ -50,6 +63,9 @@ export function Calendar({
   })
 
   const [hoverDate, setHoverDate] = React.useState<Date | null>(null)
+  const [focusedDay, setFocusedDay] = React.useState<Date | null>(null)
+  const root = React.useRef<HTMLDivElement>(null)
+  const movedByKey = React.useRef(false)
   const dateLocale = locale === 'es' ? es : enUS
 
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1))
@@ -112,11 +128,37 @@ export function Calendar({
     return range?.to && isSameDay(date, range.to)
   }
 
+  const firstShown = startOfMonth(currentMonth)
+  const lastShown = endOfMonth(addMonths(currentMonth, numberOfMonths - 1))
+  const chosenDay = selected instanceof Date ? selected : selected?.from
+
+  // The only day that Tab stops at: the last one visited, the chosen one or today, if they are on screen
+  const tabStop = [focusedDay, chosenDay, new Date()]
+    .find((day) => day && isWithinInterval(day, { start: firstShown, end: lastShown })) ?? firstShown
+
+  const handleDayKey = (event: React.KeyboardEvent, date: Date) => {
+    // Alt and the left arrow go back in the browser
+    const target = event.altKey || event.ctrlKey || event.metaKey ? undefined : DAY_KEYS[event.key]?.(date)
+    if (!target) return
+    event.preventDefault()
+    movedByKey.current = true
+    setFocusedDay(target)
+    if (isBefore(target, firstShown)) setCurrentMonth(target)
+    else if (isBefore(lastShown, target)) setCurrentMonth(subMonths(target, numberOfMonths - 1))
+  }
+
+  // After painting, because the day can be in a month that was not on screen
+  React.useEffect(() => {
+    if (!movedByKey.current) return
+    movedByKey.current = false
+    root.current?.querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus()
+  })
+
   const renderMonth = (monthDate: Date, monthIndex: number) => {
     const monthStart = startOfMonth(monthDate)
     const monthEnd = endOfMonth(monthDate)
-    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 })
-    const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 })
+    const startDate = startOfWeek(monthStart, MONDAY_FIRST)
+    const endDate = endOfWeek(monthEnd, MONDAY_FIRST)
 
     const weeks: Date[][] = []
     let currentDate = startDate
@@ -200,8 +242,13 @@ export function Calendar({
                 <button
                   key={`${weekIndex}-${dayIndex}`}
                   type="button"
-                  disabled={isDisabled}
+                  data-day
+                  // Two months side by side repeat some days, and only one of each can be the stop
+                  tabIndex={isCurrentMonth && isSameDay(date, tabStop) ? 0 : -1}
+                  aria-disabled={isDisabled || undefined}
                   onClick={() => handleDateClick(date)}
+                  onFocus={() => setFocusedDay(date)}
+                  onKeyDown={(event) => handleDayKey(event, date)}
                   aria-label={format(date, 'PPPP', { locale: dateLocale })}
                   aria-pressed={Boolean(isSelected || inRange)}
                   aria-current={isToday ? 'date' : undefined}
@@ -235,7 +282,7 @@ export function Calendar({
   )
 
   return (
-    <div className={cn('p-3', className)}>
+    <div ref={root} className={cn('p-3', className)}>
       <div className={cn(
         'flex',
         numberOfMonths === 2 ? 'gap-6' : ''

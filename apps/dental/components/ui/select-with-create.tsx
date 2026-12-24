@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Check, ChevronDown, Plus, Loader2 } from 'lucide-react';
+import { ApiError, requestErrorMessage } from '@/lib/api/browser';
 import { cn, matchesSearch } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +34,8 @@ interface SelectWithCreateProps {
   options: SelectOption[];
   value?: string;
   onValueChange: (value: string) => void;
+  /** Which field it is, for a screen reader. Without it, the placeholder says it. */
+  'aria-label'?: string;
   placeholder?: string;
   searchPlaceholder?: string;
   emptyText?: string;
@@ -68,6 +71,7 @@ export function SelectWithCreate({
   options,
   value,
   onValueChange,
+  'aria-label': ariaLabel,
   placeholder,
   searchPlaceholder,
   emptyText,
@@ -95,6 +99,15 @@ export function SelectWithCreate({
   const [creating, setCreating] = React.useState(false);
   const [formData, setFormData] = React.useState<Record<string, any>>({});
   const [localOptions, setLocalOptions] = React.useState<SelectOption[]>([]);
+  // The window that is open to create something, and nothing once it closes
+  const createWindow = React.useRef<object | null>(null);
+  React.useEffect(() => () => { createWindow.current = null }, []);
+
+  const changeCreateModal = React.useCallback((next: boolean) => {
+    createWindow.current = next ? {} : null
+    if (next) setCreateModalKey((k) => k + 1)
+    setCreateModalOpen(next)
+  }, [])
 
   const computedOptions = React.useMemo(() => {
     const map = new Map<string, SelectOption>();
@@ -105,6 +118,7 @@ export function SelectWithCreate({
   const selectedOption = computedOptions.find((option) => option.value === currentValue)
 
   const emptyLabel = placeholder || tCommon('select')
+  const fieldLabel = ariaLabel ?? (selectedOption ? emptyLabel : undefined)
 
   const filteredOptions = React.useMemo(() => {
     if (!search) return computedOptions;
@@ -122,8 +136,8 @@ export function SelectWithCreate({
     handleOpenChange(false)
     setFormData({})
     // Abrir modal en el siguiente tick para que Radix haga unmount limpio
-    setTimeout(() => setCreateModalOpen(true), 0)
-  }, [handleOpenChange])
+    setTimeout(() => changeCreateModal(true), 0)
+  }, [handleOpenChange, changeCreateModal])
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,6 +153,7 @@ export function SelectWithCreate({
     }
 
     setCreating(true);
+    const askedFrom = createWindow.current;
     
     try {
       const newOption = await onCreateSubmit(formData);
@@ -147,14 +162,19 @@ export function SelectWithCreate({
       try {
         setLocalOptions(prev => (prev.some(p => p.value === newOption.value) ? prev : [{ value: newOption.value, label: newOption.label }, ...prev]))
       } catch {}
-      // Seleccionar automáticamente la nueva opción
-      onValueChange(newOption.value);
-      try { onCreatedOption?.(newOption) } catch {}
-      setCreateModalOpen(false);
+      // Seleccionar automáticamente la nueva opción. Si la ventana ya se cerró, puede haber otra elegida
+      if (createWindow.current === askedFrom) {
+        onValueChange(newOption.value);
+        try { onCreatedOption?.(newOption) } catch {}
+        changeCreateModal(false);
+      }
       toast.success(tCommon('createSuccess', { entity: capitalize(entityName) }));
     } catch (error) {
       console.error('Error creating item:', error);
-      toast.error(tCommon('createError', { entity: entityName }));
+      // Only the API answers something meant for the person, for example that the name is taken
+      toast.error(error instanceof ApiError
+        ? requestErrorMessage(error, t)
+        : tCommon('createError', { entity: entityName }));
     } finally {
       setCreating(false);
     }
@@ -174,7 +194,7 @@ export function SelectWithCreate({
             role="combobox"
             aria-expanded={open}
             // The name also says what is chosen, or a screen reader would never read it
-            aria-label={selectedOption ? `${emptyLabel}: ${selectedOption.label}` : emptyLabel}
+            aria-label={[fieldLabel, selectedOption?.label ?? emptyLabel].filter(Boolean).join(': ')}
             className={cn(
               'w-full justify-between px-3 font-normal sm:h-12',
               !currentValue && 'text-muted-foreground',
@@ -221,7 +241,7 @@ export function SelectWithCreate({
                         currentValue === option.value ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <span className="text-base sm:text-sm">{option.label}</span>
+                    <span className="min-w-0 text-base [overflow-wrap:anywhere] sm:text-sm">{option.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -250,10 +270,7 @@ export function SelectWithCreate({
       {createMode === 'serviceWizard' ? (
         <FormModal
           open={createModalOpen}
-          onOpenChange={(open) => {
-            if (open) setCreateModalKey((k) => k + 1)
-            setCreateModalOpen(open)
-          }}
+          onOpenChange={changeCreateModal}
           title={createDialogTitle || tCommon('createNewTitle', { entity: entityName })}
           description={createDialogDescription || tCommon('createNewDescription', { entity: entityName })}
           showFooter={false}
@@ -273,9 +290,9 @@ export function SelectWithCreate({
                   } catch {}
                   onValueChange(opt.value)
                   try { onCreatedOption?.({ value: opt.value, label: opt.label }) } catch {}
-                  setCreateModalOpen(false)
+                  changeCreateModal(false)
                 }}
-                onCancel={() => setCreateModalOpen(false)}
+                onCancel={() => changeCreateModal(false)}
               />
             )
           })()}
@@ -283,10 +300,7 @@ export function SelectWithCreate({
       ) : (
         <FormModal
           open={createModalOpen}
-          onOpenChange={(open) => {
-            if (open) setCreateModalKey((k) => k + 1)
-            setCreateModalOpen(open)
-          }}
+          onOpenChange={changeCreateModal}
           title={createDialogTitle || tCommon('createNewTitle', { entity: entityName })}
           description={createDialogDescription || tCommon('createNewDescription', { entity: entityName })}
           onSubmit={handleCreateSubmit}

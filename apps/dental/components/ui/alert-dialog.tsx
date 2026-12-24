@@ -6,7 +6,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { CloseOnBack } from "./close-on-back"
-import { useReturnFocus } from "./window-guards"
+import { useDoubleTapGuard, useReturnFocus } from "./window-guards"
 
 const AlertDialog = AlertDialogPrimitive.Root
 
@@ -114,13 +114,20 @@ AlertDialogDescription.displayName =
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action
-    ref={ref}
-    className={cn(buttonVariants(), className)}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  // The option that opened the question can be right under this button, and a double tap would answer it unread
+  const leaveOutDoubleTap = useDoubleTapGuard()
+
+  return (
+    <AlertDialogPrimitive.Action
+      ref={ref}
+      className={cn(buttonVariants(), className)}
+      onClickCapture={leaveOutDoubleTap}
+      onKeyDownCapture={leaveOutDoubleTap}
+      {...props}
+    />
+  )
+})
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName
 
 const AlertDialogCancel = React.forwardRef<

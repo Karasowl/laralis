@@ -176,3 +176,66 @@ describe('DataTable sticky actions', () => {
     expect(pagination.classList.contains('sm:pr-4')).toBe(true)
   })
 })
+
+describe('DataTable page when the list outside changes', () => {
+  type Supply = { id: string; name: string }
+  const supplies: Supply[] = Array.from({ length: 120 }, (_, index) => ({ id: `s${index + 1}`, name: `Supply ${index + 1}` }))
+  /** What arrives when the list is read again: the same rows in new objects */
+  const readAgain = (rows: Supply[]) => rows.map((row) => ({ ...row }))
+  const show = (data: Supply[]) => <DataTable data={data} columns={[{ key: 'name', label: 'Name' }]} />
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'nextPage' }))
+
+  it('goes to the first page when a filter leaves other rows', () => {
+    const { rerender } = render(show(supplies))
+    next()
+
+    // 52 rows, so the second page still exists and showed only the last two
+    rerender(show(supplies.filter((_, index) => index < 52)))
+
+    expect(screen.getByText('1 / 2')).not.toBeNull()
+    expect(screen.getByText('Supply 1')).not.toBeNull()
+  })
+
+  it('goes to the first page when the server filters, and when the page no longer exists', () => {
+    const { rerender } = render(show(supplies))
+    next()
+    rerender(show(readAgain(supplies.slice(0, 80))))
+    expect(screen.getByText('1 / 2')).not.toBeNull()
+
+    next()
+    rerender(show(supplies.slice(0, 30)))
+    expect(screen.getByText('Supply 1')).not.toBeNull()
+  })
+
+  it('stays on the page after editing, deleting, adding or reading the list again', () => {
+    const { rerender } = render(show(supplies))
+    next()
+
+    const edited = readAgain(supplies).map((row) => (row.id === 's60' ? { ...row, name: 'Edited' } : row))
+    rerender(show(edited))
+    expect(screen.getByText('2 / 3')).not.toBeNull()
+    expect(screen.getByText('Edited')).not.toBeNull()
+
+    const deleted = edited.filter((row) => row.id !== 's60')
+    rerender(show(deleted))
+    expect(screen.getByText('2 / 3')).not.toBeNull()
+
+    rerender(show([{ id: 'new', name: 'New' }, ...deleted]))
+    expect(screen.getByText('2 / 3')).not.toBeNull()
+
+    // Somebody else added three meanwhile
+    rerender(show([...['a', 'b', 'c'].map((id) => ({ id, name: id })), ...readAgain(deleted)]))
+    expect(screen.getByText('2 / 3')).not.toBeNull()
+  })
+
+  it('goes to the page before when the only row of the last one is deleted', () => {
+    const { rerender } = render(show(supplies.slice(0, 101)))
+    next()
+    next()
+    expect(screen.getByText('3 / 3')).not.toBeNull()
+
+    rerender(show(readAgain(supplies.slice(0, 100))))
+
+    expect(screen.getByText('2 / 2')).not.toBeNull()
+  })
+})

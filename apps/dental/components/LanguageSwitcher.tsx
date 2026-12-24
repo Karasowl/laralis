@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Globe } from 'lucide-react';
@@ -17,6 +17,7 @@ interface LanguageSwitcherProps {
 
 export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   const locale = useLocale();
+  const t = useTranslations('common');
 
   const handleLocaleChange = async (newLocale: string) => {
     if (newLocale === locale) return
@@ -48,7 +49,8 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
           size={compact ? "sm" : "default"}
           className="gap-2"
           title={currentLocale.name}
-          aria-label={`Language: ${currentLocale.name}`}
+          aria-label={`${t('language')}: ${currentLocale.name}`}
+          data-testid="language-switcher"
         >
           <Globe className="h-4 w-4" />
           <span className="font-medium">{currentLocale.short}</span>

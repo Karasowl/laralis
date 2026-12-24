@@ -2,6 +2,7 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { cn, compareForSort, matchesSearch } from "@/lib/utils";
 import { Search, ChevronUp, ChevronDown, ArrowUpDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { isOtherSelection } from "./is-other-selection";
 
 export interface Column<T> {
   key: keyof T | string;
@@ -163,9 +164,14 @@ function DataTable<T extends { id?: string | number }>({
     [sortedData, pageStart, safePageSize, isServerPaginated]
   );
 
+  const lastRows = React.useRef(filteredData);
   React.useEffect(() => {
-    if (!isServerPaginated && pageIndex >= pageCount) setPageIndex(pageCount - 1);
-  }, [pageCount, pageIndex, isServerPaginated]);
+    const before = lastRows.current;
+    lastRows.current = filteredData;
+    if (isServerPaginated || pageIndex === 0) return;
+    if (before !== filteredData && isOtherSelection(before, filteredData)) setPageIndex(0);
+    else if (pageIndex >= pageCount) setPageIndex(pageCount - 1);
+  }, [filteredData, pageCount, pageIndex, isServerPaginated]);
 
   const changePage = (nextPage: number) => {
     if (serverPagination) {

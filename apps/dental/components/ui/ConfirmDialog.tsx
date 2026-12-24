@@ -100,7 +100,8 @@ export function ConfirmDialog({
             <div className={cn('rounded-lg p-2', config.iconBg)}>
               {displayIcon}
             </div>
-            <div className="min-w-0 flex-1 text-left">
+            {/* A long name without spaces takes more lines instead of leaving the window */}
+            <div className="min-w-0 flex-1 text-left [overflow-wrap:anywhere]">
               <AlertDialogTitle className="text-lg">
                 {title}
               </AlertDialogTitle>

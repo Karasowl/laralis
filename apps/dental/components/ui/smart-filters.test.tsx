@@ -7,6 +7,7 @@ const filters: FilterConfig[] = [
   { key: 'has_debt', label: 'Con deuda', type: 'boolean' },
   { key: 'recurring', label: 'Recurrente', type: 'select', options: [{ value: 'true', label: 'Sí' }, { value: 'false', label: 'No' }] },
   { key: 'minutes', label: 'Duración', type: 'number-range' },
+  { key: 'granularity', label: 'Desglosar por', type: 'granularity' },
 ]
 
 function List({ onChange }: { onChange?: (values: FilterValues) => void }) {
@@ -46,6 +47,15 @@ describe('SmartFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'No' }))
 
     expect(screen.getByRole('button', { name: 'Recurrente: No' })).toBeTruthy()
+  })
+
+  it('shows only the choice of a filter that always has one, and still says of what', () => {
+    render(<List />)
+    const button = screen.getByRole('button', { name: 'Desglosar por: granularity.day' })
+    expect(button.textContent).toBe('granularity.day')
+
+    fireEvent.click(button)
+    expect(screen.getByRole('dialog', { name: 'Desglosar por' })).toBeTruthy()
   })
 
   it('waits for the person to stop typing a number, and shows minutes without the money sign', () => {

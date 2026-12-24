@@ -30,7 +30,7 @@
 
   /* Selection styles */
   ::selection {
-    @apply bg-primary/20 text-primary-foreground;
+    @apply bg-primary/20 text-foreground;
   }
 
   /* Input autofill styles */
@@ -70,13 +70,13 @@
     border-radius: 4px;
   }
 
-  /* Dark mode adjustments for date input */
+  /* Dark mode adjustments for date input. The browser already draws a light icon there */
   .dark input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.8);
+    filter: none;
   }
 
   .dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
-    filter: invert(1);
+    filter: none;
     background-color: rgba(255, 255, 255, 0.1);
   }
 

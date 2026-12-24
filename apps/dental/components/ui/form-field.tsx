@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { useStayInField } from '@/components/ui/numeric-input';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -122,6 +123,7 @@ export const InputField = React.memo(
     const t = useTranslations('auth.login');
     const { fieldId, errorId, helpId, describe } = useFieldIds({ id, error, helperText });
     const [showPassword, setShowPassword] = useState(false);
+    const stayInField = useStayInField();
 
     // Determinar el tipo real del input basado en si es password y si se debe mostrar
     const inputType = type === 'password' ? (showPassword ? 'text' : 'password') : type;
@@ -164,6 +166,7 @@ export const InputField = React.memo(
             inputMode={inputMode}
             aria-required={required || undefined}
             {...describe}
+            {...(type === 'number' && stayInField)}
             onChange={(e) => {
               // Fields registered in react-hook-form (they have a name) need the event to know which one changed
               if (type === 'number' && !name) onChange?.(e.target.value as never)

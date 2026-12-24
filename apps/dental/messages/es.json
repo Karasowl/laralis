@@ -2134,7 +2134,11 @@
       "advertising": "Publicidad",
       "equipment": "Equipo",
       "other": "Otros",
-      "depreciation": "Depreciación de Activos"
+      "depreciation": "Depreciación de Activos",
+      "marketing": "Marketing",
+      "administrative": "Administrativo",
+      "taxes": "Impuestos",
+      "otros": "Otros"
     },
     "breakdownSections": {
       "manual": "Costos Fijos Manuales",
@@ -2213,7 +2217,16 @@
     "loadFailed": "No pudimos mostrar tus activos",
     "averageLife": "Vida útil promedio",
     "formCancelButton": "Cancelar",
-    "formSaveButton": "Guardar"
+    "formSaveButton": "Guardar",
+    "categories": {
+      "equipment": "Equipo Dental",
+      "furniture": "Mobiliario",
+      "technology": "Tecnología",
+      "instruments": "Instrumental",
+      "infrastructure": "Infraestructura",
+      "vehicle": "Vehículos",
+      "otros": "Otros"
+    }
   },
   "settings": {
     "hub": {

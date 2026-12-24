@@ -117,7 +117,7 @@ describe('the list of prescriptions', () => {
     fireEvent.click(row('2026-0'))
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
 
-    press('Next page')
+    press('nextPage')
     expect(screen.getByText('2026-55')).toBeTruthy()
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
   })
@@ -267,6 +267,8 @@ describe('the menu of a prescription', () => {
 
     changeAnswer = () => new Response('{}')
     await waitFor(() => expect((screen.getByRole('button', { name: 'actions.cancel' }) as HTMLButtonElement).disabled).toBe(false))
+    // The question leaves out another tap right after an answer
+    await new Promise((resolve) => setTimeout(resolve, 350))
     press('actions.cancel')
     await waitFor(() => expect(screen.queryByText('confirm.cancel_description')).toBeNull())
     expect(changes).toHaveLength(2)

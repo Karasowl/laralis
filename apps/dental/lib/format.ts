@@ -99,7 +99,11 @@ export function getCategoryDisplayName(category: string, t: (key: string) => str
     'maintenance': t('fixedCosts.categories.maintenance'),
     'education': t('fixedCosts.categories.education'),
     'advertising': t('fixedCosts.categories.advertising'),
+    'marketing': t('fixedCosts.categories.marketing'),
+    'administrative': t('fixedCosts.categories.administrative'),
+    'taxes': t('fixedCosts.categories.taxes'),
     'other': t('fixedCosts.categories.other'),
+    'otros': t('fixedCosts.categories.otros'),
   };
   
   return categoryMap[category] || category;

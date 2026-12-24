@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FormModal } from './form-modal'
+import { Popover, PopoverContent, PopoverTrigger } from './popover'
 
 describe('FormModal', () => {
   it('saves only the window on top when it was opened from another form', async () => {
@@ -41,6 +42,51 @@ describe('FormModal', () => {
     })
     await act(async () => finish())
 
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the keyboard on the button while it saves and after it fails', async () => {
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
+    render(
+      <FormModal open onOpenChange={() => {}} title="Crear paciente" onSubmit={save} submitLabel="Guardar">
+        <input aria-label="Nombre" />
+      </FormModal>
+    )
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Guardar' })
+    button.focus()
+
+    await act(async () => { fireEvent.click(button) })
+    expect([button.disabled, button.getAttribute('aria-disabled')]).toEqual([false, 'true'])
+    await act(async () => { fireEvent.click(button) })
+    expect(save).toHaveBeenCalledTimes(1)
+
+    await act(async () => finish())
+    expect(button.getAttribute('aria-disabled')).toBe('false')
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('leaves the rules to the form, except a wrong year and what is half typed', async () => {
+    const save = vi.fn()
+    const show = (date: string) => (
+      <FormModal open onOpenChange={() => {}} title="Crear gasto" onSubmit={save} submitLabel="Guardar">
+        <input aria-label="Fecha" type="date" min="1900-01-01" max="2100-12-31" value={date} onChange={() => {}} />
+        <input aria-label="Monto" type="number" min={0} value={-5} onChange={() => {}} />
+      </FormModal>
+    )
+    const press = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar' })) })
+
+    const { rerender } = render(show('0026-12-24'))
+    await press()
+    expect(save).not.toHaveBeenCalled()
+
+    rerender(show('2026-12-24'))
+    await press()
+    expect(save).toHaveBeenCalledTimes(1)
+
+    // "1-2" is not a number, and the field says that it is empty
+    Object.defineProperty(screen.getByLabelText('Monto'), 'validity', { value: { valid: false, badInput: true } })
+    await press()
     expect(save).toHaveBeenCalledTimes(1)
   })
 
@@ -193,5 +239,39 @@ describe('FormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
 
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives the keyboard back to the selector when the list that opened the window is gone', async () => {
+    function Category() {
+      const [listOpen, setListOpen] = useState(true)
+      const [creating, setCreating] = useState(false)
+      return (
+        <>
+          <Popover open={listOpen}>
+            <PopoverTrigger>Categoría</PopoverTrigger>
+            <PopoverContent>
+              <button onClick={() => setCreating(true)}>Nueva categoría</button>
+            </PopoverContent>
+          </Popover>
+          {/* The list goes away while its window is already open, because it fades out */}
+          <FormModal open={creating} onOpenChange={setCreating} title="Crear categoría">
+            <button type="button" onClick={() => setListOpen(false)}>El final de la animación</button>
+          </FormModal>
+        </>
+      )
+    }
+    render(<Category />)
+    const settle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 10) }))
+    const create = screen.getByRole('button', { name: 'Nueva categoría' })
+    create.focus()
+    fireEvent.click(create)
+    fireEvent.click(screen.getByRole('button', { name: 'El final de la animación' }))
+    await settle()
+    expect(create.isConnected).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
+    await settle()
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Categoría' }))
   })
 })

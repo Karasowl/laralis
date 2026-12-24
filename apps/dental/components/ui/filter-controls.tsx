@@ -57,14 +57,17 @@ interface FilterPopoverProps {
   label: string
   /** What is chosen, next to the name of the filter: "No" alone does not say of what. */
   chosen?: string
+  /** The button shows only what is chosen. A screen reader still hears of what. */
+  showsOnlyChosen?: boolean
   active: boolean
   className?: string
   children: (close: () => void) => React.ReactNode
 }
 
 // The button of a filter and the window with its options
-function FilterPopover({ label, chosen, active, className, children }: FilterPopoverProps) {
+function FilterPopover({ label, chosen, showsOnlyChosen = false, active, className, children }: FilterPopoverProps) {
   const [open, setOpen] = React.useState(false)
+  const fullLabel = chosen ? `${label}: ${chosen}` : label
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -73,9 +76,10 @@ function FilterPopover({ label, chosen, active, className, children }: FilterPop
           type="button"
           variant="outline"
           size="sm"
+          aria-label={showsOnlyChosen ? fullLabel : undefined}
           className={cn('h-8 border-dashed', active && 'border-primary bg-primary/5')}
         >
-          <span className="max-w-[200px] truncate">{chosen ? `${label}: ${chosen}` : label}</span>
+          <span className="max-w-[200px] truncate">{showsOnlyChosen && chosen ? chosen : fullLabel}</span>
           <ChevronDown className="h-3.5 w-3.5 ml-1 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -278,7 +282,7 @@ function ChoiceFilter({ label, options, value, onChange }: {
   const current = options.find((option) => option.value === value)
 
   return (
-    <FilterPopover label={current?.label ?? label} active={value !== options[0].value}>
+    <FilterPopover label={label} chosen={current?.label} showsOnlyChosen active={value !== options[0].value}>
       {(close) => options.map((option) => (
         <OptionButton
           key={option.value}

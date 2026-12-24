@@ -1,11 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useRef } from 'react';
 import { SelectWithCreate, SelectOption } from './select-with-create';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine';
+import { useCategories, type CategoryRow, type CategoryType } from '@/hooks/use-categories';
 import { useCurrentClinic } from '@/hooks/use-current-clinic';
+import { sendJson } from '@/lib/api/browser';
 
-type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets' | 'fixed_costs';
+/** Where each type has the names of the categories that come with Laralis, by code. */
+const NAMES: Record<CategoryType, string> = {
+  services: 'services.categories',
+  supplies: 'supplies.categories',
+  expenses: 'expenses.categories',
+  assets: 'assets.categories',
+  fixed_costs: 'fixedCosts.categories',
+};
+
+const storedName = (category: CategoryRow) => category.display_name || category.name || '';
 
 interface CategorySelectProps {
   /**
@@ -48,135 +60,88 @@ export function CategorySelect({
   className,
 }: CategorySelectProps) {
   const t = useTranslations('categories');
-  const tCommon = useTranslations('common');
+  const tRoot = useTranslations();
+  const locale = useLocale();
   const { currentClinic } = useCurrentClinic();
-  const [options, setOptions] = useState<SelectOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const { categories, loading, error, refresh } = useCategories(type);
+  const box = useRef<HTMLDivElement>(null);
+  const loadFailed = !loading && Boolean(error) && categories.length === 0;
 
-  // Cargar categorías
-  useEffect(() => {
-    if (!currentClinic?.id) return;
+  const translate = (code?: string | null) => {
+    const key = `${NAMES[type]}.${code}` as never;
+    return code && tRoot.has(key) ? String(tRoot(key)) : undefined;
+  };
 
-    const loadCategories = async () => {
-      try {
-        setLoading(true);
-        setLoadFailed(false);
-        const response = await fetch(
-          `/api/categories?type=${type}&active=true&clinicId=${currentClinic.id}`
-        );
+  // The ones that come with Laralis are stored in Spanish. What is saved is still the stored name
+  const options: SelectOption[] = categories.map((category) => {
+    const isShared = Boolean(category.is_system) && !category.clinic_id;
+    const translated = isShared && locale !== 'es' ? translate(category.code || category.name) : undefined;
+    return { value: storedName(category), label: translated ?? storedName(category) };
+  });
 
-        if (!response.ok) {
-          throw new Error('Failed to load categories');
-        }
-
-        const { data } = await response.json();
-
-        // Convertir a SelectOption usando display_name
-        // Ordenar: categorías del sistema primero, luego custom
-        const sorted = (data || []).sort((a: any, b: any) => {
-          if (a.is_system && !b.is_system) return -1;
-          if (!a.is_system && b.is_system) return 1;
-          return (a.display_order || 999) - (b.display_order || 999);
-        });
-
-        const categoryOptions: SelectOption[] = sorted.map((cat: any) => ({
-          value: cat.display_name || cat.name,
-          label: cat.display_name || cat.name,
-          id: cat.id,
-          isSystem: cat.is_system || false,
-          // Agregar metadata para renderizado
-          metadata: {
-            isSystem: cat.is_system || false,
-          }
-        }));
-
-        setOptions(categoryOptions);
-      } catch (error) {
-        console.error('Error loading categories:', error);
-        setOptions([]);
-        setLoadFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadCategories();
-  }, [currentClinic?.id, type]);
+  // Older records keep the code of their category instead of its name, and both are the same one
+  const current = categories.find((category) => value && [storedName(category), category.name, category.code].includes(value));
+  const selected = current ? storedName(current) : value;
+  // A record can keep a category that is no longer in the list. Hiding it would look like it has none.
+  if (selected && !current) options.unshift({ value: selected, label: translate(selected) ?? selected });
 
   // Función para crear nueva categoría
-  const handleCreateCategory = async (formData: any): Promise<SelectOption> => {
+  const handleCreateCategory = async ({ name }: { name: string }): Promise<SelectOption> => {
     if (!currentClinic?.id) {
       throw new Error('No clinic context');
     }
 
-    const response = await fetch(
+    const { data } = await sendJson<{ data: CategoryRow }>(
       `/api/categories?type=${type}&clinicId=${currentClinic.id}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: formData.name,
-        }),
-      }
+      { body: { name } }
     );
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to create category');
-    }
-
-    const { data } = await response.json();
-
-    // Retornar como SelectOption
-    const newOption: SelectOption = {
-      value: data.display_name || data.name,
-      label: data.display_name || data.name,
-      id: data.id,
-    };
-
-    // Agregar a la lista local
-    setOptions((prev) => [newOption, ...prev]);
-
-    return newOption;
+    // The list is read again by itself after every change
+    return { value: storedName(data), label: storedName(data) };
   };
 
-  if (loading) {
+  // The notice goes away with its button, and the keyboard would go back to the start of the window
+  const retry = () => {
+    box.current?.querySelector<HTMLElement>('[role=combobox]')?.focus();
+    void refresh();
+  };
+
+  // Only the first time. Trying again must not take away what is being written in the window of a new one
+  if (loading && !error) {
     return (
       <div className="h-10 w-full rounded-md border border-input bg-muted animate-pulse" />
     );
   }
 
-  // A record can keep a category that is no longer in the list. Hiding it would look like it has none.
-  const known = !value || options.some((option) => option.value === value);
-
   return (
-    <SelectWithCreate
-      options={known ? options : [{ value, label: value }, ...options]}
-      value={value}
-      onValueChange={onValueChange}
-      placeholder={placeholder || t('selectCategory')}
-      searchPlaceholder={t('searchCategory')}
-      emptyText={loadFailed ? t('loadError') : t('noCategories')}
-      className={className}
-      disabled={disabled}
-      canCreate={true}
-      createLabel={t('createNew')}
-      createDialogTitle={t('createTitle')}
-      createDialogDescription={t('createDescription')}
-      createFields={[
-        {
-          name: 'name',
-          label: t('categoryName'),
-          type: 'text',
-          placeholder: t('categoryPlaceholder'),
-          required: true,
-        },
-      ]}
-      onCreateSubmit={handleCreateCategory}
-      entityName={t('category')}
-    />
+    <div ref={box} className="space-y-2">
+      <SelectWithCreate
+        options={options}
+        value={selected}
+        onValueChange={onValueChange}
+        aria-label={tRoot('fields.category')}
+        placeholder={placeholder || t('selectCategory')}
+        searchPlaceholder={t('searchCategory')}
+        emptyText={loadFailed ? t('loadError') : loading ? tRoot('common.loading') : t('noCategories')}
+        className={className}
+        disabled={disabled}
+        canCreate={true}
+        createLabel={t('createNew')}
+        createDialogTitle={t('createTitle')}
+        createDialogDescription={t('createDescription')}
+        createFields={[
+          {
+            name: 'name',
+            label: t('categoryName'),
+            type: 'text',
+            placeholder: t('categoryPlaceholder'),
+            required: true,
+          },
+        ]}
+        onCreateSubmit={handleCreateCategory}
+        entityName={t('category')}
+      />
+      {loadFailed && <LoadFailedLine title={t('loadError')} onRetry={retry} />}
+    </div>
   );
 }

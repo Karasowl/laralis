@@ -10,7 +10,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md",
+        // Darker under the mouse: paler, the white letters were hard to read
+        default:
+          "bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,hsl(var(--primary-fill))_88%,black)] shadow-sm hover:shadow-md",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
         outline:

@@ -29,6 +29,15 @@ const maxWidthClasses: Record<MaxWidth, string> = {
   '3xl': 'sm:max-w-3xl',
 };
 
+/**
+ * Each form explains its own rules, so the browser is only asked about what the form cannot see: a date
+ * from the year 26, and something half typed ("1-2"), which arrives as an empty field.
+ */
+function findUnreadable(form: HTMLFormElement | null) {
+  return Array.from(form?.querySelectorAll('input') ?? []).find(({ type, validity, willValidate }) =>
+    willValidate && (type === 'date' ? !validity.valid : validity.badInput));
+}
+
 interface FormModalProps {
   // Modal state
   open: boolean;
@@ -118,14 +127,10 @@ export function FormModal({
     // and it would be saved without anybody asking for it.
     event.stopPropagation();
     if (!submit || busy) return;
-    // The browser checks the fields only for the button that sends the form, and a date from the year 26 was saved here
-    if (source === 'secondary') {
-      const dates = Array.from(formRef.current?.querySelectorAll<HTMLInputElement>('input[type=date]') ?? []);
-      const wrongDate = dates.find((date) => !date.validity.valid);
-      if (wrongDate) {
-        wrongDate.reportValidity();
-        return;
-      }
+    const wrong = findUnreadable(formRef.current);
+    if (wrong) {
+      wrong.reportValidity();
+      return;
     }
     setActiveSubmit(source);
     try {
@@ -155,6 +160,8 @@ export function FormModal({
         <form
           ref={formRef}
           onSubmit={(event) => submitWith(event, 'primary', onSubmit)}
+          // The browser would answer first, in its own language and only for a moment
+          noValidate
           // On a short screen the buttons go after the last field: fixed below, they left no room to see what is typed
           className="flex min-h-0 flex-1 scroll-py-14 flex-col overscroll-contain short:overflow-y-auto"
         >
@@ -175,14 +182,15 @@ export function FormModal({
                 type="button"
                 variant="outline"
                 onClick={(event) => submitWith(event, 'secondary', secondaryAction.onClick)}
-                disabled={busy}
-                className="w-full sm:w-auto"
+                aria-disabled={busy}
+                className="w-full aria-disabled:opacity-50 sm:w-auto"
               >
                 {activeSubmit === 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {secondaryAction.label}
               </Button>
             )}
-            <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+            {/* A disabled button would lose the keyboard, and after a failure it would start again from the first field */}
+            <Button type="submit" aria-disabled={busy} className="w-full aria-disabled:opacity-50 sm:w-auto">
               {busy && activeSubmit !== 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {submitLabel || t('save')}
             </Button>

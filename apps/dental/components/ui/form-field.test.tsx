@@ -120,6 +120,26 @@ describe('InputField with numbers', () => {
     expect(save).toHaveBeenCalledWith({ minutes: 75 })
   })
 
+  it('keeps a number half written when the person goes to another app and comes back', () => {
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+    render(<Portions />)
+    const field = screen.getByLabelText<HTMLInputElement>('Porciones')
+    act(() => field.focus())
+    type(field, '7')
+    expect(select).toHaveBeenCalledTimes(1)
+
+    // The browser tells the field, which is still the one with the keyboard
+    fireEvent.blur(field)
+    fireEvent.focus(field)
+    expect(select).toHaveBeenCalledTimes(1)
+
+    // Coming from another field, the first key goes over the number
+    act(() => field.blur())
+    act(() => field.focus())
+    expect(select).toHaveBeenCalledTimes(2)
+    select.mockRestore()
+  })
+
   it('does not let the mouse wheel change the number', async () => {
     render(<><NumberWheelGuard /><Portions /></>)
     const field = screen.getByLabelText<HTMLInputElement>('Porciones')

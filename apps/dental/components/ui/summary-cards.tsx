@@ -35,7 +35,7 @@ const colorClasses = {
   success: 'text-green-700 dark:text-green-400',
   warning: 'text-yellow-700 dark:text-yellow-400',
   danger: 'text-red-600 dark:text-red-400',
-  info: 'text-primary dark:text-primary/80',
+  info: 'text-primary',
 };
 
 const columnClasses = {
