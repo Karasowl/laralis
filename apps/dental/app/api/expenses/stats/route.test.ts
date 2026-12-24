@@ -47,6 +47,12 @@ describe('GET /api/expenses/stats', () => {
       .toEqual({ planned: 7451613, actual: 5800000, variance: -1651613, variance_percentage: -22.2 })
   })
 
+  it('does not begin the plan in the year 26 of an expense that was typed without the century', async () => {
+    add('2026-11-05', 2900000)
+    add('0026-12-10', 10000)
+    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 4451613, actual: 2910000 })
+  })
+
   it('takes the plan of the current month until today when there are no expenses', async () => {
     expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 0 })
   })
