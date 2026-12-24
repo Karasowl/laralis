@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { FormModal } from '@/components/ui/form-modal'
 import { formatCurrency } from '@/lib/money'
 import { FocusedContent } from './FocusedContent'
+import { RecipeChangedNotice } from './RecipeChangedNotice'
 import { EMPTY_LINE, RecipeLines } from './RecipeLines'
 import {
   changedRecipe,
@@ -20,6 +21,7 @@ import {
   type RecipeDraftLine,
 } from './service-draft'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
+import { useRecipeOfOthers } from './use-recipe-of-others'
 import { useRecipeSupplies, useSeveralSupplies, type ClinicSupplies } from './use-recipe-supplies'
 
 interface RecipeModalProps {
@@ -40,13 +42,14 @@ export function RecipeModal({ service, clinicSupplies, onClose, onSave }: Recipe
     return { supplies: lines.length > 0 ? lines : [EMPTY_LINE] }
   }, [service])
   const form = useForm<{ supplies: RecipeDraftLine[] }>({ resolver: zodResolver(recipeSchema), defaultValues })
-  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, service as any)
+  const { opened, changes, save } = useRecipeOfOthers(form, service, onSave)
+  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, opened as any)
   const several = useSeveralSupplies(form)
   const lines = form.watch('supplies')
 
   const submit = form.handleSubmit(async () => {
-    const recipe = changedRecipe(lines, service)
-    if (!recipe || (await onSave({ supplies: recipe }))) onClose()
+    const recipe = changedRecipe(lines, opened ?? service)
+    if (!recipe || (await save({ supplies: recipe }))) onClose()
   })
 
   return (
@@ -69,6 +72,7 @@ export function RecipeModal({ service, clinicSupplies, onClose, onSave }: Recipe
               <span className="text-sm font-medium">{t('variableCost')}</span>
               <span className="text-lg font-bold">{formatCurrency(recipeDraftCostCents(lines, prices))}</span>
             </Card>
+            <RecipeChangedNotice changes={changes} />
             <FormProvider {...form}>
               <RecipeLines options={options} clinicSupplies={clinicSupplies} onAddSeveral={() => several.setOpen(true)} />
             </FormProvider>

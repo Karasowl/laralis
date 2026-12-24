@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RecipeModal } from './RecipeModal'
 import { ServiceEditorModal } from './ServiceEditorModal'
 
@@ -225,6 +225,71 @@ describe('both windows of a recipe', () => {
     fireEvent.click(screen.getByRole('button', { name: 'add_multiple_supplies_button' }))
     expect(screen.getByRole('dialog', { name: 'add_multiple_supplies' }).textContent).toContain('wizard.supplies_error')
     expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+  })
+})
+
+describe('when somebody else changed the recipe while its window was open', () => {
+  const opened = [{ supply_id: 'guantes', qty: 2 }]
+  const cleaning = { ...service, clinic_id: 'centro', service_supplies: opened }
+  // The assistant added the anesthetic from the phone, and that supply is not in the list of the clinic yet
+  const now = [...opened, { supply_id: 'anestesia', qty: 1, supplies: { id: 'anestesia', name: 'Anestesia', price_cents: 115000, portions: 50 } }]
+  const answers = (supplies: object[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { id: 's1', supplies } }))))
+  const threeGloves = () => fireEvent.change(screen.getAllByRole('spinbutton', { name: 'wizard.quantity_of' })[0], { target: { value: '3' } })
+  const press = () => fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0])
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the new recipe with what was typed here, and saves it when asked again', async () => {
+    answers(now)
+    const onSave = vi.fn(async () => true).mockResolvedValueOnce(false)
+    const onClose = vi.fn()
+    render(<RecipeModal service={cleaning} clinicSupplies={clinicSupplies} onClose={onClose} onSave={onSave} />)
+    await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+    threeGloves()
+    press()
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('recipe_changed.added')
+    expect(document.activeElement).toBe(notice)
+    expect(fetch).toHaveBeenCalledWith('/api/services/s1?clinicId=centro', expect.anything())
+    expect(onSave).toHaveBeenCalledWith({ supplies: [{ supply_id: 'guantes', qty: 3 }], recipe_before: opened }, undefined)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('spinbutton', { name: 'wizard.quantity_of' }).map((input) => (input as HTMLInputElement).value)).toEqual(['3', '1'])
+    expect(screen.getAllByRole('combobox').at(-1)?.textContent).toContain('Anestesia')
+
+    press()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onSave).toHaveBeenLastCalledWith({
+      supplies: [{ supply_id: 'guantes', qty: 3 }, { supply_id: 'anestesia', qty: 1 }],
+      recipe_before: [...opened, { supply_id: 'anestesia', qty: 1 }],
+    }, undefined)
+  })
+
+  it('does the same in the window with the rest of the service', async () => {
+    answers(now)
+    const onSave = vi.fn(async () => true).mockResolvedValueOnce(false)
+    const { onClose, save } = open({ service: cleaning, onSave })
+    threeGloves()
+    save()
+    expect((await screen.findByRole('alert')).textContent).toContain('recipe_changed.added')
+    save()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onSave).toHaveBeenLastCalledWith({
+      supplies: [{ supply_id: 'guantes', qty: 3 }, { supply_id: 'anestesia', qty: 1 }],
+      recipe_before: [...opened, { supply_id: 'anestesia', qty: 1 }],
+    }, expect.any(String))
+  })
+
+  it('says nothing about the recipe when what failed was something else', async () => {
+    answers(opened)
+    const onSave = vi.fn(async () => false)
+    render(<RecipeModal service={cleaning} clinicSupplies={clinicSupplies} onClose={vi.fn()} onSave={onSave} />)
+    threeGloves()
+    press()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect((screen.getAllByRole('button', { name: 'save' })[0] as HTMLButtonElement).disabled).toBe(false))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect((screen.getByRole('spinbutton', { name: 'wizard.quantity_of' }) as HTMLInputElement).value).toBe('3')
   })
 })
 

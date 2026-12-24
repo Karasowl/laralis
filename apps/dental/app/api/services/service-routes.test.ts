@@ -190,6 +190,31 @@ describe('PUT /api/services/[id]', () => {
     expect(calls).toEqual([])
   })
 
+  describe('when somebody else changed the recipe while the window was open', () => {
+    const opened = [{ supply_id: 'guantes', qty: 2 }, { supply_id: 'anestesia', qty: 1 }, { supply_id: 'algodon', qty: 10 }]
+    const threeGloves = [{ supply_id: 'guantes', qty: 3 }, opened[1], opened[2]]
+
+    it('saves nothing, so what the other person added is not lost', async () => {
+      tables.service_supplies.push({ id: 'r5', service_id: 'resina', supply_id: 'alcohol', qty: 1 })
+      const response = await update({ name: 'Resina compuesta', supplies: threeGloves, recipe_before: opened })
+      expect(response.status).toBe(409)
+      expect(await response.json()).toEqual({ error: 'recipe_changed', message: 'services.errors.recipe_changed' })
+      expect(calls).toEqual([])
+    })
+
+    it('saves when the recipe is still the one that was opened, in any order', async () => {
+      expect((await update({ supplies: threeGloves, recipe_before: [...opened].reverse() })).status).toBe(200)
+      expect(patch).toHaveBeenCalledWith('service_supplies', 'r1', expect.objectContaining({ qty: 3 }))
+      expect(saved()).not.toHaveProperty('recipe_before')
+    })
+
+    it('accepts again the same recipe when the answer of the first time got lost', async () => {
+      tables.service_supplies[0].qty = 3
+      expect((await update({ supplies: threeGloves, recipe_before: opened })).status).toBe(200)
+      expect(calls).toEqual(['patch services'])
+    })
+  })
+
   it('does not accept the name of another service', async () => {
     const response = await update({ name: ' limpieza DENTAL ' })
     expect(response.status).toBe(409)

@@ -1978,6 +1978,7 @@
       "quantity": "Escribe una cantidad mayor que cero",
       "supply": "Elige un insumo o quita esa línea",
       "supply_missing": "Un insumo de la receta ya no existe. Quita esa línea o elige otro",
+      "recipe_changed": "La receta cambió mientras la editabas. Revisa la nueva y vuelve a guardar",
       "duplicate_name": "Ya existe un servicio con ese nombre. Usa un nombre diferente",
       "in_use": "No puedes eliminar este servicio. Tiene {count, plural, one {# tratamiento registrado} other {# tratamientos registrados}}.",
       "in_use_patients": "Pacientes: {names}.",
@@ -1999,6 +2000,13 @@
     },
     "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
     "remove_supply": "Quitar insumo",
+    "recipe_changed": {
+      "title": "La receta cambió mientras la editabas",
+      "added": "{name}: se agregó, cantidad {now}",
+      "changed": "{name}: ahora {now}, antes {before}",
+      "removed": "{name}: se quitó",
+      "review": "Abajo está la receta nueva, con los cambios que hiciste tú. Revísala y vuelve a guardar."
+    },
     "final_price_after_discount": "Con el descuento de {discount}, el paciente paga {price}.",
     "wizard": {
       "loading": "Leyendo los costos de tu clínica...",

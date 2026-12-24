@@ -78,17 +78,11 @@ export const serviceInputSchema = z.object({
   /** It is the discount for all the services, not one for this service */
   discount_is_general: z.boolean().nullish(),
   supplies: z.array(recipeLineSchema).optional(),
+  /** The recipe that the person had in front. When it is no longer the stored one, nothing is saved */
+  recipe_before: z.array(z.object({ supply_id: z.string(), qty: z.number() })).optional(),
 })
 
 export type ServiceInput = z.infer<typeof serviceInputSchema>
-export type RecipeEntry = { supply_id: string; qty: number }
-
-/** One line for each supply. The decimals beyond the fourth are noise from adding fractions. */
-export function mergeRecipe(lines: RecipeEntry[]): RecipeEntry[] {
-  const totals = new Map<string, number>()
-  for (const { supply_id, qty } of lines) totals.set(supply_id, (totals.get(supply_id) ?? 0) + qty)
-  return Array.from(totals, ([supply_id, qty]) => ({ supply_id, qty: Math.round(qty * 10_000) / 10_000 }))
-}
 
 /** Price before the discount that a request asks for, or undefined when it does not mention a price. */
 export function requestedPriceCents(input: ServiceInput): number | undefined {

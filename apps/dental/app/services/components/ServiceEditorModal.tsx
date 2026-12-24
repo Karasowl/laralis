@@ -21,6 +21,7 @@ import {
 import { ServiceForm } from './ServiceForm'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
 import { useCategoryLabeler } from './use-category-labeler'
+import { useRecipeOfOthers } from './use-recipe-of-others'
 import { useRecipeSupplies, useSeveralSupplies, type ClinicSupplies } from './use-recipe-supplies'
 
 interface CategoryOption {
@@ -64,10 +65,11 @@ export function ServiceEditorModal({
     return draft.supplies.length > 0 ? draft : { ...draft, supplies: [EMPTY_LINE] }
   }, [service])
   const form = useForm<ServiceDraft>({ resolver: zodResolver(serviceDraftSchema), defaultValues: initialDraft })
-  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, service as any)
+  const { opened, changes, save: saveService } = useRecipeOfOthers(form, service, onSave)
+  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, opened as any)
   const labelOf = useCategoryLabeler(categories)
   const several = useSeveralSupplies(form)
-  const save = useDialogSave(true, onSave, onClose)
+  const save = useDialogSave(true, saveService, onClose)
 
   const draft = form.watch()
   const figures = serviceFigures(draft, costPerMinuteCents, prices)
@@ -79,7 +81,7 @@ export function ServiceEditorModal({
       form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
       return
     }
-    const payload = servicePayload(draft, figures, canSetPrices, service ?? undefined)
+    const payload = servicePayload(draft, figures, canSetPrices, opened ?? undefined)
     // Only for a new price: a service that was stored like that can still change its name
     if (
       'original_price_cents' in payload &&
@@ -112,6 +114,7 @@ export function ServiceEditorModal({
               categoryLabel={categoryName(categories, draft.category) ?? labelOf(draft.category) ?? draft.category}
               clinicSupplies={clinicSupplies}
               supplyOptions={options}
+              recipeChanges={changes}
               onAddSeveral={() => several.setOpen(true)}
               figures={figures}
               costPerMinuteCents={costPerMinuteCents}

@@ -13,8 +13,10 @@ import { Label } from '@/components/ui/label'
 import { PROPOSED_PRICE_STEP_CENTS } from '@/lib/calc/tarifa'
 import { formatCurrency } from '@/lib/money'
 import { AffixedNumber } from './AffixedNumber'
+import { RecipeChangedNotice } from './RecipeChangedNotice'
 import { RecipeLines } from './RecipeLines'
 import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
+import type { NamedRecipeChange } from './use-recipe-of-others'
 import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
 
 interface ServiceFormProps {
@@ -22,6 +24,8 @@ interface ServiceFormProps {
   categoryLabel: string
   clinicSupplies: ClinicSupplies
   supplyOptions: SupplyOption[]
+  /** What somebody else changed in the recipe while this window was open */
+  recipeChanges: NamedRecipeChange[]
   onAddSeveral: () => void
   figures: ServiceFigures
   /** Undefined while it is being read, null when it cannot be known */
@@ -35,7 +39,7 @@ const amount = (cents: number | null | undefined) => (cents == null ? '-' : form
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
 export function ServiceForm({
-  service, categoryLabel, clinicSupplies, supplyOptions, onAddSeveral, figures, costPerMinuteCents, canSetPrices,
+  service, categoryLabel, clinicSupplies, supplyOptions, recipeChanges, onAddSeveral, figures, costPerMinuteCents, canSetPrices,
 }: ServiceFormProps) {
   const t = useTranslations('services')
   const fieldError = useFieldError()
@@ -186,6 +190,7 @@ export function ServiceForm({
       </FormSection>
 
       <FormSection title={t('supplies_section')} description={t('supplies_section_hint')}>
+        <RecipeChangedNotice changes={recipeChanges} />
         <RecipeLines options={supplyOptions} clinicSupplies={clinicSupplies} onAddSeveral={onAddSeveral} />
       </FormSection>
 

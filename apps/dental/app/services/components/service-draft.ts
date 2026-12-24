@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { RecipeEntry } from '@/components/pricing/recipe'
 import {
   markupPercent,
   priceBeforeDiscount,
@@ -16,11 +17,12 @@ const MAX_QUANTITY = 99_999_999.99
 
 export interface EditableService extends ServicePricing {
   id: string
+  clinic_id?: string
   name: string
   category?: string | null
   est_minutes: number
   description?: string | null
-  service_supplies?: Array<{ supply_id: string; qty: number | string }>
+  service_supplies?: Array<{ supply_id: string; qty: number | string; supplies?: { name?: string } | null }>
 }
 
 export type SupplyPrices = Map<string, NonNullable<RecipeLine['supply']>>
@@ -134,14 +136,21 @@ export function serviceFigures(draft: ServiceDraft, costPerMinuteCents: number |
 
 export type ServiceFigures = ReturnType<typeof serviceFigures>
 
-const recipeKey = (lines: Array<{ supply_id: string; qty: number }>) =>
+/** The recipe with which a service opened */
+export const storedRecipe = (service: EditableService): RecipeEntry[] =>
+  (service.service_supplies ?? []).map((line) => ({ supply_id: line.supply_id, qty: Number(line.qty) || 0 }))
+
+/** The recipe of a window, without its empty lines */
+export const typedRecipe = (lines: RecipeDraftLine[]): RecipeEntry[] =>
+  lines.filter((line) => line.supply_id).map((line) => ({ supply_id: line.supply_id, qty: Number(line.quantity) }))
+
+const recipeKey = (lines: RecipeEntry[]) =>
   JSON.stringify(lines.map(({ supply_id, qty }) => [supply_id, qty]).sort())
 
 /** The recipe to send, or undefined when it is the one already stored. */
 export function changedRecipe(lines: RecipeDraftLine[], service?: EditableService) {
-  const recipe = lines.filter((line) => line.supply_id).map((line) => ({ supply_id: line.supply_id, qty: Number(line.quantity) }))
-  const stored = (service?.service_supplies ?? []).map((line) => ({ supply_id: line.supply_id, qty: Number(line.qty) }))
-  return service && recipeKey(recipe) === recipeKey(stored) ? undefined : recipe
+  const recipe = typedRecipe(lines)
+  return service && recipeKey(recipe) === recipeKey(storedRecipe(service)) ? undefined : recipe
 }
 
 /** The markup as it is stored: never negative, with two decimals and within the limit of the app. */

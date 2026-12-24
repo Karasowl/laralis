@@ -1947,6 +1947,7 @@
       "quantity": "Enter a quantity greater than zero",
       "supply": "Choose a supply or remove that line",
       "supply_missing": "A supply in the recipe no longer exists. Remove that line or choose another one",
+      "recipe_changed": "The recipe changed while you were editing it. Check the new one and save again",
       "duplicate_name": "There is already a service with that name. Use a different one",
       "in_use": "You cannot delete this service. It has {count, plural, one {# recorded treatment} other {# recorded treatments}}.",
       "in_use_patients": "Patients: {names}.",
@@ -1968,6 +1969,13 @@
     },
     "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
     "remove_supply": "Remove supply",
+    "recipe_changed": {
+      "title": "The recipe changed while you were editing it",
+      "added": "{name}: added, quantity {now}",
+      "changed": "{name}: now {now}, was {before}",
+      "removed": "{name}: removed",
+      "review": "The new recipe is below, with the changes that you made. Check it and save again."
+    },
     "final_price_after_discount": "With the discount of {discount}, the patient pays {price}.",
     "please_import_supplies": "Add your supplies first. They make up the cost of each service.",
     "wizard": {

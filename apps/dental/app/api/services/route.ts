@@ -11,18 +11,17 @@ import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { mergeRecipe, type RecipeEntry } from '@/components/pricing/recipe';
 import { isDiscountOverPrice, priceAfterDiscount } from '@/components/pricing/service-price';
 import { PROPOSED_MARKUP_PCT, proposedPriceCents } from '@/lib/calc/tarifa';
 import { fixedCostPerMinuteCents } from './clinic-costs';
 import { canSetPrices, pricePermissionError } from './price-permission';
 import {
   describeInputProblem,
-  mergeRecipe,
   movesPrice,
   newServicePriceCents,
   requestedPriceCents,
   serviceInputSchema,
-  type RecipeEntry,
 } from './service-input';
 import {
   costOfNewService,
