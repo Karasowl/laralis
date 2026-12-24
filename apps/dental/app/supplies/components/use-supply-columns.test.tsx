@@ -1,5 +1,5 @@
 import { render, renderHook, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { it, vi } from 'vitest'
 import type { Supply } from '@/lib/types'
 import { supplyRow } from './supply-row'
 import { useSupplyColumns } from './use-supply-columns'

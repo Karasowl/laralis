@@ -1,5 +1,5 @@
 import { render, renderHook, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, it, vi } from 'vitest'
 import type { ExpenseWithRelations } from '@/lib/types/expenses'
 import { ExpenseCharts } from './ExpenseCharts'
 import { useExpenseColumns } from './ExpenseColumns'
