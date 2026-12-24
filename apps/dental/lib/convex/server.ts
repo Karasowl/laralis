@@ -86,6 +86,14 @@ export async function listConvexTable(table: string, limit = 10000) {
   return readConvexRows(table, {}, limit)
 }
 
+/**
+ * Accounts of @convex-dev/auth. It is not a mirrored table, so listConvexTable refuses it and would
+ * take the refusal for a deployment without pages.
+ */
+export async function listConvexAccounts(): Promise<Array<Record<string, unknown>>> {
+  return getConvexHttpClient().query(api.migration.listTable, { secret: getConvexBridgeSecret(), table: 'users', limit: 8000 })
+}
+
 export async function listConvexDocumentsByWorkspace(table: string, workspaceId: string, limit = 10000) {
   return readConvexRows(table, { workspaceId }, limit)
 }

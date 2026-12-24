@@ -91,6 +91,7 @@ export const fakeConvexServer = {
       (row) => row.workspace_id === workspaceId && row.user_id === userId && row.is_active === true
     ),
   listConvexTable: async (name: string) => Array.from(table(name).values()),
+  listConvexAccounts: async () => Array.from(table('users').values()),
   listConvexDocumentsByClinic: async (name: string, clinicId: string) =>
     Array.from(table(name).values()).filter((row) => row.clinic_id === clinicId),
   listConvexDocumentsByWorkspace: async (name: string, workspaceId: string) =>
