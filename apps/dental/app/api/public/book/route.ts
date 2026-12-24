@@ -92,6 +92,15 @@ function slotTakenResponse(): NextResponse {
   )
 }
 
+async function findPatientInConvex(data: z.infer<typeof bookingSchema>): Promise<string | null> {
+  const patients = (await listConvexDocumentsByClinic('patients', data.clinic_id)) as Array<Record<string, any>>
+  return findPatientByContact(patients, {
+    name: data.patient_name,
+    email: data.patient_email,
+    phone: data.patient_phone,
+  })?.id ?? null
+}
+
 type NotificationChannel = 'email' | 'sms' | 'whatsapp' | 'push'
 type QaNotificationMode = 'mock' | 'fail' | null
 
@@ -629,6 +638,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             patient_email: data.patient_email || null,
             patient_phone: data.patient_phone || null,
             patient_notes: data.patient_notes || null,
+            patient_id: await findPatientInConvex(data),
           })
         }
         return bookingSavedResponse(saved, service.name, clinic.name, [])
@@ -675,14 +685,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     let patientId: string | null = null
     if (data.patient_email || data.patient_phone) {
       if (useConvexOnly) {
-        const patients = (await listConvexDocumentsByClinic('patients', data.clinic_id)) as Array<
-          Record<string, any>
-        >
-        patientId = findPatientByContact(patients, {
-          name: data.patient_name,
-          email: data.patient_email,
-          phone: data.patient_phone,
-        })?.id ?? null
+        patientId = await findPatientInConvex(data)
       } else {
         let patientQuery = supabaseAdmin
           .from('patients')

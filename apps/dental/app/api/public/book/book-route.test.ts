@@ -102,6 +102,17 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toMatchObject([{ patient_phone: '7229876543' }])
   })
 
+  it('looks for the patient again when the name was corrected before sending it again', async () => {
+    tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
+
+    await book()
+    await book({ patient_name: 'Leo Sol' })
+    expect(tables.public_bookings).toMatchObject([{ patient_name: 'Leo Sol', patient_id: null }])
+
+    await book()
+    expect(tables.public_bookings).toMatchObject([{ patient_name: 'Eva Sol', patient_id: 'eva' }])
+  })
+
   it('is not possible in a clinic that was turned off', async () => {
     tables.clinics[0].is_active = false
 
