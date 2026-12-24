@@ -9,6 +9,7 @@ import {
   calculateLTVCACRatio,
   getLTVCACRatioQuality
 } from '@/lib/calc/marketing'
+import { elapsedDaysPeriod } from '@/lib/calc/period'
 import { summarizeMarketing, type MarketingSummaryInput } from '@/lib/calc/marketing-summary'
 import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
@@ -111,7 +112,12 @@ export async function GET(request: NextRequest) {
       lifetimeRevenueCents,
       lifetimePatients,
       ...totals
-    } = summarizeMarketing({ from, to, ...rows })
+    } = summarizeMarketing({
+      from,
+      // Advertising dated later this month has not brought anyone yet
+      to: elapsedDaysPeriod({ from, to }, { today: toClinicDateISO(), firstRecord: null }).to,
+      ...rows,
+    })
 
     const cac = calculateCAC(totals.marketingExpensesCents, totals.newPatientsCount)
     const ltv = calculateLTV(lifetimeRevenueCents, lifetimePatients)

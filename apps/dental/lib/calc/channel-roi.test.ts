@@ -49,6 +49,16 @@ describe('buildChannelRoi', () => {
     expect(invested).toBeLessThanOrEqual(result.summary.totalMarketingExpensesCents)
   })
 
+  it('stops charging a campaign for an expense that is no longer marketing', () => {
+    const result = buildChannelRoi({
+      ...base,
+      expenses: [...base.expenses, { amount_cents: 30000, expense_date: '2026-09-07', campaign_id: 'fb', category_id: 'luz', category: 'Servicios' }],
+      categories: [...base.categories, { id: 'luz', name: 'servicios', display_name: 'Servicios' }],
+    })
+
+    expect(byId(result, 'fb').investmentCents).toBe(100000)
+  })
+
   it('leaves refunds and other periods out', () => {
     const result = buildChannelRoi({
       ...base,

@@ -6,6 +6,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { buildChannelRoi, type ChannelRoiInput } from '@/lib/calc/channel-roi'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import { elapsedDaysPeriod } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { clinicToday, formatDateToISO, toClinicDateISO } from '@/lib/date-utils'
@@ -141,7 +142,9 @@ export async function GET(request: NextRequest) {
       ? await getChannelRowsFromConvex(clinicId)
       : await getChannelRowsFromSupabase(clinicId, startDateStr, endDateStr)
     const isEmpty = rows.campaigns.length === 0
-    const { channels, summary } = buildChannelRoi({ from: startDateStr, to: endDateStr, ...rows })
+    // Advertising dated later this month has not brought anyone yet
+    const { to } = elapsedDaysPeriod({ from: startDateStr, to: endDateStr }, { today: toClinicDateISO(), firstRecord: null })
+    const { channels, summary } = buildChannelRoi({ from: startDateStr, to, ...rows })
 
     return NextResponse.json({
       period,

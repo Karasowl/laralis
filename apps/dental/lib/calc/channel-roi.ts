@@ -62,9 +62,9 @@ export function buildChannelRoi(input: ChannelRoiInput): ChannelRoiResult {
   )
   const totalPatients = campaignByPatient.size
 
-  const expenses = input.expenses.filter(expense => inPeriod(expense.expense_date))
   const isMarketingExpense = createMarketingExpenseFilter(input.categories)
-  const marketingExpenses = expenses.filter(isMarketingExpense)
+  const marketingExpenses = input.expenses.filter(expense =>
+    inPeriod(expense.expense_date) && isMarketingExpense(expense))
   // Money that belongs to a campaign is not shared with the others
   const sharedCents = sumCents(marketingExpenses.filter(expense => !expense.campaign_id))
 
@@ -76,7 +76,8 @@ export function buildChannelRoi(input: ChannelRoiInput): ChannelRoiResult {
         campaignByPatient.get(String(treatment.patient_id)) === campaignId && inPeriod(treatment.treatment_date))
       .reduce((sum, treatment) => sum + collectedRevenueCents(treatment), 0)
 
-    const directCents = sumCents(expenses.filter(expense => String(expense.campaign_id || '') === campaignId))
+    // An expense that stopped being marketing can keep the campaign it had before
+    const directCents = sumCents(marketingExpenses.filter(expense => String(expense.campaign_id || '') === campaignId))
     const investmentCents = directCents > 0 || totalPatients === 0
       ? directCents
       : Math.round((patients / totalPatients) * sharedCents)
