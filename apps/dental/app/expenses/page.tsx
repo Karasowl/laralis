@@ -134,7 +134,8 @@ export default function ExpensesPage() {
       description: expense.description || expense.vendor || getCategoryLabel(expense.category),
     }),
     expense.is_recurring && t('modals.delete.recurringNote'),
-    expense.related_supply_id && expense.quantity && t('modals.delete.stockNote'),
+    // The ones that the daily job creates keep the supply but never added it to the stock
+    expense.related_supply_id && expense.quantity && expense.auto_processed && t('modals.delete.stockNote'),
   ].filter(Boolean).join(' ')
 
   const deleteExpenseConfirmed = async () => {
