@@ -8,6 +8,9 @@ import type { Period } from './period'
 
 /** With fewer treatments in the first half, one patient more or less changes everything. */
 const MIN_PREVIOUS_TREATMENTS = 3
+/** A service done on Tuesdays and Fridays has one day less in one of the halves. */
+const MIN_LOST_TREATMENTS = 2
+const MIN_DECLINE = 0.25
 
 export interface ServicePace {
   service_id: string
@@ -55,13 +58,19 @@ export function findDecliningServices(
   }
 
   return Array.from(byService.entries())
-    .map(([service_id, { previous, recent }]) => ({
-      service_id,
-      frequency: recent,
-      previous,
-      decline_rate: previous > 0 ? (recent / secondDays) / (previous / firstDays) - 1 : 0,
-    }))
-    .filter(service => service.previous >= MIN_PREVIOUS_TREATMENTS && service.decline_rate < -1e-9)
+    .map(([service_id, { previous, recent }]) => {
+      const expected = previous * (secondDays / firstDays)
+      return {
+        service_id,
+        frequency: recent,
+        decline_rate: expected > 0 ? recent / expected - 1 : 0,
+        previous,
+        lost: expected - recent,
+      }
+    })
+    .filter(service => service.previous >= MIN_PREVIOUS_TREATMENTS
+      && service.lost >= MIN_LOST_TREATMENTS
+      && service.decline_rate <= -MIN_DECLINE)
     .sort((a, b) => a.decline_rate - b.decline_rate)
     .map(({ service_id, frequency, decline_rate }) => ({ service_id, frequency, decline_rate }))
 }

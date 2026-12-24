@@ -37,6 +37,26 @@ describe('findDecliningServices', () => {
     expect(result[0].decline_rate).toBeCloseTo(-0.5, 5)
   })
 
+  it('does not see a fall in a service done every Tuesday and Friday', () => {
+    const tuesdaysAndFridays = (month: string, last: number) => days(month, 1, last).filter(date =>
+      [2, 5].includes(new Date(`${date}T12:00:00Z`).getUTCDay()))
+    for (const [month, last] of [['2026-09', 30], ['2026-11', 30], ['2026-12', 23]] as const) {
+      const treatments = [
+        ...treat('limpieza', tuesdaysAndFridays(month, last)),
+        ...treat('consulta', days(month, 1, last)),
+      ]
+      expect(findDecliningServices(treatments, { from: `${month}-01`, to: `${month}-${last}` })).toEqual([])
+    }
+  })
+
+  it('does not call a fall what is one patient less', () => {
+    const treatments = [
+      ...treat('corona', ['2026-05-02', '2026-05-05', '2026-05-09', '2026-05-20', '2026-05-22']),
+      ...treat('limpieza', days('2026-05', 1, 31)),
+    ]
+    expect(findDecliningServices(treatments, { from: '2026-05-01', to: '2026-05-31' })).toEqual([])
+  })
+
   it('needs at least three treatments in the first half', () => {
     const treatments = [
       ...treat('corona', ['2026-05-02', '2026-05-03']),
