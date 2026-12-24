@@ -54,7 +54,7 @@ export function DiscardDialog({ open, onKeepEditing, onDiscard }: DiscardDialogP
       onSubmit={onDiscard}
       cancelLabel={t('keepEditing')}
       submitLabel={t('confirm')}
-      maxWidth="sm"
+      maxWidth="md"
     >
       <p className="text-sm text-muted-foreground">{t('description')}</p>
     </FormModal>
