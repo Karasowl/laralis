@@ -50,19 +50,28 @@ describe('SupplyFormModal', () => {
     save()
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     const same = { name: 'Guantes', category: 'insumo', presentation: 'caja 100', portions: 100 }
-    expect(onSave.mock.calls).toEqual([[{ ...same, price_pesos: 200 }]])
+    expect(onSave.mock.calls.map(([changes]) => changes)).toEqual([{ ...same, price_pesos: 200 }])
     type('inventory.stockQuantity', '0')
     save()
-    await waitFor(() => expect(onSave).toHaveBeenLastCalledWith({ ...same, price_pesos: 200, stock_quantity: 0 }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+    expect(onSave.mock.calls[1][0]).toEqual({ ...same, price_pesos: 200, stock_quantity: 0 })
   })
 
-  it('stays open when the supply was not saved', async () => {
+  it('stays open when it was not saved, and saves again with the same id', async () => {
     onSave.mockResolvedValue(false)
-    openForm(gloves)
-    save()
-    await waitFor(() => expect(onSave).toHaveBeenCalled())
-    await waitFor(() => expect((screen.getByRole('button', { name: 'supplies.form.save' }) as HTMLButtonElement).disabled).toBe(false))
+    openForm(null)
+    type('form.name', 'Eyector')
+    type('form.presentation', 'Bolsa')
+    type('form.price', '85')
+    for (const times of [1, 2]) {
+      save()
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(times))
+      await waitFor(() => expect((screen.getByRole('button', { name: 'supplies.form.save' }) as HTMLButtonElement).disabled).toBe(false))
+    }
     expect(onClose).not.toHaveBeenCalled()
+    const [first, second] = onSave.mock.calls.map(([, id]) => id)
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).toBe(first)
   })
 
   it('does not close the next form when a slow save of the previous one ends', async () => {

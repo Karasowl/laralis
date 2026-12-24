@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
+import { useDialogSave } from '@/app/assets/use-dialog-save';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
 import { useFieldError } from '@/components/pricing/use-field-error';
@@ -29,7 +30,7 @@ interface SupplyFormModalProps {
   categories: SupplyCategories;
   canManageCategories: boolean;
   onClose: () => void;
-  onSave: (changes: SupplyChanges) => Promise<boolean>;
+  onSave: (changes: SupplyChanges, newId?: string) => Promise<boolean>;
   /** The supplies of a category that was renamed or deleted moved to another one */
   onCategoriesMoved: () => void;
 }
@@ -55,23 +56,19 @@ export function SupplyFormModal({
     defaultValues: toFormValues(supply, categories.usual),
   });
   const { dirtyFields } = form.formState;
-  const timesOpened = useRef(0);
 
   // Only when it opens: a refresh of the list must not erase what is being typed
   useEffect(() => {
-    if (!open) return;
-    timesOpened.current += 1;
-    form.reset(toFormValues(supply, categories.usual));
+    if (open) form.reset(toFormValues(supply, categories.usual));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const save = async (changes: SupplyChanges) => {
-    const savedForm = timesOpened.current;
+  const saveAndClose = useDialogSave(open, onSave, onClose);
+  const save = (changes: SupplyChanges) => {
     // A purchase may have changed the stock while the form was open, so it only goes when the person changed it
     if (supply && !dirtyFields.stock_quantity) delete changes.stock_quantity;
     if (supply && !dirtyFields.min_stock_alert) delete changes.min_stock_alert;
-    // While a slow save ends the person may have closed this form and opened another one
-    if ((await onSave(changes)) && timesOpened.current === savedForm) onClose();
+    return saveAndClose(changes);
   };
 
   const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);

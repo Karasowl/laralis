@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Package } from 'lucide-react';
+import { reloadOnFailure } from '@/app/assets/use-dialog-save';
 import { useItemDialog } from '@/app/assets/use-item-dialog';
 import { matchesSearch } from '@/app/services/components/matches-search';
 import { PermissionGate } from '@/components/auth/PermissionGate';
@@ -130,12 +131,13 @@ export default function SuppliesPage() {
     router.push('/setup');
   };
 
-  const save = async (changes: SupplyChanges) => {
+  const save = async (changes: SupplyChanges, newId?: string) => {
     if (formDialog.item) {
+      const { id, clinic_id } = formDialog.item;
       // The supply says its clinic, because the cookie may be the one of another open tab
-      return crud.handleUpdate(formDialog.item.id, { ...changes, clinic_id: formDialog.item.clinic_id });
+      return reloadOnFailure(crud.handleUpdate(id, { ...changes, clinic_id }), crud.refresh);
     }
-    const created = await crud.handleCreate(changes);
+    const created = await reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh);
     if (created) returnToSetup();
     return created;
   };
@@ -195,7 +197,7 @@ export default function SuppliesPage() {
         open={deleteDialog.open}
         supply={deleteDialog.item}
         onClose={deleteDialog.hide}
-        onDeleted={crud.refresh}
+        onFinished={crud.refresh}
       />
     </CrudPageLayout>
   );

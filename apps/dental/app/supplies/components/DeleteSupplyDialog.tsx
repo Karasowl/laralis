@@ -11,10 +11,11 @@ interface DeleteSupplyDialogProps {
   open: boolean;
   supply: Supply | null;
   onClose: () => void;
-  onDeleted: () => void;
+  /** Also when it failed, because the supply may be gone and only the answer got lost */
+  onFinished: () => void;
 }
 
-export function DeleteSupplyDialog({ open, supply, onClose, onDeleted }: DeleteSupplyDialogProps) {
+export function DeleteSupplyDialog({ open, supply, onClose, onFinished }: DeleteSupplyDialogProps) {
   const t = useTranslations();
 
   const remove = async () => {
@@ -23,9 +24,9 @@ export function DeleteSupplyDialog({ open, supply, onClose, onDeleted }: DeleteS
       method: 'DELETE',
       credentials: 'include',
     }).catch(() => null);
+    onFinished();
     if (response?.ok) {
       toast.success(t('common.deleteSuccess', { entity: t('supplies.entity') }));
-      onDeleted();
       return;
     }
     const answer = await response?.json().catch(() => null);
