@@ -36,6 +36,7 @@ interface ServiceEditorModalProps {
   categories: CategoryOption[]
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
+  canSetPrices: boolean
   onClose: () => void
   onSave: (payload: Record<string, unknown>, newId?: string) => Promise<boolean>
 }
@@ -52,7 +53,9 @@ function categoryName(categories: CategoryOption[], stored: string): string | un
 }
 
 /** It is mounted when it opens, so each service starts with its own data. */
-export function ServiceEditorModal({ service, clinicSupplies, categories, costPerMinuteCents, onClose, onSave }: ServiceEditorModalProps) {
+export function ServiceEditorModal({
+  service, clinicSupplies, categories, costPerMinuteCents, canSetPrices, onClose, onSave,
+}: ServiceEditorModalProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const initialDraft = useMemo(() => {
@@ -70,11 +73,12 @@ export function ServiceEditorModal({ service, clinicSupplies, categories, costPe
 
   const submit = form.handleSubmit(async () => {
     // Nobody typed a price, and it cannot be worked out without a cost. That is not a free service.
-    if (!draft.priceRules && figures.priceCents === 0) {
+    // For who cannot type it the API works it out, and says so when it cannot.
+    if (canSetPrices && !draft.priceRules && figures.priceCents === 0) {
       form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
       return
     }
-    await save(servicePayload(draft, figures, service ?? undefined))
+    await save(servicePayload(draft, figures, canSetPrices, service ?? undefined))
   })
 
   return (
@@ -101,6 +105,7 @@ export function ServiceEditorModal({ service, clinicSupplies, categories, costPe
               onAddSeveral={() => several.setOpen(true)}
               figures={figures}
               costPerMinuteCents={costPerMinuteCents}
+              canSetPrices={canSetPrices}
             />
           </FormProvider>
         </FocusedContent>

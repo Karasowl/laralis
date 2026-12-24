@@ -98,7 +98,7 @@ describe('foldText', () => {
 })
 
 describe('servicePayload', () => {
-  const payload = (quick: QuickService) => servicePayload(quick, serviceFigures(quick, SUPPLIES, PER_MINUTE))
+  const payload = (quick: QuickService) => servicePayload(quick, serviceFigures(quick, SUPPLIES, PER_MINUTE), true)
 
   it('sends the price and the markup that the person saw', () => {
     // 190.80 + 5.75 + 1.90 = 198.45, x 1.335 = 264.93

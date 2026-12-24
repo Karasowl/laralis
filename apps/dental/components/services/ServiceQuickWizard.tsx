@@ -60,6 +60,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   }, [step])
 
   // When the role could not be read the API still decides
+  const canSetPrices = Boolean(roleError) || can('services.set_prices')
   if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>
   if (loadingRole || costs === undefined) return <Loading compact message={t('loading')} />
   if (costs === null) {
@@ -82,6 +83,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
         <BasicsStep
           basics={basics}
           takenName={takenName}
+          canSetPrices={canSetPrices}
           onCancel={onCancel}
           onNext={(typed) => {
             if (typed.markup !== basics.markup) setPrice(null)
@@ -104,6 +106,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
         <PriceStep
           service={service}
           figures={figures}
+          canSetPrices={canSetPrices}
           idFor={idFor}
           onPrice={setPrice}
           onRoundTo={(pesos) => {

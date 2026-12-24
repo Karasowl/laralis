@@ -94,11 +94,30 @@ export function requestedPriceCents(input: ServiceInput): number | undefined {
 }
 
 /** A new service without a price takes the one its cost and its markup give. */
-export function newServicePriceCents(input: ServiceInput): number {
+export function newServicePriceCents(input: ServiceInput, costCents = 0): number {
   const requested = requestedPriceCents(input)
   if (requested !== undefined) return requested
-  return proposedPriceCents(Math.round(input.base_price_cents ?? 0), input.margin_pct)
+  return proposedPriceCents(Math.round(input.base_price_cents ?? costCents), input.margin_pct)
 }
+
+interface PricedService extends ServicePricing {
+  margin_pct?: number | string | null
+  discount_reason?: string | null
+}
+
+function pricingKey(service: PricedService): string {
+  const { price_cents, discount_type, discount_value, discount_reason, margin_pct } = service
+  const discount = (discount_type ?? 'none') === 'none' ? [] : [discount_type, Number(discount_value ?? 0), discount_reason || null]
+  const markup = margin_pct == null || margin_pct === '' ? null : Number(margin_pct)
+  return JSON.stringify([Number(price_cents ?? 0), priceBeforeDiscount(service), markup, ...discount])
+}
+
+/**
+ * True when the columns to write move what the patient pays or what decides it: the price, the markup
+ * and the discount. Sending back the ones that were already stored moves nothing.
+ */
+export const movesPrice = (current: PricedService, changes: PricedService): boolean =>
+  pricingKey({ ...current, ...changes }) !== pricingKey(current)
 
 /**
  * Columns to write for an edit. The price only moves when the request brings a price or a discount,

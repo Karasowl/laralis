@@ -43,6 +43,17 @@ export function costOfService(estMinutes: unknown, costPerMinuteCents: number, r
   return { fixed_cost_cents: fixedCostCents, variable_cost_cents: variableCostCents, total_cost_cents: baseCostCents }
 }
 
+/** What a service that is not stored yet costs today. */
+export async function costOfNewService(clinicId: string, estMinutes: unknown, recipe: RecipeEntry[]): Promise<number> {
+  const [costPerMinuteCents, supplies] = await Promise.all([
+    readFixedCostPerMinuteCents(clinicId),
+    listConvexDocumentsByClinic('supplies', clinicId) as Promise<ImportedRecord[]>,
+  ])
+  const suppliesById = byId(supplies)
+  const lines = recipe.map(({ supply_id, qty }) => ({ qty, supply: suppliesById.get(supply_id) }))
+  return costOfService(estMinutes, costPerMinuteCents, lines).total_cost_cents
+}
+
 /** Recipe lines of one service together with their supply. */
 export async function readRecipeLines(clinicId: string, serviceId: string): Promise<RecipeLine[]> {
   const [rows, supplies] = await Promise.all([

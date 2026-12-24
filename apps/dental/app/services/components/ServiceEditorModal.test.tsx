@@ -43,6 +43,7 @@ function open(props: Partial<React.ComponentProps<typeof ServiceEditorModal>> = 
       clinicSupplies={clinicSupplies}
       categories={categories}
       costPerMinuteCents={424}
+      canSetPrices
       onClose={onClose}
       onSave={onSave}
       {...props}
@@ -116,7 +117,7 @@ describe('ServiceEditorModal', () => {
     const { onSave, field, type, save } = open({ costPerMinuteCents: null })
     expect(field('fields.base_price_auto').value).toBe('-')
     expect(screen.getByRole('dialog').textContent).toContain('fixedPerMinute: - x 30')
-    expect(screen.getByText('cost_unknown')).toBeTruthy()
+    expect(screen.getByText('cost_unknown cost_unknown_price')).toBeTruthy()
     type(/fields\.name/, 'Corona')
     save()
     await waitFor(() => expect(screen.getByText('services.errors.price_missing')).toBeTruthy())
@@ -154,11 +155,47 @@ describe('ServiceEditorModal', () => {
   })
 })
 
+describe('ServiceEditorModal for somebody who cannot set prices', () => {
+  it('shows the price and the markup without letting them move, says why, and saves the rest', async () => {
+    const { onSave, field, type, save } = open({ service, canSetPrices: false })
+    expect(field('price_before_discount').value).toBe('899.50')
+    expect(field('price_before_discount').readOnly).toBe(true)
+    expect(field('fields.margin_pct').readOnly).toBe(true)
+    expect(screen.getByText('errors.price_permission')).toBeTruthy()
+    // The keyboard still gets to them, so the screen reader says the price too
+    expect(field('price_before_discount').disabled).toBe(false)
+    type(/fields\.name/, 'Resina compuesta')
+    type(/fields\.duration/, '90')
+    expect(field('price_before_discount').value).toBe('899.50')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Resina compuesta', est_minutes: 90 }, expect.any(String)))
+  })
+
+  it('shows the proposed price of a new service and leaves it to the API', async () => {
+    const { onSave, field, type, save } = open({ canSetPrices: false })
+    type(/fields\.name/, 'Corona')
+    type(/fields\.duration/, '60')
+    expect(field('target_price').value).toBe('350.00')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      name: 'Corona', category: 'otros', est_minutes: 60, description: null, supplies: [],
+    }, expect.any(String)))
+  })
+
+  it('does not ask for a price that they cannot type when the cost is not known', async () => {
+    const { onSave, type, save } = open({ canSetPrices: false, costPerMinuteCents: null })
+    expect(screen.getByText('cost_unknown')).toBeTruthy()
+    type(/fields\.name/, 'Corona')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce())
+  })
+})
+
 describe('both windows of a recipe', () => {
   const shared = { clinicSupplies: notRead, onClose: vi.fn(), onSave: vi.fn() }
 
   it.each([
-    ['ServiceEditorModal', <ServiceEditorModal key="editor" {...shared} service={null} categories={categories} costPerMinuteCents={424} />],
+    ['ServiceEditorModal', <ServiceEditorModal key="editor" {...shared} service={null} categories={categories} costPerMinuteCents={424} canSetPrices />],
     ['RecipeModal', <RecipeModal key="recipe" {...shared} service={service} />],
   ])('%s says that the supplies could not be read, also when adding several', (_name, view) => {
     render(view)

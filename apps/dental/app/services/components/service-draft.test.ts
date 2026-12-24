@@ -20,7 +20,7 @@ const resina = {
   service_supplies: [{ supply_id: 'guantes', qty: 2 }, { supply_id: 'alcohol', qty: 0.04 }],
 }
 const figures = (draft: ServiceDraft) => serviceFigures(draft, COST_PER_MINUTE, supplies)
-const payload = (draft: ServiceDraft, service?: typeof resina) => servicePayload(draft, figures(draft), service)
+const payload = (draft: ServiceDraft, service?: typeof resina) => servicePayload(draft, figures(draft), true, service)
 
 describe('a service that already existed', () => {
   const draft = draftFromService(resina)

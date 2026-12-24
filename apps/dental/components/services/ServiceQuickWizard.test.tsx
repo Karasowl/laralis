@@ -212,6 +212,27 @@ describe('ServiceQuickWizard', () => {
     expect(created()).toMatchObject({ original_price_cents: 24990, margin_pct: 96.46 })
   })
 
+  it('shows the proposed price to somebody who cannot set prices, and leaves it to the API', async () => {
+    role.can = (permission) => permission !== 'services.set_prices'
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    type('Nombre del Servicio', 'Pulpotomía')
+    expect(screen.queryByLabelText('Recargo sobre costo (%)')).toBeNull()
+    press('Siguiente')
+    await screen.findByRole('button', { name: 'Atrás' })
+    press('Siguiente')
+
+    // 30 x 4.24 = 127.20, x 1.4 = 178.08
+    expect(price().value).toBe('200.00')
+    expect(price().readOnly).toBe(true)
+    expect(screen.getByText(/Tu cuenta no puede cambiar precios ni descuentos/)).toBeTruthy()
+    expect(screen.queryByLabelText('Redondear a')).toBeNull()
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(created()).toEqual({ id: expect.any(String), clinic_id: 'clinic-1', name: 'Pulpotomía', est_minutes: 30, supplies: [] })
+  })
+
   it('rounds to what the person chooses and stores that price', async () => {
     api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
     setup()

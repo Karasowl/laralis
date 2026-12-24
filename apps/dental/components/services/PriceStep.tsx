@@ -17,6 +17,8 @@ import { WizardForm } from './WizardForm'
 interface PriceStepProps {
   service: QuickService
   figures: ServiceFigures
+  /** Without it the price can only be read */
+  canSetPrices: boolean
   /** The id of the new service, the same one while nothing in it changes */
   idFor: (service: object) => string | undefined
   onPrice: (typed: string) => void
@@ -27,7 +29,9 @@ interface PriceStepProps {
 }
 
 /** What the service costs, the price that comes out of it, and the button that stores both. The person can type another price. */
-export function PriceStep({ service, figures, idFor, onPrice, onRoundTo, onBack, onCreated, onNameTaken }: PriceStepProps) {
+export function PriceStep({
+  service, figures, canSetPrices, idFor, onPrice, onRoundTo, onBack, onCreated, onNameTaken,
+}: PriceStepProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const problemText = useProblemText()
@@ -43,7 +47,7 @@ export function PriceStep({ service, figures, idFor, onPrice, onRoundTo, onBack,
     if (saving) return
     setSaving(true)
     setProblem(null)
-    const payload = servicePayload(service, figures)
+    const payload = servicePayload(service, figures, canSetPrices)
     const result = await callApi<{ id: string; name: string }>('/api/services', 'POST', { id: idFor(payload), ...payload })
     const reason = result.ok ? '' : problemText(result, t('saveError'))
     if (!onScreen.current) {
@@ -57,6 +61,13 @@ export function PriceStep({ service, figures, idFor, onPrice, onRoundTo, onBack,
     setSaving(false)
     if (result.status === 409) onNameTaken()
     else setProblem(reason)
+  }
+
+  const lossText = () => {
+    if (!canSetPrices) return t(priceCents > 0 ? 'margin_warning' : 'errors.price_unknown')
+    return priceCents > 0
+      ? t('wizard.price_below_cost', { cost: formatCurrency(costCents) })
+      : t('wizard.price_zero', { price: formatCurrency(0) })
   }
 
   const rows = [
@@ -80,19 +91,21 @@ export function PriceStep({ service, figures, idFor, onPrice, onRoundTo, onBack,
             <span className="font-medium">{value}</span>
           </div>
         ))}
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={roundingId} className="font-normal">{t('wizard.round_to')}</Label>
-          <Select value={String(service.roundTo)} onValueChange={(pesos) => onRoundTo(Number(pesos))} disabled={saving}>
-            <SelectTrigger id={roundingId} className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ROUNDINGS.map((pesos) => (
-                <SelectItem key={pesos} value={String(pesos)} className="min-h-11">{formatCurrency(pesosToCents(pesos))}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {canSetPrices && (
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={roundingId} className="font-normal">{t('wizard.round_to')}</Label>
+            <Select value={String(service.roundTo)} onValueChange={(pesos) => onRoundTo(Number(pesos))} disabled={saving}>
+              <SelectTrigger id={roundingId} className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROUNDINGS.map((pesos) => (
+                  <SelectItem key={pesos} value={String(pesos)} className="min-h-11">{formatCurrency(pesosToCents(pesos))}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <AffixedNumber
@@ -101,18 +114,12 @@ export function PriceStep({ service, figures, idFor, onPrice, onRoundTo, onBack,
         affix="$"
         value={service.price ?? (priceCents / 100).toFixed(2)}
         onChange={onPrice}
-        readOnly={saving}
+        readOnly={saving || !canSetPrices}
       >
-        <p>{t('target_price_helper')}</p>
+        <p>{t(canSetPrices ? 'target_price_helper' : 'errors.price_permission')}</p>
       </AffixedNumber>
 
-      {priceCents < costCents && (
-        <p role="alert" className="text-sm text-destructive">
-          {priceCents > 0
-            ? t('wizard.price_below_cost', { cost: formatCurrency(costCents) })
-            : t('wizard.price_zero', { price: formatCurrency(0) })}
-        </p>
-      )}
+      {priceCents < costCents && <p role="alert" className="text-sm text-destructive">{lossText()}</p>}
       {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
 
       <div className="flex justify-end gap-2">

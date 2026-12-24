@@ -147,11 +147,14 @@ export function changedRecipe(lines: RecipeDraftLine[], service?: EditableServic
 /** The markup as it is stored: never negative, with two decimals and within the limit of the app. */
 export const storableMarkup = (markup: number) => Math.round(Math.min(MAX_MARGIN_PCT, Math.max(0, markup)) * 100) / 100
 
-/** Everything for a new service. For one that existed, only what changed. */
-export function servicePayload(draft: ServiceDraft, figures: ServiceFigures, service?: EditableService) {
+/**
+ * Everything for a new service. For one that existed, only what changed. Who cannot set prices sends
+ * none, and the API gives a new service the proposed one.
+ */
+export function servicePayload(draft: ServiceDraft, figures: ServiceFigures, canSetPrices: boolean, service?: EditableService) {
   const before = service && draftFromService(service)
   const margin = figures.markup === null ? undefined : storableMarkup(figures.markup)
-  const priceChanged = !service || !draft.priceRules || figures.priceCents !== priceBeforeDiscount(service)
+  const priceChanged = canSetPrices && (!service || !draft.priceRules || figures.priceCents !== priceBeforeDiscount(service))
 
   const payload = {
     name: draft.name.trim() === before?.name ? undefined : draft.name.trim(),

@@ -24,6 +24,7 @@ interface ServicesTableProps<T extends ListedService> {
   categories?: CategoryOption[]
   /** Without them the menu leaves out what the role cannot do */
   canEdit?: boolean
+  canSetPrices?: boolean
   canDelete?: boolean
   onManageSupplies: (service: T) => void
   onEdit: (service: T) => void
@@ -36,6 +37,7 @@ export function ServicesTable<T extends ListedService>({
   loading,
   categories = NO_CATEGORIES,
   canEdit = true,
+  canSetPrices = true,
   canDelete = true,
   onManageSupplies,
   onEdit,
@@ -94,7 +96,9 @@ export function ServicesTable<T extends ListedService>({
   const actionsOf = (service: T): ActionItem[] => {
     const edit = [
       { label: t('manage_supplies'), icon: <Package className="h-4 w-4" />, onClick: () => onManageSupplies(service) },
-      { label: t('apply_discount'), icon: <Percent className="h-4 w-4" />, onClick: () => onApplyDiscount(service) },
+      ...(canSetPrices
+        ? [{ label: t('apply_discount'), icon: <Percent className="h-4 w-4" />, onClick: () => onApplyDiscount(service) }]
+        : []),
       createEditAction(() => onEdit(service), tCommon('edit')),
     ]
     return [...(canEdit ? edit : []), ...(canDelete ? [createDeleteAction(() => onDelete(service), tCommon('delete'))] : [])]

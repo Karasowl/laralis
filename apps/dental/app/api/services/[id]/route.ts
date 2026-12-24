@@ -9,7 +9,8 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import type { ImportedRecord } from '../clinic-costs';
-import { describeInputProblem, mergeRecipe, serviceChanges, serviceInputSchema } from '../service-input';
+import { canSetPrices, pricePermissionError } from '../price-permission';
+import { describeInputProblem, mergeRecipe, movesPrice, serviceChanges, serviceInputSchema } from '../service-input';
 import {
   byId,
   deleteRecipeRows,
@@ -163,6 +164,7 @@ export async function PUT(
 
     const changes = serviceChanges(current, parsed.data);
     if (typeof changes === 'string') return invalid(t(changes));
+    if (movesPrice(current, changes) && !(await canSetPrices(userId, clinicId))) return pricePermissionError();
     const recipe = supplies && mergeRecipe(supplies);
     const updated_at = new Date().toISOString();
 

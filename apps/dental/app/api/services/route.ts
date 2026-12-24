@@ -12,16 +12,27 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { priceAfterDiscount } from '@/components/pricing/service-price';
-import { PROPOSED_MARKUP_PCT } from '@/lib/calc/tarifa';
+import { PROPOSED_MARKUP_PCT, proposedPriceCents } from '@/lib/calc/tarifa';
 import { fixedCostPerMinuteCents } from './clinic-costs';
+import { canSetPrices, pricePermissionError } from './price-permission';
 import {
   describeInputProblem,
   mergeRecipe,
+  movesPrice,
   newServicePriceCents,
+  requestedPriceCents,
   serviceInputSchema,
   type RecipeEntry,
 } from './service-input';
-import { costOfService, hasUnknownSupply, isServiceNameTaken, listServicesWithCost, normalizeConvexRecord, replaceRecipe } from './service-store';
+import {
+  costOfNewService,
+  costOfService,
+  hasUnknownSupply,
+  isServiceNameTaken,
+  listServicesWithCost,
+  normalizeConvexRecord,
+  replaceRecipe,
+} from './service-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -206,9 +217,14 @@ export async function POST(request: NextRequest) {
       const discount_value = input.discount_value ?? 0;
       if (discount_type === 'percentage' && discount_value > 100) return invalid(t('services.errors.discount_percentage'));
 
-      const original_price_cents = newServicePriceCents(input);
-      const price_cents = priceAfterDiscount(original_price_cents, discount_type, discount_value);
       const recipe = mergeRecipe(input.supplies ?? []);
+      const convexOnly = shouldUseConvexOnlyWritePath('services');
+      const setsPrices = await canSetPrices(userId, clinicId);
+      const bringsPrice = requestedPriceCents(input) !== undefined || input.base_price_cents !== undefined;
+      const costCents = convexOnly && !(setsPrices && bringsPrice) ? await costOfNewService(clinicId, est_minutes, recipe) : 0;
+
+      const original_price_cents = newServicePriceCents(input, costCents);
+      const price_cents = priceAfterDiscount(original_price_cents, discount_type, discount_value);
       const service = {
         name,
         category: input.category ?? 'otros',
@@ -221,7 +237,16 @@ export async function POST(request: NextRequest) {
         discount_reason: input.discount_reason ?? null,
       };
 
-      if (shouldUseConvexOnlyWritePath('services')) {
+      // Who cannot set prices creates it with the proposed one, and never with a price of zero
+      if (!setsPrices) {
+        const proposed = proposedPriceCents(costCents);
+        if (movesPrice({ price_cents: proposed, original_price_cents: proposed, margin_pct: PROPOSED_MARKUP_PCT }, { ...service, price_cents })) {
+          return pricePermissionError();
+        }
+        if (proposed === 0) return invalid(t('services.errors.price_unknown'));
+      }
+
+      if (convexOnly) {
         const { id, stored } = await resolveSentId('services', rawBody.id, clinicId);
         if (stored) return NextResponse.json({ data: normalizeConvexRecord(stored) });
 

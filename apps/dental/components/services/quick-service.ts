@@ -71,13 +71,18 @@ export function serviceFigures({ basics, quantities, roundTo, price }: QuickServ
 
 export type ServiceFigures = ReturnType<typeof serviceFigures>
 
-/** The price and the markup go as the person saw them, because the API does not work them out again. */
-export function servicePayload({ basics, quantities }: QuickService, { priceCents, markup }: ServiceFigures) {
+/**
+ * The price and the markup go as the person saw them, because the API does not work them out again.
+ * Who cannot set prices sends none, and the API stores the proposed one.
+ */
+export function servicePayload({ basics, quantities }: QuickService, { priceCents, markup }: ServiceFigures, canSetPrices: boolean) {
   return {
     name: basics.name.trim(),
     est_minutes: Number(basics.minutes),
-    margin_pct: markup === null ? Number(basics.markup) : storableMarkup(markup),
-    original_price_cents: priceCents,
+    ...(canSetPrices && {
+      margin_pct: markup === null ? Number(basics.markup) : storableMarkup(markup),
+      original_price_cents: priceCents,
+    }),
     supplies: Object.entries(quantities).map(([supply_id, quantity]) => ({ supply_id, qty: Number(quantity) })),
   }
 }

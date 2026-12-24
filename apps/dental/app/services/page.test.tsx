@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -80,6 +80,17 @@ describe('ServicesPage', () => {
     expect(button.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(button)
     expect(guard.ensureReady).not.toHaveBeenCalled()
+  })
+
+  it('offers the discount for every service only to who can set prices', async () => {
+    replies['/api/services'] = () => Response.json([service('limpieza', 12720)])
+    await open()
+    expect(screen.getByRole('button', { name: 'apply_bulk_discount' })).toBeTruthy()
+    cleanup()
+    access.can = (permission) => permission !== 'services.set_prices'
+    await open()
+    expect(screen.queryByRole('button', { name: 'apply_bulk_discount' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'manage_categories' })).toBeTruthy()
   })
 
   it('says that the categories could not be read, and reads them again when the person asks', async () => {

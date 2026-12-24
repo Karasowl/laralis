@@ -78,7 +78,7 @@ describe('RecipeStep', () => {
   })
 
   it('does not offer to create or delete supplies to a role that cannot', async () => {
-    role.can = (permission) => permission === 'services.create'
+    role.can = (permission) => !permission.startsWith('supplies.')
     setup()
     await fillBasics()
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()

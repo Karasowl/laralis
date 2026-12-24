@@ -37,6 +37,7 @@ export default function ServicesPage() {
   const { allowed, loading: loadingPermissions } = useAccess()
   const canCreate = allowed('services.create')
   const canEdit = allowed('services.edit')
+  const canSetPrices = allowed('services.set_prices')
   // While the permissions are read the buttons keep their place, so the list does not jump
   const showCreate = loadingPermissions || canCreate
   const showEdit = loadingPermissions || canEdit
@@ -129,15 +130,17 @@ export default function ServicesPage() {
                   >
                     {t('manage_categories')}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDialog({ kind: 'discount-all' })}
-                    className="w-full sm:w-auto h-11"
-                    disabled={!canEdit || services.length === 0}
-                  >
-                    <Percent className="h-4 w-4 mr-2" />
-                    {t('apply_bulk_discount')}
-                  </Button>
+                  {(loadingPermissions || canSetPrices) && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setDialog({ kind: 'discount-all' })}
+                      className="w-full sm:w-auto h-11"
+                      disabled={!canEdit || services.length === 0}
+                    >
+                      <Percent className="h-4 w-4 mr-2" />
+                      {t('apply_bulk_discount')}
+                    </Button>
+                  )}
                 </>
               )}
               {showCreate && (
@@ -170,6 +173,7 @@ export default function ServicesPage() {
             loading={loading}
             categories={categories as any}
             canEdit={canEdit}
+            canSetPrices={canSetPrices}
             canDelete={allowed('services.delete')}
             onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
             onEdit={(service) => setDialog({ kind: 'edit', service })}
@@ -184,6 +188,7 @@ export default function ServicesPage() {
             clinicSupplies={clinicSupplies}
             categories={categories as any}
             costPerMinuteCents={costPerMinuteCents}
+            canSetPrices={canSetPrices}
             onClose={close}
             onSave={save}
           />

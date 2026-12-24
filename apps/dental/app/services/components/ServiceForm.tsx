@@ -26,6 +26,8 @@ interface ServiceFormProps {
   figures: ServiceFigures
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
+  /** Without it the price and the markup can only be read */
+  canSetPrices: boolean
 }
 
 /** An unknown cost is not a cost of zero */
@@ -33,7 +35,7 @@ const amount = (cents: number | null | undefined) => (cents == null ? '-' : form
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
 export function ServiceForm({
-  service, categoryLabel, clinicSupplies, supplyOptions, onAddSeveral, figures, costPerMinuteCents,
+  service, categoryLabel, clinicSupplies, supplyOptions, onAddSeveral, figures, costPerMinuteCents, canSetPrices,
 }: ServiceFormProps) {
   const t = useTranslations('services')
   const fieldError = useFieldError()
@@ -129,9 +131,10 @@ export function ServiceForm({
                 value={priceRules ? (markup === null ? '' : round(markup, 1)) : marginTyped}
                 onChange={(value) => typeFigure('margin_pct', value)}
                 inputRef={field.ref}
+                readOnly={!canSetPrices}
                 error={fieldError(fieldState.error?.message)}
               >
-                <p>{t('margin_pct_helper', { step: formatCurrency(PROPOSED_PRICE_STEP_CENTS) })}</p>
+                {canSetPrices && <p>{t('margin_pct_helper', { step: formatCurrency(PROPOSED_PRICE_STEP_CENTS) })}</p>}
               </AffixedNumber>
             )}
           />
@@ -146,9 +149,10 @@ export function ServiceForm({
                 value={priceRules ? priceTyped : priceCents > 0 ? (priceCents / 100).toFixed(2) : ''}
                 onChange={(value) => typeFigure('price', value)}
                 inputRef={field.ref}
+                readOnly={!canSetPrices}
                 error={fieldError(fieldState.error?.message)}
               >
-                <p>{t('target_price_helper')}</p>
+                <p>{t(canSetPrices ? 'target_price_helper' : 'errors.price_permission')}</p>
                 {hasDiscount && (
                   <p className="text-foreground">
                     {t('final_price_after_discount', {
@@ -207,6 +211,7 @@ export function ServiceForm({
         {(costPerMinuteCents === 0 || costPerMinuteCents === null) && (
           <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">
             {t(costPerMinuteCents === null ? 'cost_unknown' : 'time_settings_warning')}
+            {costPerMinuteCents === null && canSetPrices && ` ${t('cost_unknown_price')}`}
           </p>
         )}
       </FormSection>
