@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
@@ -24,17 +25,10 @@ const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
 
 /** Creates a service without leaving the treatment that needs it. */
 export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
-  const box = useRef<HTMLDivElement>(null)
-
-  // The dialog leaves the focus in the form behind it, where the Tab key would go on
-  useEffect(() => {
-    box.current?.focus({ preventScroll: true })
-  }, [])
-
   return (
-    <div ref={box} tabIndex={-1} className="outline-none" onWheel={leaveNumberOnWheel}>
+    <FocusedContent onWheel={leaveNumberOnWheel}>
       <WizardSteps {...props} />
-    </div>
+    </FocusedContent>
   )
 }
 
