@@ -344,6 +344,14 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(detectWorkingDayPattern(treatments, 60, referenceDate)!.pattern).toMatchObject({ monday: 1, tuesday: 1, friday: 0 })
     })
 
+    it('should count every week when the clinic only opens one week a month', () => {
+      const treatments: TreatmentRecord[] = ['2025-09-08', '2025-09-09', '2025-09-10', '2025-10-06', '2025-10-07', '2025-10-08']
+        .map(treatment_date => ({ treatment_date }))
+
+      // Two Mondays with patients of eight
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)!.pattern.monday).toBe(0.25)
+    })
+
     it('should wait two weeks before saying which days a new clinic opens', () => {
       // Opened on Thursday 30: Monday to Wednesday have not come yet, they are not closed days
       const treatments: TreatmentRecord[] = Array.from({ length: 10 }, (_, index) => ({

@@ -359,10 +359,12 @@ export function detectWorkingDayPattern(
   const weekOf = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)).getTime()
   const workedWeeks = new Set(Array.from(workedDates, time => weekOf(new Date(time))))
+  const totalWeeks = Math.round((weekOf(endDate) - weekOf(currentDate)) / (7 * 86_400_000)) + 1
+  const opensMostWeeks = workedWeeks.size >= totalWeeks / 2
 
   while (currentDate <= endDate) {
-    // A week without a single patient is a vacation, it says nothing about its days
-    if (workedWeeks.has(weekOf(currentDate))) {
+    // In a clinic that opens most weeks, one without a single patient is a vacation
+    if (!opensMostWeeks || workedWeeks.has(weekOf(currentDate))) {
       dayOpportunities[getDayName(getCivilDayOfWeek(currentDate))]++
     }
     currentDate.setDate(currentDate.getDate() + 1)
