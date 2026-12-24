@@ -1,0 +1,59 @@
+import { renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useApi } from '@/hooks/use-api'
+import { useCategories } from '@/hooks/use-categories'
+import { useExpenseOptions } from './useExpenseOptions'
+
+const language = vi.hoisted(() => ({ current: 'es' }))
+vi.mock('next-intl', () => {
+  const t = (key: string) => key
+  return { useTranslations: () => t, useLocale: () => language.current }
+})
+vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => true }) }))
+vi.mock('@/hooks/use-api')
+vi.mock('@/hooks/use-campaigns', () => ({ useCampaigns: () => ({ campaigns: [] }) }))
+vi.mock('@/hooks/use-categories')
+
+const rent = { id: 'rent', clinic_id: null, name: 'rent', display_name: 'Alquiler', is_system: true }
+const others = { id: 'others', clinic_id: null, name: 'otros', display_name: 'Otros', is_system: true }
+
+/** Every list of the form arrives, and each test says how the one it looks at does */
+const answers = {
+  categories: {} as Record<string, object>,
+  lists: {} as Record<string, object>,
+}
+
+beforeEach(() => {
+  language.current = 'es'
+  answers.categories = { expenses: { categories: [others] }, fixed_costs: { categories: [rent] } }
+  answers.lists = {
+    supplies: { data: { data: [{ id: 'gloves', name: 'Guantes' }] } },
+    'fixed-costs': {
+      data: { data: [{ id: 'a', concept: 'Renta del consultorio', category: 'rent' }, { id: 'b', concept: 'Bodega', category: 'Alquiler' }] },
+    },
+  }
+  vi.mocked(useCategories).mockImplementation((type) =>
+    ({ categories: [], loading: false, error: null, refresh: vi.fn(), ...answers.categories[type] }) as never)
+  vi.mocked(useApi).mockImplementation((endpoint) =>
+    ({ data: null, loading: false, error: null, get: vi.fn(), ...answers.lists[endpoint?.match(/api\/([\w-]+)/)?.[1] ?? ''] }) as never)
+})
+
+const options = () => renderHook(() => useExpenseOptions({ clinicId: 'norte' })).result.current
+const fixedCosts = () => options().fixedCostOptions.slice(1).map(({ label }) => label)
+
+describe('the fixed costs that an expense can be linked to', () => {
+  it('have the category that the screen of Fixed costs shows, stored as its code or as its name', () => {
+    expect(fixedCosts()).toEqual(['Renta del consultorio (Alquiler)', 'Bodega (Alquiler)'])
+  })
+
+  it('have it in the language of the person', () => {
+    language.current = 'en'
+    const translated = 'fixedCosts.categories.rent'
+    expect(fixedCosts()).toEqual([`Renta del consultorio (${translated})`, `Bodega (${translated})`])
+  })
+
+  it('keep a name for the old codes while the categories do not arrive', () => {
+    answers.categories.fixed_costs = {}
+    expect(fixedCosts()).toEqual(['Renta del consultorio (fixedCosts.categories.rent)', 'Bodega (Alquiler)'])
+  })
+})

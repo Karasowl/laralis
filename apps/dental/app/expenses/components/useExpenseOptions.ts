@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useCallback } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { categoryNamer } from '@/app/fixed-costs/category-breakdown'
 import { useAccess } from '@/components/pricing/use-access'
 import { useApi } from '@/hooks/use-api'
 import { useCategories } from '@/hooks/use-categories'
@@ -87,10 +88,12 @@ interface UseExpenseOptionsProps {
 export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const t = useTranslations('expenses')
   const tRoot = useTranslations()
+  const locale = useLocale()
   const { allowed } = useAccess()
   const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
   const { categories: expenseCategories } = useCategories('expenses')
+  const { categories: fixedCostCategories } = useCategories('fixed_costs')
   const { campaigns } = useCampaigns({ activeOnly: true })
   const fixedCostsEndpoint = clinicId && allowed('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
   const fixedCostsApi = useApi<{ data: Array<{ id: string; concept: string; category: string }> }>(
@@ -181,16 +184,17 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     ]
   }, [campaigns, t])
 
-  // Fixed cost options for budget linking
+  // Fixed cost options for budget linking, with the same category names as their own screen
   const fixedCostOptions: Option[] = useMemo(() => {
+    const nameOf = categoryNamer(fixedCostCategories, locale, (code) => getCategoryDisplayName(code, tRoot))
     return [
       { value: 'none', label: t('form.fields.relatedFixedCostNone') },
       ...(fixedCostsApi.data?.data || []).map((cost) => ({
         value: cost.id,
-        label: `${cost.concept} (${getCategoryDisplayName(cost.category, tRoot)})`,
+        label: `${cost.concept} (${nameOf(cost.category)})`,
       })),
     ]
-  }, [fixedCostsApi.data, t, tRoot])
+  }, [fixedCostsApi.data, fixedCostCategories, locale, t, tRoot])
 
   return {
     categoryOptions,
