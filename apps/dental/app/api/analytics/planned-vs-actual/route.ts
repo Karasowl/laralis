@@ -20,6 +20,8 @@ import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
+import { firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { toClinicDateISO } from '@/lib/date-utils'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import {
@@ -82,17 +84,29 @@ async function getPlannedVsActualFromConvex(
   startDate: string | null,
   endDate: string | null
 ) {
-  const [fixedCostsRows, expensesRows] = await Promise.all([
+  const [fixedCostsRows, expensesRows, treatmentsRows] = await Promise.all([
     listConvexDocumentsByClinic('fixed_costs', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('expenses', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
 
   // ===== 1. PLANNED fixed costs (configured for pricing) =====
+  // "All time" does not plan the rent of the years before the clinic had records
+  const today = toClinicDateISO()
+  const planned = startDate && endDate
+    ? plannedCostsPeriod({ from: startDate, to: endDate }, {
+        today,
+        firstRecord: firstRecordDate([
+          ...(expensesRows || []).map(row => row.expense_date),
+          ...(treatmentsRows || []).map(row => row.treatment_date),
+        ], today),
+      })
+    : null
   const fixedCosts = (fixedCostsRows || []).map(normalizeConvexRecord) as PlannedCost[]
   const plannedCosts = fixedCosts.map(cost => ({
     ...cost,
-    amount_cents: startDate && endDate
-      ? prorateMonthlyAmountForRange(cost.amount_cents || 0, startDate, endDate)
+    amount_cents: planned
+      ? prorateMonthlyAmountForRange(cost.amount_cents || 0, planned.from, planned.to)
       : cost.amount_cents || 0,
   }))
 

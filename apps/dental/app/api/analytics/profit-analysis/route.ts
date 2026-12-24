@@ -22,8 +22,9 @@ import {
   prorateMonthlyAmountForRange,
 } from '@/lib/calc/metrics'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
-import { clinicToday, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -38,6 +39,8 @@ interface ProfitRows {
   /** Monthly fixed costs and assets of the clinic, without dates. */
   fixedCosts: ImportedRecord[]
   assets: ImportedRecord[]
+  /** Day of the first treatment or expense of the clinic. */
+  firstRecord: string | null
 }
 
 /** Dates are YYYY-MM-DD, so comparing text matches the Postgres range filters. */
@@ -65,6 +68,10 @@ async function getProfitRowsFromConvex(
     expenses: expenses.filter(row => isInRange(row.expense_date, startDate, endDate)),
     fixedCosts,
     assets,
+    firstRecord: firstRecordDate(
+      [...treatments.map(row => row.treatment_date), ...expenses.map(row => row.expense_date)],
+      toClinicDateISO()
+    ),
   }
 }
 
@@ -107,6 +114,7 @@ async function getProfitRowsFromSupabase(
     expenses: expenses.data || [],
     fixedCosts: fixedCosts.data || [],
     assets: assets.data || [],
+    firstRecord: startDate,
   }
 }
 
@@ -129,7 +137,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const endDate = searchParams.get('end_date')
     const clinicId = context.clinicId
 
-    const { treatments, expenses, fixedCosts, assets } = shouldReturnConvexData('treatments')
+    const { treatments, expenses, fixedCosts, assets, firstRecord } = shouldReturnConvexData('treatments')
       ? await getProfitRowsFromConvex(clinicId, startDate, endDate)
       : await getProfitRowsFromSupabase(clinicId, startDate, endDate)
 
@@ -142,8 +150,12 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const monthlyConfiguredFixedCents = sum(fixedCosts.map(row => row.amount_cents || 0))
     const monthlyDepreciationCents = calculateTotalMonthlyDepreciation(assets)
-    const forPeriod = (monthlyCents: number) => startDate && endDate
-      ? prorateMonthlyAmountForRange(monthlyCents, startDate, endDate)
+    // "All time" does not charge the rent of the years before the clinic had records
+    const planned = startDate && endDate
+      ? plannedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
+      : null
+    const forPeriod = (monthlyCents: number) => planned
+      ? prorateMonthlyAmountForRange(monthlyCents, planned.from, planned.to)
       : monthlyCents
     const configuredFixedCents = forPeriod(monthlyConfiguredFixedCents)
     const depreciationCents = forPeriod(monthlyDepreciationCents)
