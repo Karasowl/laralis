@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParallelApi } from '@/hooks/use-api'
+import { EquilibriumCalculator } from '@/lib/calc/equilibrium'
 import {
   calculateWorkingDaysInRange,
   estimateConfiguredWorkingDaysInRange,
@@ -10,6 +11,8 @@ import {
 } from '@/lib/calc/dates'
 import { parseLocalDate } from '@/lib/date-utils'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
+
+export { EquilibriumCalculator }
 
 export interface EquilibriumData {
   fixedCostsCents: number
@@ -59,95 +62,28 @@ interface SimulationSettings {
   manualMonthlyTargetPesos?: number | null
 }
 
-export class EquilibriumCalculator {
-  static calculate(
-    fixedCostsCents: number,
-    variableCostPercentage: number,
-    workDays: number,
-    safetyMarginPercentage: number = 20,
-    manualMonthlyTargetCents?: number
-  ): Pick<
+/** Goal and progress after changing one of the assumptions. */
+function recalculate(
+  prev: EquilibriumData,
+  changes: Pick<
     EquilibriumData,
-    | 'contributionMargin'
-    | 'breakEvenRevenueCents'
-    | 'dailyTargetCents'
-    | 'safetyMarginCents'
-    | 'safetyMarginPercentage'
-    | 'monthlyTargetCents'
-  > {
-    const contributionMargin = Math.max(0, 100 - variableCostPercentage)
-    const marginDecimal = contributionMargin / 100
-
-    const breakEvenRevenueCents =
-      marginDecimal > 0 ? Math.round(fixedCostsCents / marginDecimal) : 0
-
-    const defaultMonthlyTargetCents = Math.round(
-      breakEvenRevenueCents * (1 + Math.max(0, safetyMarginPercentage) / 100)
-    )
-
-    const manualTarget =
-      manualMonthlyTargetCents && manualMonthlyTargetCents > 0
-        ? manualMonthlyTargetCents
-        : undefined
-
-    const monthlyTargetCents = manualTarget
-      ? Math.max(breakEvenRevenueCents, manualTarget)
-      : defaultMonthlyTargetCents
-
-    const safetyMarginCents = Math.max(0, monthlyTargetCents - breakEvenRevenueCents)
-    const effectiveSafetyMarginPercentage =
-      breakEvenRevenueCents > 0
-        ? (safetyMarginCents / breakEvenRevenueCents) * 100
-        : 0
-
-    const dailyTargetCents =
-      workDays > 0 ? Math.round(monthlyTargetCents / workDays) : 0
-
-    return {
-      contributionMargin,
-      breakEvenRevenueCents,
-      dailyTargetCents,
-      safetyMarginCents,
-      safetyMarginPercentage: effectiveSafetyMarginPercentage,
-      monthlyTargetCents
-    }
-  }
-
-  static calculateProgress(
-    currentRevenueCents: number,
-    targetRevenueCents: number,
-    dailyTargetCents: number,
-    actualDaysWorked?: number
-  ): {
-    revenueGapCents: number
-    daysToBreakEven: number
-    progressPercentage: number
-  } {
-    const revenueGapCents = Math.max(0, targetRevenueCents - currentRevenueCents)
-
-    // Calculate days to break even based on ACTUAL current pace, not ideal target
-    let daysToBreakEven = 0
-    if (actualDaysWorked && actualDaysWorked > 0) {
-      const currentDailyRevenue = currentRevenueCents / actualDaysWorked
-      if (currentDailyRevenue > 0) {
-        daysToBreakEven = Math.ceil(revenueGapCents / currentDailyRevenue)
-      } else {
-        // No revenue yet, use ideal target as reference
-        daysToBreakEven = dailyTargetCents > 0 ? Math.ceil(revenueGapCents / dailyTargetCents) : 0
-      }
-    } else {
-      // Fallback to ideal target if no actual days data
-      daysToBreakEven = dailyTargetCents > 0 ? Math.ceil(revenueGapCents / dailyTargetCents) : 0
-    }
-
-    // Over 100 when the goal was passed. The bar on screen has its own limit.
-    const progressPercentage =
-      targetRevenueCents > 0
-        ? (currentRevenueCents / targetRevenueCents) * 100
-        : 0
-
-    return { revenueGapCents, daysToBreakEven, progressPercentage }
-  }
+    'workDays' | 'variableCostPercentage' | 'customSafetyMarginPercentage' | 'manualMonthlyTargetCents'
+  >
+): EquilibriumData {
+  const targets = EquilibriumCalculator.calculate(
+    prev.fixedCostsCents,
+    changes.variableCostPercentage,
+    changes.workDays,
+    changes.customSafetyMarginPercentage,
+    changes.manualMonthlyTargetCents
+  )
+  const progress = EquilibriumCalculator.calculateProgress(
+    prev.currentRevenueCents,
+    targets.monthlyTargetCents,
+    targets.dailyTargetCents,
+    prev.actualDaysWorked
+  )
+  return { ...prev, ...changes, ...targets, ...progress }
 }
 
 interface IEquilibriumOperations {
@@ -220,20 +156,25 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         ? `&from=${startDate}&to=${endDate}`
         : '&period=month'
 
-      const [
-        fixedCostsRes,
-        assetsRes,
-        timeRes,
-        revenueRes,
-        variableCostRes
-      ] = await fetchAll([
+      const loadParts = () => fetchAll<any[]>([
         { endpoint: `/api/fixed-costs?clinicId=${clinicId}` },
         { endpoint: `/api/assets/summary?clinicId=${clinicId}` },
         { endpoint: `/api/settings/time?clinicId=${clinicId}` },
         { endpoint: `/api/reports/revenue?clinicId=${clinicId}${dateParams}` },
         { endpoint: `/api/equilibrium/variable-cost?clinicId=${clinicId}${startDate && endDate ? dateParams : ''}` }
       ])
+      // A request that failed comes back as {}. Taken as a zero, it would show a
+      // break-even point without the rent or a goal that nobody reached.
+      const isComplete = (parts: any[]) => parts.every(part => part && 'data' in part)
+
+      let responses = await loadParts()
       if (request !== lastRequest.current) return
+      if (!isComplete(responses)) {
+        responses = await loadParts()
+        if (request !== lastRequest.current) return
+        if (!isComplete(responses)) throw new Error('Some break-even data could not be loaded')
+      }
+      const [fixedCostsRes, assetsRes, timeRes, revenueRes, variableCostRes] = responses
 
       const toArray = (input: any): any[] => {
         if (Array.isArray(input)) return input
@@ -266,8 +207,11 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       )
 
       const monthlyFixedCents = manualFixedCents + assetsDepreciation
-      const totalFixedCents = startDate && endDate
-        ? prorateMonthlyAmountForRange(monthlyFixedCents, startDate, endDate)
+      const revenuePayload = toObject(revenueRes)
+      // "All time" does not pay the rent of the years before the clinic had records
+      const activeFrom: string | undefined = startDate && (revenuePayload?.active_from || startDate)
+      const totalFixedCents = activeFrom && endDate
+        ? prorateMonthlyAmountForRange(monthlyFixedCents, activeFrom, endDate)
         : monthlyFixedCents
       const timeSettings = toObject(timeRes)
       const workDays =
@@ -287,7 +231,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       }
 
       if (workingDaysConfig) {
-        const rangeStart = startDate ? parseLocalDate(startDate) : new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+        const rangeStart = activeFrom ? parseLocalDate(activeFrom) : new Date(new Date().getFullYear(), new Date().getMonth(), 1)
         const rangeEnd = endDate ? parseLocalDate(endDate) : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
         workingDaysResult = calculateWorkingDaysInRange(
           rangeStart,
@@ -297,13 +241,12 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       } else {
         const now = new Date()
         workingDaysResult = estimateConfiguredWorkingDaysInRange(
-          startDate ? parseLocalDate(startDate) : new Date(now.getFullYear(), now.getMonth(), 1),
+          activeFrom ? parseLocalDate(activeFrom) : new Date(now.getFullYear(), now.getMonth(), 1),
           endDate ? parseLocalDate(endDate) : new Date(now.getFullYear(), now.getMonth() + 1, 0),
           workDays
         )
       }
 
-      const revenuePayload = toObject(revenueRes)
       // API returns { data: { total_cents: ... } } - extract the correct field
       const currentRevenueCents = Number(
         revenuePayload?.total_cents ??
@@ -387,105 +330,23 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
   ])
 
   const simulate = useCallback((settings: Partial<SimulationSettings>) => {
-    setData(prev => {
-      const workDays =
-        settings.workDays !== undefined ? settings.workDays : prev.workDays
-      const variableCostPercentage =
-        settings.variableCostPercentage !== undefined
-          ? settings.variableCostPercentage
-          : prev.variableCostPercentage
-      const customSafetyMarginPercentage =
-        settings.safetyMarginPercentage !== undefined
-          ? settings.safetyMarginPercentage
-          : prev.customSafetyMarginPercentage
-
-      const manualMonthlyTargetCents =
-        settings.manualMonthlyTargetPesos !== undefined
-          ? Math.max(
-              0,
-              Math.round((settings.manualMonthlyTargetPesos || 0) * 100)
-            )
-          : prev.manualMonthlyTargetCents
-
-      const calculations = EquilibriumCalculator.calculate(
-        prev.fixedCostsCents,
-        variableCostPercentage,
-        workDays,
-        customSafetyMarginPercentage,
-        manualMonthlyTargetCents > 0 ? manualMonthlyTargetCents : undefined
-      )
-
-      const progress = EquilibriumCalculator.calculateProgress(
-        prev.currentRevenueCents,
-        calculations.monthlyTargetCents ?? 0,
-        calculations.dailyTargetCents ?? 0,
-        prev.actualDaysWorked
-      )
-
-      return {
-        ...prev,
-        workDays,
-        variableCostPercentage,
-        customSafetyMarginPercentage,
-        manualMonthlyTargetCents,
-        contributionMargin:
-          calculations.contributionMargin ?? prev.contributionMargin,
-        breakEvenRevenueCents:
-          calculations.breakEvenRevenueCents ?? prev.breakEvenRevenueCents,
-        dailyTargetCents:
-          calculations.dailyTargetCents ?? prev.dailyTargetCents,
-        safetyMarginCents:
-          calculations.safetyMarginCents ?? prev.safetyMarginCents,
-        safetyMarginPercentage:
-          calculations.safetyMarginPercentage ?? prev.safetyMarginPercentage,
-        monthlyTargetCents:
-          calculations.monthlyTargetCents ?? prev.monthlyTargetCents,
-        revenueGapCents: progress.revenueGapCents,
-        daysToBreakEven: progress.daysToBreakEven,
-        progressPercentage: progress.progressPercentage
-      }
-    })
+    setData(prev => recalculate(prev, {
+      workDays: settings.workDays ?? prev.workDays,
+      variableCostPercentage: settings.variableCostPercentage ?? prev.variableCostPercentage,
+      customSafetyMarginPercentage: settings.safetyMarginPercentage ?? prev.customSafetyMarginPercentage,
+      manualMonthlyTargetCents: settings.manualMonthlyTargetPesos !== undefined
+        ? Math.max(0, Math.round((settings.manualMonthlyTargetPesos || 0) * 100))
+        : prev.manualMonthlyTargetCents,
+    }))
   }, [])
 
   const resetSimulation = useCallback(() => {
-    setData(prev => {
-      const calculations = EquilibriumCalculator.calculate(
-        prev.fixedCostsCents,
-        prev.autoVariableCostPercentage,
-        prev.baseWorkDays,
-        prev.baseSafetyMarginPercentage
-      )
-
-      const progress = EquilibriumCalculator.calculateProgress(
-        prev.currentRevenueCents,
-        calculations.monthlyTargetCents ?? 0,
-        calculations.dailyTargetCents ?? 0,
-        prev.actualDaysWorked
-      )
-
-      return {
-        ...prev,
-        workDays: prev.baseWorkDays,
-        variableCostPercentage: prev.autoVariableCostPercentage,
-        customSafetyMarginPercentage: prev.baseSafetyMarginPercentage,
-        manualMonthlyTargetCents: 0,
-        contributionMargin:
-          calculations.contributionMargin ?? prev.contributionMargin,
-        breakEvenRevenueCents:
-          calculations.breakEvenRevenueCents ?? prev.breakEvenRevenueCents,
-        dailyTargetCents:
-          calculations.dailyTargetCents ?? prev.dailyTargetCents,
-        safetyMarginCents:
-          calculations.safetyMarginCents ?? prev.safetyMarginCents,
-        safetyMarginPercentage:
-          calculations.safetyMarginPercentage ?? prev.safetyMarginPercentage,
-        monthlyTargetCents:
-          calculations.monthlyTargetCents ?? prev.monthlyTargetCents,
-        revenueGapCents: progress.revenueGapCents,
-        daysToBreakEven: progress.daysToBreakEven,
-        progressPercentage: progress.progressPercentage
-      }
-    })
+    setData(prev => recalculate(prev, {
+      workDays: prev.baseWorkDays,
+      variableCostPercentage: prev.autoVariableCostPercentage,
+      customSafetyMarginPercentage: prev.baseSafetyMarginPercentage,
+      manualMonthlyTargetCents: 0,
+    }))
   }, [])
 
   useEffect(() => {

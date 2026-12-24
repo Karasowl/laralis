@@ -9,6 +9,7 @@ import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
+import { elapsedDaysPeriod, firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 type ImportedRecord = Record<string, any>
@@ -85,8 +86,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const startISO = formatISO(rangeStart)
     const endISO = formatISO(rangeEnd)
 
-    const millisecondsPerDay = 24 * 60 * 60 * 1000
-    const days = Math.max(1, Math.round((rangeEnd.getTime() - rangeStart.getTime()) / millisecondsPerDay) + 1)
+    const todayISO = formatISO(now)
+    const countDays = (from: string, to: string) =>
+      Math.max(1, Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86_400_000) + 1)
 
     if (shouldReturnConvexData('treatments')) {
       const convexTreatments = (await listConvexDocumentsByClinic('treatments', clinicId, 10000))
@@ -103,16 +105,24 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
       const count = completedPaid.length
-      const averageDailyCents = Math.round(totalCents / days)
+      const activity = {
+        today: todayISO,
+        firstRecord: firstRecordDate(convexTreatments.map((row: any) => row.treatment_date), todayISO),
+      }
+      // Days that have not come yet do not lower the average
+      const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, activity)
+      const days = countDays(elapsed.from, elapsed.to)
 
       return NextResponse.json({
         data: {
           clinicId,
           period,
           range: { from: startISO, to: endISO },
+          // From this day the clinic has fixed costs to pay
+          active_from: plannedCostsPeriod({ from: startISO, to: endISO }, activity).from,
           total_cents: totalCents,
           completed_count: count,
-          average_daily_cents: averageDailyCents,
+          average_daily_cents: Math.round(totalCents / days),
           days,
         },
       })
@@ -136,7 +146,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
     const count = completedPaid.length
-
+    const days = countDays(startISO, endISO)
     const averageDailyCents = Math.round(totalCents / days)
 
     return NextResponse.json({
