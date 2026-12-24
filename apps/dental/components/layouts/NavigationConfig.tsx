@@ -15,12 +15,15 @@ import {
   ClipboardList,
   Settings
 } from 'lucide-react'
+import type { Permission } from '@/lib/permissions/types'
 
 export interface NavigationItem {
   href: string
   label: string
   icon: any
   badge?: string | number
+  /** What the screen asks for. Without it, the link only led to an "access denied". */
+  permission?: Permission
 }
 
 export interface NavigationSection {
@@ -32,6 +35,8 @@ export interface NavigationOptions {
   onboardingCompleted?: boolean
   showDashboard?: boolean
   showFinance?: boolean
+  /** Left out while the permissions are not known: then every link is there. */
+  can?: (permission: Permission) => boolean
 }
 
 export function getNavigationSections(t: any, options: NavigationOptions = {}): NavigationSection[] {
@@ -46,27 +51,32 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
         {
           href: '/treatments',
           label: t('navigation.treatments'),
-          icon: Calendar
+          icon: Calendar,
+          permission: 'treatments.view'
         },
         {
           href: '/patients',
           label: t('navigation.patients'),
-          icon: Users
+          icon: Users,
+          permission: 'patients.view'
         },
         {
           href: '/inbox',
           label: t('navigation.inbox'),
-          icon: MessageCircle
+          icon: MessageCircle,
+          permission: 'inbox.view'
         },
         {
           href: '/expenses',
           label: t('navigation.expenses'),
-          icon: Receipt
+          icon: Receipt,
+          permission: 'expenses.view'
         },
         {
           href: '/prescriptions',
           label: t('navigation.prescriptions'),
-          icon: ClipboardList
+          icon: ClipboardList,
+          permission: 'prescriptions.view'
         }
       ]
     },
@@ -76,17 +86,20 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
         {
           href: '/services',
           label: t('navigation.services'),
-          icon: Briefcase
+          icon: Briefcase,
+          permission: 'services.view'
         },
         {
           href: '/supplies',
           label: t('navigation.supplies'),
-          icon: Package
+          icon: Package,
+          permission: 'supplies.view'
         },
         {
           href: '/marketing',
           label: t('navigation.marketing'),
-          icon: Megaphone
+          icon: Megaphone,
+          permission: 'campaigns.view'
         }
       ]
     },
@@ -96,7 +109,8 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
         {
           href: '/equilibrium',
           label: t('navigation.equilibrium'),
-          icon: Calculator
+          icon: Calculator,
+          permission: 'break_even.view'
         }
       ]
     },
@@ -106,17 +120,20 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
         {
           href: '/time',
           label: t('navigation.time'),
-          icon: Clock
+          icon: Clock,
+          permission: 'settings.view'
         },
         {
           href: '/assets',
           label: t('navigation.assets'),
-          icon: PiggyBank
+          icon: PiggyBank,
+          permission: 'assets.view'
         },
         {
           href: '/fixed-costs',
           label: t('navigation.fixed_costs'),
-          icon: DollarSign
+          icon: DollarSign,
+          permission: 'fixed_costs.view'
         },
         {
           href: '/settings',
@@ -140,14 +157,13 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
       }))
       .filter(section => section.items.length > 0)
 
-  const sections = showFinance
-    ? sectionsWithDashboard
-    : sectionsWithDashboard
-      .map(section => ({
-        ...section,
-        items: section.items.filter(item => !financeRoutes.has(item.href))
-      }))
-      .filter(section => section.items.length > 0)
+  const canOpen = (item: NavigationItem) =>
+    (showFinance || !financeRoutes.has(item.href)) &&
+    (!item.permission || !options.can || options.can(item.permission))
+
+  const sections = sectionsWithDashboard
+    .map(section => ({ ...section, items: section.items.filter(canOpen) }))
+    .filter(section => section.items.length > 0)
 
   const onboardingCompleted = options.onboardingCompleted ?? true;
 

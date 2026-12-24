@@ -5123,6 +5123,10 @@
       "use_query_mode": "Query mode",
       "execute_actions": "Execute actions",
       "import": "Import"
+    },
+    "unknown": {
+      "title": "We could not check your permissions",
+      "description": "Check your connection and try again."
     }
   },
   "helpPage": {

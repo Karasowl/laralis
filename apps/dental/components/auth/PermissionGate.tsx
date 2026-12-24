@@ -3,7 +3,9 @@
 import { ReactNode } from 'react';
 import { usePermissions } from '@/hooks/use-permissions';
 import type { Permission } from '@/lib/permissions/types';
-import { AlertTriangle, Lock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { AlertTriangle, Lock, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface PermissionGateProps {
@@ -76,7 +78,8 @@ export function PermissionGate({
   message,
 }: PermissionGateProps) {
   const t = useTranslations('permissions');
-  const { canAll, canAny, loading } = usePermissions();
+  const tCommon = useTranslations('common');
+  const { canAll, canAny, loading, error, refetch } = usePermissions();
 
   if (loading) {
     return null;
@@ -88,6 +91,18 @@ export function PermissionGate({
 
   if (hasPermission) {
     return <>{children}</>;
+  }
+
+  // The list of permissions did not arrive. Saying "denied" left the owner out of their own clinic
+  if (error && fallbackType !== 'hidden' && fallbackType !== 'custom') {
+    return (
+      <EmptyState
+        icon={<WifiOff className="h-8 w-8" />}
+        title={t('unknown.title')}
+        description={t('unknown.description')}
+        action={<Button variant="outline" onClick={() => refetch()}>{tCommon('retry')}</Button>}
+      />
+    );
   }
 
   // Render appropriate fallback

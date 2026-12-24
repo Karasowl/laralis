@@ -40,7 +40,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const tProfile = useTranslations('profile')
   const pathname = usePathname()
   const { workspace, user } = useWorkspace()
-  const { canAny, loading: permissionsLoading } = usePermissions()
+  const { can, canAny, loading: permissionsLoading, error: permissionsError } = usePermissions()
   const onboardingCompleted = workspace?.onboarding_completed !== false
   const { theme, setTheme } = useTheme()
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed()
@@ -54,10 +54,15 @@ export function AppLayout({ children }: AppLayoutProps) {
   }, [pathname])
 
   // Get navigation sections with translations
-  const canViewFinance = canAny(financePermissions)
-  const showDashboard = permissionsLoading || canViewFinance
-  const showFinance = permissionsLoading || canViewFinance
-  const navigationSections = getNavigationSections(t, { onboardingCompleted, showDashboard, showFinance })
+  // While the permissions are not known every link is there: each screen checks them on its own
+  const permissionsUnknown = permissionsLoading || Boolean(permissionsError)
+  const canViewFinance = permissionsUnknown || canAny(financePermissions)
+  const navigationSections = getNavigationSections(t, {
+    onboardingCompleted,
+    showDashboard: canViewFinance,
+    showFinance: canViewFinance,
+    can: permissionsUnknown ? undefined : can,
+  })
   const footerItems = onboardingCompleted
     ? [{ href: '/settings', label: t('navigation.settings'), icon: SettingsIcon }]
     : []
