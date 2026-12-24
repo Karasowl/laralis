@@ -297,7 +297,8 @@ export interface ApiWatcher {
  * Watches every request of this tab to /api, also those of screens that call fetch directly:
  *
  * - onChanging and onChanged surround each request that changes data, whether it works or not.
- * - onSignedOut is called when the person signs out from any of the menus.
+ * - onSignedOut is called when the person signed out from any of the menus. Not when it failed: the session
+ *   is still open, and the menu says so.
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
  *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
  *   change is not sent again if the clinic is another one by then, because it would be saved there.
@@ -330,6 +331,7 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
     const clinicId = activeClinicId()
     try {
       const response = await send(input, init)
+      if (path === LOGOUT_URL && response.ok) onSignedOut()
       const canRenew = signedIn && !path.startsWith('/api/auth') && path !== SESSION_URL && !(input instanceof Request)
       if (response.status !== 401 || !canRenew || !(await renewSession())) return response
       if (changes && activeClinicId() !== clinicId) return response
@@ -339,7 +341,6 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
       throw error instanceof TypeError ? new TypeError(offlineMessage) : error
     } finally {
       if (changes) onChanged()
-      if (path === LOGOUT_URL) onSignedOut()
     }
   }
   window.fetch = watched
