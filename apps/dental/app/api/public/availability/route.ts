@@ -114,9 +114,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    const context = shouldReturnConvexData('clinics')
-      ? await loadContextFromConvex(clinicId, serviceId)
-      : await loadContextFromSupabase(clinicId, serviceId)
+    const loadContext = shouldReturnConvexData('clinics') ? loadContextFromConvex : loadContextFromSupabase
+    const [context, busy] = await Promise.all([
+      loadContext(clinicId, serviceId),
+      fetchBusyRanges({ clinicId, date }),
+    ])
 
     if (!context) {
       return NextResponse.json(
@@ -154,7 +156,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         {
           date,
           durationMinutes: context.serviceMinutes || config.slot_duration_minutes || DEFAULT_SLOT_MINUTES,
-          busy: await fetchBusyRanges({ clinicId, date }),
+          busy,
         },
         now
       ),
