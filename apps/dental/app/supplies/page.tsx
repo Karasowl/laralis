@@ -13,6 +13,7 @@ import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } fr
 import { useWorkspace } from '@/contexts/workspace-context';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
+import type { Permission } from '@/lib/permissions/types';
 import type { Supply } from '@/lib/types';
 import { DeleteSupplyDialog } from './components/DeleteSupplyDialog';
 import { SupplyFormModal, type SupplyChanges } from './components/SupplyFormModal';
@@ -24,9 +25,11 @@ export default function SuppliesPage() {
   const t = useTranslations();
   const router = useRouter();
   const { currentClinic, workspace } = useWorkspace();
-  const { can, loading: permissionsLoading } = usePermissions();
-  const canCreate = can('supplies.create');
-  const canEdit = can('supplies.edit');
+  const { can, loading: permissionsLoading, error: permissionsUnknown } = usePermissions();
+  // A dropped signal is not a missing permission, and the server checks every change anyway
+  const allowed = (permission: Permission) => Boolean(permissionsUnknown) || can(permission);
+  const canCreate = allowed('supplies.create');
+  const canEdit = allowed('supplies.edit');
 
   const crud = useSwrCrud<Supply>({
     endpoint: '/api/supplies',
@@ -94,7 +97,7 @@ export default function SuppliesPage() {
 
   const { wide, phone } = useSupplyColumns({
     onEdit: canEdit ? openForm : undefined,
-    onDelete: can('supplies.delete') ? deleteDialog.show : undefined,
+    onDelete: allowed('supplies.delete') ? deleteDialog.show : undefined,
   });
 
   // The dashboard links here to see what is running out
@@ -138,7 +141,7 @@ export default function SuppliesPage() {
   };
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
-  if (!permissionsLoading && !can('supplies.view')) {
+  if (!permissionsLoading && !allowed('supplies.view')) {
     return (
       <AppLayout>
         <div className="p-4 lg:p-8 max-w-[1600px] mx-auto">
