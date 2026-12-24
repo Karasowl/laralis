@@ -1,251 +1,102 @@
-'use client';
+'use client'
 
-import { useCallback } from 'react';
-import { useApi } from './use-api';
-import type {
-  InvitationWithInviter,
-  InvitationStatus,
-  Role,
-  PermissionMap,
-  RoleScope,
-} from '@/lib/permissions/types';
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import type { InvitationStatus, InvitationWithInviter, PermissionMap, Role, RoleScope } from '@/lib/permissions/types'
+import { useTeamResource } from './use-team-resource'
 
-interface InvitationsResponse {
-  invitations: (InvitationWithInviter & { status: InvitationStatus })[];
-  workspaceId: string;
-}
+export type TeamInvitation = InvitationWithInviter & { status: InvitationStatus }
 
 interface CreateInvitationInput {
-  email: string;
-  role: Role;
-  scope?: RoleScope;
-  clinic_ids?: string[];
-  custom_permissions?: PermissionMap;
-  custom_role_id?: string | null;
-  message?: string;
+  email: string
+  role: Role
+  scope: RoleScope
+  clinic_ids?: string[]
+  custom_permissions?: PermissionMap | null
+  custom_role_id?: string | null
+  message?: string
 }
 
-/**
- * Hook to manage invitations
- *
- * @example
- * const { invitations, loading, createInvitation, resendInvitation, cancelInvitation } = useInvitations();
- */
-export function useInvitations(options?: {
-  workspaceId?: string;
-  status?: InvitationStatus | 'all';
-}) {
-  const params = new URLSearchParams();
-  if (options?.workspaceId) params.set('workspaceId', options.workspaceId);
-  if (options?.status) params.set('status', options.status);
+/** The answer when a link is created. Nobody sends it: the person who invites has to share it. */
+type NewLink = { invite_path: string }
 
-  const endpoint = `/api/invitations${params.toString() ? `?${params}` : ''}`;
+/** Invitations of the workspace. With load: false it only sends changes, for dialogs. */
+export function useInvitations({ load = true }: { load?: boolean } = {}) {
+  const { data, loading, failed, refetch, send } = useTeamResource<{ invitations: TeamInvitation[] }>(
+    load ? '/api/invitations?status=all' : null
+  )
 
-  const { data, loading, error, refetch } = useApi<InvitationsResponse>(endpoint);
-
-  /**
-   * Create a new invitation
-   */
   const createInvitation = useCallback(
-    async (
-      input: CreateInvitationInput
-    ): Promise<{ success: boolean; error?: string; invitation?: unknown }> => {
-      try {
-        const response = await fetch('/api/invitations', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true, invitation: result.invitation };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  /**
-   * Resend an invitation (generates new token, extends expiration)
-   */
-  const resendInvitation = useCallback(
-    async (invitationId: string): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/invitations/${invitationId}/resend`, {
-          method: 'POST',
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  /**
-   * Cancel a pending invitation
-   */
-  const cancelInvitation = useCallback(
-    async (invitationId: string): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/invitations?id=${invitationId}`, {
-          method: 'DELETE',
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  // Filter helpers
-  const pendingInvitations =
-    data?.invitations.filter((inv) => inv.status === 'pending') ?? [];
-  const acceptedInvitations =
-    data?.invitations.filter((inv) => inv.status === 'accepted') ?? [];
-  const rejectedInvitations =
-    data?.invitations.filter((inv) => inv.status === 'rejected') ?? [];
-  const expiredInvitations =
-    data?.invitations.filter((inv) => inv.status === 'expired') ?? [];
+    (input: CreateInvitationInput) => send<NewLink>('/api/invitations', 'POST', input),
+    [send]
+  )
+  const renewInvitation = useCallback((id: string) => send<NewLink>(`/api/invitations/${id}/resend`, 'POST'), [send])
+  const cancelInvitation = useCallback((id: string) => send(`/api/invitations?id=${id}`, 'DELETE'), [send])
 
   return {
     invitations: data?.invitations ?? [],
-    workspaceId: data?.workspaceId,
-
-    // Filtered lists
-    pendingInvitations,
-    acceptedInvitations,
-    rejectedInvitations,
-    expiredInvitations,
-
-    // State
     loading,
-    error,
+    failed,
     refetch,
-
-    // Actions
     createInvitation,
-    resendInvitation,
+    renewInvitation,
     cancelInvitation,
-  };
+  }
 }
 
-/**
- * Hook to accept/reject an invitation (for the invite page)
- *
- * @example
- * const { invitation, loading, accept, reject } = useInvitation(token);
- */
+interface InvitationDetails {
+  id: string
+  email: string
+  role: Role
+  message: string | null
+  expires_at: string
+  workspace: { id: string; name: string }
+  clinic: { id: string; name: string } | null
+  inviter: { full_name: string | null; email: string }
+}
+
+type Answer = { success: boolean; error?: string; workspace_id?: string; clinic_id?: string }
+
+/** One invitation, for the page that its link opens. */
 export function useInvitation(token: string) {
-  const { data, loading, error, refetch } = useApi<{
-    invitation: {
-      id: string;
-      email: string;
-      role: Role;
-      message: string | null;
-      expires_at: string;
-      workspace: { id: string; name: string };
-      clinic: { id: string; name: string } | null;
-      inviter: { full_name: string | null; email: string };
-    };
-  }>(`/api/invitations/accept/${token}`);
+  const t = useTranslations('invite')
+  const [invitation, setInvitation] = useState<InvitationDetails>()
+  // "status" says why it cannot be used: accepted, rejected, expired or invalid.
+  const [error, setError] = useState<{ status: string } | null>(null)
 
-  /**
-   * Accept the invitation (user must be authenticated)
-   */
-  const accept = useCallback(async (): Promise<{
-    success: boolean;
-    error?: string;
-    workspace_id?: string;
-    clinic_id?: string;
-  }> => {
+  const refetch = useCallback(async () => {
     try {
-      const response = await fetch(`/api/invitations/accept/${token}`, {
-        method: 'POST',
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        return { success: false, error: result.error };
-      }
-
-      return {
-        success: true,
-        workspace_id: result.workspace_id,
-        clinic_id: result.clinic_id,
-      };
-    } catch (err) {
-      return {
-        success: false,
-        error: err instanceof Error ? err.message : 'Unknown error',
-      };
+      const response = await fetch(`/api/invitations/accept/${token}`, { cache: 'no-store' })
+      const body = await response.json()
+      if (response.ok) setInvitation(body.invitation)
+      setError(response.ok ? null : { status: body.status ?? 'invalid' })
+    } catch {
+      setError({ status: 'invalid' })
     }
-  }, [token]);
+  }, [token])
 
-  /**
-   * Reject the invitation
-   */
-  const reject = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
-    try {
-      const response = await fetch(`/api/invitations/reject/${token}`, {
-        method: 'POST',
-      });
+  useEffect(() => {
+    void refetch()
+  }, [refetch])
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        return { success: false, error: result.error };
+  const answer = useCallback(
+    async (action: 'accept' | 'reject'): Promise<Answer> => {
+      try {
+        const response = await fetch(`/api/invitations/${action}/${token}`, { method: 'POST' })
+        const body = await response.json().catch(() => ({}))
+        if (response.ok) return { ...body, success: true }
+        // Without a text the page shows its own. The one of the API is in English.
+        return body.status === 'wrong_email'
+          ? { success: false, error: t('wrongEmail', { email: body.expected_email }) }
+          : { success: false }
+      } catch {
+        return { success: false }
       }
+    },
+    [t, token]
+  )
+  const accept = useCallback(() => answer('accept'), [answer])
+  const reject = useCallback(() => answer('reject'), [answer])
 
-      return { success: true };
-    } catch (err) {
-      return {
-        success: false,
-        error: err instanceof Error ? err.message : 'Unknown error',
-      };
-    }
-  }, [token]);
-
-  return {
-    invitation: data?.invitation,
-    loading,
-    error,
-    refetch,
-    accept,
-    reject,
-  };
+  return { invitation, loading: !invitation && !error, error, refetch, accept, reject }
 }

@@ -1,146 +1,26 @@
-'use client';
+'use client'
 
-import { useCallback } from 'react';
-import { useApi } from './use-api';
-import type { WorkspaceMember, WorkspaceRole, PermissionMap } from '@/lib/permissions/types';
+import { useCallback } from 'react'
+import type { PermissionMap, WorkspaceMember, WorkspaceRole } from '@/lib/permissions/types'
+import { useTeamResource } from './use-team-resource'
 
-interface WorkspaceMembersResponse {
-  members: WorkspaceMember[];
-  workspaceId: string;
+export interface WorkspaceMemberChanges {
+  role?: WorkspaceRole
+  allowed_clinics?: string[]
+  custom_permissions?: PermissionMap | null
+  custom_role_id?: string | null
 }
 
-interface InviteMemberInput {
-  email: string;
-  role: WorkspaceRole;
-  allowed_clinics?: string[];
-  custom_permissions?: PermissionMap;
-  custom_role_id?: string | null;
-  message?: string;
-}
-
-interface UpdateMemberInput {
-  role?: WorkspaceRole;
-  allowed_clinics?: string[];
-  custom_permissions?: PermissionMap | null;
-  custom_role_id?: string | null;
-  is_active?: boolean;
-}
-
-/**
- * Hook to manage workspace members
- *
- * @example
- * const { members, loading, inviteMember, updateMember, removeMember } = useWorkspaceMembers();
- */
-export function useWorkspaceMembers(workspaceId?: string) {
-  const endpoint = workspaceId
-    ? `/api/team/workspace-members?workspaceId=${workspaceId}`
-    : '/api/team/workspace-members';
-
-  const { data, loading, error, refetch } = useApi<WorkspaceMembersResponse>(
-    endpoint,
-    { autoFetch: true }
-  );
-
-  /**
-   * Invite a new member to the workspace
-   */
-  const inviteMember = useCallback(
-    async (input: InviteMemberInput): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch('/api/team/workspace-members', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  /**
-   * Update a member's role, permissions, or access
-   */
+/** The team of the workspace. */
+export function useWorkspaceMembers() {
+  const { data, loading, failed, refetch, send } = useTeamResource<{ members: WorkspaceMember[] }>(
+    '/api/team/workspace-members'
+  )
   const updateMember = useCallback(
-    async (
-      memberId: string,
-      input: UpdateMemberInput
-    ): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/team/workspace-members/${memberId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
-        });
+    (id: string, changes: WorkspaceMemberChanges) => send(`/api/team/workspace-members/${id}`, 'PUT', changes),
+    [send]
+  )
+  const removeMember = useCallback((id: string) => send(`/api/team/workspace-members/${id}`, 'DELETE'), [send])
 
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  /**
-   * Remove (deactivate) a member from the workspace
-   */
-  const removeMember = useCallback(
-    async (memberId: string): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/team/workspace-members/${memberId}`, {
-          method: 'DELETE',
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  return {
-    members: data?.members ?? [],
-    workspaceId: data?.workspaceId,
-    loading,
-    error,
-    refetch,
-    inviteMember,
-    updateMember,
-    removeMember,
-  };
+  return { members: data?.members ?? [], loading, failed, refetch, updateMember, removeMember }
 }

@@ -1,267 +1,170 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useInvitations } from '@/hooks/use-invitations';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react'
+import { formatDistanceToNow } from 'date-fns'
+import { enUS, es } from 'date-fns/locale'
+import { useLocale, useTranslations } from 'next-intl'
+import { CheckCircle, Clock, Link2, Mail, MoreHorizontal, Trash2, UserPlus, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  MoreHorizontal,
-  Mail,
-  RefreshCw,
-  Trash2,
-  Clock,
-  CheckCircle,
-  XCircle,
-  UserPlus,
-} from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Can } from '@/components/auth';
-import { InviteMemberModal } from './InviteMemberModal';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { toast } from 'sonner';
-import { formatDistanceToNow } from 'date-fns';
-import { es, enUS } from 'date-fns/locale';
-import { useLocale } from 'next-intl';
-import type { InvitationWithInviter, InvitationStatus } from '@/lib/permissions/types';
+} from '@/components/ui/dropdown-menu'
+import { useInvitations, type TeamInvitation } from '@/hooks/use-invitations'
+import type { Permission } from '@/lib/permissions/types'
+import { InviteLink } from './InviteLink'
+import { InviteMemberModal } from './InviteMemberModal'
+import { TeamList } from './TeamList'
 
-export function InvitationsTab() {
-  const t = useTranslations('team');
-  const locale = useLocale();
-  const {
-    invitations,
-    pendingInvitations,
-    loading,
-    resendInvitation,
-    cancelInvitation,
-    refetch,
-  } = useInvitations({ status: 'all' });
+const STATUS = {
+  pending: { variant: 'outline', icon: Clock, className: '' },
+  accepted: { variant: 'default', icon: CheckCircle, className: 'bg-green-700 text-white hover:bg-green-700' },
+  rejected: { variant: 'secondary', icon: XCircle, className: '' },
+  expired: { variant: 'destructive', icon: Clock, className: '' },
+} as const
 
-  const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [resendingId, setResendingId] = useState<string | null>(null);
-  const [cancellingInvitation, setCancellingInvitation] = useState<
-    (InvitationWithInviter & { status: InvitationStatus }) | null
-  >(null);
-  const [isCancelling, setIsCancelling] = useState(false);
+export function InvitationsTab({ can }: { can: (permission: Permission) => boolean }) {
+  const t = useTranslations('team')
+  const dateLocale = useLocale() === 'es' ? es : enUS
+  const { invitations, loading, failed, refetch, renewInvitation, cancelInvitation } = useInvitations()
+  const [inviting, setInviting] = useState(false)
+  const [renewing, setRenewing] = useState<string | null>(null)
+  const [link, setLink] = useState<{ path: string; email: string } | null>(null)
+  const [cancelling, setCancelling] = useState<TeamInvitation | null>(null)
+  const pending = invitations.filter((invitation) => invitation.status === 'pending').length
 
-  const handleResend = async (id: string) => {
-    setResendingId(id);
-    const result = await resendInvitation(id);
-    setResendingId(null);
+  const renew = async (invitation: TeamInvitation) => {
+    setRenewing(invitation.id)
+    const result = await renewInvitation(invitation.id)
+    setRenewing(null)
+    if (result.success) setLink({ path: result.data.invite_path, email: invitation.email })
+    else toast.error(result.error)
+  }
 
-    if (result.success) {
-      toast.success(t('invite.resendSuccess'));
-    } else {
-      toast.error(result.error || t('invite.resendError'));
-    }
-  };
-
-  const handleCancel = async () => {
-    if (!cancellingInvitation) return;
-
-    setIsCancelling(true);
-    const result = await cancelInvitation(cancellingInvitation.id);
-    setIsCancelling(false);
-
-    if (result.success) {
-      toast.success(t('invite.cancelSuccess'));
-      setCancellingInvitation(null);
-    } else {
-      toast.error(result.error || t('invite.cancelError'));
-    }
-  };
-
-  const getStatusBadge = (status: InvitationStatus) => {
-    switch (status) {
-      case 'pending':
-        return (
-          <Badge variant="outline" className="gap-1">
-            <Clock className="h-3 w-3" />
-            {t('invite.status.pending')}
-          </Badge>
-        );
-      case 'accepted':
-        return (
-          <Badge variant="default" className="gap-1 bg-green-600">
-            <CheckCircle className="h-3 w-3" />
-            {t('invite.status.accepted')}
-          </Badge>
-        );
-      case 'rejected':
-        return (
-          <Badge variant="secondary" className="gap-1">
-            <XCircle className="h-3 w-3" />
-            {t('invite.status.rejected')}
-          </Badge>
-        );
-      case 'expired':
-        return (
-          <Badge variant="destructive" className="gap-1">
-            <Clock className="h-3 w-3" />
-            {t('invite.status.expired')}
-          </Badge>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const dateLocale = locale === 'es' ? es : enUS;
-
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-4">
-              <Skeleton className="h-10 w-10 rounded-full" />
-              <div className="flex-1">
-                <Skeleton className="h-4 w-32 mb-2" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-              <Skeleton className="h-6 w-20" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    );
+  const cancel = async () => {
+    if (!cancelling) return
+    const result = await cancelInvitation(cancelling.id)
+    if (result.success) toast.success(t('invite.cancelSuccess'))
+    else toast.error(result.error)
+    setCancelling(null)
   }
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div className="flex items-center gap-3">
-            <CardTitle className="text-lg font-medium">
-              {t('invitations.title')}
-            </CardTitle>
-            {pendingInvitations.length > 0 && (
-              <Badge variant="secondary">
-                {pendingInvitations.length} {t('invitations.pending')}
-              </Badge>
+      <TeamList
+        header={
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-lg font-medium">{t('invitations.title')}</CardTitle>
+              {pending > 0 && <Badge variant="secondary">{t('invitations.pendingCount', { count: pending })}</Badge>}
+            </div>
+            {can('team.invite') && (
+              <Button onClick={() => setInviting(true)} className="px-4">
+                <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                {t('invite.button')}
+              </Button>
             )}
-          </div>
-          <Can permission="team.invite">
-            <Button
-              size="sm"
-              onClick={() => setInviteModalOpen(true)}
-              className="gap-2"
-            >
-              <UserPlus className="h-4 w-4" />
-              {t('invite.button')}
-            </Button>
-          </Can>
-        </CardHeader>
-        <CardContent>
-          {invitations.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Mail className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>{t('invitations.noInvitations')}</p>
-              <p className="text-sm mt-2">{t('invitations.noInvitationsHint')}</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {invitations.map((invitation) => (
-                <div
-                  key={invitation.id}
-                  className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                    <Mail className="h-5 w-5 text-muted-foreground" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{invitation.email}</p>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>{t(`roles.${invitation.role}`)}</span>
-                      <span>•</span>
-                      <span>
-                        {t('invitations.sentBy', {
-                          name: invitation.inviter?.full_name || invitation.inviter?.email,
-                        })}
-                      </span>
-                      <span>•</span>
-                      <span>
-                        {formatDistanceToNow(new Date(invitation.created_at), {
-                          addSuffix: true,
-                          locale: dateLocale,
-                        })}
-                      </span>
-                    </div>
-                  </div>
-
-                  {getStatusBadge(invitation.status)}
-
-                  {invitation.status === 'pending' && (
-                    <Can permission="team.invite">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleResend(invitation.id)}
-                            disabled={resendingId === invitation.id}
-                          >
-                            <RefreshCw
-                              className={`h-4 w-4 mr-2 ${
-                                resendingId === invitation.id ? 'animate-spin' : ''
-                              }`}
-                            />
-                            {t('invite.resend')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => setCancellingInvitation(invitation)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            {t('invite.cancel')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </Can>
-                  )}
+          </>
+        }
+        loading={loading}
+        failed={failed}
+        onRetry={refetch}
+        isEmpty={invitations.length === 0}
+        empty={
+          <>
+            <Mail className="mx-auto mb-4 h-12 w-12 opacity-50" aria-hidden />
+            <p>{t('invitations.noInvitations')}</p>
+            <p className="mt-2 text-sm">{t('invitations.noInvitationsHint')}</p>
+          </>
+        }
+      >
+        <ul className="space-y-1">
+          {invitations.map((invitation) => {
+            const { variant, icon: Icon, className } = STATUS[invitation.status]
+            const isOpen = invitation.status === 'pending' || invitation.status === 'expired'
+            const inviter = invitation.inviter?.full_name || invitation.inviter?.email
+            return (
+              <li key={invitation.id} className="flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-muted/50 sm:items-center">
+                <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted sm:flex">
+                  <Mail className="h-5 w-5 text-muted-foreground" aria-hidden />
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all font-medium">{invitation.email}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {[
+                        t(`roles.${invitation.role}`),
+                        inviter && t('invitations.sentBy', { name: inviter }),
+                        formatDistanceToNow(new Date(invitation.created_at), { addSuffix: true, locale: dateLocale }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <Badge variant={variant} className={`w-fit shrink-0 gap-1 ${className}`}>
+                    <Icon className="h-3 w-3" aria-hidden />
+                    {t(`invite.status.${invitation.status}`)}
+                  </Badge>
+                </div>
+                {isOpen && can('team.invite') && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0"
+                        disabled={renewing === invitation.id}
+                        aria-label={t('actions.optionsFor', { name: invitation.email })}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => renew(invitation)} className="min-h-11">
+                        <Link2 className="mr-2 h-4 w-4" />
+                        {t('invite.renew')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setCancelling(invitation)} className="min-h-11 text-destructive">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        {t('invite.cancel')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </TeamList>
 
-      <InviteMemberModal
-        open={inviteModalOpen}
-        onOpenChange={setInviteModalOpen}
-        scope="workspace"
-        onSuccess={() => {
-          setInviteModalOpen(false);
-          refetch();
-        }}
-      />
-
-      <ConfirmDialog
-        open={!!cancellingInvitation}
-        onOpenChange={(open) => !open && setCancellingInvitation(null)}
-        title={t('invite.confirmCancel')}
-        description={t('invite.confirmCancelDescription', {
-          email: cancellingInvitation?.email,
-        })}
-        confirmText={t('invite.cancel')}
-        variant="destructive"
-        onConfirm={handleCancel}
-        loading={isCancelling}
-      />
+      <InviteMemberModal open={inviting} onOpenChange={setInviting} scope="workspace" onCreated={refetch} />
+      <Dialog open={link !== null} onOpenChange={(open) => !open && setLink(null)}>
+        <DialogContent className="max-w-[95vw] p-4 sm:max-w-lg sm:p-6">
+          <DialogHeader>
+            <DialogTitle>{t('invite.link.renewedTitle')}</DialogTitle>
+            <DialogDescription>{t('invite.link.renewedDescription')}</DialogDescription>
+          </DialogHeader>
+          {link && <InviteLink {...link} />}
+        </DialogContent>
+      </Dialog>
+      {cancelling && (
+        <DangerConfirmDialog
+          open
+          onOpenChange={(open) => !open && setCancelling(null)}
+          title={t('invite.confirmCancel')}
+          confirmText={t('invite.cancel')}
+          onConfirm={cancel}
+        >
+          <p>{t('invite.confirmCancelDescription', { email: cancelling.email })}</p>
+        </DangerConfirmDialog>
+      )}
     </>
-  );
+  )
 }

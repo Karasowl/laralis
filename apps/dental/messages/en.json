@@ -4804,62 +4804,66 @@
     }
   },
   "team": {
-    "title": "Team Management",
-    "description": "Manage workspace members, clinic access, and invitations",
+    "title": "Team",
+    "description": "Who enters your clinics and what each person can do",
     "noAccess": "You don't have permission to view team settings",
     "tabs": {
-      "workspace": "Workspace",
+      "workspace": "Team",
       "clinics": "Clinics",
       "invitations": "Invitations",
-      "roles": "Roles"
+      "roles": "Custom roles"
     },
     "common": {
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "close": "Done",
+      "retry": "Try again"
     },
     "roles": {
       "owner": "Owner",
-      "super_admin": "Super Admin",
+      "super_admin": "General admin",
       "admin": "Admin",
       "editor": "Editor",
-      "viewer": "Viewer",
+      "viewer": "Read only",
       "doctor": "Doctor",
       "assistant": "Assistant",
       "receptionist": "Receptionist"
     },
     "workspace": {
-      "title": "Workspace Members",
-      "noMembers": "No workspace members found"
+      "title": "People in the team",
+      "noMembers": "There is nobody else in your team yet",
+      "onlyClinics": "Only enters: {clinics}"
     },
     "clinics": {
-      "title": "Clinic Members",
-      "noMembers": "No clinic members found",
-      "noMembersHint": "Members with workspace access can be assigned specific clinic roles",
-      "workspaceRole": "Workspace: {role}",
+      "title": "Clinic team",
+      "noMembers": "Nobody has a role of their own in this clinic",
+      "noMembersHint": "You can give a role in this clinic to somebody already in your team",
+      "workspaceRole": "In the team: {role}",
       "chair": "Chair {chair}",
-      "addMemberTitle": "Add member to clinic",
-      "addMemberDescription": "Assign an existing workspace member to this clinic.",
-      "addMember": "Add to clinic",
-      "loadingMembers": "Loading workspace members...",
-      "noAvailableMembers": "All workspace members are already assigned to this clinic.",
-      "selectMember": "Select member",
-      "assignClinics": "Clinics to assign",
-      "assignClinicsHint": "Choose which clinics this invitation should include."
+      "addMemberTitle": "Add to the clinic",
+      "addMemberDescription": "Give a role in this clinic to somebody already in your team.",
+      "addMember": "Add to the clinic",
+      "loadingMembers": "Loading your team...",
+      "noAvailableMembers": "Everybody in your team is already in this clinic.",
+      "selectMember": "Person",
+      "assignClinics": "Clinics they enter",
+      "assignClinicsHint": "They will have the same role in all the ones you choose.",
+      "addSuccess": "Person added to the clinic"
     },
     "allowedClinics": {
-      "title": "Allowed clinics",
-      "all": "All clinics"
+      "title": "Clinics they enter",
+      "all": "All of them, also the ones created later"
     },
     "permissions": {
       "customize": "Customize permissions",
-      "customizeHint": "Base role permissions are preselected. Toggle only what you want to change.",
-      "workspaceOverrideHint": "This user is also {role} in the workspace; their access can be broader than what's shown here."
+      "customizeHint": "The ones of the role are already checked. Change only what you want to adjust. You cannot give permissions that you do not have.",
+      "workspaceOverrideHint": "This person is {role} of the whole team, so they can already do everything in this clinic."
     },
     "selfAccess": {
       "title": "My access",
       "description": "Access summary for {clinic}.",
       "descriptionNoClinic": "Access summary for your current clinic.",
-      "workspaceRole": "Workspace role",
+      "workspaceRole": "Role in the team",
       "clinicRole": "Clinic role",
       "none": "None",
       "permissionsTitle": "Key permissions",
@@ -4871,55 +4875,63 @@
         "settings": "Settings",
         "team": "Team management"
       },
-      "footer": "If you need changes, contact a workspace admin."
+      "footer": "If you need changes, ask whoever manages your team.",
+      "allowed": "allowed",
+      "notAllowed": "not allowed"
     },
     "customRoles": {
-      "title": "Custom Roles",
-      "subtitle": "Create templates with tailored permissions for your team.",
+      "title": "Custom roles",
+      "subtitle": "Create roles with the permissions you decide.",
       "createButton": "New Role",
-      "createTitle": "Create Custom Role",
-      "editTitle": "Edit Custom Role",
-      "description": "Define the scope, base role, and permissions for this role.",
+      "createTitle": "Create a custom role",
+      "editTitle": "Edit custom role",
+      "description": "Choose where it is used, which role it starts from and its permissions.",
       "name": "Role name",
       "invalidName": "Enter at least 2 characters",
       "descriptionLabel": "Description",
-      "scopeLabel": "Scope",
-      "scopeWorkspace": "Workspace",
-      "scopeClinic": "Clinic",
+      "scopeLabel": "Where it is used",
+      "scopeWorkspace": "In the whole team",
+      "scopeClinic": "In one clinic",
       "scope": {
-        "workspace": "Workspace",
+        "workspace": "Whole team",
         "clinic": "Clinic"
       },
-      "baseRole": "Base role",
-      "baseRoleNone": "No base role",
+      "baseRole": "Starts from the role",
+      "baseRoleNone": "None, without permissions",
       "permissions": "Permissions",
       "resetPermissions": "Reset",
-      "empty": "No custom roles yet",
-      "deleteTitle": "Delete custom role?",
-      "deleteDescription": "The role \"{name}\" will be removed.",
+      "empty": "You have not created any custom role yet",
+      "deleteTitle": "Delete this role?",
+      "deleteDescription": "The role {name} will be deleted. This cannot be undone.",
       "deleteConfirm": "Delete role",
       "customRole": "Custom role",
       "none": "None",
-      "selectRole": "Select a custom role"
+      "selectRole": "Select a custom role",
+      "editDescription": "The change reaches everybody who has this role.",
+      "deleteSuccess": "Role deleted",
+      "saveSuccess": "Role saved",
+      "editNamed": "Edit the role {name}",
+      "deleteNamed": "Delete the role {name}"
     },
     "invitations": {
       "title": "Invitations",
       "pending": "pending",
-      "noInvitations": "No invitations found",
-      "noInvitationsHint": "Invite new members to join your workspace",
-      "sentBy": "Invited by {name}"
+      "noInvitations": "You have not invited anybody yet",
+      "noInvitationsHint": "Invite the people who work with you",
+      "sentBy": "Invited by {name}",
+      "pendingCount": "{count, plural, one {# pending} other {# pending}}"
     },
     "invite": {
-      "button": "Invite Member",
-      "title": "Invite New Member",
-      "description": "Send an invitation to join your workspace",
-      "email": "Email Address",
+      "button": "Invite",
+      "title": "Invite to your team",
+      "description": "Create a link so that this person enters with their own account.",
+      "email": "Email",
       "emailPlaceholder": "colleague@example.com",
-      "invalidEmail": "Please enter a valid email address",
+      "invalidEmail": "Write a valid email, such as name@example.com",
       "role": "Role",
       "selectRole": "Select a role",
-      "message": "Personal Message",
-      "messagePlaceholder": "Add a personal message to the invitation...",
+      "message": "Message",
+      "messagePlaceholder": "They will see it when they open the link",
       "optional": "optional",
       "send": "Send Invitation",
       "success": "Invitation sent successfully",
@@ -4927,34 +4939,84 @@
       "resend": "Resend",
       "resendSuccess": "Invitation resent successfully",
       "resendError": "Failed to resend invitation",
-      "cancel": "Cancel Invitation",
+      "cancel": "Cancel invitation",
       "cancelSuccess": "Invitation cancelled",
       "cancelError": "Failed to cancel invitation",
       "confirmCancel": "Cancel this invitation?",
-      "confirmCancelDescription": "The invitation to {email} will be cancelled and the link will no longer work.",
+      "confirmCancelDescription": "The link that {email} has will stop working.",
       "status": {
         "pending": "Pending",
         "accepted": "Accepted",
         "rejected": "Rejected",
         "expired": "Expired"
+      },
+      "create": "Create invitation",
+      "renew": "Create a new link",
+      "link": {
+        "title": "Invitation created",
+        "description": "One step left: share the link.",
+        "label": "Send this link to {email}",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyByHand": "Select the link and copy it",
+        "hint": "Laralis does not send it by email yet. Share it by WhatsApp or however you prefer. It expires in 7 days and only works to enter with that email.",
+        "renewedTitle": "New link",
+        "renewedDescription": "The previous one no longer works."
       }
     },
     "members": {
-      "removeSuccess": "Member removed successfully",
+      "removeSuccess": "They no longer have access",
       "removeError": "Failed to remove member",
-      "updateSuccess": "Member updated successfully",
+      "updateSuccess": "Changes saved",
       "updateError": "Failed to update member",
-      "editTitle": "Edit Member",
-      "editDescription": "Update role and permissions for {name}"
+      "editTitle": "Edit access",
+      "editDescription": "What {name} can do"
     },
     "actions": {
-      "editPermissions": "Edit Permissions",
-      "removeAccess": "Remove Access",
-      "removeFromClinic": "Remove from Clinic",
-      "confirmRemove": "Remove this member?",
-      "confirmRemoveDescription": "{name} will lose access to this workspace",
-      "confirmRemoveFromClinic": "Remove from clinic?",
-      "confirmRemoveFromClinicDescription": "{name} will lose access to {clinic}"
+      "editPermissions": "Edit access",
+      "removeAccess": "Remove access",
+      "removeFromClinic": "Remove from the clinic",
+      "confirmRemove": "Remove {name} from your team?",
+      "confirmRemoveDescription": "{name} will no longer be able to enter any of these clinics or get their notices. What they recorded is kept.",
+      "confirmRemoveFromClinic": "Remove {name} from the clinic?",
+      "confirmRemoveFromClinicDescription": "{name} will no longer be able to enter {clinic} or get its notices. What they recorded is kept. Without another clinic, they also leave the team.",
+      "optionsFor": "Options for {name}"
+    },
+    "roleHints": {
+      "workspace": {
+        "admin": "Runs the clinics and invites people, without seeing the finances",
+        "editor": "Creates and edits patients and treatments",
+        "viewer": "Sees clinical data and changes nothing"
+      },
+      "clinic": {
+        "admin": "Manages the inbox and the contacts of this clinic",
+        "doctor": "Sees patients and writes prescriptions",
+        "assistant": "Helps in the clinic, with limited access",
+        "receptionist": "Books appointments and takes payments",
+        "viewer": "Sees the data and changes nothing"
+      }
+    },
+    "errors": {
+      "LOAD": "This list could not be loaded.",
+      "FAILED": "It could not be saved. Try again.",
+      "ACCESS_DENIED": "You are not allowed to do this.",
+      "ALREADY_ACCEPTED": "This invitation was already accepted.",
+      "ALREADY_INVITED": "That person already has a pending invitation. Find it in Invitations to create a new link.",
+      "ALREADY_IN_CLINIC": "That person is already in this clinic.",
+      "ALREADY_MEMBER": "That person is already in your team.",
+      "CANNOT_CHANGE_SELF": "You cannot change your own access.",
+      "CANNOT_GRANT": "You cannot give a role above yours.",
+      "CANNOT_GRANT_LIST": "You cannot give permissions that you do not have: {permissions}.",
+      "CANNOT_MANAGE": "You cannot change somebody with a role above yours.",
+      "CLINIC_NOT_ALLOWED": "You can only give access to clinics that you enter.",
+      "CUSTOM_ROLE_NOT_FOUND": "That role no longer exists. Choose another one.",
+      "INVITATION_NOT_FOUND": "This invitation no longer exists.",
+      "MEMBER_NOT_FOUND": "That person is no longer in your team.",
+      "NOT_IN_WORKSPACE": "That person is no longer in your team.",
+      "OWNER_PROTECTED": "The access of the owner cannot be changed.",
+      "RESEND_LIMIT": "You already created 5 links for this invitation. Cancel it and create another one.",
+      "ROLE_NAME_TAKEN": "You already have a role with that name.",
+      "ROLE_IN_USE": "{count, plural, one {One person has} other {# people have}} this role. Give them another one before deleting it."
     }
   },
   "invite": {
@@ -5010,7 +5072,8 @@
     "rejected": {
       "title": "Invitation Declined",
       "description": "You've declined the invitation."
-    }
+    },
+    "wrongEmail": "This invitation is for {email}. Sign in with that account to accept it."
   },
   "permissions": {
     "locked": {
@@ -5043,7 +5106,7 @@
       "financial_reports": "Financial reports",
       "break_even": "Break-even",
       "campaigns": "Campaigns",
-      "leads": "Leads",
+      "leads": "Contacts",
       "inbox": "Inbox",
       "settings": "Settings",
       "team": "Team",
@@ -5059,16 +5122,19 @@
       "print": "Print",
       "send": "Send",
       "set_prices": "Set prices",
-      "manage_stock": "Manage stock",
+      "manage_stock": "Adjust stock",
       "export": "Export",
       "assign": "Assign",
       "reply": "Reply",
       "close": "Close",
       "transfer": "Transfer",
-      "use_entry_mode": "Entry mode",
-      "use_query_mode": "Query mode",
+      "use_entry_mode": "Record by voice",
+      "use_query_mode": "Ask questions",
       "execute_actions": "Execute actions",
-      "import": "Import"
+      "import": "Import",
+      "invite": "Invite",
+      "edit_roles": "Change access",
+      "remove": "Remove people"
     }
   },
   "helpPage": {

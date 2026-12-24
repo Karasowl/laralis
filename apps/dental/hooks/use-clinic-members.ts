@@ -1,151 +1,46 @@
-'use client';
+'use client'
 
-import { useCallback } from 'react';
-import { useApi } from './use-api';
-import type { ClinicMember, ClinicRole, PermissionMap } from '@/lib/permissions/types';
+import { useCallback } from 'react'
+import type { ClinicMember, ClinicRole, PermissionMap } from '@/lib/permissions/types'
+import { useTeamResource } from './use-team-resource'
 
-interface ClinicMembersResponse {
-  members: ClinicMember[];
-  clinicId: string;
+export interface ClinicMemberChanges {
+  role?: ClinicRole
+  custom_permissions?: PermissionMap | null
+  custom_role_id?: string | null
 }
 
-interface AddMemberInput {
-  user_id: string;
-  role: ClinicRole;
-  custom_permissions?: PermissionMap;
-  custom_role_id?: string | null;
-  can_access_all_patients?: boolean;
-  assigned_chair?: string;
+interface NewClinicMember extends ClinicMemberChanges {
+  user_id: string
+  role: ClinicRole
 }
 
-interface UpdateMemberInput {
-  role?: ClinicRole;
-  custom_permissions?: PermissionMap | null;
-  custom_role_id?: string | null;
-  can_access_all_patients?: boolean;
-  assigned_chair?: string | null;
-  schedule?: Record<string, unknown> | null;
-  is_active?: boolean;
-}
-
-/**
- * Hook to manage clinic members
- *
- * @example
- * const { members, loading, addMember, updateMember, removeMember } = useClinicMembers();
- */
+/** The team of one clinic. Waits until the clinic is known. */
 export function useClinicMembers(clinicId?: string) {
-  const endpoint = clinicId
-    ? `/api/team/clinic-members?clinicId=${clinicId}`
-    : '/api/team/clinic-members';
-
-  const { data, loading, error, refetch } = useApi<ClinicMembersResponse>(
-    endpoint,
-    { autoFetch: true }
-  );
-
-  /**
-   * Add an existing workspace user to the clinic
-   */
+  const query = `?clinicId=${clinicId}`
+  const { data, loading, failed, refetch, send } = useTeamResource<{ members: ClinicMember[] }>(
+    clinicId ? `/api/team/clinic-members${query}` : null
+  )
   const addMember = useCallback(
-    async (input: AddMemberInput): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch('/api/team/clinic-members', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...input,
-            clinic_id: clinicId,
-          }),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [clinicId, refetch]
-  );
-
-  /**
-   * Update a clinic member's role, permissions, or settings
-   */
+    (member: NewClinicMember) => send(`/api/team/clinic-members${query}`, 'POST', member),
+    [query, send]
+  )
   const updateMember = useCallback(
-    async (
-      memberId: string,
-      input: UpdateMemberInput
-    ): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/team/clinic-members/${memberId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
-
-  /**
-   * Remove (deactivate) a member from the clinic
-   */
+    (id: string, changes: ClinicMemberChanges) => send(`/api/team/clinic-members/${id}${query}`, 'PUT', changes),
+    [query, send]
+  )
   const removeMember = useCallback(
-    async (memberId: string): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const response = await fetch(`/api/team/clinic-members/${memberId}`, {
-          method: 'DELETE',
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          return { success: false, error: result.error };
-        }
-
-        await refetch();
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        };
-      }
-    },
-    [refetch]
-  );
+    (id: string) => send(`/api/team/clinic-members/${id}${query}`, 'DELETE'),
+    [query, send]
+  )
 
   return {
     members: data?.members ?? [],
-    clinicId: data?.clinicId,
-    loading,
-    error,
+    loading: loading || !clinicId,
+    failed,
     refetch,
     addMember,
     updateMember,
     removeMember,
-  };
+  }
 }

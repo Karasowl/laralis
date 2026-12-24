@@ -5072,63 +5072,67 @@
     }
   },
   "team": {
-    "title": "Gestión de Equipo",
-    "description": "Administra miembros del workspace, acceso a clínicas e invitaciones",
+    "title": "Equipo",
+    "description": "Quién entra a tus clínicas y qué puede hacer cada persona",
     "noAccess": "No tienes permiso para ver la configuración del equipo",
     "tabs": {
-      "workspace": "Workspace",
+      "workspace": "Equipo",
       "clinics": "Clínicas",
       "invitations": "Invitaciones",
-      "roles": "Roles"
+      "roles": "Roles propios"
     },
     "common": {
       "save": "Guardar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "close": "Listo",
+      "retry": "Reintentar"
     },
     "roles": {
-      "owner": "Propietario",
-      "super_admin": "Super Admin",
+      "owner": "Titular",
+      "super_admin": "Administrador general",
       "admin": "Administrador",
       "editor": "Editor",
-      "viewer": "Visualizador",
+      "viewer": "Solo lectura",
       "doctor": "Doctor",
       "assistant": "Asistente",
       "receptionist": "Recepcionista"
     },
     "workspace": {
-      "title": "Miembros del Workspace",
-      "noMembers": "No se encontraron miembros del workspace"
+      "title": "Personas del equipo",
+      "noMembers": "Aún no hay nadie más en tu equipo",
+      "onlyClinics": "Solo entra a: {clinics}"
     },
     "clinics": {
-      "title": "Miembros de Clínica",
-      "noMembers": "No se encontraron miembros de la clínica",
-      "noMembersHint": "Los miembros con acceso al workspace pueden ser asignados a roles específicos de clínica",
-      "workspaceRole": "Workspace: {role}",
+      "title": "Equipo de la clínica",
+      "noMembers": "Nadie tiene un rol propio en esta clínica",
+      "noMembersHint": "A quien ya está en tu equipo puedes darle un rol para esta clínica",
+      "workspaceRole": "En el equipo: {role}",
       "chair": "Sillón {chair}",
-      "addMemberTitle": "Agregar miembro a la clinica",
-      "addMemberDescription": "Asigna un miembro del workspace a esta clinica.",
-      "addMember": "Agregar a la clinica",
-      "loadingMembers": "Cargando miembros del workspace...",
-      "noAvailableMembers": "Todos los miembros del workspace ya estan asignados a esta clinica.",
-      "selectMember": "Selecciona un miembro",
-      "assignClinics": "Clinicas a asignar",
-      "assignClinicsHint": "Elige las clinicas que incluira esta invitacion."
+      "addMemberTitle": "Agregar a la clínica",
+      "addMemberDescription": "Dale un rol en esta clínica a alguien que ya está en tu equipo.",
+      "addMember": "Agregar a la clínica",
+      "loadingMembers": "Cargando a tu equipo...",
+      "noAvailableMembers": "Todas las personas de tu equipo ya están en esta clínica.",
+      "selectMember": "Persona",
+      "assignClinics": "Clínicas a las que entra",
+      "assignClinicsHint": "Tendrá el mismo rol en todas las que elijas.",
+      "addSuccess": "Persona agregada a la clínica"
     },
     "allowedClinics": {
-      "title": "Clinicas permitidas",
-      "all": "Todas las clinicas"
+      "title": "Clínicas a las que entra",
+      "all": "Todas, también las que se creen después"
     },
     "permissions": {
       "customize": "Personalizar permisos",
-      "customizeHint": "Los permisos del rol base ya est n marcados. Activa o desactiva solo lo que quieras ajustar.",
-      "workspaceOverrideHint": "Este usuario tambi‚n es {role} en el workspace; su acceso puede ser mayor que lo mostrado aqu¡."
+      "customizeHint": "Ya están marcados los del rol. Cambia solo lo que quieras ajustar. No puedes dar permisos que tú no tienes.",
+      "workspaceOverrideHint": "Esta persona es {role} de todo el equipo, así que ya puede hacer todo en esta clínica."
     },
     "selfAccess": {
       "title": "Mi acceso",
       "description": "Resumen de acceso para {clinic}.",
-      "descriptionNoClinic": "Resumen de acceso para tu clinica actual.",
-      "workspaceRole": "Rol en el workspace",
-      "clinicRole": "Rol en la clinica",
+      "descriptionNoClinic": "Resumen de acceso para tu clínica actual.",
+      "workspaceRole": "Rol en el equipo",
+      "clinicRole": "Rol en la clínica",
       "none": "Ninguno",
       "permissionsTitle": "Permisos clave",
       "permissions": {
@@ -5136,58 +5140,66 @@
         "treatments": "Tratamientos",
         "inbox": "Bandeja",
         "expenses": "Gastos",
-        "settings": "Configuracion",
-        "team": "Gestion de equipo"
+        "settings": "Configuración",
+        "team": "Gestión del equipo"
       },
-      "footer": "Si necesitas cambios, contacta a un admin del workspace."
+      "footer": "Si necesitas cambios, pídeselos a quien administra tu equipo.",
+      "allowed": "permitido",
+      "notAllowed": "sin permiso"
     },
     "customRoles": {
-      "title": "Roles personalizados",
-      "subtitle": "Crea plantillas con permisos a la medida.",
+      "title": "Roles propios",
+      "subtitle": "Crea roles con los permisos que tú decidas.",
       "createButton": "Nuevo rol",
-      "createTitle": "Crear rol personalizado",
-      "editTitle": "Editar rol personalizado",
-      "description": "Define el alcance, rol base y permisos de este rol.",
+      "createTitle": "Crear un rol propio",
+      "editTitle": "Editar rol propio",
+      "description": "Elige dónde se usa, de qué rol parte y qué permisos tiene.",
       "name": "Nombre del rol",
-      "invalidName": "Ingresa al menos 2 caracteres",
-      "descriptionLabel": "Descripcion",
-      "scopeLabel": "Alcance",
-      "scopeWorkspace": "Espacio de trabajo",
-      "scopeClinic": "Clinica",
+      "invalidName": "Escribe al menos 2 letras",
+      "descriptionLabel": "Descripción",
+      "scopeLabel": "Dónde se usa",
+      "scopeWorkspace": "En todo el equipo",
+      "scopeClinic": "En una clínica",
       "scope": {
-        "workspace": "Espacio de trabajo",
-        "clinic": "Clinica"
+        "workspace": "Todo el equipo",
+        "clinic": "Clínica"
       },
-      "baseRole": "Rol base",
-      "baseRoleNone": "Sin rol base",
+      "baseRole": "Parte del rol",
+      "baseRoleNone": "Ninguno, sin permisos",
       "permissions": "Permisos",
       "resetPermissions": "Restablecer",
-      "empty": "Aun no hay roles personalizados",
-      "deleteTitle": "Eliminar rol personalizado?",
-      "deleteDescription": "Se eliminara el rol \"{name}\".",
+      "empty": "Aún no has creado roles propios",
+      "deleteTitle": "¿Eliminar este rol?",
+      "deleteDescription": "Se eliminará el rol {name}. No se puede deshacer.",
       "deleteConfirm": "Eliminar rol",
-      "customRole": "Rol personalizado",
+      "customRole": "Rol propio",
       "none": "Ninguno",
-      "selectRole": "Selecciona un rol"
+      "selectRole": "Selecciona un rol",
+      "editDescription": "El cambio llega a todas las personas que tienen este rol.",
+      "deleteSuccess": "Rol eliminado",
+      "saveSuccess": "Rol guardado",
+      "editNamed": "Editar el rol {name}",
+      "deleteNamed": "Eliminar el rol {name}"
     },
     "invitations": {
       "title": "Invitaciones",
       "pending": "pendientes",
-      "noInvitations": "No se encontraron invitaciones",
-      "noInvitationsHint": "Invita nuevos miembros para unirse a tu workspace",
-      "sentBy": "Invitado por {name}"
+      "noInvitations": "Aún no has invitado a nadie",
+      "noInvitationsHint": "Invita a las personas que trabajan contigo",
+      "sentBy": "Invitó {name}",
+      "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}"
     },
     "invite": {
-      "button": "Invitar Miembro",
-      "title": "Invitar Nuevo Miembro",
-      "description": "Envía una invitación para unirse a tu workspace",
-      "email": "Correo Electrónico",
+      "button": "Invitar",
+      "title": "Invitar a tu equipo",
+      "description": "Crea un enlace para que esta persona entre con su propia cuenta.",
+      "email": "Correo electrónico",
       "emailPlaceholder": "colega@ejemplo.com",
-      "invalidEmail": "Por favor ingresa un correo electrónico válido",
+      "invalidEmail": "Escribe un correo válido, como nombre@ejemplo.com",
       "role": "Rol",
       "selectRole": "Selecciona un rol",
-      "message": "Mensaje Personal",
-      "messagePlaceholder": "Agrega un mensaje personal a la invitación...",
+      "message": "Mensaje",
+      "messagePlaceholder": "Lo verá al abrir el enlace",
       "optional": "opcional",
       "send": "Enviar Invitación",
       "success": "Invitación enviada exitosamente",
@@ -5195,34 +5207,84 @@
       "resend": "Reenviar",
       "resendSuccess": "Invitación reenviada exitosamente",
       "resendError": "Error al reenviar la invitación",
-      "cancel": "Cancelar Invitación",
+      "cancel": "Cancelar invitación",
       "cancelSuccess": "Invitación cancelada",
       "cancelError": "Error al cancelar la invitación",
       "confirmCancel": "¿Cancelar esta invitación?",
-      "confirmCancelDescription": "La invitación para {email} será cancelada y el enlace dejará de funcionar.",
+      "confirmCancelDescription": "El enlace que tiene {email} dejará de funcionar.",
       "status": {
         "pending": "Pendiente",
         "accepted": "Aceptada",
         "rejected": "Rechazada",
         "expired": "Expirada"
+      },
+      "create": "Crear invitación",
+      "renew": "Crear un enlace nuevo",
+      "link": {
+        "title": "Invitación creada",
+        "description": "Falta un paso: comparte el enlace.",
+        "label": "Envía este enlace a {email}",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "copyByHand": "Selecciona el enlace y cópialo",
+        "hint": "Laralis todavía no lo envía por correo. Pásaselo por WhatsApp o como prefieras. Vence en 7 días y solo sirve para entrar con ese correo.",
+        "renewedTitle": "Enlace nuevo",
+        "renewedDescription": "El anterior ya no funciona."
       }
     },
     "members": {
-      "removeSuccess": "Miembro eliminado exitosamente",
+      "removeSuccess": "Ya no tiene acceso",
       "removeError": "Error al eliminar miembro",
-      "updateSuccess": "Miembro actualizado exitosamente",
+      "updateSuccess": "Cambios guardados",
       "updateError": "Error al actualizar miembro",
-      "editTitle": "Editar Miembro",
-      "editDescription": "Actualizar rol y permisos para {name}"
+      "editTitle": "Editar acceso",
+      "editDescription": "Qué puede hacer {name}"
     },
     "actions": {
-      "editPermissions": "Editar Permisos",
-      "removeAccess": "Revocar Acceso",
-      "removeFromClinic": "Eliminar de Clínica",
-      "confirmRemove": "¿Eliminar a este miembro?",
-      "confirmRemoveDescription": "{name} perderá acceso a este workspace",
-      "confirmRemoveFromClinic": "¿Eliminar de la clínica?",
-      "confirmRemoveFromClinicDescription": "{name} perderá acceso a {clinic}"
+      "editPermissions": "Editar acceso",
+      "removeAccess": "Quitar acceso",
+      "removeFromClinic": "Quitar de la clínica",
+      "confirmRemove": "¿Quitar a {name} de tu equipo?",
+      "confirmRemoveDescription": "{name} ya no podrá entrar a ninguna de estas clínicas ni recibirá sus avisos. Lo que registró se conserva.",
+      "confirmRemoveFromClinic": "¿Quitar a {name} de la clínica?",
+      "confirmRemoveFromClinicDescription": "{name} ya no podrá entrar a {clinic} ni recibirá sus avisos. Lo que registró se conserva. Si no tiene otra clínica, sale también del equipo.",
+      "optionsFor": "Opciones de {name}"
+    },
+    "roleHints": {
+      "workspace": {
+        "admin": "Opera las clínicas e invita personas, sin ver las finanzas",
+        "editor": "Crea y edita pacientes y tratamientos",
+        "viewer": "Ve los datos clínicos y no cambia nada"
+      },
+      "clinic": {
+        "admin": "Administra la bandeja y los contactos de esta clínica",
+        "doctor": "Atiende pacientes y hace recetas",
+        "assistant": "Apoya en consulta, con acceso limitado",
+        "receptionist": "Agenda citas y cobra",
+        "viewer": "Ve los datos y no cambia nada"
+      }
+    },
+    "errors": {
+      "LOAD": "No se pudo cargar esta lista.",
+      "FAILED": "No se pudo guardar. Intenta de nuevo.",
+      "ACCESS_DENIED": "No tienes permiso para hacerlo.",
+      "ALREADY_ACCEPTED": "Esta invitación ya se aceptó.",
+      "ALREADY_INVITED": "Esa persona ya tiene una invitación pendiente. Búscala en Invitaciones para crear un enlace nuevo.",
+      "ALREADY_IN_CLINIC": "Esa persona ya está en esta clínica.",
+      "ALREADY_MEMBER": "Esa persona ya está en tu equipo.",
+      "CANNOT_CHANGE_SELF": "No puedes cambiar tu propio acceso.",
+      "CANNOT_GRANT": "No puedes dar un rol más alto que el tuyo.",
+      "CANNOT_GRANT_LIST": "No puedes dar permisos que tú no tienes: {permissions}.",
+      "CANNOT_MANAGE": "No puedes cambiar a alguien con un rol más alto que el tuyo.",
+      "CLINIC_NOT_ALLOWED": "Solo puedes dar acceso a clínicas a las que tú entras.",
+      "CUSTOM_ROLE_NOT_FOUND": "Ese rol ya no existe. Elige otro.",
+      "INVITATION_NOT_FOUND": "Esta invitación ya no existe.",
+      "MEMBER_NOT_FOUND": "Esa persona ya no está en tu equipo.",
+      "NOT_IN_WORKSPACE": "Esa persona ya no está en tu equipo.",
+      "OWNER_PROTECTED": "El acceso de la persona dueña no se puede cambiar.",
+      "RESEND_LIMIT": "Ya creaste 5 enlaces para esta invitación. Cancélala y crea otra.",
+      "ROLE_NAME_TAKEN": "Ya tienes un rol con ese nombre.",
+      "ROLE_IN_USE": "{count, plural, one {Una persona tiene} other {# personas tienen}} este rol. Dales otro antes de eliminarlo."
     }
   },
   "invite": {
@@ -5278,7 +5340,8 @@
     "rejected": {
       "title": "Invitación Rechazada",
       "description": "Has rechazado la invitación."
-    }
+    },
+    "wrongEmail": "Esta invitación es para {email}. Entra con esa cuenta para aceptarla."
   },
   "permissions": {
     "locked": {
@@ -5290,12 +5353,12 @@
       "description": "No tienes permiso para acceder a esta función"
     },
     "categories": {
-      "clinical": "Operacion clinica",
-      "catalog": "Catalogo",
+      "clinical": "Operación clínica",
+      "catalog": "Catálogo",
       "financial": "Finanzas",
       "marketing": "Marketing",
       "inbox": "Bandeja",
-      "admin": "Administracion",
+      "admin": "Administración",
       "ai": "Asistente de IA"
     },
     "resources": {
@@ -5310,10 +5373,10 @@
       "assets": "Activos",
       "financial_reports": "Reportes financieros",
       "break_even": "Punto de equilibrio",
-      "campaigns": "Campanas",
-      "leads": "Leads",
+      "campaigns": "Campañas",
+      "leads": "Contactos",
       "inbox": "Bandeja",
-      "settings": "Configuracion",
+      "settings": "Configuración",
       "team": "Equipo",
       "lara": "Lara",
       "export_import": "Exportar e importar"
@@ -5327,16 +5390,19 @@
       "print": "Imprimir",
       "send": "Enviar",
       "set_prices": "Definir precios",
-      "manage_stock": "Gestionar stock",
+      "manage_stock": "Ajustar existencias",
       "export": "Exportar",
       "assign": "Asignar",
       "reply": "Responder",
       "close": "Cerrar",
       "transfer": "Transferir",
-      "use_entry_mode": "Modo entrada",
-      "use_query_mode": "Modo consulta",
+      "use_entry_mode": "Registrar hablando",
+      "use_query_mode": "Hacer preguntas",
       "execute_actions": "Ejecutar acciones",
-      "import": "Importar"
+      "import": "Importar",
+      "invite": "Invitar",
+      "edit_roles": "Cambiar accesos",
+      "remove": "Quitar personas"
     }
   },
   "helpPage": {
