@@ -12,7 +12,7 @@ La cadena es esta. Lo que se desgasta un activo cada mes se suma a los costos fi
 
 Se usó la aplicación como la usaría la doctora, en teléfono, tableta y laptop, con los cinco roles, en español y en inglés, en claro y en oscuro. Cada error se reprodujo antes de tocar nada. Si era una cuenta o una ruta, primero se escribió la prueba que fallaba y después el arreglo. Al final de cada arreglo se volvió a usar la pantalla.
 
-Quedaron corregidos 123 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
+Quedaron corregidos 126 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
 
 **Hay que desplegar Convex.** `apps/dental/convex/recurringExpenses.ts` cambió. La app nueva funciona con la versión publicada y la función nueva funciona con la app publicada, así que el orden no importa. Mientras no se despliegue siguen dos fallas de los gastos recurrentes: el día 31 se corre al pasar por un mes corto, y los meses creados solos pierden su vínculo con el costo fijo.
 
@@ -193,6 +193,12 @@ Quedaron corregidos 123 errores, agrupados abajo por pantalla. Los nombres, prec
 - **Causa:** el texto viene escrito en inglés desde la función que revisa los permisos, que es de otra zona.
 - **Qué cambió:** las rutas contestan "No tienes permiso para acceder a esta función", en el idioma de la persona (`27b8cf1`).
 - **Cómo se comprobó:** tres pruebas que fallaban antes, una por cada grupo de rutas.
+
+### Un paciente no podía reservar un servicio creado en la aplicación
+- **Qué se veía:** la doctora creaba un servicio y lo ofrecía en su página de reservas. El paciente lo elegía, escribía sus datos, y al enviar leía "This service is not available for booking". La clínica nunca se enteraba de que alguien quiso una cita.
+- **Causa:** la base anterior marcaba sola como activo a cada servicio nuevo. Convex no pone valores por defecto y la ruta no lo hacía. La página de reservas rechaza lo que no trae la marca.
+- **Qué cambió:** cada servicio nuevo se guarda como activo (`d79a134`). Los que ya se guardaron sin la marca siguen rechazados hasta que se corrija quien la lee, `app/api/public/book/route.ts:544`, que es de otra zona.
+- **Cómo se comprobó:** lo encontró la revisión de los commits que tocan datos. Con la ruta real, sin la marca la reserva contesta 400 y con la marca contesta 201. Quedó una prueba.
 
 ### La lista enseñaba un precio tachado, un recargo y un costo por minuto que no eran los reales
 - **Qué se veía:** Extracción vale $1,200.00 y con $150 de descuento se cobra en $1,050.00, pero la lista tachaba $490.62. Resina vale $899.50 y con 10% se cobra en $809.55, pero tachaba $606.06. Un servicio con recargo cero o sin recargo aparecía con 30%. Un doctor veía "120 minutos x $0.00/min" junto a un costo fijo de $625.20. En el teléfono, el desglose abierto se cerraba solo un segundo después de volver a la app.
@@ -407,6 +413,18 @@ Quedaron corregidos 123 errores, agrupados abajo por pantalla. Los nombres, prec
 - **Cómo se comprobó:** Búsqueda en todo el código sin usos. El commit solo quita esas dos líneas.
 
 ## Insumos y categorías
+
+### Borrar una categoría repetida movía insumos de otra
+- **Qué se veía:** una clínica que tenía su propia categoría "Insumo", de cuando la aplicación aceptaba nombres repetidos, la borraba. Además de los suyos, pasaban a "Otros" todos los insumos de "Insumo Médico", que puede ser casi todo el inventario. Al cambiarle el nombre se iban todos con ella.
+- **Causa:** cada insumo guarda el nombre o la clave interna de su categoría. Las dos tenían la misma clave, y se movía todo lo que la llevara.
+- **Qué cambió:** solo se mueve lo que lleva un nombre que ninguna otra categoría de la lista tiene. Vale igual para servicios y gastos (`766a47d`).
+- **Cómo se comprobó:** lo encontró la revisión de los commits que tocan datos. Dos pruebas que fallaban antes. En la aplicación, crear una categoría, usarla, renombrarla y borrarla mueve solo sus insumos.
+
+### Si la señal se cortaba al renombrar o borrar una categoría, quedaban insumos perdidos
+- **Qué se veía:** con seis insumos en "Guantes" se le cambiaba el nombre, la señal fallaba a la mitad y cuatro se quedaban con el nombre viejo. Repetirlo no los arreglaba. Al borrar, la categoría ya no aparecía en la lista y no había dónde repetirlo.
+- **Causa:** primero se cambiaba la categoría y después cada insumo.
+- **Qué cambió:** primero se mueven los insumos y al final cambia la categoría. Si algo falla a la mitad, basta con repetir (`766a47d`).
+- **Cómo se comprobó:** dos pruebas que fallaban antes, con la conexión cortada después del primer cambio.
 
 ### Se podía renombrar o borrar una categoría de otra clínica
 - **Qué se veía:** Una persona de una clínica podía cambiar el nombre o borrar una categoría de otra clínica con solo conocer su identificador.
@@ -913,6 +931,7 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### pacientes
 
+- `app/api/public/book/route.ts:544`. **Los pacientes no pueden reservar los servicios que se crearon en la aplicación desde que guarda en Convex.** La página los ofrece y al enviar contesta 400, porque les falta la marca `is_active`. Los nuevos ya se guardan con ella (`d79a134`). Los que ya existen siguen rechazados. Propuesta: rechazar solo cuando `service.is_active === false`.
 - Altas de pacientes y de tratamientos. Con mala señal, si el servidor guarda y la respuesta se pierde, volver a tocar Guardar puede crear lo mismo dos veces, como pasaba en Gastos. No se probó ahí. Propuesta: usar `useDialogSave` de `app/assets/use-dialog-save.ts`, que repite el identificador, y que la ruta devuelva el registro que ya tiene.
 - `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`.
 - `app/treatments/page.tsx:679,703`. Al editar un tratamiento, el precio y el saldo se redondean a pesos enteros. Uno de $809.55 queda en $810.00 con solo abrir y guardar. Propuesta: `price_cents / 100` sin redondear.
@@ -958,6 +977,7 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### lara
 
+- `lib/ai/ClinicSnapshotService.ts:655`. Un servicio sin la marca `is_active` cuenta como "sin precio". En una clínica con pocos tratamientos, Lara dice que hacen falta 0 tratamientos para cubrir los costos cuando faltan 38. Propuesta: `s.is_active !== false`.
 - `lib/ai/actions/analytics-actions.ts:98,116`. El punto de equilibrio de Lara se calcula con cero de depreciación para los equipos registrados en Activos, porque lee otros nombres de campo. Visto en el código, sin ejecutarlo. Propuesta: usar la lectura de `app/api/assets/asset-record.ts`.
 - `app/api/actions/create-expense/route.ts:58` y `lib/ai/actions/pricing-actions.ts:833`. Lara acepta una categoría de otra clínica al registrar un gasto. Propuesta: rechazarla como hace `app/api/expenses/expense-links.ts`.
 - `lib/ai/actions/pricing-actions.ts:128-135,327-337`. Al cambiar un precio escribe solo `price_cents`. Si el servicio tiene descuento, el precio anterior queda viejo y la siguiente edición lo regresa. Debe escribir también `original_price_cents` y `final_price_with_discount_cents`.

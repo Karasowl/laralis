@@ -20,8 +20,10 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 
 ## Falta por comprobar
 
-- [ ] Terminan todavía dos grupos: gastos, y activos con costos fijos y tiempo. Ver sus últimos commits.
-- [ ] La única revisión de los commits que tocan datos o acceso (lista abajo).
+- [ ] Termina el grupo de activos, costos fijos y tiempo. Ver sus últimos commits.
+- [x] Revisión de servicios y de insumos con categorías. Salieron tres errores, corregidos en `d79a134` y `766a47d`.
+- [ ] Revisión de gastos y de activos con costos fijos y tiempo.
+- [ ] Que el revisor mire solo las correcciones que volvieron a tocar datos: `d79a134`, `766a47d` y las que salgan de la segunda mitad.
 - [ ] Dos pasadas completas de búsqueda sobre la versión de producción, con nueve formas de mirar: cadena de costos, precios, insumos, gastos, roles, tamaños de pantalla, idioma y teclado, rapidez, y fallas de red.
 - [ ] Dos pestañas con clínicas distintas en Servicios y Costos fijos, sobre la versión de producción. En desarrollo la recarga automática ensucia la prueba.
 - [ ] Pruebas completas una sola vez al final: `npm run test:dental` (ya venían 10 rotas en `tests/api/multitenancy.test.ts` y `tests/api/integration/complete-flow.test.ts`), `npm run typecheck:dental` (ya venían 187 errores) y `npm run i18n:check:dental`.
@@ -29,9 +31,9 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 
 ## Commits que tocan datos, acceso o permisos
 
-- **Servicios:** `abb3de9`, `d05b58d`, `7070eac`, `f6c4a31`, `bf38f92`, `cd7b7aa`, `e42cb48`, `de8e53a`, `717ea9c`, `68aed7e`, `45044c4`, `0614aac`, `d679bfd`, `95ab462`, `0f69ce0`, `0f88db1`, `081628f`, `38597ba`, `2a673c2`, `768b81d`, `43e0b0e`, `dab2750`, `2e5bbd4`, `b1e3647`
-- **Insumos, categorías, activos, costos fijos y tiempo:** `a3268a1`, `5a575f1`, `cce975e`, `c1c5741`, `7ca137d`, `99266cd`, `3c1978b`, `1aad26f`, `11f02e6`, `71294f6`, `43a06a5`, `5439d85`, `a52d143`, `459ec34`, `7ab9aee`, `e438ca2`, `72c8d4d`, `50a8666`, `2699472`, `c9f22e4`, `532169f`, `cd60356`, `caa30cd`, `fd27214`, `d2d35bc`, `c7a4883`
-- **Gastos:** `0ab302e`, `9125a5a`, `3820cdb`, `87f7683`, `ef87b13`, `425d401`, `944cb40`, `03d362c`, `4e541dc`, `6009aa5`, `239ecca`, `da8b524`, `f469735`, `93d21df`, `be1512b`, `77376bc`, `06a8048`
+- **Servicios:** `abb3de9`, `d05b58d`, `7070eac`, `f6c4a31`, `bf38f92`, `cd7b7aa`, `e42cb48`, `de8e53a`, `717ea9c`, `68aed7e`, `45044c4`, `0614aac`, `d679bfd`, `95ab462`, `0f69ce0`, `0f88db1`, `081628f`, `38597ba`, `2a673c2`, `768b81d`, `43e0b0e`, `dab2750`, `2e5bbd4`, `b1e3647`, `d79a134`
+- **Insumos, categorías, activos, costos fijos y tiempo:** `a3268a1`, `5a575f1`, `cce975e`, `c1c5741`, `7ca137d`, `99266cd`, `3c1978b`, `1aad26f`, `11f02e6`, `71294f6`, `43a06a5`, `5439d85`, `a52d143`, `459ec34`, `7ab9aee`, `e438ca2`, `72c8d4d`, `50a8666`, `2699472`, `c9f22e4`, `532169f`, `cd60356`, `caa30cd`, `fd27214`, `d2d35bc`, `c7a4883`, `120c053`, `766a47d`
+- **Gastos:** `0ab302e`, `9125a5a`, `3820cdb`, `87f7683`, `ef87b13`, `425d401`, `944cb40`, `03d362c`, `4e541dc`, `6009aa5`, `239ecca`, `da8b524`, `f469735`, `93d21df`, `be1512b`, `77376bc`, `06a8048`, `8548dc8`, `38384fd`, `907f976`, `61d963e`
 
 ## Convex
 
