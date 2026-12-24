@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { AssetsSummary } from '@/app/api/assets/asset-record'
 import { reloadOnFailure } from '@/app/assets/use-dialog-save'
-import { useApi } from './use-api'
+import { useSwrApi } from './use-swr-api'
 import { useSwrCrud } from './use-swr-crud'
 
 export interface FixedCost {
@@ -34,19 +34,15 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     includeClinicId: true,
   })
   const assetsUrl = withAssets && clinicId ? `/api/assets/summary?clinicId=${clinicId}` : null
-  const { execute: readAssets, ...assetsApi } = useApi<{ data: AssetsSummary }>(assetsUrl)
-  useEffect(() => {
-    // Silent, because the screen says it next to the amount and some roles cannot see the assets
-    if (assetsUrl) void readAssets({ showErrorToast: false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetsUrl])
+  // It is read again whenever the list is, so the total never adds new costs to an old depreciation
+  const assetsApi = useSwrApi<{ data: AssetsSummary }>(assetsUrl, { keepPreviousData: false })
 
-  // After changing clinic both still hold the data of the previous one until the new one arrives
+  // After changing clinic the list still holds the previous one until the new one arrives
   const fixedCosts = useMemo(
     () => (clinicId ? crud.items.filter((cost) => cost.clinic_id === clinicId) : crud.items),
     [crud.items, clinicId]
   )
-  const assets = assetsApi.loading ? null : assetsApi.data?.data ?? null
+  const assets = assetsApi.error ? null : assetsApi.data?.data ?? null
   // Only the first time. A refresh in the background keeps the list on the screen.
   const loading = crud.loading && fixedCosts.length === 0
   const failed = !crud.loading && crud.response === undefined
@@ -83,7 +79,7 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     /** Reads again the list, and the depreciation when it could not be read */
     retry: () => {
       void crud.refresh()
-      if (assetsUrl && assetsApi.error) void readAssets({ showErrorToast: false })
+      if (assetsApi.error) void assetsApi.refresh()
     },
   }
 }

@@ -1,5 +1,7 @@
-import { renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const crud = vi.hoisted(() => ({
   items: [] as Array<Record<string, unknown>>,
@@ -19,6 +21,12 @@ import { useFixedCosts, type FixedCost } from './use-fixed-costs'
 const cost = (clinic_id: string, amount_cents: number) => ({ id: `${clinic_id}-${amount_cents}`, clinic_id, amount_cents })
 let summaryReply: () => Response
 
+/** What matters here of the options of the app, with a memory of its own for each test */
+const options = { provider: () => new Map(), keepPreviousData: true }
+const wrapper = ({ children }: { children: ReactNode }) => createElement(SWRConfig, { value: options }, children)
+const readWithAssets = (clinicId = 'A') =>
+  renderHook((clinic: string) => useFixedCosts({ clinicId: clinic, withAssets: true }), { wrapper, initialProps: clinicId })
+
 beforeEach(() => {
   toastError.mockClear()
   Object.assign(crud, { items: [cost('A', 1850000), cost('A', 1525050)], response: {}, loading: false })
@@ -28,19 +36,41 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => summaryReply()))
 })
 
+afterEach(() => { vi.useRealTimers() })
+
 describe('useFixedCosts', () => {
   it('adds the costs and the depreciation of the assets', async () => {
-    const { result } = renderHook(() => useFixedCosts({ clinicId: 'A', withAssets: true }))
+    const { result } = readWithAssets()
+    expect(result.current.summary.totalCents).toBeNull()
     await waitFor(() => expect(result.current.summary.totalCents).toBe(3585050))
     expect(result.current.summary).toMatchObject({ manualCents: 3375050, manualCount: 2, depreciationCents: 210000, assetCount: 2 })
   })
 
   it('leaves the total unknown when the depreciation cannot be read, without a second notice', async () => {
     summaryReply = () => Response.json({ error: 'Forbidden' }, { status: 403 })
-    const { result } = renderHook(() => useFixedCosts({ clinicId: 'A', withAssets: true }))
+    const { result } = readWithAssets()
     await waitFor(() => expect(result.current.summary.depreciationFailed).toBe(true))
     expect(result.current.summary).toMatchObject({ manualCents: 3375050, depreciationCents: null, totalCents: null })
     expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('reads the depreciation again with the list when the person comes back, so the total never joins new costs with an old one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { result } = readWithAssets()
+    await waitFor(() => expect(result.current.summary.depreciationCents).toBe(210000))
+    summaryReply = () => Response.json({ data: { monthly_depreciation_cents: 710000, asset_count: 3 } })
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => expect(result.current.summary.totalCents).toBe(4085050))
+  })
+
+  it('does not add the assets of the previous clinic while the ones of the new clinic arrive', async () => {
+    const { result, rerender } = readWithAssets()
+    await waitFor(() => expect(result.current.summary.depreciationCents).toBe(210000))
+    rerender('B')
+    expect(result.current.summary.depreciationCents).toBeNull()
   })
 
   it('never shows a zero or the costs of another clinic while the new ones arrive', () => {
