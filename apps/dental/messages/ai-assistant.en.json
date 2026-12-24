@@ -154,6 +154,7 @@
         "incomplete": "Check these details: {fields}.",
         "duplicate": "There is already one like it, or the time is taken. It was not saved.",
         "forbidden": "You do not have permission to save this in the clinic.",
+        "sessionEnded": "Your session ended. Sign in again in another tab and try again here.",
         "rejected": "It was not saved. Check the details.",
         "unknownSave": "Something failed and we do not know if it was saved. Look for it on its screen before you repeat it.",
         "notSent": "It was not saved. Check your internet and try again.",

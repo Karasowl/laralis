@@ -270,16 +270,19 @@ export function useAuth(): UseAuthReturn {
         await convexAuthActions.signOut().catch(() => null)
       }
       if (getAuthBackend() !== 'supabase') {
-        await fetch('/api/auth/convex-logout', { method: 'POST' })
+        const closed = await fetch('/api/auth/convex-logout', { method: 'POST' })
+        if (!closed.ok) throw new Error('the session is still open')
         clearSupabaseBrowserCookies()
-        // None of the calls above says if it worked. On a shared computer, "signed out" has to be true.
+        // Without waiting, because the page is already changing. It is also what tells the other tabs.
+        forgetPerson()
+        // On a shared computer, "signed out" has to be true
         const account = await fetch('/api/auth/me', { cache: 'no-store' })
         if (account.ok) throw new Error('the session is still open')
       } else {
         const { error: signOutError } = await supabase.auth.signOut()
         if (signOutError) throw signOutError
+        forgetPerson()
       }
-      forgetPerson()
       // A full load, so nothing of the person stays in memory: the assistant, the lists, the clinic
       window.location.assign('/auth/login')
       return true
