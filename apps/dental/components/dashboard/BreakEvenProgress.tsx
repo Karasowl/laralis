@@ -156,9 +156,10 @@ export function BreakEvenProgress({
   return (
     <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', styles.border)}>
       <div className="space-y-2 px-4 py-3">
-        {/* With a long state the title takes two lines on a narrow phone, see GOAL_HEIGHT */}
-        <div className="flex min-h-12 items-center justify-between gap-2 min-[375px]:min-h-0">
-          <div className="flex min-w-0 items-center gap-2">
+        {/* On a narrow phone the title or the state takes a second line, see GOAL_HEIGHT */}
+        <div className="flex min-h-16 flex-wrap items-center gap-2 min-[340px]:min-h-12 min-[375px]:min-h-0">
+          {/* As wide as its longest word at least, so the state goes to its own line instead of covering it */}
+          <div className="flex w-min grow items-center gap-2">
             <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <h3 className="font-semibold">{t('title')}</h3>
             <Badge variant="outline" className="hidden px-1.5 py-0 font-normal text-muted-foreground sm:flex">
@@ -166,7 +167,7 @@ export function BreakEvenProgress({
               {t('currentMonthOnly')}
             </Badge>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <HelpTip
               label={t(`status.${goal.status}`)}
               className={cn(badgeVariants({ variant: 'outline' }), 'whitespace-nowrap', styles.surface, styles.text, styles.border)}
