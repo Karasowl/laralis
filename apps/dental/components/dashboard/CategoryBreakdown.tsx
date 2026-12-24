@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Cell, Pie, PieChart, ResponsiveContainer, Sector, Tooltip } from 'recharts'
+import type { PieSectorDataItem } from 'recharts/types/polar/Pie'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -84,7 +85,9 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                     )
                   }}
                   activeIndex={activeIndex ?? undefined}
-                  activeShape={(props: any) => <Sector {...props} outerRadius={props.outerRadius + 8} />}
+                  activeShape={({ outerRadius = 0, ...sector }: PieSectorDataItem) => (
+                    <Sector {...sector} outerRadius={outerRadius + 8} />
+                  )}
                   onClick={(_, index) => toggle(index)}
                 >
                   {slices.map((slice) => <Cell key={slice.name} fill={slice.fill} />)}
