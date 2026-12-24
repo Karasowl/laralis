@@ -9,6 +9,11 @@ vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { c
 vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => true }) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'A' }, clinics: [], loading: false }) }))
 vi.mock('@/hooks/use-time-settings', () => ({ useTimeSettings: () => time.current }))
+vi.mock('@/hooks/use-categories', () => ({
+  useCategories: (type: string) => ({
+    categories: type === 'fixed_costs' ? [{ clinic_id: null, name: 'rent', display_name: 'Alquiler' }] : [],
+  }),
+}))
 
 const refreshData = vi.fn(async () => true)
 
@@ -60,5 +65,19 @@ describe('Time screen', () => {
     time.current = { ...time.current, totalFixedCosts: 0, assetsDepreciation: 0, costsAvailable: false }
     rerender(<TimeSettingsPage />)
     expect(screen.queryByText('fixed_costs_missing')).toBeNull()
+  })
+
+  it('calls a category the same whether the cost holds its code or its name, like the Fixed costs screen', () => {
+    time.current = {
+      ...time.current,
+      fixedCosts: [
+        { id: 'c1', concept: 'Consultorio', category: 'rent', amount_cents: 1850000 },
+        { id: 'c2', concept: 'Bodega', category: 'Alquiler', amount_cents: 200000 },
+        { id: 'c3', concept: 'Estacionamiento', category: 'Pensión del auto', amount_cents: 90000 },
+      ],
+    }
+    render(<TimeSettingsPage />)
+    expect(screen.getAllByText('Alquiler')).toHaveLength(2)
+    expect(screen.queryByText('Pensión del auto')).not.toBeNull()
   })
 })

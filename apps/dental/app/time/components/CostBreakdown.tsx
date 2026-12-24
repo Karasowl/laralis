@@ -1,20 +1,21 @@
 'use client'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatCurrency, getCategoryDisplayName } from '@/lib/format'
+import { formatCurrency } from '@/lib/format'
 import { useTranslations } from 'next-intl'
 
 interface CostBreakdownProps {
   costs: Array<{ id: string; concept: string; amount_cents: number; category: string }>
   depreciation: number
   total: number
+  /** The name that the person reads for a stored category */
+  nameOf: (category: string) => string
   /** Shown instead of the figures when the costs cannot be read */
   unavailableText?: string
 }
 
-export function CostBreakdown({ costs, depreciation, total, unavailableText }: CostBreakdownProps) {
+export function CostBreakdown({ costs, depreciation, total, nameOf, unavailableText }: CostBreakdownProps) {
   const t = useTranslations('time')
-  const tRoot = useTranslations()
 
   return (
     <Card>
@@ -32,7 +33,7 @@ export function CostBreakdown({ costs, depreciation, total, unavailableText }: C
                 <div className="min-w-0 flex-1">
                   <p className="text-xs sm:text-sm font-medium break-words">{cost.concept}</p>
                   <p className="text-[10px] sm:text-xs text-muted-foreground break-words">
-                    {getCategoryDisplayName(cost.category, tRoot)}
+                    {nameOf(cost.category)}
                   </p>
                 </div>
                 <span className="text-sm sm:text-base font-medium tabular-nums shrink-0">{formatCurrency(cost.amount_cents)}</span>

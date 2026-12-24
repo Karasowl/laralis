@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Clock, Calendar, Settings, RefreshCw, TrendingUp } from 'lucide-react'
+import { categoryNamer } from '@/app/fixed-costs/category-breakdown'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -14,8 +15,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCategories } from '@/hooks/use-categories'
 import { useTimeSettings, type TimeSettings } from '@/hooks/use-time-settings'
-import { formatCurrency, formatNumber } from '@/lib/format'
+import { formatCurrency, formatNumber, getCategoryDisplayName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TimeMetricCard } from './components/TimeMetricCard'
 import { CostBreakdown } from './components/CostBreakdown'
@@ -25,6 +27,7 @@ const NO_VALUE = '-'
 
 export default function TimeSettingsPage() {
   const t = useTranslations('time')
+  const tRoot = useTranslations()
   const locale = useLocale() === 'en' ? 'en' : 'es'
   const { currentClinic, clinics, setCurrentClinic, workspace, loading: workspaceLoading } = useWorkspace()
   const { allowed, loading: permissionsLoading } = useAccess()
@@ -91,6 +94,10 @@ export default function TimeSettingsPage() {
   const amount = (value: number) =>
     hasRecord ? formatNumber(value, locale, { maximumFractionDigits: 2 }) : NO_VALUE
   const cost = (cents: number) => (hasRecord && costsAvailable ? formatCurrency(cents) : NO_VALUE)
+
+  // The same names as the Fixed costs screen
+  const { categories } = useCategories('fixed_costs')
+  const nameOf = categoryNamer(categories, locale, (code) => getCategoryDisplayName(code, tRoot))
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
   if (!permissionsLoading && !allowed('settings.view')) {
@@ -228,6 +235,7 @@ export default function TimeSettingsPage() {
             costs={fixedCosts}
             depreciation={assetsDepreciation}
             total={totalFixedCosts}
+            nameOf={nameOf}
             unavailableText={costsAvailable ? undefined : t(error ? 'costs_failed' : 'costs_hidden')}
           />
 
