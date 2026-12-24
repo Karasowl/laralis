@@ -1,0 +1,85 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SupplyMultiSelector } from './SupplyMultiSelector'
+
+const supplies = [
+  { id: 'a', name: 'Resina compuesta A2', cost_per_portion_cents: 3250 },
+  { id: 'b', name: 'Resina fluida', cost_per_portion_cents: 1800 },
+  { id: 'c', name: 'Anestesia lidocaína', cost_per_portion_cents: 2300 },
+  { id: 'd', name: 'Guantes de nitrilo', cost_per_portion_cents: 190 },
+]
+const t = (key: string, values?: Record<string, unknown>) => [key, ...Object.values(values ?? {})].join(' ')
+const onConfirm = vi.fn()
+const onOpenChange = vi.fn()
+
+beforeEach(() => vi.clearAllMocks())
+
+const picker = (props: Partial<React.ComponentProps<typeof SupplyMultiSelector>> = {}) => (
+  <SupplyMultiSelector
+    open
+    onOpenChange={onOpenChange}
+    supplies={supplies}
+    onConfirm={onConfirm}
+    alreadySelectedIds={[]}
+    t={t}
+    {...props}
+  />
+)
+const search = (text: string) => fireEvent.change(screen.getByRole('textbox', { name: 'search_supplies' }), { target: { value: text } })
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const offered = () => screen.getAllByRole('checkbox').map((box) => box.closest('label')?.querySelector('p')?.textContent)
+const picked = () => {
+  press(screen.getByRole('button', { name: /^add_selected/ }).textContent as string)
+  return onConfirm.mock.lastCall?.[0]
+}
+
+describe('SupplyMultiSelector', () => {
+  it('finds a supply without accents nor capital letters', () => {
+    render(picker())
+    search('LIDOCAINA')
+    expect(offered()).toEqual(['Anestesia lidocaína'])
+  })
+
+  it('selects all the ones on screen without losing the ones picked before', () => {
+    render(picker())
+    fireEvent.click(screen.getByRole('checkbox', { name: /lidocaína/ }))
+    search('resina')
+    press('select_all')
+    expect(screen.getByText('selected_count 3')).not.toBeNull()
+    expect(picked().sort()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('takes out only the ones on screen', () => {
+    render(picker())
+    press('select_all')
+    search('resina')
+    press('deselect_all')
+    search('')
+    expect(picked().sort()).toEqual(['c', 'd'])
+  })
+
+  it('offers only what the recipe does not have yet', () => {
+    const { rerender } = render(picker({ alreadySelectedIds: ['a', 'b', 'd'] }))
+    expect(offered()).toEqual(['Anestesia lidocaína'])
+    search('guantes')
+    expect(screen.getByText('no_supplies_found')).not.toBeNull()
+    search('')
+    rerender(picker({ alreadySelectedIds: ['a', 'b', 'c', 'd'] }))
+    expect(screen.getByText('all_supplies_added')).not.toBeNull()
+  })
+
+  it('does not say that everything was added when the clinic has no supplies', () => {
+    render(picker({ supplies: [] }))
+    expect(screen.getByText('noSuppliesAvailable')).not.toBeNull()
+  })
+
+  it('starts empty every time and closes with a button in the language of the person', () => {
+    const { rerender } = render(picker())
+    press('select_all')
+    press('close')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    rerender(picker({ open: false }))
+    rerender(picker())
+    expect(screen.getByText('selected_count 0')).not.toBeNull()
+  })
+})

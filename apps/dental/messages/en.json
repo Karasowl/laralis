@@ -1596,7 +1596,7 @@
     "no_supplies_found": "No supplies found",
     "all_supplies_added": "All supplies already added",
     "scroll_for_more": "Scroll for more",
-    "add_selected": "Add {count} supplies",
+    "add_selected": "{count, plural, =0 {Add supplies} one {Add # supply} other {Add # supplies}}",
     "cancel": "Cancel",
     "select_supply": "Select supply",
     "duration_helper": "Duration in minutes",
