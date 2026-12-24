@@ -75,7 +75,7 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
         label={t('cac')}
         help={t('cac_tooltip')}
         value={cacCents === null ? tCommon('notAvailable') : format(cacCents)}
-        note={cacCents === null ? t('cac_no_patients') : hasSpend ? t('cac_description') : t('cac_no_spend')}
+        note={!hasSpend ? t('cac_no_spend') : cacCents === null ? t('cac_no_patients') : t('cac_description')}
       />
       <Metric
         icon={TrendingUp}
