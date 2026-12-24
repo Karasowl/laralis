@@ -98,7 +98,8 @@ Con la app compilada y la clínica ficticia, a 360 y a 1280 px. La revisión de 
 3. Quien agendó y no llegó no cuenta. Al completar su cita sube a 10. Quien vino en mayo y regresó en diciembre cuenta en mayo.
 4. Pasar un tratamiento de completado a pendiente baja atendidos, nuevos, ingresos y costo por paciente. Al rehacerlo todo vuelve igual.
 5. Asistente, solo lectura, recepción y doctor entran a Tratamientos. Atrás, Adelante, recargar y cambiar de persona en la misma pestaña terminan bien,
-   también con la conexión lenta.
+   también con la conexión lenta. Con todo junto, quien ve el dinero en una clínica y en la otra no, al cambiar de clínica con el panel abierto llega a
+   Tratamientos.
 6. El archivo de "Exportar para IA" dice lo mismo que el panel en Últimos 30 días. El panel no tiene botón de exportar y no se agregó.
 7. Con costos junto, subir la renta de $20,000 a $22,000 desde diciembre deja la utilidad teórica, el punto de equilibrio y el plan de noviembre como
    estaban. La utilidad teórica de diciembre baja $1,548.39, que son 24 de sus 31 días. Al regresar la renta todo vuelve igual.
