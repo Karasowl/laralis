@@ -85,6 +85,12 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     expect(await breakdown(/198\.40/)).toContain('45 minutes x $4.24/min')
   })
 
+  it('names each amount for what it is, because the price is not the profit that its breakdown explains', () => {
+    show()
+    expect(screen.getByRole('button', { name: /1,050\.00/ }).getAttribute('aria-label')).toBe('price_label: $1,050.00')
+    expect(screen.getByRole('button', { name: /288\.60/ }).getAttribute('aria-label')).toBe('cost_breakdown: $288.60')
+  })
+
   it('says nothing about a markup that nobody configured', async () => {
     show({ services: [{ ...cleaning, margin_pct: null, price_cents: 10000 }] })
     const text = await breakdown(/100\.00/)

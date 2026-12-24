@@ -35,6 +35,7 @@ export function ServicePricePopover({ figures, large = false }: ServicePricePopo
   return (
     <BreakdownPopover
       title={t('profit_breakdown')}
+      label={t('price_label')}
       amount={price}
       align={large ? 'start' : 'end'}
       className={cn('flex-col font-bold', PRICE_COLOR[status], large ? 'items-start text-lg' : 'items-end gap-0.5')}

@@ -4,7 +4,9 @@ import { cn } from '@/lib/utils'
 
 interface BreakdownPopoverProps {
   title: string
-  /** The amount of the button, read together with the title by a screen reader */
+  /** What the amount is, for a screen reader, when the title names another one */
+  label?: string
+  /** The amount of the button */
   amount: string
   align: 'start' | 'end'
   className?: string
@@ -13,13 +15,13 @@ interface BreakdownPopoverProps {
 }
 
 /** An amount of the list that opens where it comes from. */
-export function BreakdownPopover({ title, amount, align, className, trigger, children }: BreakdownPopoverProps) {
+export function BreakdownPopover({ title, label = title, amount, align, className, trigger, children }: BreakdownPopoverProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${title}: ${amount}`}
+          aria-label={`${label}: ${amount}`}
           // The padding is there for the finger, the margin takes back the room it uses
           className={cn('flex cursor-pointer rounded-sm py-2 -my-2 transition-colors', className)}
         >
