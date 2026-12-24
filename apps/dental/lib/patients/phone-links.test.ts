@@ -19,6 +19,15 @@ describe('getTelHref', () => {
     expect(getWhatsAppHref('044 722 555 0101')).toBe('https://wa.me/527225550101')
   })
 
+  it('calls the first number when the field has two, or an extension', () => {
+    expect(getTelHref('7225550101 / 5512340000')).toBe('tel:7225550101')
+    expect(getTelHref('722 555 0101 ext 12')).toBe('tel:7225550101')
+    expect(getTelHref('casa 555 0101, cel 55 1234 0000')).toBe('tel:5512340000')
+    expect(getWhatsAppHref('7225550101, 5512340000')).toBe('https://wa.me/527225550101')
+    expect(getTelHref('72255501015512340000333')).toBeNull()
+    expect(getWhatsAppHref('72255501015512340000333')).toBeNull()
+  })
+
   it('has nothing to dial without digits', () => {
     expect(getTelHref('no tiene')).toBeNull()
     expect(getTelHref(null)).toBeNull()
