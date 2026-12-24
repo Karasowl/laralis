@@ -1,7 +1,13 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
-import TawkMessengerReact from '@tawk.to/tawk-messenger-react'
+
+// Only downloaded where the chat is configured
+const TawkMessenger = dynamic<{ propertyId: string; widgetId: string }>(
+  () => import('@tawk.to/tawk-messenger-react'),
+  { ssr: false }
+)
 
 /**
  * Tawk.to Chat Widget
@@ -26,7 +32,7 @@ export function TawkChat() {
   }
 
   return (
-    <TawkMessengerReact
+    <TawkMessenger
       propertyId={propertyId}
       widgetId={widgetId}
     />

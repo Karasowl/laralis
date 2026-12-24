@@ -215,7 +215,7 @@ export default function RegisterPage() {
           />
 
           <div className="space-y-2">
-            <label className="flex items-start space-x-2">
+            <label className="flex items-start space-x-2 touch:py-2.5">
               <input
                 type="checkbox"
                 className="mt-0.5 h-4 w-4 flex-shrink-0 rounded"

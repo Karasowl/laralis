@@ -1,0 +1,12 @@
+{
+  "es": {
+    "title": "La página no pudo abrirse",
+    "description": "Lo que ya habías guardado sigue ahí. Vuelve a intentarlo.",
+    "retry": "Reintentar"
+  },
+  "en": {
+    "title": "The page could not open",
+    "description": "What you had already saved is still there. Try again.",
+    "retry": "Try again"
+  }
+}
