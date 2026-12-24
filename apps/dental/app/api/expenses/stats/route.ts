@@ -7,23 +7,11 @@ import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
 import { isFixedExpense, matchesExpenseFilters, readExpenseFilters } from '../expense-filters'
+import { expenseTotals } from '../expense-totals'
 import { planPeriod } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
 
-
-interface StatsByCategory {
-  category: string
-  amount: number
-  count: number
-  percentage: number
-}
-
-interface StatsByMonth {
-  month: string
-  amount: number
-  count: number
-}
 
 export const GET = withPermission('expenses.view', async (request, context) =>
   withRouteContext(request, async ({ requestId }) => {
@@ -81,38 +69,6 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const totalCents = (expenses || []).reduce((sum, e) => sum + (e.amount_cents || 0), 0)
       const totalCount = expenses.length
 
-      // Group by category
-      const byCategoryMap = new Map<string, { amount: number; count: number }>()
-      for (const e of expenses) {
-        const cat = e.category || 'Otros'
-        const prev = byCategoryMap.get(cat) || { amount: 0, count: 0 }
-        prev.amount += e.amount_cents || 0
-        prev.count += 1
-        byCategoryMap.set(cat, prev)
-      }
-
-      const byCategory: StatsByCategory[] = Array.from(byCategoryMap.entries())
-        .map(([category, v]) => ({
-          category,
-          amount: Math.round(v.amount),
-          count: v.count,
-          percentage: totalCents > 0 ? Math.round((v.amount / totalCents) * 100) : 0
-        }))
-        .sort((a, b) => b.amount - a.amount)
-
-      // Group by month (YYYY-MM)
-      const byMonthMap = new Map<string, { amount: number; count: number }>()
-      for (const e of expenses) {
-        const month = (e.expense_date || '').toString().slice(0, 7) // YYYY-MM
-        const prev = byMonthMap.get(month) || { amount: 0, count: 0 }
-        prev.amount += e.amount_cents || 0
-        prev.count += 1
-        byMonthMap.set(month, prev)
-      }
-      const by_month: StatsByMonth[] = Array.from(byMonthMap.entries())
-        .map(([month, v]) => ({ month, amount: Math.round(v.amount), count: v.count }))
-        .sort((a, b) => a.month.localeCompare(b.month))
-
       const monthlyPlannedCents = (fixedCosts || []).reduce((sum, f) => sum + (f.amount_cents || 0), 0)
       const period = planPeriod(periodExpenses.map((e) => String(e.expense_date || '').slice(0, 10)), startDate, endDate)
       const plannedCents = prorateMonthlyAmountForRange(monthlyPlannedCents, period.from, period.to)
@@ -130,13 +86,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         data: {
           total_amount: Math.round(totalCents),
           total_count: totalCount,
-          by_category: byCategory.map(c => ({
-            category: c.category,
-            amount: Math.round(c.amount),
-            count: c.count,
-            percentage: c.percentage,
-          })),
-          by_month,
+          ...expenseTotals(expenses),
           vs_fixed_costs: {
             planned: Math.round(plannedCents),
             actual: Math.round(fixedExpensesCents),

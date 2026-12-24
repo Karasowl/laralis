@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
 import { isInStock } from '@/app/api/expenses/expense-filters'
+import { expenseTotals } from '@/app/api/expenses/expense-totals'
 import { changedValues } from '@/app/assets/changed-values'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
@@ -127,7 +128,13 @@ export default function ExpensesPage() {
     getCategoryLabel(expense.category),
     expense.subcategory && getSubcategoryLabel(expense.subcategory)
   )), [expenses, search, getCategoryLabel, getSubcategoryLabel])
-  const isNarrowed = Boolean(search.trim()) || Object.keys(filters).length > 0
+  const isSearching = Boolean(search.trim())
+  const isNarrowed = isSearching || Object.keys(filters).length > 0
+  // The server knows the filters but not the search, which only happens here
+  const charts = useMemo(
+    () => (stats && isSearching ? expenseTotals(shownExpenses) : stats),
+    [stats, isSearching, shownExpenses]
+  )
 
   const deleteDescription = (expense: ExpenseWithRelations) => [
     t('modals.delete.description', {
@@ -184,7 +191,7 @@ export default function ExpensesPage() {
         </Alert>
 
         <ExpenseSummary
-          expenses={expenses}
+          expenses={shownExpenses}
           listLoading={listLoading}
           listFailed={listFailed}
           stats={stats}
@@ -229,10 +236,10 @@ export default function ExpensesPage() {
           </Card>
         )}
 
-        {stats && (
+        {charts && (
           <ExpenseCharts
-            categoryBreakdown={stats.by_category}
-            monthlyBreakdown={stats.by_month}
+            categoryBreakdown={charts.by_category}
+            monthlyBreakdown={charts.by_month}
             getCategoryLabel={getCategoryLabel}
             t={t}
           />
