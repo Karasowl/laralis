@@ -324,6 +324,7 @@ async function resetQaData() {
   await deleteBy('notifications', 'clinic_id', clinicIds)
   await deleteBy('treatment_payments', 'patient_id', patientIds)
   await deleteBy('payments', 'patient_id', patientIds)
+  await deleteBy('patient_credits', 'clinic_id', clinicIds)
   await deleteBy('treatments', 'clinic_id', clinicIds)
   await deleteBy('expenses', 'clinic_id', clinicIds)
   await deleteBy('assets', 'clinic_id', clinicIds)

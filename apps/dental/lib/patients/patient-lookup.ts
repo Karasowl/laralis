@@ -12,7 +12,7 @@ interface PatientRow {
 
 const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '')
 
-const fullName = (patient: PatientRow) =>
+export const fullName = (patient: PatientRow) =>
   `${patient.first_name ?? ''} ${patient.last_name ?? ''}`.replace(/\s+/g, ' ').trim()
 
 // With the 1 that cell phones had after it
@@ -43,19 +43,32 @@ export function matchesPatientSearch(patient: PatientRow, search: string | null 
 
 export type DuplicateCode = 'DUPLICATE_PATIENT_EMAIL' | 'DUPLICATE_PATIENT_NAME'
 
-/** Another patient of the clinic with the same email or the same full name */
+export interface DuplicatePatient<T extends PatientRow = PatientRow> {
+  code: DuplicateCode
+  /** Everybody who has it. An email is of one person, but a name can be of several */
+  patients: T[]
+}
+
+interface DuplicateOptions {
+  /** The patient that is being saved */
+  excludeId?: string
+  /** Somebody already looked at them and said that it is another person */
+  allowSameName?: boolean
+}
+
+/** The other patients of the clinic with the same email or the same full name, with or without its accents */
 export function findDuplicatePatient<T extends PatientRow>(
   patients: T[],
   candidate: Pick<PatientRow, 'first_name' | 'last_name' | 'email'>,
-  excludeId?: string
-): { code: DuplicateCode; patient: T } | null {
+  { excludeId, allowSameName = false }: DuplicateOptions = {}
+): DuplicatePatient<T> | null {
   const others = patients.filter((patient) => String(patient.id) !== excludeId)
 
   const email = normalizeEmail(candidate.email)
-  const sameEmail = email ? others.find((patient) => normalizeEmail(patient.email) === email) : undefined
-  if (sameEmail) return { code: 'DUPLICATE_PATIENT_EMAIL', patient: sameEmail }
+  const sameEmail = email ? others.filter((patient) => normalizeEmail(patient.email) === email) : []
+  if (sameEmail.length > 0) return { code: 'DUPLICATE_PATIENT_EMAIL', patients: sameEmail }
 
-  const name = fullName(candidate).toLowerCase()
-  const sameName = name ? others.find((patient) => fullName(patient).toLowerCase() === name) : undefined
-  return sameName ? { code: 'DUPLICATE_PATIENT_NAME', patient: sameName } : null
+  const name = allowSameName ? '' : normalizeSearchText(fullName(candidate))
+  const sameName = name ? others.filter((patient) => normalizeSearchText(fullName(patient)) === name) : []
+  return sameName.length > 0 ? { code: 'DUPLICATE_PATIENT_NAME', patients: sameName } : null
 }

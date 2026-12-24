@@ -1,3 +1,5 @@
+import { isCancelledStatus } from './treatment-money'
+
 /**
  * Port of the Postgres trigger `calculate_treatment_is_paid`
  * (supabase/migrations/73_fix_pending_balance_v2.sql):
@@ -52,6 +54,20 @@ export function getTreatmentOutstandingBalanceCents(
 export function canRegisterTreatmentPayment(
   treatment: TreatmentPaymentSnapshot
 ): boolean {
-  if (treatment.is_refunded || treatment.status === 'cancelled') return false
+  if (treatment.is_refunded || isCancelledStatus(treatment.status)) return false
   return getTreatmentOutstandingBalanceCents(treatment) > 0
+}
+
+/** What is owed for what is already done. What is left to pay of an appointment goes apart: nobody owes it yet */
+export function getOwedCents(treatment: TreatmentPaymentSnapshot): { doneCents: number; bookedCents: number } {
+  const owedCents = canRegisterTreatmentPayment(treatment) ? getTreatmentOutstandingBalanceCents(treatment) : 0
+  return treatment.status === 'completed'
+    ? { doneCents: owedCents, bookedCents: 0 }
+    : { doneCents: 0, bookedCents: owedCents }
+}
+
+/** Only what is done and has something paid. For the rest there is nothing to give back, and it is cancelled */
+export function canRefundTreatment(treatment: TreatmentPaymentSnapshot): boolean {
+  if (treatment.is_refunded || treatment.status !== 'completed') return false
+  return Math.round(treatment.price_cents ?? 0) > getTreatmentOutstandingBalanceCents(treatment)
 }

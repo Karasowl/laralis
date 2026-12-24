@@ -3213,6 +3213,12 @@
     "clinic_information": "Clinic Information",
     "notes_placeholder": "Additional notes about the patient...",
     "no_phone": "No phone",
+    "same_name": {
+      "title": "There is already a patient with that name",
+      "description": "If it is someone else, save them too. If it is the same person, go back and use the record they already have.",
+      "save": "It is someone else, save",
+      "back": "Go back"
+    },
     "fields": {
       "name": "Name",
       "first_name": "First Name",
@@ -3241,24 +3247,47 @@
       "activity": "Activity",
       "created_at": "Registration"
     },
+    "credit": {
+      "title": "Credit in their favor",
+      "help": "It can be used when registering a payment, or given back to the patient.",
+      "loadFailed": "Their credit could not be read.",
+      "giveBack": "Give back",
+      "giveBackTitle": "Give back the credit",
+      "giveBackHelp": "Register it only if you already handed over the money. They have {amount} in their favor now.",
+      "amount": "Amount given back",
+      "amountRequired": "Enter how much was given back",
+      "exceeds": "They only have {amount} in their favor",
+      "givenBack": "The return of {amount} was registered",
+      "giveBackFailed": "The return could not be registered",
+      "changed": "Their credit changed and is {amount} now. Check it before going on.",
+      "kinds": {
+        "cancelled": "Left when it was cancelled",
+        "reactivated": "Went back to the treatment when it was reactivated",
+        "price_lowered": "Left over when the price went down",
+        "used": "Used to pay",
+        "unused": "Came back when what was paid was corrected",
+        "returned": "Given back to the patient"
+      }
+    },
     "errors": {
-      "duplicate_name": "A patient with this name already exists",
-      "duplicate_name_detail": "A patient named \"{name}\" already exists in this clinic. If they are different people, add something to differentiate them (e.g., \"Jr\", \"Sr\", middle initial).",
+      "duplicate_name_detail": "There is already a patient named \"{name}\". If it is the same person, look for them in the list.",
       "duplicate_email": "A patient with this email already exists",
       "duplicate_email_detail": "A patient with this email is already registered in this clinic. You can leave the email empty or use a different one.",
       "first_name_required": "Enter the first name",
       "last_name_required": "Enter the last name",
       "email_invalid": "This email is not complete. Example: name@mail.com",
       "birth_date_invalid": "This birth date is not valid",
-      "first_visit_date_invalid": "This date is not valid",
+      "first_visit_date_invalid": "Choose the day they came, today or earlier. If they have not come yet, leave it empty.",
       "in_use": "It cannot be deleted because it has {treatments, plural, one {# treatment} other {# treatments}} and {prescriptions, plural, one {# prescription} other {# prescriptions}} in its history.",
+      "has_credit": "They still have {amount} in their favor. Give it back from their record before deleting them.",
       "already_saved": "This patient was already saved, and someone changed it since. Close this window and look for them in the list.",
       "not_found": "This patient no longer exists. Someone may have deleted it."
     },
     "activity": {
       "visits": "Visits",
       "treatments": "Treat.",
-      "spent": "Billed"
+      "spent": "Billed",
+      "booked": "Due in appointments"
     },
     "whatsapp": {
       "label": "Write on WhatsApp",
@@ -3291,6 +3320,7 @@
     "subtitle": "Record and track patient treatments",
     "listed": "{count, plural, one {treatment} other {treatments}}",
     "owes": "Owes {amount}",
+    "inAppointments": "{amount} in appointments",
     "views": {
       "list": "List",
       "calendar": "Calendar"
@@ -3399,7 +3429,8 @@
       "perTreatment": "per treatment",
       "accountsReceivable": "Accounts Receivable",
       "ignoresFilters": "filters not applied",
-      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}"
+      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}",
+      "owedAndBooked": "{count, plural, one {# treatment with balance} other {# treatments with balance}}. Another {amount} in appointments"
     },
     "payment": {
       "paid": "Paid",
@@ -3415,8 +3446,58 @@
       "total": "Total",
       "amountPlaceholder": "0.00",
       "amountExceedsBalance": "The amount exceeds the outstanding balance",
+      "useCredit": "Use their credit ({amount})",
+      "creditAmount": "How much of the credit to use",
+      "paysNow": "What they pay now",
+      "creditExceedsAvailable": "They only have {amount} in their favor",
+      "afterCredit": "They will owe {owed} and have {credit} left in their favor.",
       "saving": "Saving...",
       "pendingPayments": "Pending payments ({count})"
+    },
+    "complete": {
+      "title": "Complete and charge",
+      "charge": "Complete and charge",
+      "leaveOwed": "Leave it owed",
+      "back": "Go back",
+      "charged": "Treatment completed and charged",
+      "futureTitle": "That date has not come yet",
+      "futureDescription": "Its date is {date}. If you save it as Completed, it counts in the income of that day.",
+      "saveAnyway": "Save it like this",
+      "courtesyTitle": "Is it a courtesy?",
+      "courtesyDescription": "It will be Completed at {amount} and the patient is not charged. What it cost to do still comes out of your profit.",
+      "isCourtesy": "Yes, it is a courtesy"
+    },
+    "money": {
+      "title": "What happened with the money?",
+      "paid": "The patient already paid {amount}.",
+      "priceLowered": "The new price is {price} and the patient already paid {paid}. {amount} is left over.",
+      "choose": "Choose what happened with the money",
+      "credit": "It stays in the patient's favor",
+      "creditHelp": "It is kept as credit. They can use it in another treatment, or get it back later.",
+      "returned": "It was given back to the patient",
+      "returnedHelp": "Choose it only if you already gave the money back.",
+      "returnedDoneHelp": "Choose it only if you already gave the money back. The treatment is left as Refunded.",
+      "back": "Go back",
+      "cancel": "Cancel treatment",
+      "leftInFavor": "Treatment cancelled. {amount} was left in the patient's favor.",
+      "restInFavor": "Price saved. {amount} was left in the patient's favor.",
+      "comesBack": "Reactivating it brings back to this treatment the {amount} that was left in the patient's favor.",
+      "hasCredit": "This patient has {amount} in their favor. To use it, save the treatment with what they owe and then register the payment.",
+      "owed": "{amount} is left to charge.",
+      "owedEach": "{amount} is left to charge for each one, and {total} for all {count}.",
+      "someoneCharges": "The payment is registered by someone who can charge.",
+      "creditStays": "The {amount} left in the patient's favor is still theirs.",
+      "nothingOwed": "It is already paid.",
+      "usedTitle": "The credit was already used",
+      "usedDescription": "Cancelling this treatment left {left} in the patient's favor, and now they have {available}. If you reactivate it, it comes back owing everything and the patient's credit does not change.",
+      "openAnyway": "Reactivate owing everything"
+    },
+    "deposit": {
+      "title": "Deposit",
+      "description": "What the patient already paid. Leave it empty if nothing has been paid yet.",
+      "amount": "Deposit amount",
+      "owed": "{amount} is left to charge.",
+      "owedEach": "This is the deposit of each one. {amount} is left to charge for each one, and {total} for all {count}."
     },
     "pendingBalance": {
       "title": "Pending Balance",
@@ -3445,7 +3526,7 @@
       "refunded": "Refunded"
     },
     "errors": {
-      "completedRequiresPrice": "To mark it as completed, the sale price must be greater than $0",
+      "completedRequiresPrice": "To mark it as completed, add its price or say that it is a courtesy",
       "connectionLost": "The connection was lost and we do not know if it was saved. Try again, it will not be repeated.",
       "sessionEnded": "Your session ended. Sign in again in another tab and try again here.",
       "patientRequired": "Choose a patient",
@@ -3453,7 +3534,8 @@
       "dateRequired": "Enter the date",
       "priceRequired": "Enter the sale price",
       "priceInvalid": "The price must be between $0 and $21,474,836",
-      "priceBelowPaid": "The patient already paid more than that price. If what was paid is wrong, correct the balance first.",
+      "depositInvalid": "The deposit cannot be negative.",
+      "depositExceedsPrice": "The deposit cannot be higher than the price.",
       "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
@@ -3462,6 +3544,12 @@
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
       "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
       "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
+      "chargePermissionRequired": "This change moves money that the patient already paid. Ask someone who can charge to do it.",
+      "moneyAnswerRequired": "The patient already paid {amount}. Say whether it was given back or stays in their favor.",
+      "notEnoughCredit": "The patient's credit changed and is {amount} now. Check it before charging.",
+      "creditUsed": "What was left in the patient's favor was already used. If you reactivate it, it comes back owing everything.",
+      "creditKeepsPatient": "The money of this treatment went through the credit of its patient, so it can not be moved to another one.",
+      "paidWithCredit": "It was paid with the patient's credit. Cancel it first so that credit goes back, and then delete it.",
       "alreadySaved": "This was already saved. Close this window and check it in the list.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
       "anotherPatient": "another patient",
@@ -3469,12 +3557,14 @@
       "patientNotFound": "That patient no longer exists in this clinic",
       "paymentNotAllowed": "A cancelled or refunded treatment cannot be charged",
       "refundNotAllowed": "Only a completed treatment can be refunded",
+      "nothingToRefund": "Nothing was paid for this treatment. To remove it, change it to Cancelled.",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
       "serviceNotFound": "That service no longer exists in this clinic",
       "treatmentNotFound": "This treatment no longer exists in this clinic",
       "optionsNotUpdated": "The list of patients and services could not be updated."
     },
     "batchCreateSuccess": "{count} treatments were created successfully",
+    "prescriptionsStay": "{count, plural, one {Prescription {numbers} stays} other {Prescriptions {numbers} stay}} with the previous patient, without this treatment.",
     "serviceChangeNotAllowed": "You cannot change the service of an existing treatment",
     "refund": {
       "title": "Refund Treatment",
@@ -5532,6 +5622,7 @@
       "medications": "Medications",
       "medications_description": "Add medications to the prescription",
       "additional_info": "Additional information",
+      "over_a_year": "It is more than a year old. Check that the year is right.",
       "in_pdf_hint": "Printed in the PDF."
     },
     "modal": {
@@ -5593,6 +5684,7 @@
       "valid_until_before_date": "It cannot be before the prescription date",
       "patient_required": "Choose a patient",
       "date_invalid": "Choose a valid date",
+      "date_in_future": "The date of a prescription cannot be in the future",
       "prescriber_required": "Enter the prescriber name",
       "medication_name_required": "Enter the medication name",
       "dosage_required": "Enter the dosage",

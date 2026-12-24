@@ -7,14 +7,20 @@ import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-field'
 import type { ListedPatient } from '@/hooks/use-patients'
 import { formatCurrency } from '@/lib/money'
+import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import { cn } from '@/lib/utils'
 import { usePatientDate } from '../use-patient-date'
+import { PatientCredit } from './PatientCredit'
 
 export function PatientDetails({ patient }: { patient: ListedPatient }) {
   const t = useTranslations()
   const formatDay = usePatientDate()
   const { activity } = patient
-  const balanceCents = activity?.balance_cents ?? 0
+  const credit = usePatientCredit(activity === undefined ? null : patient.id)
+  const { balance_cents: owedCents = 0, booked_cents: bookedCents = 0 } = activity ?? {}
+  // Three figures fit in a row next to each other. Four would cut the amounts, so they go two by two
+  const isOnlyOne = (owedCents > 0) !== (bookedCents > 0)
+  const owedSize = isOnlyOne ? 'col-span-2 sm:col-span-1' : ''
   const birthDate = formatDay(patient.birth_date)
   const firstVisit = formatDay(patient.first_visit_date)
   const place = [patient.city, patient.postal_code].filter(Boolean).join(' ')
@@ -27,19 +33,27 @@ export function PatientDetails({ patient }: { patient: ListedPatient }) {
       </div>
 
       {activity !== undefined && (
-        <div className={cn('grid gap-4', balanceCents > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>
+        <div className={cn('grid grid-cols-2 gap-4', isOnlyOne && 'sm:grid-cols-3')}>
           <Figure label={t('treatments.title')}>{activity?.treatments ?? 0}</Figure>
           <Figure label={t('patients.totalSpent')}>{formatCurrency(activity?.spent_cents ?? 0)}</Figure>
-          {balanceCents > 0 && (
+          {owedCents > 0 && (
             <Figure
               label={t('treatments.pendingBalance.label')}
-              className="col-span-2 border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300 sm:col-span-1"
+              className={cn(
+                'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
+                owedSize
+              )}
             >
-              {formatCurrency(balanceCents)}
+              {formatCurrency(owedCents)}
             </Figure>
+          )}
+          {bookedCents > 0 && (
+            <Figure label={t('patients.activity.booked')} className={owedSize}>{formatCurrency(bookedCents)}</Figure>
           )}
         </div>
       )}
+
+      {activity !== undefined && <PatientCredit credit={credit} />}
 
       <div className="flex justify-end">
         <Button variant="outline" asChild>

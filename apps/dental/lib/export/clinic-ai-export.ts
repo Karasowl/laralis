@@ -21,7 +21,7 @@ type ExportRow = Record<string, unknown> & {
 export type FullExportData = Record<string, ExportRow | ExportRow[] | null>
 
 const CLINIC_TABLES = [
-  'settings_time', 'clinic_google_calendar', 'categories', 'medications', 'custom_categories', 'patients', 'patient_sources', 'clinic_users', 'invitations', 'treatments',
+  'settings_time', 'clinic_google_calendar', 'categories', 'medications', 'custom_categories', 'patients', 'patient_sources', 'clinic_users', 'invitations', 'treatments', 'patient_credits',
   'services', 'supplies', 'expenses', 'fixed_costs', 'assets', 'marketing_campaigns',
   'marketing_campaign_channels', 'leads', 'inbox_conversations', 'public_booking_services',
   'public_bookings', 'booking_blocked_slots', 'email_notifications', 'sms_notifications',

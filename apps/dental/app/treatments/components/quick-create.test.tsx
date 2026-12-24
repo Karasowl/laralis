@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Service, Treatment } from '@/hooks/use-treatments'
@@ -27,13 +28,18 @@ const newOne: TreatmentDialogTarget = { kind: 'create', values: {} }
 const editOf = (service: Service): TreatmentDialogTarget => ({
   kind: 'edit',
   treatment: {
-    id: 't2', patient_id: 'p2', patient: luis, service_id: service.id, service, status: 'pending',
+    id: 't2', patient_id: 'p2', patient: luis, service_id: service.id, service, status: 'completed',
     treatment_date: '2026-03-10', minutes: 45, price_cents: 80000, pending_balance_cents: 30000,
   } as unknown as Treatment,
 })
 
 /** Each patient that was sent, until the test says how it ended */
-let sent: { body: Record<string, string>; answer: (patient: object) => void; lose: () => void }[]
+let sent: {
+  body: Record<string, string>
+  answer: (patient: object) => void
+  refuse: (status: number, reason: object) => void
+  lose: () => void
+}[]
 const loadRelatedData = vi.fn(async () => ({ services: [cleaning, crown] }))
 const dialog = (target: TreatmentDialogTarget | null) => (
   <TreatmentDialog
@@ -48,6 +54,7 @@ beforeEach(() => {
     sent.push({
       body: JSON.parse(body),
       answer: (patient) => resolve(new Response(JSON.stringify({ data: patient }))),
+      refuse: (status, reason) => resolve(new Response(JSON.stringify(reason), { status })),
       lose: () => reject(new TypeError('Failed to fetch')),
     })
   }))
@@ -120,6 +127,60 @@ describe('a patient added from the form of a treatment, whose answer got lost', 
     cancelQuickWindow()
     await openQuickWindow()
     expect((await create('Beto', 'Sol')).body.request_id).toBe(beto.body.request_id)
+  })
+})
+
+describe('a patient added from the form of a treatment, with the name of another one', () => {
+  const question = { name: 'same_name.title' }
+  const isTaken = ({ refuse }: typeof sent[number]) => act(async () => refuse(409, {
+    error: 'DUPLICATE_PATIENT_NAME',
+    code: 'DUPLICATE_PATIENT_NAME',
+    data: { name: 'Eva Prueba', same_name: [{ name: 'Eva Prueba', phone: '7221234567' }] },
+  }))
+  const answerQuestion = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('is chosen once they say that it is somebody else, and is still the same patient', async () => {
+    render(dialog(newOne))
+    await openQuickWindow()
+    const first = await create('Eva', 'Prueba')
+    await isTaken(first)
+    expect((await screen.findByRole('dialog', question)).textContent).toContain('7221234567')
+
+    vi.advanceTimersByTime(1000)
+    await answerQuestion('same_name.save')
+    expect(sent).toHaveLength(2)
+    expect(sent[1].body).toEqual({ ...first.body, allow_same_name: true })
+
+    await act(async () => sent[1].answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+    expect(patientPicker().textContent).toBe('Eva Prueba')
+  })
+
+  it('leaves what was written when they go back, and says that she is already in the list', async () => {
+    const showError = vi.spyOn(toast, 'error')
+    render(dialog(newOne))
+    await openQuickWindow()
+    await isTaken(await create('Eva', 'Prueba'))
+    vi.advanceTimersByTime(1000)
+    await answerQuestion('same_name.back')
+
+    expect(screen.queryByRole('dialog', question)).toBeNull()
+    expect(sent).toHaveLength(1)
+    expect((within(quickWindow()).getByLabelText(/fields\.first_name/) as HTMLInputElement).value).toBe('Eva')
+    expect(showError.mock.calls.map(([message]) => message)).toEqual(['patients.errors.duplicate_name_detail'])
+  })
+
+  it('does not ask once its quick window is closed', async () => {
+    render(dialog(newOne))
+    await openQuickWindow()
+    const first = await create('Eva', 'Prueba')
+    closeQuickWindow()
+    await isTaken(first)
+
+    expect(screen.queryByRole('dialog', question)).toBeNull()
+    expect(sent).toHaveLength(1)
   })
 })
 

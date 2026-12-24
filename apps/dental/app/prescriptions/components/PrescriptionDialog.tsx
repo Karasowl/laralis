@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { ChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
@@ -18,6 +18,7 @@ import {
   emptyPrescriptionForm,
   prescriptionFormSchema,
   prescriptionToFormValues,
+  savedDay,
   toFormMedication,
   toUpdatePayload,
   type PrescriptionChanges,
@@ -40,8 +41,13 @@ interface PrescriptionDialogProps {
 
 export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpdate }: PrescriptionDialogProps) {
   const t = useTranslations()
+  const shown = useLastShown(target)
+  const editing = shown?.kind === 'edit' ? shown.prescription : null
+  const dayBefore = editing ? savedDay(editing) : undefined
+  const resolver: Resolver<PrescriptionFormData> = (values, context, options) =>
+    zodResolver(prescriptionFormSchema(dayBefore))(values, context, options)
   const form = useForm<PrescriptionFormData>({
-    resolver: zodResolver(prescriptionFormSchema),
+    resolver,
     defaultValues: emptyPrescriptionForm(getLocalDateISO()),
     shouldFocusError: false,
   })
@@ -51,8 +57,6 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
   const requestId = useRef<string>()
   const fields = useRef<HTMLDivElement>(null)
   const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
-  const shown = useLastShown(target)
-  const editing = shown?.kind === 'edit' ? shown.prescription : null
   useWindowFocus(target !== null)
 
   useEffect(() => {
@@ -121,6 +125,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
           <PrescriptionForm
             form={form}
             patients={{ ...patients, options: withCurrentOption(patients.options, ownPatient) }}
+            dayBefore={dayBefore}
           />
         </div>
       </FormModal>

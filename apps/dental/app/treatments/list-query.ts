@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { detectPreset, type DateRange, type FilterValues } from '@/components/ui/smart-filters'
+import { matchesFilters, type MirroredTreatment } from '@/convex/treatmentList'
 import { pesosToCents } from '@/lib/money'
 
 /**
@@ -103,6 +104,10 @@ export function toServerQuery(state: TreatmentListState, options: { pageSize: nu
     search: state.search,
   }
 }
+
+/** Whether the list shows it with what is chosen on screen, in some of its pages. It comes with its patient and its service */
+export const isInList = (treatment: MirroredTreatment, state: TreatmentListState, options: { today: string; patientId?: string }) =>
+  matchesFilters(treatment, { ...toServerQuery(state, { pageSize: 1, today: options.today }), patientId: options.patientId })
 
 export function useTreatmentListState() {
   const query = useSearchParams()?.toString() ?? ''

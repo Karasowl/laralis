@@ -170,6 +170,15 @@ it('says the price to filter by in pesos, and asks for it in cents', () => {
   expect(asked).toMatchObject({ priceFrom: 50000, priceTo: 90050 })
 })
 
+it('takes the person to the pending payments, which are not among the appointments', () => {
+  list = listWith({ summary: { ...noTotals, treatmentsWithBalance: 3 } })
+  open('?type=appointments')
+  expect(asked).toMatchObject({ typeFilter: 'appointments', hasBalance: false })
+
+  fireEvent.click(screen.getByRole('button', { name: /pendingPayments/ }))
+  expect(window.location.search).toBe('?balance=1')
+})
+
 // After charging a treatment in full the card said 360 and the button went on saying 361
 it('counts the pending payments again with the page translated by the browser', async () => {
   const stopTranslating = translatePage()

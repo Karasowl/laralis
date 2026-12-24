@@ -148,6 +148,30 @@ export function keepNumber({ target }: WheelEvent) {
   if (target instanceof HTMLInputElement && target.type === 'number') target.blur()
 }
 
+/** Less than anybody takes to read a window */
+const READING_MS = 400
+
+/**
+ * When a window opens right after another touch, the second one of a hurry falls on it: it would charge,
+ * or throw away the change. Escape and the Back button are never for what was there before.
+ */
+export function useHurry(question: string | undefined) {
+  const openedAt = useRef(0)
+  const isTouched = useRef(false)
+  useEffect(() => {
+    openedAt.current = Date.now()
+    isTouched.current = false
+  }, [question])
+  useEffect(() => {
+    const onTouch = () => { isTouched.current = true }
+    document.addEventListener('pointerdown', onTouch, true)
+    return () => document.removeEventListener('pointerdown', onTouch, true)
+  }, [])
+
+  const isTooSoon = () => Date.now() - openedAt.current < READING_MS
+  return { isTooSoon, isTouchedTooSoon: () => isTooSoon() && isTouched.current }
+}
+
 type CloseWatcherClass = new () => { onclose: (() => void) | null; destroy: () => void }
 
 /**

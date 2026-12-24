@@ -11,11 +11,12 @@ import { Label } from '@/components/ui/label'
 import { useStayInField } from '@/components/ui/numeric-input'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { balanceWithPrice, marginFromPrice, priceFromMargin, sumOfCopies, type TreatmentFormData } from '../treatment-form-values'
+import { balanceWithPrice, sumOfCopies } from '../form-money'
+import { marginFromPrice, priceFromMargin, type TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT } from './PickerField'
 import { readNumber } from './ScheduleFields'
 
-interface MoneyFieldsProps {
+export interface MoneyFieldsProps {
   form: UseFormReturn<TreatmentFormData>
   errorText: (field: keyof TreatmentFormData) => string | undefined
 }
@@ -29,12 +30,12 @@ interface PriceFieldsProps extends MoneyFieldsProps {
  * What is typed takes the place of the number that was there: 650 behind the 0 of a new treatment was read
  * as 0650. The value goes as a text, or the box would keep a zero typed in front because it is the same number.
  */
-function useReplaceNumber() {
+export function useReplaceNumber() {
   const stayInField = useStayInField()
   return { ...stayInField, onFocus: (event: FocusEvent<HTMLInputElement>) => event.currentTarget.select() }
 }
 
-const asText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value))
+export const asText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value))
 
 /** The price rules and the markup follows it. Typing the markup sets the price instead */
 export function PriceFields({ form, errorText, costCents, disabled }: PriceFieldsProps) {
@@ -121,7 +122,7 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
   )
 }
 
-/** What the patient still owes, marked by hand. Without the mark the treatment counts as paid */
+/** What the patient still owes of one that is done, marked by hand. Without the mark it counts as paid */
 export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
   const t = useTranslations()
   const balance = useWatch({ control: form.control, name: 'pending_balance' })

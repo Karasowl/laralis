@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { withSeen } from '@/lib/patients/changed-meanwhile'
+import { isPastDay } from '@/lib/patients/past-day'
 import type { Prescription, PrescriptionItem } from '@/lib/types'
+import { getLocalDateISO } from '@/lib/utils'
 import { sortedMedications } from './prescription-list'
 
 // Every message is a translation key. The limits are the ones of the API, to say it before saving
@@ -21,10 +23,22 @@ const medicationSchema = z.object({
   instructions: text,
 })
 
-export const prescriptionFormSchema = z
+/** The day of a prescription, as the form has it */
+export const savedDay = (prescription: Pick<Prescription, 'prescription_date'>) =>
+  read(prescription.prescription_date).slice(0, 10)
+
+/** `saved` is the day it already had. An old one may be ahead, and that is no reason to refuse another diagnosis */
+const prescriptionDay = (saved?: string) => {
+  const isToCome = (day: string) => isCalendarDate(day) && day !== saved && !isPastDay(day, getLocalDateISO())
+  return z.string()
+    .refine(isCalendarDate, 'prescriptions.errors.date_invalid')
+    .refine((day) => !isToCome(day), 'prescriptions.errors.date_in_future')
+}
+
+export const prescriptionFormSchema = (saved?: string) => z
   .object({
     patient_id: z.string().min(1, 'prescriptions.errors.patient_required'),
-    prescription_date: z.string().refine(isCalendarDate, 'prescriptions.errors.date_invalid'),
+    prescription_date: prescriptionDay(saved),
     prescriber_name: requiredText(255, 'prescriptions.errors.prescriber_required'),
     prescriber_license: text,
     prescriber_specialty: text,
@@ -43,7 +57,7 @@ export const prescriptionFormSchema = z
     }
   })
 
-export type PrescriptionFormData = z.infer<typeof prescriptionFormSchema>
+export type PrescriptionFormData = z.infer<ReturnType<typeof prescriptionFormSchema>>
 export type MedicationFormData = PrescriptionFormData['items'][number]
 
 export const emptyMedication = (): MedicationFormData => ({
@@ -89,7 +103,7 @@ export function prescriptionToFormValues(prescription: Prescription): Prescripti
   const items = sortedMedications(prescription).map(toFormMedication)
   return {
     patient_id: prescription.patient_id,
-    prescription_date: read(prescription.prescription_date).slice(0, 10),
+    prescription_date: savedDay(prescription),
     prescriber_name: read(prescription.prescriber_name),
     prescriber_license: read(prescription.prescriber_license),
     prescriber_specialty: read(prescription.prescriber_specialty),

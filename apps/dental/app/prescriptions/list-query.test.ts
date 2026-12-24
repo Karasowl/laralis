@@ -16,7 +16,9 @@ describe('the list of prescriptions in the address', () => {
     expect(writeListState('other=1&search=ana', { search: ' ' })).toBe('other=1')
   })
 
-  it('ignores a state that does not exist', () => {
+  it('ignores a state that nobody can look for', () => {
     expect(readListState('status=lost').filters.status).toBe('')
+    expect(readListState('status=dispensed').filters.status).toBe('')
+    expect(readListState('status=expired').filters.status).toBe('expired')
   })
 })

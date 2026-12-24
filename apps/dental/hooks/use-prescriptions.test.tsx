@@ -145,7 +145,7 @@ describe('saving', () => {
 
     let sendList = (_response: Response) => {}
     server = (method) => (method === 'POST' ? reply(201, { data: {} }) : new Promise((resolve) => { sendList = resolve }))
-    await act(async () => expect(await result.current.createPrescription(prescription)).toEqual({ ok: true }))
+    await act(async () => expect(await result.current.createPrescription(prescription)).toMatchObject({ ok: true }))
     await waitFor(() => expect(result.current.isRefreshing).toBe(true))
 
     await act(async () => sendList(reply(200, { data: [{ id: 'rx-1' }, { id: 'rx-2' }] })))
@@ -160,7 +160,7 @@ describe('saving', () => {
     let saved
     await act(async () => { saved = await result.current.createPrescription(prescription, 'form-1') })
 
-    expect(saved).toEqual({ ok: true })
+    expect(saved).toEqual({ ok: true, saved: { id: 'rx-2' } })
     expect(toast.success).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('prescriptions.messages.created')
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ clinic_id: 'clinic-1', request_id: 'form-1', ...prescription })

@@ -105,6 +105,97 @@ describe('the form of a patient', () => {
     await waitFor(() => expect(screen.queryByText(message)).toBeNull())
   })
 
+  describe('when somebody else has that name', () => {
+    const others = [{ name: 'José Pérez', phone: '7221234567' }, { name: 'Jose Perez', phone: '' }]
+    const taken = { ok: false, code: 'DUPLICATE_PATIENT_NAME', sameName: others }
+    const question = () => screen.findByRole('dialog', { name: 'same_name.title' })
+    const answer = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }) })
+    afterEach(() => { vi.useRealTimers() })
+    /** What a person takes to read the question */
+    const read = () => vi.advanceTimersByTime(1000)
+
+    it('shows their phones, and saves the new one as another person', async () => {
+      onCreate.mockResolvedValueOnce(taken).mockResolvedValueOnce({ ok: true })
+      await open({})
+      write('first_name', 'Jose')
+      write('last_name', 'Perez')
+      save()
+
+      const text = (await question()).textContent
+      expect(text).toContain('José Pérez7221234567')
+      expect(text).toContain('Jose Perezno_phone')
+      expect(onClose).not.toHaveBeenCalled()
+
+      read()
+      answer('same_name.save')
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+      const [[first, firstId], [second, secondId]] = onCreate.mock.calls
+      expect(second).toEqual({ ...first, allow_same_name: true })
+      expect([firstId, secondId]).toEqual([expect.any(String), firstId])
+    })
+
+    it('goes back to the form as it was, without saving', async () => {
+      onUpdate.mockResolvedValue(taken)
+      await open()
+      write('last_name', 'Perez')
+      save()
+      await question()
+      read()
+      answer('same_name.back')
+
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'same_name.title' })).toBeNull())
+      expect(field('last_name').value).toBe('Perez')
+      expect(onUpdate.mock.calls).toEqual([['p1', { last_name: 'Perez' }]])
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('does not take the second touch of a hurry as the answer', async () => {
+      onUpdate.mockResolvedValue(taken)
+      await open()
+      write('last_name', 'Perez')
+      save()
+      await question()
+      await act(async () => answer('same_name.save'))
+
+      expect(onUpdate).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog', { name: 'same_name.title' })).not.toBeNull()
+    })
+
+    it('can be tried again from the question when its answer got lost', async () => {
+      onUpdate.mockResolvedValueOnce(taken).mockResolvedValueOnce({ ok: false, isLost: true }).mockResolvedValueOnce({ ok: true })
+      await open()
+      write('last_name', 'Perez')
+      save()
+      await question()
+      read()
+      answer('same_name.save')
+      await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
+      await act(async () => {})
+      expect(onClose).not.toHaveBeenCalled()
+
+      answer('same_name.save')
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+      expect(onUpdate).toHaveBeenLastCalledWith('p1', { last_name: 'Perez', allow_same_name: true })
+    })
+
+    it('says in the form what else is wrong', async () => {
+      onUpdate.mockResolvedValueOnce(taken).mockResolvedValueOnce({
+        ok: false, code: 'DUPLICATE_PATIENT_EMAIL', fieldError: { field: 'email', message: 'patients.errors.duplicate_email' },
+      })
+      await open()
+      write('last_name', 'Perez')
+      save()
+      await question()
+      read()
+      answer('same_name.save')
+
+      expect(await screen.findByText('patients.errors.duplicate_email')).toBeDefined()
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'same_name.title' })).toBeNull())
+    })
+  })
+
   it('does not make up a last name to correct the phone of whoever never gave one', async () => {
     onUpdate.mockResolvedValue({ ok: true })
     await open({ patient: { id: 'p2', first_name: 'Madonna', last_name: null } as unknown as Patient })
@@ -114,8 +205,26 @@ describe('the form of a patient', () => {
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('p2', { phone: '7221234567' }))
   })
 
+  it.each([
+    ['a new patient', {}, onCreate],
+    ['one who was already there', { patient }, onUpdate],
+  ])('does not take a first visit that is still to come from %s', async (_name, target, onSave) => {
+    onSave.mockResolvedValue({ ok: true })
+    await open(target)
+    write('first_name', 'Eva')
+    write('last_name', 'Sol')
+    write('first_visit_date', '2085-03-10')
+    save()
+    expect(await screen.findByText('patients.errors.first_visit_date_invalid')).toBeDefined()
+    expect(onSave).not.toHaveBeenCalled()
+
+    write('first_visit_date', '')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+  })
+
   describe('of an old record that breaks the rules of today', () => {
-    const old = { ...patient, last_name: ' ', birth_date: '2085-03-10' } as Patient
+    const old = { ...patient, last_name: ' ', birth_date: '2085-03-10', first_visit_date: '2085-04-10' } as Patient
 
     it('corrects the phone, and sends only the phone', async () => {
       onUpdate.mockResolvedValue({ ok: true })

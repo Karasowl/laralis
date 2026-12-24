@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { isCalendarDate } from '@/lib/calendar/clinic-time';
+import { isPastDay } from '@/lib/patients/past-day';
 import { isBirthDate } from '@/lib/patients/patient-fields';
+import { getLocalDateISO } from '@/lib/utils';
 
 // Validation schema for Organization
 export const zOrganization = z.object({
@@ -293,7 +295,7 @@ export const zPatientForm = z.object({
   birth_date: z.string().optional()
     .refine((date) => !date || isBirthDate(date), 'patients.errors.birth_date_invalid'),
   first_visit_date: z.string().optional()
-    .refine((date) => !date || isCalendarDate(date), 'patients.errors.first_visit_date_invalid'),
+    .refine((date) => !date || isPastDay(date, getLocalDateISO()), 'patients.errors.first_visit_date_invalid'),
   gender: z.enum(['male', 'female', 'other', '']).optional(),
   address: z.string().optional(),
   city: z.string().optional(),
