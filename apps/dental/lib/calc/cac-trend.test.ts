@@ -41,6 +41,8 @@ describe('evolution of the cost per new patient', () => {
       buckets: days('2026-11-01', '2026-11-30'),
       expenses: [
         { expense_date: '2026-09-05', amount_cents: 300000 },
+        // Year typed wrong
+        { expense_date: '0026-09-05', amount_cents: 777777 },
         { expense_date: '2026-11-05', amount_cents: 600000 },
         // After the period
         { expense_date: '2026-12-02', amount_cents: 999999 },

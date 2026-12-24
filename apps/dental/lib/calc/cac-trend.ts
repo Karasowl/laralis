@@ -8,6 +8,7 @@
  */
 import { findBucketKey, type TimeBucket } from './buckets'
 import { calculateCAC } from './marketing'
+import { ALL_TIME_START } from './period'
 
 export interface CacTrendPoint {
   /** Label of the period, the name that the chart expects. */
@@ -70,10 +71,11 @@ export function buildCacTrend(params: {
   }
 
   const lastDay = buckets[buckets.length - 1]?.end ?? ''
+  const isHistory = (date: string) => date >= ALL_TIME_START && date <= lastDay
   const historicalCents = params.expenses
-    .filter(expense => String(expense.expense_date || '').slice(0, 10) <= lastDay)
+    .filter(expense => isHistory(String(expense.expense_date || '').slice(0, 10)))
     .reduce((sum, expense) => sum + (Number(expense.amount_cents) || 0), 0)
-  const historicalPatients = firstVisitDates.filter(date => date <= lastDay).length
+  const historicalPatients = firstVisitDates.filter(isHistory).length
 
   const costs = trend.map(point => point.cacCents)
   const positiveCosts = costs.filter(cost => cost > 0)
