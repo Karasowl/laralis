@@ -28,7 +28,7 @@ if (typeof window !== 'undefined') {
     }
     // Signing out empties the whole storage, which is told without the name of a key.
     noticeSignedOut()
-    void mutate(SESSION_URL)
+    void mutate(SESSION_URL, null, { revalidate: false })
   })
 }
 

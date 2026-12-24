@@ -282,8 +282,9 @@ describe('WorkspaceProvider', () => {
     })
 
     // The last one, because from here on this tab knows that they signed out.
-    it('leaves at once when they signed out in another tab', async () => {
+    it('leaves at once when they signed out in another tab, also when the server fails', async () => {
       const result = await start()
+      session = () => ({ status: 503, body: { error: 'boom' } })
       await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: null })))
       await waitFor(() => expect(assign).toHaveBeenCalledWith('/auth/login'))
       expect(result.current.user).toBeNull()
