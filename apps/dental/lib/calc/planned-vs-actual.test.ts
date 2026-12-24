@@ -31,6 +31,17 @@ describe('comparePlannedVsActual', () => {
     expect(rows.every(row => row.variance_cents === 0)).toBe(true)
   })
 
+  it('does not split a cost because of capital letters or accents', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'papeleria', category: 'other', amount_cents: 30000 }, { concept: 'Luz', category: 'utilities', amount_cents: 80000 }],
+      [{ category: 'Administrativos', subcategory: 'Papelería', amount_cents: 30000 }, { category: 'servicios', amount_cents: 80000 }]
+    )
+    expect(rows).toEqual([
+      expect.objectContaining({ category: 'papeleria', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Servicios', variance_cents: 0 }),
+    ])
+  })
+
   it('follows the link that the person made between an expense and its fixed cost', () => {
     const { category_breakdown: rows } = comparePlannedVsActual(
       [

@@ -30,42 +30,42 @@ export interface CategoryVariance {
   variance_pct: number | null
 }
 
-const SHARED_CATEGORIES = new Set([
+/** "Papelería" and "papeleria" are the same name. */
+const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+const SHARED_CATEGORIES = new Map([
   'Nómina', 'Renta', 'Marketing', 'Servicios', 'Mantenimiento', 'Limpieza', 'Insumos', 'Seguros', 'Software',
-])
+].map(name => [plainName(name), name]))
+
+const sharedCategory = (name: string | null | undefined) => SHARED_CATEGORIES.get(plainName(normalizeCostCategory(name)))
 
 /**
  * The most specific name decides when it is a known category. If it is not ("Asistente",
  * "Gas"), the general one does, so a planned cost meets the expenses of the same kind.
  */
-function costKind(specific: string | null | undefined, general: string | null | undefined): string {
-  const bySpecific = normalizeCostCategory(specific || general)
-  if (SHARED_CATEGORIES.has(bySpecific)) return bySpecific
-  const byGeneral = normalizeCostCategory(general)
-  return SHARED_CATEGORIES.has(byGeneral) ? byGeneral : bySpecific
-}
+const costKind = (specific: string | null | undefined, general: string | null | undefined): string =>
+  sharedCategory(specific || general) ?? sharedCategory(general) ?? normalizeCostCategory(specific || general)
 
 export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept, cost.category)
 
 /** The type decides, except "other", which is what the form has before anyone chooses. */
-function actualCostCategory(cost: ActualCost): string {
-  const byType = normalizeCostCategory(cost.expense_category)
-  return SHARED_CATEGORIES.has(byType) ? byType : costKind(cost.subcategory, cost.category)
-}
-
-function sumByCategory<T extends { amount_cents?: number | null }>(
-  rows: T[],
-  categoryOf: (row: T) => string
-): Map<string, number> {
-  const totals = new Map<string, number>()
-  for (const row of rows) {
-    const category = categoryOf(row)
-    totals.set(category, (totals.get(category) || 0) + (Number(row.amount_cents) || 0))
-  }
-  return totals
-}
+const actualCostCategory = (cost: ActualCost): string =>
+  sharedCategory(cost.expense_category) ?? costKind(cost.subcategory, cost.category)
 
 export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCost[]) {
+  // The first name that appears, usually the one of the plan, is the one of the row
+  const names = new Map<string, string>()
+  const sumByCategory = <T extends { amount_cents?: number | null }>(rows: T[], categoryOf: (row: T) => string) => {
+    const totals = new Map<string, number>()
+    for (const row of rows) {
+      const category = categoryOf(row)
+      const key = plainName(category)
+      if (!names.has(key)) names.set(key, category)
+      totals.set(key, (totals.get(key) || 0) + (Number(row.amount_cents) || 0))
+    }
+    return totals
+  }
+
   const plannedTotals = sumByCategory(planned, plannedCostCategory)
   const linkedCategory = new Map(planned.map(cost => [cost.id, plannedCostCategory(cost)]))
   const actualTotals = sumByCategory(actual, cost =>
@@ -74,10 +74,9 @@ export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCos
   const plannedCents = total(plannedTotals)
   const actualCents = total(actualTotals)
 
-  const categories = Array.from(new Set([...Array.from(plannedTotals.keys()), ...Array.from(actualTotals.keys())]))
-  const breakdown: CategoryVariance[] = categories.map(category => {
-    const plannedInCategory = plannedTotals.get(category) || 0
-    const actualInCategory = actualTotals.get(category) || 0
+  const breakdown: CategoryVariance[] = Array.from(names, ([key, category]) => {
+    const plannedInCategory = plannedTotals.get(key) || 0
+    const actualInCategory = actualTotals.get(key) || 0
     return {
       category,
       planned_cents: plannedInCategory,
