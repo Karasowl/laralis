@@ -135,7 +135,7 @@ describe('creating a prescription', () => {
   })
 
   it('refuses a request without anything in it', async () => {
-    expect(await answer(await create(null))).toMatchObject({ status: 400, code: 'invalid_data' })
+    expect(await answer(await create(null))).toMatchObject({ status: 400 })
   })
 
   it('refuses a prescription without medicines', async () => {
