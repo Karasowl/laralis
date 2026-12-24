@@ -68,6 +68,11 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  experimental: {
+    // What the server sends for a screen is only its frame, the same for everybody: the data comes
+    // from /api. Keeping it for five minutes saves asking for it each time that a person comes back.
+    staleTimes: { dynamic: 300 },
+  },
   async headers() {
     return [
       {
