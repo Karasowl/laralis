@@ -3423,6 +3423,12 @@
     "clinic_information": "Información Clínica",
     "notes_placeholder": "Notas adicionales sobre el paciente...",
     "no_phone": "Sin teléfono",
+    "same_name": {
+      "title": "Ya hay un paciente con ese nombre",
+      "description": "Si es otra persona, guárdala también. Si es la misma, vuelve y usa la ficha que ya tiene.",
+      "save": "Es otra persona, guardar",
+      "back": "Volver"
+    },
     "fields": {
       "name": "Nombre",
       "first_name": "Nombre",
@@ -3451,24 +3457,47 @@
       "activity": "Actividad",
       "created_at": "Registro"
     },
+    "credit": {
+      "title": "Saldo a favor",
+      "help": "Se puede usar al registrarle un pago, o devolvérselo al paciente.",
+      "loadFailed": "No se pudo leer su saldo a favor.",
+      "giveBack": "Devolver",
+      "giveBackTitle": "Devolver saldo a favor",
+      "giveBackHelp": "Regístralo solo si ya le entregaste el dinero. Ahora tiene {amount} a favor.",
+      "amount": "Cantidad que se devolvió",
+      "amountRequired": "Escribe cuánto se devolvió",
+      "exceeds": "Solo tiene {amount} a favor",
+      "givenBack": "Se registró la devolución de {amount}",
+      "giveBackFailed": "No se pudo registrar la devolución",
+      "changed": "Su saldo a favor cambió y ahora es de {amount}. Revísalo antes de continuar.",
+      "kinds": {
+        "cancelled": "Quedó al cancelar",
+        "reactivated": "Volvió al tratamiento al reactivarlo",
+        "price_lowered": "Sobró al bajar el precio",
+        "used": "Se usó para pagar",
+        "unused": "Regresó al corregir lo pagado",
+        "returned": "Se devolvió al paciente"
+      }
+    },
     "errors": {
-      "duplicate_name": "Ya existe un paciente con este nombre",
-      "duplicate_name_detail": "Ya existe un paciente llamado \"{name}\" en esta clínica. Si son personas diferentes, agrega algo para diferenciarlos (ej: \"Jr\", \"Padre\", inicial del segundo nombre).",
+      "duplicate_name_detail": "Ya hay un paciente llamado \"{name}\". Si es la misma persona, búscala en la lista.",
       "duplicate_email": "Ya existe un paciente con este email",
       "duplicate_email_detail": "Ya existe un paciente registrado con este email en esta clínica. Puedes dejar el email vacío o usar uno diferente.",
       "first_name_required": "Escribe el nombre",
       "last_name_required": "Escribe el apellido",
       "email_invalid": "Este correo no está completo. Ejemplo: nombre@correo.com",
       "birth_date_invalid": "Esta fecha de nacimiento no es válida",
-      "first_visit_date_invalid": "Esta fecha no es válida",
+      "first_visit_date_invalid": "Elige el día en que vino, hoy o antes. Si todavía no viene, déjala vacía.",
       "in_use": "No se puede eliminar porque tiene {treatments, plural, one {# tratamiento} other {# tratamientos}} y {prescriptions, plural, one {# receta} other {# recetas}} en su historial.",
+      "has_credit": "Todavía tiene {amount} a favor. Devuélveselos desde su ficha antes de eliminarlo.",
       "already_saved": "Este paciente ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
       "not_found": "Este paciente ya no existe. Es posible que alguien lo haya eliminado."
     },
     "activity": {
       "visits": "Visitas",
       "treatments": "Trat.",
-      "spent": "Facturado"
+      "spent": "Facturado",
+      "booked": "Por cobrar en citas"
     },
     "whatsapp": {
       "label": "Escribir por WhatsApp",
@@ -3519,6 +3548,7 @@
     "subtitle": "Gestiona los tratamientos de tus pacientes",
     "listed": "{count, plural, one {tratamiento} other {tratamientos}}",
     "owes": "Debe {amount}",
+    "inAppointments": "{amount} en citas",
     "views": {
       "list": "Lista",
       "calendar": "Calendario"
@@ -3687,7 +3717,8 @@
       "perTreatment": "Por tratamiento",
       "accountsReceivable": "Cuentas por Cobrar",
       "ignoresFilters": "sin aplicar los filtros",
-      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}"
+      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}",
+      "owedAndBooked": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}. Aparte, {amount} en citas"
     },
     "payment": {
       "paid": "Pagado",
@@ -3703,8 +3734,58 @@
       "total": "Total",
       "amountPlaceholder": "0.00",
       "amountExceedsBalance": "El monto excede el saldo pendiente",
+      "useCredit": "Usar su saldo a favor ({amount})",
+      "creditAmount": "Cuánto usar del saldo a favor",
+      "paysNow": "Lo que paga ahora",
+      "creditExceedsAvailable": "Solo tiene {amount} a favor",
+      "afterCredit": "Quedará debiendo {owed} y le quedarán {credit} a favor.",
       "saving": "Guardando...",
       "pendingPayments": "Pagos pendientes ({count})"
+    },
+    "complete": {
+      "title": "Completar y cobrar",
+      "charge": "Completar y cobrar",
+      "leaveOwed": "Dejar por cobrar",
+      "back": "Volver",
+      "charged": "Tratamiento completado y cobrado",
+      "futureTitle": "Esa fecha todavía no llega",
+      "futureDescription": "Su fecha es el {date}. Si lo guardas como Completado, cuenta en los ingresos de ese día.",
+      "saveAnyway": "Guardar así",
+      "courtesyTitle": "¿Es una cortesía?",
+      "courtesyDescription": "Quedará Completado en {amount} y no se le cobra nada al paciente. Lo que costó hacerlo sí se descuenta de tus ganancias.",
+      "isCourtesy": "Sí, es cortesía"
+    },
+    "money": {
+      "title": "¿Qué pasó con el dinero?",
+      "paid": "El paciente ya pagó {amount}.",
+      "priceLowered": "El precio nuevo es {price} y el paciente ya pagó {paid}. Sobran {amount}.",
+      "choose": "Elige qué pasó con el dinero",
+      "credit": "Queda a favor del paciente",
+      "creditHelp": "Se guarda como saldo a favor. Lo puede usar en otro tratamiento o se le devuelve después.",
+      "returned": "Se devolvió al paciente",
+      "returnedHelp": "Elígelo solo si ya le regresaste el dinero.",
+      "returnedDoneHelp": "Elígelo solo si ya le regresaste el dinero. El tratamiento queda como Reembolsado.",
+      "back": "Volver",
+      "cancel": "Cancelar tratamiento",
+      "leftInFavor": "Tratamiento cancelado. Quedaron {amount} a favor del paciente.",
+      "restInFavor": "Precio guardado. Quedaron {amount} a favor del paciente.",
+      "comesBack": "Al reactivarlo vuelven a este tratamiento los {amount} que quedaron a favor del paciente.",
+      "hasCredit": "Este paciente tiene {amount} a favor. Para usarlos, guarda el tratamiento con lo que debe y después regístrale el pago.",
+      "owed": "Quedan {amount} por cobrar.",
+      "owedEach": "De cada uno quedan {amount} por cobrar, y de los {count} quedan {total}.",
+      "someoneCharges": "El pago lo registra alguien que pueda cobrar.",
+      "creditStays": "Los {amount} que quedaron a favor siguen siendo del paciente.",
+      "nothingOwed": "Ya está pagado.",
+      "usedTitle": "El saldo a favor ya se usó",
+      "usedDescription": "Al cancelar este tratamiento quedaron {left} a favor del paciente, y ahora tiene {available}. Si lo reactivas, vuelve debiendo todo y el saldo del paciente no cambia.",
+      "openAnyway": "Reactivar debiendo todo"
+    },
+    "deposit": {
+      "title": "Anticipo",
+      "description": "Lo que el paciente ya pagó. Déjalo vacío si todavía no paga nada.",
+      "amount": "Monto del anticipo",
+      "owed": "Quedan {amount} por cobrar.",
+      "owedEach": "Es el anticipo de cada uno. De cada uno quedan {amount} por cobrar, y de los {count} quedan {total}."
     },
     "pendingBalance": {
       "title": "Saldo Pendiente",
@@ -3759,7 +3840,7 @@
       }
     },
     "errors": {
-      "completedRequiresPrice": "Para marcarlo como completado, el precio de venta debe ser mayor a $0",
+      "completedRequiresPrice": "Para marcarlo como completado falta su precio, o decir que es una cortesía",
       "connectionLost": "Se cortó la conexión y no sabemos si se guardó. Vuelve a intentarlo, no se va a repetir.",
       "sessionEnded": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí.",
       "patientRequired": "Elige un paciente",
@@ -3767,7 +3848,8 @@
       "dateRequired": "Pon la fecha",
       "priceRequired": "Pon el precio de venta",
       "priceInvalid": "El precio debe estar entre $0 y $21,474,836",
-      "priceBelowPaid": "El paciente ya pagó más que ese precio. Si lo pagado está mal, corrige primero el saldo.",
+      "depositInvalid": "El anticipo no puede ser negativo.",
+      "depositExceedsPrice": "El anticipo no puede ser mayor que el precio.",
       "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
@@ -3776,6 +3858,13 @@
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
       "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
       "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
+      "changedState": "Este tratamiento se canceló o se reactivó mientras tanto, así que esto no se guardó. Vuelve a abrirlo para ver cómo quedó.",
+      "chargePermissionRequired": "Este cambio mueve dinero que el paciente ya pagó. Pídeselo a alguien que pueda cobrar.",
+      "moneyAnswerRequired": "El paciente ya pagó {amount}. Falta decir si se le devolvió o queda a su favor.",
+      "notEnoughCredit": "El saldo a favor del paciente cambió y ahora es de {amount}. Revísalo antes de cobrar.",
+      "creditUsed": "Lo que quedó a favor del paciente ya se usó. Si lo reactivas, vuelve debiendo todo.",
+      "creditKeepsPatient": "El dinero de este tratamiento pasó por el saldo a favor de su paciente, así que no se puede pasar a otro.",
+      "paidWithCredit": "Se pagó con saldo a favor del paciente. Cancélalo primero para que ese saldo regrese, y después elimínalo.",
       "alreadySaved": "Esto ya se había guardado. Cierra esta ventana y revísalo en la lista.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
       "anotherPatient": "otro paciente",
@@ -3783,12 +3872,14 @@
       "patientNotFound": "Ese paciente ya no existe en esta clínica",
       "paymentNotAllowed": "No se puede cobrar un tratamiento cancelado o reembolsado",
       "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
+      "nothingToRefund": "Este tratamiento no tiene nada cobrado. Para quitarlo, cámbialo a Cancelado.",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
       "serviceNotFound": "Ese servicio ya no existe en esta clínica",
       "treatmentNotFound": "Este tratamiento ya no existe en esta clínica",
       "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
     },
     "batchCreateSuccess": "Se crearon {count} tratamientos correctamente",
+    "prescriptionsStay": "{count, plural, one {La receta {numbers} se queda} other {Las recetas {numbers} se quedan}} con el paciente anterior, sin este tratamiento.",
     "serviceChangeNotAllowed": "No se puede cambiar el servicio de un tratamiento existente",
     "discard": {
       "title": "¿Cerrar sin guardar?",
@@ -5650,6 +5741,7 @@
       "medications": "Medicamentos",
       "medications_description": "Agrega los medicamentos a la receta",
       "additional_info": "Información adicional",
+      "over_a_year": "Tiene más de un año. Revisa que el año esté bien.",
       "in_pdf_hint": "Salen en el PDF."
     },
     "modal": {
@@ -5711,6 +5803,7 @@
       "valid_until_before_date": "No puede ser antes de la fecha de la receta",
       "patient_required": "Elige un paciente",
       "date_invalid": "Elige una fecha válida",
+      "date_in_future": "La fecha de la receta no puede ser futura",
       "prescriber_required": "Escribe el nombre del médico",
       "medication_name_required": "Escribe el nombre del medicamento",
       "dosage_required": "Escribe la dosis",

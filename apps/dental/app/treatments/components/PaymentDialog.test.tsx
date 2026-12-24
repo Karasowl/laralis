@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { mutate, SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Charge, SaveResult } from '@/hooks/use-treatments'
 import { PaymentDialog } from './PaymentDialog'
 
 const toast = vi.hoisted(() => ({ success: vi.fn() }))
@@ -89,7 +91,7 @@ describe('PaymentDialog', () => {
     fireEvent.submit(amountInput)
 
     // With the balance on screen, so the server can tell a second try from a second payment
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('treatment-1', 1010, 2500))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('treatment-1', { amountCents: 1010, creditCents: 0, balanceCents: 2500 }))
     await waitFor(() => expect((screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement).disabled).toBe(false))
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(amountInput.value).toBe('10.10')
@@ -166,5 +168,145 @@ describe('PaymentDialog', () => {
     // The browser only changes the number that has the cursor
     fireEvent.wheel(amountInput)
     expect(document.activeElement).not.toBe(amountInput)
+  })
+})
+
+describe('paying with what the patient has in favor', () => {
+  const crown = { id: 'crown', patient_id: 'ana', price_cents: 90000, amount_paid_cents: 0, pending_balance_cents: 90000 }
+  let inFavorCents: number
+
+  beforeEach(() => {
+    inFavorCents = 100000
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.startsWith('/api/patients/ana/credit')
+      ? new Response(JSON.stringify({ data: { balance_cents: inFavorCents, movements: [] } }))
+      : new Response('{}', { status: 404 })))
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  type Submit = (id: string, charge: Charge) => Promise<SaveResult>
+  const open = async (options: { onSubmit?: Submit; onOpenChange?: () => void; creditTakenCents?: number } = {}) => {
+    const { onSubmit = vi.fn<Submit>(async () => ({ ok: true })), onOpenChange = vi.fn(), creditTakenCents } = options
+    const memory = new Map()
+    const dialog = (pending_balance_cents: number) => (
+      <SWRConfig value={{ provider: () => memory }}>
+        <PaymentDialog
+          open onOpenChange={onOpenChange} treatment={{ ...crown, pending_balance_cents }}
+          onSubmit={onSubmit} creditTakenCents={creditTakenCents}
+        />
+      </SWRConfig>
+    )
+    const { rerender } = render(dialog(90000))
+    return { onSubmit, onOpenChange, showBalance: (cents: number) => rerender(dialog(cents)) }
+  }
+  const use = () => screen.findByRole('checkbox')
+  const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement
+  const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } })
+  const submit = () => screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement
+  const press = (button: HTMLElement) => act(async () => { fireEvent.click(button) })
+
+  it('offers it without choosing for them, and pays all that is owed with it', async () => {
+    const { onSubmit } = await open()
+    expect((await use()).getAttribute('aria-checked')).toBe('false')
+    expect(box('paymentAmount').value).toBe('900')
+
+    await press(await use())
+    expect([box('creditAmount').value, box('paysNow').value]).toEqual(['900', '0'])
+    await press(submit())
+    expect(onSubmit).toHaveBeenCalledWith('crown', { amountCents: 0, creditCents: 90000, balanceCents: 90000 })
+  })
+
+  it('uses a part, and what they pay now is the rest', async () => {
+    const { onSubmit } = await open()
+    await press(await use())
+    type('creditAmount', '600')
+    expect(box('paysNow').value).toBe('300')
+
+    await press(submit())
+    expect(onSubmit).toHaveBeenCalledWith('crown', { amountCents: 30000, creditCents: 60000, balanceCents: 90000 })
+  })
+
+  it('goes together with what was typed before, and leaves the rest owed', async () => {
+    const { onSubmit } = await open()
+    await use()
+    type('paymentAmount', '300')
+    await press(await use())
+    expect(box('creditAmount').value).toBe('600')
+
+    type('creditAmount', '200.50')
+    expect(box('paysNow').value).toBe('300')
+    await press(submit())
+    expect(onSubmit).toHaveBeenCalledWith('crown', { amountCents: 30000, creditCents: 20050, balanceCents: 90000 })
+  })
+
+  it('does not take more than there is, nor more than what is owed', async () => {
+    inFavorCents = 40000
+    await open()
+    await press(await use())
+    expect([box('creditAmount').value, box('paysNow').value]).toEqual(['400', '500'])
+
+    type('creditAmount', '400.01')
+    expect(screen.getByText('creditExceedsAvailable')).toBeDefined()
+    expect(submit().disabled).toBe(true)
+    type('creditAmount', '400')
+    type('paysNow', '500.01')
+    expect(screen.getByText('amountExceedsBalance')).toBeDefined()
+    expect(submit().disabled).toBe(true)
+    type('creditAmount', '')
+    expect(submit().disabled).toBe(true)
+  })
+
+  it('charges as always when they change their mind', async () => {
+    const { onSubmit } = await open()
+    await press(await use())
+    await press(await use())
+    expect(box('paymentAmount').value).toBe('900')
+    await press(submit())
+    expect(onSubmit).toHaveBeenCalledWith('crown', { amountCents: 90000, creditCents: 0, balanceCents: 90000 })
+  })
+
+  it('is not offered when there is none, or the same change takes all of it', async () => {
+    await open({ creditTakenCents: 100000 })
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('stays open with what there is now when somebody else used it meanwhile', async () => {
+    const onOpenChange = vi.fn()
+    render(<PaymentDialog open onOpenChange={onOpenChange} treatment={crown} onSubmit={async () => ({ ok: false, code: 'not_enough_credit' })} />)
+    await press(await use())
+    await press(submit())
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    // Every change that is sent brings again what is on screen
+    inFavorCents = 50000
+    await act(async () => { await mutate((key) => String(key).startsWith('/api/patients/ana/credit')) })
+    expect(await screen.findByText('creditExceedsAvailable')).toBeDefined()
+    expect(submit().disabled).toBe(true)
+    type('creditAmount', '500')
+    expect(box('paysNow').value).toBe('400')
+    expect(submit().disabled).toBe(false)
+  })
+
+  it('is done when the list shows the payment whose answer got lost', async () => {
+    const { onOpenChange, showBalance } = await open({ onSubmit: async () => ({ ok: false, isLost: true }) })
+    await press(await use())
+    type('creditAmount', '600')
+    type('paysNow', '100')
+    await press(submit())
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    showBalance(20000)
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+  })
+
+  it('is not used anymore when what is owed changed, and they look at it again', async () => {
+    const { showBalance } = await open()
+    await press(await use())
+    showBalance(50000)
+    await waitFor(() => expect(screen.getByText('balanceChanged')).toBeDefined())
+    expect(screen.queryByLabelText('creditAmount')).toBeNull()
+    expect(box('paymentAmount').value).toBe('')
   })
 })

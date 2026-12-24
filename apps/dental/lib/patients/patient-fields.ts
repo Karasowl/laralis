@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getClinicToday, isCalendarDate } from '@/lib/calendar/clinic-time'
+import { canHaveHappened, isPastDay } from './past-day'
 
 /**
  * What a request may write on a patient. A field that comes empty is saved as empty and a
@@ -8,7 +9,7 @@ import { getClinicToday, isCalendarDate } from '@/lib/calendar/clinic-time'
  */
 
 export function isBirthDate(value: unknown, today: string = getClinicToday()): value is string {
-  return isCalendarDate(value) && value <= today
+  return isPastDay(value, today)
 }
 
 /** Full years, or null when the birth date is unknown */
@@ -35,7 +36,7 @@ const schemaFor = (today: string) =>
     email: optional(text.email()),
     phone: optional(text),
     birth_date: optional(date.refine((value) => isBirthDate(value, today))),
-    first_visit_date: optional(date.refine(isCalendarDate)),
+    first_visit_date: optional(date.refine((value) => canHaveHappened(value, today))),
     acquisition_date: optional(date.refine(isCalendarDate)),
     gender: optional(z.enum(['male', 'female', 'other'])),
     address: optional(text),

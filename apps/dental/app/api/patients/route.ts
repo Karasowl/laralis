@@ -12,8 +12,8 @@ import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patie
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { duplicatePatient, patientError } from './errors';
-import { readPatientBody, refuseForeignOrigin } from './request-body';
+import { patientError } from './errors';
+import { readPatientBody, refuseDuplicate, refuseForeignOrigin } from './request-body';
 
 export const dynamic = 'force-dynamic'
 
@@ -261,8 +261,12 @@ export async function POST(request: NextRequest) {
         if (wasChangedSinceSaved(savedBefore)) {
           return patientError(409, 'already_saved', 'This form was saved before, and the patient was changed since.');
         }
-        const duplicate = findDuplicatePatient(patients, patientData, id);
-        if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
+        const sameAs = findDuplicatePatient(patients, patientData, {
+          excludeId: id,
+          allowSameName: body.allow_same_name === true,
+        });
+        const duplicate = await refuseDuplicate(sameAs, userId, clinicId);
+        if (duplicate) return duplicate;
 
         // It writes over what the first try saved, so what was cleared since then has to go
         const cleared = savedBefore && { ...NO_ORIGIN, acquisition_date: null };

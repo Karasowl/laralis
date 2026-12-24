@@ -4,12 +4,15 @@ import { readJson } from '@/lib/validation';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { sumCredit } from '@/lib/calc/treatment-money';
 import { findChanged } from '@/lib/patients/changed-meanwhile';
+import { listPatientCredit } from '@/lib/patients/patient-credit';
 import { findDuplicatePatient } from '@/lib/patients/patient-lookup';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { duplicatePatient, patientError, patientNotFound } from '../errors';
-import { readPatientBody, refuseForeignOrigin, type PatientUpdate } from '../request-body';
+import { applyRowOperations } from '@/lib/snapshots/row-batch';
+import { patientError, patientNotFound } from '../errors';
+import { readPatientBody, refuseDuplicate, refuseForeignOrigin, type PatientUpdate } from '../request-body';
 
 export const dynamic = 'force-dynamic'
 
@@ -43,7 +46,7 @@ async function countPatientRecords(patientId: string, clinicId: string) {
 }
 
 /** Two people of the clinic may already share a name: only what changes is compared */
-async function findNewDuplicate(clinicId: string, current: ImportedRecord, update: PatientUpdate) {
+async function findNewDuplicate(clinicId: string, current: ImportedRecord, update: PatientUpdate, allowSameName: boolean) {
   const changes = (field: 'first_name' | 'last_name' | 'email') =>
     update[field] !== undefined && update[field] !== (current[field] ?? null);
   const nameChanges = changes('first_name') || changes('last_name');
@@ -58,7 +61,7 @@ async function findNewDuplicate(clinicId: string, current: ImportedRecord, updat
       ...(nameChanges && { first_name: merged.first_name, last_name: merged.last_name }),
       ...(emailChanges && { email: merged.email }),
     },
-    current.id
+    { excludeId: current.id, allowSameName }
   );
 }
 
@@ -155,8 +158,9 @@ export async function PUT(
       const changed = findChanged(currentPatient, body.seen, read.update);
       if (changed) return patientError(409, 'changed_meanwhile', 'It was changed after the form was opened.', { changed });
 
-      const duplicate = await findNewDuplicate(clinicId, currentPatient, read.update);
-      if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
+      const sameAs = await findNewDuplicate(clinicId, currentPatient, read.update, body.allow_same_name === true);
+      const duplicate = await refuseDuplicate(sameAs, userId, clinicId);
+      if (duplicate) return duplicate;
 
       const patch = {
         ...followFirstVisit(currentPatient, read.update),
@@ -290,7 +294,16 @@ export async function DELETE(
         return patientError(409, 'patient_in_use', 'The patient has treatments or prescriptions.', { records });
       }
 
-      await deleteConvexDocumentByLegacyId('patients', params.id);
+      const movements = await listPatientCredit(clinicId, params.id);
+      const creditCents = sumCredit(movements);
+      if (creditCents !== 0) {
+        return patientError(409, 'patient_has_credit', 'The patient still has money in favor.', { credit_cents: creditCents });
+      }
+
+      await applyRowOperations([
+        { op: 'delete', table: 'patients', id: params.id },
+        ...movements.map(({ id }) => ({ op: 'delete' as const, table: 'patient_credits', id })),
+      ]);
       return NextResponse.json({
         message: 'Patient deleted successfully'
       });

@@ -35,6 +35,22 @@ describe('the menu of a patient', () => {
   })
 })
 
+const nameOf = (activity: object) => {
+  const { columns } = renderHook(() => usePatientColumns(actions)).result.current
+  return <>{columns.find(({ key }) => key === 'name')?.render?.(undefined, { ...patient, activity } as ListedPatient, 0)}</>
+}
+
+it('says what a patient owes, and apart what the appointments will be', () => {
+  const { container, rerender } = render(nameOf({ balance_cents: 30000, booked_cents: 200000 }))
+  expect(container.textContent).toBe('Ana PruebapendingBalance.label: $300.00inAppointments')
+
+  rerender(nameOf({ balance_cents: 0, booked_cents: 200000 }))
+  expect(container.textContent).toBe('Ana PruebainAppointments')
+
+  rerender(nameOf({ balance_cents: 0, booked_cents: 0 }))
+  expect(container.textContent).toBe('Ana Prueba')
+})
+
 // After a payment the list went on saying what was owed before
 it('shows what a patient owes now with the page translated by the browser', async () => {
   const { columns } = renderHook(() => usePatientColumns(actions)).result.current

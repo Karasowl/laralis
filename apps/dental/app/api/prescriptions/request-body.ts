@@ -1,6 +1,7 @@
 import type { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { canHaveHappened } from '@/lib/patients/past-day'
 import { prescriptionError } from './errors'
 import { endsBeforeItStarts, type Row } from './prescription-rules'
 
@@ -29,7 +30,7 @@ const itemSchema = z.object({
 const prescriptionSchema = z.object({
   patient_id: id,
   treatment_id: optional(id),
-  prescription_date: date,
+  prescription_date: z.string().refine((day) => canHaveHappened(day)),
   prescriber_name: text.min(1).max(255),
   prescriber_license: optional(text),
   prescriber_specialty: optional(text),

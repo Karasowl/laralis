@@ -2,14 +2,14 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { CreditCard, Eye, FileText } from 'lucide-react'
+import { Eye, FileText } from 'lucide-react'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
-import { Badge } from '@/components/ui/badge'
 import type { Column } from '@/components/ui/DataTable'
 import type { ListedPatient } from '@/hooks/use-patients'
 import { formatCurrency } from '@/lib/money'
 import { usePatientDate } from '../use-patient-date'
 import { ContactLinks } from './ContactLinks'
+import { OwedBadges } from './OwedBadges'
 import { PatientOriginBadge } from './PatientOriginBadge'
 
 /** Each one is missing when this person may not do it */
@@ -37,7 +37,9 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
           <span className="mr-2 font-medium lg:text-base">
             {`${patient.first_name} ${patient.last_name ?? ''}`.trim()}
           </span>
-          <DebtBadge patient={patient} />
+          <span className="inline-flex flex-wrap gap-1 align-middle">
+            <OwedBadges owedCents={patient.activity?.balance_cents ?? 0} bookedCents={patient.activity?.booked_cents ?? 0} />
+          </span>
           {patient.email && (
             <p className="hidden text-xs text-muted-foreground xl:block">{patient.email}</p>
           )}
@@ -148,18 +150,4 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
       mobileColumns: [name, phone, origin, activity, actions],
     }
   }, [formatDay, onDelete, onEdit, onView, onViewTreatments, t])
-}
-
-function DebtBadge({ patient }: { patient: ListedPatient }) {
-  const t = useTranslations('treatments')
-  const balanceCents = patient.activity?.balance_cents ?? 0
-  if (balanceCents <= 0) return null
-
-  return (
-    <Badge variant="warning" className="gap-1 whitespace-nowrap px-1.5 py-0.5 text-xs">
-      <CreditCard className="h-3 w-3" />
-      <span className="sr-only">{t('pendingBalance.label')}: </span>
-      <span>{formatCurrency(balanceCents)}</span>
-    </Badge>
-  )
 }

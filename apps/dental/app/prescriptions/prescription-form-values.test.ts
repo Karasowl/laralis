@@ -25,8 +25,8 @@ const filled = (changes: Partial<PrescriptionFormData> = {}): PrescriptionFormDa
   ...changes,
 })
 
-const errorsOf = (values: PrescriptionFormData) => {
-  const result = prescriptionFormSchema.safeParse(values)
+const errorsOf = (values: PrescriptionFormData, day?: string) => {
+  const result = prescriptionFormSchema(day).safeParse(values)
   return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
 }
 
@@ -74,6 +74,15 @@ describe('prescriptionFormSchema', () => {
     expect(errorsOf(filled({ valid_until: '2027-01-02' }))).toEqual({})
   })
 
+  it('is of today or before, unless it was already saved ahead', () => {
+    const ahead = filled({ prescription_date: '2085-03-10' })
+    const isAhead = { prescription_date: 'prescriptions.errors.date_in_future' }
+    expect(errorsOf(ahead)).toEqual(isAhead)
+    expect(errorsOf(ahead, '2085-03-11')).toEqual(isAhead)
+    expect(errorsOf(ahead, '2085-03-10')).toEqual({})
+    expect(errorsOf(filled({ prescription_date: '2020-01-31' }))).toEqual({})
+  })
+
   it('says it before the server does when a text does not fit', () => {
     expect(errorsOf(filled({ items: [medication({ dosage: 'x'.repeat(101) })] }))).toEqual({
       'items.0.dosage': 'prescriptions.errors.too_long',
@@ -103,7 +112,7 @@ describe('toUpdatePayload', () => {
   const opened = prescriptionToFormValues(saved)
 
   it('sends nothing when nothing changed', () => {
-    expect(toUpdatePayload(prescriptionFormSchema.parse(opened), [opened])).toEqual({})
+    expect(toUpdatePayload(prescriptionFormSchema().parse(opened), [opened])).toEqual({})
   })
 
   it('sends only what changed, and a blank for what was emptied', () => {

@@ -33,6 +33,18 @@ describe('formatDay', () => {
   })
 })
 
+describe('toPrescriptionRows', () => {
+  it('shows as expired what is past its last day, and keeps what was saved', () => {
+    const [past, valid] = toPrescriptionRows([
+      prescription({ valid_until: '2025-02-08' }),
+      prescription({ valid_until: '2999-02-08' }),
+    ])
+
+    expect(past).toMatchObject({ shownStatus: 'expired', status: 'active' })
+    expect(valid.shownStatus).toBe('active')
+  })
+})
+
 describe('sortedMedications', () => {
   it('puts them in the order they were written', () => {
     const { items } = prescription({ items: [{ id: 'b', sort_order: 1 }, { id: 'a', sort_order: 0 }] })

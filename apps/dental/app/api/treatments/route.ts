@@ -22,12 +22,13 @@ import { holdsSlot } from '@/lib/calendar/conflict-detection';
 import { getPushNotificationServiceForRequest } from '@/lib/notifications/qa';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, getConvexDocumentByLegacyId, getConvexTreatmentsPage, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { getStartingMoney, mayLackPrice } from '@/lib/calc/treatment-money';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
-import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
+import { createTreatmentListPage, normalizeTreatmentForList, withoutIncome, type TreatmentListFilters } from '@/convex/treatmentList';
 import { followFirstVisit } from '@/lib/patients/first-visit';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
-import { appointmentConflict, treatmentError } from './errors';
+import { appointmentConflict, priceRequired, treatmentError } from './errors';
 import { centsSchema } from './cents';
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +52,7 @@ const treatmentSchema = z.object({
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(), // Partial payments
   pending_balance_cents: centsSchema.nullable().optional(), // Explicit pending balance (user-marked)
+  is_courtesy: z.boolean().optional(), // Somebody said that nobody pays for it. It is not stored: its price already says it
   status: z.enum(['pending', 'completed', 'cancelled', 'scheduled', 'in_progress']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.record(z.any()).optional(),
@@ -148,7 +150,7 @@ async function getTreatmentPageFromConvex(
   const readAll = () => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>;
   // The query in Convex compares names letter by letter, so "maria" would not find "María"
   const [answer, searched, [patients, services]] = await Promise.all([
-    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }) as Promise<ImportedRecord>,
+    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }),
     filters.search ? readAll() : null,
     listNames(clinicId),
   ]);
@@ -255,6 +257,9 @@ async function createTreatmentsInConvex(
   }
   if (costs.fixedPerMinuteCents <= 0) {
     return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
+  }
+  if (!payloadBody.is_courtesy && mayLackPrice({ status: normalizedStatus, priceCents: priceVal, catalogCents: service.price_cents })) {
+    return priceRequired();
   }
 
   if (savedBefore) {
@@ -420,9 +425,15 @@ export async function GET(request: NextRequest) {
       search: searchParams.get('search') || undefined,
     };
 
+    const seesReports = async () => !await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view');
+
     if (shouldReturnConvexData('treatments')) {
       if (paginated) {
-        return NextResponse.json(await getTreatmentPageFromConvex(clinicId, listFilters, page, pageSize));
+        const [listPage, isWhole] = await Promise.all([
+          getTreatmentPageFromConvex(clinicId, listFilters, page, pageSize),
+          seesReports(),
+        ]);
+        return NextResponse.json(isWhole ? listPage : withoutIncome(listPage));
       }
 
       const data = await getTreatmentsFromConvex(clinicId, {
@@ -484,12 +495,13 @@ export async function GET(request: NextRequest) {
     }));
 
     if (paginated) {
-      return NextResponse.json(createTreatmentListPage({
+      const listPage = createTreatmentListPage({
         rows: mapped,
         filters: listFilters,
         page,
         pageSize,
-      }));
+      });
+      return NextResponse.json(await seesReports() ? listPage : withoutIncome(listPage));
     }
 
     return NextResponse.json({ data: mapped });
@@ -548,8 +560,7 @@ export async function POST(request: NextRequest) {
       if (!status) return 'scheduled';
       return status === 'pending' ? 'scheduled' : status;
     })();
-    const amountPaidVal = Number(payloadBody.amount_paid_cents ?? 0);
-    const pendingBalanceVal = Number(payloadBody.pending_balance_cents ?? Math.max(0, priceVal - amountPaidVal));
+    const { amount_paid_cents: paidCents, pending_balance_cents: balanceCents } = payloadBody;
     const quantityRaw = payloadBody.quantity ?? payloadBody.multiplier ?? 1;
     const quantity = Number(quantityRaw);
     if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
@@ -563,12 +574,16 @@ export async function POST(request: NextRequest) {
     if (marginVal < 0) {
       return NextResponse.json({ error: 'precondition_failed', message: 'Margin percentage must be non-negative.' }, { status: 412 });
     }
-    if (normalizedStatus === 'completed' && (!priceVal || priceVal <= 0)) {
-      return treatmentError(412, 'price_required', 'Tariff/price is required to complete a treatment.');
-    }
-    if (amountPaidVal + pendingBalanceVal > priceVal) {
+    if ((paidCents ?? 0) + (balanceCents ?? 0) > priceVal) {
       return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
+    // Whoever may not charge leaves it owed, whatever its state and whatever they send
+    const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid') !== null;
+    const { paidCents: amountPaidVal, balanceCents: pendingBalanceVal } = getStartingMoney({
+      status: normalizedStatus,
+      priceCents: priceVal,
+      ...(cannotCharge ? { balanceCents: priceVal } : { paidCents, balanceCents }),
+    });
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
       // With the await, a failure halfway reaches the catch below instead of leaving without an answer
@@ -584,6 +599,7 @@ export async function POST(request: NextRequest) {
         marginVal
       );
     }
+    if (mayLackPrice({ status: normalizedStatus, priceCents: priceVal })) return priceRequired();
 
     // Server-side preconditions: block creation if financial base not ready
     let calculatedCostPerMinute = 0;

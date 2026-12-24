@@ -2,6 +2,8 @@
 
 import { useWatch, type FieldPath, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
+import { isOverAYearOld } from '@/lib/patients/past-day'
+import { getLocalDateISO } from '@/lib/utils'
 import type { PrescriptionFormData } from '../prescription-form-values'
 import { MedicationFields } from './MedicationFields'
 import { PatientPicker, type PatientList } from './PatientPicker'
@@ -10,12 +12,15 @@ import { PrescriptionField } from './PrescriptionField'
 interface PrescriptionFormProps {
   form: UseFormReturn<PrescriptionFormData>
   patients: PatientList
+  /** The day that the one being corrected already had */
+  dayBefore?: string
 }
 
-export function PrescriptionForm({ form, patients }: PrescriptionFormProps) {
+export function PrescriptionForm({ form, patients, dayBefore }: PrescriptionFormProps) {
   const t = useTranslations('prescriptions')
   const tMessage = useTranslations()
-  const patientId = useWatch({ control: form.control, name: 'patient_id' })
+  const [patientId, day] = useWatch({ control: form.control, name: ['patient_id', 'prescription_date'] })
+  const isDoubtful = day !== dayBefore && isOverAYearOld(day, getLocalDateISO())
 
   const errorText = (field: FieldPath<PrescriptionFormData>) => {
     const message = form.getFieldState(field, form.formState).error?.message
@@ -45,6 +50,7 @@ export function PrescriptionForm({ form, patients }: PrescriptionFormProps) {
           // Another day can also make right, or wrong, the day it is valid until
           registration={form.register('prescription_date', { deps: 'valid_until' })}
           error={errorText('prescription_date')}
+          warning={isDoubtful ? t('form.over_a_year') : undefined}
         />
       </div>
 

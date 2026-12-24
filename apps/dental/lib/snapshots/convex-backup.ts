@@ -182,6 +182,8 @@ export async function restoreBackup(
   const snapshot = openBackup(file, clinicId)
   const format = snapshot.metadata.format ?? 1
   const wanted = options.tables?.length ? new Set(options.tables) : null
+  // The money that left the treatments is there
+  if (wanted?.has('treatments')) wanted.add('patient_credits')
   const data = Object.fromEntries(
     Object.entries(snapshot.data).filter(([table]) => !wanted || wanted.has(table))
   ) as Record<string, StoredRow[]>

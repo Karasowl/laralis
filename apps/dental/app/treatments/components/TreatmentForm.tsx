@@ -6,8 +6,9 @@ import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
+import { MoneySection } from './MoneySection'
 import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
-import { PendingBalanceFields, PriceFields } from './PricingFields'
+import { PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 import { StatusField } from './StatusField'
 import { keepNumber, useIsOpen } from './window-helpers'
@@ -29,6 +30,7 @@ interface TreatmentFormProps {
   readOnly: boolean
   /** The money was given back: its price, what is owed and its state stay as they are */
   isRefunded: boolean
+  canCharge: boolean
   onServiceChange: (serviceId: string) => void
   onMinutesChange: (minutes: number | undefined) => void
   /** Missing when this person may not add them */
@@ -49,6 +51,7 @@ export function TreatmentForm({
   requestId,
   readOnly,
   isRefunded,
+  canCharge,
   onServiceChange,
   onMinutesChange,
   onCreatePatient,
@@ -146,10 +149,17 @@ export function TreatmentForm({
           errorText={errorText}
         />
         <PriceFields form={form} costCents={costCents} errorText={errorText} disabled={isRefunded} />
-        <StatusField form={form} errorText={errorText} isRefunded={isRefunded} />
+        <StatusField form={form} errorText={errorText} isNew={!isEditing} isRefunded={isRefunded} />
       </FormSection>
 
-      {!isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
+      <MoneySection
+        form={form}
+        errorText={errorText}
+        isNew={!isEditing}
+        isRefunded={isRefunded}
+        canCharge={canCharge}
+        readOnly={readOnly}
+      />
 
       <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField

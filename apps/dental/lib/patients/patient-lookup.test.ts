@@ -84,8 +84,22 @@ describe('duplicated patients', () => {
   })
 
   it('does not compare a patient with itself nor empty fields', () => {
-    expect(findDuplicatePatient([ana, beto], { first_name: 'Beto', last_name: 'Sol' }, 'b')).toBeNull()
+    expect(findDuplicatePatient([ana, beto], { first_name: 'Beto', last_name: 'Sol' }, { excludeId: 'b' })).toBeNull()
     expect(findDuplicatePatient([ana, beto], { email: '' })).toBeNull()
     expect(findDuplicatePatient([ana, beto], {})).toBeNull()
+  })
+
+  it('finds everybody with that name, whichever way its accents were written', () => {
+    const jose = { id: 'j', first_name: 'José', last_name: 'Pérez Nuñez' }
+    const other = { id: 'k', first_name: 'JOSE', last_name: 'Perez  Nunez' }
+    const found = findDuplicatePatient([ana, jose, beto, other], { first_name: 'jose', last_name: 'Pérez Núñez' })
+    expect(found?.patients).toEqual([jose, other])
+  })
+
+  it('leaves the name alone once somebody said that it is another person, but not the email', () => {
+    const allowed = { allowSameName: true }
+    expect(findDuplicatePatient([ana, beto], { first_name: 'Beto', last_name: 'Sol' }, allowed)).toBeNull()
+    expect(findDuplicatePatient([ana, beto], { first_name: 'Beto', last_name: 'Sol', email: 'ana@demo.test' }, allowed)?.code)
+      .toBe('DUPLICATE_PATIENT_EMAIL')
   })
 })

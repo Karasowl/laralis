@@ -34,7 +34,10 @@ vi.mock('@/lib/data-backend', () => ({
   shouldUseConvexOnlyWritePath: () => true,
   shouldWriteConvexData: () => true,
 }))
+const convex = () => convexOnTables(tables, () => beforePatch())
+vi.mock('@/lib/convex/client', () => ({ getConvexBridgeSecret: () => 'test', getConvexHttpClient: () => convex() }))
 vi.mock('@/lib/convex/server', () => ({
+  getConvexHttpClient: () => convex(),
   listConvexDocumentsByClinic: async (table: string, clinicId: string) =>
     (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
   listConvexTable: async (table: string) => tables[table] ?? [],
@@ -59,6 +62,8 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { createTreatmentListPage } from '@/convex/treatmentList'
+import { convexOnTables } from '@/tests/helpers/convex-on-tables'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 import { POST as ASK } from './check-conflicts/route'
@@ -143,6 +148,21 @@ describe('reading a page of the list', () => {
       pagination: { total: 1, truncated: false },
     })
   })
+
+  it.each([
+    ['the query of Convex', false],
+    ['what the server reads by itself', true],
+  ])('says of the money only what is owed to who may not see the reports, from %s', async (_name, truncated) => {
+    tables.treatments.push(appointment('done', { status: 'completed', treatment_date: '2026-06-01' }))
+    convexPage = { ...createTreatmentListPage({ rows: tables.treatments, filters: { today: '2026-06-10' }, page: 0, pageSize: 50, truncated }) }
+    expect(await page()).toMatchObject({ filteredSummary: { totalRevenue: 100000 }, overallSummary: { totalRevenue: 100000 } })
+
+    missingPermissions = ['financial_reports.view']
+    const answer = await page()
+    expect(answer.data).toHaveLength(2)
+    expect(answer).not.toHaveProperty('filteredSummary')
+    expect(answer.overallSummary).toEqual({ treatmentsWithBalance: 1, pendingBalanceCents: 60000, bookedBalanceCents: 60000 })
+  })
 })
 
 describe('creating a treatment', () => {
@@ -161,6 +181,28 @@ describe('creating a treatment', () => {
       pending_balance_cents: 45000,
       is_paid: false,
     })
+  })
+
+  it.each([
+    ['an appointment, whatever it says that was paid', { status: 'pending', amount_paid_cents: 90000 }, 0],
+    ['one that comes without a state', { status: undefined, amount_paid_cents: 90000 }, 0],
+    ['an appointment that says nothing of its money', { status: 'scheduled', amount_paid_cents: undefined }, 0],
+    ['an appointment with its deposit', { status: 'pending', amount_paid_cents: 20000 }, 20000],
+    ['one that is born cancelled', { status: 'cancelled', amount_paid_cents: 90000, pending_balance_cents: 0 }, 0],
+    ['one that is already done and paid', { status: 'completed', amount_paid_cents: 90000 }, 90000],
+  ])('starts %s owing what nobody has charged', async (_name, body, paid) => {
+    const response = await create({ pending_balance_cents: undefined, treatment_date: '2026-06-09', ...body })
+
+    expect(response.status).toBe(200)
+    expect(tables.treatments[1]).toMatchObject({ price_cents: 90000, amount_paid_cents: paid, pending_balance_cents: 90000 - paid })
+  })
+
+  it.each(['pending', 'completed'])('starts one that is %s owing everything when who creates it may not charge', async (status) => {
+    missingPermissions = ['treatments.mark_paid']
+    const response = await create({ status, treatment_date: '2026-06-09', amount_paid_cents: 90000, pending_balance_cents: 0 })
+
+    expect(response.status).toBe(200)
+    expect(tables.treatments[1]).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 90000, is_paid: false })
   })
 
   it('refuses an appointment that starts before the previous one ends', async () => {
@@ -381,7 +423,7 @@ describe('editing a treatment', () => {
     const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
 
     // The year typed wrong
-    await create({ treatment_date: '2025-06-09', status: 'completed' })
+    await create({ treatment_date: '2025-06-09', status: 'completed', amount_paid_cents: 0, pending_balance_cents: 90000 })
     const { id } = tables.treatments[1]
     expect(firstVisits()).toEqual(['2025-06-09', null])
 
@@ -460,77 +502,19 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toMatchObject({ price_cents, ...expected })
   })
 
-  it('does not forget the debt for a price typed wrong, under what was paid', async () => {
-    const response = await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
-
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ code: 'price_below_paid' })
-    expect(saved('booked')).toMatchObject({ price_cents: 100000, amount_paid_cents: 40000, pending_balance_cents: 60000 })
-  })
-
-  it('keeps as paid the one that owed nothing when its price changes', async () => {
+  it.each([[], ['treatments.mark_paid']])('leaves owed what a higher price adds to one that was paid', async (...missing: string[]) => {
+    missingPermissions = missing
     Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
 
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 120000, pending_balance_cents: 0 })
+    expect((await PUT(request('PUT', { price_cents: 120000 }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ price_cents: 120000, amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
   })
 
-  it('leaves as owed what a higher price adds when who edits may not charge', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
-
-    // Down to nothing and up again does not pay it either
-    await PUT(request('PUT', { price_cents: 0, pending_balance_cents: 0 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 120000, is_paid: false })
-  })
-
-  it('does not make a debt out of a price typed wrong and corrected by who may not charge', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    const priceIs = async (price_cents: number) => {
-      expect((await PUT(request('PUT', { price_cents }), on('booked'))).status).toBe(200)
-      return saved('booked')
-    }
-
-    expect(await priceIs(10000)).toMatchObject({ amount_paid_cents: 10000, pending_balance_cents: 0, is_paid: true })
-    expect(await priceIs(1000)).toMatchObject({ amount_paid_cents: 1000, pending_balance_cents: 0 })
-    expect(await priceIs(100000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    // Nobody paid more than that
-    expect(await priceIs(120000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
-  })
-
-  it('believes whoever may charge when they lower the price', async () => {
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    await PUT(request('PUT', { price_cents: 50000 }), on('booked'))
-
-    missingPermissions = ['treatments.mark_paid']
-    await PUT(request('PUT', { price_cents: 80000 }), on('booked'))
-
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 50000, pending_balance_cents: 30000, is_paid: false })
-  })
-
-  it('believes the debt that somebody wrote after the price went down', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-
-    await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
-    await PUT(request('PUT', { pending_balance_cents: 4000 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 6000 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 100000 }), on('booked'))
-
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 6000, pending_balance_cents: 94000, is_paid: false })
-  })
-
-  it('lets who may not charge correct the price of an old one that only says it is paid', async () => {
-    missingPermissions = ['treatments.mark_paid']
+  it('reads an old one that only says it is paid as paid in full', async () => {
     Object.assign(saved('booked')!, { amount_paid_cents: 0, pending_balance_cents: null, is_paid: true })
 
-    expect((await PUT(request('PUT', { price_cents: 90000 }), on('booked'))).status).toBe(200)
-    expect(saved('booked')).toMatchObject({ price_cents: 90000, amount_paid_cents: 90000 })
+    expect((await PUT(request('PUT', { price_cents: 110000 }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 10000 })
   })
 
   it('does not undo a payment that was registered with the form open', async () => {
@@ -545,6 +529,17 @@ describe('editing a treatment', () => {
     await PUT(request('PUT', { pending_balance_cents: 30000, expected_money: [{ price_cents: 100000, balance_cents: 35000 }] }), on('booked'))
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 70000, pending_balance_cents: 30000 })
     expect(saved('booked')).not.toHaveProperty('expected_money')
+  })
+
+  it('completes an appointment and charges the rest at once, or leaves it owed', async () => {
+    await PUT(request('PUT', { status: 'completed' }), on('booked'))
+    expect(saved('booked')).toMatchObject({ status: 'completed', amount_paid_cents: 40000, pending_balance_cents: 60000, is_paid: false })
+
+    Object.assign(saved('booked')!, { status: 'scheduled' })
+    const expected_money = [{ price_cents: 100000, balance_cents: 60000 }]
+    const response = await PUT(request('PUT', { status: 'completed', pending_balance_cents: 0, expected_money }), on('booked'))
+    expect(response.status).toBe(200)
+    expect(saved('booked')).toMatchObject({ status: 'completed', amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
   })
 
   it('does not forgive the debt of an old one that was saved without a balance', async () => {
@@ -563,7 +558,10 @@ describe('editing a treatment', () => {
 
   it.each([
     ['lowering what is owed', { pending_balance_cents: 0 }],
+    ['raising what is owed', { pending_balance_cents: 70000 }],
     ['raising what was paid', { amount_paid_cents: 100000 }],
+    ['lowering what was paid', { amount_paid_cents: 0 }],
+    ['completing it with less paid', { status: 'completed', pending_balance_cents: 100000 }],
     ['owing less than a higher price adds', { price_cents: 200000, pending_balance_cents: 150000 }],
     ['a price that somebody else has to charge', { price_cents: 110000, pending_balance_cents: 0 }],
   ])('takes the permission to charge for %s', async (_name, changes) => {
@@ -577,13 +575,67 @@ describe('editing a treatment', () => {
 
   it.each([
     ['a lower price with the same amount paid', { price_cents: 80000, pending_balance_cents: 40000 }],
-    ['a debt that was missing', { pending_balance_cents: 70000 }],
+    ['the same money that it had', { pending_balance_cents: 60000 }],
     ['the state and the notes', { status: 'completed', notes: 'Llamar antes' }],
   ])('lets who can not charge save %s', async (_name, changes) => {
     missingPermissions = ['treatments.mark_paid']
 
     expect((await PUT(request('PUT', changes), on('booked'))).status).toBe(200)
     expect(saved('booked')).toMatchObject(changes)
+  })
+})
+
+describe('the prescription of a treatment that turns out to be of somebody else', () => {
+  const prescription = (id: string, extra: Row = {}): Row =>
+    ({ id, clinic_id: CLINIC, patient_id: PATIENT, treatment_id: 'booked', prescription_number: `2026-${id}`, status: 'active', ...extra })
+  const treatmentsOf = () => Object.fromEntries(tables.prescriptions.map(({ id, treatment_id }) => [id, treatment_id]))
+  const change = async (changes: Row) => {
+    const response = await PUT(request('PUT', changes), on('booked'))
+    return { http: response.status, ...await response.json() }
+  }
+
+  beforeEach(() => {
+    tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
+    tables.prescriptions = [
+      prescription('hers'),
+      prescription('of-eva', { patient_id: OTHER_PATIENT }),
+      prescription('of-another', { treatment_id: 'later' }),
+      prescription('abroad', { clinic_id: OTHER_CLINIC }),
+    ]
+  })
+
+  it('stays with who received it, without the treatment, and the answer says which one it is', async () => {
+    expect(await change({ patient_id: OTHER_PATIENT })).toMatchObject({ http: 200, released_prescriptions: ['2026-hers'] })
+
+    expect(treatmentsOf()).toEqual({ hers: null, 'of-eva': 'booked', 'of-another': 'later', abroad: 'booked' })
+    expect(tables.prescriptions[0]).toMatchObject({ patient_id: PATIENT, prescription_number: '2026-hers', status: 'active' })
+  })
+
+  it('stays in the treatment with any other change', async () => {
+    const answer = await change({ notes: 'Llamar antes', treatment_date: '2026-06-22', status: 'completed' })
+
+    expect(answer).not.toHaveProperty('released_prescriptions')
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked', 'of-eva': 'booked' })
+  })
+
+  it('stays in the treatment when the change is not saved', async () => {
+    tables.treatments[0].credit_used_cents = 40000
+
+    expect(await change({ patient_id: OTHER_PATIENT })).toMatchObject({ http: 409, code: 'credit_keeps_patient' })
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked' })
+  })
+
+  it('is let go by the same change sent again, when it broke halfway', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    let changes = 0
+    beforePatch = async () => { if (++changes === 2) throw new Error('connection lost') }
+    expect((await change({ patient_id: OTHER_PATIENT })).http).toBe(500)
+    expect(saved('booked')?.patient_id).toBe(OTHER_PATIENT)
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked' })
+
+    const seen = [{ patient_id: PATIENT }, { patient_id: OTHER_PATIENT }]
+    expect(await change({ patient_id: OTHER_PATIENT, seen })).toMatchObject({ http: 200, released_prescriptions: ['2026-hers'] })
+    expect(treatmentsOf()).toMatchObject({ hers: null })
   })
 })
 
@@ -699,6 +751,15 @@ describe('charging and refunding', () => {
 
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ code: 'refund_not_allowed' })
+    expect(saved('booked')?.is_refunded).toBeFalsy()
+  })
+
+  it('has nothing to give back when nobody has paid', async () => {
+    Object.assign(saved('booked')!, { status: 'completed', amount_paid_cents: 0, pending_balance_cents: 100000 })
+    const response = await REFUND(request('PATCH', { refund_reason: 'x', expected_paid_cents: 40000 }), on('booked'))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'nothing_to_refund' })
     expect(saved('booked')?.is_refunded).toBeFalsy()
   })
 

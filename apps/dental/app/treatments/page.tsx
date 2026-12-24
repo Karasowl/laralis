@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
-import { useTreatments, type SaveResult, type Treatment } from '@/hooks/use-treatments'
+import { useTreatments, type Charge, type Treatment } from '@/hooks/use-treatments'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { formatDate } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
@@ -20,6 +20,8 @@ import { useAllowed } from '@/lib/patients/use-allowed'
 import { toPatientOptions } from '@/lib/patients/patient-options'
 import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
+import { withMoneyOfNow } from './change-questions'
+import { ChangeWindows } from './components/ChangeWindows'
 import { DeleteDialog } from './components/DeleteDialog'
 import { KeepPlace } from './components/KeepPlace'
 import { PatientBanner, TreatmentTabs } from './components/ListControls'
@@ -29,8 +31,10 @@ import { useTreatmentColumns } from './components/treatment-columns'
 import { TreatmentDialog, type TreatmentDialogTarget } from './components/TreatmentDialog'
 import { TreatmentSummary } from './components/TreatmentSummary'
 import { useDialogFromAddress } from './components/use-dialog-from-address'
+import { useStatusChange } from './components/use-status-change'
 import { useLastShown } from './components/window-helpers'
-import { toServerQuery, useTreatmentListState, writeListState } from './list-query'
+import { isInList, toServerQuery, useTreatmentListState, writeListState } from './list-query'
+import type { NewTreatment } from './treatment-form-values'
 
 const PAGE_SIZE = 50
 
@@ -43,15 +47,6 @@ function nameTreatment(treatment: Treatment | null, locale: string): string {
     isCalendarDate(day) && formatDate(day, locale === 'es' ? 'es' : 'en'),
   ].filter(Boolean).join(', ')
 }
-
-/** With what the answer says of its money. One that is not in the list anymore has no other way to know it */
-const withMoneyOfNow = (treatment: Treatment | null, { priceCents, balanceCents }: NonNullable<SaveResult['current']>) =>
-  treatment && {
-    ...treatment,
-    price_cents: priceCents,
-    pending_balance_cents: balanceCents,
-    amount_paid_cents: priceCents - balanceCents,
-  }
 
 export default function TreatmentsPage() {
   const t = useTranslations()
@@ -120,27 +115,37 @@ export default function TreatmentsPage() {
   const inList = (target: Treatment | null) => treatments.find(({ id }) => id === target?.id) ?? target
   const shownRefund = inList(useLastShown(refundTarget))
   const refundCents = shownRefund ? getPaidCents(shownRefund) : 0
-  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget].some((target) => target !== null)
-  useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
 
   const isAllowed = useAllowed()
   const canEdit = isAllowed('treatments.edit')
   const canCharge = isAllowed('treatments.mark_paid')
   const openEdit = useCallback((treatment: Treatment) => setDialogTarget({ kind: 'edit', treatment }), [])
-  const changeStatus = useCallback(
-    (id: string, status: Treatment['status']) => updateTreatment(id, { status }),
-    [updateTreatment]
-  )
-  const charge = async (id: string, amountCents: number, balanceCents: number) => {
-    const result = await registerPayment(id, amountCents, balanceCents)
+  const { changeStatus, asking, answer, stopAsking } = useStatusChange({ treatments, canCharge, onUpdate: updateTreatment })
+  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget, asking].some((target) => target !== null)
+  useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
+  /** What is new has to be seen, or it looks like it was not saved. The filters and the search that would hide it go away */
+  const create = async (treatment: NewTreatment) => {
+    const result = await createTreatment(treatment)
+    const { saved } = result
+    if (!saved) return result
+
+    const patient = patients.find(({ id }) => id === saved.patient_id)
+    const service = services.find(({ id }) => id === saved.service_id)
+    const options = { today: getLocalDateISO(), patientId: patientFilter || undefined }
+    if (isInList({ ...saved, patient, service }, listState, options)) updateList({ pageIndex: 0 })
+    else window.history.replaceState(null, '', window.location.pathname)
+    return result
+  }
+  const charge = async (id: string, amounts: Charge) => {
+    const result = await registerPayment(id, amounts)
     const { current } = result
-    if (current) setPaymentTarget((target) => withMoneyOfNow(target, current))
+    if (current) setPaymentTarget((target) => target && withMoneyOfNow(target, current))
     return result
   }
   const refund = async (reason: string) => {
     if (!refundTarget) return true
     const { ok, isFinal, current } = await refundTreatment(refundTarget.id, reason, refundCents)
-    if (current) setRefundTarget((target) => withMoneyOfNow(target, current))
+    if (current) setRefundTarget((target) => target && withMoneyOfNow(target, current))
     return ok || isFinal === true
   }
   const { columns, mobileColumns } = useTreatmentColumns({
@@ -207,7 +212,7 @@ export default function TreatmentsPage() {
 
         {!loadFailed && (
           <TreatmentSummary
-            filtered={filteredSummary}
+            filtered={isAllowed('financial_reports.view') ? filteredSummary : undefined}
             overall={summary}
             dates={filters.treatment_date}
             hasFilters={hasFilters}
@@ -228,7 +233,11 @@ export default function TreatmentsPage() {
               type="button"
               variant={filters.has_balance ? 'default' : 'outline'}
               aria-pressed={filters.has_balance === true}
-              onClick={() => updateList({ filters: { ...filters, has_balance: !filters.has_balance } })}
+              onClick={() => updateList({
+                filters: { ...filters, has_balance: !filters.has_balance },
+                // The ones it counts are done, and the tab of the appointments does not have them
+                ...(!filters.has_balance && listState.type === 'appointments' && { type: 'all' as const }),
+              })}
             >
               <Wallet className="mr-2 h-4 w-4" />
               {/* In its own element, or the page translated by the browser would keep the count of before */}
@@ -295,7 +304,7 @@ export default function TreatmentsPage() {
           optionsFailed={optionsFailed}
           loadRelatedData={loadRelatedData}
           isAllowed={isAllowed}
-          onCreate={createTreatment}
+          onCreate={create}
           onUpdate={updateTreatment}
         />
 
@@ -324,6 +333,12 @@ export default function TreatmentsPage() {
           onOpenChange={(open) => !open && setPaymentTarget(null)}
           treatment={inList(paymentTarget)}
           onSubmit={charge}
+        />
+
+        <ChangeWindows
+          asking={asking}
+          onClose={stopAsking}
+          onAnswer={answer}
         />
       </div>
     </AppLayout>

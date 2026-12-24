@@ -2,7 +2,9 @@ import type { NextResponse } from 'next/server'
 import { buildAcquisitionUpdate, isAcquisitionType, type AcquisitionFields } from '@/lib/patients/acquisition'
 import { isOfAnotherClinic } from '@/lib/patients/foreign-row'
 import { readPatientFields, type PatientFields } from '@/lib/patients/patient-fields'
-import { invalidPatientField } from './errors'
+import type { DuplicatePatient } from '@/lib/patients/patient-lookup'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { duplicatePatient, invalidPatientField } from './errors'
 
 export type PatientUpdate = PatientFields & AcquisitionFields
 
@@ -36,4 +38,15 @@ export async function refuseForeignOrigin(update: PatientUpdate, clinicId: strin
   const foreign = await Promise.all(fields.map((field) => isOfAnotherClinic(ORIGIN_TABLES[field], update[field], clinicId)))
   const field = fields.find((_, index) => foreign[index])
   return field ? invalidPatientField(field) : null
+}
+
+/** The reply when somebody else has that email, or that name and nobody said that it is another person */
+export async function refuseDuplicate(
+  duplicate: DuplicatePatient | null,
+  userId: string,
+  clinicId: string
+): Promise<NextResponse | null> {
+  if (!duplicate) return null
+  const cannotSee = await forbiddenIfMissingPermission(userId, clinicId, 'patients.view')
+  return duplicatePatient(duplicate, !cannotSee)
 }

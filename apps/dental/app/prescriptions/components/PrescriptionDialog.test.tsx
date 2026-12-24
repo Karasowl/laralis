@@ -140,6 +140,50 @@ describe('writing a prescription', () => {
     expect(onCreate).toHaveBeenCalledTimes(1)
   })
 
+  describe('the day of the prescription', () => {
+    const day = () => screen.getByLabelText(/^fields\.date/) as HTMLInputElement
+    const yearsFromNow = (years: number) => `${new Date().getFullYear() + years}-06-15`
+
+    it('is not one that is still to come', async () => {
+      open()
+      writeAll()
+      write(day(), yearsFromNow(1))
+      press('common.save')
+      expect(await screen.findByText('prescriptions.errors.date_in_future')).toBeTruthy()
+      expect(onCreate).not.toHaveBeenCalled()
+
+      write(day(), yearsFromNow(-1))
+      press('common.save')
+      await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+    })
+
+    it('has a notice when it is more than a year old, and is saved all the same', async () => {
+      open()
+      writeAll()
+      expect(screen.queryByText('form.over_a_year')).toBeNull()
+      write(day(), yearsFromNow(-2))
+      expect(screen.getByRole('status').textContent).toBe('form.over_a_year')
+
+      press('common.save')
+      await waitFor(() => expect(onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ prescription_date: yearsFromNow(-2) }), expect.any(String)))
+    })
+
+    it.each([
+      ['an old one', yearsFromNow(-2)],
+      ['one that was saved ahead', yearsFromNow(1)],
+    ])('is left alone when something else is corrected in %s', async (_name, prescription_date) => {
+      open({ kind: 'edit', prescription: { ...saved, prescription_date } as Prescription })
+      expect(screen.queryByText('form.over_a_year')).toBeNull()
+      write(input('fields.diagnosis'), 'Gingivitis')
+      press('common.save')
+
+      await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+      expect(onUpdate.mock.calls[0][1]).toMatchObject({ diagnosis: 'Gingivitis' })
+      expect(onUpdate.mock.calls[0][1]).not.toHaveProperty('prescription_date')
+    })
+  })
+
   it('takes the person to the first field that is wrong, with its message', async () => {
     open()
     press('common.save')

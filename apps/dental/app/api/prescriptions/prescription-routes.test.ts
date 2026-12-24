@@ -134,6 +134,16 @@ describe('creating a prescription', () => {
     expect(database.tables.prescription_items).toHaveLength(2)
   })
 
+  it('refuses a day that is still to come, but not the one that is today further east', async () => {
+    // 23:30 in Mexico City, 00:30 in Cancún
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T05:30:00Z') })
+    expect(await answer(await create(prescription({ prescription_date: '2026-12-26' }))))
+      .toMatchObject({ status: 400, code: 'invalid_data', field: 'prescription_date' })
+    expect(database.tables.prescriptions).toHaveLength(1)
+    expect((await create(prescription({ prescription_date: '2026-12-25' }))).status).toBe(201)
+    vi.useRealTimers()
+  })
+
   it('refuses a request without anything in it', async () => {
     const before = saved()
     // Reading the request already refuses what has no fields at all
@@ -377,8 +387,21 @@ describe('editing a prescription', () => {
 
   it('checks the validity against the date it ends up with', async () => {
     expect(await answer(await update({ valid_until: '2026-12-01' }))).toMatchObject({ code: 'valid_until_before_date' })
-    expect(await answer(await update({ prescription_date: '2027-02-01' }))).toMatchObject({ code: 'valid_until_before_date' })
-    expect((await update({ prescription_date: '2027-02-01', valid_until: '' })).status).toBe(200)
+    expect((await update({ prescription_date: '2026-11-01', valid_until: '2026-11-30' })).status).toBe(200)
+    expect(await answer(await update({ prescription_date: '2026-12-01' }))).toMatchObject({ code: 'valid_until_before_date' })
+    expect((await update({ prescription_date: '2026-12-01', valid_until: '' })).status).toBe(200)
+  })
+
+  it('does not take it to a day that is still to come, and corrects an old one that is there', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T18:00:00Z') })
+    expect(await answer(await update({ prescription_date: '2027-01-10' })))
+      .toMatchObject({ status: 400, code: 'invalid_data', field: 'prescription_date' })
+    expect(saved().prescription_date).toBe('2026-12-23')
+
+    saved().prescription_date = '2027-01-10'
+    expect((await update({ notes: 'Otra' })).status).toBe(200)
+    expect(saved()).toMatchObject({ prescription_date: '2027-01-10', notes: 'Otra' })
+    vi.useRealTimers()
   })
 
   it('edits a note of an old prescription whose dates were already wrong', async () => {

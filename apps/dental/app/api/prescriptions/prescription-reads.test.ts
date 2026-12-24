@@ -85,6 +85,17 @@ describe('the list of prescriptions', () => {
     expect(ids(await list('startDate=2026-12-20&endDate=2026-12-22'))).toEqual(['old'])
     expect(ids(await list('patientId=ana&status=active&startDate=2026-12-21'))).toEqual([])
   })
+
+  it('finds as expired the ones past their last day, and leaves them as they were saved', async () => {
+    const past = { clinic_id: 'a', status: 'active', prescriber_name: 'Dra. Uno', patient_id: 'ana', prescription_date: '2025-02-01' }
+    seed('prescriptions',
+      { ...past, id: 'past', prescription_number: '2025-00001', valid_until: '2025-02-08' },
+      { ...past, id: 'still-valid', prescription_number: '2025-00002', valid_until: '2999-02-08' })
+
+    expect(ids(await list('status=expired'))).toEqual(['past'])
+    expect(ids(await list('status=active'))).toEqual(['morning', 'old', 'mixed', 'still-valid'])
+    expect(findRow('prescriptions', 'past')?.status).toBe('active')
+  })
 })
 
 describe('one prescription', () => {

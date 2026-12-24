@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { shownStatus } from '@/app/api/prescriptions/prescription-rules'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
 import { personName } from '@/lib/patients/patient-options'
@@ -59,7 +60,7 @@ export function PrescriptionView({ prescription, onClose, onEdit }: Prescription
               </span>
             )}
           </Detail>
-          <Detail label={t('prescriptions.fields.status')}>{t(`prescriptions.status.${shown.status}`)}</Detail>
+          <Detail label={t('prescriptions.fields.status')}>{t(`prescriptions.status.${shownStatus(shown)}`)}</Detail>
           {shown.valid_until && <Detail label={t('prescriptions.fields.valid_until')}>{day(shown.valid_until)}</Detail>}
         </div>
 

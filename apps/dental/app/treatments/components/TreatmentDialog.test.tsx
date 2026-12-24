@@ -118,7 +118,8 @@ describe('a form that is being saved', () => {
 
 describe('the money of a treatment that is owed', () => {
   // 800.00, of which 300.00 are paid
-  const owed = { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 }
+  const owed: Treatment = { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 }
+  const done = { status: 'completed', credit_left_cents: 0 }
   const field = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
   const type = (name: string, value: string) => {
     fireEvent.focus(field(name))
@@ -145,21 +146,18 @@ describe('the money of a treatment that is owed', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', expect.objectContaining({
-      price_cents: 100000, pending_balance_cents: 70000, expected_money: [{ price_cents: 80000, balance_cents: 50000 }],
+      price_cents: 100000, pending_balance_cents: 70000, expected_money: [{ price_cents: 80000, balance_cents: 50000, ...done }],
     })))
   })
 
   it('remembers what is owed after a price typed wrong', async () => {
-    const onUpdate = vi.fn(async () => ({ ok: true }))
-    await openOwed(onUpdate)
+    await openOwed(vi.fn(async () => ({ ok: true })))
 
+    // Under what was paid nothing is owed
     type('sale_price', '80')
-    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
-    expect(await screen.findByText('treatments.errors.priceBelowPaid')).toBeDefined()
-    expect(onUpdate).not.toHaveBeenCalled()
+    expect(field('pending_balance')).toBeNull()
 
     type('sale_price', '800')
-    await waitFor(() => expect(screen.queryByText('treatments.errors.priceBelowPaid')).toBeNull())
     expect(field('pending_balance').value).toBe('500')
   })
 
@@ -234,17 +232,8 @@ describe('an error that another field puts right', () => {
   }
   const goes = (message: string) => waitFor(() => expect(screen.queryByText(message)).toBeNull())
 
-  it('goes when a completed one gets its price', async () => {
-    await openWith({ status: 'completed', sale_price: 0 })
-    save()
-    await screen.findByText('treatments.errors.completedRequiresPrice')
-
-    write('sale_price', '350')
-    await goes('treatments.errors.completedRequiresPrice')
-  })
-
   it('goes when the price is enough for what is owed', async () => {
-    await openWith({ sale_price: 350, pending_balance: 500 })
+    await openWith({ status: 'completed', sale_price: 350, pending_balance: 500 })
     save()
     await screen.findByText('treatments.errors.balanceExceedsPrice')
 
@@ -281,14 +270,14 @@ describe('an error that another field puts right', () => {
     expect(screen.queryByText(/errors/)).toBeNull()
   })
 
-  it('goes when they correct what is owed instead of the price', async () => {
-    await openWith({}, { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 })
-    write('sale_price', '200')
+  it('goes when they correct the price instead of what is owed', async () => {
+    await openWith({}, { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 })
+    write('pending_balance', '900')
     save()
-    await screen.findByText('treatments.errors.priceBelowPaid')
+    await screen.findByText('treatments.errors.balanceExceedsPrice')
 
-    write('pending_balance', '150')
-    await goes('treatments.errors.priceBelowPaid')
+    write('sale_price', '900')
+    await goes('treatments.errors.balanceExceedsPrice')
   })
 })
 
@@ -306,8 +295,9 @@ describe('the warning that somebody else has that hour', () => {
     fireEvent.change(document.getElementById('treatment-treatment_time')!, { target: { value: '10:00' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    const [[, asked]] = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    // The form also asks for the credit of the patient
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    const asked = await waitFor(() => calls.find(([url]) => url.includes('check-conflicts'))![1])
     expect(JSON.parse(String(asked.body))).toMatchObject({ time: '10:00', request_id: expect.any(String) })
     expect(onCreate.mock.calls[0][0].request_id).toBe(JSON.parse(String(asked.body)).request_id)
   })
@@ -460,12 +450,13 @@ describe('the lists of the form', () => {
 
   // Owing 1,234.57 of a price that went up by itself, the difference would count as already paid
   it('leave alone the price that was there when the person wrote what is owed', async () => {
-    const { rerender } = render(dialog())
+    const done = { kind: 'create', values: { status: 'completed' } } as const
+    const { rerender } = render(dialog({ target: done }))
     fireEvent.click(await screen.findByRole('button', { name: 'Limpieza' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'treatments.pendingBalance.hasPending' }))
     fireEvent.change(field('pending_balance'), { target: { value: '1234.57' } })
 
-    rerender(dialog({ services: services(150000) as never }))
+    rerender(dialog({ target: done, services: services(150000) as never }))
     await act(async () => {})
     expect(field('sale_price').value).toBe('1234.57')
   })

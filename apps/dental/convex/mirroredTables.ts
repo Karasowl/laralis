@@ -30,6 +30,7 @@ export const MIRRORED_TABLE_NAMES = [
   'marketing_campaign_status_history',
   'patients',
   'treatments',
+  'patient_credits',
   'expenses',
   'ai_chat_sessions',
   'ai_chat_messages',

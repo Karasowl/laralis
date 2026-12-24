@@ -4,17 +4,20 @@ import useSWR, { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn(async () => undefined)
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/patients/use-clinic-id', () => ({
   useClinicId: () => 'clinic-1',
   withClinic: (path: string, clinicId: string) => `${path}?clinicId=${clinicId}`,
 }))
+/** What the server answered for the list, if it did */
+let listed: { items: object[]; response?: object } = { items: [] }
 vi.mock('./use-swr-crud', () => ({
-  useSwrCrud: () => ({ items: [], response: undefined, loading: false, isValidating: false, refresh }),
+  useSwrCrud: () => ({ response: undefined, ...listed, loading: false, isValidating: false, refresh }),
 }))
 
+import type { TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { useTreatments } from './use-treatments'
 
 const fetchMock = vi.fn()
@@ -27,6 +30,7 @@ function saving<T>(change: (treatments: ReturnType<typeof useTreatments>) => Pro
 
 beforeEach(() => {
   vi.clearAllMocks()
+  listed = { items: [] }
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -34,6 +38,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('the totals of the list', () => {
+  const done = { id: 't1', status: 'completed', price_cents: 100000, pending_balance_cents: 0 }
+  const totals = () => renderHook(() => useTreatments({ autoLoad: false })).result.current
+
+  it('are not made up with the rows of the page when the server leaves them out', () => {
+    listed = { items: [done], response: { pagination: { total: 1 }, overallSummary: { pendingBalanceCents: 0 } } }
+    expect(totals()).toMatchObject({ filteredSummary: undefined, summary: { pendingBalanceCents: 0 } })
+  })
+
+  it('are worked out here for a list that comes without pages', () => {
+    listed = { items: [done], response: { data: [done] } }
+    expect(totals().filteredSummary).toMatchObject({ totalRevenue: 100000, totalTreatments: 1 })
+  })
 })
 
 describe('what the form offers', () => {
@@ -91,7 +110,7 @@ describe('saving a treatment', () => {
   it('sends the balance on screen with each payment', async () => {
     answers(200, { data: {} })
 
-    await saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
+    await saving((treatments) => treatments.registerPayment('t1', { amountCents: 25000, creditCents: 0, balanceCents: 60000 }))
 
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/treatments/t1/payment?clinicId=clinic-1')
@@ -100,6 +119,22 @@ describe('saving a treatment', () => {
       amount_cents: 25000,
       expected_balance_cents: 60000,
     })
+  })
+
+  it('sends what is paid with the credit, and knows its own payment when its answer got lost', async () => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    const pay = () => act(() => result.current.registerPayment('t1', { amountCents: 10000, creditCents: 25000, balanceCents: 60000 }))
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await pay()
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      amount_cents: 10000, credit_cents: 25000, expected_balance_cents: 60000,
+    })
+    answers(409, { code: 'balance_changed', balance_cents: 25000, price_cents: 60000 })
+    expect(await pay()).toEqual({ ok: true })
+
+    answers(409, { code: 'not_enough_credit', credit_cents: 5000 })
+    expect(await pay()).toMatchObject({ ok: false, code: 'not_enough_credit' })
+    expect(toast.error).toHaveBeenLastCalledWith(expect.stringContaining('notEnoughCredit'))
   })
 
   it('is done when the server says so, and the list on screen already shows it', async () => {
@@ -122,10 +157,21 @@ describe('saving a treatment', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
   }, 2000)
 
+  it('says which prescriptions stayed with the patient of before, and nothing when there are none', async () => {
+    answers(200, { data: { id: 't1' } })
+    await saving((treatments) => treatments.updateTreatment('t1', { patient_id: 'p2' }))
+    expect(toast.info).not.toHaveBeenCalled()
+
+    answers(200, { data: { id: 't1' }, released_prescriptions: ['2026-00007', '2026-00009'] })
+    await saving((treatments) => treatments.updateTreatment('t1', { patient_id: 'p2' }))
+    expect(toast.success).toHaveBeenCalledTimes(2)
+    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('prescriptionsStay'), expect.anything())
+  })
+
   it('brings the list again when the connection is lost, because it may have been saved', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
-    const result = await saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
+    const result = await saving((treatments) => treatments.registerPayment('t1', { amountCents: 25000, creditCents: 0, balanceCents: 60000 }))
 
     expect(result).toEqual({ ok: false, isLost: true })
     expect(refresh).toHaveBeenCalled()
@@ -134,7 +180,7 @@ describe('saving a treatment', () => {
 
   it('knows that a payment was saved when it is sent again after its answer got lost', async () => {
     const { result } = renderHook(() => useTreatments({ autoLoad: false }))
-    const pay = (amountCents: number) => act(() => result.current.registerPayment('t1', amountCents, 60000))
+    const pay = (amountCents: number) => act(() => result.current.registerPayment('t1', { amountCents, creditCents: 0, balanceCents: 60000 }))
     const loseAnswer = () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const leaves = (balance_cents: number) => answers(409, { code: 'balance_changed', balance_cents, price_cents: 60000 })
 
@@ -156,8 +202,54 @@ describe('saving a treatment', () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
   })
 
+  describe('sending a change again after its answer got lost', () => {
+    const money = { price_cents: 60000, balance_cents: 45000, credit_left_cents: 0 }
+    const open = { ...money, status: 'pending' as const }
+    const cancelled = { ...money, status: 'cancelled' as const }
+    /** The second try of the same change, when the server says that it is like this now */
+    const again = async (changes: TreatmentChanges, now: object) => {
+      const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+      const send = () => act(() => result.current.updateTreatment('t1', changes))
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      expect(await send()).toMatchObject({ isLost: true })
+      answers(409, { price_cents: 60000, balance_cents: 0, ...now })
+      return { second: await send(), third: await send() }
+    }
+
+    it.each([
+      ['one', open, { code: 'balance_changed' }, { isFinal: false, current: { priceCents: 60000, balanceCents: 0 } }],
+      ['a cancelled one', cancelled, { code: 'changed_state', status: 'completed' }, { isFinal: true }],
+    ])('knows that %s was completed and charged', async (_name, onScreen, now, refused) => {
+      const { second, third } = await again({ status: 'completed', pending_balance_cents: 0, expected_money: [onScreen] }, now)
+      expect(second).toEqual({ ok: true })
+      expect(toast.success).toHaveBeenCalledWith('treatments.complete.charged')
+      // When nothing got lost, somebody else did it
+      expect(third).toMatchObject({ ok: false, code: now.code, ...refused })
+    })
+
+    it.each([
+      ['completed and left owed', { status: 'completed', balance_cents: 45000 }, true],
+      ['opened again by somebody else, and not completed', { status: 'scheduled', balance_cents: 45000 }, false],
+      ['completed by somebody else, who charged a part', { status: 'completed', balance_cents: 10000 }, false],
+      ['completed by somebody else, with another price', { status: 'completed', balance_cents: 45000, price_cents: 50000 }, false],
+    ])('knows whether a cancelled one was %s', async (_name, now, ok) => {
+      const { second } = await again({ status: 'completed', expected_money: [cancelled] }, { code: 'changed_state', ...now })
+      expect(second).toMatchObject({ ok })
+    })
+
+    // The server recognizes these ones, so when it refuses them they are not what was saved
+    it.each([
+      ['what was left in favor of the patient', { status: 'cancelled', money_answer: 'credit' }, { code: 'changed_state', status: 'cancelled', balance_cents: 45000 }],
+      ['what was over with a lower price', { price_cents: 50000, pending_balance_cents: 0, money_answer: 'credit' }, { code: 'balance_changed', price_cents: 50000 }],
+      ['the credit that pays it', { status: 'completed', pending_balance_cents: 0, credit_cents: 20000 }, { code: 'balance_changed' }],
+    ] as const)('does not take what somebody else did for %s', async (_name, changes, now) => {
+      const { second } = await again({ ...changes, expected_money: [open] }, now)
+      expect(second).toMatchObject({ ok: false, code: now.code })
+    })
+  })
+
   it('tells apart what trying again would not change', async () => {
-    const pay = () => saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
+    const pay = () => saving((treatments) => treatments.registerPayment('t1', { amountCents: 25000, creditCents: 0, balanceCents: 60000 }))
 
     answers(409, { code: 'payment_not_allowed' })
     expect(await pay()).toMatchObject({ ok: false, isFinal: true })
@@ -173,7 +265,7 @@ describe('saving a treatment', () => {
 
   it('does not know whether it was saved when the server breaks halfway, so it can recognize it later', async () => {
     const { result } = renderHook(() => useTreatments({ autoLoad: false }))
-    const pay = () => act(() => result.current.registerPayment('t1', 25000, 60000))
+    const pay = () => act(() => result.current.registerPayment('t1', { amountCents: 25000, creditCents: 0, balanceCents: 60000 }))
 
     answers(500, {})
     expect(await pay()).toMatchObject({ ok: false, isLost: true })
@@ -202,6 +294,31 @@ describe('saving a treatment', () => {
     })
     expect(result).toMatchObject({ ok: false, isFinal: false, current: { priceCents: 60000, balanceCents: 10000 } })
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.paidChanged')
+  })
+
+  it.each([
+    ['money_answer_required', { paid_cents: 40000 }, undefined],
+    ['credit_used', { left_cents: 60000, credit_cents: 10000 }, { leftCents: 60000, availableCents: 10000 }],
+  ])('leaves the words to the window that asks, and brings what it needs: %s', async (code, extra, credit) => {
+    answers(409, { code, price_cents: 60000, balance_cents: 20000, ...extra })
+    const result = await saving((treatments) => treatments.updateTreatment('t1', { status: 'cancelled' }))
+    expect(result).toMatchObject({ ok: false, code, current: { priceCents: 60000, balanceCents: 20000 } })
+    expect(result.credit).toEqual(credit)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['refunding it', (treatments: ReturnType<typeof useTreatments>) => treatments.refundTreatment('t1', 'Error', 60000)],
+    ['cancelling it', (treatments: ReturnType<typeof useTreatments>) =>
+      treatments.updateTreatment('t1', { status: 'cancelled', money_answer: 'returned', refund_reason: 'Error' })],
+  ])('knows that it was refunded when the answer to %s got lost', async (_name, refund) => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    answers(400, { code: 'ALREADY_REFUNDED' })
+    expect(await act(() => refund(result.current))).toMatchObject({ ok: false, isFinal: true })
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await act(() => refund(result.current))).toMatchObject({ isLost: true })
+    expect(await act(() => refund(result.current))).toEqual({ ok: true })
   })
 
   it('says that it is gone when somebody deleted what was being refunded', async () => {

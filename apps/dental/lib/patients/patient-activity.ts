@@ -1,4 +1,4 @@
-import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { getOwedCents } from '@/lib/calc/treatment-payment'
 
 export interface PatientActivity {
   treatments: number
@@ -6,7 +6,10 @@ export interface PatientActivity {
   visits: number
   /** Completed and not given back */
   spent_cents: number
+  /** Owed for what is already done */
   balance_cents: number
+  /** What is left to pay of their appointments */
+  booked_cents: number
 }
 
 type TreatmentRow = Record<string, any>
@@ -20,7 +23,7 @@ export function summarizePatientActivity(treatments: TreatmentRow[]): Map<string
     const id = treatment.patient_id
     if (!id || treatment.status === 'cancelled') continue
 
-    const entry = activity.get(id) ?? { treatments: 0, visits: 0, spent_cents: 0, balance_cents: 0 }
+    const entry = activity.get(id) ?? { treatments: 0, visits: 0, spent_cents: 0, balance_cents: 0, booked_cents: 0 }
     const visited = days.get(id) ?? new Set<string>()
     visited.add(String(treatment.treatment_date ?? '').slice(0, 10))
     days.set(id, visited)
@@ -30,9 +33,9 @@ export function summarizePatientActivity(treatments: TreatmentRow[]): Map<string
     if (treatment.status === 'completed' && !treatment.is_refunded) {
       entry.spent_cents += Math.round(Number(treatment.price_cents) || 0)
     }
-    if (canRegisterTreatmentPayment(treatment)) {
-      entry.balance_cents += getTreatmentOutstandingBalanceCents(treatment)
-    }
+    const { doneCents, bookedCents } = getOwedCents(treatment)
+    entry.balance_cents += doneCents
+    entry.booked_cents += bookedCents
     activity.set(id, entry)
   }
 

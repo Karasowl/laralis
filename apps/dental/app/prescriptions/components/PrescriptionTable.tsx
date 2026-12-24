@@ -39,6 +39,8 @@ interface PrescriptionTableProps extends PrescriptionActions {
   /** Some are left out by them, so an empty list does not mean there are none */
   filters: PrescriptionFilterValues
   search: string
+  /** The last one that was created here. The list goes back to its first page to show it */
+  newestId?: string
   onSearch: (search: string) => void
 }
 
@@ -59,6 +61,7 @@ export function PrescriptionTable({
   loading,
   filters,
   search,
+  newestId,
   onSearch,
   ...actions
 }: PrescriptionTableProps) {
@@ -70,7 +73,7 @@ export function PrescriptionTable({
 
   // The shared table keeps its page, and what another search finds would open by its end. Without rows for
   // a moment, which nobody sees, it goes back to the first page and keeps the order that the person chose
-  const listKey = JSON.stringify([filters, search])
+  const listKey = JSON.stringify([filters, search, newestId])
   const [shownKey, setShownKey] = useState(listKey)
   useLayoutEffect(() => setShownKey(listKey), [listKey])
 
@@ -111,10 +114,10 @@ export function PrescriptionTable({
     render: (value) => <Badge variant="outline">{value}</Badge>,
   }
   const status: Column<PrescriptionRow> = {
-    key: 'status',
+    key: 'shownStatus',
     label: t('fields.status'),
     className: CELL,
-    render: (_value, row) => <Badge variant={STATUS_BADGE[row.status]}>{t(`status.${row.status}`)}</Badge>,
+    render: (_value, { shownStatus }) => <Badge variant={STATUS_BADGE[shownStatus]}>{t(`status.${shownStatus}`)}</Badge>,
   }
   const menu: Column<PrescriptionRow> = {
     key: 'actions',

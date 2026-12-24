@@ -4,50 +4,16 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { showCalendarSyncToast } from '@/app/treatments/calendar-sync-toast'
+import { describeSavedChange, isAlreadySo } from '@/app/treatments/change-questions'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
-import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
+import { normalizeTreatmentForList, summarizeTreatments, type TreatmentTotals } from '@/convex/treatmentList'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import { sendChange } from '@/lib/patients/send-change'
 import { useChoices } from '@/lib/patients/use-choices'
 import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { useSwrCrud } from './use-swr-crud'
-
-// Calendar sync result from API
-interface CalendarSyncResult {
-  success: boolean
-  eventId?: string | null
-  error?: {
-    code: 'not_connected' | 'token_expired' | 'api_error' | 'invalid_status'
-    message: string
-  }
-}
-
-// Show toast based on calendar sync result
-function showCalendarSyncToast(calendarSync: CalendarSyncResult | undefined, t: (key: string) => string) {
-  if (!calendarSync) return
-
-  if (calendarSync.success) {
-    // Optional: show success toast (can be commented out if too noisy)
-    // toast.success(t('settings.calendar.syncSuccess'))
-  } else if (calendarSync.error) {
-    // Show warning based on error code
-    switch (calendarSync.error.code) {
-      case 'not_connected':
-        toast.warning(t('settings.calendar.syncNotConnected'), { duration: 5000 })
-        break
-      case 'token_expired':
-        toast.warning(t('settings.calendar.syncTokenExpired'), { duration: 5000 })
-        break
-      case 'invalid_status':
-        // Don't show for invalid status - this is expected behavior
-        break
-      case 'api_error':
-        toast.error(t('settings.calendar.syncApiError'), { duration: 5000 })
-        break
-    }
-  }
-}
 
 export interface Patient {
   id: string
@@ -88,6 +54,10 @@ export interface Treatment {
   pending_balance_cents?: number | null
   status: 'pending' | 'completed' | 'cancelled'
   notes?: string
+  /** The part of what was paid that came from the credit of the patient */
+  credit_used_cents?: number | null
+  /** What cancelling it left in the credit of the patient */
+  credit_left_cents?: number | null
   // Refund fields
   is_refunded?: boolean
   refunded_at?: string
@@ -99,21 +69,39 @@ export interface Treatment {
 /** `code` says why it was not saved, when the server gave a reason */
 export interface SaveResult {
   ok: boolean
+  /** As it was stored */
+  saved?: Treatment
   code?: TreatmentErrorCode
-  /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
+  /** Trying again would end the same: somebody else cancelled it, opened it again, gave its money back or deleted it */
   isFinal?: boolean
   /** No answer came, or the server broke halfway, so it may be saved */
   isLost?: boolean
   /** The money that is saved now, when it is not what the person had on screen */
   current?: { priceCents: number; balanceCents: number }
+  /** What cancelling it left in favor of the patient, and what they have now: not that much */
+  credit?: { leftCents: number; availableCents: number }
   /** What it says now, when somebody else wrote in it with the form open */
   changed?: { patient_id?: string; notes?: string }
 }
 
-const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
+/** What is charged of a treatment, and what was owed on screen by then */
+export interface Charge {
+  /** What the patient pays now */
+  amountCents: number
+  /** What is paid with the money that the patient has in favor */
+  creditCents: number
+  balanceCents: number
+}
+
+const FINAL_REASONS = [
+  'ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'changed_state', 'nothing_to_refund', 'payment_not_allowed', 'refund_not_allowed',
+]
+
+/** These ones have a window that asks the person, so they need no message */
+const ASKED_IN_A_WINDOW = ['money_answer_required', 'credit_used', 'price_required']
 
 /** These answers bring the money of now */
-const MONEY_CHANGED = ['balance_changed', 'paid_changed']
+const MONEY_CHANGED = ['balance_changed', 'paid_changed', 'money_answer_required', 'credit_used']
 
 interface UseTreatmentsOptions {
   /** Also bring the patients and services the form offers */
@@ -229,7 +217,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   // Same account the server makes, for the lists that come without pages
   const localSummary = useMemo(() => summarizeTreatments(uniqueTreatments as any[]), [uniqueTreatments])
   const summary = crud.response?.overallSummary || localSummary
-  const filteredSummary = crud.response?.filteredSummary || localSummary
+  // A page comes without them when the person may not see the reports. What its rows add up to would pass for the total
+  const filteredSummary: TreatmentTotals | undefined = crud.response?.pagination ? crud.response.filteredSummary : localSummary
   const pagination = crud.response?.pagination || {
     page: 0,
     pageSize: uniqueTreatments.length || 1,
@@ -263,7 +252,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   ): Promise<SaveResult> => {
     // None for a new one: the list comes by pages, and only the server knows which one it goes in
     const id = path.split('/')[1]
-    const change = JSON.stringify([path, body])
+    // What may be saved grows after losing an answer, and it is still the same change
+    const change = JSON.stringify([path, { ...body, expected_money: undefined }])
     const isRetry = lostChange.current === change
     lostChange.current = ''
     try {
@@ -271,14 +261,16 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       const result = await response.json().catch(() => ({}))
 
       if (!response.ok && !messages.wasDone?.(response.status, result, isRetry)) {
-        const { code, price_cents: priceCents, balance_cents: balanceCents } = result
+        const { code, price_cents: priceCents, balance_cents: balanceCents, left_cents: leftCents, credit_cents: availableCents } = result
         // With another code, what is not there is the patient or the service
         const isGone = Boolean(id) && response.status === 404 && (!code || code === 'NOT_FOUND')
         const isLost = response.status >= 500
         if (isLost) lostChange.current = change
-        toast.error(isGone
-          ? t('treatments.errors.treatmentNotFound')
-          : describeTreatmentError(t, response.status, result, messages.failed))
+        if (!ASKED_IN_A_WINDOW.includes(code)) {
+          toast.error(isGone
+            ? t('treatments.errors.treatmentNotFound')
+            : describeTreatmentError(t, response.status, result, messages.failed))
+        }
         return {
           ok: false,
           code,
@@ -286,16 +278,22 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
           changed: result.changed,
           isFinal: isGone || FINAL_REASONS.includes(code),
           ...(MONEY_CHANGED.includes(code) && { current: { priceCents, balanceCents } }),
+          ...(code === 'credit_used' && { credit: { leftCents, availableCents } }),
         }
       }
 
       showCalendarSyncToast(result.calendarSync, t)
       toast.success(messages.saved(result))
+      // The treatment is now of somebody else, and its prescription stayed with who received it
+      const stayed: string[] = result.released_prescriptions ?? []
+      if (stayed.length > 0) {
+        toast.info(t('treatments.prescriptionsStay', { count: stayed.length, numbers: stayed.join(', ') }), { duration: 10_000 })
+      }
       const saved = result.data && normalizeTreatmentForList(result.data)
       void changeCachedLists<Treatment>('/api/treatments', (rows) => method === 'DELETE'
         ? withoutRow(rows, id)
         : withSavedRow(rows, id, saved, { patient_id: 'patient' }))
-      return { ok: true }
+      return { ok: true, saved }
     } catch (error) {
       console.error('Error saving treatment:', error)
       toast.error(t('treatments.errors.connectionLost'))
@@ -320,7 +318,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   const updateTreatment = useCallback((id: string, changes: TreatmentChanges) =>
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
-      saved: () => t('common.updateSuccess', { entity }),
+      saved: ({ data }) => describeSavedChange(t, changes, data) ?? t('common.updateSuccess', { entity }),
+      wasDone: (_status, now, isRetry) => isRetry && isAlreadySo(changes, now),
     }), [entity, save, t])
 
   const deleteTreatment = useCallback((id: string) =>
@@ -332,13 +331,17 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     }), [entity, save, t])
 
   /** With the balance the person has on screen, so a second try does not charge twice */
-  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
-    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
+  const registerPayment = useCallback((id: string, { amountCents, creditCents, balanceCents }: Charge) =>
+    save(`/${id}/payment`, 'POST', {
+      amount_cents: amountCents,
+      ...(creditCents > 0 && { credit_cents: creditCents }),
+      expected_balance_cents: balanceCents,
+    }, {
       failed: t('treatments.payment.paymentError'),
       saved: () => t('treatments.payment.paymentSuccess'),
       // What is owed went down by just that
       wasDone: (_status, { code, balance_cents: nowOwed }, isRetry) =>
-        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
+        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents - creditCents,
     }), [save, t])
 
   /** With what the window says that is given back, in case somebody charged meanwhile */
@@ -346,6 +349,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     save(`/${id}/refund`, 'PATCH', { refund_reason: reason, expected_paid_cents: paidCents }, {
       failed: t('treatments.refund.error'),
       saved: () => t('treatments.refund.success'),
+      wasDone: (_status, { code }, isRetry) => isRetry && code === 'ALREADY_REFUNDED',
     }), [save, t])
 
   return {

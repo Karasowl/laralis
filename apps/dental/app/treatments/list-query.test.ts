@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getPresetRange } from '@/components/ui/smart-filters'
-import { readListState, toServerQuery, writeListState } from './list-query'
+import { isInList, readListState, toServerQuery, writeListState } from './list-query'
 
 describe('readListState', () => {
   it('starts with no filter at all', () => {
@@ -90,5 +90,32 @@ describe('toServerQuery', () => {
       hasBalance: false,
       today: '2026-12-23',
     })
+  })
+})
+
+describe('isInList', () => {
+  const treatment = {
+    patient_id: 'ana', patient: { first_name: 'Ana', last_name: 'Núñez' }, service_id: 'resin', service: { name: 'Resina' },
+    treatment_date: '2026-12-24', status: 'completed', price_cents: 80000, pending_balance_cents: 0,
+  }
+  const isShown = (address: string, patientId?: string) => isInList(treatment, readListState(address), { today: '2026-12-24', patientId })
+
+  it.each([
+    '', 'status=completed', 'type=treatments', 'q=nunez resina', 'from=2026-12-24&to=2026-12-24', 'service=resin,crown', 'min=800&max=800',
+    // It is in some of its pages
+    'page=3',
+  ])('shows it with "%s"', (address) => {
+    expect(isShown(address)).toBe(true)
+    expect(isShown(address, 'ana')).toBe(true)
+  })
+
+  it.each([
+    'status=pending', 'type=appointments', 'q=eva', 'to=2026-12-23', 'service=crown', 'patients=eva', 'max=500', 'balance=1',
+  ])('hides it with "%s"', (address) => {
+    expect(isShown(address)).toBe(false)
+  })
+
+  it('hides it in the list of somebody else', () => {
+    expect(isShown('', 'eva')).toBe(false)
   })
 })

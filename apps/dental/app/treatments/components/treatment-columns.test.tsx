@@ -65,8 +65,8 @@ it.each([
 
 describe('what each person can do', () => {
 
-  const menuWith = async (allowed: Partial<typeof actions>) => {
-    showCell('actions', allowed)
+  const menuWith = async (allowed: Partial<typeof actions>, treatment = owing) => {
+    showCell('actions', allowed, treatment)
     fireEvent.keyDown(screen.getByRole('button', { name: 'common.actions' }), { key: 'Enter' })
     return (await screen.findAllByRole('menuitem')).map((item) => item.textContent)
   }
@@ -81,6 +81,13 @@ describe('what each person can do', () => {
     const { onPay, onRefund } = actions
 
     expect(await menuWith({ onPay, onRefund })).toEqual(['treatments.payment.registerPayment', 'treatments.refund.button'])
+  })
+
+  it('has nothing to give back while nobody has paid', async () => {
+    const { onPay, onRefund, onDelete } = actions
+    const allowed = { onPay, onRefund, onDelete }
+
+    expect(await menuWith(allowed, { ...owing, pending_balance_cents: 80000 })).toEqual(['treatments.payment.registerPayment', 'common.delete'])
   })
 
   it('has no button to charge for whoever may only edit', async () => {
