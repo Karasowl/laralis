@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { translatePage } from '@/lib/patients/translated-page'
 import {
   clinicWith,
   day,
@@ -39,6 +40,33 @@ describe('sending the request', () => {
       requested_date: '2026-12-28',
       requested_time: '09:00',
     }])
+  })
+
+  it('works with the page translated by the browser', async () => {
+    const stopTranslating = translatePage()
+    try {
+      await openCalendar()
+      fireEvent.click(day('2026-12-28'))
+      await waitFor(() => expect(times()).toContain('09:00'))
+
+      let answerTimes!: (reply: Reply) => void
+      server.onTimes = () => new Promise((resolve) => { answerTimes = resolve })
+      fireEvent.click(day('2026-12-29'))
+      await screen.findByText('booking.loadingTimes')
+      await act(async () => answerTimes(slots('11:00')))
+      await screen.findByText('booking.steps.selectTime')
+      fireEvent.click(timeButton('11:00'))
+      await screen.findByTestId('public-booking-name')
+
+      server.onBook = () => 'offline'
+      fillForm()
+      submit()
+      await screen.findByRole('alert')
+      submit()
+      await waitFor(() => expect(server.sent).toHaveLength(2))
+    } finally {
+      stopTranslating()
+    }
   })
 
   it('goes out once, however many times the button is touched', async () => {

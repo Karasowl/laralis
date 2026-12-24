@@ -88,14 +88,8 @@ export function RefundDialog({
             disabled={isSubmitting || !reason.trim()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {tCommon('saving')}
-              </>
-            ) : (
-              t('button')
-            )}
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <span>{isSubmitting ? tCommon('saving') : t('button')}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

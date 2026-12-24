@@ -182,7 +182,7 @@ export function PaymentDialog({
             </Button>
             <Button type="submit" disabled={!isValid || isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isSubmitting ? t('saving') : t('registerPayment')}
+              <span>{isSubmitting ? t('saving') : t('registerPayment')}</span>
             </Button>
           </DialogFooter>
         </form>

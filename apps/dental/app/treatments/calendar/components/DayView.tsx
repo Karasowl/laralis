@@ -90,7 +90,7 @@ function SlotRow({ label, appointments, busyUntil, isHalfHour, freeSpace, classN
       >
         <span className="flex items-center gap-1">
           {overlaps && <AlertTriangle aria-hidden className="h-3 w-3 text-red-500" />}
-          {label}
+          <span>{label}</span>
         </span>
       </div>
 

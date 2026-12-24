@@ -46,7 +46,7 @@ export function LoadFailed({ isRetrying, onRetry, className }: LoadFailedProps) 
         // Not disabled while it tries: the keyboard would lose its place
         <Button aria-disabled={isRetrying} onClick={() => !isRetrying && onRetry()}>
           {isRetrying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {t('retry')}
+          <span>{t('retry')}</span>
         </Button>
       }
     />

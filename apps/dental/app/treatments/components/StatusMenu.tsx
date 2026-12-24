@@ -52,7 +52,7 @@ export function StatusMenu({ value, onChange }: StatusMenuProps) {
       >
         <Badge variant={BADGE_VARIANT[value]} className="cursor-pointer whitespace-nowrap">
           {isSaving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-          {t(`states.${value}`)}
+          <span>{t(`states.${value}`)}</span>
         </Badge>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

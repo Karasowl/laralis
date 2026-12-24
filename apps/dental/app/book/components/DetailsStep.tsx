@@ -143,7 +143,7 @@ export function DetailsStep({ form, config, service, date, time, sending, error,
         className={cn('w-full', SOLID_BLUE)}
       >
         {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-        {t(sending ? 'booking.actions.processing' : 'booking.actions.confirmBooking')}
+        <span>{t(sending ? 'booking.actions.processing' : 'booking.actions.confirmBooking')}</span>
       </Button>
     </form>
   )

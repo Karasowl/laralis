@@ -35,12 +35,12 @@ export function ListSearch({ search, onSearch, placeholder, total, noun, classNa
       />
       <p className="shrink-0 text-sm text-muted-foreground" aria-live="polite">
         {total !== undefined && (
-          <>
+          <span>
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
               {total}
             </span>{' '}
-            {noun}
-          </>
+            <span>{noun}</span>
+          </span>
         )}
       </p>
     </div>

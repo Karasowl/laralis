@@ -46,7 +46,7 @@ export function TimeSlots({ date, availability, selected, reveal, onSelect }: Ti
 
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {t(message)}
+          <span>{t(message)}</span>
         </p>
 
         {times === null && (
