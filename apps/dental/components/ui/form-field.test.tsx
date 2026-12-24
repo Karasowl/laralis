@@ -133,3 +133,23 @@ describe('InputField with numbers', () => {
     expect(document.activeElement).toBe(field)
   })
 })
+
+describe('InputField with dates', () => {
+  it('does not accept the year 90 when the person typed it with two digits', () => {
+    render(<InputField label="Fecha de compra" type="date" value="0090-03-15" onChange={() => {}} />)
+
+    expect(screen.getByLabelText<HTMLInputElement>('Fecha de compra').validity.valid).toBe(false)
+  })
+
+  it('accepts the dates of a clinic and the limits of each form', () => {
+    render(
+      <>
+        <InputField label="Nacimiento" type="date" value="1931-05-02" onChange={() => {}} />
+        <InputField label="Cita" type="date" value="2026-12-01" min="2026-12-24" onChange={() => {}} />
+      </>
+    )
+
+    expect(screen.getByLabelText<HTMLInputElement>('Nacimiento').validity.valid).toBe(true)
+    expect(screen.getByLabelText<HTMLInputElement>('Cita').validity.valid).toBe(false)
+  })
+})

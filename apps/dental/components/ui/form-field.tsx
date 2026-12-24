@@ -52,6 +52,9 @@ function FieldNote({ errorId, helpId, error, helperText }: { errorId: string; he
   return null;
 }
 
+/** A year typed with two digits is the year 90, not 1990. No record of a clinic is out of these dates. */
+const DATE_LIMITS = { min: '1900-01-01', max: '2100-12-31' };
+
 /** Some forms read what arrives with String(value). Without this they saved "[object Object]". */
 function readableAsText<E extends React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>>(event: E) {
   const { target } = event;
@@ -173,8 +176,8 @@ export const InputField = React.memo(
             }}
             placeholder={type === 'date' ? undefined : placeholder}
             disabled={disabled}
-            min={min}
-            max={max}
+            min={min ?? (type === 'date' ? DATE_LIMITS.min : undefined)}
+            max={max ?? (type === 'date' ? DATE_LIMITS.max : undefined)}
             step={step}
             className={cn(
               'h-11 sm:h-12 focus:border-primary focus:ring-primary',
