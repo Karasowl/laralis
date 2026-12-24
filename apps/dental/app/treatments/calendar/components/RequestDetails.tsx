@@ -4,10 +4,12 @@ import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Briefcase, Calendar, FileText, Mail, Phone, type LucideIcon } from 'lucide-react'
 import { ContactLinks } from '@/app/patients/components/ContactLinks'
+import { touchArea } from '@/components/ui/touch-area'
 import { minutesToTime, timeToMinutes } from '@/lib/calendar/clinic-time'
 import type { PendingRequest } from '@/lib/calendar/pending-request'
 import { formatCurrency } from '@/lib/money'
 import type { Patient } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { formatLongDay } from '../calendar-dates'
 
 interface RequestDetailsProps {
@@ -61,7 +63,12 @@ export function RequestDetails({ request, today, canSeeContact }: RequestDetails
 
       {patient_email && (
         <Fact icon={Mail} label={t('fields.email')}>
-          <a href={`mailto:${patient_email}`} className="underline underline-offset-4 hover:text-primary">{patient_email}</a>
+          <a
+            href={`mailto:${patient_email}`}
+            className={cn(touchArea, 'inline-block max-w-full underline underline-offset-4 hover:text-primary')}
+          >
+            {patient_email}
+          </a>
         </Fact>
       )}
 
