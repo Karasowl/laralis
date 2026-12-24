@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { verifyClinicAccess } from '@/lib/auth/verify-clinic-access'
 
 export const runtime = 'nodejs'
@@ -40,7 +41,7 @@ type TopServiceStat = {
  * nested shape (services?.name || 'Unknown', services?.category || null).
  *
  * NUMERIC FIDELITY: same lexicographic YYYY-MM-DD date boundaries (gte/lte),
- * same `count += 1`, same `total_revenue_cents += price_cents || 0` (integer
+ * same `count += 1`, same completed and not refunded income (integer
  * cents, no float math), same sort + slice as the Supabase branch.
  */
 async function getTopServicesFromConvex(params: {
@@ -74,6 +75,7 @@ async function getTopServicesFromConvex(params: {
   const treatments = treatmentsRaw
     .map(normalizeConvexRecord)
     .filter((treatment) => {
+      if (treatment.status !== 'completed' || treatment.is_refunded === true) return false
       if (startDate && String(treatment.treatment_date || '') < startDate) return false
       if (endDate && String(treatment.treatment_date || '') > endDate) return false
       return true
@@ -162,6 +164,8 @@ export async function GET(request: NextRequest) {
         `
         service_id,
         price_cents,
+        status,
+        is_refunded,
         services (
           name,
           category
@@ -169,6 +173,7 @@ export async function GET(request: NextRequest) {
       `
       )
       .eq('clinic_id', clinicId)
+      .eq('status', 'completed')
 
     // Apply date filters
     if (startDate) {
@@ -198,7 +203,7 @@ export async function GET(request: NextRequest) {
           }
         }
         acc[serviceId].count += 1
-        acc[serviceId].total_revenue_cents += treatment.price_cents || 0
+        acc[serviceId].total_revenue_cents += completedBilledRevenueCents(treatment)
         return acc
       },
       {} as Record<

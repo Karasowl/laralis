@@ -72,6 +72,7 @@ async function getTreatmentFrequencyFromConvex(params: {
   const treatments = treatmentsRaw
     .map(normalizeConvexRecord)
     .filter((treatment) => {
+      if (treatment.status === 'cancelled') return false
       if (startDate && String(treatment.treatment_date || '') < startDate) return false
       if (endDate && String(treatment.treatment_date || '') > endDate) return false
       return true
@@ -188,6 +189,7 @@ export async function GET(request: NextRequest) {
       `
       )
       .eq('clinic_id', clinicId)
+      .neq('status', 'cancelled')
 
     if (startDate) {
       query = query.gte('treatment_date', startDate)

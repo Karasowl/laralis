@@ -64,7 +64,7 @@ async function getPatientStatsFromConvex(
   const patientIdSet = new Set(patientIds)
   const treatments = convexTreatments
     .map((row) => normalizeConvexRecord(row))
-    .filter((t) => patientIdSet.has(t.patient_id))
+    .filter((t) => patientIdSet.has(t.patient_id) && t.status !== 'cancelled')
 
   const totalPatients = patients.length
   const newPatients = patients.filter((p) => {
@@ -167,6 +167,7 @@ export async function GET(request: NextRequest) {
       .from('treatments')
       .select('patient_id')
       .eq('clinic_id', clinicId)
+      .neq('status', 'cancelled')
       .in('patient_id', patientIds)
 
     if (treatmentsError) {
