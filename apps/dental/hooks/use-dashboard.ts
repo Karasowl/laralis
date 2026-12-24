@@ -374,10 +374,13 @@ export function useDashboard(
     if (!clinicId || loadedGranularity.current === chartGranularity) return
     loadedGranularity.current = chartGranularity
     const request = ++lastChartRequest.current
-    fetchAll([{ endpoint: chartEndpoint(chartGranularity) }]).then(([data]) => {
+    const loadChart = async (canRetry: boolean) => {
+      const [data] = await fetchAll<any[]>([{ endpoint: chartEndpoint(chartGranularity) }])
       if (request !== lastChartRequest.current) return
-      setState(prev => ({ ...prev, charts: { ...prev.charts, revenue: data?.revenue || [] } }))
-    })
+      if (data?.revenue) setState(prev => ({ ...prev, charts: { ...prev.charts, revenue: data.revenue } }))
+      else if (canRetry) await loadChart(false)
+    }
+    void loadChart(true)
   }, [clinicId, chartGranularity, chartEndpoint, fetchAll])
 
   return { ...state, refetch: () => loadDashboardData() }

@@ -71,6 +71,26 @@ describe('useDashboard periods', () => {
     vi.useRealTimers()
   })
 
+  it('keeps the chart when its new detail could not be loaded', async () => {
+    let fail = false
+    mocks.fetchAll.mockImplementation(async (requests: Request[]) => fail
+      ? requests.map(() => ({}))
+      : answer(requests, 0, 0).map((response, index) => requests[index].endpoint.includes('/charts/revenue')
+        ? { revenue: [{ month: '1 dic', revenue: 5, expenses: 0 }] }
+        : response))
+    const { result, rerender } = renderHook(
+      ({ detail }: { detail: 'day' | 'week' }) => useDashboard({ clinicId: 'clinic-1', chartGranularity: detail }),
+      { initialProps: { detail: 'day' } }
+    )
+    await waitFor(() => expect(result.current.charts.revenue).toHaveLength(1))
+
+    fail = true
+    mocks.fetchAll.mockClear()
+    rerender({ detail: 'week' })
+    await waitFor(() => expect(mocks.fetchAll).toHaveBeenCalledTimes(2))
+    expect(result.current.charts.revenue).toHaveLength(1)
+  })
+
   it('does not compare with zero when the previous period could not be loaded', async () => {
     mocks.fetchAll.mockImplementation(async (requests: Request[]) =>
       answer(requests, 100000, 2).map((response, index) =>
