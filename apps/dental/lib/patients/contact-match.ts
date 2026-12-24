@@ -3,6 +3,8 @@
  * in many ways, so both sides are compared without case, accents, spaces or country code.
  */
 
+import { LOCAL_DIGITS, readPhones } from './phone-numbers'
+
 export interface PatientContact {
   name: string
   email?: string | null
@@ -16,16 +18,13 @@ interface PatientRecord {
   phone?: string | null
 }
 
-const LOCAL_PHONE_DIGITS = 10
-
 export function normalizeEmail(email: string | null | undefined): string {
   return (email ?? '').trim().toLowerCase()
 }
 
-/** Digits only, without the country code: "+52 722 123 4567" and "722 123 4567" are the same line */
-function normalizePhone(phone: string | null | undefined): string {
-  return (phone ?? '').replace(/\D/g, '').slice(-LOCAL_PHONE_DIGITS)
-}
+/** Without the country code: "+52 722 123 4567" and "722 123 4567" are the same line */
+const phoneLines = (phone: string | null | undefined): string[] =>
+  readPhones(phone).map(({ digits }) => digits.slice(-LOCAL_DIGITS))
 
 function nameWords(...names: Array<string | null | undefined>): string[] {
   return names.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -50,10 +49,10 @@ export function answersTo(patient: PatientRecord, name: string): boolean {
  */
 export function findPatientByContact<T extends PatientRecord>(patients: T[], contact: PatientContact): T | null {
   const email = normalizeEmail(contact.email)
-  const phone = normalizePhone(contact.phone)
+  const lines = phoneLines(contact.phone)
 
   const candidates = patients.filter((patient) =>
-    ((email && normalizeEmail(patient.email) === email) || (phone && normalizePhone(patient.phone) === phone)) &&
+    ((email && normalizeEmail(patient.email) === email) || phoneLines(patient.phone).some((line) => lines.includes(line))) &&
     answersTo(patient, contact.name)
   )
   const wordCount = nameWords(contact.name).length

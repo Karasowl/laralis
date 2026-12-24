@@ -19,6 +19,14 @@ describe('findPatientByContact', () => {
     expect(find('Luis Gómez', { phone: '+52 1 722 555 0102' })).toBe('luis')
   })
 
+  it('knows any of the numbers of a record that has two', () => {
+    const olga = { first_name: 'Olga', last_name: 'Quintana', phone: '55 3000 0001 / 55 9999 8888' }
+    const found = (phone: string) => findPatientByContact([olga], { name: 'Olga Quintana', phone })
+    expect(found('5530000001')).toBe(olga)
+    expect(found('+52 55 9999 8888')).toBe(olga)
+    expect(found('5500010000')).toBeNull()
+  })
+
   it('ignores accents, capital letters and the names that were left out', () => {
     expect(find('MARIA PEREZ', { phone: '7225550101' })).toBe('rosa')
     expect(find('rosa', { phone: '7225550101' })).toBe('rosa')
