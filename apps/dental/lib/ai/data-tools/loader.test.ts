@@ -259,6 +259,21 @@ describe('numbers the screens calculate', () => {
     ])
   })
 
+  it('finds the prescriptions that expired by their last day, because the saved status stays active', async () => {
+    const issued = { clinic_id: A, patient_id: 'p1', status: 'active', prescription_date: '2026-11-01' }
+    const expired = {
+      table: 'prescriptions',
+      filters: [{ field: 'status', op: 'eq', value: 'active' }, { field: 'valid_until', op: 'lt', value: '2026-12-24' }],
+      fields: ['id', 'valid_until'],
+    }
+    // It can be asked for before any prescription has a last day
+    tables.prescriptions = [{ ...issued, id: 'r1' }]
+    expect((await query(expired)).results).toEqual([])
+    tables.prescriptions.push({ ...issued, id: 'r2', valid_until: '2026-12-23' }, { ...issued, id: 'r3', valid_until: '2026-12-24' })
+    expect((await query(expired)).results).toEqual([{ id: 'r2', valid_until: '2026-12-23' }])
+    expect(buildDataToolsPrompt('2026-12-24')).toMatch(/\*\*prescriptions\*\*.*valid_until before today is Expired/)
+  })
+
   it('does not add up money for who cannot see the financial reports', async () => {
     const denied = ['financial_reports.view']
     expect((await query({ table: 'treatments', metrics: [{ op: 'sum', field: 'price_cents' }] }, denied)).error).toMatch(/permission/)

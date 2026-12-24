@@ -213,9 +213,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   prescriptions: {
     permission: 'prescriptions.view',
-    description: 'Prescriptions issued.',
+    description:
+      'Prescriptions issued. valid_until is the last day one is valid, and some have none. Nothing changes the saved status when that day passes: one with status=active and valid_until before today is Expired on the screens, so call it expired. The active ones are the rest with status=active, also those without valid_until.',
     fields: [
-      'id', 'prescription_number', 'patient_id', 'patient_name', 'prescription_date', 'diagnosis',
+      'id', 'prescription_number', 'patient_id', 'patient_name', 'prescription_date', 'valid_until', 'diagnosis',
       'status', 'prescriber_name', 'created_at',
     ],
     joins: [patientNameJoin],
