@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { getTranslations } from 'next-intl/server';
-import { clinicError, permissionError } from '@/app/api/assets/clinic-error';
+import { clinicError, isAnotherClinic, permissionError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.create');
-    if (forbidden) return permissionError();
+    if (forbidden || isAnotherClinic(body?.clinic_id, clinicId)) return permissionError();
     
     const t = await getTranslations();
     const input = readSupplyInput(body);

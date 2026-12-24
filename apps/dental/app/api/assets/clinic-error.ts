@@ -14,6 +14,13 @@ export async function permissionError() {
   return NextResponse.json({ error: text, message: text }, { status: 403 });
 }
 
+/**
+ * lib/clinic answers with another clinic of the person when the one of the screen is no longer theirs.
+ * What was written for one clinic is never stored in another.
+ */
+export const isAnotherClinic = (sentClinicId: unknown, clinicId: string) =>
+  typeof sentClinicId === 'string' && sentClinicId !== '' && sentClinicId !== clinicId;
+
 /** Something broke inside. The log keeps the reason, and the person reads what to do */
 export async function unexpectedError() {
   const text = (await getTranslations('supplies.errors'))('unexpected');

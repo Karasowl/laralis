@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
-import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { clinicError, isAnotherClinic, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
       clinicId,
       categoryPermission(typeCode, 'edit')
     );
-    if (forbidden) return permissionError();
+    if (forbidden || isAnotherClinic(searchParams.get('clinicId'), clinicId)) return permissionError();
 
     if (typeCode) {
       const t = await getTranslations('categories.errors');

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isAnotherClinic, permissionError } from '@/app/api/assets/clinic-error'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import {
@@ -105,6 +106,7 @@ export const POST = withPermission('expenses.create', async (request, context) =
       }
       const rawBody = bodyResult.data as Record<string, unknown>
       const clinicId = context.clinicId
+      if (isAnotherClinic(request.nextUrl.searchParams.get('clinicId'), clinicId)) return await permissionError()
 
       if (shouldUseConvexOnlyWritePath('expenses')) {
         return await createExpenseInConvex(clinicId, rawBody)

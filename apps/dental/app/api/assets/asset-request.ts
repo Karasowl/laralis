@@ -6,7 +6,7 @@ import { pesosToCents } from '@/lib/money';
 import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions';
 import { readJson } from '@/lib/validation';
 import { zAsset } from '@/lib/zod';
-import { clinicError, permissionError } from './clinic-error';
+import { clinicError, isAnotherClinic, permissionError } from './clinic-error';
 
 /** Answer with a text that the screen can show as it comes */
 export async function assetError(key: string, status: number) {
@@ -30,7 +30,7 @@ export async function readAssetRequest(request: NextRequest, permission: Permiss
   if ('error' in context) return { response: await clinicError(context.error) };
   const { clinicId, userId } = context;
   const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission);
-  if (forbidden) return { response: await permissionError() };
+  if (forbidden || isAnotherClinic(requestedClinicId, clinicId)) return { response: await permissionError() };
 
   if (typeof purchase_price_pesos === 'number') body.purchase_price_cents = pesosToCents(purchase_price_pesos);
   const result = zAsset.safeParse({ ...body, clinic_id: clinicId });
