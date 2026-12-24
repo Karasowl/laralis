@@ -4,7 +4,7 @@
  */
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { firstVisitByPatient, treatmentCost, treatmentIncome, treatmentProfit } from '../snapshot/period-totals'
-import { cents, dayOf } from '../snapshot/rows'
+import { dayOf } from '../snapshot/rows'
 import { assetDepreciation, serviceCosts, type ServiceCost } from '../snapshot/service-costs'
 import type { DataRow } from './catalog'
 

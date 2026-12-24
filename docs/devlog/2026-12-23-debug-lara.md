@@ -13,10 +13,11 @@ obligaciones: contestar con los mismos números que enseñan las pantallas y no 
 
 - Usando la app con un navegador de verdad y la clínica inventada, con cada tipo de usuario, en los tamaños del encargo, en
   claro y oscuro, en español e inglés, con el teclado abierto, sin internet y con el procesador cuatro veces más lento.
-- Con respuestas simuladas del modelo para todo lo que se repite, y unas 50 preguntas reales para comprobar lo que Lara
+- Con respuestas simuladas del modelo para todo lo que se repite, y unas 60 preguntas reales para comprobar lo que Lara
   contesta de verdad. La voz se probó con el servicio real, de ida y de vuelta.
 - Cada número se comparó con una cuenta hecha a mano sobre los registros y con el panel.
-- Al final se juntaron las ocho ramas en una copia desechable y se repitieron los usos principales ahí.
+- Antes de la última ronda se juntaron las ocho ramas en una copia desechable, para comprobar que Lara y el panel dan lo mismo.
+- Los cinco usos reales del encargo se repitieron con el código final.
 
 En cada error se cuenta qué veía la persona, la causa, qué cambió y cómo se comprobó.
 
@@ -74,18 +75,26 @@ Estos cambios tocan cómo se guardan los datos y llevan la revisión de otro age
 
 ### Doble toque y guardados a medias
 - **Cambio:** cada tarjeta lleva un número, así que confirmarla dos veces da un solo registro. Si falla uno de varios precios,
-  los demás vuelven a como estaban y el aviso lo dice.
+  todos vuelven a como estaban y el aviso lo dice.
+
+### Decía "no se cambió nada" sin saberlo
+- **Se veía:** si se perdía la conexión justo después de guardar, cerrar la tarjeta dejaba escrito que no había cambiado nada. La
+  persona lo volvía a registrar.
+- **Causa:** la tarjeta no distinguía un rechazo de una respuesta perdida, y su resultado se escribía en la conversación que
+  estuviera a la vista, que podía ser otra.
+- **Cambio:** el estado de cada tarjeta vive en su conversación. Si nadie sabe si se guardó, se dice, y se puede reintentar sin
+  repetirlo.
+- **Comprobado:** cortando la respuesta en el navegador después de guardar, y cambiando de conversación a la mitad.
 
 ## Permisos
 
 También llevan la revisión de otro agente.
 
 ### Lara contaba lo que la persona no podía ver
-- **Se veía:** un doctor sin permiso de finanzas recibía ingresos, gastos y punto de equilibrio. El historial de acciones se
-  podía leer sin ningún permiso.
-- **Causa:** el resumen se armaba completo para cualquiera, y además viajaba entero al navegador.
-- **Cambio:** cada parte del resumen, cada tabla que Lara busca y cada acción piden su permiso. Al navegador ya solo llega la
-  respuesta.
+- **Se veía:** un doctor sin permiso de finanzas recibía ingresos, gastos y punto de equilibrio.
+- **Causa:** el resumen se armaba completo para cualquiera.
+- **Cambio:** cada parte del resumen, cada tabla que Lara busca, cada acción y cada formulario piden su permiso. Al navegador ya
+  solo llega la respuesta, y las respuestas no cargan imágenes de internet.
 
 ### Contestaba con los datos de otra clínica
 - **Se veía:** al pedir una clínica a la que no se tiene acceso, contestaba con otra sin avisar.
@@ -113,7 +122,12 @@ También llevan la revisión de otro agente.
 ### Conversaciones de otro día que no abrían
 - **Se veía:** error 404 al abrir una sesión guardada, y conversaciones vacías en la lista.
 - **Causa:** la ruta buscaba en Supabase, que ya no existe.
-- **Cambio:** lee de Convex. La conversación se crea con la primera pregunta, y al borrarla se borran sus mensajes.
+- **Cambio:** lee de Convex. La conversación se crea con la primera pregunta, y al borrarla se borran sus mensajes. Los mensajes
+  nuevos llevan su clínica y se leen por índice, sin recorrer la tabla completa. Las conversaciones de antes siguen abriendo.
+
+### El título se cambiaba solo
+- **Se veía:** si la persona renombraba una conversación recién creada, el título automático podía pisar el suyo.
+- **Cambio:** el que escribió la persona se queda.
 
 ### Errores mudos o con detalles internos
 - **Se veía:** burbujas vacías, o el texto en inglés del proveedor con el estado de su cuenta.
@@ -173,6 +187,12 @@ Toca cómo se guardan los datos y lleva la revisión de otro agente.
 - **Cambio:** una definición por formulario, que comparten el navegador y el servidor, y un guardado que manda lo mismo que cada
   pantalla. Un costo anual se guarda por mes y la vista previa lo dice.
 
+### Un gasto podía quedar en otra clínica
+- **Se veía:** con dos pestañas en clínicas distintas, un gasto, un activo o un costo fijo dictado en una se guardaba en la otra.
+- **Causa:** esas tres rutas no leen la clínica del registro. Usan la de la dirección, o la última que abrió el navegador.
+- **Cambio:** la clínica de la ventana va en la dirección de todos los registros.
+- **Comprobado:** repetido antes del arreglo con dos pestañas, y otra vez después.
+
 ### Había registros que nunca se podían guardar
 - **Se veía:** pedía "Patient Id" y "Service Id". Plataforma, categoría y clínica siempre fallaban. "Femenino" o "Anual" no se
   aceptaban.
@@ -188,6 +208,15 @@ Toca cómo se guardan los datos y lleva la revisión de otro agente.
 ### Gastaba una consulta en cada dato
 - **Cambio:** montos, fechas, teléfonos, correos y nombres claros se leen sin el modelo, también como los escribe la voz: "1250
   pesos con 50 centavos", "5 de mayo de 1990", "ana arroba ejemplo punto com".
+
+## Lo que reportó la zona de cálculo sobre Lara
+
+Se repitió cada caso contra el código de esta rama y ninguno sigue: un activo sin vida útil cuesta cero al mes, los días de trabajo
+se leen de la columna que usa Tiempo, las citas canceladas, futuras y reembolsadas no suman, el punto de equilibrio sale de la regla
+común y comparar periodos cuenta a los pacientes de cada uno. Los archivos que citaba ya no existen o se reescribieron.
+
+Las reglas de `lib/ai/snapshot/` son las mismas que esa zona puso en `lib/calc`: `firstTreatmentDateByPatient`,
+`treatmentCostCents` y `calculateVariableCostShare`. Cuando las ramas estén juntas se pueden usar esas y borrar las de aquí.
 
 ## Archivos principales
 
@@ -215,6 +244,14 @@ Toca cómo se guardan los datos y lleva la revisión de otro agente.
 
 ## Lo que queda para otras zonas
 
+- `middleware.ts`: quien abre la app con la sesión terminada recibe una página en blanco y tiene que recargar. La respuesta lleva la
+  dirección de la entrada pero con código 200. La biblioteca de sesiones pierde el código al renovar o borrar las cookies
+  (`@convex-dev/auth/dist/nextjs/server/index.js`, línea 112). Propuesta: si la respuesta trae `location` y código 200, devolver
+  una redirección con las mismas cookies. Repetido en la app local, sin comprobar en Vercel.
+- `app/api/settings/time/route.ts`: guardar el horario borra los días de la semana elegidos, desde Tiempo y desde Lara. La rama de
+  costos ya lo corrige.
+- Repetir un guardado después de perder la respuesta solo queda protegido con los cambios de las ramas de pacientes y de costos,
+  que reconocen el número que Lara ya manda.
 - `next.config.mjs`: falta permitir audio generado en la política de seguridad. Lara ya no lo necesita, pero lo evita con un rodeo.
 - `hooks/use-api.ts`: las pantallas que lo usan no se enteran de lo que Lara guarda hasta que se recargan.
 - `convex/migration.ts`: guardar un mensaje recorre la tabla completa de mensajes. Con meses de uso va a ser lento.

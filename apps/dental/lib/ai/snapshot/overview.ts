@@ -7,7 +7,7 @@ import type { ClinicDataLoader } from '../data-tools'
 import { breakEven, type BreakEven } from './break-even'
 import { capacityIn, type Capacity } from './capacity'
 import { lastDays, monthRange, periodTotals, previousMonth, type DateRange, type PeriodTotals } from './period-totals'
-import { dayOf, round2, type Row } from './rows'
+import { dayOf, type Row } from './rows'
 import { loadCategories, loadCostInputs, loadRecipes } from './sources'
 import {
   assetDepreciation,
