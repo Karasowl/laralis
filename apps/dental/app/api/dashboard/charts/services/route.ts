@@ -5,7 +5,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const dateFrom = searchParams.get('date_from') || searchParams.get('startDate')
     const dateTo = searchParams.get('date_to') || searchParams.get('endDate')
 
-    const now = new Date()
+    const now = clinicToday()
     let start: Date | null = null
     let end: Date | null = null
     if (dateFrom && dateTo) {

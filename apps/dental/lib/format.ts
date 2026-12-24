@@ -9,16 +9,17 @@ export function formatCurrency(
   cents: number,
   locale: 'en' | 'es' = 'es'
 ): string {
-  const pesos = cents / 100;
+  const wholeCents = Math.round(cents);
   const localeCode = locale === 'es' ? 'es-MX' : 'en-US';
-  
+
   // Format as a decimal number with $ prefix (no currency code)
   const formatted = new Intl.NumberFormat(localeCode, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(pesos);
-  
-  return `$${formatted}`;
+  }).format(Math.abs(wholeCents) / 100);
+
+  // The minus sign goes before the symbol: -$46,800.00
+  return wholeCents < 0 ? `-$${formatted}` : `$${formatted}`;
 }
 
 /**

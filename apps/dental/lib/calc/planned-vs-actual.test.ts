@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { comparePlannedVsActual, plannedCostCategory } from './planned-vs-actual'
+
+describe('comparePlannedVsActual', () => {
+  it('meets a fixed cost with the expenses of the same kind, whatever its name', () => {
+    const result = comparePlannedVsActual(
+      [
+        { concept: 'Asistente', category: 'salaries', amount_cents: 900000 },
+        { concept: 'Local del centro', category: 'rent', amount_cents: 1200000 },
+      ],
+      [
+        { category: 'Personal', subcategory: 'Nómina', amount_cents: 850000 },
+        { category: 'Servicios', subcategory: 'Renta', amount_cents: 1200000 },
+      ]
+    )
+
+    expect(result).toMatchObject({ total_planned_cents: 2100000, total_actual_cents: 2050000, total_variance_cents: -50000 })
+    expect(result.category_breakdown).toMatchObject([
+      { category: 'Nómina', planned_cents: 900000, actual_cents: 850000, variance_cents: -50000 },
+      { category: 'Renta', planned_cents: 1200000, actual_cents: 1200000, variance_cents: 0, variance_pct: 0 },
+    ])
+    expect(result.category_breakdown[0].variance_pct).toBeCloseTo(-5.6, 1)
+  })
+
+  it('puts the same cost with the same name in one row', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'Gas', category: 'utilities', amount_cents: 80000 }, { concept: 'Contador', category: 'other', amount_cents: 50000 }],
+      [{ category: 'Servicios', subcategory: 'Gas', amount_cents: 80000 }, { category: 'Otros', subcategory: 'Contador', amount_cents: 50000 }]
+    )
+    expect(rows).toHaveLength(2)
+    expect(rows.every(row => row.variance_cents === 0)).toBe(true)
+  })
+
+  it('does not split a cost because of capital letters or accents', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'papeleria', category: 'other', amount_cents: 30000 }, { concept: 'Luz', category: 'utilities', amount_cents: 80000 }],
+      [{ category: 'Administrativos', subcategory: 'Papelería', amount_cents: 30000 }, { category: 'servicios', amount_cents: 80000 }]
+    )
+    expect(rows).toEqual([
+      expect.objectContaining({ category: 'papeleria', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Servicios', variance_cents: 0 }),
+    ])
+  })
+
+  it('follows the link that the person made between an expense and its fixed cost', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [
+        { id: 'fc-1', concept: 'Renta del local', category: 'rent', amount_cents: 1200000 },
+        { id: 'fc-2', concept: 'Contador', category: 'other', amount_cents: 150000 },
+      ],
+      [
+        { category: 'Administrativos', related_fixed_cost_id: 'fc-1', amount_cents: 1200000 },
+        { category: 'Administrativos', subcategory: 'Contabilidad', related_fixed_cost_id: 'fc-2', amount_cents: 150000 },
+        // The fixed cost was deleted
+        { category: 'Marketing', subcategory: 'Publicidad', related_fixed_cost_id: 'gone', amount_cents: 90000 },
+      ]
+    )
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Contador', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Marketing', planned_cents: 0, actual_cents: 90000 }),
+    ]))
+    expect(rows).toHaveLength(3)
+  })
+
+  it('believes the type of expense that the person chose before the names', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'Local', category: 'rent', amount_cents: 1200000 }],
+      [
+        { category: 'Administrativos', expense_category: 'rent', amount_cents: 1200000 },
+        { category: 'Servicios', subcategory: 'Laboratorio externo', expense_category: 'lab_fees', amount_cents: 30000 },
+        // "Otro" is what the form has before anyone chooses
+        { category: 'Servicios', subcategory: 'Luz', expense_category: 'other', amount_cents: 70000 },
+      ]
+    )
+    expect(rows).toEqual([
+      expect.objectContaining({ category: 'Servicios', actual_cents: 70000 }),
+      expect.objectContaining({ category: 'Insumos', actual_cents: 30000 }),
+      expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
+    ])
+  })
+
+  it('believes the concept before the category, and keeps the words of the person', () => {
+    expect(plannedCostCategory({ concept: 'Luz', category: 'other' })).toBe('Servicios')
+    expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')
+    expect(plannedCostCategory({ concept: 'Cuota del colegio', category: 'education' })).toBe('Cuota del colegio')
+    expect(plannedCostCategory({ concept: 'Contador', category: null })).toBe('Contador')
+    // The social security of the staff is not an insurance policy
+    expect(plannedCostCategory({ concept: 'Seguro Social', category: 'salaries' })).toBe('Nómina')
+    expect(plannedCostCategory({ concept: 'IMSS', category: 'other' })).toBe('Nómina')
+    expect(plannedCostCategory({ concept: 'Seguro del local', category: 'insurance' })).toBe('Seguros')
+  })
+})

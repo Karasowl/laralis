@@ -5,9 +5,9 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { countUniqueCompletedPatientsInRange } from '@/lib/calc/patient-metrics'
+import { countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { getFirstTreatmentDateByPatient, patientsAcquiredInRange } from '@/lib/calc/patient-acquisition'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     // If explicit dates are provided, use them as custom range (overrides period)
     const period = (dateFrom && dateTo) ? 'custom' : rawPeriod
 
-    const now = new Date()
+    const now = clinicToday()
     let start: Date
     let end: Date
     if (dateFrom && dateTo) {
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       end.setHours(23, 59, 59, 999)
     } else {
       start = new Date(now.getFullYear(), now.getMonth(), 1)
-      end = new Date(now)
+      end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
     }
 
     if (shouldReturnConvexData('dashboard')) {
@@ -48,18 +48,11 @@ export async function GET(request: NextRequest) {
 
       const startDate = formatDateToISO(start)
       const endDate = formatDateToISO(end)
-      const firstTreatmentByPatient = new Map<string, string>()
-      for (const treatment of treatments as any[]) {
-        if (!treatment.patient_id || treatment.status === 'cancelled') continue
-        const treatmentDate = String(treatment.treatment_date || '').slice(0, 10)
-        if (!treatmentDate) continue
-        const current = firstTreatmentByPatient.get(treatment.patient_id)
-        if (!current || treatmentDate < current) firstTreatmentByPatient.set(treatment.patient_id, treatmentDate)
-      }
-      const newly = patientsAcquiredInRange(firstTreatmentByPatient, startDate, endDate).size
-      const activeStart = new Date()
+      const newly = patientsAcquiredInRange(firstTreatmentDateByPatient(treatments), startDate, endDate).size
+      const today = formatDateToISO(now)
+      const activeStart = clinicToday()
       activeStart.setDate(activeStart.getDate() - 90)
-      const activeStartDate = activeStart.toISOString().split('T')[0]
+      const activeStartDate = formatDateToISO(activeStart)
 
       const attendedCount = countUniqueCompletedPatientsInRange(
         treatments,
@@ -67,12 +60,7 @@ export async function GET(request: NextRequest) {
         endDate
       )
 
-      const activeCount = new Set(
-        treatments
-          .filter((treatment: any) => String(treatment.treatment_date || '') >= activeStartDate)
-          .map((treatment: any) => treatment.patient_id)
-          .filter(Boolean)
-      ).size
+      const activeCount = countUniqueCompletedPatientsInRange(treatments, activeStartDate, today)
 
       return NextResponse.json({
         patients: {
@@ -110,13 +98,15 @@ export async function GET(request: NextRequest) {
     const attendedCount = uniquePatientIds.size
 
     // Pacientes activos (con tratamiento en últimos 90 días)
-    const activeStart = new Date()
+    const activeStart = clinicToday()
     activeStart.setDate(activeStart.getDate() - 90)
     const { data: activePatients, error: activeErr } = await supabaseAdmin
       .from('treatments')
       .select('patient_id')
       .eq('clinic_id', clinicId)
-      .gte('treatment_date', activeStart.toISOString().split('T')[0])
+      .eq('status', 'completed')
+      .gte('treatment_date', formatDateToISO(activeStart))
+      .lte('treatment_date', formatDateToISO(now))
     if (activeErr) throw activeErr
 
     const uniqueActiveIds = new Set(activePatients?.map(t => t.patient_id) || [])

@@ -129,7 +129,6 @@ export function calculateWorkingDaysInMonth(
   pattern: WorkingDaysConfig['manual']
 ): WorkingDaysResult {
   const today = new Date()
-  const startDate = new Date(year, month - 1, 1)
   const endDate = new Date(year, month, 0) // Last day of month
 
   const totalDays = endDate.getDate()
@@ -147,11 +146,7 @@ export function calculateWorkingDaysInMonth(
     }
 
     // Check if this day has elapsed
-    if (
-      currentDate.getFullYear() === today.getFullYear() &&
-      currentDate.getMonth() === today.getMonth() &&
-      day <= today.getDate()
-    ) {
+    if (currentDate <= today) {
       elapsedDays++
       if (isWorking) {
         elapsedWorkingDays++
@@ -294,6 +289,11 @@ export interface TreatmentRecord {
   treatment_date: string // ISO date string
 }
 
+const MIN_DAYS_TO_DETECT = 13
+
+/**
+ * Days of the week that the clinic opens, learned from two weeks of records at least.
+ */
 export function detectWorkingDayPattern(
   treatments: TreatmentRecord[],
   lookbackDays: number = 60,
@@ -310,9 +310,11 @@ export function detectWorkingDayPattern(
   cutoffDate.setDate(cutoffDate.getDate() - lookbackDays)
   cutoffDate.setHours(0, 0, 0, 0)
 
+  const lastDate = toCivilDateStart(referenceDate)
+
   const recentTreatments = treatments.filter(t => {
     const treatmentDate = toCivilDateStart(new Date(t.treatment_date))
-    return treatmentDate >= cutoffDate
+    return treatmentDate >= cutoffDate && treatmentDate <= lastDate
   })
 
   if (recentTreatments.length < minSampleSize) {
@@ -341,23 +343,35 @@ export function detectWorkingDayPattern(
     saturday: 0
   }
 
-  // Count opportunities for each day
-  const startDate = new Date(cutoffDate)
+  // Count worked days: several treatments on the same date are one day of work
+  const workedDates = new Set(
+    recentTreatments.map(t => toCivilDateStart(new Date(t.treatment_date)).getTime())
+  )
+
+  // Count opportunities for each day. The weeks before the first treatment are not
+  // closed days, a new clinic had not opened yet.
   const endDate = new Date(referenceDate)
   endDate.setHours(0, 0, 0, 0)
-  let currentDate = new Date(startDate)
+  const currentDate = new Date(Math.min(...Array.from(workedDates)))
+  // In its first days most weekdays have not come yet, and they would look closed
+  if (endDate.getTime() - currentDate.getTime() < MIN_DAYS_TO_DETECT * 86_400_000) return null
+
+  const weekOf = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)).getTime()
+  const workedWeeks = new Set(Array.from(workedDates, time => weekOf(new Date(time))))
+  const totalWeeks = Math.round((weekOf(endDate) - weekOf(currentDate)) / (7 * 86_400_000)) + 1
+  const opensMostWeeks = workedWeeks.size >= totalWeeks / 2
 
   while (currentDate <= endDate) {
-    const dayName = getDayName(getCivilDayOfWeek(currentDate))
-    dayOpportunities[dayName]++
+    // In a clinic that opens most weeks, one without a single patient is a vacation
+    if (!opensMostWeeks || workedWeeks.has(weekOf(currentDate))) {
+      dayOpportunities[getDayName(getCivilDayOfWeek(currentDate))]++
+    }
     currentDate.setDate(currentDate.getDate() + 1)
   }
 
-  // Count actual treatment days
-  recentTreatments.forEach(t => {
-    const date = new Date(t.treatment_date)
-    const dayName = getDayName(getCivilDayOfWeek(date))
-    dayCounts[dayName]++
+  workedDates.forEach(time => {
+    dayCounts[getDayName(new Date(time).getDay())]++
   })
 
   // Calculate frequency for each day (0-1)
@@ -407,7 +421,9 @@ export function getEffectivePattern(
     config.detected &&
     config.detected.confidence >= 60
   ) {
-    return patternToBoolean(config.detected.pattern)
+    const detected = patternToBoolean(config.detected.pattern)
+    // Who opens on different days every week has no pattern, but does work
+    if (Object.values(detected).some(Boolean)) return detected
   }
 
   // Priority 2: Use manual configuration

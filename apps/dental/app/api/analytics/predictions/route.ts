@@ -6,36 +6,22 @@ import { generatePrediction } from '@/lib/calc/predictions'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { completedBilledRevenueCents } from '@/lib/calc/metrics'
+import { clinicToday, formatDateToISO } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
 type ImportedRecord = Record<string, any>
 
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
-}
-
-/**
- * Replicates the Supabase read path for predictions using Convex as the source:
- *   .from('treatments')
- *   .select('price_cents, treatment_date')
- *   .eq('clinic_id', clinicId)
- *   .gte('treatment_date', startDate)   // lexicographic-safe on YYYY-MM-DD
- *   .order('treatment_date', { ascending: true })
- *
- * The same raw rows are fed into the shared generatePrediction() calc, so the
- * numeric result is identical to the Supabase branch.
- */
-async function getPredictionTreatmentsFromConvex(clinicId: string, startDate: string) {
-  const rows = await listConvexDocumentsByClinic('treatments', clinicId, 10000) as ImportedRecord[]
-
+/** Income of the treatments that were done and not refunded. Dates are YYYY-MM-DD. */
+function toIncomeRows(rows: ImportedRecord[], startDate: string, endDate: string) {
   return rows
-    .map(normalizeConvexRecord)
-    .filter((row) => String(row.treatment_date || '') >= startDate)
-    .sort((a, b) => String(a.treatment_date || '').localeCompare(String(b.treatment_date || '')))
+    .filter((row) => {
+      const date = String(row.treatment_date || '')
+      return date >= startDate && date <= endDate && completedBilledRevenueCents(row) > 0
+    })
     .map((row) => ({
-      price_cents: Number(row.price_cents) || 0,
+      price_cents: completedBilledRevenueCents(row),
       treatment_date: String(row.treatment_date),
     }))
 }
@@ -66,14 +52,14 @@ export async function GET(request: NextRequest) {
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view')
     if (forbidden) return forbidden
 
-    // Get historical data from last 12 months
-    const twelveMonthsAgo = new Date()
-    twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12)
-    const startDate = twelveMonthsAgo.toISOString().split('T')[0]
+    // The last 12 complete months: the one in progress would look like a fall
+    const today = clinicToday()
+    const startDate = formatDateToISO(new Date(today.getFullYear(), today.getMonth() - 12, 1))
+    const endDate = formatDateToISO(new Date(today.getFullYear(), today.getMonth(), 0))
 
     if (shouldReturnConvexData('treatments')) {
-      const convexTreatments = await getPredictionTreatmentsFromConvex(clinicId, startDate)
-      const convexPrediction = generatePrediction(convexTreatments)
+      const rows = await listConvexDocumentsByClinic('treatments', clinicId, 10000) as ImportedRecord[]
+      const convexPrediction = generatePrediction(toIncomeRows(rows, startDate, endDate))
 
       if (!convexPrediction) {
         return NextResponse.json({
@@ -97,10 +83,10 @@ export async function GET(request: NextRequest) {
 
     const { data: treatments, error } = await supabaseAdmin
       .from('treatments')
-      .select('price_cents, treatment_date')
+      .select('price_cents, treatment_date, status, is_refunded')
       .eq('clinic_id', clinicId)
       .gte('treatment_date', startDate)
-      .order('treatment_date', { ascending: true })
+      .lte('treatment_date', endDate)
 
     if (error) {
       console.error('[predictions] Error fetching treatments:', error)
@@ -111,7 +97,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Generate prediction
-    const prediction = generatePrediction(treatments || [])
+    const prediction = generatePrediction(toIncomeRows(treatments || [], startDate, endDate))
 
     if (!prediction) {
       return NextResponse.json({

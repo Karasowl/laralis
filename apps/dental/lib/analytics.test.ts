@@ -47,6 +47,168 @@ describe('business analytics contracts', () => {
     expect(insights.revenue_predictions.next_month.confidence).toBe(0)
   })
 
+  it('forecasts from complete months, not from the month in progress', () => {
+    const history = [
+      treatment({ id: 's', treatment_date: '2026-09-10', price_cents: 100000 }),
+      treatment({ id: 'o', treatment_date: '2026-10-10', price_cents: 120000 }),
+      treatment({ id: 'n', treatment_date: '2026-11-10', price_cents: 110000 }),
+      treatment({ id: 'd', treatment_date: '2026-12-02', price_cents: 5000 }),
+    ]
+    const { revenue_predictions: forecast } = generateBusinessInsights([history[3]], [], { history, today: '2026-12-03' })
+
+    expect(forecast.next_month).toMatchObject({ available: true, monthsOfData: 3, predictedValue: 110000, trend: 'stable' })
+    expect(forecast.next_quarter.predictedValue).toBe(330000)
+    // 335,000 already earned plus 29 of the 31 days of an average December. Nobody has come today
+    expect(forecast.year_end.predictedValue).toBe(335000 + Math.round(110000 * 29 / 31))
+  })
+
+  it('widens the range and lowers the confidence when the months are very different', () => {
+    const monthly = (prices: number[]) => prices.map((price_cents, index) =>
+      treatment({ id: `${index}`, treatment_date: `2026-${String(index + 1).padStart(2, '0')}-10`, price_cents }))
+    const steady = generateBusinessInsights([], [], { history: monthly([100000, 102000, 98000, 101000, 99000, 100000]), today: '2026-07-15' })
+    const uneven = generateBusinessInsights([], [], { history: monthly([10000, 250000, 20000, 240000, 30000, 50000]), today: '2026-07-15' })
+
+    expect(steady.revenue_predictions.next_month).toMatchObject({ predictedValue: 100000, confidence: 0.9, confidence_interval: [85000, 115000] })
+    expect(uneven.revenue_predictions.next_month).toMatchObject({ predictedValue: 100000, confidence: 0.4 })
+    const [low, high] = uneven.revenue_predictions.next_month.confidence_interval
+    expect(low).toBe(0)
+    expect(high).toBeGreaterThan(200000)
+  })
+
+  it('does not forecast a year below what it already earned', () => {
+    const history = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(month =>
+      treatment({ id: month, treatment_date: `2026-${month}-10`, price_cents: 400000 }))
+    history.push(treatment({ id: 'd', treatment_date: '2026-12-02', price_cents: 280000 }))
+    const { year_end: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-23' }).revenue_predictions
+
+    // 46,800 are already in the till, and 9 days of an average December are left, today included
+    expect(forecast.predictedValue).toBe(4680000 + Math.round(400000 * 9 / 31))
+    expect(forecast.confidence_interval).toEqual([4772903, 4819355])
+  })
+
+  it('closes the year with what was earned when no days are left', () => {
+    const history = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(month =>
+      treatment({ id: month, treatment_date: `2026-${month}-10`, price_cents: 400000 }))
+    history.push(treatment({ id: 'last', treatment_date: '2026-12-31', price_cents: 50000 }))
+    const { year_end: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-31' }).revenue_predictions
+
+    // A quiet December: the last night of the year does not bring another average month
+    expect(forecast).toMatchObject({ predictedValue: 4450000, confidence_interval: [4450000, 4450000] })
+  })
+
+  it('does not see a trend in a month with fewer working days', () => {
+    // 2,000 every day from Monday to Saturday: 27 days in October and 25 in November
+    const months = [['2026-08', 5200000], ['2026-09', 5200000], ['2026-10', 5400000], ['2026-11', 5000000]] as const
+    const history = months.map(([month, price_cents]) => treatment({ id: month, treatment_date: `${month}-10`, price_cents }))
+    const trendOf = (last: number) => generateBusinessInsights([], [], {
+      history: [...history.slice(0, 3), { ...history[3], price_cents: last }],
+      today: '2026-12-10',
+    }).revenue_predictions.next_month.trend
+
+    expect(trendOf(5000000)).toBe('stable')
+    // 12% less for each working day is a fall
+    expect(trendOf(4400000)).toBe('decreasing')
+    expect(trendOf(6000000)).toBe('increasing')
+  })
+
+  it('divides the new patients by their own days', () => {
+    // Nobody marks the appointments as completed: 30 people in 10 working days
+    const { avgNewPatientsPerDay, avgPatientsPerDay } = calculateKPIs([], [], {
+      workingDaysInPeriod: 1,
+      totalPatients: 30,
+      newPatientsDays: 10,
+    })
+    expect(avgNewPatientsPerDay).toBe(3)
+    expect(avgPatientsPerDay).toBe(0)
+  })
+
+  it('never forecasts a quarter below one of its months', () => {
+    const history = [
+      treatment({ id: 'a', treatment_date: '2026-09-10', price_cents: 20000 }),
+      treatment({ id: 'b', treatment_date: '2026-10-10', price_cents: 10000 }),
+      treatment({ id: 'c', treatment_date: '2026-11-10', price_cents: 1230000 }),
+    ]
+    const { revenue_predictions: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-03' })
+
+    expect(forecast.next_month.predictedValue).toBe(420000)
+    expect(forecast.next_quarter.predictedValue).toBe(1260000)
+  })
+
+  it('does not add the income of last year to the end of this one', () => {
+    const history = [
+      treatment({ id: '1', treatment_date: '2025-11-10', price_cents: 500000 }),
+      treatment({ id: '2', treatment_date: '2025-12-10', price_cents: 500000 }),
+      treatment({ id: '3', treatment_date: '2026-01-10', price_cents: 100000 }),
+      treatment({ id: '4', treatment_date: '2026-02-10', price_cents: 100000 }),
+      treatment({ id: '5', treatment_date: '2026-03-10', price_cents: 100000 }),
+    ]
+    const { year_end: yearEnd } = generateBusinessInsights(history, [], { history, today: '2026-04-10' }).revenue_predictions
+
+    // January to March (300,000), 21 days of April and eight months at the average of 260,000
+    expect(yearEnd.predictedValue).toBe(300000 + Math.round(260000 * (21 / 30 + 8)))
+  })
+
+  it('keeps cancelled, pending and refunded treatments out of the forecast', () => {
+    const month = (id: string, date: string) => treatment({ id, treatment_date: date, price_cents: 100000 })
+    const history = [
+      month('1', '2026-09-10'), month('2', '2026-10-10'), month('3', '2026-11-10'),
+      { ...month('4', '2026-11-11'), status: 'cancelled' },
+      { ...month('5', '2026-11-12'), status: 'scheduled' },
+      { ...month('6', '2026-11-13'), is_refunded: true },
+    ]
+    const { next_month: nextMonth } = generateBusinessInsights(history, [], { history, today: '2026-12-03' }).revenue_predictions
+    expect(nextMonth.predictedValue).toBe(100000)
+  })
+
+  it('treats a refund as lost cost, never as income', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1' }),
+      treatment({ id: 't-2', patient_id: 'p-2', is_refunded: true }),
+    ]
+    const kpis = calculateKPIs(treatments, [], { workingDaysInPeriod: 2 })
+    const insights = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    // One sale of 10,000 against the cost of both treatments (2 x 5,000)
+    expect(kpis.avgTreatmentValue).toBe(10000)
+    expect(kpis.avgMargin).toBe(0)
+    expect(kpis.avgPatientsPerDay).toBe(1)
+    // The refund ate the profit of the service: it is not among the profitable ones
+    expect(insights.service_analysis.most_profitable).toEqual([])
+    expect(insights.patient_insights.lifetime_value).toBe(5000)
+  })
+
+  it('spreads the profit of a service over its sales, like the profitability tab', () => {
+    const treatments = [
+      treatment({ id: 't-1', price_cents: 30000 }),
+      treatment({ id: 't-2', price_cents: 30000, is_refunded: true }),
+    ]
+    const { service_analysis: services } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    // 30,000 - 2 x 5,000 of cost, over one sale
+    expect(services.most_profitable[0]).toMatchObject({ frequency: 2, roi: 200, average_margin: 20000 })
+    expect(services.growth_opportunities[0]).toMatchObject({ average_margin: 20000 })
+  })
+
+  it('measures returning patients in a period without new ones', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000 }),
+      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000 }),
+      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000 }),
+    ]
+    const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    expect(insights).toEqual({ lifetime_value: 30000, retention_rate: 0.5, acquisition_rate: 0 })
+  })
+
+  it('survives treatments without a service and periods with only appointments', () => {
+    const orphan = treatment({ id: 't-1', service_id: null as unknown as string })
+    const { service_analysis: services } = generateBusinessInsights([orphan, treatment({ id: 't-2' })], [], { today: '2026-07-15' })
+    expect(services.most_profitable.map(service => service.service_id)).toEqual(['s-1'])
+
+    const scheduled = generateBusinessInsights([treatment({ status: 'scheduled' })], [], { today: '2026-07-15' })
+    expect(scheduled.service_analysis).toEqual({ most_profitable: [], growth_opportunities: [], declining_services: [] })
+  })
+
   it('uses configured capacity and period patient definitions', () => {
     const treatments = [
       treatment({ id: 't-1', patient_id: 'p-1', minutes: 60 }),

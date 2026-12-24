@@ -6,7 +6,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { collectedRevenueCents, getPreviousPeriodRange } from '@/lib/calc/metrics'
-import { parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +30,7 @@ interface DateRangeResult {
 }
 
 function computeRanges(period: SupportedPeriod, from?: string | null, to?: string | null): DateRangeResult {
-  const now = new Date()
+  const now = clinicToday()
 
   const startOfDay = (date: Date) => {
     const d = new Date(date)
@@ -110,7 +110,7 @@ function computeRanges(period: SupportedPeriod, from?: string | null, to?: strin
   return { current, previous, label: period === 'day' ? 'today' : period }
 }
 
-const toDateParam = (date: Date) => date.toISOString().split('T')[0]
+const toDateParam = formatDateToISO
 
 const sumRevenue = (rows: Array<Record<string, any>>) =>
   rows.reduce((acc, row) => acc + collectedRevenueCents(row), 0)
@@ -174,7 +174,7 @@ export async function GET(request: NextRequest) {
 
     const { data: currentTreatments, error: currentErr } = await supabaseAdmin
       .from('treatments')
-      .select('price_cents, amount_paid_cents, is_paid, status, treatment_date')
+      .select('price_cents, amount_paid_cents, is_paid, is_refunded, status, treatment_date')
       .eq('clinic_id', clinicId)
       .eq('status', 'completed')
       .gte('treatment_date', toDateParam(ranges.current.start))
@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
 
     const { data: previousTreatments, error: previousErr } = await supabaseAdmin
       .from('treatments')
-      .select('price_cents, amount_paid_cents, is_paid, status, treatment_date')
+      .select('price_cents, amount_paid_cents, is_paid, is_refunded, status, treatment_date')
       .eq('clinic_id', clinicId)
       .eq('status', 'completed')
       .gte('treatment_date', toDateParam(ranges.previous.start))

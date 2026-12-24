@@ -8,7 +8,8 @@ import {
   getLTVCACRatioQuality,
   calculateTargetCAC,
   calculateGrowthRate,
-  calculatePaybackPeriod
+  calculatePaybackPeriod,
+  createMarketingExpenseFilter
 } from './marketing'
 
 describe('Marketing Calculations', () => {
@@ -290,5 +291,49 @@ describe('Marketing Calculations', () => {
       // $1,000 / $333 = 3.003... ≈ 3.0
       expect(calculatePaybackPeriod(100000, 33333)).toBe(3.0)
     })
+  })
+})
+
+describe('Marketing expenses', () => {
+  const categories = [
+    { id: 'cat-marketing', name: 'marketing', display_name: 'Marketing', entity_type: 'expense', parent_id: null },
+    { id: 'cat-publicidad', name: 'publicidad', display_name: 'Publicidad', entity_type: 'expense', parent_id: 'cat-marketing' },
+    { id: 'cat-eventos', name: 'eventos', display_name: 'Eventos', entity_type: 'expense', parent_id: 'cat-marketing' },
+    { id: 'cat-insumos', name: 'insumos', display_name: 'Insumos', entity_type: 'expense', parent_id: null },
+    { id: 'cat-limpieza', name: 'limpieza', display_name: 'Limpieza', entity_type: 'expense', parent_id: 'cat-insumos' },
+  ]
+  const isMarketing = createMarketingExpenseFilter(categories)
+
+  it('counts the marketing category and its subcategories', () => {
+    expect(isMarketing({ category_id: 'cat-marketing', category: 'Marketing' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-publicidad', category: 'Publicidad' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-eventos', category: 'Eventos' })).toBe(true)
+  })
+
+  it('does not mix up an expense with a service or a platform of the same name', () => {
+    const withOthers = createMarketingExpenseFilter([
+      ...categories,
+      { id: 'srv-eventos', name: 'eventos', display_name: 'Eventos', entity_type: 'service', parent_id: null },
+    ])
+    expect(withOthers({ category_id: null, category: 'Eventos' })).toBe(true)
+    expect(withOthers({ category_id: 'cat-eventos', category: 'Eventos' })).toBe(true)
+  })
+
+  it('leaves the other categories out', () => {
+    expect(isMarketing({ category_id: 'cat-insumos', category: 'Insumos' })).toBe(false)
+    expect(isMarketing({ category_id: 'cat-limpieza', category: 'Limpieza' })).toBe(false)
+    expect(isMarketing({ category_id: null, category: null })).toBe(false)
+  })
+
+  it('believes the category that the person sees when an edit left an old id', () => {
+    expect(isMarketing({ category_id: 'cat-insumos', category: 'Marketing' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-insumos', category: 'Eventos' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-marketing', category: 'Insumos' })).toBe(false)
+    expect(isMarketing({ category_id: 'cat-publicidad', category: 'Volantes de mayo' })).toBe(true)
+  })
+
+  it('falls back to the written category when the expense has no category id', () => {
+    expect(isMarketing({ category_id: null, category: 'Marketing' })).toBe(true)
+    expect(isMarketing({ category_id: 'deleted', category: 'Publicidad' })).toBe(true)
   })
 })

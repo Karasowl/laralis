@@ -15,14 +15,17 @@ import {
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
-import { parseLocalDate, formatDateToISO } from '@/lib/date-utils'
+import { treatmentFixedPerMinuteCents, treatmentMinutes } from '@/lib/calc/treatment-cost'
+import { clinicToday, parseLocalDate, formatDateToISO } from '@/lib/date-utils'
 import {
   calculateWorkingDaysInRange,
   estimateConfiguredWorkingDaysInRange,
   getEffectivePattern,
-  type WorkingDaysConfig,
 } from '@/lib/calc/dates'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
+import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import { elapsedDaysPeriod, firstRecordDate, type Period } from '@/lib/calc/period'
+import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
 
 const querySchema = z.object({
   clinicId: z.string().optional(),
@@ -41,6 +44,24 @@ function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
   return rest
 }
 
+function toTreatmentData(row: ImportedRecord): TreatmentData {
+  return {
+    id: row.id,
+    service_id: row.service_id,
+    patient_id: row.patient_id,
+    treatment_date: row.treatment_date,
+    price_cents: Number(row.price_cents || 0),
+    amount_paid_cents: Number(row.amount_paid_cents || 0),
+    is_paid: row.is_paid === true,
+    is_refunded: row.is_refunded === true,
+    variable_cost_cents: Number(row.variable_cost_cents || 0),
+    fixed_per_minute_cents: treatmentFixedPerMinuteCents(row),
+    minutes: treatmentMinutes(row),
+    margin_pct: Number(row.margin_pct ?? 0),
+    status: row.status || 'pending',
+  }
+}
+
 /**
  * Convex read branch for reports/summary.
  *
@@ -55,10 +76,12 @@ function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
  * are clinic-scoped and use listConvexDocumentsByClinic (NOT listConvexTable).
  */
 async function getReportsSummaryRows(clinicId: string, startISO: string, endISO: string) {
-  const [treatmentsRaw, patientsRaw] = await Promise.all([
+  const [treatmentsRaw, patientsRaw, servicesRaw] = await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('patients', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('services', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
+  const serviceIds = new Set(servicesRaw.flatMap(row => [row.id, row.legacyId]).filter(Boolean).map(String))
 
   // Mirror Supabase: treatments filtered by treatment_date in [startISO, endISO].
   const treatmentRowsInRange = (treatmentsRaw || [])
@@ -70,33 +93,12 @@ async function getReportsSummaryRows(clinicId: string, startISO: string, endISO:
       return date >= startISO && date <= endISO
     })
 
-  const firstTreatmentByPatient = new Map<string, string>()
-  for (const raw of treatmentsRaw || []) {
-    const row = normalizeConvexRecord(raw) as ImportedRecord
-    if (!row.patient_id || row.status === 'cancelled') continue
-    const date = String(row.treatment_date || '').slice(0, 10)
-    if (!date) continue
-    const current = firstTreatmentByPatient.get(String(row.patient_id))
-    if (!current || date < current) firstTreatmentByPatient.set(String(row.patient_id), date)
-  }
+  const firstTreatmentByPatient = firstTreatmentDateByPatient(treatmentsRaw || [])
 
-  // Mirror Supabase: .filter(row => row.patient_id) then map to the same TreatmentData shape.
   const treatments: TreatmentData[] = treatmentRowsInRange
     .filter((row) => row.patient_id)
-    .map((row) => ({
-      id: row.id,
-      service_id: row.service_id,
-      patient_id: row.patient_id,
-      treatment_date: row.treatment_date,
-      price_cents: Number(row.price_cents || 0),
-      amount_paid_cents: Number(row.amount_paid_cents || 0),
-      is_paid: row.is_paid === true,
-      variable_cost_cents: Number(row.variable_cost_cents || 0),
-      fixed_per_minute_cents: Number(row.fixed_cost_per_minute_cents ?? 0),
-      minutes: Number(row.minutes ?? 0),
-      margin_pct: Number(row.margin_pct ?? 0),
-      status: row.status || 'pending',
-    })) as TreatmentData[]
+    // A deleted service has no name, so the lists by service leave it out
+    .map((row) => toTreatmentData(serviceIds.has(String(row.service_id)) ? row : { ...row, service_id: '' }))
 
   // Mirror Supabase: patients filtered by computed patientDate in [startISO, endISO].
   const patients: PatientData[] = (patientsRaw || [])
@@ -112,7 +114,10 @@ async function getReportsSummaryRows(clinicId: string, startISO: string, endISO:
       created_at: firstTreatmentByPatient.get(String(row.id)) || '',
     }))
 
-  return { treatments, patients }
+  // Forecasts look at the whole history of the clinic, not at the selected period.
+  const history = (treatmentsRaw || []).map(toTreatmentData)
+
+  return { treatments, patients, history }
 }
 
 export const GET = withPermission('financial_reports.view', async (request, context) => {
@@ -128,7 +133,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const { from, to } = parsed.data
     const clinicId = context.clinicId
 
-    const today = new Date()
+    const today = clinicToday()
     const defaultRangeEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0)
 
     const endDate = to ? parseLocalDate(to) : defaultRangeEnd
@@ -142,8 +147,8 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     }
 
     if (!from) {
-      startDate.setMonth(startDate.getMonth() - DEFAULT_MONTH_LOOKBACK)
       startDate.setDate(1)
+      startDate.setMonth(startDate.getMonth() - DEFAULT_MONTH_LOOKBACK)
     }
 
     const startISO = formatDateToISO(startDate)
@@ -151,6 +156,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     let treatments: TreatmentData[]
     let patients: PatientData[]
+    let history: TreatmentData[] | undefined
 
     if (shouldReturnConvexData('treatments')) {
       // Convex read branch (flag-gated). Auth + clinic scoping already enforced by
@@ -158,12 +164,13 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       const convexRows = await getReportsSummaryRows(clinicId, startISO, endISO)
       treatments = convexRows.treatments
       patients = convexRows.patients
+      history = convexRows.history
     } else {
       const [treatmentsResult, patientsResult] = await Promise.all([
         supabaseAdmin
           .from('treatments')
           .select(
-            'id, patient_id, service_id, treatment_date, status, price_cents, amount_paid_cents, is_paid, variable_cost_cents, fixed_cost_per_minute_cents, margin_pct, minutes'
+            'id, patient_id, service_id, treatment_date, status, price_cents, amount_paid_cents, is_paid, is_refunded, variable_cost_cents, fixed_cost_per_minute_cents, margin_pct, minutes'
           )
           .eq('clinic_id', clinicId)
           .gte('treatment_date', startISO)
@@ -192,20 +199,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       treatments = (treatmentsResult.data || [])
         .filter(row => row.patient_id)
-        .map(row => ({
-          id: row.id,
-          service_id: row.service_id,
-          patient_id: row.patient_id,
-          treatment_date: row.treatment_date,
-          price_cents: Number(row.price_cents || 0),
-          amount_paid_cents: Number(row.amount_paid_cents || 0),
-          is_paid: row.is_paid === true,
-          variable_cost_cents: Number(row.variable_cost_cents || 0),
-          fixed_per_minute_cents: Number(row.fixed_cost_per_minute_cents ?? 0),
-          minutes: Number(row.minutes ?? 0),
-          margin_pct: Number(row.margin_pct ?? 0),
-          status: row.status || 'pending',
-        })) as TreatmentData[]
+        .map(toTreatmentData)
 
       const firstTreatmentByPatient = await getFirstTreatmentDateByPatient(clinicId)
       patients = (patientsResult.data || [])
@@ -221,34 +215,6 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         }))
     }
 
-    // Use the already-filtered data from the date range (no more hardcoded "current month")
-    const periodTreatments = treatments
-    const periodPatients = patients
-
-    const completedPaidPeriod = periodTreatments.filter(t => collectedRevenueCents(t) > 0)
-    const revenuePeriod = completedPaidPeriod.reduce((sum, t) => sum + collectedRevenueCents(t), 0)
-    const completedPeriod = periodTreatments.filter(t => t.status === 'completed')
-    const billedPeriod = completedPeriod.reduce((sum, treatment) => sum + Math.max(0, treatment.price_cents || 0), 0)
-    const costPeriod = completedPeriod.reduce(
-      (sum, treatment) => sum
-        + Math.max(0, treatment.variable_cost_cents || 0)
-        + Math.max(0, treatment.fixed_per_minute_cents || 0) * Math.max(0, treatment.minutes || 0),
-      0
-    )
-    const averageMargin = billedPeriod > 0
-      ? ((billedPeriod - costPeriod) / billedPeriod) * 100
-      : 0
-
-    const dashboardData = {
-      patientsMonth: periodPatients.length,
-      treatmentsMonth: periodTreatments.length,
-      revenueMonth: revenuePeriod,
-      averageMargin: Math.round(averageMargin),
-    }
-
-    // Calculate days in the selected period for accurate avgPatientsPerDay
-    const periodDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1)
-
     let timeSettings: ImportedRecord | null = null
     if (shouldReturnConvexData('settings_time')) {
       const settingsRows = await listConvexDocumentsByClinic('settings_time', clinicId, 10) as ImportedRecord[]
@@ -259,7 +225,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     } else {
       const { data: settingsRow, error: settingsError } = await supabaseAdmin
         .from('settings_time')
-        .select('work_days, hours_per_day, working_days_config')
+        .select('work_days, working_days_per_month, hours_per_day, working_days_config')
         .eq('clinic_id', clinicId)
         .maybeSingle()
       if (settingsError) {
@@ -268,23 +234,51 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       timeSettings = settingsRow
     }
 
-    const configuredWorkDays = Math.max(1, Number(timeSettings?.work_days || 20))
-    const hoursPerDay = Math.max(0, Number(timeSettings?.hours_per_day || 0))
-    const workingDaysConfig = timeSettings?.working_days_config as WorkingDaysConfig | undefined
-    const workingDaysResult = workingDaysConfig
-      ? calculateWorkingDaysInRange(startDate, endDate, getEffectivePattern(workingDaysConfig))
-      : estimateConfiguredWorkingDaysInRange(startDate, endDate, configuredWorkDays)
-    const workingDaysInPeriod = Math.max(1, workingDaysResult.workingDays)
+    // Averages per day only divide by days that already happened since the first record
+    const todayISO = formatDateToISO(today)
+    const datesOf = (rows: TreatmentData[]) => rows.map(row => row.treatment_date.slice(0, 10))
+    const completedDates = datesOf((history ?? treatments).filter(row => row.status === 'completed'))
+    const elapsedSince = (dates: string[]) => elapsedDaysPeriod({ from: startISO, to: endISO }, {
+      today: todayISO,
+      firstRecord: firstRecordDate(dates, todayISO),
+      workedToday: completedDates.includes(todayISO),
+    })
+    const schedule = readWorkSchedule(timeSettings as TimeSettingsRow | null)
+    // A clinic can work more days than its schedule says, and they were days of work
+    const countDays = ({ from, to }: Period, workedDates: string[]) => {
+      const [start, end] = [parseLocalDate(from), parseLocalDate(to)]
+      const scheduled = schedule?.weekdays
+        ? calculateWorkingDaysInRange(start, end, getEffectivePattern(schedule.weekdays))
+        : estimateConfiguredWorkingDaysInRange(start, end, schedule?.workDaysPerMonth || 20)
+      return Math.max(1, scheduled.workingDays, new Set(workedDates).size)
+    }
+
+    const elapsed = elapsedSince(completedDates)
+    const workingDaysInPeriod = countDays(elapsed, datesOf(treatments.filter(row => row.status === 'completed')))
+    // A new patient counts since the first appointment, also when nobody marks it as done
+    const isVisit = (row: TreatmentData) => row.status !== 'cancelled'
+    const arrivals = elapsedSince(datesOf((history ?? treatments).filter(isVisit)))
 
     const insights = generateBusinessInsights(treatments, patients, {
       workingDaysInPeriod,
-      hoursPerDay,
+      hoursPerDay: schedule?.hoursPerDay ?? 0,
+      history,
+      today: todayISO,
+      period: elapsed,
     })
     const kpis = calculateKPIs(treatments, patients, {
-      daysInPeriod: periodDays,
       workingDaysInPeriod,
-      totalPatients: periodPatients.length
+      // Who has the first appointment later today is new, but today is not divided yet
+      totalPatients: patients.filter(patient => patient.created_at <= arrivals.to).length,
+      newPatientsDays: countDays(arrivals, datesOf(treatments.filter(isVisit)).filter(date => date <= arrivals.to)),
     })
+
+    const dashboardData = {
+      patientsMonth: patients.length,
+      treatmentsMonth: treatments.length,
+      revenueMonth: treatments.reduce((sum, treatment) => sum + collectedRevenueCents(treatment), 0),
+      averageMargin: Math.round(kpis.avgMargin),
+    }
 
     return NextResponse.json({
       data: {

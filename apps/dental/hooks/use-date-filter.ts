@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
-import { getPreviousPeriodRange } from '@/lib/calc/metrics'
+import { useEffect, useMemo, useState } from 'react'
+import { getPreviousPeriodRange, getSamePeriodLastYear } from '@/lib/calc/metrics'
+import { ALL_TIME_START } from '@/lib/calc/period'
+import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
 // Types moved here to avoid circular dependency with DateFilterBar
 export type DatePeriod = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'allTime' | 'custom'
@@ -27,7 +28,23 @@ interface UseDateFilterReturn {
   setCustomRange: (range: DateRange) => void
 }
 
+/** Today at the clinic. It changes at midnight, also with the page open since yesterday. */
+function useClinicToday(): string {
+  const [today, setToday] = useState(() => toClinicDateISO())
+  useEffect(() => {
+    const update = () => setToday(toClinicDateISO())
+    const interval = setInterval(update, 60_000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  return today
+}
+
 export function useDateFilter(): UseDateFilterReturn {
+  const today = useClinicToday()
   const [period, setPeriod] = useState<DatePeriod>('month')
   const [granularity, setGranularity] = useState<Granularity>('day')
   const [comparison, setComparison] = useState<ComparisonPeriod>('none')
@@ -38,7 +55,7 @@ export function useDateFilter(): UseDateFilterReturn {
 
   // Calculate current range based on period
   const currentRange = useMemo((): DateRange => {
-    const now = new Date()
+    const now = parseLocalDate(today)
     const year = now.getFullYear()
     const month = now.getMonth()
     const day = now.getDate()
@@ -71,11 +88,7 @@ export function useDateFilter(): UseDateFilterReturn {
 
     switch (period) {
       case 'today': {
-        const today = new Date(year, month, day)
-        return {
-          from: formatDate(today),
-          to: formatDate(today)
-        }
+        return { from: today, to: today }
       }
 
       case 'week': {
@@ -122,30 +135,24 @@ export function useDateFilter(): UseDateFilterReturn {
       }
 
       case 'allTime': {
-        // All time: from a very old date to today
-        // Using 2020-01-01 as a reasonable start for dental clinic data
-        const firstDay = new Date(2020, 0, 1)
-        const lastDay = new Date(year, month, day)
-
+        // The routes start "all time" at the first record of the clinic
         return {
-          from: formatDate(firstDay),
-          to: formatDate(lastDay)
+          from: ALL_TIME_START,
+          to: today
         }
       }
 
       default:
         return { from: '', to: '' }
     }
-  }, [period, customRange])
+  }, [period, customRange, today])
 
   // Calculate previous range for comparison
   const previousRange = useMemo((): DateRange | undefined => {
-    if (comparison === 'none' || !currentRange.from || !currentRange.to) {
+    // Nothing came before "all time", and it can only grow against itself a year ago
+    if (comparison === 'none' || period === 'allTime' || !currentRange.from || !currentRange.to) {
       return undefined
     }
-
-    const from = parseLocalDate(currentRange.from)
-    const to = parseLocalDate(currentRange.to)
 
     if (comparison === 'previous') {
       // Previous period of same length
@@ -153,21 +160,11 @@ export function useDateFilter(): UseDateFilterReturn {
     }
 
     if (comparison === 'last-year') {
-      // Same period last year
-      const prevFrom = new Date(from)
-      prevFrom.setFullYear(prevFrom.getFullYear() - 1)
-
-      const prevTo = new Date(to)
-      prevTo.setFullYear(prevTo.getFullYear() - 1)
-
-      return {
-        from: formatDateToISO(prevFrom),
-        to: formatDateToISO(prevTo)
-      }
+      return getSamePeriodLastYear(currentRange.from, currentRange.to)
     }
 
     return undefined
-  }, [comparison, currentRange])
+  }, [comparison, currentRange, period])
 
   return {
     period,

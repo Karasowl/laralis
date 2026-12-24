@@ -12,9 +12,12 @@
  * - Range <= 365 days -> weekly buckets  ("Sem 16 - 13 abr")
  * - Range >  365 days -> monthly buckets ("abr 2026")
  *
- * Labels are formatted with the Spanish (es-MX) locale to match the rest
- * of the dashboard UI.
+ * Labels use the language of the app, Spanish by default.
  */
+
+export type BucketLocale = 'es' | 'en'
+
+import { parseLocalDate } from '@/lib/date-utils'
 
 export type Granularity = 'day' | 'week' | 'month'
 
@@ -65,6 +68,17 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+function dayLabel(d: Date, locale: BucketLocale): string {
+  return d.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short' })
+}
+
+function monthLabel(d: Date, locale: BucketLocale, withYear: boolean): string {
+  return capitalize(d.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', {
+    month: 'short',
+    ...(withYear ? { year: 'numeric' } : {}),
+  }))
+}
+
 /**
  * Decide which bucket size to use for the given inclusive range.
  */
@@ -85,7 +99,8 @@ export function chooseGranularity(rangeStart: Date, rangeEnd: Date): Granularity
 export function buildBuckets(
   rangeStart: Date,
   rangeEnd: Date,
-  granularity: Granularity
+  granularity: Granularity,
+  locale: BucketLocale = 'es'
 ): TimeBucket[] {
   const buckets: TimeBucket[] = []
   const start = startOfDay(rangeStart)
@@ -99,9 +114,7 @@ export function buildBuckets(
         start: iso,
         end: iso,
         key: iso,
-        label: capitalize(
-          cursor.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })
-        ),
+        label: dayLabel(cursor, locale),
       })
       cursor.setDate(cursor.getDate() + 1)
     }
@@ -116,14 +129,11 @@ export function buildBuckets(
       weekEnd.setDate(weekEnd.getDate() + 6)
       const clippedEnd = weekEnd > end ? new Date(end) : weekEnd
       const wn = isoWeekNumber(cursor)
-      const labelDate = capitalize(
-        weekStart.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })
-      )
       buckets.push({
         start: toIsoDate(weekStart),
         end: toIsoDate(clippedEnd),
         key: toIsoDate(weekStart),
-        label: `Sem ${wn} · ${labelDate}`,
+        label: `${locale === 'en' ? 'Wk' : 'Sem'} ${wn} · ${dayLabel(weekStart, locale)}`,
       })
       cursor = new Date(cursor)
       cursor.setDate(cursor.getDate() + 7)
@@ -142,9 +152,7 @@ export function buildBuckets(
       start: toIsoDate(monthStart),
       end: toIsoDate(monthEnd),
       key: toIsoDate(new Date(cursor.getFullYear(), cursor.getMonth(), 1)),
-      label: capitalize(
-        cursor.toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })
-      ),
+      label: monthLabel(cursor, locale, true),
     })
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
   }
@@ -160,4 +168,49 @@ export function findBucketKey(buckets: TimeBucket[], isoDate: string): string | 
     if (isoDate >= b.start && isoDate <= b.end) return b.key
   }
   return null
+}
+
+export type ChartGranularity = Granularity | 'biweek'
+
+/**
+ * Periods of the income and expenses chart. The first and the last one are clipped to
+ * the range, and labels carry the year when the range crosses one, so none repeats.
+ */
+export function buildChartPeriods(
+  rangeStart: Date,
+  rangeEnd: Date,
+  granularity: ChartGranularity,
+  locale: BucketLocale = 'es'
+): TimeBucket[] {
+  const crossesYear = rangeStart.getFullYear() !== rangeEnd.getFullYear()
+  const longerThanAYear = rangeEnd.getTime() - rangeStart.getTime() >= 365 * DAY_MS
+  const withYear = (label: string, isoDate: string, needed: boolean) =>
+    needed ? `${label} ${isoDate.slice(0, 4)}` : label
+
+  if (granularity !== 'biweek') {
+    return buildBuckets(rangeStart, rangeEnd, granularity, locale).map(bucket => {
+      const start = parseLocalDate(bucket.start)
+      return {
+        ...bucket,
+        key: bucket.start,
+        label: granularity === 'month'
+          ? monthLabel(start, locale, crossesYear)
+          : withYear(dayLabel(start, locale), bucket.start, longerThanAYear),
+      }
+    })
+  }
+
+  return buildBuckets(rangeStart, rangeEnd, 'month', locale).flatMap(month => {
+    const first = parseLocalDate(month.start)
+    const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+    return [[1, 15], [16, lastDay]].flatMap(([from, to]) => {
+      const fullStart = toIsoDate(new Date(first.getFullYear(), first.getMonth(), from))
+      const fullEnd = toIsoDate(new Date(first.getFullYear(), first.getMonth(), to))
+      if (fullEnd < month.start || fullStart > month.end) return []
+      const start = fullStart < month.start ? month.start : fullStart
+      const end = fullEnd > month.end ? month.end : fullEnd
+      const label = `${monthLabel(first, locale, false)} ${from}-${to}`
+      return [{ key: start, start, end, label: withYear(label, start, crossesYear) }]
+    })
+  })
 }

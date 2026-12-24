@@ -10,6 +10,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { completedBilledRevenueCents } from '@/lib/calc/metrics'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -21,13 +22,9 @@ function normalizeConvexRecord(row: ImportedRecord) {
   return rest
 }
 
-// Replicates the exact Supabase read for the revenue branch:
-//   .from('treatments').select('treatment_date, price_cents')
-//     .eq('clinic_id', clinicId)
-//     [.gte('treatment_date', startDate)] [.lte('treatment_date', endDate)]
-// No status filter is applied (parity with the Supabase path). Date columns
-// are ISO date strings (YYYY-MM-DD), so lexicographic string comparison matches
-// Postgres range filtering for the same format. Money stays in integer cents.
+// Completed and not refunded treatments of the range. Date columns are ISO date
+// strings (YYYY-MM-DD), so lexicographic string comparison matches Postgres range
+// filtering for the same format. Money stays in integer cents.
 async function getRevenueTreatmentsFromConvex(
   clinicId: string,
   startDate: string | null,
@@ -42,11 +39,7 @@ async function getRevenueTreatmentsFromConvex(
       if (endDate && treatmentDate > endDate) return false
       return true
     })
-    .map(normalizeConvexRecord)
-    .map((row) => ({
-      treatment_date: (row as ImportedRecord).treatment_date,
-      price_cents: (row as ImportedRecord).price_cents,
-    }))
+    .map(normalizeConvexRecord) as Array<{ treatment_date: string; price_cents: number | null }>
 }
 
 export const GET = withPermission('financial_reports.view', async (request, context) => {
@@ -65,7 +58,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       // Build query
       let query = supabaseAdmin
         .from('treatments')
-        .select('treatment_date, price_cents')
+        .select('treatment_date, price_cents, status, is_refunded')
         .eq('clinic_id', clinicId)
 
       if (startDate) {
@@ -83,6 +76,8 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       treatments = data
     }
+
+    treatments = (treatments || []).filter(row => completedBilledRevenueCents(row) > 0)
 
     // Calculate total revenue
     const totalRevenueCents = treatments?.reduce(
