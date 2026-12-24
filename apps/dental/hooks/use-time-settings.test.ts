@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const { toastSuccess, toastError } = vi.hoisted(() => ({ toastSuccess: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }))
 vi.mock('next-intl', () => {
-  const t = (key: string) => key
+  const t = Object.assign((key: string) => key, { has: () => true })
   return { useTranslations: () => t }
 })
 
@@ -90,7 +90,8 @@ describe('useTimeSettings', () => {
 
   it('keeps the figures on screen when a refresh fails', async () => {
     const { result } = await load()
-    replies['/api/fixed-costs?clinicId=A'] = () => ({ status: 500, body: { error: 'boom' } })
+    // Not a passing failure, which may be tried again for a while before giving up
+    replies['/api/fixed-costs?clinicId=A'] = () => ({ status: 400, body: { error: 'boom' } })
     let ok = true
     await act(async () => { ok = await result.current.refreshData() })
     expect(ok).toBe(false)
@@ -108,11 +109,13 @@ describe('useTimeSettings', () => {
     expect(result.current.calculations.fixedCostPerMinuteCents).toBe(0)
   })
 
-  it('says that the cost is unknown for a role that cannot see the fixed costs', async () => {
-    replies['/api/fixed-costs?clinicId=A'] = () => ({ status: 403, body: { error: 'Forbidden' } })
-    replies['/api/assets/summary?clinicId=A'] = () => ({ status: 403, body: { error: 'Forbidden' } })
+  // The shared requests are about to give the reason translated
+  it.each(['Forbidden', 'connection.forbidden'])('says that the cost is unknown for a role that cannot see the fixed costs: %s', async (error) => {
+    replies['/api/fixed-costs?clinicId=A'] = () => ({ status: 403, body: { error } })
+    replies['/api/assets/summary?clinicId=A'] = () => ({ status: 403, body: { error } })
     const { result } = await load()
     expect(result.current.costsAvailable).toBe(false)
+    expect(result.current.error).toBeNull()
     expect(result.current.settings.work_days).toBe(22)
     expect(toastError).not.toHaveBeenCalled()
   })
@@ -121,7 +124,8 @@ describe('useTimeSettings', () => {
     const { result } = await load()
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
     await act(async () => { expect(await result.current.saveSettings({ work_days: 20 })).toBe(false) })
-    expect(toastError).toHaveBeenCalledWith('time.messages.noConnection')
+    // Its own text, or the shared one that is about to come
+    expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/^(time\.messages\.noConnection|connection\.offline)$/))
     expect(result.current.settings.work_days).toBe(22)
   })
 })

@@ -65,10 +65,12 @@ const NO_COSTS: FixedCost[] = []
 const SILENT = { updateState: false, showErrorToast: false }
 // The same pause as the other costs screens, which read with SWR
 const RETURN_PAUSE_MS = 5000
-// Answer of the API when the role cannot see the data. It is not a failure.
-const FORBIDDEN = 'Forbidden'
 // Texts of the browsers when a request does not reach the server
 const NO_CONNECTION = /failed to fetch|load failed|networkerror/i
+
+/** The role cannot see the data, which is not a failure. useApi gives the answer of the API, or its translation. */
+const isForbidden = (error: string | undefined, t: ReturnType<typeof useTranslations>) =>
+  error === 'Forbidden' || (t.has?.('connection.forbidden') && error === t('connection.forbidden'))
 
 const toSettings = (row?: TimeSettings | null): TimeSettings | null =>
   row
@@ -153,10 +155,10 @@ export function useTimeSettings(options: UseTimeSettingsOptions = {}) {
           : last?.depreciationCents ?? null,
       }
     })
-    const failed = [time, costs, assets].find(result => !result.success && result.error !== FORBIDDEN)
+    const failed = [time, costs, assets].find(result => !result.success && !isForbidden(result.error, t))
     if (!failed || !inSilence) setError(failed?.error ?? null)
     return !failed
-  }, [resolvedClinicId, readSettings, readFixedCosts, readAssets])
+  }, [resolvedClinicId, readSettings, readFixedCosts, readAssets, t])
 
   /** Reads everything again. What fails keeps its last value. Returns false when something failed. */
   const refreshData = useCallback(() => readAll(false), [readAll])
