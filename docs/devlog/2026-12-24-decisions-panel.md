@@ -56,6 +56,12 @@ Los ejemplos son de la clínica ficticia, "Este mes" al 24 de diciembre de 2026.
 - Costos guarda ahora desde qué mes aplica cada costo fijo (cálculo 8). La utilidad teórica y el punto de equilibrio de un mes pasado usan lo que
   costaba entonces. Subir la renta de $10,000 a $12,000 en diciembre ya no quita $2,000 a noviembre.
 - Costos deja de marcar como agotado lo que nadie contó (cálculo 13, costos 21). Lara usa la misma función que la pantalla de Insumos.
+- La quincena son 24 pagos al año y se guarda cada cuánto se paga un costo fijo (costos 15 y 27). Lo que se le dictaba a Lara contaba 26 y solo
+  guardaba el mes. Ahora manda el pago y cada cuánto, como la pantalla, y la ruta de Costos fijos calcula el mes. Un sueldo de $5,000 por quincena se
+  guarda como $10,000 al mes y no como $10,833.33. La ruta es de costos: hasta juntar su rama, esta todavía guarda 26 quincenas.
+  En inglés la opción dice "Twice a month", como esa pantalla.
+- Poner un precio pide "Definir precios" (costos). Lara siempre pregunta el precio de un servicio, así que solo lo ofrece a quien puede ponerlo. Sin
+  esto, un administrador contestaba todo y al final no se guardaba. En Servicios sí lo crea, con el precio propuesto.
 
 **Entrar directo a Tratamientos**
 - `components/dashboard/panel/use-panel-entry.ts` decide antes de pintar. Mientras no se sabe quién es, se ve la pantalla gris de carga.
@@ -75,7 +81,7 @@ Los ejemplos son de la clínica ficticia, "Este mes" al 24 de diciembre de 2026.
   y `app/api/marketing/campaigns`
 - Pantallas: `app/page.tsx`, `components/dashboard/**`, `hooks/use-date-filter.ts`
 - La X de los filtros: `components/ui/{filter-data.ts,filter-controls.tsx,date-range-picker.tsx,smart-filters.tsx}`. Las demás listas siguen igual
-- Lara: `lib/ai/snapshot/**`, `lib/ai/actions/analysis.ts`, `lib/ai/data-tools/**`, `lib/ai/prompts/**`
+- Lara: `lib/ai/snapshot/**`, `lib/ai/actions/analysis.ts`, `lib/ai/data-tools/**`, `lib/ai/prompts/**`, `lib/ai/entry/save.ts` y `components/ai-assistant/EntryMode/EntitySelector.tsx`
 - `docs/qa/numeric-oracles.md`, con la fórmula nueva de cada número
 
 No hay campos ni tablas nuevas de Convex, y nada que desplegar ahí.
@@ -86,6 +92,7 @@ No hay campos ni tablas nuevas de Convex, y nada que desplegar ahí.
 - Los números de meses pasados cambian al publicar, porque la regla es otra. No se reescribe nada guardado.
 - Una clínica con publicidad sin campaña verá el renglón "Sin campaña" y una inversión total más alta.
 - Un contacto viejo marcado como convertido y sin paciente ligado sigue contando como convertido.
+- Un costo quincenal que ya se le dictó a Lara se queda con 26 pagos al año hasta que alguien vuelva a escribir su monto.
 - Al juntar con costos, manda su versión de `planned-vs-actual.ts` y `fixed-costs.ts`.
 
 ## Cómo se probó
@@ -99,11 +106,15 @@ Con la app compilada y la clínica ficticia, a 360 y a 1280 px. La revisión de 
 4. Pasar un tratamiento de completado a pendiente baja atendidos, nuevos, ingresos y costo por paciente. Al rehacerlo todo vuelve igual.
 5. Asistente, solo lectura, recepción y doctor entran a Tratamientos. Atrás, Adelante, recargar y cambiar de persona en la misma pestaña terminan bien,
    también con la conexión lenta. Con todo junto, quien ve el dinero en una clínica y en la otra no, al cambiar de clínica con el panel abierto llega a
-   Tratamientos.
+   Tratamientos. Quien no puede ver los reportes encuentra ahí arriba solo Cuentas por Cobrar (pacientes 31, de cobros).
 6. El archivo de "Exportar para IA" dice lo mismo que el panel en Últimos 30 días. El panel no tiene botón de exportar y no se agregó.
 7. Con costos junto, subir la renta de $20,000 a $22,000 desde diciembre deja la utilidad teórica, el punto de equilibrio y el plan de noviembre como
    estaban. La utilidad teórica de diciembre baja $1,548.39, que son 24 de sus 31 días. Al regresar la renta todo vuelve igual.
 8. Escape cierra el periodo, la comparación y las ayudas sin cambiar nada. "Limpiar", con el teclado o con la X del teléfono, regresa a Este mes.
+9. Con costos junto, dictarle a Lara un sueldo de $5,000 por quincena y un seguro de $10,000 al año. La tarjeta dice $10,000.00 y $833.33 al mes, eso se
+   guarda, y en Costos fijos cada uno se abre con su pago y cada cuánto. Después se borraron.
+10. Con todo junto, registrar con Lara un paciente, un tratamiento, un servicio, un insumo, un activo y un gasto, y los dos primeros también como
+    asistente y como recepción. Todo se guarda y el tratamiento nace debiendo su precio completo. Al administrador ya no le ofrece el servicio.
 
 Una prueba de encaje, sin publicar, juntó esta rama con la unión, costos, cobros, cuenta y reservas. Los únicos choques son dos líneas de texto entre la unión
 y cobros, los tipos no suben y pasan las pruebas de cálculo, rutas, Lara y pantallas.
@@ -117,5 +128,4 @@ y cobros, los tipos no suben y pasan las pruebas de cálculo, rutas, Lara y pant
   `reports-profitability-desktop-dark`.
 - En `components/layouts/AppLayout.tsx`, `showDashboard` debe usar `panelAccess(can).panel`. Un doctor con permiso de ver gastos tiene "Panel" en el
   menú y al tocarlo regresa a Tratamientos.
-- Pacientes 31, de cobros: qué tarjetas de Tratamientos ve quien no puede ver reportes. Va de la mano con entrar directo ahí.
 - Correr las pruebas completas y Cypress una vez, con todo junto.

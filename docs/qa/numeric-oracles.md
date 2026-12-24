@@ -294,7 +294,7 @@ Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpense
 | Punto de equilibrio | Lo que hay que cobrar al mes para no perder | (costos fijos + depreciacion) / (1 - % de materiales). En el panel, un periodo pasado usa lo que costaba entonces cada costo fijo | `lib/calc/equilibrium.ts`, `lib/calc/fixed-costs.ts` `amountOfMonth` |
 | Costo por minuto | Lo que cuesta tener abierto el consultorio un minuto de trabajo | (costos fijos + depreciacion) / (dias x horas x 60 x productividad) | `app/api/time/cost-per-minute`, `lib/calc/time-settings.ts` |
 | Depreciacion mensual | Lo que se desgasta el equipo cada mes | Precio / meses de vida util. Sin meses suma cero | `lib/calc/depreciacion.ts` |
-| Costo fijo mensual | Cuanto pesa al mes un pago, sea semanal, quincenal o anual | Monto convertido a su equivalente mensual | `app/fixed-costs/page.tsx` |
+| Costo fijo mensual | Cuanto pesa al mes un pago, sea semanal, quincenal o anual | Cada pago x los pagos de doce meses / 12. La semana son 52 pagos, la quincena 24 y el trimestre 4. Lara usa la misma cuenta | `lib/calc/fixed-costs.ts` `toMonthlyCents` |
 
 ### Servicios, insumos, tratamientos, pacientes y gastos
 
