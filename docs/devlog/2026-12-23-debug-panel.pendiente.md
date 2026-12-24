@@ -16,18 +16,15 @@ El encargo completo y sus reglas están en el mensaje con el que se abrió la se
 
 ## Qué falta, en este orden
 
-1. Mirar las gráficas a 1280 en oscuro y a 360 con pérdidas, con ceros y con siete cifras.
-2. **Barrido de tamaños**: 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 y 844x390, en claro y oscuro, en español e inglés, con la
-   clínica de prueba, una vacía y una con un solo dato, comparando con cómo se veía en `main`.
-3. **Medir la velocidad** de `main` y de esta rama compiladas para producción, a 360 de ancho, procesador 4 veces más lento y 4G
+1. **Medir la velocidad** de `main` y de esta rama compiladas para producción, a 360 de ancho, procesador 4 veces más lento y 4G
    lento, y contar las peticiones.
-4. **Dos pasadas completas seguidas sin errores nuevos.**
-5. **Los cinco usos reales** del encargo.
-6. Completar `2026-12-23-debug-panel.md` (le faltan los arreglos desde el commit `fix(access): keep open what each person could already
-   read` en adelante y quitar los "pendiente de repetir en la app" de lo ya visto), borrar este archivo y correr una sola vez
+2. **Dos pasadas completas seguidas sin errores nuevos.** El barrido de tamaños ya se hizo: 320, 360, 390, 430, 768, 1024, 1280, 1440,
+   1920 y 844x390, en claro y oscuro, en español e inglés, con la clínica de prueba, una vacía y una con un solo dato.
+3. **Los cinco usos reales** del encargo.
+4. Quitar de `2026-12-23-debug-panel.md` los "pendiente de repetir en la app" de lo ya visto, borrar este archivo y correr una sola vez
    `npm run test:dental`, `npm run typecheck:dental` y `npm run i18n:check:dental`. Lo que ya traía `main`: 10 pruebas rotas y 187
    errores de tipos.
-7. No se hace PR. La entrega termina con `CHECKPOINT_READY <sha>`.
+5. No se hace PR. La entrega termina con `CHECKPOINT_READY <sha>`.
 
 ## Para quien junte las ramas
 
