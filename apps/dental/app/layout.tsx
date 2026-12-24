@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { WorkspaceProvider } from '@/contexts/workspace-context';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { BrowserExtensionsCleanup } from '@/components/providers/browser-extensions-cleanup';
+import { FirstLanguage } from '@/components/providers/first-language';
 import { IntlProvider } from '@/components/providers/intl-provider';
 import { NumberWheelGuard } from '@/components/providers/number-wheel-guard';
 import { SwrProvider } from '@/components/providers/swr-provider';
@@ -18,7 +19,7 @@ import { ConvexAuthClientProvider } from '@/components/providers/convex-auth-pro
 // Each page puts its own name in front (see usePageTitle)
 export async function generateMetadata() {
   const t = await getTranslations('auth.layout');
-  return { title: 'Laralis', description: t('mobileTagline') };
+  return { title: 'Laralis', description: t('mobileTagline'), other: { google: 'notranslate' } };
 }
 
 export const viewport: Viewport = {
@@ -51,6 +52,7 @@ export default async function RootLayout({
           <TawkChat />
           <CloseOnBackListener />
           <NumberWheelGuard />
+          <FirstLanguage />
           <Toaster />
         </WorkspaceProvider>
       </SwrProvider>
@@ -58,7 +60,9 @@ export default async function RootLayout({
   );
 
   const tree = (
-    <html lang={locale} suppressHydrationWarning>
+    // The app has its own languages. The translator of the browser replaces the texts of the page: signing in or
+    // saving broke the screen, and an amount that changed could keep showing the old one
+    <html lang={locale} translate="no" suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">
         <BrowserExtensionsCleanup />
         <ThemeProvider

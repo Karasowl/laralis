@@ -20,7 +20,7 @@ export default function GlobalError({ error }: { error: Error }) {
   }, [error])
 
   return (
-    <html lang={locale}>
+    <html lang={locale} translate="no">
       <body className="font-sans antialiased">
         <title>Laralis</title>
         <FullPageMessage
