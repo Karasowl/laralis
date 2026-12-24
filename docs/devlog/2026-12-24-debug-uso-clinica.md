@@ -36,6 +36,9 @@ Lo que solo se nota con todo junto:
 
 Los roles, la cuenta nueva, el acceso y un día de la clínica se repitieron con `AUTH_BACKEND=dual` y un Supabase que no existe.
 
+Al final la rama se mezcló, en una copia aparte, con lo último de `debug/union-2026-12-23` (`9a25698b`). No hay choques, pasan 388 pruebas cortas, y
+el acceso, el resumen de Lara y un día de la clínica funcionan igual.
+
 ## Qué se corrigió
 
 Los marcados con [DATOS] tocan el acceso y llevaron una revisión aparte. Esa revisión confirmó que nadie ve datos ni permisos que no tenía, y
