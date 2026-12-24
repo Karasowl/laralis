@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Percent, Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { useSetupStep } from '@/app/assets/use-setup-step'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
@@ -13,7 +13,6 @@ import { useScreenClinic } from '@/components/pricing/use-screen-clinic'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { useWorkspace } from '@/contexts/workspace-context'
 import { useCategories } from '@/hooks/use-categories'
 import { useServices, type Service } from '@/hooks/use-services'
 import { useRequirementsGuard } from '@/lib/requirements/useGuard'
@@ -33,8 +32,7 @@ type OpenDialog =
 export default function ServicesPage() {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
-  const router = useRouter()
-  const { workspace } = useWorkspace()
+  const backToSetup = useSetupStep()
   const clinicId = useScreenClinic()?.id
   const { allowed, loading: loadingPermissions } = useAccess()
   const canCreate = allowed('services.create')
@@ -66,24 +64,12 @@ export default function ServicesPage() {
     // A service is made of supplies, so the first ones have to exist. While that is not known, the window opens and says why
     const unknown = clinicSupplies.loading || clinicSupplies.loadFailed
     if (unknown || clinicSupplies.supplies.length > 0 || (await ensureReady('create_service')).allowed) setDialog({ kind: 'create' })
-    else toast.info(t('please_import_supplies'))
-  }
-
-  // Whoever is still setting up the clinic goes back to the steps
-  const returnToSetup = () => {
-    let fromSetup = false
-    try {
-      localStorage.setItem('setup_service_recipe_done', 'true')
-      fromSetup = sessionStorage.getItem('return_to_setup') === '1'
-      sessionStorage.removeItem('return_to_setup')
-    } catch {}
-    const setupDone = workspace?.onboarding_completed ?? !fromSetup
-    if (!setupDone) router.push('/setup')
+    else toast.info(t('supplies_first'))
   }
 
   const save = async (payload: Record<string, unknown>, newId?: string) => {
     const saved = selected ? await updateService(selected, payload) : await createService({ ...payload, id: newId })
-    if (saved) returnToSetup()
+    if (saved) backToSetup()
     return saved
   }
 

@@ -1881,7 +1881,8 @@
     "categories_error": "No se pudieron cargar las categorías",
     "time_settings_warning_view_only": "El costo fijo por minuto de la clínica está en cero, así que a estos costos les falta una parte. Pide a quien administra la clínica que lo revise.",
     "countLabel": "{count, plural, one {servicio} other {servicios}}",
-    "minutesCount": "{count, plural, one {# minuto} other {# minutos}}"
+    "minutesCount": "{count, plural, one {# minuto} other {# minutos}}",
+    "supplies_first": "Primero agrega tus insumos. Con ellos se arma el costo de cada servicio."
   },
   "businessSetup": {
     "assets": {

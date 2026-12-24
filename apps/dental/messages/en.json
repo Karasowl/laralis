@@ -1865,7 +1865,8 @@
     "categories_error": "The categories could not be loaded",
     "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it.",
     "countLabel": "{count, plural, one {service} other {services}}",
-    "minutesCount": "{count, plural, one {# minute} other {# minutes}}"
+    "minutesCount": "{count, plural, one {# minute} other {# minutes}}",
+    "supplies_first": "Add your supplies first. They make up the cost of each service."
   },
   "assets": {
     "entity": "Asset",

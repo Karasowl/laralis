@@ -67,7 +67,7 @@ describe('ServicesPage', () => {
   it('asks for the first supplies when the clinic has none', async () => {
     await open()
     press('add_service')
-    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('please_import_supplies'))
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('supplies_first'))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
