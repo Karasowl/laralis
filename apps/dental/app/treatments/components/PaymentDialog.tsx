@@ -9,6 +9,8 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogOverlay,
+  DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -21,6 +23,7 @@ import { getPaidCents } from '@/app/api/treatments/treatment-row'
 import { usableCredit } from '@/lib/calc/treatment-money'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { usePatientCredit } from '@/lib/patients/use-patient-credit'
+import { cn } from '@/lib/utils'
 import { hasWholeCents } from '../form-money'
 import { CreditFields } from './CreditFields'
 import { keepNumber, useReturnFocus } from './window-helpers'
@@ -42,6 +45,8 @@ interface PaymentDialogProps {
   onLeaveOwed?: () => Promise<SaveResult>
   /** What the same change already takes from the credit of the patient, so it is not offered twice */
   creditTakenCents?: number
+  /** Opened from the window of a form, which goes higher than this kind of window and would hide it */
+  isOverForm?: boolean
 }
 
 const toCents = (typed: string | undefined) => pesosToCents(Number(typed) || 0)
@@ -54,6 +59,7 @@ export function PaymentDialog({
   onSubmit,
   onLeaveOwed,
   creditTakenCents = 0,
+  isOverForm = false,
 }: PaymentDialogProps) {
   const t = useTranslations('treatments.payment')
   const tComplete = useTranslations('treatments.complete')
@@ -157,8 +163,9 @@ export function PaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
+      {isOverForm && <DialogPortal><DialogOverlay className="z-[80]" /></DialogPortal>}
       <DialogContent
-        className="max-h-[95vh] overflow-y-auto sm:max-w-[480px]"
+        className={cn('max-h-[95vh] overflow-y-auto sm:max-w-[480px]', isOverForm && 'z-[90]')}
         // On what is charged, also when there is something to choose before it
         onOpenAutoFocus={(event) => {
           event.preventDefault()
