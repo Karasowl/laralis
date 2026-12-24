@@ -127,9 +127,10 @@ modos que puede tener producción, `convex` y `dual`.
 | Dos pestañas en clínicas distintas, guardar en cada una | Cada paciente quedó en la clínica que enseñaba su pestaña |
 | Dos pestañas, una pierde la conexión y vuelve, o tiene una ventana a medias, o se regresa a ella antes de que conteste el servidor | Ninguna pasó sola a la clínica de la otra |
 | Crear un espacio, seguir con otro a medias, cancelarlo, importar uno y borrar la clínica en uso | La pestaña abre la que corresponde y la otra no se mueve |
-| Quitarle a alguien la clínica que tiene abierta, o borrarla desde otra pestaña, con un paciente o un ajuste a medias | Se queda con lo escrito y Guardar contesta que no hay permiso. Nada llegó a la otra clínica |
+| Quitarle a alguien la clínica que tiene abierta, o borrarla sola o con su espacio desde otra pestaña, con un paciente o un ajuste a medias | Se queda con lo escrito y Guardar contesta que no hay permiso. Nada llegó a la otra clínica |
 | Lo mismo sin nada escrito, en nueve pantallas y en la ficha de un paciente | La página se abre en la clínica que sí puede ver, sin avisos falsos |
 | Devolverle el acceso con la ventana todavía abierta | Guardar funciona y queda en la clínica correcta |
+| Empezar de nuevo una configuración, o terminar otra, con un activo a medias en otra pestaña | Se guardó en la clínica que enseñaba esa ventana |
 | Cambiar con un formulario a medias | Pregunta. Quedarse conserva lo escrito y cambiar abre la otra clínica |
 | Cambiar sin conexión o con un servidor que no contesta | Avisa y se queda en la clínica en la que estaba |
 | Administrar e intentar borrar una clínica, también llamando a la ruta | No sale el botón, la ruta contesta que no y no se pierde nada |
@@ -152,6 +153,17 @@ npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/
   hooks/use-auth.test.tsx contexts components/layouts components/auth components/providers app/auth app/settings app/api/auth app/api/clinics \
   app/api/permissions app/api/settings
 ```
+
+### Pruebas de Cypress que quedaron viejas
+
+Se corrigieron tres y no se corrieron con Cypress, que va una sola vez al final.
+
+- `21` y `22`: elegían la otra clínica llamando a la ruta y luego abrían una página. La pestaña ahora se queda en la suya, así que la `22` iba a fallar y la
+  `21` ya no miraba la clínica que dice. Usan un paso nuevo, `cy.openClinic`, que la cambia desde el encabezado como la persona.
+- `32`: la parte de la tarjeta que salió de Configuración.
+
+Los pasos de la `07`, la `21` y la `22` se repitieron uno por uno en la app compilada y pasan. Las cuatro imágenes de referencia que enseñan el encabezado
+siguen sirviendo: la que más cambia tiene un 2% de diferencia y la prueba acepta hasta un 4%.
 
 ## Riesgos y cómo volver atrás
 
