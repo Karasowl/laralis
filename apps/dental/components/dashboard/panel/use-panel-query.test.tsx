@@ -82,6 +82,15 @@ describe('usePanelQuery', () => {
     expect(result.current).toMatchObject({ data: { value: 1 }, failed: false })
   })
 
+  it('keeps the notice while it tries again by itself', async () => {
+    const { result } = render('/a')
+    await answer('/a', { status: 500 })
+    act(() => { void result.current.refresh() })
+    expect(result.current).toMatchObject({ loading: false, failed: true })
+    await answer('/a', { status: 500 })
+    expect(result.current).toMatchObject({ loading: false, failed: true })
+  })
+
   it('says that it failed and can try again', async () => {
     const { result } = render('/a')
     await answer('/a', { status: 500 })

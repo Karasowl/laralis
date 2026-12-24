@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useApi } from '@/hooks/use-api'
 
 /** The panel stays open for hours at the front desk. */
@@ -11,6 +12,9 @@ interface Answer<T> {
   endpoint: string
   /** Null when that request failed. */
   data: T | null
+  isDenied: boolean
+  /** It is being asked again, so what it said still stands. */
+  isAskedAgain?: boolean
 }
 
 export interface PanelQuery<T> {
@@ -41,24 +45,29 @@ export function usePanelQuery<T>(
   endpoint: string | null,
   { autoRefresh = false, keepPrevious = false }: PanelQueryOptions = {}
 ): PanelQuery<T> {
-  const { execute } = useApi<T>(endpoint)
+  const t = useTranslations('connection')
+  // The request hook has data of its own when it shares what it loads with the rest of the app.
+  // It can go on asking after it stops waiting, and ask again after a change on the screen.
+  const { execute, data: shared, loading: isAsking } = useApi<T>(endpoint)
   // `execute` changes on every render, the request must only depend on the address
-  const latest = useRef({ endpoint, execute })
-  latest.current = { endpoint, execute }
+  const latest = useRef({ endpoint, execute, t })
+  latest.current = { endpoint, execute, t }
   const [answer, setAnswer] = useState<Answer<T> | null>(null)
 
   const refresh = useCallback(async () => {
     const asked = latest.current
     if (!asked.endpoint) return true
+    setAnswer((previous) => previous && { ...previous, isAskedAgain: true })
     const result = await asked.execute({ showErrorToast: false, updateState: false })
     if (latest.current.endpoint !== asked.endpoint) return true
 
-    const next = { endpoint: asked.endpoint, data: (result.success && result.data) || null }
-    // A refresh that fails keeps the numbers, one that is denied takes them away
-    const isDenied = DENIED_ANSWERS.includes(result.error ?? '')
+    const { error = '' } = result
+    const isDenied = DENIED_ANSWERS.includes(error) || (error !== '' && error === asked.t('forbidden'))
+    const next = { endpoint: asked.endpoint, data: (result.success && result.data) || null, isDenied }
     setAnswer((previous) => {
+      // A refresh that fails keeps the numbers, one that is denied takes them away
       const isFailedRefresh = !next.data && !isDenied && previous?.endpoint === next.endpoint && previous.data
-      return isFailedRefresh ? previous : next
+      return isFailedRefresh ? { ...previous, isAskedAgain: false } : next
     })
     return next.data !== null
   }, [])
@@ -76,15 +85,16 @@ export function usePanelQuery<T>(
     return () => clearInterval(timer)
   }, [autoRefresh, refresh])
 
-  const isCurrent = answer?.endpoint === endpoint
-  const data = endpoint !== null && (isCurrent || keepPrevious) ? answer?.data ?? null : null
-  const failed = endpoint !== null && isCurrent && data === null
+  const current = endpoint !== null && answer?.endpoint === endpoint ? answer : null
+  const own = current ?? (keepPrevious ? answer : null)
+  const data = endpoint === null || current?.isDenied ? null : shared ?? own?.data ?? null
+  const failed = current !== null && data === null && (current.isDenied || current.isAskedAgain || !isAsking)
 
   return {
     data,
     failed,
     loading: endpoint !== null && data === null && !failed,
-    refreshing: data !== null && !isCurrent,
+    refreshing: data !== null && !shared && !current,
     retry,
     refresh,
   }
