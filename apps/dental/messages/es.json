@@ -4688,7 +4688,8 @@
     },
     "panel": {
       "loadError": "No se pudieron cargar estos datos",
-      "loadErrorHelp": "Revisa tu conexión a internet y vuelve a intentarlo"
+      "loadErrorHelp": "Revisa tu conexión a internet y vuelve a intentarlo",
+      "periodUpcoming": "El período todavía no empieza"
     },
     "lowStock": {
       "title": "Alertas",

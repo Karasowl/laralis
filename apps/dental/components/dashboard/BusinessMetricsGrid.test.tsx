@@ -13,7 +13,11 @@ const costs = {
   remainingWorkDays: 10,
 } as BreakEvenNumbers
 
-const show = (changes: Partial<BreakEvenNumbers> = {}, patientsPerDay = 1) => render(
+const show = (
+  changes: Partial<BreakEvenNumbers> = {},
+  patientsPerDay = 1,
+  period: Partial<Parameters<typeof BusinessMetricsGrid>[0]> = {}
+) => render(
   <BusinessMetricsGrid
     costs={{ ...costs, ...changes }}
     averageTicketCents={100_000}
@@ -24,14 +28,30 @@ const show = (changes: Partial<BreakEvenNumbers> = {}, patientsPerDay = 1) => re
     patientsSeen={20}
     patientsPerDay={patientsPerDay}
     newPatientsPerDay={0.5}
+    {...period}
   />
 )
 
 describe('BusinessMetricsGrid', () => {
   it('plans the patients that cover what is missing', () => {
     show()
-    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('4.0')).toBeTruthy()
     expect(screen.getByText('toReachBreakEven')).toBeTruthy()
+    expect(screen.getByText('belowTarget')).toBeTruthy()
+  })
+
+  it('says that a finished period covered its costs instead of asking for more patients', () => {
+    show({ breakEvenCents: 3_000_000 }, 1, { isFinished: true, currentRevenueCents: 3_100_000 })
+    expect(screen.getByText('1.5')).toBeTruthy()
+    expect(screen.getByText('breakEvenCovered')).toBeTruthy()
+    expect(screen.queryByText('belowTarget')).toBeNull()
+  })
+
+  it('compares nothing in a period that has not started', () => {
+    show({ workedDays: 0 }, 0, { isUpcoming: true, currentRevenueCents: 0, patientsSeen: 0 })
+    expect(screen.getByText('periodUpcoming')).toBeTruthy()
+    expect(screen.queryByText('belowTarget')).toBeNull()
+    expect(screen.queryByText('-100%')).toBeNull()
   })
 
   it('asks for the costs only to a clinic that has not typed them', () => {
@@ -66,6 +86,13 @@ describe('BusinessMetricsGrid', () => {
     const help = await openHelp('currentPatients')
     expect(help.getByText('tooltips.currentPatients.formulaWorked')).toBeTruthy()
     expect(help.queryByText('tooltips.currentPatients.labels.workDays')).toBeNull()
+  })
+
+  it('explains the day that was worked although the schedule does not count it', async () => {
+    show({ workDays: 0, workedDays: 0 }, 1, { patientsSeen: 1 })
+    const help = await openHelp('currentPatients')
+    const days = help.getByText('tooltips.currentPatients.labels.workedDays').closest('div')
+    expect(days?.textContent).toContain('1')
   })
 
   it('divides the new patients by the same days', async () => {

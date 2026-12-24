@@ -4420,7 +4420,8 @@
     },
     "panel": {
       "loadError": "These numbers could not be loaded",
-      "loadErrorHelp": "Check your internet connection and try again"
+      "loadErrorHelp": "Check your internet connection and try again",
+      "periodUpcoming": "The period has not started yet"
     },
     "lowStock": {
       "title": "Alerts",

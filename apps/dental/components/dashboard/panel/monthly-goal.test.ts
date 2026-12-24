@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   comparePatientPace,
   goalPercentText,
+  perDayText,
   planPatients,
   resolveMonthlyTarget,
   summarizeMonthlyGoal,
@@ -150,12 +151,32 @@ describe('planPatients', () => {
   })
 
   it('needs nobody else once the costs are covered', () => {
-    expect(planPatients({ ...input, currentRevenueCents: 7_000_000 }).perDay).toBe(0)
-    expect(planPatients({ ...input, breakEvenCents: 0, currentRevenueCents: 0 }).perDay).toBe(0)
+    expect(planPatients({ ...input, currentRevenueCents: 7_000_000 })).toMatchObject({ perDay: 0, isCovered: true })
+    expect(planPatients({ ...input, breakEvenCents: 0, currentRevenueCents: 0 })).toMatchObject({ perDay: 0, isCovered: true })
   })
 
   it('spreads the whole break-even point over the days of a finished period', () => {
-    expect(planPatients({ ...input, finished: true, remainingWorkDays: 0 })).toMatchObject({ perDay: 3, days: 20 })
+    expect(planPatients({ ...input, finished: true, remainingWorkDays: 0 })).toMatchObject({ perDay: 3, days: 20, isCovered: false })
+  })
+
+  it('does not ask for a second patient a day when one and a bit are enough', () => {
+    // May: 30 patients in 26 days left $77,750 and the break-even point was $75,076.92
+    const may = planPatients({
+      ...input,
+      breakEvenCents: 7_507_692,
+      currentRevenueCents: 7_775_000,
+      averageTicketCents: 263_333,
+      completedTreatments: 30,
+      workDays: 26,
+      remainingWorkDays: 0,
+      finished: true,
+    })
+    expect(may.perDay).toBeCloseTo(1.097, 3)
+    expect(may.isCovered).toBe(true)
+    expect(comparePatientPace({ patientsSeen: 30, workedDays: 26, neededPerDay: may.perDay })).toMatchObject({
+      status: 'ontrack',
+      differencePercent: 5,
+    })
   })
 
   it('takes the price of the catalog until there are ten treatments', () => {
@@ -179,7 +200,7 @@ describe('planPatients', () => {
       completedTreatments: 1,
       servicePricesCents: [0],
       remainingWorkDays: 14,
-    })).toMatchObject({ perDay: 2, ticketCents: 80_000, ticketSource: 'treatments' })
+    })).toMatchObject({ perDay: 1_766_154 / 14 / 80_000, ticketCents: 80_000, ticketSource: 'treatments' })
   })
 
   it('says when it assumes a 500 pesos ticket because there is no price at all', () => {
@@ -200,6 +221,29 @@ describe('comparePatientPace', () => {
     expect(behind).toMatchObject({ status: 'behind', perWorkedDay: 2, difference: -2, differencePercent: -50 })
   })
 
+  it('takes a difference that rounds to 0% as an equal pace', () => {
+    expect(comparePatientPace({ patientsSeen: 299, workedDays: 100, neededPerDay: 3 })).toMatchObject({
+      status: 'ontrack',
+      differencePercent: 0,
+    })
+    expect(comparePatientPace({ patientsSeen: 296, workedDays: 100, neededPerDay: 3 }).status).toBe('behind')
+  })
+
+  it('does not miss patients in a period whose income already paid its costs', () => {
+    // Several treatments for each patient cover the costs with fewer people
+    const pace = { patientsSeen: 20, workedDays: 20, neededPerDay: 3 }
+    expect(comparePatientPace(pace)).toMatchObject({ status: 'behind', differencePercent: -67 })
+    expect(comparePatientPace({ ...pace, isCovered: true })).toMatchObject({ status: 'ontrack', differencePercent: 0 })
+  })
+
+  it('counts a day that the schedule does not work when somebody came', () => {
+    expect(comparePatientPace({ patientsSeen: 1, workedDays: 0, neededPerDay: 1 })).toMatchObject({
+      perWorkedDay: 1,
+      workedDays: 1,
+      status: 'ontrack',
+    })
+  })
+
   it('does not divide by zero nor judge without a target', () => {
     expect(comparePatientPace({ patientsSeen: 0, workedDays: 0, neededPerDay: 3 }).perWorkedDay).toBe(0)
     expect(comparePatientPace({ patientsSeen: 5, workedDays: 2 }).status).toBe('unknown')
@@ -208,5 +252,12 @@ describe('comparePatientPace', () => {
       status: 'ontrack',
       differencePercent: 0,
     })
+  })
+})
+
+describe('perDayText', () => {
+  it('writes one decimal, and one more when it would read as nobody', () => {
+    expect([0, 1.097, 3, 0.05].map(perDayText)).toEqual(['0.0', '1.1', '3.0', '0.1'])
+    expect([0.04, 0.0006].map(perDayText)).toEqual(['0.04', '0.01'])
   })
 })

@@ -44,10 +44,8 @@ export function resolveMonthlyTarget(
   return { targetCents: Math.max(breakEvenCents, suggestedTargetCents), isManual: false }
 }
 
-/** A day with income was worked, even before the calendar of the clinic counts one. */
-const countWorked = (workedDays: number, collectedCents: number) => (
-  collectedCents > 0 ? Math.max(1, workedDays) : workedDays
-)
+/** A day with income or patients was worked, even when the calendar of the clinic does not count it. */
+const countWorked = (workedDays: number, done: number) => (done > 0 ? Math.max(1, workedDays) : workedDays)
 
 /** Working days that a gap takes at the real pace, or null while there is no income to measure it. */
 export function daysAtPace(gapCents: number, collectedCents: number, workedDays: number): number | null {
@@ -123,9 +121,11 @@ export interface PatientsNeededInput {
 }
 
 export interface PatientsPlan {
-  /** Patients per working day. */
+  /** Patients per working day, without rounding: 1.1 is not 2. */
   perDay: number
   pendingCents: number
+  /** The income of the period already pays its costs. */
+  isCovered: boolean
   days: number
   ticketCents: number
   ticketSource: TicketSource
@@ -160,17 +160,26 @@ export function planPatients(input: PatientsNeededInput): PatientsPlan {
   const days = Math.max(1, input.finished ? input.workDays : input.remainingWorkDays)
 
   return {
-    perDay: Math.ceil(pendingCents / days / ticketCents),
+    perDay: pendingCents / days / ticketCents,
     pendingCents,
+    isCovered: input.currentRevenueCents >= input.breakEvenCents,
     days,
     ticketCents,
     ticketSource,
   }
 }
 
+/** One decimal, or two when one would say that there was nobody. */
+export function perDayText(patients: number): string {
+  const text = patients.toFixed(1)
+  return patients > 0 && Number(text) === 0 ? Math.max(0.01, patients).toFixed(2) : text
+}
+
 export interface PatientPace {
   /** Null when the person may not see the patients. */
   perWorkedDay: number | null
+  /** Days that the pace is divided by. */
+  workedDays: number
   difference: number
   /** Whole number, as the badge shows it. */
   differencePercent: number
@@ -178,22 +187,28 @@ export interface PatientPace {
 }
 
 /** Both sides are per working day, otherwise a good pace looks like a bad one. */
-export function comparePatientPace({ patientsSeen, workedDays, neededPerDay }: {
+export function comparePatientPace({ patientsSeen, neededPerDay, isCovered = false, ...input }: {
   patientsSeen?: number
   workedDays: number
   neededPerDay?: number
+  /** The income already pays the costs, so nobody else was needed. */
+  isCovered?: boolean
 }): PatientPace {
+  const workedDays = countWorked(input.workedDays, patientsSeen ?? 0)
   const perWorkedDay = patientsSeen === undefined ? null : workedDays > 0 ? patientsSeen / workedDays : 0
   if (perWorkedDay === null || neededPerDay === undefined) {
-    return { perWorkedDay, difference: 0, differencePercent: 0, status: 'unknown' }
+    return { perWorkedDay, workedDays, difference: 0, differencePercent: 0, status: 'unknown' }
   }
 
   const difference = perWorkedDay - neededPerDay
+  // A rounded zero would show up as "+0%" next to an equal pace
+  const percent = neededPerDay > 0 ? Math.round((difference / neededPerDay) * 100) || 0 : 0
+  const isBehind = percent < 0 && !isCovered
   return {
     perWorkedDay,
+    workedDays,
     difference,
-    // A rounded zero would show up as "+0%" next to an equal pace
-    differencePercent: neededPerDay > 0 ? Math.round((difference / neededPerDay) * 100) || 0 : 0,
-    status: difference >= 0 ? 'ontrack' : 'behind',
+    differencePercent: isBehind ? percent : Math.max(0, percent),
+    status: isBehind ? 'behind' : 'ontrack',
   }
 }

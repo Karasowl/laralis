@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import type { BreakEvenNumbers } from './panel/break-even'
 import { FormulaHelp, HelpTip, type FormulaHelpData } from './panel/HelpTip'
 import { usePanelCurrency } from './panel/PanelCurrency'
-import { comparePatientPace, planPatients } from './panel/monthly-goal'
+import { comparePatientPace, perDayText, planPatients } from './panel/monthly-goal'
 
 interface BusinessMetricsGridProps {
   costs: BreakEvenNumbers
@@ -21,6 +21,8 @@ interface BusinessMetricsGridProps {
   currentRevenueCents: number
   /** The period ended before today. */
   isFinished: boolean
+  /** The period begins after today, so there is no pace to judge. */
+  isUpcoming?: boolean
   /** Different patients with a completed treatment. Missing when the person may not see them. */
   patientsSeen?: number
   patientsPerDay: number
@@ -99,6 +101,7 @@ export function BusinessMetricsGrid({
   servicePricesCents,
   currentRevenueCents,
   isFinished,
+  isUpcoming = false,
   patientsSeen,
   patientsPerDay,
   newPatientsPerDay,
@@ -106,6 +109,7 @@ export function BusinessMetricsGrid({
   const t = useTranslations('dashboardComponents.businessMetrics')
   const tCommon = useTranslations('common')
   const tEquilibrium = useTranslations('equilibrium.sections')
+  const tPanel = useTranslations('dashboardComponents.panel')
   const { format } = usePanelCurrency()
   const { status, breakEvenCents, workDays, workedDays, remainingWorkDays } = costs
 
@@ -119,14 +123,19 @@ export function BusinessMetricsGrid({
     remainingWorkDays,
     finished: isFinished,
   })
-  const pace = comparePatientPace({ patientsSeen, workedDays, neededPerDay: plan?.perDay })
+  const pace = comparePatientPace({
+    patientsSeen,
+    workedDays,
+    neededPerDay: isUpcoming ? undefined : plan?.perDay,
+    isCovered: plan?.isCovered,
+  })
   // The explanation always gives the number on the card, over the whole period or per day worked
-  const perWorkedDay = pace.perWorkedDay?.toFixed(1)
-  const isPerWorkedDay = perWorkedDay === patientsPerDay.toFixed(1)
+  const perWorkedDay = pace.perWorkedDay === null ? undefined : perDayText(pace.perWorkedDay)
+  const isPerWorkedDay = perWorkedDay === perDayText(patientsPerDay)
 
   const neededNote = plan === null
     ? status === 'unreachable' ? tEquilibrium('unreachable') : t('needsFixedCosts')
-    : plan.pendingCents === 0
+    : plan.isCovered
       ? t('breakEvenCovered')
       : plan.ticketSource === 'treatments'
         ? isFinished ? t('toCoverPeriod') : t('toReachBreakEven')
@@ -165,7 +174,7 @@ export function BusinessMetricsGrid({
             ? t('tooltips.patientsNeeded.explanation')
             : t(`tooltips.patientsNeeded.whyFrom.${plan.ticketSource}`),
         }}
-        value={plan === null ? tCommon('notAvailable') : String(plan.perDay)}
+        value={plan === null ? tCommon('notAvailable') : plan.perDay === 0 ? '0' : perDayText(plan.perDay)}
         perDay={plan === null ? undefined : t('workDay')}
         note={neededNote}
       />
@@ -181,21 +190,21 @@ export function BusinessMetricsGrid({
             ...(isPerWorkedDay ? [] : [
               { label: t('tooltips.currentPatients.labels.workDays'), amount: workDays, isCount: true },
             ]),
-            { label: t('tooltips.currentPatients.labels.workedDays'), amount: workedDays, isCount: true },
+            { label: t('tooltips.currentPatients.labels.workedDays'), amount: pace.workedDays, isCount: true },
           ],
           explanation: t('tooltips.currentPatients.explanation'),
         }}
-        value={patientsPerDay.toFixed(1)}
+        value={perDayText(patientsPerDay)}
         perDay={t('day')}
-        note={
+        note={isUpcoming ? tPanel('periodUpcoming') : (
           <>
             {perWorkedDay && !isPerWorkedDay && t('perWorkedDay', { value: perWorkedDay })}
             {pace.status === 'ontrack' && <span className="block">{t('onTrack')}</span>}
             {pace.status === 'behind' && (
-              <span className="block">{t('belowTarget', { diff: Math.abs(pace.difference).toFixed(1) })}</span>
+              <span className="block">{t('belowTarget', { diff: perDayText(-pace.difference) })}</span>
             )}
           </>
-        }
+        )}
       />
       <BusinessMetric
         tone="info"
@@ -205,7 +214,7 @@ export function BusinessMetricsGrid({
           formula: t(isPerWorkedDay ? 'tooltips.newPatients.formulaWorked' : 'tooltips.newPatients.formula'),
           explanation: t('tooltips.newPatients.explanation'),
         }}
-        value={newPatientsPerDay.toFixed(1)}
+        value={perDayText(newPatientsPerDay)}
         perDay={t('day')}
         note={t('newPatientsAcquired')}
       />
