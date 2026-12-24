@@ -16,4 +16,13 @@ export function stockStatus({ stock_quantity, min_stock_alert }: Partial<Supply>
 export interface SupplyRow extends Supply {
   category_name: string
   stock_status: StockStatus
+  /** In pesos, the way the filter is typed. In cents, 19.99 x 100 falls short of 1999 */
+  price_pesos: number
 }
+
+export const supplyRow = (supply: Supply, categoryName: string): SupplyRow => ({
+  ...supply,
+  category_name: categoryName,
+  stock_status: stockStatus(supply),
+  price_pesos: supply.price_cents / 100,
+})

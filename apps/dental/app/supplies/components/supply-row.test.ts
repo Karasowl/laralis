@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { stockStatus } from './supply-row'
+import type { Supply } from '@/lib/types'
+import { stockStatus, supplyRow } from './supply-row'
 
 describe('stockStatus', () => {
   it.each([
@@ -16,4 +17,8 @@ describe('stockStatus', () => {
     expect(stockStatus({ stock_quantity: 10 })).toBe('low')
     expect(stockStatus({ stock_quantity: 11 })).toBe('ok')
   })
+})
+
+it('gives the filter the same number that the person types', () => {
+  expect(supplyRow({ price_cents: 1999 } as Supply, 'Insumo').price_pesos).toBe(Number('19.99'))
 })

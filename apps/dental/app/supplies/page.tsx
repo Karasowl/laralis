@@ -19,7 +19,7 @@ import { useSwrCrud } from '@/hooks/use-swr-crud';
 import type { Supply } from '@/lib/types';
 import { DeleteSupplyDialog } from './components/DeleteSupplyDialog';
 import { SupplyFormModal, type SupplyChanges } from './components/SupplyFormModal';
-import { stockStatus, type SupplyRow } from './components/supply-row';
+import { supplyRow, type SupplyRow } from './components/supply-row';
 import { useSupplyCategories } from './components/use-supply-categories';
 import { useSupplyColumns } from './components/use-supply-columns';
 
@@ -50,11 +50,7 @@ export default function SuppliesPage() {
     () =>
       crud.items
         .filter((supply) => !clinicId || !supply.clinic_id || supply.clinic_id === clinicId)
-        .map((supply) => ({
-          ...supply,
-          category_name: nameOf(supply.category ?? ''),
-          stock_status: stockStatus(supply),
-        })),
+        .map((supply) => supplyRow(supply, nameOf(supply.category ?? ''))),
     [crud.items, clinicId, nameOf]
   );
 
@@ -68,10 +64,9 @@ export default function SuppliesPage() {
         options: categoryNames.map((name) => ({ value: name, label: name })),
       },
       {
-        key: 'price_cents',
+        key: 'price_pesos',
         label: t('filters.priceRange'),
         type: 'number-range',
-        multiplier: 100, // The person writes pesos and the price is in cents
       },
       {
         key: 'stock_status',
