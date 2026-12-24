@@ -26,6 +26,18 @@ describe('MarketingROITable', () => {
     expect(total('totalInvestment')).toBe('$9,000.00')
   })
 
+  it('takes the total return only from the campaigns that cost something, and says with which money', () => {
+    const { rerender } = render(<MarketingROITable campaigns={[facebook, campaign('Volantes', 0, 800_000)]} />)
+    expect(total('totalRevenue')).toBe('$20,000.00')
+    expect(total('totalROI')).toBe('100.0%')
+    expect(screen.getByText('paidCampaignsOnly')).toBeTruthy()
+
+    // When every campaign cost something, the two amounts beside it already say it
+    rerender(<MarketingROITable campaigns={[facebook]} />)
+    expect(total('totalROI')).toBe('100.0%')
+    expect(screen.queryByText('paidCampaignsOnly')).toBeNull()
+  })
+
   it('has no such row when all the advertising has its campaign', () => {
     render(<MarketingROITable campaigns={[facebook]} />)
 

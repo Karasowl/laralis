@@ -111,3 +111,26 @@ export function buildChannelRoi(input: ChannelRoiInput): ChannelRoiResult {
     },
   }
 }
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+
+/** Everything that was spent and earned, and the return of the campaigns that cost something. */
+export function totalCampaigns(
+  campaigns: Array<{ investmentCents: number; revenueCents: number }>,
+  withoutCampaignCents = 0
+) {
+  // What a free campaign brings is not the return of the money of another one
+  const paid = campaigns.filter(campaign => campaign.investmentCents > 0)
+  const paidInvestmentCents = sum(paid.map(campaign => campaign.investmentCents))
+  const paidRevenueCents = sum(paid.map(campaign => campaign.revenueCents))
+
+  return {
+    investmentCents: paidInvestmentCents + withoutCampaignCents,
+    revenueCents: sum(campaigns.map(campaign => campaign.revenueCents)),
+    paidInvestmentCents,
+    paidRevenueCents,
+    roi: returnOf(paidRevenueCents, paidInvestmentCents),
+    /** Pesos that came back for each peso spent. */
+    roas: paidInvestmentCents > 0 ? paidRevenueCents / paidInvestmentCents : null,
+  }
+}

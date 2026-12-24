@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildChannelRoi, type ChannelRoiInput } from './channel-roi'
+import { buildChannelRoi, totalCampaigns, type ChannelRoiInput } from './channel-roi'
 
 const base: ChannelRoiInput = {
   from: '2026-09-01',
@@ -86,5 +86,33 @@ describe('buildChannelRoi', () => {
     })
 
     expect(byId(result, 'fb').revenueCents).toBe(50000)
+  })
+})
+
+describe('totalCampaigns', () => {
+  const facebook = { investmentCents: 600000, revenueCents: 1200000 }
+  const flyers = { investmentCents: 0, revenueCents: 800000 }
+
+  it('measures the return only with the campaigns that cost something', () => {
+    // With all the income it would say 233%
+    expect(totalCampaigns([facebook, flyers])).toEqual({
+      investmentCents: 600000,
+      revenueCents: 2000000,
+      paidInvestmentCents: 600000,
+      paidRevenueCents: 1200000,
+      roi: 100,
+      roas: 2,
+    })
+  })
+
+  it('adds the money without a campaign to what was spent, but nobody knows what it brought', () => {
+    expect(totalCampaigns([facebook, flyers], 300000)).toMatchObject({
+      investmentCents: 900000, paidInvestmentCents: 600000, roi: 100, roas: 2,
+    })
+  })
+
+  it('has no return when no campaign cost anything', () => {
+    expect(totalCampaigns([flyers], 300000)).toMatchObject({ investmentCents: 300000, roi: null, roas: null })
+    expect(totalCampaigns([])).toMatchObject({ investmentCents: 0, revenueCents: 0, roi: null, roas: null })
   })
 })

@@ -71,6 +71,8 @@ describe('GET /api/marketing/campaigns/roi', () => {
 
     expect(summary).toMatchObject({
       totalInvestmentCents: 900000, withoutCampaignCents: 300000, totalRevenueCents: 2000000, totalPatientsCount: 2,
+      // Only Facebook cost something: with the income of the flyers it would say 233%
+      averageROI: 100,
     })
     // A platform alone does not answer for it
     expect((await results(`${DECEMBER}&platformId=meta`)).summary).toMatchObject({

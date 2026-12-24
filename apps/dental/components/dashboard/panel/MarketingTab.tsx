@@ -7,6 +7,7 @@ import type { CACTrendData } from '@/hooks/use-cac-trend'
 import type { CampaignROIResponse } from '@/hooks/use-campaign-roi'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
 import type { Granularity } from '@/lib/calc/buckets'
+import { totalCampaigns } from '@/lib/calc/channel-roi'
 import { calculateTargetCAC } from '@/lib/calc/marketing'
 import { AcquisitionTrendsChart } from '../marketing/AcquisitionTrendsChart'
 import { CACTrendChart } from '../marketing/CACTrendChart'
@@ -16,7 +17,6 @@ import {
   buildAcquisitionView,
   buildCacView,
   campaignsOfPeriod,
-  totalCampaigns,
   type AcquisitionPoint,
 } from '../marketing/marketing-view'
 import { MarketingROITable } from '../MarketingROITable'

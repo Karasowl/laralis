@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { verifyClinicAccess } from '@/lib/auth/verify-clinic-access';
-import { buildChannelRoi } from '@/lib/calc/channel-roi';
+import { buildChannelRoi, totalCampaigns } from '@/lib/calc/channel-roi';
 import { ALL_TIME_START } from '@/lib/calc/period';
 import { toClinicDateISO } from '@/lib/date-utils';
 import type { CampaignROI, CampaignROIResponse } from '@/hooks/use-campaign-roi';
@@ -86,20 +86,17 @@ export async function GET(request: NextRequest) {
         };
       });
 
-    const total = (key: 'investmentCents' | 'revenueCents' | 'patientsCount') =>
-      data.reduce((sum, campaign) => sum + campaign[key], 0);
-    const investmentCents = total('investmentCents');
-    const revenueCents = total('revenueCents');
     // A platform alone does not answer for the money that has no campaign
     const looseCents = platformId ? 0 : withoutCampaignCents;
+    const totals = totalCampaigns(data, looseCents);
     const answer: CampaignROIResponse = {
       data,
       summary: {
-        totalInvestmentCents: investmentCents + looseCents,
+        totalInvestmentCents: totals.investmentCents,
         withoutCampaignCents: looseCents,
-        totalRevenueCents: revenueCents,
-        totalPatientsCount: total('patientsCount'),
-        averageROI: investmentCents > 0 ? ((revenueCents - investmentCents) / investmentCents) * 100 : null,
+        totalRevenueCents: totals.revenueCents,
+        totalPatientsCount: data.reduce((count, campaign) => count + campaign.patientsCount, 0),
+        averageROI: totals.roi,
         totalCampaigns: data.length,
       },
     };

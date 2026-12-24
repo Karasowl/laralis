@@ -6,9 +6,9 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
+import { totalCampaigns } from '@/lib/calc/channel-roi'
 import { cn } from '@/lib/utils'
 import { CampaignInsights } from './marketing/CampaignInsights'
-import { totalCampaigns } from './marketing/marketing-view'
 import { FitAmount } from './panel/FitAmount'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { BADGE_TONES, TEXT_TONES, roiTone, type Tone } from './panel/tones'
@@ -31,7 +31,10 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
   const t = useTranslations('dashboardComponents.marketingROI')
   const tMarketing = useTranslations('dashboard.marketing')
   const { format, formatPercent } = usePanelCurrency()
-  const totals = totalCampaigns(campaigns)
+  const totals = totalCampaigns(campaigns, withoutCampaignCents)
+  // The return leaves out what a free campaign brought and what has no campaign, so it says its two amounts
+  const leavesOut = totals.roi !== null
+    && (totals.paidInvestmentCents !== totals.investmentCents || totals.paidRevenueCents !== totals.revenueCents)
 
   const roiText = (roi: number | null, digits = 0) =>
     roi === null ? t('noInvestmentBasis') : formatPercent(roi, digits)
@@ -67,10 +70,19 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
         <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
           <dl className="grid grid-cols-1 gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-3 sm:gap-4 sm:p-4">
             {[
-              { icon: DollarSign, label: t('totalInvestment'), value: format(totals.investmentCents + withoutCampaignCents), tone: 'neutral' as const },
+              { icon: DollarSign, label: t('totalInvestment'), value: format(totals.investmentCents), tone: 'neutral' as const },
               { icon: Target, label: t('totalRevenue'), value: format(totals.revenueCents), tone: 'neutral' as const },
-              { icon: TrendingUp, label: t('totalROI'), value: roiText(totals.roi, 1), tone: roiTone(totals.roi) },
-            ].map(({ icon: Icon, label, value, tone }) => (
+              {
+                icon: TrendingUp,
+                label: t('totalROI'),
+                value: roiText(totals.roi, 1),
+                tone: roiTone(totals.roi),
+                note: leavesOut && t('paidCampaignsOnly', {
+                  investment: format(totals.paidInvestmentCents),
+                  revenue: format(totals.paidRevenueCents),
+                }),
+              },
+            ].map(({ icon: Icon, label, value, tone, note }) => (
               <div key={label} className="min-w-0">
                 <dt className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -79,6 +91,7 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
                 <dd className={cn('break-words text-lg font-bold tabular-nums', TEXT_TONES[tone])}>
                   <FitAmount amount={value} />
                 </dd>
+                {note && <dd className="mt-1 text-xs text-muted-foreground">{note}</dd>}
               </div>
             ))}
           </dl>

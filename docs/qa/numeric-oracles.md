@@ -280,6 +280,7 @@ es la unica cuenta que debe usarse.
 | Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos cuyo paciente, o alguien con su mismo telefono, completo un tratamiento. Registrarlo como paciente no basta. Un contacto viejo marcado como convertido sin decir que paciente es se queda como estaba. Sin contactos, registrados que vinieron | `lib/calc/lead-conversion.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos en ella | Lo que pagaron en el periodo los pacientes que fueron nuevos en el periodo, contra los gastos de marketing ligados a la campana. Quien ya habia venido y regresa no cuenta. Sin gasto no hay ROI | `lib/calc/channel-roi.ts` |
 | Sin campana | Publicidad que no se ligo a ninguna campana. Va en su propio renglon y suma en la inversion total, que asi da lo mismo que el gasto en publicidad del CAC | Gastos de marketing sin campana, o con una que ya no existe | `lib/calc/channel-roi.ts` |
+| ROI Total y ROAS | Lo mismo de todas las campanas juntas, en porcentaje y en pesos por cada peso | Solo las campanas que costaron. Lo que trajo una gratis suma en los ingresos pero no aqui, y la tarjeta dice con que montos se hizo la cuenta | `lib/calc/channel-roi.ts` `totalCampaigns` |
 | Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, dentro de las fechas elegidas | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
 
 Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpenseFilter` en `lib/calc/marketing.ts`.

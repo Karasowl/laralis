@@ -181,19 +181,6 @@ export function campaignsOfPeriod<T extends CampaignResult & { status: string }>
   ))
 }
 
-export function totalCampaigns(campaigns: CampaignResult[]) {
-  const investmentCents = sum(campaigns.map((campaign) => campaign.investmentCents))
-  const revenueCents = sum(campaigns.map((campaign) => campaign.revenueCents))
-
-  return {
-    investmentCents,
-    revenueCents,
-    roi: investmentCents > 0 ? ((revenueCents - investmentCents) / investmentCents) * 100 : null,
-    /** Pesos that came back for each peso spent. */
-    roas: investmentCents > 0 ? revenueCents / investmentCents : null,
-  }
-}
-
 type ComparableCampaign<T> = T & { roi: number }
 
 export function compareCampaigns<T extends CampaignResult>(

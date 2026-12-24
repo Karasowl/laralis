@@ -5,7 +5,6 @@ import {
   campaignsOfPeriod,
   compareCampaigns,
   isLonePoint,
-  totalCampaigns,
 } from './marketing-view'
 
 const may = { from: '2026-05-01', to: '2026-05-20' }
@@ -211,14 +210,6 @@ const campaign = (id: string, investmentCents: number, revenueCents: number) => 
 })
 
 describe('campaigns', () => {
-  it('uses the money of the campaigns for both the return and the pesos per peso', () => {
-    const totals = totalCampaigns([campaign('Meta', 660000, 6300000)])
-
-    expect(totals.roi).toBeCloseTo(854.5, 1)
-    expect(totals.roas).toBeCloseTo(9.5, 1)
-    expect(totalCampaigns([campaign('Recomendados', 0, 500000)])).toMatchObject({ roi: null, roas: null })
-  })
-
   it('keeps a finished one in the periods where it had results', () => {
     const finished = { ...campaign('Mayo', 300000, 750000), status: 'archived' }
     const older = { ...campaign('Abril', 0, 0), status: 'archived', patientsCount: 0 }
