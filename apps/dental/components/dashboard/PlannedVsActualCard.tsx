@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { buildPlannedRows, type PlannedRow } from './panel/planned-rows'
+import { BADGE_TONES } from './panel/tones'
 
 interface PlannedVsActualCardProps {
   data: PlannedVsActualData
@@ -77,8 +78,8 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
             <CardDescription className="text-xs sm:text-sm">{t('subtitle')}</CardDescription>
           </div>
           <Badge
-            variant={isOverBudget ? 'destructive' : isStillOpen ? 'secondary' : 'default'}
-            className="gap-1 self-start tabular-nums sm:self-auto"
+            variant="outline"
+            className={cn('gap-1 self-start tabular-nums sm:self-auto', BADGE_TONES[isOverBudget ? 'bad' : isStillOpen ? 'neutral' : 'info'])}
           >
             {data.total_variance_pct === null
               ? t('noReference')
