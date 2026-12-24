@@ -269,7 +269,8 @@ function calculateRevenuePredictions(
     + avgRevenue * monthsAfterThisOne;
 
   return {
-    next_month: forecast(latestRevenue || avgRevenue, 0.15, 0),
+    // Same base for both: a quarter can not be less than one of its months
+    next_month: forecast(avgRevenue, 0.15, 0),
     next_quarter: forecast(avgRevenue * 3, 0.2, 0.05),
     year_end: forecast(yearEndRevenue, 0.1, 0.1),
   };

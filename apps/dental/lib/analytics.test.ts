@@ -62,6 +62,18 @@ describe('business analytics contracts', () => {
     expect(forecast.year_end.predictedValue).toBe(440000)
   })
 
+  it('never forecasts a quarter below one of its months', () => {
+    const history = [
+      treatment({ id: 'a', treatment_date: '2026-09-10', price_cents: 20000 }),
+      treatment({ id: 'b', treatment_date: '2026-10-10', price_cents: 10000 }),
+      treatment({ id: 'c', treatment_date: '2026-11-10', price_cents: 1230000 }),
+    ]
+    const { revenue_predictions: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-03' })
+
+    expect(forecast.next_month.predictedValue).toBe(420000)
+    expect(forecast.next_quarter.predictedValue).toBe(1260000)
+  })
+
   it('does not add the income of last year to the end of this one', () => {
     const history = [
       treatment({ id: '1', treatment_date: '2025-11-10', price_cents: 500000 }),
