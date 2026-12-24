@@ -174,6 +174,28 @@ describe('writing a prescription', () => {
     expect(screen.queryByRole('button', { name: 'actions.remove_medication' })).toBeNull()
   })
 
+  it('leaves the keyboard in the medication that took the place of the one removed', async () => {
+    open()
+    press('actions.add_medication')
+    press('actions.add_medication')
+    writeMedication(2, 'Dos')
+    writeMedication(3, 'Tres')
+    const remove = (number: number) => {
+      const button = medication(number).getByRole('button', { name: 'actions.remove_medication' })
+      button.focus()
+      fireEvent.click(button)
+    }
+    const isIn = (number: number) => waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('group', { name: `fields.medication ${number}` })))
+
+    remove(2)
+    await isIn(2)
+    expect(names()).toEqual(['', 'Tres'])
+
+    remove(2)
+    await isIn(1)
+  })
+
   it('asks before closing only when something was written', () => {
     open()
     press('common.cancel')
