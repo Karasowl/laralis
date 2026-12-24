@@ -18,6 +18,7 @@ import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
 import { MarketingTab } from '@/components/dashboard/panel/MarketingTab'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
+import { PatientsCapacityTab } from '@/components/dashboard/panel/PatientsCapacityTab'
 import { ProfitabilityTab } from '@/components/dashboard/panel/ProfitabilityTab'
 import { isCurrentCalendarMonth, periodLabelFor } from '@/components/dashboard/panel/panel-period'
 import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
@@ -33,13 +34,11 @@ import { useReports } from '@/hooks/use-reports'
 import { useEquilibrium } from '@/hooks/use-equilibrium'
 import { useProfitAnalysis } from '@/hooks/use-profit-analysis'
 import { usePlannedVsActual } from '@/hooks/use-planned-vs-actual'
-import { useServices } from '@/hooks/use-services'
 import { useTimeSettings } from '@/hooks/use-time-settings'
 import { PlannedVsActualCard } from '@/components/dashboard/PlannedVsActualCard'
 import { ProfitBreakdownCard } from '@/components/dashboard/ProfitBreakdownCard'
 import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
 import { formatCurrency } from '@/lib/format'
-import { ReportsAdvanced } from '@/app/reports/ReportsAdvanced'
 import {
   Users,
   DollarSign,
@@ -178,12 +177,6 @@ export default function InsightsPage() {
     startDate: range.from,
     endDate: range.to
   })
-
-  // Services for advanced reports (to show names instead of IDs)
-  const {
-    services,
-    loading: servicesLoading
-  } = useServices({ clinicId: dashboardClinicId })
 
   // Time settings for monthly goal
   const {
@@ -593,14 +586,9 @@ export default function InsightsPage() {
             {dashboardClinicId && <ProfitabilityTab clinicId={dashboardClinicId} range={range} />}
           </PanelTab>
 
-          <TabsContent value="advanced">
-            <ReportsAdvanced
-              insights={insights}
-              kpis={kpis}
-              loading={reportsLoading || servicesLoading}
-              services={services?.map(s => ({ id: s.id, name: s.name })) || []}
-            />
-          </TabsContent>
+          <PanelTab {...panelTab} value="advanced" active={tab === 'advanced'}>
+            {dashboardClinicId && <PatientsCapacityTab clinicId={dashboardClinicId} range={range} />}
+          </PanelTab>
 
           <PanelTab {...panelTab} value="marketing" active={tab === 'marketing'}>
             {dashboardClinicId && <MarketingTab clinicId={dashboardClinicId} range={range} />}

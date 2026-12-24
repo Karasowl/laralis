@@ -716,9 +716,9 @@
       "patient_analysis": "Patient Analysis",
       "patient_analysis_description": "Metrics calculated within the selected period",
       "period_metric": "Period metric",
-      "lifetime_value": "Average revenue per patient",
+      "lifetime_value": "Average billed per patient",
       "average_per_patient": "Among patients seen in the period",
-      "ltv_insight": "Each patient seen generated an average of {value} within the period",
+      "ltv_insight": "Each patient seen was billed an average of {value} within the period",
       "retention_rate": "Repeat treatment rate",
       "patients_returning": "Patients with more than one treatment in the period",
       "churn_rate": "No repeat treatment in the period",
@@ -755,18 +755,20 @@
       "minutes": "minutes",
       "remaining_capacity": "Remaining capacity",
       "per_day": "per day",
-      "insights": "Insights",
+      "insights": "What it means",
       "excellent_utilization": "Excellent utilization",
       "excellent_utilization_desc": "You're making the most of your available time",
       "good_balance": "Good balance",
-      "good_balance_desc": "You could serve ~{patients} more patients per day",
-      "low_capacity_alert": "Low capacity alert",
-      "low_capacity_desc": "You could serve ~{patients} more patients per day. Consider increasing marketing",
+      "good_balance_desc": "You could see about {patients, plural, one {# more patient} other {# more patients}} per day",
+      "low_capacity_alert": "Low utilization",
+      "low_capacity_desc": "You could see about {patients, plural, one {# more patient} other {# more patients}} per day. Consider increasing marketing",
       "recommendation": "Recommendation",
-      "capacity_recommendation": "You could serve {patients} more patients using the {hours} available hours",
+      "capacity_recommendation": "With {time} free per day you could see {patients, plural, one {# more patient} other {# more patients}}",
       "excellent": "Excellent",
       "good": "Good",
-      "needs_improvement": "Needs improvement"
+      "needs_improvement": "Needs improvement",
+      "average_per_work_day": "Average per work day of the period",
+      "set_working_hours": "Set the clinic working hours to measure its capacity"
     },
     "predictions": {
       "title": "Revenue Predictions",
@@ -2906,7 +2908,7 @@
         "nextQuarter": "Next quarter",
         "yearEnd": "Year end",
         "range": "Expected range",
-        "insufficientData": "No forecast is shown. There are {months} months with data and at least 3 are required."
+        "insufficientData": "No forecast is shown. {months, plural, =0 {There are no months with data} one {There is # month with data} other {There are # months with data}} and at least 3 are required."
       },
       "services": {
         "mostProfitable": "Most profitable services",

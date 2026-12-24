@@ -863,9 +863,9 @@
       "patient_analysis": "Análisis de Pacientes",
       "patient_analysis_description": "Métricas calculadas dentro del período seleccionado",
       "period_metric": "Métrica del período",
-      "lifetime_value": "Ingreso promedio por paciente",
+      "lifetime_value": "Facturado promedio por paciente",
       "average_per_patient": "Entre pacientes atendidos en el período",
-      "ltv_insight": "Cada paciente atendido generó en promedio {value} dentro del período",
+      "ltv_insight": "A cada paciente atendido se le facturó en promedio {value} dentro del período",
       "retention_rate": "Tasa de repetición",
       "patients_returning": "Pacientes con más de un tratamiento en el período",
       "churn_rate": "Sin repetición en el período",
@@ -902,18 +902,20 @@
       "minutes": "minutos",
       "remaining_capacity": "Capacidad restante",
       "per_day": "por día",
-      "insights": "Insights",
+      "insights": "Qué significa",
       "excellent_utilization": "Excelente utilización",
       "excellent_utilization_desc": "Estás aprovechando al máximo tu tiempo disponible",
       "good_balance": "Buen balance",
-      "good_balance_desc": "Podrías atender ~{patients} pacientes más por día",
-      "low_capacity_alert": "Alerta de baja capacidad",
-      "low_capacity_desc": "Podrías atender ~{patients} pacientes más por día. Considera aumentar marketing",
+      "good_balance_desc": "Podrías atender a {patients, plural, one {# paciente más} other {# pacientes más}} por día, aproximadamente",
+      "low_capacity_alert": "Baja utilización",
+      "low_capacity_desc": "Podrías atender a {patients, plural, one {# paciente más} other {# pacientes más}} por día, aproximadamente. Considera aumentar marketing",
       "recommendation": "Recomendación",
-      "capacity_recommendation": "Podrías atender {patients} pacientes más utilizando las {hours} horas disponibles",
+      "capacity_recommendation": "Con {time} libres al día podrías atender a {patients, plural, one {# paciente más} other {# pacientes más}}",
       "excellent": "Excelente",
       "good": "Bueno",
-      "needs_improvement": "Necesita mejora"
+      "needs_improvement": "Necesita mejora",
+      "average_per_work_day": "Promedio por día laboral del período",
+      "set_working_hours": "Configura las horas de trabajo de la clínica para medir su capacidad"
     },
     "predictions": {
       "title": "Predicciones de Ingreso",
@@ -3087,7 +3089,7 @@
         "nextQuarter": "Próximo trimestre",
         "yearEnd": "Cierre anual",
         "range": "Rango estimado",
-        "insufficientData": "No se muestra pronóstico. Hay {months} meses con datos y se requieren al menos 3."
+        "insufficientData": "No se muestra pronóstico. {months, plural, =0 {No hay meses con datos} one {Hay # mes con datos} other {Hay # meses con datos}} y se requieren al menos 3."
       },
       "services": {
         "mostProfitable": "Servicios más rentables",

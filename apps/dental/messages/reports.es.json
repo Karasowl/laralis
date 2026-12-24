@@ -112,8 +112,10 @@
         "growthOpportunities": "Oportunidades de crecimiento",
         "highPotential": "Alto potencial",
         "treatments": "tratamientos",
-        "potential": "potencial",
-        "serviceId": "Servicio {id}"
+        "potential": "ganancia promedio por tratamiento",
+        "serviceId": "Servicio {id}",
+        "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}",
+        "empty": "No hay servicios que mostrar en este período"
       },
       "patients": {
         "title": "Pacientes",
