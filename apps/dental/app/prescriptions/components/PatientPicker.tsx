@@ -1,5 +1,6 @@
 'use client'
 
+import type { MouseEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ListNotUpdated } from '@/app/treatments/components/PickerField'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
@@ -38,9 +39,17 @@ export function PatientPicker({
   const t = useTranslations()
   const isWaiting = patients.loading && patients.options.length === 0
 
+  /** Somebody may have been registered from another computer, and the picker does not say when it opens */
+  const readAgainOnOpen = ({ currentTarget, target }: MouseEvent<HTMLDivElement>) => {
+    const closedPicker = (target as Element).closest('[aria-expanded="false"]')
+    // What is touched in the list of options also comes through here, although it is painted somewhere else
+    if (currentTarget.contains(closedPicker) && !patients.loading) patients.reload()
+  }
+
   return (
     <div
       role="group"
+      onClick={readAgainOnOpen}
       aria-labelledby={`${id}-label`}
       aria-describedby={`${id}-help`}
       data-invalid={error ? true : undefined}

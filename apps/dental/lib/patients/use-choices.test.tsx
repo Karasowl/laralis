@@ -45,7 +45,7 @@ describe('what a form offers to choose from', () => {
     const { result } = renderHook(() => useChoices<{ id: string }>('/api/patients'), { wrapper })
     await waitFor(() => expect(result.current).toMatchObject({ rows: [{ id: 'ana' }], isReading: false }))
 
-    let arrive = (_response: Response) => {}
+    let arrive: (response: Response) => void = () => {}
     answer = () => new Promise((resolve) => { arrive = resolve })
     // Coming back is heard once every five seconds, and registering somebody in another tab takes longer
     act(() => { vi.advanceTimersByTime(60_000) })
