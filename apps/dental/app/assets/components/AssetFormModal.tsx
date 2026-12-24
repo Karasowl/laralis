@@ -123,8 +123,8 @@ export function AssetFormModal({ open, asset, onClose, onSave }: AssetFormModalP
                 onValueChange={field.onChange}
                 // A category that is no longer in the list is still the one of this asset
                 placeholder={field.value || t('categories.selectCategory')}
-                // A long name takes more lines instead of leaving the field
-                className="h-auto min-h-11 py-2 text-left [overflow-wrap:anywhere]"
+                // A long name takes more lines instead of leaving the field or being cut
+                className="h-auto min-h-11 sm:h-auto py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal"
               />
             </div>
           )}

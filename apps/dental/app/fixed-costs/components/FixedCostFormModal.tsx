@@ -112,8 +112,11 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
                     onValueChange={field.onChange}
                     // A category that is not in the list is still the one of this cost
                     placeholder={field.value ? nameOf(field.value) : t('categories.selectCategory')}
-                    // A long name takes more lines instead of leaving the field
-                    className={cn('h-auto min-h-11 py-2 text-left [overflow-wrap:anywhere]', fieldState.error && 'border-destructive')}
+                    // A long name takes more lines instead of leaving the field or being cut
+                    className={cn(
+                      'h-auto min-h-11 sm:h-auto py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal',
+                      fieldState.error && 'border-destructive'
+                    )}
                   />
                   {fieldState.error && (
                     <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>
