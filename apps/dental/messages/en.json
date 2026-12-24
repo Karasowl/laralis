@@ -4594,7 +4594,7 @@
       "nameTooLong": "That name is too long",
       "emailInvalid": "Check your email. It should look like ana@email.com",
       "phoneRequired": "Enter your phone, the clinic asks for it",
-      "phoneInvalid": "Enter your full phone number, only the number",
+      "phoneInvalid": "Enter the 10 digits of your phone. If it is from another country, start with + and its code",
       "notesRequired": "Write a note, the clinic asks for it",
       "notesTooLong": "The note can't be longer than 1000 characters"
     },

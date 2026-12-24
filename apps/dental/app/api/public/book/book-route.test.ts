@@ -110,6 +110,11 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toMatchObject([{ patient_phone: '7229876543' }])
   })
 
+  it('is not saved with a phone that is missing a digit, which nobody could call', async () => {
+    expect((await book({ patient_phone: '722123456' })).status).toBe(400)
+    expect(tables.public_bookings ?? []).toHaveLength(0)
+  })
+
   it('looks for the patient again when the name was corrected before sending it again', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 

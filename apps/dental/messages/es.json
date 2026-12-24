@@ -4860,7 +4860,7 @@
       "nameTooLong": "Ese nombre es demasiado largo",
       "emailInvalid": "Revisa tu correo. Debe verse así: ana@correo.com",
       "phoneRequired": "Escribe tu teléfono, la clínica lo pide",
-      "phoneInvalid": "Escribe tu teléfono completo, solo el número",
+      "phoneInvalid": "Escribe los 10 dígitos de tu teléfono. Si es de otro país, empieza con + y su clave",
       "notesRequired": "Escribe una nota, la clínica la pide",
       "notesTooLong": "La nota no puede pasar de 1000 caracteres"
     },

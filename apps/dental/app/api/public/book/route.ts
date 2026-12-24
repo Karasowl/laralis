@@ -26,6 +26,7 @@ import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
+import { isFullPhone } from '@/lib/patients/phone-numbers'
 import {
   buildEmailRetryMetadata,
   isRetryableNotificationError,
@@ -45,7 +46,7 @@ const bookingSchema = z.object({
     .string()
     .trim()
     .max(50)
-    .refine((value) => value.replace(/\D/g, '').length >= 7, 'Phone number is not valid')
+    .refine(isFullPhone, 'Phone number is not valid')
     .optional()
     .nullable(),
   patient_notes: z.string().trim().max(1000).optional().nullable(),

@@ -34,6 +34,7 @@ describe('booking form', () => {
     expect(errorsOf({ phone: '123' })).toEqual({ phone: 'booking.errors.phoneInvalid' })
     expect(errorsOf({ phone: 'no tengo' })).toEqual({ phone: 'booking.errors.phoneInvalid' })
     expect(errorsOf({ phone: `55 0000 0001 ${'x'.repeat(50)}` })).toEqual({ phone: 'booking.errors.phoneInvalid' })
+    expect(errorsOf({ phone: '551234987' })).toEqual({ phone: 'booking.errors.phoneInvalid' })
     expect(errorsOf({ phone: '+52 (55) 0000-0001' })).toEqual({})
   })
 
