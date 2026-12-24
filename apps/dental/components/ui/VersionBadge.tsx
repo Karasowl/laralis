@@ -92,7 +92,9 @@ export function VersionBadge() {
 
                     <div className="space-y-4">
                       {changeTypes.map((type) => {
-                        const changes = t.raw(`releases.${releaseKey}.${type}`);
+                        const key = `releases.${releaseKey}.${type}`;
+                        // For a text that does not exist, raw() gives back its key
+                        const changes = t.has(key) ? t.raw(key) : null;
 
                         if (!changes || (Array.isArray(changes) && changes.length === 0)) {
                           return null;
