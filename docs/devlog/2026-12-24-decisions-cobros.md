@@ -262,21 +262,27 @@ vigencia de 30 días desde hoy. Las demás de esta parte se revisaron leyendo y 
   debiendo todo. El saldo del paciente queda guardado, pero no se ve ni se puede usar hasta publicar otra vez esta versión.
 - **Cuentas por Cobrar baja el primer día.** Ya no suma las citas. Al lado dice cuánto hay en ellas.
 
+## Al juntar esta rama
+
+Se probó en una copia aparte con `debug/union-2026-12-23` en `6b0daf2c`. Solo chocan los dos archivos de textos, y en un solo lugar: `patients.activity`. Se
+quedan los dos cambios, `spent` como lo dejó la otra parte ("Facturado" y "Billed") y la clave nueva `booked`. Con eso pasan las 2,772 pruebas de esta parte,
+de las rutas y de los cálculos, y los errores de tipos siguen siendo 91.
+
 ## Lo que falta en otras partes
 
-Son archivos de otras zonas. Van bajo TASK-20261224-debug-decisions, y quien junta les pone su número.
+Son archivos de otras zonas. Van bajo TASK-20261224-debug-decisions, y quien junta les pone su número. Las líneas son las de `debug/union-2026-12-23` en
+`6b0daf2c`, que ya trae reservas, costos y panel.
 
-- `lib/ai/entry/save.ts:43`: quitar `amount_paid_cents: price`, y lo mismo en `save.test.ts:29`. Lo que crea Lara ya nace debiendo, así que ese dato
+- `lib/ai/entry/save.ts:38`: quitar `amount_paid_cents: price`, y lo mismo en `save.test.ts:29`. Lo que crea Lara ya nace debiendo, así que ese dato
   dice algo que no es.
-- `lib/ai/snapshot/overview.ts:93`: a uno cancelado y sin nada pagado le pone el precio completo como pagado. Falta `row.status !== 'cancelled'` junto a
+- `lib/ai/snapshot/overview.ts:102`: a uno cancelado y sin nada pagado le pone el precio completo como pagado. Falta `row.status !== 'cancelled'` junto a
   `row.is_paid`.
-- `lib/ai/data-tools/catalog.ts:216`: agregar `valid_until` a los campos de las recetas, y decir que una activa con ese día ya pasado está expirada.
-- `components/ai-assistant/EntryMode/use-entry-form.ts:47`: con un nombre repetido Lara solo dice que ya existe. Puede preguntar y mandar
+- `lib/ai/data-tools/catalog.ts:218`: agregar `valid_until` a los campos de las recetas, y decir que una activa con ese día ya pasado está expirada.
+- `components/ai-assistant/EntryMode/use-entry-form.ts:48`: con un nombre repetido Lara solo dice que ya existe. Puede preguntar y mandar
   `allow_same_name: true`.
 - `app/api/inbox/store.ts:204` y `components/inbox/ConvertLeadDialog.tsx:82`: la bandeja de entrada sigue rechazando el nombre repetido, y compara con acentos.
 - `components/ui/dialog.tsx:27` y `:52`: subir `z-[60]` a `z-[70]` y `z-[70]` a `z-[80]`, como los formularios. Con eso sobra `isOverForm`.
 - `components/ui/mobile-form-advanced.tsx:125`: agregar `shrink-0` al círculo de las opciones, que se aplasta cuando el texto es largo.
-- Reservas: una reserva con un nombre que tienen dos fichas se va a la más vieja, y ahora dos personas pueden llamarse igual (pacientes 36).
 - `docs/database`: quitar `treatments.paid_before_lower_price_cents` y agregar la tabla y los campos de arriba.
 
 ## Ideas que no se hicieron
