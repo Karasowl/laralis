@@ -171,9 +171,9 @@ export function ServicesTable<T extends ListedService>({
   // Loading state
   if (loading) {
     return (
-      <div className="rounded-xl border bg-card shadow-sm p-12 text-center">
+      <div role="status" aria-label={tCommon('loading')} className="rounded-xl border bg-card shadow-sm p-12 text-center">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-          <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin" />
         </div>
         <div className="animate-pulse space-y-2">
           <div className="h-4 bg-muted rounded-md w-32 mx-auto"></div>
