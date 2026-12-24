@@ -236,7 +236,7 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
         const complete = { text: text.trim() ? text : t('actionReady'), thinking, responseTimeMs, action: suggestedAction }
         change(chat, { ...write(complete), answering: null })
         void save(chat, { ...reply, ...complete }, { thinking, suggestedAction, responseTimeMs })
-        if (previous.length === 0) void nameAfter(chat, `${question}\n${text.slice(0, 200)}`)
+        if (previous.length === 0) void nameAfter(chat, `${question.slice(0, 500)}\n${text.slice(0, 200)}`)
       } catch (error) {
         const problem = error instanceof ChatError ? error.problem : 'unavailable'
         if (problem !== 'stopped') console.error('[Lara] No answer:', error)
