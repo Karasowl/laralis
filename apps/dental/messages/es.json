@@ -3544,7 +3544,9 @@
           "takenHelp": "Para confirmarla, primero cambia de hora esa cita.",
           "asked": "Otra solicitud pide la misma hora",
           "askedHelp": "Si confirmas esta, la otra ya no va a caber.",
-          "over": "Su hora ya pasó. No aparta lugar y solo se puede rechazar."
+          "over": "Su hora ya pasó. No aparta lugar y solo se puede rechazar.",
+          "costs": "Faltan los costos de la clínica",
+          "costsHelp": "Si la confirmas así, la ganancia de esta cita va a salir más alta de lo que es. Para que salga bien, completa antes el tiempo de trabajo y los costos fijos."
         },
         "patient": {
           "title": "¿De quién es esta cita?",

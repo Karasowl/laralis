@@ -45,4 +45,6 @@ export interface RequestCheck {
   conflicts: ConflictDetail[]
   /** Not empty when a person has to say which record it goes to: one of these or a new one */
   patients: PatientOption[]
+  /** The clinic did not say yet what a minute costs, so the whole appointment would look like profit */
+  costs_missing: boolean
 }

@@ -1,3 +1,4 @@
+import { readFixedCostPerMinuteCents } from '@/app/api/services/clinic-costs'
 import { isRequestOver } from '@/lib/calendar/booking-request'
 import { getClinicNow } from '@/lib/calendar/clinic-time'
 import { checkConflicts, onlineRequestId } from '@/lib/calendar/conflict-detection'
@@ -56,14 +57,19 @@ export async function listPendingRequests(clinicId: string, withContact: boolean
 export async function checkRequest(booking: Row, clinicId: string, withContact: boolean): Promise<RequestCheck> {
   const { status } = booking
   // Its own appointment has that hour now
-  if (status !== 'pending') return { status, conflicts: [], patients: [] }
+  if (status !== 'pending') return { status, conflicts: [], patients: [], costs_missing: false }
 
-  const rows = await readScheduleRows(clinicId)
+  const [rows, costPerMinuteCents] = await Promise.all([readScheduleRows(clinicId), readFixedCostPerMinuteCents(clinicId)])
   const asked = {
     date: booking.requested_date,
     time: normalizeTime(booking.requested_time) ?? '',
     duration_minutes: getRequestMinutes(booking, rows),
   }
   const { conflicts } = checkConflicts(asked, listAppointments(rows, asked.date), onlineRequestId(booking.id))
-  return { status, conflicts, patients: listPatientOptions(booking, rows, withContact) }
+  return {
+    status,
+    conflicts,
+    patients: listPatientOptions(booking, rows, withContact),
+    costs_missing: costPerMinuteCents <= 0,
+  }
 }

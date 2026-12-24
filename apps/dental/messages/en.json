@@ -3349,7 +3349,9 @@
           "takenHelp": "To confirm it, move that appointment first.",
           "asked": "Another request asks for the same time",
           "askedHelp": "If you confirm this one, the other will not fit any more.",
-          "over": "Its time already passed. It holds no time and can only be rejected."
+          "over": "Its time already passed. It holds no time and can only be rejected.",
+          "costs": "The costs of the clinic are missing",
+          "costsHelp": "If you confirm it like this, the profit of this appointment will look higher than it is. To get it right, fill in the working time and the fixed costs first."
         },
         "patient": {
           "title": "Whose appointment is this?",

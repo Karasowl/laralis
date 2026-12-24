@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLINIC, check, fake, getPending, startFake, stopFake, type Row } from './bookings.test-helper'
+import { CLINIC, add, check, fake, getPending, startFake, stopFake, type Row } from './bookings.test-helper'
 
 vi.mock('next/headers', async () => (await import('./bookings.test-helper')).modules.headers)
 vi.mock('@/lib/clinic', async () => (await import('./bookings.test-helper')).modules.clinic)
@@ -98,7 +98,18 @@ describe('what has to be known before confirming one', () => {
     ]
     fake.tables.public_bookings = [request('r1', { status: 'confirmed', treatment_id: 't1' })]
 
-    expect((await check('r1')).data).toEqual({ status: 'confirmed', conflicts: [], patients: [] })
+    expect((await check('r1')).data).toEqual({ status: 'confirmed', conflicts: [], patients: [], costs_missing: false })
+  })
+
+  it('is that the clinic did not say yet what a minute costs', async () => {
+    fake.tables.public_bookings = [request('r1')]
+    expect((await check('r1')).data.costs_missing).toBe(true)
+
+    add('fixed_costs', { id: 'rent', amount_cents: 768000 })
+    expect((await check('r1')).data.costs_missing).toBe(true)
+
+    add('settings_time', { id: 'schedule', work_days: 20, hours_per_day: 8, real_pct: 80 })
+    expect((await check('r1')).data.costs_missing).toBe(false)
   })
 
   it('is only for whoever can confirm, and of their own clinic', async () => {

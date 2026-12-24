@@ -42,6 +42,20 @@ describe('confirming a request from the public page', () => {
     }])
   })
 
+  it('is possible before the clinic says what a minute costs, and then it goes with the cost of today', async () => {
+    askedAlso('second', { patient_name: 'Raúl Luna', patient_phone: '5550002222', requested_time: '11:00' })
+    expect((await confirm()).status).toBe(200)
+
+    add('fixed_costs', { id: 'rent', amount_cents: 768000 })
+    add('settings_time', { id: 'schedule', work_days: 20, hours_per_day: 8, real_pct: 80 })
+    expect((await confirm('second')).status).toBe(200)
+
+    expect(fake.tables.treatments).toMatchObject([
+      { fixed_cost_per_minute_cents: 0, snapshot_costs: { total_cost_cents: 0 } },
+      { fixed_cost_per_minute_cents: 100, snapshot_costs: { total_cost_cents: 3000 } },
+    ])
+  })
+
   it('makes one appointment and one patient when two people confirm it at once', async () => {
     const answers = await Promise.all([confirm(), confirm()])
 

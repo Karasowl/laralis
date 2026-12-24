@@ -77,6 +77,36 @@ describe('the window of a request', () => {
     expect(server.sent).toEqual([])
   })
 
+  it('warns that the profit will look too high while the clinic has no costs, and lets them confirm', async () => {
+    server.answerCheck = async () => check({ costs_missing: true })
+    await open()
+    const { textContent } = await openWindow()
+    expect(textContent).toContain(`${TEXTS}.check.costsHelp`)
+    expect(screen.getAllByRole('link', { name: /time.title|fixedCosts.title/ }).map((link) => link.getAttribute('href')))
+      .toEqual(['/time', '/fixed-costs'])
+
+    await press('common.confirm')
+    expect(server.sent).toHaveLength(1)
+  })
+
+  it('warns whoever can not fill in the costs too, without sending them to a screen that they can not open', async () => {
+    server.permissions = { workspaceRole: 'viewer', clinicRole: 'receptionist', permissions: { 'treatments.view': true, 'treatments.create': true, 'patients.view': true } }
+    server.answerCheck = async () => check({ costs_missing: true })
+    await open()
+
+    expect((await openWindow()).textContent).toContain(`${TEXTS}.check.costsHelp`)
+    expect(screen.queryByRole('link', { name: /time.title|fixedCosts.title/ })).toBeNull()
+  })
+
+  it('says nothing of the costs when it can not be confirmed anyway', async () => {
+    server.answerCheck = async () => check({
+      costs_missing: true,
+      conflicts: [{ appointmentId: 't9', startTime: '10:15', endTime: '10:45', patientName: 'Ana Prueba', serviceName: 'Resina', overlapMinutes: 30 }],
+    })
+    await open()
+    expect((await openWindow()).textContent).not.toContain('costs')
+  })
+
   it('lets the clinic choose between two requests for the same hour', async () => {
     server.answerCheck = async () => check({
       conflicts: [{ appointmentId: 'public_booking:2', startTime: '10:15', endTime: '11:00', patientName: 'Otra Persona', serviceName: 'Resina', overlapMinutes: 30 }],

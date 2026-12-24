@@ -1,11 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, CheckCircle, Loader2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { isOnlineRequest, type ConflictDetail } from '@/lib/calendar/conflict-detection'
 import type { RequestCheck } from '@/lib/calendar/pending-request'
+import { useAllowed } from '@/lib/patients/use-allowed'
+import type { Permission } from '@/lib/permissions/types'
 import { cn } from '@/lib/utils'
 
 interface RequestWarningsProps {
@@ -16,7 +19,7 @@ interface RequestWarningsProps {
   onRetry: () => void
 }
 
-/** Whether the hour is still free, and who has it when it is not */
+/** Whether the hour is still free, who has it when it is not, and whether the profit will be right */
 export function RequestWarnings({ check, failed, isRetrying, onRetry }: RequestWarningsProps) {
   const t = useTranslations()
   const tc = useTranslations('treatments.calendar.requests.check')
@@ -66,7 +69,37 @@ export function RequestWarnings({ check, failed, isRetrying, onRetry }: RequestW
           {tc('free')}
         </p>
       )}
+      {check.costs_missing && appointments.length === 0 && <MissingCosts />}
     </>
+  )
+}
+
+const COST_SCREENS: Array<{ href: string; title: string; permission: Permission }> = [
+  { href: '/time', title: 'time.title', permission: 'settings.view' },
+  { href: '/fixed-costs', title: 'fixedCosts.title', permission: 'fixed_costs.view' },
+]
+
+/** It can be confirmed anyway. The screens open in another tab, and coming back looks at the costs again */
+function MissingCosts() {
+  const t = useTranslations()
+  const isAllowed = useAllowed()
+  const screens = COST_SCREENS.filter(({ permission }) => isAllowed(permission))
+
+  return (
+    <Warning>
+      <p className="font-medium">{t('treatments.calendar.requests.check.costs')}</p>
+      <p>{t('treatments.calendar.requests.check.costsHelp')}</p>
+      {screens.length > 0 && (
+        <p className="flex flex-wrap gap-x-4">
+          {screens.map(({ href, title }) => (
+            <Link key={href} href={href} target="_blank" className="inline-flex min-h-[44px] items-center gap-1 underline underline-offset-4">
+              {t(title)}
+              <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+            </Link>
+          ))}
+        </p>
+      )}
+    </Warning>
   )
 }
 
