@@ -44,9 +44,21 @@ describe('buildChannelRoi', () => {
       expenses: [...base.expenses, { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
     })
 
-    expect(byId(result, 'vol').investmentCents).toBe(10000)
+    // Facebook has its own expenses, so all the money without a campaign is of the flyers
+    expect(byId(result, 'fb').investmentCents).toBe(100000)
+    expect(byId(result, 'vol').investmentCents).toBe(40000)
     const invested = result.channels.reduce((sum, channel) => sum + channel.investmentCents, 0)
-    expect(invested).toBeLessThanOrEqual(result.summary.totalMarketingExpensesCents)
+    expect(invested).toBe(result.summary.totalMarketingExpensesCents)
+  })
+
+  it('shares it by the patients that each campaign brought', () => {
+    const result = buildChannelRoi({
+      ...base,
+      expenses: [{ amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
+    })
+
+    expect(byId(result, 'fb').investmentCents).toBe(30000)
+    expect(byId(result, 'vol').investmentCents).toBe(10000)
   })
 
   it('stops charging a campaign for an expense that is no longer marketing', () => {
