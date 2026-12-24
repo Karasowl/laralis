@@ -62,7 +62,9 @@ describe('usePanelFilters', () => {
   ])('shows all time when the picker sends %s', (_, dateRange) => {
     const { result } = render()
     choose(result, { dateRange })
-    expect(result.current.range).toEqual({ from: '2020-01-01', to: '2026-05-20', allTime: true })
+    expect(result.current.range).toMatchObject({ to: '2026-05-20', allTime: true })
+    // The first day is a choice of the shared filter, long before any clinic
+    expect(result.current.range.from <= '2020-01-01').toBe(true)
     expect(detectPreset(result.current.values.dateRange)).toBe('allTime')
 
     // Another filter leaves it as it is

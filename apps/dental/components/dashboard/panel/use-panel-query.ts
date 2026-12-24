@@ -45,7 +45,7 @@ export function usePanelQuery<T>(
   endpoint: string | null,
   { autoRefresh = false, keepPrevious = false }: PanelQueryOptions = {}
 ): PanelQuery<T> {
-  const t = useTranslations('connection')
+  const t = useTranslations()
   // The request hook has data of its own when it shares what it loads with the rest of the app.
   // It can go on asking after it stops waiting, and ask again after a change on the screen.
   const { execute, data: shared, loading: isAsking } = useApi<T>(endpoint)
@@ -62,7 +62,7 @@ export function usePanelQuery<T>(
     if (latest.current.endpoint !== asked.endpoint) return true
 
     const { error = '' } = result
-    const isDenied = DENIED_ANSWERS.includes(error) || (error !== '' && error === asked.t('forbidden'))
+    const isDenied = DENIED_ANSWERS.includes(error) || (error !== '' && error === asked.t('connection.forbidden'))
     const next = { endpoint: asked.endpoint, data: (result.success && result.data) || null, isDenied }
     setAnswer((previous) => {
       // A refresh that fails keeps the numbers, one that is denied takes them away

@@ -6,8 +6,12 @@ import type { RevenueAnswer } from './use-period-numbers'
 const MAY = { from: '2026-05-01', to: '2026-05-31' }
 
 let answers: Record<string, unknown>
+// The request hook may remember what it answered about a clinic, so each test has its own
+let clinic = ''
+let test = 0
 
 beforeEach(() => {
+  clinic = `clinic-${test += 1}`
   answers = {
     '/api/fixed-costs': { data: [{ amount_cents: 4_000_000 }] },
     '/api/assets/summary': { data: { monthly_depreciation_cents: 0 } },
@@ -16,13 +20,13 @@ beforeEach(() => {
   }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const body = answers[url.split('?')[0]]
-    return { ok: Boolean(body), status: body ? 200 : 500, statusText: 'Error', text: async () => JSON.stringify(body ?? {}) }
+    return { ok: Boolean(body), status: body ? 200 : 400, statusText: 'Error', text: async () => JSON.stringify(body ?? {}) }
   }))
 })
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-const render = (clinicId: string | null = 'clinic', canSeeSettings = true, income: RevenueAnswer | null = null) =>
+const render = (clinicId: string | null = clinic, canSeeSettings = true, income: RevenueAnswer | null = null) =>
   renderHook(() => {
     const breakEven = useBreakEven(clinicId, MAY, { canSeeSettings })
     return { ...breakEven, numbers: useBreakEvenNumbers(breakEven.answers, MAY, income) }
@@ -41,7 +45,7 @@ describe('useBreakEven', () => {
 
   it('takes from the income the days that the clinic was open', async () => {
     const activity = { elapsed_from: '2026-05-17', elapsed_to: '2026-05-20', worked_days: 3 }
-    const { result } = render('clinic', true, { data: { total_cents: 1_000_000, ...activity } })
+    const { result } = render(clinic, true, { data: { total_cents: 1_000_000, ...activity } })
     await waitFor(() => expect(result.current.numbers).toMatchObject({ workDays: 26, workedDays: 3, remainingWorkDays: 9 }))
   })
 
@@ -58,7 +62,7 @@ describe('useBreakEven', () => {
   })
 
   it('does not ask for settings that the person may not see', async () => {
-    const { result } = render('clinic', false)
+    const { result } = render(clinic, false)
     await waitFor(() => expect(result.current.numbers).not.toBeNull())
     expect(result.current).toMatchObject({ failed: false, goalCents: null })
     expect(asked().some((url) => url.startsWith('/api/settings'))).toBe(false)

@@ -7,13 +7,18 @@ type Reply = { status?: number; body?: unknown }
 /** Answers by hand, so each test decides which request ends first. */
 let pending: Record<string, Array<(reply: Reply) => void>>
 
+// The request hook may remember an address between tests, so each one asks for its own
+let test = 0
+const own = (path: string) => `/${test}${path}`
+
 function answer(endpoint: string, reply: Reply) {
-  const next = pending[endpoint]?.shift()
+  const next = pending[own(endpoint)]?.shift()
   if (!next) throw new Error(`Nobody asked for ${endpoint}`)
   return act(async () => { next(reply) })
 }
 
 beforeEach(() => {
+  test += 1
   pending = {}
   vi.stubGlobal('fetch', vi.fn((endpoint: string) => new Promise((resolve) => {
     (pending[endpoint] ??= []).push(({ status = 200, body = {} }) => resolve({
@@ -30,8 +35,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const render = (endpoint: string | null, options?: { keepPrevious: boolean }) =>
-  renderHook(({ url }) => usePanelQuery<{ value: number }>(url, options), { initialProps: { url: endpoint } })
+const render = (endpoint: string | null, options?: { keepPrevious?: boolean; autoRefresh?: boolean }) =>
+  renderHook(({ url }) => usePanelQuery<{ value: number }>(url && own(url), options), { initialProps: { url: endpoint } })
 
 describe('usePanelQuery', () => {
   it('goes from loading to the answer', async () => {
@@ -59,7 +64,7 @@ describe('usePanelQuery', () => {
     expect(await arrived).toBe(true)
 
     act(() => { arrived = result.current.refresh() })
-    await answer('/a', { status: 500 })
+    await answer('/a', { status: 400 })
     expect(result.current).toMatchObject({ data: { value: 2 }, failed: false })
     expect(await arrived).toBe(false)
   })
@@ -84,16 +89,16 @@ describe('usePanelQuery', () => {
 
   it('keeps the notice while it tries again by itself', async () => {
     const { result } = render('/a')
-    await answer('/a', { status: 500 })
+    await answer('/a', { status: 400 })
     act(() => { void result.current.refresh() })
     expect(result.current).toMatchObject({ loading: false, failed: true })
-    await answer('/a', { status: 500 })
+    await answer('/a', { status: 400 })
     expect(result.current).toMatchObject({ loading: false, failed: true })
   })
 
   it('says that it failed and can try again', async () => {
     const { result } = render('/a')
-    await answer('/a', { status: 500 })
+    await answer('/a', { status: 400 })
     expect(result.current).toMatchObject({ data: null, loading: false, failed: true })
 
     act(() => { result.current.retry() })
@@ -128,19 +133,19 @@ describe('usePanelQuery', () => {
 
   it('does not blame a new question for the failure of the previous one', async () => {
     const { result, rerender } = render('/day')
-    await answer('/day', { status: 500 })
+    await answer('/day', { status: 400 })
     rerender({ url: '/week' })
     expect(result.current).toMatchObject({ loading: true, failed: false })
   })
 
   it('refreshes by itself and keeps the numbers when that refresh fails', async () => {
     vi.useFakeTimers()
-    const { result } = renderHook(() => usePanelQuery<{ value: number }>('/a', { autoRefresh: true }))
+    const { result } = render('/a', { autoRefresh: true })
     await answer('/a', { body: { value: 1 } })
 
     act(() => { vi.advanceTimersByTime(REFRESH_EVERY_MS) })
     expect(result.current).toMatchObject({ data: { value: 1 }, loading: false })
-    await answer('/a', { status: 500 })
+    await answer('/a', { status: 400 })
     expect(result.current).toMatchObject({ data: { value: 1 }, failed: false })
 
     act(() => { vi.advanceTimersByTime(REFRESH_EVERY_MS) })

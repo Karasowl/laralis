@@ -16,8 +16,12 @@ const serverSays = (body: object, status = 200) => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
 }
 
+// Another clinic for each test: the request hook may remember what it answered about the previous one
+let test = 0
+
 beforeEach(() => {
-  Object.assign(state, { loading: false, failed: false, access: { marketing: true } })
+  test += 1
+  Object.assign(state, { clinic: { id: `clinic-${test}` }, loading: false, failed: false, access: { marketing: true } })
   serverSays({ allowed: false })
 })
 afterEach(() => { vi.unstubAllGlobals() })
@@ -46,7 +50,7 @@ describe('MarketingPage', () => {
 
   it('does not close the door when it could not ask', async () => {
     state.access = { marketing: false }
-    serverSays({ error: 'Internal server error' }, 500)
+    serverSays({ error: 'Invalid request' }, 400)
     render(<MarketingPage />)
     expect(await screen.findByText('campaigns')).toBeTruthy()
   })

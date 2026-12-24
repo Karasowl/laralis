@@ -12,10 +12,14 @@ vi.mock('recharts', async (original) => ({
 const range = { from: '2026-05-01', to: '2026-05-31' }
 const april = { from: '2026-04-01', to: '2026-04-30' }
 
+// The request hook may remember what it answered about a clinic, so each test has its own
+let clinic = ''
+let test = 0
+
 // The panel keeps the measure and starts the card again with each period
 function Panel({ period = range }) {
   const [metric, setMetric] = useState<ServiceMetric>('collected')
-  return <ServiceBreakdownBlock key={period.from} clinicId="clinic" range={period} metric={metric} onMetricChange={setMetric} />
+  return <ServiceBreakdownBlock key={period.from} clinicId={clinic} range={period} metric={metric} onMetricChange={setMetric} />
 }
 
 const service = (service_name: string, total_profit_cents: number, total_sales: number) => ({
@@ -32,6 +36,7 @@ const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name 
 const names = () => screen.getAllByRole('listitem').map((item) => item.textContent)
 
 beforeEach(() => {
+  clinic = `clinic-${test += 1}`
   waiting = null
   results = JSON.stringify({ services: [service('Limpieza', 20_000, 14), service('Endodoncia', 70_000, 3)] })
   vi.stubGlobal('fetch', vi.fn(async (address: string) => {
@@ -39,7 +44,7 @@ beforeEach(() => {
       return new Response(JSON.stringify({ categories: [{ name: 'Resina', value: 90_000 }] }))
     }
     await waiting
-    return new Response(results ?? '{}', { status: results ? 200 : 500 })
+    return new Response(results ?? '{}', { status: results ? 200 : 400 })
   }))
 })
 afterEach(() => { vi.unstubAllGlobals() })
@@ -48,7 +53,9 @@ describe('ServiceBreakdownBlock', () => {
   it('asks for the profit and the count of each service only when somebody wants them', async () => {
     render(<Panel />)
     expect(await screen.findByRole('button', { name: 'Resina' })).toBeTruthy()
-    expect(asked()).toEqual(['/api/dashboard/charts/categories?clinicId=clinic&period=custom&date_from=2026-05-01&date_to=2026-05-31'])
+    expect(asked()).toEqual([
+      `/api/dashboard/charts/categories?clinicId=${clinic}&period=custom&date_from=2026-05-01&date_to=2026-05-31`,
+    ])
 
     tap('profit')
     // What is on screen stays, with its own name, until the new numbers arrive
@@ -56,7 +63,7 @@ describe('ServiceBreakdownBlock', () => {
     expect(await screen.findByRole('button', { name: 'Endodoncia' })).toBeTruthy()
     expect(screen.getByText('descriptions.profit')).toBeTruthy()
     expect(names()).toEqual(['Endodoncia', 'Limpieza'])
-    expect(asked()[1]).toBe('/api/analytics/service-roi?clinicId=clinic&startDate=2026-05-01&endDate=2026-05-31')
+    expect(asked()[1]).toBe(`/api/analytics/service-roi?clinicId=${clinic}&startDate=2026-05-01&endDate=2026-05-31`)
 
     tap('count')
     expect(names()).toEqual(['Limpieza', 'Endodoncia'])

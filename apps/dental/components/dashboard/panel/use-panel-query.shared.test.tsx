@@ -54,7 +54,7 @@ describe('usePanelQuery over a request hook that shares its answers', () => {
     Object.assign(shared, { data: { value: 1 }, loading: false })
     await finish({ success: true, data: { value: 1 } })
     act(() => { void result.current.refresh() })
-    await finish({ success: false, error: 'forbidden' })
+    await finish({ success: false, error: 'connection.forbidden' })
     expect(result.current).toMatchObject({ data: null, failed: true })
   })
 })
