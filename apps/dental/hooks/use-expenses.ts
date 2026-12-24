@@ -2,9 +2,11 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { useSWRConfig } from 'swr'
 import { useTranslations } from 'next-intl'
 
-import { useApi } from '@/hooks/use-api'
+import { matchesExpenseFilters } from '@/app/api/expenses/expense-filters'
+import { useSwrApi } from '@/hooks/use-swr-api'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import type {
@@ -61,6 +63,18 @@ interface UseExpensesOptions {
   filters?: Partial<ExpenseFilters>
   limit?: number
   autoLoad?: boolean
+}
+
+// Amounts of other filters, or of another clinic, must not stay on screen while the right ones arrive
+const ONLY_OWN_DATA = { keepPreviousData: false }
+
+const EXPENSE_ADDRESS = '/api/expenses'
+
+/** Without an answer there is no true amount to show, so the screen has to say that it loads or that it failed */
+function readState(api: { data: unknown; error: string | null; isValidating: boolean }, address: string | null) {
+  const unknown = Boolean(address) && !api.data
+  const failed = unknown && Boolean(api.error) && !api.isValidating
+  return { loading: unknown && !failed, failed }
 }
 
 function getClientClinicId(): string | null {
@@ -139,15 +153,11 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     return `/api/expenses/alerts?${params.toString()}`
   }, [effectiveClinicId])
 
-  const listApi = useApi<{ data: ExpenseWithRelations[] }>(listEndpoint, {
-    autoFetch: autoLoad && !!listEndpoint,
-  })
-  const statsApi = useApi<{ data: ExpenseStats }>(statsEndpoint, {
-    autoFetch: autoLoad && !!statsEndpoint,
-  })
-  const alertsApi = useApi<{ data: ExpenseAlerts }>(alertsEndpoint, {
-    autoFetch: autoLoad && !!alertsEndpoint,
-  })
+  // Each address keeps its own answer, so a late one of a previous filter cannot replace the current one
+  const listApi = useSwrApi<{ data: ExpenseWithRelations[] }>(autoLoad ? listEndpoint : null, ONLY_OWN_DATA)
+  const statsApi = useSwrApi<{ data: ExpenseStats }>(autoLoad ? statsEndpoint : null, ONLY_OWN_DATA)
+  const alertsApi = useSwrApi<{ data: ExpenseAlerts }>(autoLoad ? alertsEndpoint : null, ONLY_OWN_DATA)
+  const { mutate: mutateCache } = useSWRConfig()
 
   const rawExpenses = useMemo(
     () => (Array.isArray(listApi.data?.data) ? listApi.data.data : []),
@@ -186,13 +196,19 @@ export function useExpenses(options: UseExpensesOptions = {}) {
   const alerts = alertsApi.data?.data ?? null
   const error = listApi.error ?? statsApi.error ?? alertsApi.error
 
+  const { refresh: refreshList } = listApi
+  const { refresh: refreshStats } = statsApi
+  const { refresh: refreshAlerts } = alertsApi
   const refresh = useCallback(async () => {
-    const calls: Array<Promise<unknown>> = []
-    if (listEndpoint) calls.push(listApi.get())
-    if (statsEndpoint) calls.push(statsApi.get())
-    if (alertsEndpoint) calls.push(alertsApi.get())
-    await Promise.all(calls)
-  }, [alertsApi, alertsEndpoint, listApi, listEndpoint, statsApi, statsEndpoint])
+    // The answers kept for other filters do not have the last change
+    const shown: unknown[] = [listEndpoint, statsEndpoint, alertsEndpoint]
+    await mutateCache(
+      (key) => typeof key === 'string' && key.startsWith(EXPENSE_ADDRESS) && !shown.includes(key),
+      undefined,
+      { revalidate: false }
+    )
+    await Promise.all([refreshList(), refreshStats(), refreshAlerts()])
+  }, [alertsEndpoint, listEndpoint, mutateCache, refreshAlerts, refreshList, refreshStats, statsEndpoint])
 
   const updateFilters = useCallback((updates: Partial<ExpenseFilters>) => {
     setFiltersState((prev) => {
@@ -228,6 +244,19 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     return payload
   }, [])
 
+  const announceSaved = useCallback((message: string, saved?: ExpenseWithRelations) => {
+    if (!saved || matchesExpenseFilters(saved, filters)) {
+      toast.success(message)
+      return
+    }
+    // It does not appear in the list, which looks as if it had not been saved
+    toast.success(message, {
+      description: t('messages.hiddenByFilters'),
+      action: { label: t('filters.reset'), onClick: resetFilters },
+      duration: 10000,
+    })
+  }, [filters, resetFilters, t])
+
   const createExpense = useCallback(
     async (data: ExpenseFormData): Promise<boolean> => {
       const activeClinicId = effectiveClinicId ?? getClientClinicId()
@@ -238,12 +267,12 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
       setIsSubmitting(true)
       try {
-        await handleRequest('POST', `/api/expenses?clinicId=${encodeURIComponent(activeClinicId)}`, {
+        const answer = await handleRequest('POST', `/api/expenses?clinicId=${encodeURIComponent(activeClinicId)}`, {
           ...data,
           clinic_id: activeClinicId,
         })
         await refresh()
-        toast.success(t('messages.createSuccess', { entity: t('entity') }))
+        announceSaved(t('messages.createSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
         toast.error((error as Error).message || t('messages.createError', { entity: t('entity') }))
@@ -252,7 +281,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         setIsSubmitting(false)
       }
     },
-    [effectiveClinicId, handleRequest, refresh, t]
+    [announceSaved, effectiveClinicId, handleRequest, refresh, t]
   )
 
   const updateExpense = useCallback(
@@ -268,9 +297,9 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         // JSON leaves out undefined and the server keeps what it does not receive,
         // so a field that the person cleared travels as null
         const body = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value ?? null]))
-        await handleRequest('PUT', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`, body)
+        const answer = await handleRequest('PUT', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`, body)
         await refresh()
-        toast.success(t('messages.updateSuccess', { entity: t('entity') }))
+        announceSaved(t('messages.updateSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
         toast.error((error as Error).message || t('messages.updateError', { entity: t('entity') }))
@@ -279,7 +308,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         setIsSubmitting(false)
       }
     },
-    [effectiveClinicId, handleRequest, refresh, t]
+    [announceSaved, effectiveClinicId, handleRequest, refresh, t]
   )
 
   const deleteExpense = useCallback(
@@ -303,7 +332,9 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     [effectiveClinicId, handleRequest, refresh, t]
   )
 
-  const loading = listApi.loading || statsApi.loading || alertsApi.loading
+  const list = readState(listApi, listEndpoint)
+  const statsState = readState(statsApi, statsEndpoint)
+  const alertsState = readState(alertsApi, alertsEndpoint)
 
   return {
     expenses,
@@ -314,10 +345,13 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     categories,
     searchTerm,
     setSearchTerm,
-    loading,
-    listLoading: listApi.loading,
-    statsLoading: statsApi.loading,
-    alertsLoading: alertsApi.loading,
+    loading: list.loading || statsState.loading || alertsState.loading,
+    listLoading: list.loading,
+    listFailed: list.failed,
+    statsLoading: statsState.loading,
+    statsFailed: statsState.failed,
+    alertsLoading: alertsState.loading,
+    alertsFailed: alertsState.failed,
     isSubmitting,
     updateFilters,
     setFilters: updateFilters,

@@ -1,32 +1,31 @@
 'use client'
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Receipt, TrendingUp, AlertTriangle, CalendarRange, Info } from 'lucide-react'
+import { Plus, Receipt, Info } from 'lucide-react'
 
+import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
+import { PermissionGate } from '@/components/auth/PermissionGate'
+import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/button'
-import { SummaryCards } from '@/components/ui/summary-cards'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { FormModal } from '@/components/ui/form-modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useExpenses } from '@/hooks/use-expenses'
 import { usePermissions } from '@/hooks/use-permissions'
 import { expenseFormSchema, type ExpenseFormData, type ExpenseWithRelations } from '@/lib/types/expenses'
-import { formatCurrency } from '@/lib/money'
-import { useFilteredSummary } from '@/hooks/use-filtered-summary'
-import { expenseSummaryConfig } from '@/lib/calc/summary-configs'
-import { PermissionGate } from '@/components/auth/PermissionGate'
 
 import {
   ExpenseForm,
-  ExpenseFiltersCard,
   ExpenseSmartFilters,
+  ExpenseSummary,
   ExpenseAlertsCard,
   ExpenseCharts,
   useExpenseColumns,
@@ -44,13 +43,17 @@ export default function ExpensesPage() {
     filters,
     stats,
     alerts,
-    loading,
+    listLoading,
+    listFailed,
+    statsLoading,
+    statsFailed,
+    alertsLoading,
+    alertsFailed,
     isSubmitting,
     createExpense,
     updateExpense,
     deleteExpense,
     setFilters,
-    resetFilters,
     refresh,
     clinicId,
   } = useExpenses()
@@ -73,13 +76,7 @@ export default function ExpensesPage() {
   const [editExpense, setEditExpense] = useState<ExpenseWithRelations | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ExpenseWithRelations | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
-  const [amountMinInput, setAmountMinInput] = useState<number | ''>('')
-  const [amountMaxInput, setAmountMaxInput] = useState<number | ''>('')
-
-  useEffect(() => {
-    setAmountMinInput(typeof filters.min_amount === 'number' ? Number(filters.min_amount / 100) : '')
-    setAmountMaxInput(typeof filters.max_amount === 'number' ? Number(filters.max_amount / 100) : '')
-  }, [filters.min_amount, filters.max_amount])
+  const [search, setSearch] = useState('')
 
   const createForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
@@ -116,12 +113,21 @@ export default function ExpensesPage() {
   }, [editForm])
 
   // Use columns hook
-  const { columns, mobileColumns, getCategoryLabel } = useExpenseColumns({
+  const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel } = useExpenseColumns({
     onEdit: openEditModal,
     onDelete: setDeleteTarget,
     canEdit,
     canDelete,
   })
+
+  const shownExpenses = useMemo(() => expenses.filter((expense) => matchesSearch(
+    search,
+    expense.description,
+    expense.vendor,
+    getCategoryLabel(expense.category),
+    expense.subcategory && getSubcategoryLabel(expense.subcategory)
+  )), [expenses, search, getCategoryLabel, getSubcategoryLabel])
+  const isNarrowed = Boolean(search.trim()) || Object.keys(filters).length > 0
 
   const deleteDescription = (expense: ExpenseWithRelations) => [
     t('modals.delete.description', {
@@ -130,43 +136,6 @@ export default function ExpensesPage() {
     expense.is_recurring && t('modals.delete.recurringNote'),
     expense.related_supply_id && expense.quantity && t('modals.delete.stockNote'),
   ].filter(Boolean).join(' ')
-
-  // Filter handlers
-  const handleMinAmountChange = useCallback((value: string | number | React.ChangeEvent<HTMLInputElement>) => {
-    const v = typeof value === 'object' && 'target' in value ? value.target.value : value
-    if (v === '' || v === null) {
-      setAmountMinInput('')
-      setFilters({ min_amount: undefined })
-      return
-    }
-    const numeric = Number(v)
-    setAmountMinInput(Number.isFinite(numeric) ? numeric : '')
-    if (Number.isFinite(numeric)) {
-      setFilters({ min_amount: Math.round(numeric * 100) })
-    }
-  }, [setFilters])
-
-  const handleMaxAmountChange = useCallback((value: string | number | React.ChangeEvent<HTMLInputElement>) => {
-    const v = typeof value === 'object' && 'target' in value ? value.target.value : value
-    if (v === '' || v === null) {
-      setAmountMaxInput('')
-      setFilters({ max_amount: undefined })
-      return
-    }
-    const numeric = Number(v)
-    setAmountMaxInput(Number.isFinite(numeric) ? numeric : '')
-    if (Number.isFinite(numeric)) {
-      setFilters({ max_amount: Math.round(numeric * 100) })
-    }
-  }, [setFilters])
-
-  const handleSelectFilter = useCallback((field: string, value: string) => {
-    setFilters({ [field]: value === 'all' ? undefined : value })
-  }, [setFilters])
-
-  const handleBooleanFilter = useCallback((field: string, value: string) => {
-    setFilters({ [field]: value === 'any' ? undefined : value === 'true' })
-  }, [setFilters])
 
   const deleteExpenseConfirmed = async () => {
     if (!canDelete) return
@@ -193,65 +162,6 @@ export default function ExpensesPage() {
     if (success) closeEditModal()
   })
 
-  // Calculate summary from FILTERED expenses
-  const filteredSummary = useFilteredSummary(expenses, expenseSummaryConfig)
-  const { totalSpent, totalExpenses: totalCount, recurringCount } = filteredSummary
-
-  // Planned vs actual from backend
-  const planned = stats?.vs_fixed_costs?.planned ?? 0
-  const variance = stats?.vs_fixed_costs?.variance ?? 0
-  const variancePct = stats?.vs_fixed_costs?.variance_percentage ?? null
-
-  type CardColor = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
-
-  const summaryCards = useMemo(() => {
-    const cards: Array<{
-      label: string
-      value: string
-      subtitle: string
-      icon: typeof Receipt
-      color: CardColor
-    }> = [
-      {
-        label: t('summary.totalSpentTitle'),
-        value: formatCurrency(totalSpent),
-        subtitle: t('summary.totalSpentSubtitle', { count: totalCount }),
-        icon: Receipt,
-        color: 'primary',
-      },
-    ]
-
-    if (planned > 0) {
-      cards.push({
-        label: t('summary.varianceTitle'),
-        value: formatCurrency(variance),
-        subtitle: variancePct === null
-          ? t('summary.varianceNoReference')
-          : t('summary.varianceSubtitle', { percentage: Math.abs(variancePct) }),
-        icon: TrendingUp,
-        color: variance > 0 ? 'danger' : 'success',
-      })
-    } else {
-      cards.push({
-        label: t('summary.planNotConfiguredTitle'),
-        value: t('summary.planNotConfiguredValue'),
-        subtitle: t('summary.planNotConfiguredSubtitle'),
-        icon: AlertTriangle,
-        color: 'warning',
-      })
-    }
-
-    cards.push({
-      label: t('summary.recurringTitle'),
-      value: recurringCount.toString(),
-      subtitle: t('summary.recurringSubtitle'),
-      icon: CalendarRange,
-      color: 'info',
-    })
-
-    return cards
-  }, [totalSpent, totalCount, planned, recurringCount, t, variance, variancePct])
-
   return (
     <AppLayout>
       <PermissionGate permission="expenses.view" fallbackType="message">
@@ -275,7 +185,13 @@ export default function ExpensesPage() {
           <AlertDescription>{t('summary.expenseGuidanceDescription')}</AlertDescription>
         </Alert>
 
-        <SummaryCards cards={summaryCards} columns={3} />
+        <ExpenseSummary
+          expenses={expenses}
+          listLoading={listLoading}
+          listFailed={listFailed}
+          stats={stats}
+          statsLoading={statsLoading}
+        />
 
         <ExpenseSmartFilters
           filters={filters}
@@ -284,40 +200,49 @@ export default function ExpensesPage() {
           subcategoryOptions={subcategoryOptions}
         />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Receipt className="h-5 w-5" />
-              {t('table.title')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DataTable<ExpenseWithRelations>
-              data={expenses}
-              columns={columns}
-              mobileColumns={mobileColumns}
-              loading={loading}
-              searchKey="description"
-              searchPlaceholder={t('table.searchPlaceholder')}
-              showCount={true}
-              countLabel={t('table.countLabel', { count: expenses.length })}
-              emptyState={{
-                icon: Receipt,
-                title: t('table.emptyTitle'),
-                description: t('table.emptyDescription'),
-              }}
-            />
-          </CardContent>
-        </Card>
+        {listFailed ? (
+          <LoadFailed title={t('messages.loadError')} onRetry={refresh} />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Receipt className="h-5 w-5" />
+                {t('table.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DataTable<ExpenseWithRelations>
+                data={shownExpenses}
+                columns={columns}
+                mobileColumns={mobileColumns}
+                loading={listLoading}
+                onSearch={setSearch}
+                searchPlaceholder={t('table.searchPlaceholder')}
+                showCount={true}
+                countLabel={t('table.countLabel', { count: shownExpenses.length })}
+                emptyState={{
+                  icon: Receipt,
+                  title: isNarrowed ? t('table.noMatchTitle') : t('table.emptyTitle'),
+                  description: isNarrowed ? t('table.noMatchDescription') : t('table.emptyDescription'),
+                }}
+              />
+            </CardContent>
+          </Card>
+        )}
 
-        <ExpenseCharts
-          categoryBreakdown={stats?.by_category ?? []}
-          monthlyBreakdown={stats?.by_month ?? []}
-          getCategoryLabel={getCategoryLabel}
-          t={t}
-        />
-
-        <ExpenseAlertsCard alerts={alerts} t={t} />
+        {stats && (
+          <ExpenseCharts
+            categoryBreakdown={stats.by_category}
+            monthlyBreakdown={stats.by_month}
+            getCategoryLabel={getCategoryLabel}
+            t={t}
+          />
+        )}
+        {alerts && <ExpenseAlertsCard alerts={alerts} t={t} />}
+        {(statsLoading || alertsLoading) && <Skeleton className="h-64 w-full rounded-xl" />}
+        {!listFailed && (statsFailed || alertsFailed) && (
+          <LoadFailed title={t('messages.chartsLoadError')} onRetry={refresh} />
+        )}
 
         {canCreate && (
           <FormModal
