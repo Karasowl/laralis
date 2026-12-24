@@ -1509,8 +1509,7 @@
     "formDescription": "El costo por porción se usa para calcular tus servicios",
     "deleteTitle": "Eliminar insumo",
     "deleteConfirm": "Se eliminará «{name}». Esto no se puede deshacer.",
-    "loadFailed": "No pudimos mostrar tus insumos",
-    "loadFailedHelp": "Revisa tu conexión y recarga la página"
+    "loadFailed": "No pudimos mostrar tus insumos"
   },
   "tariffs": {
     "title": "Tarifario de Precios",

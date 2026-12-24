@@ -1490,8 +1490,7 @@
     "formDescription": "The cost per portion is used to work out your services",
     "deleteTitle": "Delete supply",
     "deleteConfirm": "“{name}” will be deleted. This cannot be undone.",
-    "loadFailed": "We could not show your supplies",
-    "loadFailedHelp": "Check your connection and reload the page"
+    "loadFailed": "We could not show your supplies"
   },
   "tariffs": {
     "title": "Pricing Tariff",
