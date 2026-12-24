@@ -77,7 +77,8 @@ cómo queda y qué se mueve en el saldo del paciente. Si hay dinero cobrado que 
 - La primera visita y la receta no aceptan una fecha futura. Una receta de hace más de un año avisa debajo de la fecha y se puede guardar.
 
 ### 14 y 15. Recetas vencidas, y recetas de un tratamiento que cambia de paciente (14 y 29)
-- Una receta activa que ya pasó su vigencia se enseña como Expirada, y el filtro la encuentra así. Lo guardado no cambia. Dispensada ya no está en el filtro.
+- Una receta activa que ya pasó su vigencia se enseña como Expirada, y el filtro la encuentra así. Lo guardado no cambia. Dispensada ya no está en el
+  filtro.
 - Al cambiar el paciente de un tratamiento con receta, la receta se queda con quien la recibió, sin tratamiento, y la app lo dice.
 
 ### 16. Tarjetas de Tratamientos sin ingresos para quien no ve reportes (31)
@@ -136,12 +137,19 @@ bajo se llevaba. Ahora nada se lo lleva, así que nadie lo escribe ni lo lee. Fa
 | Código | Cuándo | Con qué se contesta |
 | --- | --- | --- |
 | 409 `money_answer_required` | Se cancela algo cobrado, o el precio baja de lo pagado | `money_answer` y, si se devolvió, `refund_reason` |
+| 409 `changed_state` | Se canceló o se reactivó después de verlo, o se contesta por un dinero que ya no está | Volver a leer el tratamiento |
 | 409 `credit_used` | Se reactiva y el saldo ya se usó | `without_credit: true` |
 | 409 `not_enough_credit` | Se quiere usar más saldo del que hay | Un `credit_cents` menor |
 | 409 `credit_keeps_patient` | Se cambia el paciente de algo que movió saldo | No se puede |
 | 412 `price_required` | Se completa en $0 algo que en el catálogo cuesta | Un precio, o `is_courtesy: true` |
 | 403 `charge_permission_required` | Alguien sin permiso cambia lo pagado | Lo hace quien puede cobrar |
 | 409 `DUPLICATE_PATIENT_NAME` | El nombre ya existe | `allow_same_name: true` |
+
+Dos cosas para quien llame a la ruta de tratamientos:
+
+- `money_answer` se manda solo después de recibir `money_answer_required`. Si ya no hay dinero por el que contestar, se rechaza.
+- `expected_money` es una lista con lo que la persona tiene en pantalla: `price_cents`, `balance_cents`, `status` y `credit_left_cents`. Los dos últimos
+  son nuevos y se pueden dejar fuera, así que una pantalla abierta desde antes sigue funcionando.
 
 ## Datos que ya estaban guardados
 
@@ -173,12 +181,109 @@ Con la app compilada, la clínica inventada recién cargada y el Convex local. E
 6. **Doble toque y red cortada** al cancelar, al usar el saldo y al devolverlo: antes de llegar y con la respuesta perdida. Siempre quedó un solo movimiento
    y el dinero exacto. La app avisa que se cortó y que volver a intentarlo no lo repite.
 7. **Las otras entradas.** Cancelar desde el formulario y desde el calendario, y la tarea de la noche, que deja completado y por cobrar lo que se debía.
-
+   La resina de $2,500 con anticipo se completó y se cobró también desde el formulario, y cuadra igual.
 8. **Pegar de otra app.** "$2,500.00", "1,200.50" y "MXN 500" pegados en el precio, el anticipo, el saldo, el pago y la devolución quedan como número.
 9. **Respaldo.** Uno hecho con $1,000 a favor, restaurado después de usarlos y devolverlos, regresa los $1,000 y sus movimientos. Deshacer esa
    restauración deja todo como estaba. Un respaldo de antes de esta versión regresa la limpieza pagada, sin saldo a favor.
 10. **Exportar, vaciar y borrar.** El archivo del espacio de trabajo lleva el saldo, y al importarlo queda con la copia del paciente y de sus
     tratamientos. Vaciar una clínica y borrar otra no dejan ningún movimiento.
+11. **Se pierde la respuesta y se contesta otra cosa.** "Queda a favor" y después "se devolvió", al cancelar y al bajar el precio: queda un solo movimiento y
+    la app avisa. Usar $200 de saldo y volver a cobrar: el saldo se usa una vez y la ventana pasa a pedir los $800 que faltan.
+12. **Dos personas a la vez.** Una cancela o reactiva el tratamiento que la otra tiene abierto. A la segunda se le dice, y no se mueve nada.
+13. **Cada ventana nueva desde cada entrada.** 14 combinaciones en teléfono, tableta y laptop, comprobando que la ventana queda encima de lo demás.
 
 Se vieron en 360, 820 y 1280 px, en claro y en oscuro, en español y en inglés, cerrando las ventanas con Escape y con Atrás. Las ventanas nuevas se usan
 completas con el teclado y todo lo que se toca mide 44 px o más.
+
+## Lo que encontró la revisión, y cómo quedó
+
+Otro agente revisó solo lo que toca datos guardados, cobros y permisos. Probó miles de secuencias al azar con el código real. No encontró datos perdidos ni
+huecos de permisos o entre clínicas, y con una persona y sin fallas de red el dinero siempre cuadró. Pidió dos cambios, los dos por cobrar mal:
+
+1. **La respuesta se pierde y el segundo intento dice otra cosa.** Un envío repetido igual ya se reconocía. Uno distinto no: el saldo se podía usar dos
+   veces, y una devolución se podía anotar sobre un dinero que ya estaba a favor.
+2. **Otra persona lo cancela o lo reactiva mientras está en pantalla.** Uno cancelado debe lo mismo que uno que nadie ha pagado, así que comparar el precio y
+   el saldo no alcanzaba para notar la diferencia.
+
+La causa es la misma. El servidor comparaba el dinero de la pantalla con el guardado, pero no el estado ni lo que el tratamiento había dejado a favor. Ahora
+la pantalla manda las cuatro cosas siempre que mueve dinero, y si algo es distinto no se guarda y la app lo dice. `money-windows.test.tsx` repite los diez
+casos con las ventanas y el servidor juntos. Los diez fallaban antes.
+
+## Una ventana que quedaba tapada
+
+"Completar y cobrar" se abría bien desde la lista. Desde el formulario se abría detrás de él, y la app parecía congelada. Las ventanas de `dialog.tsx` van en
+la altura 70 y los formularios en la 80. Las pruebas pasaban porque ahí no se pinta nada, y el robot también, porque la ventana de atrás deja de recibir toques
+y el clic llegaba a la que no se veía. **Lo que se ve se comprueba mirando una captura.** Ahora esa ventana sube cuando se abre sobre el formulario
+(`isOverForm`), con su prueba en `ChangeWindows.test.tsx`.
+
+## Archivos principales
+
+- Reglas del dinero: `lib/calc/treatment-money.ts` y `lib/calc/treatment-payment.ts`
+- Servidor: `app/api/treatments/[id]/update-treatment.ts`, `app/api/treatments/[id]/payment/route.ts`, `app/api/treatments/[id]/refund/route.ts`,
+  `app/api/treatments/route.ts`, `app/api/patients/[id]/credit/route.ts` y `app/api/patients/route.ts`
+- Saldo a favor: `lib/patients/patient-credit.ts`, `lib/patients/use-patient-credit.ts` y `convex/treatmentMoney.ts`
+- Ventanas de tratamientos, en `app/treatments/components`: `ChangeWindows.tsx`, `MoneyDialog.tsx`, `PaymentDialog.tsx`, `CreditFields.tsx`,
+  `MoneySection.tsx` y `DepositField.tsx`. Qué se pregunta y cuándo está en `app/treatments/change-questions.ts`
+- Pacientes, en `app/patients/components`: `PatientCredit.tsx`, `GiveBackDialog.tsx`, `OwedBadges.tsx` y `SameNameDialog.tsx`
+- Recetas: `app/prescriptions/prescription-list.ts` y `app/api/prescriptions/prescription-rules.ts`
+- Respaldos: `lib/snapshots/restore-plan.ts` y `lib/snapshots/convex-backup.ts`
+
+**Textos.** 83 claves nuevas en cada idioma. Casi todas están en `treatments.money`, `patients.credit`, `treatments.complete`, `treatments.errors`,
+`treatments.payment`, `treatments.deposit` y `patients.same_name`. Se quitaron `patients.errors.duplicate_name` y `treatments.errors.priceBelowPaid`, que ya no
+se usan. Cambiaron `patients.errors.duplicate_name_detail`, `patients.errors.first_visit_date_invalid` y `treatments.errors.completedRequiresPrice`.
+
+## Cómo probarlo
+
+```bash
+cd apps/dental
+npx vitest run --coverage.enabled=false app/treatments app/api/treatments app/patients app/api/patients lib/patients
+npx vitest run --coverage.enabled=false app/prescriptions app/api/prescriptions lib/calc/treatment convex/treatment lib/snapshots lib/export
+npm run i18n:check
+npm run dev:cloud
+```
+
+A mano, con la clínica inventada:
+
+1. Agenda una resina de $2,500 con $500 de anticipo. En la lista dice "Debe $2,000.00".
+2. Márcala Completada. Se ofrece cobrar los $2,000 en un toque.
+3. Cancélala y elige que queda a favor. En la ficha del paciente aparecen los $2,500.
+4. Cóbrale otro tratamiento usando una parte, y devuelve el resto desde la ficha. El saldo queda en $0.00.
+
+**Pruebas.** Las de esta parte pasan, 1,608 de 1,608, y también las de las otras partes que usan lo que cambió. Los 91 errores de tipos que ya traía la rama
+siguen siendo 91.
+
+**Cypress.** No se corrió aquí. En `33-prescriptions-medications-pdf.cy.ts` la receta vencía en junio de 2026, así que ahora saldría Expirada. Se le puso una
+vigencia de 30 días desde hoy. Las demás de esta parte se revisaron leyendo y siguen valiendo.
+
+## Riesgos y vuelta atrás
+
+- **Publicar la app antes que Convex.** No se pierde dinero, pero el saldo a favor no se puede mover hasta desplegarlo.
+- **Volver a la versión de antes.** No hay que tocar Convex ni los datos. Lo cancelado con saldo a favor se ve Cancelado y sin pagar, y si se reactiva vuelve
+  debiendo todo. El saldo del paciente queda guardado, pero no se ve ni se puede usar hasta publicar otra vez esta versión.
+- **Cuentas por Cobrar baja el primer día.** Ya no suma las citas. Al lado dice cuánto hay en ellas.
+
+## Lo que falta en otras partes
+
+Son archivos de otras zonas. Van bajo TASK-20261224-debug-decisions, y quien junta les pone su número.
+
+- `lib/ai/entry/save.ts:43`: quitar `amount_paid_cents: price`, y lo mismo en `save.test.ts:29`. Lo que crea Lara ya nace debiendo, así que ese dato
+  dice algo que no es.
+- `lib/ai/snapshot/overview.ts:93`: a uno cancelado y sin nada pagado le pone el precio completo como pagado. Falta `row.status !== 'cancelled'` junto a
+  `row.is_paid`.
+- `lib/ai/data-tools/catalog.ts:216`: agregar `valid_until` a los campos de las recetas, y decir que una activa con ese día ya pasado está expirada.
+- `components/ai-assistant/EntryMode/use-entry-form.ts:47`: con un nombre repetido Lara solo dice que ya existe. Puede preguntar y mandar
+  `allow_same_name: true`.
+- `app/api/inbox/store.ts:204` y `components/inbox/ConvertLeadDialog.tsx:82`: la bandeja de entrada sigue rechazando el nombre repetido, y compara con acentos.
+- `components/ui/dialog.tsx:27` y `:52`: subir `z-[60]` a `z-[70]` y `z-[70]` a `z-[80]`, como los formularios. Con eso sobra `isOverForm`.
+- `components/ui/mobile-form-advanced.tsx:125`: agregar `shrink-0` al círculo de las opciones, que se aplasta cuando el texto es largo.
+- Reservas: una reserva con un nombre que tienen dos fichas se va a la más vieja, y ahora dos personas pueden llamarse igual (pacientes 36).
+- `docs/database`: quitar `treatments.paid_before_lower_price_cents` y agregar la tabla y los campos de arriba.
+
+## Ideas que no se hicieron
+
+- Borrar un tratamiento cobrado en efectivo quita su dinero de los reportes sin preguntar, como antes.
+- Con más de 50 tratamientos, lo recién creado puede quedar en otra página aunque no haya filtros.
+- La columna Ganancia de la lista y los totales de la ficha se siguen viendo sin permiso de reportes.
+- Restaurar un respaldo sumándolo a lo que hay (modo `merge`, que ninguna pantalla ofrece) puede traer de vuelta uno pagado que ya se había cancelado y
+  borrado, y su saldo a favor también se queda.
+- Si Convex no contesta bien, los cobros en efectivo pasan unos minutos por el camino anterior, que no nota dos cobros en el mismo instante. Ya era así.
