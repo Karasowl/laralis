@@ -210,7 +210,8 @@ export default function ExpensesPage() {
           subcategoryOptions={subcategoryOptions}
         />
 
-        {listFailed ? (
+        {/* The server also refuses who has no access, and that is only known once the permissions arrive */}
+        {listFailed && !permissionsLoading ? (
           <LoadFailed title={t('messages.loadError')} onRetry={refresh} />
         ) : (
           <Card>
@@ -225,7 +226,7 @@ export default function ExpensesPage() {
                 data={shownExpenses}
                 columns={columns}
                 mobileColumns={mobileColumns}
-                loading={listLoading}
+                loading={listLoading || listFailed}
                 onSearch={setSearch}
                 searchPlaceholder={t('table.searchPlaceholder')}
                 showCount={true}
@@ -250,7 +251,7 @@ export default function ExpensesPage() {
         )}
         {alerts && <ExpenseAlertsCard alerts={alerts} t={t} />}
         {(statsLoading || alertsLoading) && <Skeleton className="h-64 w-full rounded-xl" />}
-        {!listFailed && (statsFailed || alertsFailed) && (
+        {!permissionsLoading && !listFailed && (statsFailed || alertsFailed) && (
           <LoadFailed title={t('messages.chartsLoadError')} onRetry={refresh} />
         )}
 
