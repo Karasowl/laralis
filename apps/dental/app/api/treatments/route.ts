@@ -628,7 +628,7 @@ export async function POST(request: NextRequest) {
       // ALWAYS use server-calculated value, ignore frontend (which may send 0)
       fixed_cost_per_minute_cents: calculatedCostPerMinute,
       variable_cost_cents: payloadBody.variable_cost_cents ?? 0,
-      margin_pct: marginVal || 60,
+      margin_pct: marginVal,
       price_cents: priceVal || 0,
       amount_paid_cents: amountPaidVal, // Partial payments support
       pending_balance_cents: pendingBalanceVal,
