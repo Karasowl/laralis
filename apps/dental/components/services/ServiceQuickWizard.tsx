@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useNewId } from '@/app/assets/use-dialog-save'
@@ -23,6 +23,8 @@ interface ServiceQuickWizardProps {
 }
 
 const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
+/** Nobody reads a step and answers it in less */
+const DOUBLE_TAP_MS = 500
 
 /** Creates a service without leaving the treatment that needs it. */
 export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
@@ -46,11 +48,21 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   const [takenName, setTakenName] = useState<string>()
   const { idFor } = useNewId()
 
-  // The dialog keeps its scroll, so a step left at its end would open the next one without its first field
   const top = useRef<HTMLDivElement>(null)
+  const shownAt = useRef(0)
   useEffect(() => {
+    shownAt.current = Date.now()
+    // The dialog keeps its scroll, so a step left at its end would open the next one without its first field
     top.current?.scrollIntoView({ block: 'nearest' })
   }, [step])
+
+  // On a phone the button of a step takes the place of the one before, and a double tap would press both.
+  // A key press has no detail, and it cannot reach the next button by accident.
+  const leaveOutDoubleTap = (event: MouseEvent) => {
+    if (event.detail === 0 || Date.now() - shownAt.current >= DOUBLE_TAP_MS) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
 
   // When the role could not be read the API still decides
   if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>
@@ -69,7 +81,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   const figures = serviceFigures(service, recipe.catalog?.ok ? recipe.catalog.data : [], costs.perMinuteCents)
 
   return (
-    <>
+    <div onClickCapture={leaveOutDoubleTap}>
       <div ref={top} className="scroll-mt-4" />
       {step === 'basics' && (
         <BasicsStep
@@ -106,6 +118,6 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
           }}
         />
       )}
-    </>
+    </div>
   )
 }

@@ -285,6 +285,27 @@ describe('ServiceQuickWizard', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
+  it('shows each step before the second tap of a double tap can answer it', async () => {
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }), { detail: 1 })
+    const passOneSecond = () => void vi.setSystemTime(Date.now() + 1000)
+    setup()
+    await fillBasics()
+    tap('Siguiente')
+    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    passOneSecond()
+    tap('Siguiente')
+    tap('Crear')
+    expect(await screen.findByText('$200.00')).toBeTruthy()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+
+    passOneSecond()
+    tap('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    vi.useRealTimers()
+  })
+
   it('reads and stores everything in the clinic on the screen when another tab changed the current one', async () => {
     const stored = (data: object) => ({ body: { data } })
     noCostYet({
