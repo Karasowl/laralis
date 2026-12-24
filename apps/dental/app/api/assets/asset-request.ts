@@ -20,7 +20,7 @@ export async function assetError(key: string, status: number) {
 export async function readAssetRequest(request: NextRequest, permission: Permission) {
   const bodyResult = await readJson(request);
   if ('error' in bodyResult) return { response: bodyResult.error };
-  const { purchase_price_pesos, ...body } = bodyResult.data as Record<string, unknown>;
+  const { id: sentId, purchase_price_pesos, ...body } = bodyResult.data as Record<string, unknown>;
 
   const requestedClinicId = typeof body.clinic_id === 'string'
     ? body.clinic_id
@@ -38,5 +38,5 @@ export async function readAssetRequest(request: NextRequest, permission: Permiss
   if (!result.success) return { response: await assetError(result.error.issues[0].message, 400) };
 
   const { id: _id, created_at: _createdAt, updated_at: _updatedAt, ...asset } = result.data;
-  return { clinicId, asset };
+  return { clinicId, sentId, asset };
 }

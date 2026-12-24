@@ -98,6 +98,23 @@ describe('create a fixed cost', () => {
     expect(costs[0].clinic_id).toBe(OPEN_CLINIC)
   })
 
+  it('is not stored twice when its answer got lost and the person saves again', async () => {
+    const sent = { ...RENT, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }
+    expect((await create(sent)).json.data.id).toBe(sent.id)
+    expect(await create(sent)).toMatchObject({ status: 200, json: { data: { id: sent.id, concept: 'Renta' } } })
+    expect(costs).toHaveLength(1)
+  })
+
+  it('never writes over the cost of another clinic that has the id it receives', async () => {
+    const foreign = { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', clinic_id: OTHER_TAB_CLINIC, concept: 'Ajeno' }
+    costs = [{ ...foreign }]
+    const { status, json } = await create({ ...RENT, id: foreign.id })
+    expect(status).toBe(201)
+    expect(json.data).toMatchObject({ clinic_id: OPEN_CLINIC, concept: 'Renta' })
+    expect(json.data.id).not.toBe(foreign.id)
+    expect(costs[0]).toEqual(foreign)
+  })
+
   it('turns the payment into a monthly amount when the frequency comes with it', async () => {
     await create({ category: 'salaries', concept: 'Asistente', amount_pesos: 1000, frequency: 'weekly' })
     await create({ category: 'insurance', concept: 'Seguro', amount_pesos: 12000, frequency: 'yearly' })

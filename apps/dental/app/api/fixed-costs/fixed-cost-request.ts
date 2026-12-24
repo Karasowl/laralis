@@ -21,7 +21,7 @@ export async function fixedCostError(key: string, status: number) {
 export async function readFixedCostRequest(request: NextRequest, permission: Permission) {
   const bodyResult = await readJson(request);
   if ('error' in bodyResult) return { response: bodyResult.error };
-  const { amount_pesos, frequency, ...body } = bodyResult.data as Record<string, unknown>;
+  const { id: sentId, amount_pesos, frequency, ...body } = bodyResult.data as Record<string, unknown>;
 
   const requestedClinicId = typeof body.clinic_id === 'string'
     ? body.clinic_id
@@ -46,5 +46,5 @@ export async function readFixedCostRequest(request: NextRequest, permission: Per
   if (!result.success) return { response: await fixedCostError(result.error.issues[0].message, 400) };
 
   const { category, concept, amount_cents } = result.data;
-  return { clinicId, cost: { category, concept, amount_cents } };
+  return { clinicId, sentId, cost: { category, concept, amount_cents } };
 }

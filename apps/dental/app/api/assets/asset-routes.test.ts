@@ -159,6 +159,23 @@ describe('create an asset', () => {
     })
   })
 
+  it('is not stored twice when its answer got lost and the person saves again', async () => {
+    const sent = { ...CHAIR, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }
+    expect((await create(sent)).json.data.id).toBe(sent.id)
+    expect(await create(sent)).toMatchObject({ status: 200, json: { data: { id: sent.id, name: 'Sillón' } } })
+    expect(assets).toHaveLength(1)
+  })
+
+  it('never writes over the asset of another clinic that has the id it receives', async () => {
+    const foreign = { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', clinic_id: OTHER_TAB_CLINIC, name: 'Ajeno' }
+    assets = [{ ...foreign }]
+    const { status, json } = await create({ ...CHAIR, id: foreign.id })
+    expect(status).toBe(201)
+    expect(json.data).toMatchObject({ clinic_id: OPEN_CLINIC, name: 'Sillón' })
+    expect(json.data.id).not.toBe(foreign.id)
+    expect(assets[0]).toEqual(foreign)
+  })
+
   it('goes to the clinic of the screen, not to the one of another open tab', async () => {
     await create(CHAIR)
     expect(assets[0].clinic_id).toBe(OPEN_CLINIC)

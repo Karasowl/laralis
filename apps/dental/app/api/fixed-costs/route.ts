@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveSentId } from '@/app/api/assets/sent-id';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
@@ -29,9 +30,8 @@ async function getFixedCostsFromConvex(clinicId: string, searchParams: URLSearch
   return rows.map(normalizeFixedCostRecord);
 }
 
-async function createFixedCostInConvex(row: Record<string, unknown>) {
+async function createFixedCostInConvex(id: string, row: Record<string, unknown>) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const document = {
     ...row,
     // Default that the database no longer sets. The initial setup looks for active costs.
@@ -102,7 +102,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const row = { clinic_id: received.clinicId, ...received.cost };
 
     if (shouldUseConvexOnlyWritePath('fixed_costs')) {
-      const data = await createFixedCostInConvex(row);
+      const { id, stored } = await resolveSentId('fixed_costs', received.sentId, received.clinicId);
+      if (stored) return NextResponse.json({ data: normalizeFixedCostRecord(stored) });
+
+      const data = await createFixedCostInConvex(id, row);
       return NextResponse.json({ data, message: 'Fixed cost created successfully' }, { status: 201 });
     }
 

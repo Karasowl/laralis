@@ -5,6 +5,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId } from '@/l
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { normalizeAssetRecord, type ImportedRecord } from './asset-record';
 import { assetError, readAssetRequest } from './asset-request';
+import { resolveSentId } from './sent-id';
 
 export const dynamic = 'force-dynamic'
 
@@ -29,9 +30,8 @@ async function getAssetsFromConvex(clinicId: string, searchParams: URLSearchPara
   return rows.map(normalizeAssetRecord);
 }
 
-async function createAssetInConvex(row: Record<string, unknown>) {
+async function createAssetInConvex(id: string, row: Record<string, unknown>) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const document = {
     ...row,
     // Defaults that the database no longer sets. The initial setup and the export need them.
@@ -105,7 +105,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const depreciation_years = depreciation_months / 12;
 
     if (shouldUseConvexOnlyWritePath('assets')) {
-      const data = await createAssetInConvex({ ...rest, depreciation_months, depreciation_years });
+      const { id, stored } = await resolveSentId('assets', received.sentId, received.clinicId);
+      if (stored) return NextResponse.json({ data: normalizeAssetRecord(stored) });
+
+      const data = await createAssetInConvex(id, { ...rest, depreciation_months, depreciation_years });
       return NextResponse.json({ data, message: 'Asset created successfully' }, { status: 201 });
     }
 
