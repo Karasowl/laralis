@@ -4524,7 +4524,7 @@
         "volume": "Volumen",
         "volumeDesc": "Baja ganancia, alta frecuencia - Optimizar precio",
         "review": "Revisar",
-        "reviewDesc": "Baja ganancia, baja frecuencia - Evaluar si mantener",
+        "reviewDesc": "Con pérdida, o con baja ganancia y baja frecuencia - Evaluar si mantener",
         "sales": "ventas",
         "perSale": "venta"
       },

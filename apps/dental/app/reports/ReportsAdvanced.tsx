@@ -105,7 +105,7 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
                     </p>
 
                     <div className="flex items-center gap-2">
-                      <Badge className={BADGE_TONES[confidence.tone]}>
+                      <Badge variant="outline" className={BADGE_TONES[confidence.tone]}>
                         {confidence.label}
                       </Badge>
                       <span className="text-xs text-muted-foreground">

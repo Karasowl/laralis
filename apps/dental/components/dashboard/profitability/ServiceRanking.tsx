@@ -68,7 +68,7 @@ export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) 
                 accent="bg-primary/10 text-primary"
                 name={service.service_name}
                 badge={
-                  <Badge className={cn('mt-1 gap-1 text-xs', badge)}>
+                  <Badge variant="outline" className={cn('mt-1 gap-1 text-xs', badge)}>
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     {t(`category.${category}`)}
                   </Badge>

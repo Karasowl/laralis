@@ -4256,7 +4256,7 @@
         "volume": "Volume",
         "volumeDesc": "Low profit, high frequency - Optimize pricing",
         "review": "Review",
-        "reviewDesc": "Low profit, low frequency - Evaluate if worth keeping",
+        "reviewDesc": "At a loss, or low profit and low frequency - Evaluate if worth keeping",
         "sales": "sales",
         "perSale": "sale"
       },

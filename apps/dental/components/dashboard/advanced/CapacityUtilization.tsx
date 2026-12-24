@@ -38,7 +38,7 @@ export function CapacityUtilization({ metrics }: CapacityUtilizationProps) {
             </CardTitle>
             <CardDescription>{t('capacity_utilization_description')}</CardDescription>
           </div>
-          {hasHours && <Badge className={BADGE_TONES[tone]}>{utilizationPercentage.toFixed(0)}%</Badge>}
+          {hasHours && <Badge variant="outline" className={BADGE_TONES[tone]}>{utilizationPercentage.toFixed(0)}%</Badge>}
         </div>
       </CardHeader>
       {!hasHours ? (
