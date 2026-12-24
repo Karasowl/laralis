@@ -30,8 +30,8 @@ export function CostBreakdown({ costs, depreciation, total, unavailableText }: C
             {costs.map(cost => (
               <div key={cost.id} className="flex justify-between items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-medium truncate" title={cost.concept}>{cost.concept}</p>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground truncate">
+                  <p className="text-xs sm:text-sm font-medium break-words">{cost.concept}</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground break-words">
                     {getCategoryDisplayName(cost.category, tRoot)}
                   </p>
                 </div>
