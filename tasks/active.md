@@ -4,12 +4,12 @@
 
 - [ ] TASK-20261223-debug-general - Depurar toda la app: cálculos, conceptos, pantallas, teléfono y rapidez
   - **Priority**: P1 | **Estimate**: L | **Area**: calc/ui/data
-  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos. Faltan las pruebas completas y publicar. Convex se publica antes que la app.
+  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos, y las decisiones de Ismael están construidas. Faltan las pruebas completas y publicar. Convex se publica antes que la app.
   - Ver: `docs/devlog/2026-12-24-debug-union.md`, `docs/devlog/2026-12-24-debug-uso-clinica.md`
 
 - [ ] TASK-20261224-debug-decisions - Decidir los casos con dos respuestas razonables que dejó la depuración
   - **Priority**: P1 | **Estimate**: M | **Area**: calc/ui
-  - **Status**: 14 preguntas para Ismael y una lista de recomendadas que se aprueban juntas.
+  - **Status**: contestadas por Ismael el 2026-12-24 y construidas en `debug/union-2026-12-23` (cobros, reservas, costos, panel y cuenta). Sale con la 0.9.0. Las existencias (10) quedaron fuera a propósito.
   - Ver: `tasks/2026-12-24-debug-decisions.md`
 
 - [x] TASK-20261223-cloud-environment - Poder desarrollar Laralis en la nube de Claude Code ✅ COMPLETADO 2026-12-23

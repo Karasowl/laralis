@@ -22,6 +22,12 @@ Cada entrada sigue la estructura:
 - **[2026-12-24-cypress-union.md](2026-12-24-cypress-union.md)** - Los 43 archivos de Cypress con las ocho zonas juntas: pasan 36 y los 7 que faltan esperan los avisos o una respuesta. Arregla entrar y cerrar sesión sin internet, una acción de Lara sin sesión y las cajas disparejas de dos formularios.
 - **[2026-12-24-debug-union.md](2026-12-24-debug-union.md)** - Unión de la depuración general en ocho zonas: una sola cuenta del costo por minuto, permisos en las rutas nuevas, piezas compartidas y orden de publicación (Convex antes que la app). Esquema v8. Bump 0.9.0.
 - **[2026-12-24-debug-uso-clinica.md](2026-12-24-debug-uso-clinica.md)** - Depuración general. La app compilada con las ocho zonas juntas, usada como la clínica: once arreglos de acceso, avisos y textos, tiempos en un teléfono lento y el modo de acceso de producción.
+- **[2026-12-24-decisions-cobros.md](2026-12-24-decisions-cobros.md)** - Citas por cobrar, qué pasa con el dinero al cancelar y saldo a favor del paciente.
+- **[2026-12-24-decisions-reservas.md](2026-12-24-decisions-reservas.md)** - Las solicitudes de la página pública en el calendario, con Confirmar y Rechazar.
+- **[2026-12-24-decisions-costos.md](2026-12-24-decisions-costos.md)** - Costos fijos por fecha y frecuencia, un solo precio sugerido y permiso para cambiar precios.
+- **[2026-12-24-decisions-panel.md](2026-12-24-decisions-panel.md)** - Pacientes nuevos, comparación de periodos, campañas y capacidad.
+- **[2026-12-24-decisions-cuenta.md](2026-12-24-decisions-cuenta.md)** - "Recordarme", clínica desde el encabezado, textos legales y quién borra una clínica.
+- **[2026-12-24-patients-speed.md](2026-12-24-patients-speed.md)** - Por qué tardaba la lista de Pacientes y qué se cambió para que salga antes.
 
 ### 2026-12-23
 
@@ -196,5 +202,5 @@ Cada entrada sigue la estructura:
 ## Stats
 
 - **Total entradas**: 33
-- **Ultima actualizacion**: 2026-12-23
+- **Ultima actualizacion**: 2026-12-24
 - **Archivos documentados**: 235+
