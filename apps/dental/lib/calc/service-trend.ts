@@ -1,0 +1,67 @@
+/**
+ * Services that lost pace inside a period. Both halves have the same number of days,
+ * and each one counts by the days the clinic worked, so a weekend at the end of the
+ * period does not look like a fall.
+ */
+import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import type { Period } from './period'
+
+/** With fewer treatments in the first half, one patient more or less changes everything. */
+const MIN_PREVIOUS_TREATMENTS = 3
+
+export interface ServicePace {
+  service_id: string
+  /** Treatments in the second half of the period. */
+  frequency: number
+  /** Change of the daily pace between the halves. -0.25 is 25% less. */
+  decline_rate: number
+}
+
+export function findDecliningServices(
+  treatments: Array<{ service_id?: string | null; treatment_date?: string | null }>,
+  period: Period
+): ServicePace[] {
+  const done = treatments
+    .map(treatment => ({
+      serviceId: treatment.service_id ? String(treatment.service_id) : '',
+      date: String(treatment.treatment_date || '').slice(0, 10),
+    }))
+    .filter(treatment => treatment.date >= period.from && treatment.date <= period.to)
+  const workedWeekdays = new Set(done.map(treatment => parseLocalDate(treatment.date).getDay()))
+
+  const days: string[] = []
+  for (const day = parseLocalDate(period.from); formatDateToISO(day) <= period.to; day.setDate(day.getDate() + 1)) {
+    days.push(formatDateToISO(day))
+  }
+  // With an odd number of days the one in the middle belongs to neither half
+  const half = Math.floor(days.length / 2)
+  if (half === 0) return []
+  const firstEnd = days[half - 1]
+  const secondStart = days[days.length - half]
+
+  const workedDays = (dates: string[]) =>
+    dates.filter(date => workedWeekdays.has(parseLocalDate(date).getDay())).length
+  const firstDays = workedDays(days.slice(0, half))
+  const secondDays = workedDays(days.slice(-half))
+  if (firstDays === 0 || secondDays === 0) return []
+
+  const byService = new Map<string, { previous: number; recent: number }>()
+  for (const { serviceId, date } of done) {
+    if (!serviceId) continue
+    const counts = byService.get(serviceId) ?? { previous: 0, recent: 0 }
+    if (date <= firstEnd) counts.previous += 1
+    if (date >= secondStart) counts.recent += 1
+    byService.set(serviceId, counts)
+  }
+
+  return Array.from(byService.entries())
+    .map(([service_id, { previous, recent }]) => ({
+      service_id,
+      frequency: recent,
+      previous,
+      decline_rate: previous > 0 ? (recent / secondDays) / (previous / firstDays) - 1 : 0,
+    }))
+    .filter(service => service.previous >= MIN_PREVIOUS_TREATMENTS && service.decline_rate < -1e-9)
+    .sort((a, b) => a.decline_rate - b.decline_rate)
+    .map(({ service_id, frequency, decline_rate }) => ({ service_id, frequency, decline_rate }))
+}

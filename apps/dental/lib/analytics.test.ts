@@ -115,6 +115,15 @@ describe('business analytics contracts', () => {
     expect(insights).toEqual({ lifetime_value: 30000, retention_rate: 0.5, acquisition_rate: 0 })
   })
 
+  it('survives treatments without a service and periods with only appointments', () => {
+    const orphan = treatment({ id: 't-1', service_id: null as unknown as string })
+    const { service_analysis: services } = generateBusinessInsights([orphan, treatment({ id: 't-2' })], [], { today: '2026-07-15' })
+    expect(services.most_profitable.map(service => service.service_id)).toEqual(['s-1'])
+
+    const scheduled = generateBusinessInsights([treatment({ status: 'scheduled' })], [], { today: '2026-07-15' })
+    expect(scheduled.service_analysis).toEqual({ most_profitable: [], growth_opportunities: [], declining_services: [] })
+  })
+
   it('uses configured capacity and period patient definitions', () => {
     const treatments = [
       treatment({ id: 't-1', patient_id: 'p-1', minutes: 60 }),

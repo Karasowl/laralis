@@ -1,0 +1,65 @@
+/**
+ * Parts of a selected period that can be compared with what the clinic did.
+ * Dates are YYYY-MM-DD at the clinic and both ends are included.
+ */
+import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+
+export interface Period {
+  from: string
+  to: string
+}
+
+interface ActivityContext {
+  /** Today at the clinic. */
+  today: string
+  /** Day of the first treatment or expense of the clinic, or null without records. */
+  firstRecord: string | null
+}
+
+/** "All time" starts here, long before the first record of any clinic. */
+export const ALL_TIME_START = '2000-01-01'
+
+/** First day with a record, without looking at the ones dated in the future. */
+export function firstRecordDate(
+  dates: Iterable<string | null | undefined>,
+  today: string
+): string | null {
+  let first: string | null = null
+  for (const value of Array.from(dates)) {
+    const date = String(value || '').slice(0, 10)
+    if (date && date <= today && (!first || date < first)) first = date
+  }
+  return first
+}
+
+/** "All time" begins with the first record. A period chosen by the person stays as it is. */
+export function resolveAllTimeStart(from: string, { today, firstRecord }: ActivityContext): string {
+  return from <= ALL_TIME_START ? firstRecord ?? today : from
+}
+
+/**
+ * Days to divide an average by. The ones that have not come yet, and the ones before
+ * the clinic had records, are not days without patients.
+ */
+export function elapsedDaysPeriod(period: Period, { today, firstRecord }: ActivityContext): Period {
+  const to = period.from <= today && period.to > today ? today : period.to
+  const from = firstRecord && firstRecord > period.from && firstRecord <= to ? firstRecord : period.from
+  return { from, to }
+}
+
+/**
+ * Months that must pay the planned costs: from the one of the first record to the
+ * current one. Rent and salaries are paid by the month, so those two stay whole.
+ */
+export function plannedCostsPeriod(period: Period, { today, firstRecord }: ActivityContext): Period {
+  const now = parseLocalDate(today)
+  const first = parseLocalDate(firstRecord ?? today)
+  const firstMonthStart = formatDateToISO(new Date(first.getFullYear(), first.getMonth(), 1))
+  const currentMonthEnd = formatDateToISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+  // The plan of a month that has not started is still a plan
+  if (period.from > currentMonthEnd) return period
+  return {
+    from: period.from < firstMonthStart ? firstMonthStart : period.from,
+    to: period.to > currentMonthEnd ? currentMonthEnd : period.to,
+  }
+}

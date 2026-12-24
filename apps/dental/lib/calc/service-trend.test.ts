@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { findDecliningServices } from './service-trend'
+
+const treat = (service_id: string | null, dates: string[]) =>
+  dates.map(treatment_date => ({ service_id, treatment_date }))
+const days = (month: string, from: number, to: number, skip: number[] = []) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i)
+    .filter(day => !skip.includes(day))
+    .map(day => `${month}-${String(day).padStart(2, '0')}`)
+
+describe('findDecliningServices', () => {
+  it('does not see a fall in a service done once every day', () => {
+    for (const last of [1, 3, 5, 7, 9, 31]) {
+      expect(findDecliningServices(treat('resina', days('2026-05', 1, last)), {
+        from: '2026-05-01',
+        to: `2026-05-${String(last).padStart(2, '0')}`,
+      })).toEqual([])
+    }
+  })
+
+  it('does not blame the weekend at the end of the week', () => {
+    // Monday 4 to Sunday 10 of May 2026, closed on Saturday and Sunday
+    expect(findDecliningServices(treat('resina', days('2026-05', 4, 8)), { from: '2026-05-04', to: '2026-05-10' })).toEqual([])
+  })
+
+  it('measures the change of pace between the two halves', () => {
+    // 31 days: 1 to 15 against 17 to 31. Every day is a working day.
+    const treatments = [
+      ...treat('resina', [...days('2026-05', 1, 15), ...days('2026-05', 1, 15)]),
+      ...treat('resina', days('2026-05', 17, 31)),
+      ...treat('limpieza', days('2026-05', 1, 31)),
+    ]
+    const result = findDecliningServices(treatments, { from: '2026-05-01', to: '2026-05-31' })
+
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({ service_id: 'resina', frequency: 15 })
+    expect(result[0].decline_rate).toBeCloseTo(-0.5, 5)
+  })
+
+  it('needs at least three treatments in the first half', () => {
+    const treatments = [
+      ...treat('corona', ['2026-05-02', '2026-05-03']),
+      ...treat('limpieza', days('2026-05', 1, 31)),
+    ]
+    expect(findDecliningServices(treatments, { from: '2026-05-01', to: '2026-05-31' })).toEqual([])
+  })
+
+  it('ignores treatments without a service', () => {
+    const treatments = [...treat(null, days('2026-05', 1, 10)), ...treat('limpieza', days('2026-05', 1, 31))]
+    expect(findDecliningServices(treatments, { from: '2026-05-01', to: '2026-05-31' })).toEqual([])
+  })
+})

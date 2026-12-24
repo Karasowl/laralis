@@ -1,6 +1,8 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
 import { completedBilledRevenueCents } from '@/lib/calc/metrics';
+import type { Period } from '@/lib/calc/period';
 import { buildForecastBase } from '@/lib/calc/predictions';
+import { findDecliningServices } from '@/lib/calc/service-trend';
 import { treatmentCostCents } from '@/lib/calc/treatment-cost';
 
 // Lightweight analytics with sendBeacon fallback
@@ -179,6 +181,8 @@ export interface BusinessInsightOptions {
   history?: TreatmentData[];
   /** Today at the clinic, YYYY-MM-DD. */
   today?: string;
+  /** Days of the selected period that already happened. */
+  period?: Period;
 }
 
 export interface BusinessInsights {
@@ -271,32 +275,25 @@ function calculateRevenuePredictions(
   };
 }
 
-function calculateServiceInsights(treatments: TreatmentData[]): BusinessInsights['service_analysis'] {
+function calculateServiceInsights(
+  treatments: TreatmentData[],
+  period?: Period
+): BusinessInsights['service_analysis'] {
   const byService = new Map<string, {
     revenue: number;
     cost: number;
     profit: number;
     frequency: number;
-    recent: number;
-    previous: number;
-    lastDate?: Date;
   }>();
 
-  const validDates = treatments.map(treatment => normaliseDate(treatment.treatment_date)).filter(date => date.getTime() > 0);
-  const periodStart = validDates.length ? new Date(Math.min(...validDates.map(date => date.getTime()))) : new Date(0);
-  const periodEnd = validDates.length ? new Date(Math.max(...validDates.map(date => date.getTime()))) : new Date(0);
-  const periodMidpoint = new Date(periodStart.getTime() + ((periodEnd.getTime() - periodStart.getTime()) / 2));
-
   for (const treatment of treatments) {
-    const date = normaliseDate(treatment.treatment_date);
+    // Without a service there is no name to show in these lists
+    if (!treatment.service_id) continue;
     const entry = byService.get(treatment.service_id) ?? {
       revenue: 0,
       cost: 0,
       profit: 0,
       frequency: 0,
-      recent: 0,
-      previous: 0,
-      lastDate: undefined,
     };
     const price = completedBilledRevenueCents(treatment);
     const cost = treatmentCostCents(treatment);
@@ -305,12 +302,6 @@ function calculateServiceInsights(treatments: TreatmentData[]): BusinessInsights
     entry.cost += cost;
     entry.profit += profit;
     entry.frequency += 1;
-    if (date > periodMidpoint) {
-      entry.recent += 1;
-    } else {
-      entry.previous += 1;
-    }
-    entry.lastDate = entry.lastDate && entry.lastDate > date ? entry.lastDate : date;
     byService.set(treatment.service_id, entry);
   }
 
@@ -334,15 +325,11 @@ function calculateServiceInsights(treatments: TreatmentData[]): BusinessInsights
     .sort((a, b) => b.average_margin - a.average_margin)
     .slice(0, 10);
 
-  const decliningServices: DecliningService[] = Array.from(byService.entries())
-    .filter(([, stats]) => stats.previous > 0 && stats.recent < stats.previous)
-    .map(([service_id, stats]) => ({
-      service_id,
-      frequency: stats.recent,
-      decline_rate: Math.max(-1, (stats.recent - stats.previous) / stats.previous),
-    }))
-    .sort((a, b) => a.decline_rate - b.decline_rate)
-    .slice(0, 10);
+  const dates = treatments.map(treatment => treatment.treatment_date.slice(0, 10)).sort();
+  const decliningServices: DecliningService[] = treatments.length === 0 ? [] : findDecliningServices(
+    treatments,
+    period ?? { from: dates[0], to: dates[dates.length - 1] }
+  ).slice(0, 10);
 
   return {
     most_profitable: mostProfitable,
@@ -497,7 +484,7 @@ export function generateBusinessInsights(
 
   return {
     revenue_predictions: revenuePredictions,
-    service_analysis: calculateServiceInsights(completedTreatments),
+    service_analysis: calculateServiceInsights(completedTreatments, options.period),
     patient_insights: calculatePatientInsights(completedTreatments, patients),
     operational_metrics: calculateOperationalMetrics(completedTreatments, options),
   };

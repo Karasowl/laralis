@@ -21,10 +21,11 @@ import {
   calculateWorkingDaysInRange,
   estimateConfiguredWorkingDaysInRange,
   getEffectivePattern,
-  type WorkingDaysConfig,
 } from '@/lib/calc/dates'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import { elapsedDaysPeriod, firstRecordDate } from '@/lib/calc/period'
+import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
 
 const querySchema = z.object({
   clinicId: z.string().optional(),
@@ -211,9 +212,6 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         }))
     }
 
-    // Calculate days in the selected period for accurate avgPatientsPerDay
-    const periodDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1)
-
     let timeSettings: ImportedRecord | null = null
     if (shouldReturnConvexData('settings_time')) {
       const settingsRows = await listConvexDocumentsByClinic('settings_time', clinicId, 10) as ImportedRecord[]
@@ -224,7 +222,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     } else {
       const { data: settingsRow, error: settingsError } = await supabaseAdmin
         .from('settings_time')
-        .select('work_days, hours_per_day, working_days_config')
+        .select('work_days, working_days_per_month, hours_per_day, working_days_config')
         .eq('clinic_id', clinicId)
         .maybeSingle()
       if (settingsError) {
@@ -233,29 +231,42 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       timeSettings = settingsRow
     }
 
-    const configuredWorkDays = Math.max(1, Number(timeSettings?.work_days || 20))
-    const hoursPerDay = Math.max(0, Number(timeSettings?.hours_per_day || 0))
-    const workingDaysConfig = timeSettings?.working_days_config as WorkingDaysConfig | undefined
-    const workingDaysResult = workingDaysConfig
-      ? calculateWorkingDaysInRange(startDate, endDate, getEffectivePattern(workingDaysConfig))
-      : estimateConfiguredWorkingDaysInRange(startDate, endDate, configuredWorkDays)
-    const workingDaysInPeriod = Math.max(1, workingDaysResult.workingDays)
+    // Averages per day only divide by days that already happened since the first record
+    const todayISO = formatDateToISO(today)
+    const elapsed = elapsedDaysPeriod(
+      { from: startISO, to: endISO },
+      {
+        today: todayISO,
+        firstRecord: firstRecordDate(
+          (history ?? treatments).filter(row => row.status === 'completed').map(row => row.treatment_date),
+          todayISO
+        ),
+      }
+    )
+    const elapsedStart = parseLocalDate(elapsed.from)
+    const elapsedEnd = parseLocalDate(elapsed.to)
+    const schedule = readWorkSchedule(timeSettings as TimeSettingsRow | null)
+    const elapsedDays = schedule?.weekdays
+      ? calculateWorkingDaysInRange(elapsedStart, elapsedEnd, getEffectivePattern(schedule.weekdays))
+      : estimateConfiguredWorkingDaysInRange(elapsedStart, elapsedEnd, schedule?.workDaysPerMonth || 20)
+    const workingDaysInPeriod = Math.max(1, elapsedDays.workingDays)
 
     const insights = generateBusinessInsights(treatments, patients, {
       workingDaysInPeriod,
-      hoursPerDay,
+      hoursPerDay: schedule?.hoursPerDay ?? 0,
       history,
-      today: formatDateToISO(today),
+      today: todayISO,
+      period: elapsed,
     })
     const kpis = calculateKPIs(treatments, patients, {
-      daysInPeriod: periodDays,
       workingDaysInPeriod,
       totalPatients: patients.length
     })
 
+    const treatmentsCount = treatments.filter(treatment => treatment.status !== 'cancelled').length
     const dashboardData = {
       patientsMonth: patients.length,
-      treatmentsMonth: treatments.filter(treatment => treatment.status !== 'cancelled').length,
+      treatmentsMonth: treatmentsCount,
       revenueMonth: treatments.reduce((sum, treatment) => sum + collectedRevenueCents(treatment), 0),
       averageMargin: Math.round(kpis.avgMargin),
     }
@@ -265,7 +276,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         clinicId,
         range: { from: startISO, to: endISO },
         counts: {
-          treatments: treatments.length,
+          treatments: treatmentsCount,
           patients: patients.length,
         },
         dashboard: dashboardData,
