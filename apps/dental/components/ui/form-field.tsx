@@ -52,6 +52,13 @@ function FieldNote({ errorId, helpId, error, helperText }: { errorId: string; he
   return null;
 }
 
+/** Some forms read what arrives with String(value). Without this they saved "[object Object]". */
+function readableAsText<E extends React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>>(event: E) {
+  const { target } = event;
+  event.toString = () => target.value;
+  return event;
+}
+
 interface BaseFieldProps {
   id?: string;
   label?: string;
@@ -152,16 +159,9 @@ export const InputField = React.memo(
             aria-required={required || undefined}
             {...describe}
             onChange={(e) => {
-              if (onChange) {
-                if (type === 'number') {
-                  // For number inputs, pass the numeric value
-                  const val = e.target.value;
-                  onChange((val === '' ? '' : val) as never);
-                } else {
-                  // For other inputs, pass the event directly to support react-hook-form
-                  onChange(e as never);
-                }
-              }
+              // Fields registered in react-hook-form (they have a name) need the event to know which one changed
+              if (type === 'number' && !name) onChange?.(e.target.value as never)
+              else onChange?.(readableAsText(e) as never)
             }}
             onBlur={onBlur}
             onFocus={(e) => {
@@ -243,7 +243,7 @@ export const TextareaField = React.memo(
       ref,
       id: fieldId,
       name,
-      onChange,
+      onChange: onChange && ((e) => onChange(readableAsText(e))),
       onBlur,
       placeholder,
       disabled,
