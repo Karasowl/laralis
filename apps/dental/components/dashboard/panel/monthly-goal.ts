@@ -137,6 +137,7 @@ export interface PatientPace {
   /** Null when the person may not see the patients. */
   perWorkedDay: number | null
   difference: number
+  /** Whole number, as the badge shows it. */
   differencePercent: number
   status: 'ontrack' | 'behind' | 'unknown'
 }
@@ -156,7 +157,8 @@ export function comparePatientPace({ patientsSeen, workedDays, neededPerDay }: {
   return {
     perWorkedDay,
     difference,
-    differencePercent: neededPerDay > 0 ? (difference / neededPerDay) * 100 : 0,
+    // A rounded zero would show up as "+0%" next to an equal pace
+    differencePercent: neededPerDay > 0 ? Math.round((difference / neededPerDay) * 100) || 0 : 0,
     status: difference >= 0 ? 'ontrack' : 'behind',
   }
 }

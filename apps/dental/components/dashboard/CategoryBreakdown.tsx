@@ -69,7 +69,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                   outerRadius="85%"
                   labelLine={false}
                   label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
-                    if (percent < 0.05) return null
+                    if (percent < 0.08) return null
                     const radius = innerRadius + (outerRadius - innerRadius) * 0.6
                     return (
                       <text
@@ -78,6 +78,8 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                         fill={slices[index]?.ink}
                         textAnchor="middle"
                         dominantBaseline="central"
+                        // It sits on top of the slice and would swallow the tap
+                        pointerEvents="none"
                         className="text-xs font-medium"
                       >
                         {`${(percent * 100).toFixed(0)}%`}

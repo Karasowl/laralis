@@ -167,7 +167,7 @@ export function BusinessMetricsGrid({
       <BusinessMetric
         tone={pace.status === 'behind' ? 'warning' : pace.status === 'ontrack' ? 'success' : 'info'}
         icon={Users}
-        badge={pace.differencePercent ? `${pace.differencePercent > 0 ? '+' : ''}${pace.differencePercent.toFixed(0)}%` : undefined}
+        badge={pace.differencePercent ? `${pace.differencePercent > 0 ? '+' : ''}${pace.differencePercent}%` : undefined}
         label={t('currentPatients')}
         help={{
           formula: t('tooltips.currentPatients.formula'),
