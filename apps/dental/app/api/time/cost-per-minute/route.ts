@@ -6,6 +6,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ function normalizeConvexRecord(row: ImportedRecord) {
 }
 
 type CostPerMinuteInputs = {
-  time: { work_days: number; hours_per_day: number; real_pct: number } | null
+  time: TimeSettingsRow | null
   fixedCosts: Array<{ amount_cents?: number }>
   assets: Array<{ purchase_price_cents?: number; depreciation_months?: number }>
 }
@@ -30,15 +31,11 @@ function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs)
   let perMinute = 0
   let effectiveMinutes = 0
   let minutesMonth = 0
-  let realPctMode: 'decimal' | 'percent' | 'unknown' = 'unknown'
+  const schedule = readWorkSchedule(time)
 
-  if (time) {
-    minutesMonth = (time.work_days || 0) * (time.hours_per_day || 0) * 60
-    let rp = Number(time.real_pct ?? 0)
-    if (rp > 1) { realPctMode = 'percent'; rp = rp / 100 } else { realPctMode = 'decimal' }
-    if (rp < 0) rp = 0
-    if (rp > 1) rp = 1
-    effectiveMinutes = Math.round(minutesMonth * rp)
+  if (schedule) {
+    minutesMonth = schedule.workDaysPerMonth * schedule.hoursPerDay * 60
+    effectiveMinutes = Math.round(minutesMonth * schedule.productivity)
     if (effectiveMinutes > 0 && monthlyFixedCostsCents > 0) {
       perMinute = Math.round(monthlyFixedCostsCents / effectiveMinutes)
     }
@@ -50,11 +47,11 @@ function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs)
       per_hour_cents: perMinute * 60,
       monthly_fixed_cents: monthlyFixedCostsCents,
       effective_minutes_per_month: effectiveMinutes,
-      inputs: time ? {
-        work_days: time.work_days,
-        hours_per_day: time.hours_per_day,
-        real_pct: Number(time.real_pct),
-        real_pct_mode: realPctMode,
+      inputs: schedule ? {
+        work_days: schedule.workDaysPerMonth,
+        hours_per_day: schedule.hoursPerDay,
+        real_pct: schedule.productivity,
+        real_pct_mode: 'decimal',
         minutes_per_month: minutesMonth,
       } : null
     }
@@ -71,16 +68,7 @@ async function getCostPerMinuteInputsFromConvex(clinicId: string): Promise<CostP
   // Mirror supabase: pick the most recently updated settings_time row (order by real_pct source columns).
   const timeRows = (timeRowsRaw || []).map(normalizeConvexRecord)
   const sortedTime = timeRows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
-  const timeRow = sortedTime[0]
-
-  const time = timeRow
-    ? {
-        // Supabase stores short column names work_days/hours_per_day/real_pct; rows are 1:1 in Convex.
-        work_days: timeRow.work_days ?? timeRow.working_days_per_month,
-        hours_per_day: timeRow.hours_per_day,
-        real_pct: timeRow.real_pct ?? timeRow.real_hours_percentage,
-      }
-    : null
+  const time = (sortedTime[0] as TimeSettingsRow | undefined) ?? null
 
   const fixedCosts = (fixedRowsRaw || []).map(normalizeConvexRecord).map((row) => ({
     amount_cents: row.amount_cents,
