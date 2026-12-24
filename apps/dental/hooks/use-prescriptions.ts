@@ -44,12 +44,13 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     entityName: t('prescriptions.title'),
     includeClinicId: true,
     staticParams,
-    revalidateOnFocus: false,
   })
   const { refresh } = crud
   const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
   const patientChoices = useChoices<Patient>('/api/patients')
+  /** What was just saved is not in the list until it is read again */
+  const [isUpdating, setIsUpdating] = useState(false)
 
   /** Sends one change, says how it ended, once, and shows it in the list. True when it was saved */
   const save = useCallback(async (
@@ -80,7 +81,8 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer.
       // Nobody waits for the list, which on a slow connection takes several seconds
-      void refresh()
+      setIsUpdating(true)
+      void refresh().finally(() => setIsUpdating(false))
     }
   }, [clinicId, refresh, t])
 
@@ -129,8 +131,8 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     prescriptions: crud.items,
     /** Nothing to show yet */
     loading: crud.loading && crud.response === undefined,
-    /** There is something to show while the list is read again, after a change or for a new filter */
-    isRefreshing: crud.isValidating && crud.response !== undefined,
+    /** What is on screen is not what was asked for: the filter is another, or something was just saved */
+    isRefreshing: (crud.loading || isUpdating) && crud.response !== undefined,
     loadFailed,
     refresh,
 

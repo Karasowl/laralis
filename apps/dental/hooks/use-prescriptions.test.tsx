@@ -87,6 +87,28 @@ describe('the list', () => {
     expect(result.current.loadFailed).toBe(false)
   })
 
+  it('is read again when the person comes back to the window, without fading what they are reading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { result } = open()
+      await waitFor(() => expect(result.current.prescriptions).toHaveLength(1))
+
+      let sendList = (_response: Response) => {}
+      server = () => new Promise((resolve) => { sendList = resolve })
+      await act(async () => {
+        vi.advanceTimersByTime(10_000)
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(listRequests()).toHaveLength(2))
+      expect(result.current.isRefreshing).toBe(false)
+
+      await act(async () => sendList(reply(200, { data: [{ id: 'rx-1' }, { id: 'rx-2' }] })))
+      await waitFor(() => expect(result.current.prescriptions).toHaveLength(2))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('brings only the patients for the form', async () => {
     server = (_method, url) => reply(200, { data: url.pathname === '/api/patients' ? [{ id: 'p1', first_name: 'Ana' }] : [] })
     const { result } = open()
