@@ -203,6 +203,15 @@ describe('POST /api/services', () => {
     expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(13000)
   })
 
+  it('does not accept a service without its minutes, because it would have no cost and no price', async () => {
+    for (const est_minutes of [undefined, null, '']) {
+      const response = await create({ est_minutes })
+      expect(response.status).toBe(400)
+      expect((await response.json()).message).toBe('services.errors.minutes')
+    }
+    expect(calls).toEqual([])
+  })
+
   it('does not accept a repeated name', async () => {
     expect((await create({ name: 'resina SIMPLE' })).status).toBe(409)
     expect(calls).toEqual([])

@@ -23,7 +23,10 @@ import { addRecipeRows, costOfService, hasUnknownSupply, isServiceNameTaken, lis
 
 export const dynamic = 'force-dynamic'
 
-const newServiceSchema = serviceInputSchema.required({ name: true, est_minutes: true });
+// required() does not see through the minutes, which turn an empty value into a missing one
+const newServiceSchema = serviceInputSchema
+  .required({ name: true })
+  .refine(({ est_minutes }) => est_minutes !== undefined, 'services.errors.minutes');
 
 async function createServiceInConvex(clinicId: string, service: Record<string, unknown>, recipe: RecipeEntry[]) {
   const now = new Date().toISOString();
