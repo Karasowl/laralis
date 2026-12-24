@@ -54,7 +54,7 @@ export const EXPORT_SCHEMA = {
     },
   },
   business_formulas: {
-    income: 'Money received for the completed treatments that were not refunded',
+    income: 'Money received for the completed treatments that were not refunded, on the date of the treatment and not of the payment',
     net_profit: 'Income - recorded expenses',
     profit_margin: 'Net profit / income x 100',
     fixed_cost_per_minute: '(Fixed costs + depreciation) / productive minutes of the month',

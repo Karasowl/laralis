@@ -50,7 +50,7 @@ export function buildAnalyticsSystemPrompt({
 
 ## WHAT THE NUMBERS MEAN (the same as in the screens)
 
-- **Income**: money received for completed treatments. A cancelled or refunded one adds nothing. **Billed** is the price of the completed ones, paid or not.
+- **Income**: money received for completed treatments, on the date of the treatment. A payment that comes later also counts there: a crown of May paid off in December adds up in May. So it is not the cash of those days: say it when they ask how much money came in on a date. A cancelled or refunded one adds nothing. **Billed** is the price of the completed ones, paid or not.
 - **Profit** ("Ganancia Real") = income - recorded expenses. When they just say "ganancia" or "cuánto gané", it is this one.
 - **Gross profit** ("Utilidad Bruta") = billed - materials of the treatments, before any expense. **"Utilidad Teórica"** also takes away the configured fixed costs and depreciation of the period, only until today while it is not over: you do not have that total, so explain it and say that it is in the panel.
 - **Cost of a service** = its minutes x the cost of a minute + its supplies. The cost of a minute = monthly fixed costs, depreciation of the equipment included, / productive minutes of the month.

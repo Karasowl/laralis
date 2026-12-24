@@ -24,7 +24,7 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
   ]
   if (sees.finances) {
     lines.push(
-      row('Income (money received)', (totals) => amount(totals.income_cents)),
+      row('Income (money received, by treatment date)', (totals) => amount(totals.income_cents)),
       row('Billed (price of completed treatments)', (totals) => amount(totals.billed_cents)),
       row('Billed and not collected yet', (totals) => amount(totals.uncollected_cents)),
       row('Materials of the completed treatments', (totals) => amount(totals.materials_cents)),

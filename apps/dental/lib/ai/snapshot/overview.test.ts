@@ -49,7 +49,7 @@ const DOCTOR_CANNOT = [
 describe('buildOverviewPrompt', () => {
   it('gives the owner the numbers of the panel', async () => {
     const prompt = await promptFor([])
-    expect(prompt).toContain('| Income (money received) | $1,111.00 | $0.00 | $0.00 | $1,111.00 |')
+    expect(prompt).toContain('| Income (money received, by treatment date) | $1,111.00 | $0.00 | $0.00 | $1,111.00 |')
     // The panel compares the month that goes halfway with these days, so she does too
     expect(prompt).toContain('| Dates | 2026-12-01 to 2026-12-31 | 2026-11-01 to 2026-11-23 | 2026-11-01 to 2026-11-30 |')
     expect(prompt).toContain('| Recorded expenses | $222.00 |')

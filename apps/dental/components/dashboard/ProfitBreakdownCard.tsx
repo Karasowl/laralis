@@ -139,6 +139,7 @@ export function ProfitBreakdownCard({ data, isFinished = false, isUpcoming = fal
           kind="income"
           label={t('revenue')}
           amountCents={data.revenue_cents}
+          help={t('revenueTooltip')}
           icon={<DollarSign className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
         />
         <BreakdownLine

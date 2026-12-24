@@ -4005,7 +4005,7 @@
       "monthlyGoal": "Your Monthly Goal",
       "monthlyGoalTooltip": "Target revenue including safety margin for unexpected expenses",
       "currentProgress": "Current Progress",
-      "currentProgressTooltip": "How much revenue you have generated this month compared to your target",
+      "currentProgressTooltip": "What you have collected for the treatments of this month compared with your goal. A payment counts on the date of the treatment, even when it comes later.",
       "noCosts": "There are no fixed costs recorded yet, so it is not possible to calculate how much revenue the clinic needs. <link>Add fixed costs</link>",
       "unreachable": "Variable costs take all the revenue, so no amount is enough to cover the fixed costs. Review your prices.",
       "costBreakdownWindow": "The {value} variable cost comes from {sample, plural, one {# treatment} other {# treatments}} over the last {days} days",
@@ -4717,6 +4717,7 @@
       "description": "Complete analysis of your profitability",
       "descriptionReal": "Real money in hand (Revenue - Registered Expenses)",
       "revenue": "Treatment Collections",
+      "revenueTooltip": "A payment counts on the date of the treatment, even when it comes later. If a crown from May is paid off in December, that money adds up in May.",
       "accountsReceivable": "Accounts Receivable",
       "accountsReceivableSubtitle": "completed billing that has not been collected yet",
       "expenses": "Period Expenses",
@@ -4728,7 +4729,7 @@
       "grossProfitTooltip": "Completed treatment billing minus material costs. Shows clinical margin before operating expenses.",
       "netProfit": "Real Profit",
       "netProfitSubtitle": "after registered expenses",
-      "netProfitTooltip": "Collections minus all registered expenses. Represents net cash for the period.",
+      "netProfitTooltip": "What was collected for the treatments of the period minus all registered expenses. It is not the cash on hand, because a payment counts on the date of the treatment even when it comes later.",
       "theoreticalProfit": "Theoretical Profit",
       "theoreticalProfitSubtitle": "with the configured costs of the whole period",
       "theoreticalProfitUntilToday": "with the configured costs until today",
@@ -5154,6 +5155,7 @@
         "year": "Yearly revenue",
         "period": "Period revenue"
       },
+      "byTreatmentDate": "by treatment date",
       "expenses": {
         "today": "Daily expenses",
         "week": "Weekly expenses",

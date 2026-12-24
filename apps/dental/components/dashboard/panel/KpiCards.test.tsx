@@ -18,11 +18,11 @@ const numbers = (treatments: number | null, state = {}) => ({
 }) as unknown as PeriodNumbers
 
 const month = { from: '2026-12-01', to: '2026-12-31' }
-const show = (comparison: ComparedPeriods, soFar: PeriodNumbers, previous: PeriodNumbers) => render(
+const show = (comparison: ComparedPeriods | null, soFar: PeriodNumbers, previous: PeriodNumbers, total = numbers(24)) => render(
   <NextIntlClientProvider locale="es" messages={messages as unknown as AbstractIntlMessages}>
     <KpiCards
       range={month}
-      numbers={numbers(24)}
+      numbers={total}
       comparedNumbers={{ current: soFar, previous }}
       comparison={comparison}
       period="month"
@@ -43,6 +43,12 @@ describe('KpiCards', () => {
     expect(screen.getByText('24')).toBeTruthy()
     expect(screen.getByText('+100.0%')).toBeTruthy()
     expect(screen.getByText(/^hasta hoy vs 1.24 nov$/)).toBeTruthy()
+  })
+
+  it('says that the money counts on the date of the treatment, not of the payment', () => {
+    const revenue = answer({ data: { total_cents: 3_600_000 } }) as PeriodNumbers['revenue']
+    show(null, numbers(null), numbers(null), { ...numbers(24), revenue })
+    expect(screen.getByText('por fecha del tratamiento')).toBeTruthy()
   })
 
   it('compares a finished period whole', () => {

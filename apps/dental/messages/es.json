@@ -3971,7 +3971,7 @@
       "monthlyGoal": "Tu Meta Mensual",
       "monthlyGoalTooltip": "Ingreso objetivo incluyendo margen de seguridad para gastos inesperados",
       "currentProgress": "Progreso Actual",
-      "currentProgressTooltip": "Cuánto ingreso has generado este mes comparado con tu meta",
+      "currentProgressTooltip": "Lo que has cobrado de los tratamientos de este mes comparado con tu meta. Un pago cuenta en la fecha del tratamiento, aunque llegue después.",
       "noCosts": "Todavía no hay costos fijos registrados, así que no se puede calcular cuánto necesita ingresar la clínica. <link>Registrar costos fijos</link>",
       "unreachable": "Los costos variables se llevan todo el ingreso, así que ningún monto alcanza para cubrir los costos fijos. Revisa tus precios.",
       "costBreakdownWindow": "El {value} de costo variable sale de {sample, plural, one {# tratamiento} other {# tratamientos}} de los últimos {days} días",
@@ -4728,6 +4728,7 @@
       "description": "Análisis completo de tu rentabilidad",
       "descriptionReal": "Dinero real en tu mano (Ingresos - Gastos Registrados)",
       "revenue": "Cobros de Tratamientos",
+      "revenueTooltip": "Un pago cuenta en la fecha del tratamiento, aunque llegue después. Si una corona de mayo se termina de pagar en diciembre, ese dinero suma en mayo.",
       "accountsReceivable": "Cuentas por Cobrar",
       "accountsReceivableSubtitle": "facturación completada todavía pendiente de cobro",
       "expenses": "Gastos del Período",
@@ -4739,7 +4740,7 @@
       "grossProfitTooltip": "Facturación de tratamientos completados menos costos de materiales. Muestra el margen clínico antes de gastos operativos.",
       "netProfit": "Ganancia Real",
       "netProfitSubtitle": "después de gastos registrados",
-      "netProfitTooltip": "Cobros menos todos los gastos registrados. Representa el efectivo neto del período.",
+      "netProfitTooltip": "Lo cobrado de los tratamientos del período menos todos los gastos registrados. No es el dinero en caja, porque un pago cuenta en la fecha del tratamiento aunque llegue después.",
       "theoreticalProfit": "Utilidad Teórica",
       "theoreticalProfitSubtitle": "con los costos configurados de todo el período",
       "theoreticalProfitUntilToday": "con los costos configurados hasta hoy",
@@ -5168,6 +5169,7 @@
         "year": "Ingresos del año",
         "period": "Ingresos del período"
       },
+      "byTreatmentDate": "por fecha del tratamiento",
       "expenses": {
         "today": "Gastos del día",
         "week": "Gastos de la semana",

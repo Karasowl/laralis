@@ -224,14 +224,14 @@ es la unica cuenta que debe usarse.
 
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
-| Ingresos | Dinero ya cobrado de los tratamientos hechos en esas fechas | Suma de lo cobrado de los completados sin reembolso | `lib/calc/metrics.ts` `collectedRevenueCents` |
+| Ingresos | Dinero ya cobrado de los tratamientos hechos en esas fechas. Un pago cuenta en la fecha del tratamiento aunque llegue meses despues, y la tarjeta lo dice | Suma de lo cobrado de los completados sin reembolso | `lib/calc/metrics.ts` `collectedRevenueCents` |
 | Gastos | Lo que se registro como gasto en esas fechas | Suma de `expenses.amount_cents` por fecha del gasto | `app/api/dashboard/expenses` |
 | Pacientes atendidos | Personas distintas a las que se les hizo algo | Pacientes con al menos un completado | `lib/calc/patient-metrics.ts` |
 | Nuevos | Personas que completaron su primer tratamiento en esas fechas. Quien agendo y no llego no cuenta | Primer tratamiento completado de cada paciente, hasta hoy | `lib/calc/patient-metrics.ts` `firstTreatmentDateByPatient` |
 | Tratamientos y completados | Citas y tratamientos de esas fechas, y cuantos ya se hicieron | Conteo sin cancelados | `app/api/dashboard/treatments` |
 | Comparacion en % | Cuanto subio o bajo contra el periodo anterior, o contra el mismo del ano pasado | (actual - anterior) / anterior. Un periodo que va a la mitad se compara hasta hoy contra los mismos dias del otro: jueves, lunes a jueves contra lunes a jueves, y el 24, del 1 al 24 contra del 1 al 24. Un mes mas corto se corta en su ultimo dia. Ya terminado, entero contra entero. La etiqueta dice las fechas | `lib/calc/comparison.ts`, `lib/calc/metrics.ts` `compareValues` |
 | Utilidad Bruta | Lo que queda de lo facturado despues de los materiales | Facturado - materiales | `lib/calc/profit.ts` |
-| Ganancia Real | Lo que quedo en la caja | Cobrado - gastos registrados | `lib/calc/profit.ts` |
+| Ganancia Real | Lo cobrado de los tratamientos de esas fechas menos lo que se registro como gasto. No es la caja, por la regla de los pagos | Cobrado - gastos registrados | `lib/calc/profit.ts` |
 | Cuentas por Cobrar | Lo que falta cobrar de lo que ya se hizo en esas fechas | Facturado - cobrado | `app/api/analytics/profit-analysis` |
 | Utilidad Teorica | Lo que quedaria si se pagaran exactos los costos configurados | Facturado - materiales - costos fijos del plan - depreciacion desde la fecha de compra. Los fijos y la depreciacion se cuentan solo hasta hoy mientras el periodo no termina | `lib/calc/profit.ts`, `lib/calc/period.ts` `chargedCostsPeriod` |
 | Gastos registrados contra lo previsto | Diferencia entre todo lo que se registro como gasto y lo que costaron los materiales usados y los costos fijos del plan | Materiales + costos fijos del plan - gastos. Sin depreciacion, porque nadie la registra como gasto | `lib/calc/profit.ts` |

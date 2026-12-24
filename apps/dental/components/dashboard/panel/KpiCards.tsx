@@ -108,6 +108,7 @@ export function KpiCards({ range, numbers, comparedNumbers, comparison, period, 
           compared={[current.revenue, previous.revenue]}
           read={({ data }) => data.total_cents}
           format={format}
+          note={() => tPeriod('byTreatmentDate')}
         />
         <Kpi
           {...shared}
