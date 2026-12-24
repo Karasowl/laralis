@@ -116,7 +116,7 @@ pide en esa conversación. Se niega si hay cambios sin commit en `apps/dental/co
 | Funciones de Convex | Sí, contra la base local |
 | Tipos, pruebas y compilación | Sí |
 | Ver y capturar pantallas | Sí, con el Chrome de la máquina y `playwright-core`, que ya es dependencia |
-| Pruebas de Cypress | Solo en "Laralis completo". Ver abajo |
+| Pruebas de Cypress | Sí, si la red del entorno deja bajar Cypress. Ver abajo |
 | Subir rama y abrir PR | Sí, con `gh api`. `gh pr` y `gh issue` fallan ahí |
 | Publicar la app | Vercel publica en producción cuando un cambio llega a `main`. Cada rama subida crea además un despliegue de prueba |
 | Publicar funciones de Convex en producción | Solo en "Laralis completo" |
@@ -127,9 +127,9 @@ pide en esa conversación. Se niega si hay cambios sin commit en `apps/dental/co
 
 ## Cypress
 
-El entorno de fábrica bloquea la descarga de Cypress, así que se corre en "Laralis completo". La app se abre en un modo
-propio, con la clínica ficticia en una base aparte y sin ninguna llave real, porque las pruebas mandan mensajes y le
-hablan a Lara:
+Cypress se descarga aparte, y un entorno con la red limitada bloquea esa descarga. Con la red sin restricciones funciona en
+cualquiera, también sin llaves, como se comprobó el 2026-12-24. La app se abre en un modo propio, con la clínica ficticia en
+una base aparte y sin ninguna llave real, porque las pruebas mandan mensajes y le hablan a Lara:
 
 ```bash
 npx cypress install
@@ -147,9 +147,19 @@ npx cypress run --spec cypress/e2e/stage/01-readonly-dental-flow.cy.ts
 Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Antes de correrlas todas
 conviene `npm run dev:cloud -- --cypress --reseed`, porque algunas dejan registros cuando fallan.
 
-De los 43 archivos de `cypress/e2e/stage` pasan completos 20. Los otros 23 ya fallaban antes de este cambio, por la app o
-por la propia prueba. La lista con cada causa está en
-`tasks/2026-12-23-convex-only-gaps.md`.
+De los 43 archivos de `cypress/e2e/stage` pasan completos 36. Los otros 7 son 17, 19, 21, 35, 37, 39 y 40, y lo que espera
+cada uno está en `tasks/2026-12-23-convex-only-gaps.md`.
+
+Para que un fallo sea de la app y no de la máquina:
+
+- En modo de desarrollo la app toma más memoria con cada página que abre. Una copia pasó de 2 a 8 GB en once archivos y,
+  con otra copia abierta al lado, el sistema la cerró a media prueba. Para correr los 43 conviene tener una sola copia,
+  cerrarla cada ocho archivos más o menos y volver a abrirla sin `--reseed`.
+- La primera vez que se abre una página, la app la compila. Con la máquina ocupada eso puede pasar de los 10 segundos que
+  espera la prueba, y sale `ESOCKETTIMEDOUT`. Se repite ese archivo solo antes de buscar un error.
+- Las pruebas 07 y 24 comparan fotos y necesitan `CHROME_PATH=/usr/bin/google-chrome` en el comando. Si una pantalla cambió a
+  propósito, primero se abre la imagen nueva en `cypress/visual-actual` y luego se acepta repitiendo la prueba con
+  `CYPRESS_UPDATE_SNAPSHOTS=true`.
 
 ## Fallos que ya estaban en `main`
 
