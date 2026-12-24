@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { z } from 'zod'
 import { pesosToCents } from '@/lib/money'
+import { numberFrom } from '@/lib/validation'
 import { zSupply } from '@/lib/zod'
 
 // The clinic comes from the session and the cost per portion is worked out when reading
@@ -22,7 +23,7 @@ export type SupplyChanges = Partial<SupplyInput>
 const readWith = <T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) => (body: Record<string, unknown>): { data: T } | { problem: string } => {
   // An empty value counts as not sent
   const sent = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null && value !== ''))
-  if ('price_pesos' in sent) sent.price_cents = pesosToCents(Number(sent.price_pesos))
+  if ('price_pesos' in sent) sent.price_cents = pesosToCents(numberFrom(sent.price_pesos))
   const parsed = schema.safeParse(sent)
   return parsed.success ? { data: parsed.data } : { problem: parsed.error.issues[0].message }
 }

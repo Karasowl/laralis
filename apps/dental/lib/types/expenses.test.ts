@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expenseDbSchema, expenseFormSchema } from './expenses'
+import { expenseDbSchema, expenseFormSchema, newExpenseSchema } from './expenses'
 
 // The form keeps what the person typed, so numbers arrive as text
 const form = (values: Record<string, unknown> = {}) =>
@@ -53,5 +53,36 @@ describe('expense form', () => {
     })
     expect(problems({ create_asset: true, asset_name: 'Sillón', asset_useful_life_years: '5' })).toEqual({})
     expect(problems({ create_asset: false, asset_name: '' })).toEqual({})
+  })
+
+  it('refuses a text that would not leave room for anything else on the screen', () => {
+    const [short, long] = ['a'.repeat(500), 'a'.repeat(501)]
+    const tooLong = 'expenses.validation.textTooLong'
+    expect(problems({ description: long, vendor: long, invoice_number: long, notes: 'a'.repeat(5001) }))
+      .toEqual({ description: tooLong, vendor: tooLong, invoice_number: tooLong, notes: 'expenses.validation.notesTooLong' })
+    expect(problems({ description: short, vendor: short, invoice_number: short, notes: 'a'.repeat(5000) })).toEqual({})
+    expect(expenseDbSchema.partial().safeParse({ description: long }).success).toBe(false)
+  })
+})
+
+describe('a new expense that comes from another program', () => {
+  const problemsOf = (values: Record<string, unknown>) => {
+    const result = newExpenseSchema.safeParse({ expense_date: '2026-12-10', category: 'Otros', amount_cents: 100, ...values })
+    return result.success ? [] : result.error.issues.map((issue) => issue.message)
+  }
+
+  it.each([
+    [{ create_asset: true }, ['assetNameRequired', 'assetLifeRequired']],
+    [{ related_supply_id: 's' }, ['quantityRequired']],
+    [{ is_recurring: true }, ['recurrenceRequired']],
+    [{ related_supply_id: 's', quantity: 1e300 }, ['quantityTooLarge']],
+    [{ amount_cents: 1e302 }, ['amountTooLarge']],
+  ])('is refused when it would be stored halfway: %j', (values, expected) => {
+    expect(problemsOf(values)).toEqual(expected.map((key) => `expenses.validation.${key}`))
+  })
+
+  it('is accepted when it is complete', () => {
+    expect(problemsOf({})).toEqual([])
+    expect(problemsOf({ related_supply_id: 's', quantity: 2, is_recurring: true, recurrence_interval: 'yearly' })).toEqual([])
   })
 })

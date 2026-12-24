@@ -245,7 +245,11 @@
       "assetNameRequired": "Escribe el nombre del activo.",
       "assetLifeRequired": "Escribe cuántos años va a durar.",
       "recurrenceDayInvalid": "Escribe un día entre 1 y 31.",
-      "invalidData": "Revisa los datos del gasto."
+      "invalidData": "Revisa los datos del gasto.",
+      "textTooLong": "Ese texto puede tener hasta 500 letras.",
+      "notesTooLong": "Las notas pueden tener hasta 5,000 letras.",
+      "quantityTooLarge": "La cantidad es demasiado grande.",
+      "recurrenceRequired": "Elige cada cuánto se repite."
     }
   }
 }

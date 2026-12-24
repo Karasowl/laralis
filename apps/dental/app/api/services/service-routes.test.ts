@@ -178,6 +178,11 @@ describe('PUT /api/services/[id]', () => {
       [{ original_price_cents: 3e9 }, 'services.errors.price'],
       [{ discount_value: 101 }, 'services.errors.discount_percentage'],
       [{ discount_type: 'gratis' }, 'services.errors.discount'],
+      [{ target_price: true }, 'services.errors.price'],
+      [{ target_price: [7] }, 'services.errors.price'],
+      [{ name: 'a'.repeat(201) }, 'services.errors.name_long'],
+      [{ description: 'a'.repeat(5001) }, 'services.errors.description_long'],
+      [{ discount_reason: 'a'.repeat(501) }, 'services.errors.reason_long'],
     ]
     for (const [body, message] of problems) {
       const response = await update(body)

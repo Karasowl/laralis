@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z, type ZodError } from 'zod'
-import { expenseDbSchema, type ExpenseFilters } from '@/lib/types/expenses'
+import { expenseDbSchema, newExpenseSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
   getConvexDocumentByLegacyId,
@@ -107,7 +107,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     normalizedAmountCents = Math.round(amount_pesos * 100)
   }
 
-  const validationResult = expenseDbSchema.safeParse({ ...bodyWithoutPesos, amount_cents: normalizedAmountCents })
+  const validationResult = newExpenseSchema.safeParse({ ...bodyWithoutPesos, amount_cents: normalizedAmountCents })
   if (!validationResult.success) return invalidInput(validationResult.error)
 
   const {

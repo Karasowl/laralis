@@ -1,4 +1,5 @@
 import { workingDaysConfigSchema } from '@/lib/schemas';
+import { numberFrom } from '@/lib/validation';
 import { zSettingsTime } from '@/lib/zod';
 import type { SettingsTime } from '@/lib/types';
 import { getEffectivePattern, type WorkingDaysConfig } from '@/lib/calc/dates';
@@ -57,13 +58,14 @@ export function readTimeSettingsChanges(body: ImportedRecord): TimeSettingsChang
   const changes: TimeSettingsChanges = {};
   const realPct = body?.real_pct ?? body?.real_pct_decimal ?? body?.realPct;
 
-  if (body?.work_days != null) changes.work_days = Math.round(numberOrZero(body.work_days));
-  if (body?.hours_per_day != null) changes.hours_per_day = roundTo2(numberOrZero(body.hours_per_day));
-  if (realPct != null) changes.real_pct = roundTo2(numberOrZero(realPct));
+  if (body?.work_days != null) changes.work_days = Math.round(numberFrom(body.work_days));
+  if (body?.hours_per_day != null) changes.hours_per_day = roundTo2(numberFrom(body.hours_per_day));
+  if (realPct != null) changes.real_pct = roundTo2(numberFrom(realPct));
   if (body?.working_days_config !== undefined) changes.working_days_config = body.working_days_config || null;
   if (body?.monthly_goal_cents !== undefined) {
-    const goal = Math.round(numberOrZero(body.monthly_goal_cents));
-    changes.monthly_goal_cents = goal > 0 ? goal : null;
+    // Only an empty value or a zero clears the goal
+    const goal = Math.round(numberFrom(body.monthly_goal_cents || 0));
+    changes.monthly_goal_cents = goal <= 0 ? null : goal;
   }
 
   return changes;
@@ -71,11 +73,12 @@ export function readTimeSettingsChanges(body: ImportedRecord): TimeSettingsChang
 
 /** Returns the translation key of the first problem, or null when the settings can be saved. */
 export function findTimeSettingsProblem(changes: TimeSettingsChanges, stored: TimeSettings | null): string | null {
+  if (Number.isNaN(changes.monthly_goal_cents)) return 'time.validation.must_be_number';
   const base = zSettingsTime
     .pick({ work_days: true, hours_per_day: true, real_pct: true })
     .safeParse({
-      work_days: changes.work_days ?? stored?.work_days,
-      hours_per_day: changes.hours_per_day ?? stored?.hours_per_day,
+      work_days: changes.work_days ?? stored?.work_days ?? undefined,
+      hours_per_day: changes.hours_per_day ?? stored?.hours_per_day ?? undefined,
       real_pct: changes.real_pct ?? stored?.real_pct,
     });
   if (!base.success) return base.error.errors[0].message;

@@ -22,6 +22,9 @@ export type ZClinic = z.infer<typeof zClinic>;
 // Same message when a field is missing and when it holds something else
 const required = (message: string) => ({ required_error: message, invalid_type_error: message });
 
+// A longer name takes the whole screen of a phone
+const MAX_NAME = 200;
+
 /** February 31 is written like a day, but it is not in the calendar. */
 export const isRealDay = (day: string): boolean => {
   const date = new Date(`${day}T00:00:00Z`);
@@ -33,7 +36,11 @@ export const zFixedCost = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
   category: z.string(required('fixedCosts.validation.category')).trim().min(1, 'fixedCosts.validation.category'),
-  concept: z.string(required('fixedCosts.validation.concept')).trim().min(1, 'fixedCosts.validation.concept'),
+  concept: z
+    .string(required('fixedCosts.validation.concept'))
+    .trim()
+    .min(1, 'fixedCosts.validation.concept')
+    .max(MAX_NAME, 'fixedCosts.validation.concept_long'),
   amount_cents: z
     .number(required('fixedCosts.validation.amount'))
     .int('fixedCosts.validation.amount')
@@ -146,7 +153,7 @@ const typedNumber = (message: string) => z.coerce.number({ invalid_type_error: m
 // Form schemas for client-side (may differ slightly for UX). The messages are translation keys.
 export const zFixedCostForm = z.object({
   category: z.string().trim().min(1, 'fixedCosts.validation.category'),
-  concept: z.string().trim().min(1, 'fixedCosts.validation.concept'),
+  concept: zFixedCost.shape.concept,
   frequency: z.enum(['monthly', 'weekly', 'biweekly', 'quarterly', 'yearly']).default('monthly'),
   amount_pesos: typedNumber('fixedCosts.validation.amount')
     .min(0.01, 'fixedCosts.validation.amount')
@@ -213,7 +220,11 @@ export const zSettingsTimeForm = z.object({
 export const zAsset = z.object({
   id: z.string().uuid().optional(),
   clinic_id: z.string().uuid(),
-  name: z.string(required('assets.validation.name')).trim().min(1, 'assets.validation.name'),
+  name: z
+    .string(required('assets.validation.name'))
+    .trim()
+    .min(1, 'assets.validation.name')
+    .max(MAX_NAME, 'assets.validation.name_long'),
   category: z.string(required('validation.invalid')).optional(),
   purchase_price_cents: z
     .number(required('assets.validation.price'))
@@ -235,7 +246,7 @@ export const zAsset = z.object({
 
 // Form schema for Asset (client-side). The messages are translation keys.
 export const zAssetForm = z.object({
-  name: z.string().trim().min(1, 'assets.validation.name'),
+  name: zAsset.shape.name,
   category: z.string().optional(),
   purchase_price_pesos: typedNumber('assets.validation.price')
     .min(0.01, 'assets.validation.price')

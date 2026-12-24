@@ -92,6 +92,8 @@ describe('what a supply accepts', () => {
     [{ portions: 2.5 }, 'supplies.errors.portions_whole'],
     [{ price_cents: undefined, price_pesos: 'abc' }, 'supplies.errors.price'],
     [{ price_cents: undefined, price_pesos: 9e20 }, 'supplies.errors.price_high'],
+    [{ price_cents: undefined, price_pesos: true }, 'supplies.errors.price'],
+    [{ price_cents: undefined, price_pesos: [7] }, 'supplies.errors.price'],
   ])('rejects %j with a reason and saves nothing', async (changes, reason) => {
     for (const response of [await create(changes), await edit('gloves', { ...changes })]) {
       expect(response.status).toBe(400)

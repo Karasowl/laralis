@@ -88,6 +88,13 @@ describe('a purchase that the server left halfway and the person saves again', (
   })
 })
 
+it('does not store half a purchase nor say that everything went well', async () => {
+  for (const half of [{ create_asset: true }, { related_supply_id: 'gloves' }, { is_recurring: true }]) {
+    expect((await save(half)).status).toBe(400)
+  }
+  expect(stored()).toEqual({ expenses: [], assets: 0, stock: 40 })
+})
+
 it('takes back the portions that a purchase added, although the supply comes in another box since', async () => {
   await save({ ...box, quantity: 3 })
   expect(stored().stock).toBe(340)

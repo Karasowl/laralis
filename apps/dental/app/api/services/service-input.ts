@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing } from '@/components/pricing/service-price'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+import { numberFrom } from '@/lib/validation'
 
 // Some imported price columns were INTEGER, so prices keep that limit
 const MAX_PRICE_CENTS = 2_147_483_647
@@ -13,8 +14,8 @@ export const DEFAULT_MARGIN_PCT = 30
 /** The messages are translation keys. An empty value counts as not sent. */
 const optionalNumber = (message: string, rule: (schema: z.ZodNumber) => z.ZodNumber) =>
   z.preprocess(
-    (value) => (value === null || value === '' ? undefined : value),
-    rule(z.coerce.number({ invalid_type_error: message })).optional()
+    (value) => (value === undefined || value === null || value === '' ? undefined : numberFrom(value)),
+    rule(z.number({ invalid_type_error: message })).optional()
   )
 
 const priceCents = optionalNumber('services.errors.price', (schema) =>
@@ -25,8 +26,9 @@ const quantity = optionalNumber('services.errors.quantity', (schema) =>
   schema.min(MIN_QUANTITY, 'services.errors.quantity').max(MAX_QUANTITY, 'services.errors.quantity')
 )
 
-const optionalText = z
+const optionalText = (max: number, tooLong: string) => z
   .string()
+  .max(max, tooLong)
   .nullish()
   .transform((value) => (value === undefined ? undefined : value?.trim() || null))
 
@@ -44,12 +46,17 @@ export const recipeLineSchema = z
 
 /** What a client may send about a service. A field that is not sent stays as it is stored. */
 export const serviceInputSchema = z.object({
-  name: z.string({ invalid_type_error: 'services.errors.name' }).trim().min(1, 'services.errors.name').optional(),
-  category: optionalText,
+  name: z
+    .string({ invalid_type_error: 'services.errors.name' })
+    .trim()
+    .min(1, 'services.errors.name')
+    .max(200, 'services.errors.name_long')
+    .optional(),
+  category: optionalText(200, 'validation.invalid'),
   est_minutes: optionalNumber('services.errors.minutes', (schema) =>
     schema.int('services.errors.minutes').min(1, 'services.errors.minutes').max(MAX_MINUTES, 'services.errors.minutes')
   ),
-  description: optionalText,
+  description: optionalText(5000, 'services.errors.description_long'),
   margin_pct: optionalNumber('services.errors.margin', (schema) =>
     schema.min(0, 'services.errors.margin').max(999.99, 'services.errors.margin')
   ),
@@ -66,7 +73,7 @@ export const serviceInputSchema = z.object({
   discount_value: optionalNumber('services.errors.discount', (schema) =>
     schema.min(0, 'services.errors.discount').max(MAX_DISCOUNT_VALUE, 'services.errors.discount')
   ),
-  discount_reason: optionalText,
+  discount_reason: optionalText(500, 'services.errors.reason_long'),
   supplies: z.array(recipeLineSchema).optional(),
 })
 

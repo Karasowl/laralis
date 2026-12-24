@@ -86,6 +86,11 @@ beforeEach(() => {
   askedPermissions.length = 0
 })
 
+it('refuses a name that would not leave room for anything else on the screen', async () => {
+  expect(await create({ ...CHAIR, name: 'a'.repeat(201) })).toMatchObject({ status: 400, json: { message: 't:assets.validation.name_long' } })
+  expect((await create({ ...CHAIR, name: 'a'.repeat(200) })).status).toBe(201)
+})
+
 describe('the day an asset was bought', () => {
   it.each(['2026-02-31', '2026-13-45', '31/02/2026', 'mañana'])('refuses %s, which is not in the calendar', async (purchase_date) => {
     expect((await create({ ...CHAIR, purchase_date })).status).toBe(400)

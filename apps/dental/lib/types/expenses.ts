@@ -138,12 +138,38 @@ const categoryName = z
   .string({ required_error: 'expenses.validation.categoryRequired' })
   .min(1, 'expenses.validation.categoryRequired')
 
+const shortText = z.string().max(500, 'expenses.validation.textTooLong')
+const longText = z.string().max(5000, 'expenses.validation.notesTooLong')
+const assetName = z.string().max(200, 'assets.validation.name_long')
+// The stock keeps exact numbers up to this many boxes, however many portions each one has
+const MAX_BOXES = 1_000_000
+
 /** Whole number of a form field, that keeps the text as it was typed. Empty means no value. */
-const typedWholeNumber = (max = Number.MAX_SAFE_INTEGER, message = 'expenses.validation.wholeNumber') =>
+const typedWholeNumber = (
+  max = Number.MAX_SAFE_INTEGER, message = 'expenses.validation.wholeNumber', tooLarge = message
+) =>
   z.preprocess(
     (value) => (value === '' || value === null ? undefined : value),
-    z.coerce.number({ invalid_type_error: message }).int(message).min(1, message).max(max, message).optional()
+    z.coerce.number({ invalid_type_error: message }).int(message).min(1, message).max(max, tooLarge).optional()
   )
+
+interface LinkedPurchase {
+  related_supply_id?: string | null
+  quantity?: number | null
+  create_asset?: boolean
+  asset_name?: string | null
+  asset_useful_life_years?: number | null
+}
+
+/** Without these the expense was saved and the stock or the asset were silently left out */
+function requireLinkedPurchase(values: LinkedPurchase, ctx: z.RefinementCtx) {
+  const missing = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
+  if (values.related_supply_id && !values.quantity) missing('quantity', 'expenses.validation.quantityRequired')
+  if (values.create_asset && !values.asset_name?.trim()) missing('asset_name', 'expenses.validation.assetNameRequired')
+  if (values.create_asset && !values.asset_useful_life_years) {
+    missing('asset_useful_life_years', 'expenses.validation.assetLifeRequired')
+  }
+}
 
 // Form validation schema (for client-side forms with pesos)
 export const expenseFormSchema = z.object({
@@ -151,40 +177,31 @@ export const expenseFormSchema = z.object({
   category_id: z.string().uuid().optional(),
   category: categoryName,
   subcategory: z.string().optional(),
-  description: z.string().optional(),
-  notes: z.string().optional(),
+  description: shortText.optional(),
+  notes: longText.optional(),
   // UX: el formulario trabaja en pesos (número con decimales)
   // La conversión a centavos se hace manualmente en los endpoints API
   amount_pesos: z.coerce
     .number({ invalid_type_error: 'expenses.validation.amountInvalid' })
     .positive('expenses.validation.amountPositive')
     .refine((v) => Math.round(v * 100) <= Number.MAX_SAFE_INTEGER, 'expenses.validation.amountTooLarge'),
-  vendor: z.string().optional(),
-  invoice_number: z.string().optional(),
+  vendor: shortText.optional(),
+  invoice_number: shortText.optional(),
   is_recurring: z.boolean().default(false),
   is_variable: z.boolean().default(false),  // For financial analysis categorization
   expense_category: z.string().optional(),  // materials, lab_fees, rent, salaries, etc.
   campaign_id: z.string().uuid().optional(),
-  quantity: typedWholeNumber(),
+  quantity: typedWholeNumber(MAX_BOXES, undefined, 'expenses.validation.quantityTooLarge'),
   related_supply_id: z.string().optional(),
   create_asset: z.boolean().default(false),
-  asset_name: z.string().optional(),
+  asset_name: assetName.optional(),
   asset_useful_life_years: typedWholeNumber(),
   // Recurring expense configuration
   recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).optional(),
   recurrence_day: typedWholeNumber(31, 'expenses.validation.recurrenceDayInvalid'),
   // Budget tracking
   related_fixed_cost_id: z.string().uuid().optional()
-}).superRefine((values, ctx) => {
-  const missing = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
-
-  // Without these the expense was saved and the stock or the asset were silently left out
-  if (values.related_supply_id && !values.quantity) missing('quantity', 'expenses.validation.quantityRequired')
-  if (values.create_asset && !values.asset_name?.trim()) missing('asset_name', 'expenses.validation.assetNameRequired')
-  if (values.create_asset && !values.asset_useful_life_years) {
-    missing('asset_useful_life_years', 'expenses.validation.assetLifeRequired')
-  }
-})
+}).superRefine(requireLinkedPurchase)
 
 export type ExpenseFormData = z.infer<typeof expenseFormSchema>
 
@@ -194,23 +211,24 @@ export const expenseDbSchema = z.object({
   expense_date: expenseDate,
   category_id: z.string().uuid().nullish(),
   category: categoryName,
-  subcategory: z.string().nullish(),
-  description: z.string().nullish(),
-  notes: z.string().nullish(),
+  subcategory: shortText.nullish(),
+  description: shortText.nullish(),
+  notes: longText.nullish(),
   amount_cents: z
     .number({ required_error: 'expenses.validation.amountPositive', invalid_type_error: 'expenses.validation.amountInvalid' })
     .int()
-    .positive('expenses.validation.amountPositive'),
-  vendor: z.string().nullish(),
-  invoice_number: z.string().nullish(),
+    .positive('expenses.validation.amountPositive')
+    .max(Number.MAX_SAFE_INTEGER, 'expenses.validation.amountTooLarge'),
+  vendor: shortText.nullish(),
+  invoice_number: shortText.nullish(),
   is_recurring: z.boolean().default(false),
   is_variable: z.boolean().default(false),  // For financial analysis categorization
   expense_category: z.string().nullish(),  // materials, lab_fees, rent, salaries, etc.
   campaign_id: z.string().uuid().nullish(),
-  quantity: z.number().int().positive().nullish(),
+  quantity: z.number().int().positive().max(MAX_BOXES, 'expenses.validation.quantityTooLarge').nullish(),
   related_supply_id: z.string().nullish(),
   create_asset: z.boolean().default(false),
-  asset_name: z.string().nullish(),
+  asset_name: assetName.nullish(),
   asset_useful_life_years: z.number().int().positive().nullish(),
   // Recurring expense configuration
   recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).nullish(),
@@ -220,6 +238,12 @@ export const expenseDbSchema = z.object({
   // Budget tracking
   related_fixed_cost_id: z.string().uuid().nullish()
 })
+
+/** A new expense asks other programs for the same as the form. An edit brings only what changed */
+export const newExpenseSchema = expenseDbSchema.superRefine(requireLinkedPurchase).refine(
+  (expense) => !expense.is_recurring || expense.recurrence_interval,
+  { path: ['recurrence_interval'], message: 'expenses.validation.recurrenceRequired' }
+)
 
 // API request/response types
 export interface CreateExpenseRequest extends Omit<ExpenseFormData, 'create_asset' | 'asset_name' | 'asset_useful_life_years'> {

@@ -1375,7 +1375,8 @@
       "category": "Choose a category",
       "concept": "Type what you are paying for, for example Rent",
       "amount": "Type how much you pay, for example 8500",
-      "amount_max": "The amount is too large"
+      "amount_max": "The amount is too large",
+      "concept_long": "The concept can have up to 200 characters"
     },
     "messages": {
       "loadError": "Your fixed costs could not be loaded. Try again",
@@ -1799,7 +1800,10 @@
       "discount_some": "The discount could not be applied to {count, plural, one {# service} other {# services}}: {names}. Try again.",
       "discount_type": "Choose the type of discount",
       "discount_amount": "Enter a discount greater than zero",
-      "discount_over_price": "The discount cannot be larger than the price of the service"
+      "discount_over_price": "The discount cannot be larger than the price of the service",
+      "name_long": "The name can have up to 200 characters",
+      "description_long": "The description can have up to 5,000 characters",
+      "reason_long": "The reason can have up to 500 characters"
     },
     "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
     "remove_supply": "Remove supply",
@@ -1895,7 +1899,8 @@
       "price": "Type how much it cost, for example 15000",
       "price_max": "The price is too large",
       "months": "Type how many months it takes to depreciate, for example 36",
-      "months_years": "Use whole years, for example 12, 36 or 60 months"
+      "months_years": "Use whole years, for example 12, 36 or 60 months",
+      "name_long": "The name can have up to 200 characters"
     },
     "messages": {
       "loadError": "Your assets could not be loaded. Try again",

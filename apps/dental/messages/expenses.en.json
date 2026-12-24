@@ -245,7 +245,11 @@
       "assetNameRequired": "Write the name of the asset.",
       "assetLifeRequired": "Write how many years it will last.",
       "recurrenceDayInvalid": "Write a day between 1 and 31.",
-      "invalidData": "Check the data of the expense."
+      "invalidData": "Check the data of the expense.",
+      "textTooLong": "That text can have up to 500 characters.",
+      "notesTooLong": "The notes can have up to 5,000 characters.",
+      "quantityTooLarge": "The quantity is too large.",
+      "recurrenceRequired": "Choose how often it repeats."
     }
   }
 }

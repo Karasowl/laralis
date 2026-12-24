@@ -1817,7 +1817,10 @@
       "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo.",
       "discount_type": "Elige el tipo de descuento",
       "discount_amount": "Escribe un descuento mayor que cero",
-      "discount_over_price": "El descuento no puede ser mayor que el precio del servicio"
+      "discount_over_price": "El descuento no puede ser mayor que el precio del servicio",
+      "name_long": "El nombre puede tener hasta 200 letras",
+      "description_long": "La descripción puede tener hasta 5,000 letras",
+      "reason_long": "El motivo puede tener hasta 500 letras"
     },
     "discount_applied": "Descuento actualizado en {count, plural, one {# servicio} other {# servicios}}",
     "remove_supply": "Quitar insumo",
@@ -1969,7 +1972,8 @@
       "category": "Elige una categoría",
       "concept": "Escribe qué estás pagando, por ejemplo Renta",
       "amount": "Escribe cuánto pagas, por ejemplo 8500",
-      "amount_max": "El monto es demasiado grande"
+      "amount_max": "El monto es demasiado grande",
+      "concept_long": "El concepto puede tener hasta 200 letras"
     },
     "messages": {
       "loadError": "No se pudieron cargar tus costos fijos. Intenta de nuevo",
@@ -2013,7 +2017,8 @@
       "price": "Escribe cuánto costó, por ejemplo 15000",
       "price_max": "El precio es demasiado grande",
       "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
-      "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses"
+      "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses",
+      "name_long": "El nombre puede tener hasta 200 letras"
     },
     "messages": {
       "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",

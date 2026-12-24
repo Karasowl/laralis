@@ -105,6 +105,12 @@ describe('create a fixed cost', () => {
     expect(costs[0]).toMatchObject({ ...RENT, clinic_id: OPEN_CLINIC, is_active: true })
   })
 
+  it('refuses a concept that would not leave room for anything else on the screen', async () => {
+    const { status, json } = await create({ ...RENT, concept: 'a'.repeat(201) })
+    expect([status, json.message]).toEqual([400, 't:fixedCosts.validation.concept_long'])
+    expect((await create({ ...RENT, concept: 'a'.repeat(200) })).status).toBe(201)
+  })
+
   it('goes to the clinic of the screen, not to the one of another open tab', async () => {
     await create(RENT)
     expect(costs[0].clinic_id).toBe(OPEN_CLINIC)
