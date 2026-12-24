@@ -130,6 +130,15 @@ export function TreatmentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
 
+  // What a field asks for can be put right in another one, like the price of a completed treatment
+  useEffect(() => {
+    const changes = form.watch(() => {
+      const wrong = FIELD_ORDER.filter((name) => form.getFieldState(name).error)
+      if (wrong.length > 0) void form.trigger(wrong)
+    })
+    return () => changes.unsubscribe()
+  }, [form])
+
   // The cost of an existing treatment is the one of its day, not the one of today
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
   const minutes = useWatch({ control: form.control, name: 'minutes' })
@@ -188,7 +197,7 @@ export function TreatmentDialog({
 
   // A longer visit costs more, but the price agreed with the patient stays
   const handleMinutesChange = (value: number | undefined) => {
-    form.setValue('minutes', value, { shouldDirty: true, shouldValidate: Boolean(form.formState.errors.minutes) })
+    form.setValue('minutes', value, { shouldDirty: true })
     const price = form.getValues('sale_price')
     if (value !== undefined && price !== undefined) {
       form.setValue('margin_pct', marginFromPrice(getTreatmentCostCents(costBasis, value), price), { shouldDirty: true })

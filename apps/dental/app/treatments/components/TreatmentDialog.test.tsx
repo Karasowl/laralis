@@ -195,6 +195,62 @@ describe('the money of a treatment that is owed', () => {
   })
 })
 
+describe('an error that another field puts right', () => {
+  const box = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
+  const write = (name: string, value: string) => fireEvent.change(box(name), { target: { value } })
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+  const openWith = async (values: object, target?: Treatment) => {
+    render(
+      <TreatmentDialog
+        target={target ? { kind: 'edit', treatment: target } : { kind: 'create', values: { patient_id: 'p1', service_id: 's1', ...values } }}
+        onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={vi.fn()}
+      />
+    )
+    await screen.findByRole('dialog')
+  }
+  const goes = (message: string) => waitFor(() => expect(screen.queryByText(message)).toBeNull())
+
+  it('goes when a completed one gets its price', async () => {
+    await openWith({ status: 'completed', sale_price: 0 })
+    save()
+    await screen.findByText('treatments.errors.completedRequiresPrice')
+
+    write('sale_price', '350')
+    await goes('treatments.errors.completedRequiresPrice')
+  })
+
+  it('goes when the price is enough for what is owed', async () => {
+    await openWith({ sale_price: 350, pending_balance: 500 })
+    save()
+    await screen.findByText('treatments.errors.balanceExceedsPrice')
+
+    write('sale_price', '800')
+    await goes('treatments.errors.balanceExceedsPrice')
+  })
+
+  it('goes when the day is not ahead anymore', async () => {
+    await openWith({ sale_price: 350, treatment_date: '2099-04-10' })
+    save()
+    // The help under the hour says the same, so this one is told by its colour
+    const inRed = () => document.querySelector('p.text-destructive')?.textContent
+    await waitFor(() => expect(inRed()).toBe('settings.calendar.timeRequired'))
+
+    write('treatment_date', '2026-01-10')
+    await waitFor(() => expect(inRed()).toBeUndefined())
+  })
+
+  it('goes when they correct what is owed instead of the price', async () => {
+    await openWith({}, { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 })
+    write('sale_price', '200')
+    save()
+    await screen.findByText('treatments.errors.priceBelowPaid')
+
+    write('pending_balance', '150')
+    await goes('treatments.errors.priceBelowPaid')
+  })
+})
+
 describe('the warning that somebody else has that hour', () => {
   it('does not ask about the appointment that is being saved', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })

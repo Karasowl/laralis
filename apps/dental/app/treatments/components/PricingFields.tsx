@@ -29,7 +29,7 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
   const salePrice = useWatch({ control: form.control, name: 'sale_price' })
   const priceError = errorText('sale_price')
 
-  const setPrice = (price: number | undefined, shouldValidate: boolean) => {
+  const setPrice = (price: number | undefined, shouldValidate = false) => {
     if (price !== undefined) {
       form.setValue('pending_balance', balanceWithPrice(form.getValues(), price), { shouldDirty: true })
     }
@@ -43,7 +43,7 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
   }
 
   const changePrice = (value: number | undefined) => {
-    setPrice(value, Boolean(priceError))
+    setPrice(value)
     if (value !== undefined) form.setValue('margin_pct', marginFromPrice(costCents, value), { shouldDirty: true })
   }
 
@@ -109,7 +109,7 @@ export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
   const change = (value: number | null | undefined) => {
     // From here on it is the balance they typed, whatever happens to the price
     form.setValue('paid', undefined)
-    form.setValue('pending_balance', value, { shouldDirty: true, shouldValidate: Boolean(error) })
+    form.setValue('pending_balance', value, { shouldDirty: true })
   }
 
   return (
