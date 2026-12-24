@@ -3,6 +3,7 @@
  * Dates are YYYY-MM-DD at the clinic and both ends are included.
  */
 import { toClinicDateISO } from '@/lib/date-utils'
+import { createLeadConversion } from './lead-conversion'
 import { calculateConversionRate, createMarketingExpenseFilter } from './marketing'
 import { collectedRevenueCents, completedBilledRevenueCents, type RevenueTreatment } from './metrics'
 import { firstTreatmentDateByPatient } from './patient-metrics'
@@ -44,9 +45,10 @@ export interface MarketingSummaryInput {
 
 export interface MarketingSummary {
   marketingExpensesCents: number
-  /** Patients whose first treatment falls in the period. */
+  /** Patients whose first completed treatment falls in the period. */
   newPatientsCount: number
   totalLeads: number
+  /** The ones who came. Who was only registered as a patient is still a lead. */
   convertedLeads: number
   /** Percentage, 0 to 100. */
   conversionRate: number
@@ -66,12 +68,6 @@ export interface MarketingSummary {
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
-/** Last ten digits: the same number is stored with and without the country code. */
-const phoneKey = (phone: string | null | undefined) => {
-  const digits = String(phone || '').replace(/\D/g, '')
-  return digits.length >= 10 ? digits.slice(-10) : null
-}
-
 export function summarizeMarketing(input: MarketingSummaryInput): MarketingSummary {
   const { from, to } = input
   const inPeriod = (date: string) => date >= from && date <= to
@@ -82,26 +78,14 @@ export function summarizeMarketing(input: MarketingSummaryInput): MarketingSumma
   const completedInPeriod = completed.filter(treatment => inPeriod(day(treatment.treatment_date)))
   const treatedPatients = new Set(completed.map(treatment => String(treatment.patient_id)))
 
-  // Timestamps are in UTC: the evening of the last day belongs to that day at the clinic
-  const contacts = input.leads
-    .map(lead => ({ ...lead, day: lead.created_at ? toClinicDateISO(lead.created_at) : '' }))
-    .filter(lead => lead.day && inPeriod(lead.day))
   const firstDateByPatient = firstTreatmentDateByPatient(completed)
-  const firstDateByPhone = new Map<string, string>()
-  for (const patient of input.patients) {
-    const phone = phoneKey(patient.phone)
-    const first = firstDateByPatient.get(String(patient.id))
-    if (phone && first && first < (firstDateByPhone.get(phone) ?? '9999')) firstDateByPhone.set(phone, first)
-  }
-  // Every number that writes is saved as a lead, also the patient who confirms a date
-  const cameOn = (lead: MarketingLead) => firstDateByPhone.get(phoneKey(lead.phone) ?? '')
-  const isMarked = (lead: MarketingLead) => lead.status === 'converted' || Boolean(lead.converted_patient_id)
-  const leads = contacts.filter(lead => {
-    const firstVisit = cameOn(lead)
-    return isMarked(lead) || !firstVisit || firstVisit >= lead.day
+  const { isLead, isConverted } = createLeadConversion(input.patients, firstDateByPatient)
+  // Timestamps are in UTC: the evening of the last day belongs to that day at the clinic
+  const leads = input.leads.filter(lead => {
+    const contactDay = lead.created_at ? toClinicDateISO(lead.created_at) : ''
+    return contactDay !== '' && inPeriod(contactDay) && isLead(lead, contactDay)
   })
-  // Someone who wrote and then came is a converted lead, also when nobody marked it
-  const convertedLeads = leads.filter(lead => isMarked(lead) || cameOn(lead)).length
+  const convertedLeads = leads.filter(isConverted).length
   const registered = input.patients.filter(patient => {
     const date = day(patient.acquisition_date) || (patient.created_at ? toClinicDateISO(patient.created_at) : '')
     return inPeriod(date)
@@ -116,7 +100,7 @@ export function summarizeMarketing(input: MarketingSummaryInput): MarketingSumma
     marketingExpensesCents: sum(input.expenses
       .filter(expense => inPeriod(day(expense.expense_date)) && isMarketingExpense(expense))
       .map(expense => Number(expense.amount_cents) || 0)),
-    newPatientsCount: Array.from(firstTreatmentDateByPatient(input.treatments).values()).filter(inPeriod).length,
+    newPatientsCount: Array.from(firstDateByPatient.values()).filter(inPeriod).length,
     totalLeads: leads.length,
     convertedLeads,
     conversionRate: leads.length > 0

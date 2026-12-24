@@ -810,9 +810,9 @@
       "retention_low": "Low retention",
       "retention_low_desc": "Implement urgent follow-up program and analyze causes of churn",
       "acquisition_rate": "Patients acquired",
-      "new_patients_monthly": "First visit within the selected period",
+      "new_patients_monthly": "Their first completed treatment was in the period",
       "per_month": "in the period",
-      "acquisition_period_explanation": "Counts patients whose first recorded visit occurred within the selected period.",
+      "acquisition_period_explanation": "Counts each person on the day of their first completed treatment. Whoever booked and never came does not count.",
       "acquisition_strong": "Strong acquisition",
       "acquisition_strong_desc": "Excellent flow of new patients",
       "acquisition_moderate": "Moderate acquisition",
@@ -870,15 +870,15 @@
     "marketing": {
       "cac": "CAC",
       "cac_description": "Customer acquisition cost",
-      "cac_tooltip": "How much you spend on average (marketing, advertising, etc.) to acquire a new patient",
+      "cac_tooltip": "How much you spend on average (marketing, advertising, etc.) to acquire a new patient. A person counts as new on the day of their first completed treatment.",
       "ltv": "LTV",
       "ltv_description": "Billed per patient seen",
       "ltv_tooltip": "How much revenue a patient generates on average during their entire time as your customer",
       "ltv_cac_ratio": "LTV/CAC Ratio",
       "ratio_tooltip": "For every dollar you invest in acquiring a patient, how many dollars they pay you, before your costs. A 3x ratio means they pay you $3 for every $1 invested",
       "conversion_rate": "Conversion Rate",
-      "conversion_description": "Leads of the period that are already patients",
-      "conversion_tooltip": "Out of every 100 interested people, how many become actual patients",
+      "conversion_description": "Leads of the period who already completed a treatment",
+      "conversion_tooltip": "Out of every 100 interested people, how many completed a treatment. Registering them as patients is not enough.",
       "excellent": "Excellent",
       "good": "Good",
       "acceptable": "Acceptable",
@@ -4689,9 +4689,9 @@
           "formulaWorked": "Unique patients seen ÷ Days worked"
         },
         "newPatients": {
-          "formula": "New patients with first visit in period ÷ Work days so far",
-          "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload.",
-          "formulaWorked": "New patients with their first visit ÷ Days worked"
+          "formula": "New patients of the period ÷ Work days so far",
+          "explanation": "How many new patients come per day. A person is new on the day of their first completed treatment. Whoever booked and never came does not count.",
+          "formulaWorked": "New patients of the period ÷ Days worked"
         },
         "netProfit": {
           "formula": "Total Revenue - Fixed Costs - Variable Costs - Expenses",

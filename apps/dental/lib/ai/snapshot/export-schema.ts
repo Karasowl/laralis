@@ -3,8 +3,8 @@ export const EXPORT_SCHEMA = {
   version: '1.1',
   modules: {
     patients: {
-      description: 'Patients of the clinic',
-      key_fields: ['first_name', 'last_name', 'phone', 'email', 'created_at'],
+      description: 'Patients of the clinic. They are new on the day of their first completed treatment, so who booked and never came is not',
+      key_fields: ['first_name', 'last_name', 'phone', 'email', 'created_at', 'first_completed_date'],
       relationships: ['Has many treatments'],
     },
     treatments: {
@@ -66,6 +66,6 @@ export const EXPORT_SCHEMA = {
     break_even_treatments: 'Break-even revenue / average price of a treatment',
     capacity_utilization: 'Minutes of the completed treatments / minutes of the work schedule x 100',
     depreciation: 'Purchase price / depreciation months',
-    lead_conversion_rate: 'New leads that became patients / new leads x 100',
+    lead_conversion_rate: 'New leads that completed a treatment / new leads x 100',
   },
 }

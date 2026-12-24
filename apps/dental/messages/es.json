@@ -982,9 +982,9 @@
       "retention_low": "Retención baja",
       "retention_low_desc": "Implementa programa de seguimiento urgente y analiza causas de abandono",
       "acquisition_rate": "Pacientes adquiridos",
-      "new_patients_monthly": "Primera visita dentro del período seleccionado",
+      "new_patients_monthly": "Su primer tratamiento completado fue en el período",
       "per_month": "en el período",
-      "acquisition_period_explanation": "Cuenta pacientes cuya primera visita registrada ocurrió dentro del período seleccionado.",
+      "acquisition_period_explanation": "Cuenta a cada persona el día de su primer tratamiento completado. Quien agendó y no llegó no cuenta.",
       "acquisition_strong": "Adquisición fuerte",
       "acquisition_strong_desc": "Excelente flujo de pacientes nuevos",
       "acquisition_moderate": "Adquisición moderada",
@@ -1042,15 +1042,15 @@
     "marketing": {
       "cac": "CAC",
       "cac_description": "Costo de adquisición por cliente",
-      "cac_tooltip": "Cuánto gastas en promedio (marketing, publicidad, etc.) para conseguir un nuevo paciente",
+      "cac_tooltip": "Cuánto gastas en promedio (marketing, publicidad, etc.) para conseguir un nuevo paciente. Una persona cuenta como nueva el día de su primer tratamiento completado.",
       "ltv": "LTV",
       "ltv_description": "Facturado por paciente atendido",
       "ltv_tooltip": "Cuánto dinero genera un paciente en promedio durante todo el tiempo que es tu cliente",
       "ltv_cac_ratio": "Ratio LTV/CAC",
       "ratio_tooltip": "Por cada peso que inviertes en conseguir un paciente, cuántos pesos te paga, antes de tus costos. Un ratio de 3x significa que por cada $1 invertido te pagan $3",
       "conversion_rate": "Tasa de Conversión",
-      "conversion_description": "Prospectos del período que ya son pacientes",
-      "conversion_tooltip": "De cada 100 personas interesadas, cuántas se convierten en pacientes reales",
+      "conversion_description": "Prospectos del período que ya completaron un tratamiento",
+      "conversion_tooltip": "De cada 100 personas interesadas, cuántas completaron un tratamiento. Registrarlas como pacientes no basta.",
       "excellent": "Excelente",
       "good": "Bueno",
       "acceptable": "Aceptable",
@@ -4700,9 +4700,9 @@
           "formulaWorked": "Pacientes únicos atendidos ÷ Días trabajados"
         },
         "newPatients": {
-          "formula": "Pacientes nuevos con primera visita en el período ÷ Días laborables transcurridos",
-          "explanation": "Tasa de adquisición de pacientes nuevos: cuántos pacientes registraron su primera visita por día. No mide pacientes atendidos, mide crecimiento.",
-          "formulaWorked": "Pacientes nuevos con primera visita ÷ Días trabajados"
+          "formula": "Pacientes nuevos del período ÷ Días laborables transcurridos",
+          "explanation": "Cuántos pacientes nuevos llegan por día. Una persona es nueva el día de su primer tratamiento completado. Quien agendó y no llegó no cuenta.",
+          "formulaWorked": "Pacientes nuevos del período ÷ Días trabajados"
         },
         "netProfit": {
           "formula": "Ingresos Totales - Costos Fijos - Costos Variables - Gastos",

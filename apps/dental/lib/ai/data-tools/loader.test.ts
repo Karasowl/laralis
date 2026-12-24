@@ -192,12 +192,27 @@ describe('numbers the screens calculate', () => {
     expect(results[0]).toMatchObject({ cost_cents: 10000, profit_cents: 50000 })
   })
 
-  it('counts a patient as new on their first appointment, not when they were captured', async () => {
-    const { results } = await query({ table: 'patients', fields: ['id', 'first_appointment_date', 'last_completed_date'], order_by: { field: 'id' } })
+  it('counts a patient as new on their first completed treatment, not when they were captured or booked', async () => {
+    const { results } = await query({ table: 'patients', fields: ['id', 'first_completed_date', 'last_completed_date'], order_by: { field: 'id' } })
     expect(results.slice(0, 2)).toEqual([
-      { id: 'p1', first_appointment_date: '2026-10-05', last_completed_date: '2026-10-07' },
-      { id: 'p2', first_appointment_date: '2026-09-30', last_completed_date: null },
+      { id: 'p1', first_completed_date: '2026-10-05', last_completed_date: '2026-10-07' },
+      { id: 'p2', first_completed_date: null, last_completed_date: null },
     ])
+  })
+
+  it('converts a lead when they come, not when someone registers them', async () => {
+    const lead = { clinic_id: A, status: 'converted', created_at: '2026-10-01T15:00:00.000Z' }
+    tables.leads = [
+      { ...lead, id: 'l1', converted_patient_id: 'p1' },
+      { ...lead, id: 'l2', converted_patient_id: 'p2' },
+    ]
+    const asked = { table: 'leads', fields: ['id', 'first_completed_date'], order_by: { field: 'id' } }
+    expect((await query(asked)).results).toEqual([
+      { id: 'l1', first_completed_date: '2026-10-05' },
+      { id: 'l2', first_completed_date: null },
+    ])
+    // Who may not see the treatments does not learn from the leads who came
+    expect(JSON.stringify(await query(asked, ['treatments.view']))).not.toContain('2026-10-05')
   })
 
   it('adds up the equipment that has its price and its useful life under other names', async () => {

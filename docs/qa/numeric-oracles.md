@@ -227,7 +227,7 @@ es la unica cuenta que debe usarse.
 | Ingresos | Dinero ya cobrado de los tratamientos hechos en esas fechas | Suma de lo cobrado de los completados sin reembolso | `lib/calc/metrics.ts` `collectedRevenueCents` |
 | Gastos | Lo que se registro como gasto en esas fechas | Suma de `expenses.amount_cents` por fecha del gasto | `app/api/dashboard/expenses` |
 | Pacientes atendidos | Personas distintas a las que se les hizo algo | Pacientes con al menos un completado | `lib/calc/patient-metrics.ts` |
-| Nuevos | Personas cuya primera cita cae en esas fechas y ya llego | Primer tratamiento no cancelado de cada paciente, hasta hoy | `lib/calc/patient-metrics.ts` `firstTreatmentDateByPatient` |
+| Nuevos | Personas que completaron su primer tratamiento en esas fechas. Quien agendo y no llego no cuenta | Primer tratamiento completado de cada paciente, hasta hoy | `lib/calc/patient-metrics.ts` `firstTreatmentDateByPatient` |
 | Tratamientos y completados | Citas y tratamientos de esas fechas, y cuantos ya se hicieron | Conteo sin cancelados | `app/api/dashboard/treatments` |
 | Comparacion en % | Cuanto subio o bajo contra el periodo anterior, o contra el mismo del ano pasado | (actual - anterior) / anterior. Meses, trimestres y anos se comparan completos | `lib/calc/metrics.ts` `compareValues` |
 | Utilidad Bruta | Lo que queda de lo facturado despues de los materiales | Facturado - materiales | `lib/calc/profit.ts` |
@@ -237,7 +237,7 @@ es la unica cuenta que debe usarse.
 | Gastos registrados contra lo previsto | Diferencia entre todo lo que se registro como gasto y lo que costaron los materiales usados y los costos fijos del plan | Materiales + costos fijos del plan - gastos. Sin depreciacion, porque nadie la registra como gasto | `lib/calc/profit.ts` |
 | Planeado vs Real | Los costos fijos configurados contra los gastos fijos registrados, por tipo de gasto | Plan prorrateado por dias de cada mes, contra gastos que no son variables. El renglon sale del costo fijo vinculado, luego del tipo de gasto financiero, luego de los nombres | `lib/calc/planned-vs-actual.ts` |
 | Ticket Promedio | Precio promedio de un tratamiento vendido | Facturado / completados sin reembolso | `lib/analytics.ts` `calculateKPIs` |
-| Pacientes por dia y nuevos por dia | Promedio de personas distintas por dia de trabajo | Pacientes / dias laborales transcurridos. Los nuevos cuentan desde la primera cita, aunque nadie la marque como hecha | `lib/analytics.ts`, `lib/calc/period.ts` |
+| Pacientes por dia y nuevos por dia | Promedio de personas distintas por dia de trabajo | Pacientes / dias laborales transcurridos | `lib/analytics.ts`, `lib/calc/period.ts` |
 | Costos variables y margen de contribucion | De cada $100 facturados, cuanto se va en materiales y cuanto queda | Materiales / facturado, con al menos 90 dias. 35% si no hubo tratamientos | `lib/calc/variable-cost-share.ts` |
 | Meta Mensual | Lo que hay que cobrar en el mes para cubrir los costos con un colchon | Punto de equilibrio + 20%, o la meta que guardo la persona | `lib/calc/equilibrium.ts` |
 | Dias laborables transcurridos | Dias de trabajo que ya pasaron, de los que habia para llegar a la meta | Segun los dias configurados, nunca menos que los trabajados. En el primer mes cuentan desde que abrio la clinica | `hooks/use-equilibrium.ts` |
@@ -276,7 +276,7 @@ es la unica cuenta que debe usarse.
 | CAC | Lo que costo en publicidad cada paciente nuevo | Gastos de marketing hasta hoy / pacientes nuevos | `lib/calc/marketing-summary.ts` |
 | CAC historico | Lo mismo, desde que abrio la clinica hasta el final del periodo | Igual, sin fecha de inicio | `lib/calc/cac-trend.ts` |
 | LTV | Lo que paga una persona en promedio en toda su historia | Facturado historico / pacientes atendidos | `lib/calc/marketing-summary.ts` |
-| Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos marcados como convertidos, o cuyo telefono es de alguien atendido despues de escribir. Sin contactos, registrados que vinieron | `lib/calc/marketing-summary.ts` |
+| Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos cuyo paciente, o alguien con su mismo telefono, completo un tratamiento. Registrarlo como paciente no basta. Un contacto viejo marcado como convertido sin decir que paciente es se queda como estaba. Sin contactos, registrados que vinieron | `lib/calc/lead-conversion.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos | Cobrado a los pacientes nuevos de la campana. El gasto sin campana se reparte entre las que no tienen gasto propio | `lib/calc/channel-roi.ts` |
 | Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, dentro de las fechas elegidas | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
 

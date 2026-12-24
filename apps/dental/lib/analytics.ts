@@ -429,8 +429,6 @@ export function calculateKPIs(
     daysInPeriod?: number;
     workingDaysInPeriod?: number;
     totalPatients?: number;
-    /** Working days since the first appointment, when they are not the ones since the first treatment. */
-    newPatientsDays?: number;
   }
 ): {
   avgTreatmentValue: number;
@@ -451,7 +449,7 @@ export function calculateKPIs(
 
   // avgPatientsPerDay = unique patients SEEN (with completed treatment) in the period / days
   // This is the ratio the break-even comparison expects and matches the card label "Current Patients / Pacientes Actuales".
-  // avgNewPatientsPerDay = newly acquired patients (first_visit_date in period) / days. Used as an acquisition rate KPI.
+  // avgNewPatientsPerDay = patients whose first completed treatment is in the period / days. Used as an acquisition rate KPI.
   const uniqueSeenPatients = new Set(completed.map((treatment) => treatment.patient_id).filter(Boolean) as string[]);
 
   let avgPatientsPerDay = 0;
@@ -461,7 +459,7 @@ export function calculateKPIs(
   if (divisorDays && divisorDays > 0) {
     avgPatientsPerDay = uniqueSeenPatients.size / divisorDays;
     const newPatientsInPeriod = options.totalPatients ?? patients.length;
-    avgNewPatientsPerDay = newPatientsInPeriod / (options.newPatientsDays || divisorDays);
+    avgNewPatientsPerDay = newPatientsInPeriod / divisorDays;
   } else {
     const activeDays = new Set<string>();
     for (const treatment of completed) {

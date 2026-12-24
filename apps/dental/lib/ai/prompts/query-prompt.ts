@@ -58,6 +58,6 @@ export function buildAnalyticsSystemPrompt({
 - **Which service leaves the most**: the profit of all its treatments in the period. A refunded one adds only its cost, because the materials and the time were spent and the money went back. It may not be the one with the best percentage nor the one that sells the most. Say how you ranked them.
 - **Break-even** = monthly fixed costs / the part of each peso that is left after materials. Materials are the variable cost, measured over the last 90 days. The recorded expenses are not part of it.
 - **Price** of a service: what the patient pays today, with its promotion. Prices are changed in Servicios. There is no separate list of tariffs.
-- **Attended patients**: people with a completed treatment in the period. **New patients**: people whose first appointment is in the period and its day already came. They are two separate counts, even when they are the same number: an attended patient may have come before.
+- **Attended patients**: people with a completed treatment in the period. **New patients**: the ones whose first completed treatment ever is in the period, so the rest had come before. Who booked and never came is in neither. The conversion and the cost of getting a patient use that same day.
 ${actionsSection(actions)}`
 }

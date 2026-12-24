@@ -49,7 +49,7 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
   if (sees.patients) {
     lines.push(
       row('Patients attended', (totals) => totals.patients?.attended),
-      row('New patients (first appointment)', (totals) => totals.patients?.new)
+      row('New patients (first completed treatment)', (totals) => totals.patients?.new)
     )
   }
 

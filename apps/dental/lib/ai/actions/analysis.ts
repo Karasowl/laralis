@@ -3,9 +3,10 @@
  * Sales are the completed, non refunded treatments, with the panel's definition of income.
  */
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
+import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { parseLocalDate } from '@/lib/date-utils'
-import { firstVisitByPatient, inRange, lastDays, periodTotals, treatmentIncome, type DateRange } from '../snapshot/period-totals'
+import { inRange, lastDays, periodTotals, treatmentIncome, type DateRange } from '../snapshot/period-totals'
 import { dayOf, round2, type Row } from '../snapshot/rows'
 import { serviceCosts, type CostInputs } from '../snapshot/service-costs'
 import type { ActionParams } from '../types'
@@ -140,7 +141,7 @@ export function patientRetention(
     const patient = String(treatment.patient_id)
     visits.set(patient, (visits.get(patient) ?? new Set()).add(day))
   }
-  const first = firstVisitByPatient(rows.treatments, today)
+  const first = firstTreatmentDateByPatient(rows.treatments, today)
   const counts = Array.from(visits.values(), (days) => days.size)
   const isNew = (patient: string) => inRange(first.get(patient) ?? '', range)
   const newPatients = Array.from(visits.keys()).filter(isNew).length

@@ -38,4 +38,25 @@ describe('GET /api/reports/summary', () => {
     expect(Math.round(panel.capacity_utilization * 100))
       .toBe(Math.round(capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!.used_pct))
   })
+
+  it('counts as new only who came, and not who booked and never did', async () => {
+    db.tables = {
+      patients: ['ana', 'beto', 'carla'].map(id => ({ id })),
+      treatments: [
+        treatment('2026-05-10', { id: 'may' }),
+        // Ana came back in December, Beto came for the first time and Carla never did
+        treatment('2026-12-01'),
+        treatment('2026-12-02', { patient_id: 'beto' }),
+        treatment('2026-12-03', { patient_id: 'carla', status: 'scheduled' }),
+      ],
+      settings_time: [schedule],
+    }
+    const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
+    const { counts, insights, kpis } = (await response.json()).data
+
+    expect(counts.patients).toBe(1)
+    expect(insights.patient_insights.acquisition_rate).toBe(1)
+    // From Monday to Friday, 10 days went by until the 14th
+    expect(kpis.avgNewPatientsPerDay).toBeCloseTo(1 / 10)
+  })
 })

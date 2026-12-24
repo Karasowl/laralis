@@ -74,10 +74,10 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   patients: {
     permission: 'patients.view',
     description:
-      'Patients. first_appointment_date = first appointment that was not cancelled, the day the panel counts the patient as new, empty until that day comes; last_completed_date = last time they were attended; created_at = when the record was captured. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
+      'Patients. first_completed_date = day of their first completed treatment, the day the panel counts the patient as new, empty for who booked and never came; last_completed_date = last time they were attended; created_at = when the record was captured. Origin: acquisition_type is campaign, referral, organic or direct, with its detail in campaign_name, referred_by_name or platform_name. Empty means it was never recorded, NOT that the patient came directly.',
     fields: [
       'id', 'first_name', 'last_name', 'full_name', 'phone', 'email', 'birth_date', 'gender', 'city',
-      'first_appointment_date', 'last_completed_date', 'created_at', 'campaign_id', 'campaign_name', 'source_id',
+      'first_completed_date', 'last_completed_date', 'created_at', 'campaign_id', 'campaign_name', 'source_id',
       'source_name', 'platform_id', 'platform_name', 'referred_by_patient_id', 'referred_by_name',
       'acquisition_type', 'notes',
     ],
@@ -171,7 +171,8 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   leads: {
     permission: 'leads.view',
-    description: 'Leads, including Click-to-WhatsApp ads.',
+    description:
+      'Leads, including Click-to-WhatsApp ads. first_completed_date = day of their first completed treatment, the day the panel counts the lead as converted; status=converted only says that someone registered them as a patient, and they may have never come.',
     fields: [
       'id', 'full_name', 'phone', 'email', 'channel', 'status', 'campaign_id', 'campaign_name',
       'source_id', 'source_name', 'converted_patient_id', 'converted_at', 'last_contacted_at',

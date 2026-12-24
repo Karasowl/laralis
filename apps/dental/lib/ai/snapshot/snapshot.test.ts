@@ -64,12 +64,13 @@ describe('periodTotals', () => {
   })
 
   it('counts patients like the panel', () => {
-    // Attended: distinct patients with a completed treatment. New: their first appointment is in the range
-    expect(totals.patients).toEqual({ attended: 6, new: 6 })
+    // Attended: distinct patients with a completed treatment. New: the first one is in the range.
+    // Ana came in November, and Fabio only has an appointment
+    expect(totals.patients).toEqual({ attended: 6, new: 5 })
   })
 
-  it('does not count someone as new before the day of their appointment', () => {
-    // Fabio comes on the 29th and Luz on the 31st
+  it('does not count someone as new before the day of their first treatment', () => {
+    // Luz comes on the 31st
     expect(periodTotals({ treatments: december }, DECEMBER, '2026-12-23').patients.new).toBe(4)
   })
 

@@ -20,27 +20,31 @@ describe('countUniqueCompletedPatientsInRange', () => {
 })
 
 describe('firstTreatmentDateByPatient', () => {
-  it('keeps the earliest treatment that was not cancelled', () => {
+  it('counts a person as new on the day of the first completed treatment', () => {
     const dates = firstTreatmentDateByPatient([
-      { patient_id: 'p-1', treatment_date: '2026-07-20', status: 'completed' },
-      { patient_id: 'p-1', treatment_date: '2026-07-03', status: 'completed' },
+      { patient_id: 'p-1', treatment_date: '2026-12-10', status: 'completed' },
+      { patient_id: 'p-1', treatment_date: '2026-05-03T10:00:00.000Z', status: 'completed' },
       { patient_id: 'p-1', treatment_date: '2026-01-15', status: 'cancelled' },
-      { patient_id: 'p-2', treatment_date: '2026-08-01T10:00:00.000Z', status: 'scheduled' },
-      { patient_id: 'p-3', treatment_date: '2026-02-01', status: 'cancelled' },
+      // An appointment that nobody came to does not move the day
+      { patient_id: 'p-1', treatment_date: '2026-04-30', status: 'scheduled' },
       { patient_id: null, treatment_date: '2026-02-01', status: 'completed' },
-      { patient_id: 'p-4', treatment_date: null, status: 'completed' },
-    ], '2026-08-31')
+      { patient_id: 'p-2', treatment_date: null, status: 'completed' },
+    ], '2026-12-31')
 
-    expect(Object.fromEntries(dates)).toEqual({ 'p-1': '2026-07-03', 'p-2': '2026-08-01' })
+    expect(Object.fromEntries(dates)).toEqual({ 'p-1': '2026-05-03' })
   })
-  it('waits until the day of the first appointment to call someone a new patient', () => {
-    const treatments = [
-      { patient_id: 'p-1', treatment_date: '2026-12-28', status: 'scheduled' },
-      { patient_id: 'p-2', treatment_date: '2026-12-10', status: 'completed' },
-      { patient_id: 'p-2', treatment_date: '2026-12-29', status: 'scheduled' },
-    ]
 
-    expect(Object.fromEntries(firstTreatmentDateByPatient(treatments, '2026-12-23'))).toEqual({ 'p-2': '2026-12-10' })
-    expect(firstTreatmentDateByPatient(treatments, '2026-12-28').get('p-1')).toBe('2026-12-28')
+  it('does not count who booked and never came', () => {
+    const states = ['scheduled', 'pending', 'in_progress', 'cancelled', null]
+    const treatments = states.map((status, index) => ({ patient_id: `p-${index}`, treatment_date: '2026-12-10', status }))
+
+    expect(firstTreatmentDateByPatient(treatments, '2026-12-31').size).toBe(0)
+  })
+
+  it('does not count someone before the day that was written, also when it is marked as done', () => {
+    const early = [{ patient_id: 'p-1', treatment_date: '2026-12-28', status: 'completed' }]
+
+    expect(firstTreatmentDateByPatient(early, '2026-12-23').size).toBe(0)
+    expect(firstTreatmentDateByPatient(early, '2026-12-28').get('p-1')).toBe('2026-12-28')
   })
 })
