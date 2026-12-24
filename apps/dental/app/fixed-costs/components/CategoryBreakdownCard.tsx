@@ -61,12 +61,13 @@ function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
           const color = CATEGORY_COLORS[line.category] || OTHER_COLOR
           return (
             <div key={line.label} className="space-y-1.5 sm:space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              {/* The amount goes below when the card is so narrow that it would cut the words of the name */}
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full shrink-0 ${color}`} />
                   <span className="text-xs sm:text-sm font-medium min-w-0 break-words">{line.label}</span>
                 </div>
-                <span className="text-xs sm:text-sm font-semibold tabular-nums shrink-0">
+                <span className="ml-auto text-xs sm:text-sm font-semibold tabular-nums shrink-0">
                   {formatCurrency(line.totalCents)}
                 </span>
               </div>
