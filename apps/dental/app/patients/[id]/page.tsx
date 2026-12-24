@@ -28,6 +28,7 @@ import { SummaryCards } from '@/components/ui/summary-cards'
 import { useApi } from '@/hooks/use-api'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
 import { formatCurrency } from '@/lib/money'
+import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient } from '@/lib/types'
 import { cn, getLocalDateISO } from '@/lib/utils'
@@ -39,6 +40,7 @@ export default function PatientDetailPage() {
   const endpoint = withClinic(`/api/patients/${patientId}`, useClinicId())
   const { data, error, execute } = useApi<{ data: Patient }>(endpoint)
   const history = useTreatments({ autoLoad: false, patientId })
+  const isAllowed = useAllowed()
 
   useEffect(() => {
     void execute({ showErrorToast: false })
@@ -82,8 +84,15 @@ export default function PatientDetailPage() {
           actions={<BackButton />}
         />
         <PatientInfo patient={patient} />
-        <HistorySummary treatments={history.treatments} summary={history.summary} loading={history.loading} />
-        <TreatmentHistory {...history} />
+        {isAllowed('treatments.view') && (
+          <>
+            {/* Without the history these would be zeros, as if nothing had been charged */}
+            {!history.loadFailed && (
+              <HistorySummary treatments={history.treatments} summary={history.summary} loading={history.loading} />
+            )}
+            <TreatmentHistory {...history} />
+          </>
+        )}
       </div>
     </AppLayout>
   )
