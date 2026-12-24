@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Permission } from '@/lib/permissions/types'
 import { finishJump, pressSamePage, router, SlowBrowser } from '@/tests/helpers/slow-router'
 import { panelAccess } from './use-panel-access'
@@ -31,6 +31,7 @@ async function openBrowser(path: string, type = 'navigate') {
 
 describe('usePanelEntry', () => {
   beforeEach(() => { router.replace.mockClear() })
+  afterEach(() => { vi.unstubAllGlobals() })
 
   it.each([
     ['nothing of the money', RECEPTION],
@@ -71,6 +72,17 @@ describe('usePanelEntry', () => {
     await finishJump()
     expect(result.current).toBe(false)
     expect(router.replace).toHaveBeenCalledTimes(2)
+  })
+
+  it('loads the treatments from scratch when every jump comes back to the panel', async () => {
+    const load = vi.fn()
+    vi.stubGlobal('location', { replace: load })
+    const visit = await openBrowser('/')
+    visit(panel(RECEPTION))
+    for (let jump = 0; jump < 30; jump++) await pressSamePage()
+
+    expect(router.replace).toHaveBeenCalledTimes(10)
+    expect(load.mock.calls).toEqual([['/treatments']])
   })
 
   it('opens the marketing tab to who asks for the panel in the menu', async () => {
