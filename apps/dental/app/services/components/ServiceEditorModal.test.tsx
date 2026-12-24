@@ -104,15 +104,21 @@ describe('ServiceEditorModal', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('asks for the price when it cannot be worked out', async () => {
-    const { onSave, type, save } = open({ costPerMinuteCents: null })
+  it('asks for the price when it cannot be worked out, and does not show a cost of zero as if it were true', async () => {
+    const { onSave, field, type, save } = open({ costPerMinuteCents: null })
+    expect(field('fields.base_price_auto').value).toBe('-')
+    expect(screen.getByRole('dialog').textContent).toContain('fixedPerMinute: - x 30')
+    expect(screen.getByText('cost_unknown')).toBeTruthy()
     type(/fields\.name/, 'Corona')
     save()
     await waitFor(() => expect(screen.getByText('services.errors.price_missing')).toBeTruthy())
     expect(onSave).not.toHaveBeenCalled()
     type('target_price', '300')
+    expect(field('fields.margin_pct').value).toBe('')
     save()
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ original_price_cents: 30000 })))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      name: 'Corona', category: 'otros', est_minutes: 30, description: null, original_price_cents: 30000, supplies: [],
+    }))
   })
 
   it('stays open with what was typed when it could not be saved', async () => {

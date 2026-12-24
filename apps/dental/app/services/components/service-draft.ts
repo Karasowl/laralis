@@ -116,18 +116,21 @@ export function draftFromService(service: EditableService): ServiceDraft {
 export const recipeDraftCostCents = (lines: RecipeDraftLine[], supplies: SupplyPrices): number =>
   recipeCostCents(lines.map((line) => ({ qty: line.quantity, supply: supplies.get(line.supply_id) })))
 
-/** What the service costs and what is charged for it, with what is typed so far. */
-export function serviceFigures(draft: ServiceDraft, costPerMinuteCents: number, supplies: SupplyPrices) {
-  const cost = calculateTreatmentCost(
-    Math.max(0, numberOrZero(draft.est_minutes)),
-    costPerMinuteCents,
-    recipeDraftCostCents(draft.supplies, supplies)
-  )
+/**
+ * What the service costs and what is charged for it, with what is typed so far. Without the cost of a
+ * minute the cost of the service is null, because a zero would look like a real one.
+ */
+export function serviceFigures(draft: ServiceDraft, costPerMinuteCents: number | null | undefined, supplies: SupplyPrices) {
+  const variableCostCents = recipeDraftCostCents(draft.supplies, supplies)
+  const cost = costPerMinuteCents == null
+    ? { variableCostCents, fixedCostCents: null, baseCostCents: null }
+    : calculateTreatmentCost(Math.max(0, numberOrZero(draft.est_minutes)), costPerMinuteCents, variableCostCents)
   const typedMargin = Math.min(MAX_MARGIN_PCT, Math.max(0, numberOrZero(draft.margin_pct)))
-  const priceCents = draft.priceRules
-    ? pesosToCents(Math.max(0, numberOrZero(draft.price)))
-    : calcularPrecioFinal(cost.baseCostCents, typedMargin)
-  return { ...cost, priceCents, markup: draft.priceRules ? markupPercent(priceCents, cost.baseCostCents) : typedMargin }
+  if (!draft.priceRules) {
+    return { ...cost, priceCents: calcularPrecioFinal(cost.baseCostCents ?? 0, typedMargin), markup: typedMargin }
+  }
+  const priceCents = pesosToCents(Math.max(0, numberOrZero(draft.price)))
+  return { ...cost, priceCents, markup: cost.baseCostCents === null ? null : markupPercent(priceCents, cost.baseCostCents) }
 }
 
 export type ServiceFigures = ReturnType<typeof serviceFigures>

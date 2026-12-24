@@ -63,6 +63,8 @@ function AffixedNumber({ id, label, affix, value, onChange, inputRef, error, chi
   )
 }
 
+/** An unknown cost is not a cost of zero */
+const amount = (cents: number | null | undefined) => (cents == null ? '-' : formatCurrency(cents))
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
 export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSeveral, figures, costPerMinuteCents }: ServiceFormProps) {
@@ -141,7 +143,7 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
             <Label htmlFor="service-base-cost" className="text-xs sm:text-sm font-medium">{t('fields.base_price_auto')}</Label>
             <Input
               id="service-base-cost"
-              value={formatCurrency(baseCostCents)}
+              value={amount(baseCostCents)}
               readOnly
               aria-describedby="service-base-cost-help"
               className="mt-1 h-10 sm:h-12 bg-muted text-muted-foreground"
@@ -187,7 +189,7 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
                     })}
                   </p>
                 )}
-                {finalPriceCents < baseCostCents && <p className="text-destructive">{t('margin_warning')}</p>}
+                {baseCostCents !== null && finalPriceCents < baseCostCents && <p className="text-destructive">{t('margin_warning')}</p>}
               </AffixedNumber>
             )}
           />
@@ -221,18 +223,20 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
           </div>
           <div className="rounded-lg border bg-card dark:bg-slate-800/50 p-4 shadow-sm">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('fixedCostTreatment')}</p>
-            <p className="mt-1 text-xl font-semibold break-words">{formatCurrency(fixedCostCents)}</p>
+            <p className="mt-1 text-xl font-semibold break-words">{amount(fixedCostCents)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              {t('fixedPerMinute')}: {formatCurrency(costPerMinuteCents ?? 0)} x {Number(minutes) || 0} min
+              {t('fixedPerMinute')}: {amount(costPerMinuteCents)} x {Number(minutes) || 0} min
             </p>
           </div>
           <div className="rounded-lg border bg-primary/10 dark:bg-primary/20 p-4 shadow-sm backdrop-blur-sm">
             <p className="text-xs uppercase tracking-wide text-blue-700 dark:text-blue-300">{t('baseCost')}</p>
-            <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 break-words">{formatCurrency(baseCostCents)}</p>
+            <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 break-words">{amount(baseCostCents)}</p>
           </div>
         </div>
-        {costPerMinuteCents === 0 && (
-          <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">{t('time_settings_warning')}</p>
+        {(costPerMinuteCents === 0 || costPerMinuteCents === null) && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">
+            {t(costPerMinuteCents === null ? 'cost_unknown' : 'time_settings_warning')}
+          </p>
         )}
       </FormSection>
     </div>

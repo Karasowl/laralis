@@ -1869,7 +1869,8 @@
     "category_not_deleted": "No se eliminó la categoría",
     "category_delete_question": "¿Eliminar la categoría {name}?",
     "category_delete_moves": "Lo que esté en ella pasará a {category}.",
-    "suggested_price_before_discount": "Precio antes del descuento para que te quede {margin}% de recargo"
+    "suggested_price_before_discount": "Precio antes del descuento para que te quede {margin}% de recargo",
+    "cost_unknown": "No se pudo saber cuánto te cuesta cada minuto, así que el costo y el recargo no se pueden calcular ahora. Puedes escribir el precio y guardar."
   },
   "businessSetup": {
     "assets": {

@@ -62,11 +62,11 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
   const several = useSeveralSupplies(form)
 
   const draft = form.watch()
-  const figures = serviceFigures(draft, costPerMinuteCents ?? 0, prices)
+  const figures = serviceFigures(draft, costPerMinuteCents, prices)
 
   const submit = form.handleSubmit(async () => {
     // Nobody typed a price, and it cannot be worked out without a cost. That is not a free service.
-    if (!draft.priceRules && (figures.priceCents === 0 || costPerMinuteCents === null)) {
+    if (!draft.priceRules && figures.priceCents === 0) {
       form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
       return
     }
