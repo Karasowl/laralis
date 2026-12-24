@@ -14,6 +14,7 @@ vi.mock('./chat-api', async (original) => ({
   askLara: vi.fn(),
   confirmAction: vi.fn(),
   closeSuggestion: vi.fn(async () => ({})),
+  renameSession: vi.fn(async () => ({})),
 }))
 
 const mocked = vi.mocked(api)
@@ -123,9 +124,30 @@ describe('useLaraChat', () => {
 
     await act(async () => void (await result.current.confirmCard(id)))
     expect(result.current.messages[0].card).toMatchObject({ saving: false, problem: 'OFFLINE' })
+    // Someone leaves and comes back: the doubt is still there
+    act(() => result.current.startNew())
+    await act(async () => result.current.open('old'))
+    expect(mocked.loadConversation).toHaveBeenCalledTimes(1)
+
+    // The first try did save it, so "the data changed, nothing was saved" would be false
     await act(async () => void (await result.current.confirmCard(id)))
+    expect(result.current.messages[0].card?.problem).toBe('PARTIALLY_SAVED')
     act(() => result.current.rejectCard(id))
     expect(texts(result.current)).toEqual(['Te propongo esto', 'results.unsure'])
+  })
+
+  it('keeps the title the person wrote while the first answer arrived', async () => {
+    mocked.loadConversation.mockResolvedValue({ session: null, messages: [] })
+    let answer = (_value: { text: string; metadata: object }) => {}
+    mocked.askLara.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => void result.current.ask('¿Cómo va el mes?'))
+    await waitFor(() => expect(result.current.sessionId).toBe('new'))
+    await act(async () => result.current.rename('new', 'Diciembre'))
+    await act(async () => answer({ text: 'Bien', metadata: {} }))
+    await waitFor(() => expect(mocked.addMessage).toHaveBeenCalledTimes(2))
+    expect(mocked.nameSession).not.toHaveBeenCalled()
   })
 
   it('says that nothing changed when the person rejects a card without confirming it', async () => {

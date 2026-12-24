@@ -5,6 +5,8 @@ const tables: Record<string, Row[]> = {}
 const failing = new Set<string>()
 /** These are saved, and the answer gets lost on the way back */
 const losing = new Set<string>()
+/** From this write on, Convex does not answer anything */
+const dropping = new Set<string>()
 let down = false
 
 const find = (table: string, id: string) => (tables[table] ??= []).find((row) => row.id === id)
@@ -15,6 +17,7 @@ const upsert = vi.fn(async (table: string, id: string, row: Row) => {
   if (losing.delete(table)) throw new Error('the answer was lost')
 })
 const patch = vi.fn(async (table: string, id: string, values: Row) => {
+  if (dropping.delete(id)) down = true
   if (down || failing.delete(id)) throw new Error('the connection dropped')
   Object.assign(find(table, id)!, values)
   if (losing.delete(id)) throw new Error('the answer was lost')
@@ -29,7 +32,10 @@ vi.mock('@/lib/convex/supabase-runtime-mirror', () => ({ createMirroredSupabaseC
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true, shouldUseConvexOnlyWritePath: () => true }))
 vi.mock('@/lib/convex/server', () => ({
   decodeConvexValue: (value: unknown) => value,
-  getConvexDocumentByLegacyId: async (table: string, id: string) => find(table, id) ?? null,
+  getConvexDocumentByLegacyId: async (table: string, id: string) => {
+    if (down) throw new Error('the connection dropped')
+    return find(table, id) ?? null
+  },
   listConvexTable: async (table: string) => tables[table] ?? [],
   listConvexDocumentsByClinic: async (table: string, clinicId: string) =>
     (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
@@ -61,6 +67,7 @@ beforeEach(() => {
   patch.mockClear()
   failing.clear()
   losing.clear()
+  dropping.clear()
   down = false
   Object.assign(tables, {
     services: [
@@ -147,8 +154,29 @@ describe('confirming a card', () => {
     expect(tables.expenses).toHaveLength(0)
   })
 
-  it('does not claim that nothing was saved when it could not undo it', async () => {
-    down = true
+  it('never undoes what another try of the same card already saved', async () => {
+    const expense = { amount_cents: 50_000, category_id: LUZ, description: 'recibo de luz', expense_date: '2026-12-22' }
+    let fail = () => {}
+    upsert.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => (fail = () => reject(new Error('the answer was lost')))))
+    const first = runAction('create_expense', expense, context(), { suggestionId: CARD })
+    await vi.waitFor(() => expect(upsert).toHaveBeenCalledTimes(1))
+    await runAction('create_expense', expense, context(), { suggestionId: CARD })
+    fail()
+    expect((await first).result.message).toContain('results.done')
+    expect(tables.expenses).toHaveLength(1)
+  })
+
+  it('leaves alone what someone else saved in the meantime', async () => {
+    patch.mockImplementationOnce(async (table, id) => {
+      Object.assign(find(table, id)!, { price_cents: 123_400, updated_at: 'later' })
+      throw new Error('the connection dropped')
+    })
+    await expect(runAction('update_service_price', change, context(), { suggestionId: CARD })).rejects.toMatchObject({ code: 'SAVE_FAILED' })
+    expect(service(CORONA).price_cents).toBe(123_400)
+  })
+
+  it('does not claim that nothing was saved when it could not check it', async () => {
+    dropping.add(CORONA)
     await expect(runAction('update_service_price', change, context(), { suggestionId: CARD })).rejects.toMatchObject({ code: 'PARTIALLY_SAVED' })
   })
 })

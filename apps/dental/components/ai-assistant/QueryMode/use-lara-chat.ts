@@ -88,6 +88,8 @@ export function useLaraChat(clinicId: string, model: AnswerMode, onSaved: () => 
   const current = useRef(newConversation())
   /** Conversations that still wait for an answer, a card or a save */
   const running = useRef(new Set<Conversation>())
+  /** The person wrote their title, so it does not get an automatic one */
+  const renamed = useRef(new Set<string>())
   const [view, setView] = useState(() => viewOf(current.current))
   const [sessions, setSessions] = useState<ChatSession[] | null>(null)
   const [sessionsFailed, setSessionsFailed] = useState(false)
@@ -208,13 +210,14 @@ export function useLaraChat(clinicId: string, model: AnswerMode, onSaved: () => 
   /** Nothing is left to wait for: the next time it opens, it comes from the server */
   const settle = useCallback(async (chat: Conversation) => {
     await chat.saves
-    if (!chat.answering && !chat.messages.some(({ card }) => card?.saving)) running.current.delete(chat)
+    // Only this screen knows that the answer of a save was lost
+    if (!chat.answering && !chat.messages.some(({ card }) => card?.saving || card?.unsure)) running.current.delete(chat)
   }, [])
 
   /** The first question stays as the title until this one arrives */
   const nameAfter = useCallback(async (chat: Conversation, exchange: string) => {
     await chat.saves
-    if (!chat.sessionId) return
+    if (!chat.sessionId || renamed.current.has(chat.sessionId)) return
     try {
       const named = await api.nameSession(chat.sessionId, exchange)
       setSessions((list) => list && list.map((item) => (item.id === named.id ? { ...item, title: named.title } : item)))
@@ -330,7 +333,9 @@ export function useLaraChat(clinicId: string, model: AnswerMode, onSaved: () => 
       } catch (error) {
         console.error('[Lara] The action failed:', error)
         const { code, unsure } = error instanceof ActionFailure ? error : new ActionFailure('OFFLINE', true)
-        update({ saving: false, problem: code, unsure: card.unsure || unsure })
+        // After a lost answer the data may have changed because of the first try, which did save it
+        const problem = card.unsure && code === 'DATA_CHANGED' ? 'PARTIALLY_SAVED' : code
+        update({ saving: false, problem, unsure: card.unsure || unsure })
         if (unsure) onSaved()
       }
       await settle(chat)
@@ -342,12 +347,15 @@ export function useLaraChat(clinicId: string, model: AnswerMode, onSaved: () => 
     (messageId: string) => {
       const chat = current.current
       const card = chat.messages.find(({ id }) => id === messageId)?.card
-      if (card && !card.saving) closeCard(chat, messageId, t(card.unsure ? 'results.unsure' : 'results.cancelled'))
+      if (!card || card.saving) return
+      closeCard(chat, messageId, t(card.unsure ? 'results.unsure' : 'results.cancelled'))
+      void settle(chat)
     },
-    [closeCard, t]
+    [closeCard, settle, t]
   )
 
   const rename = useCallback(async (id: string, title: string) => {
+    renamed.current.add(id)
     await api.renameSession(id, title)
     setSessions((list) => list && list.map((session) => (session.id === id ? { ...session, title } : session)))
   }, [])

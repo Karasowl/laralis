@@ -46,6 +46,13 @@ async function patchRow(table: string, id: string, clinicId: string, patch: Row)
   if (error) throw new Error(`Failed to save ${table}: ${error.message}`)
 }
 
+async function savedAt(table: string, id: string): Promise<unknown> {
+  if (shouldUseConvexOnlyWritePath(table)) return ((await getConvexDocumentByLegacyId(table, id)) as Row | null)?.updated_at
+  const { data, error } = await database().from(table).select('updated_at').eq('id', id).maybeSingle()
+  if (error) throw new Error(`Failed to read ${table}: ${error.message}`)
+  return data?.updated_at
+}
+
 async function deleteRow(table: string, id: string, clinicId: string) {
   if (shouldUseConvexOnlyWritePath(table)) {
     await deleteConvexDocumentByLegacyId(table, id)
@@ -57,7 +64,8 @@ async function deleteRow(table: string, id: string, clinicId: string) {
 
 /**
  * Saves the whole plan or nothing: when one record fails, all go back to how they were. The one that
- * failed too, because it may be saved and only its answer got lost.
+ * failed too, because it may be saved and only its answer got lost. What another try of the same card
+ * or another person saved since then stays.
  */
 export async function saveWrites(writes: PlannedWrite[], clinicId: string, suggestionId: string): Promise<void> {
   const now = new Date().toISOString()
@@ -79,12 +87,13 @@ export async function saveWrites(writes: PlannedWrite[], clinicId: string, sugge
   if (!failed) return
 
   console.error('[Lara actions] Could not save:', failed.reason)
+  if (await findDoneAction(clinicId, suggestionId).catch(() => null)) return
   const undone = await Promise.allSettled(
-    writes.map((write) =>
-      write.insert
-        ? deleteRow(write.table, newId(write.table), clinicId)
-        : patchRow(write.table, write.id, clinicId, write.undo)
-    )
+    writes.map(async (write) => {
+      const id = write.id ?? newId(write.table)
+      if ((await savedAt(write.table, id)) !== now) return
+      await (write.insert ? deleteRow(write.table, id, clinicId) : patchRow(write.table, id, clinicId, write.undo))
+    })
   )
   if (undone.some((result) => result.status === 'rejected')) {
     throw new ActionError('PARTIALLY_SAVED', 'Some records may be saved and could not be restored.')
