@@ -24,6 +24,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConve
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
 import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
+import { followFirstVisit } from '@/lib/patients/first-visit';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
 import { appointmentConflict, treatmentError } from './errors';
@@ -344,19 +345,19 @@ async function createTreatmentsInConvex(
   // email/SMS/push is separate.
   if (!sentBefore) await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
 
-  if (normalizedStatus === 'completed') {
-    // The treatment is already saved: failing here would make the person save it twice
-    try {
-      const current = patient.first_visit_date as string | null | undefined;
-      if (!current || current > treatmentDate) {
-        await patchConvexDocumentByLegacyId('patients', String(patient.id || patient.legacyId), {
-          first_visit_date: treatmentDate,
-          updated_at: now,
-        });
-      }
-    } catch (error) {
-      console.warn('[treatments POST] Failed to adjust Convex patient first_visit_date:', error);
+  // The treatment is already saved: failing here would make the person save it twice
+  try {
+    const current = patient.first_visit_date as string | null | undefined;
+    if (normalizedStatus === 'completed' && (!current || current > treatmentDate)) {
+      await patchConvexDocumentByLegacyId('patients', String(patient.id || patient.legacyId), {
+        first_visit_date: treatmentDate,
+        updated_at: now,
+      });
     }
+    // The first try of this form may have left it in a day, or in a patient, that was wrong
+    if (savedBefore) await followFirstVisit(clinicId, savedBefore, createdRows[0]);
+  } catch (error) {
+    console.warn('[treatments POST] Failed to adjust Convex patient first_visit_date:', error);
   }
 
   const mappedRows = createdRows.map((row) => ({

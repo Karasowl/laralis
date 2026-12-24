@@ -258,6 +258,26 @@ describe('creating a treatment', () => {
     expect(await ask(FORM)).toEqual([])
   })
 
+  it('moves the first visit with the day that was corrected before the form was sent again', async () => {
+    const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
+    tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
+    const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
+    const done = { request_id: FORM, treatment_date: '2026-06-09', treatment_time: '', status: 'completed' }
+
+    // The month typed wrong
+    await create({ ...done, treatment_date: '2026-05-09' })
+    expect(firstVisits()).toEqual(['2026-05-09', null])
+
+    await create(done)
+    expect(firstVisits()).toEqual(['2026-06-09', null])
+
+    await create({ ...done, patient_id: OTHER_PATIENT })
+    expect(firstVisits()).toEqual([null, '2026-06-09'])
+
+    await create({ ...done, patient_id: OTHER_PATIENT, status: 'pending' })
+    expect(firstVisits()).toEqual([null, null])
+  })
+
   it('registers a service that uses no supplies, like a first visit', async () => {
     tables.service_supplies = []
 
