@@ -16,6 +16,7 @@ export function panelAccess(can: (permission: Permission) => boolean) {
     marketing: can('campaigns.view'),
     patients: can('patients.view'),
     treatments: can('treatments.view'),
+    services: can('services.view'),
     breakEven: canSeeCosts,
     breakEvenScreen: canSeeCosts && canSeeReports,
     settings: can('settings.view'),

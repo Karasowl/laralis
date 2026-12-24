@@ -3989,12 +3989,19 @@
           "formula": "What is missing to break even ÷ Work days left ÷ Average ticket",
           "explanation": "How many patients you need to see daily to cover all your fixed and variable costs.",
           "formulaFinished": "Break-even point ÷ Work days in the period ÷ Average ticket",
-          "assumedTicket": "This period has no completed treatments, so the calculation uses a reference price. It will change once you complete yours.",
           "labels": {
             "breakEven": "Break-even point",
             "pending": "What is missing",
-            "workDays": "Work days",
-            "ticket": "Average ticket"
+            "workDays": "Work days"
+          },
+          "ticketFrom": {
+            "treatments": "Average ticket",
+            "services": "Average price of your services",
+            "assumed": "Reference price"
+          },
+          "whyFrom": {
+            "services": "This period has fewer than 10 completed treatments, so the calculation uses the average price of your services. From the tenth on it uses your average ticket.",
+            "assumed": "This period has no completed treatments and your services have no price, so the calculation uses a reference price."
           }
         },
         "currentPatients": {
@@ -4025,7 +4032,10 @@
       "toCoverPeriod": "to cover the break-even point of the period",
       "workDay": "work day",
       "perWorkedDay": "{value} per day worked",
-      "assumedTicket": "Assuming {amount} per treatment"
+      "ticketFrom": {
+        "services": "At your average price of {amount}",
+        "assumed": "Assuming {amount} per treatment"
+      }
     },
     "profitBreakdown": {
       "title": "Profit Breakdown",

@@ -86,6 +86,8 @@ describe('planPatients', () => {
     breakEvenCents: 6_000_000,
     currentRevenueCents: 2_000_000,
     averageTicketCents: 100_000,
+    completedTreatments: 10,
+    servicePricesCents: [],
     workDays: 20,
     remainingWorkDays: 10,
     finished: false,
@@ -103,23 +105,37 @@ describe('planPatients', () => {
     expect(planPatients({ ...input, finished: true, remainingWorkDays: 0 })).toMatchObject({ perDay: 3, days: 20 })
   })
 
-  it('uses the ticket on screen from the first treatment', () => {
+  it('takes the price of the catalog until there are ten treatments', () => {
+    const early = { ...input, servicePricesCents: [60_000, 120_000, 420_000] }
+
+    expect(planPatients({ ...early, completedTreatments: 9 })).toMatchObject({
+      perDay: 2,
+      ticketCents: 200_000,
+      ticketSource: 'services',
+    })
+    expect(planPatients(early)).toMatchObject({ perDay: 4, ticketCents: 100_000, ticketSource: 'treatments' })
+  })
+
+  it('uses the few treatments when no service has a price', () => {
     // $18,461.54 minus $800 in 14 days, with the $800 of the only treatment
     expect(planPatients({
       ...input,
       breakEvenCents: 1_846_154,
       currentRevenueCents: 80_000,
       averageTicketCents: 80_000,
+      completedTreatments: 1,
+      servicePricesCents: [0],
       remainingWorkDays: 14,
-    })).toMatchObject({ perDay: 2, ticketCents: 80_000, isAssumedTicket: false })
+    })).toMatchObject({ perDay: 2, ticketCents: 80_000, ticketSource: 'treatments' })
   })
 
-  it('says when it assumes a 500 pesos ticket because there is no treatment', () => {
-    expect(planPatients({ ...input, averageTicketCents: 0, currentRevenueCents: 0 })).toMatchObject({
-      perDay: 12,
-      ticketCents: 50_000,
-      isAssumedTicket: true,
-    })
+  it('says when it assumes a 500 pesos ticket because there is no price at all', () => {
+    expect(planPatients({
+      ...input,
+      averageTicketCents: 0,
+      completedTreatments: 0,
+      currentRevenueCents: 0,
+    })).toMatchObject({ perDay: 12, ticketCents: 50_000, ticketSource: 'assumed' })
   })
 
   it('has no plan while the clinic has no costs', () => {

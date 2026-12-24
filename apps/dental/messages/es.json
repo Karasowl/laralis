@@ -4254,12 +4254,19 @@
           "formula": "Lo que falta para el punto de equilibrio ÷ Días laborales que quedan ÷ Ticket promedio",
           "explanation": "Cuántos pacientes necesitas atender diariamente para cubrir todos tus costos fijos y variables.",
           "formulaFinished": "Punto de equilibrio ÷ Días laborales del período ÷ Ticket promedio",
-          "assumedTicket": "Este período no tiene tratamientos completados, así que el cálculo usa un precio de referencia. Cambiará cuando completes los tuyos.",
           "labels": {
             "breakEven": "Punto de equilibrio",
             "pending": "Lo que falta",
-            "workDays": "Días laborales",
-            "ticket": "Ticket promedio"
+            "workDays": "Días laborales"
+          },
+          "ticketFrom": {
+            "treatments": "Ticket promedio",
+            "services": "Precio promedio de tus servicios",
+            "assumed": "Precio de referencia"
+          },
+          "whyFrom": {
+            "services": "Este período tiene menos de 10 tratamientos completados, así que el cálculo usa el precio promedio de tus servicios. Desde el décimo usa tu ticket promedio.",
+            "assumed": "Este período no tiene tratamientos completados y tus servicios no tienen precio, así que el cálculo usa un precio de referencia."
           }
         },
         "currentPatients": {
@@ -4290,7 +4297,10 @@
       "toCoverPeriod": "para cubrir el punto de equilibrio del período",
       "workDay": "día laboral",
       "perWorkedDay": "{value} por día trabajado",
-      "assumedTicket": "Suponiendo {amount} por tratamiento"
+      "ticketFrom": {
+        "services": "A tu precio promedio de {amount}",
+        "assumed": "Suponiendo {amount} por tratamiento"
+      }
     },
     "profitBreakdown": {
       "title": "Desglose de Ganancias",

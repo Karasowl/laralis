@@ -14,6 +14,8 @@ interface BusinessMetricsGridProps {
   averageTicketCents: number
   billedRevenueCents?: number
   completedTreatments: number
+  /** Prices of the catalog, for the periods with few treatments. */
+  servicePricesCents: number[]
   breakEvenCents: number
   currentRevenueCents: number
   workDays: number
@@ -95,6 +97,7 @@ export function BusinessMetricsGrid({
   averageTicketCents,
   billedRevenueCents,
   completedTreatments,
+  servicePricesCents,
   breakEvenCents,
   currentRevenueCents,
   workDays,
@@ -113,6 +116,8 @@ export function BusinessMetricsGrid({
     breakEvenCents,
     currentRevenueCents,
     averageTicketCents,
+    completedTreatments,
+    servicePricesCents,
     workDays,
     remainingWorkDays,
     finished: isFinished,
@@ -123,9 +128,9 @@ export function BusinessMetricsGrid({
     ? t('needsFixedCosts')
     : plan.pendingCents === 0
       ? t('breakEvenCovered')
-      : plan.isAssumedTicket
-        ? t('assumedTicket', { amount: format(plan.ticketCents) })
-        : isFinished ? t('toCoverPeriod') : t('toReachBreakEven')
+      : plan.ticketSource === 'treatments'
+        ? isFinished ? t('toCoverPeriod') : t('toReachBreakEven')
+        : t(`ticketFrom.${plan.ticketSource}`, { amount: format(plan.ticketCents) })
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-4">
@@ -154,11 +159,11 @@ export function BusinessMetricsGrid({
             { label: t('tooltips.patientsNeeded.labels.breakEven'), amount: breakEvenCents },
             ...(isFinished ? [] : [{ label: t('tooltips.patientsNeeded.labels.pending'), amount: plan.pendingCents }]),
             { label: t('tooltips.patientsNeeded.labels.workDays'), amount: plan.days, isCount: true },
-            { label: t('tooltips.patientsNeeded.labels.ticket'), amount: plan.ticketCents },
+            { label: t(`tooltips.patientsNeeded.ticketFrom.${plan.ticketSource}`), amount: plan.ticketCents },
           ],
-          explanation: plan?.isAssumedTicket
-            ? t('tooltips.patientsNeeded.assumedTicket')
-            : t('tooltips.patientsNeeded.explanation'),
+          explanation: !plan || plan.ticketSource === 'treatments'
+            ? t('tooltips.patientsNeeded.explanation')
+            : t(`tooltips.patientsNeeded.whyFrom.${plan.ticketSource}`),
         }}
         value={plan === null ? tCommon('notAvailable') : String(plan.perDay)}
         perDay={plan === null ? undefined : t('workDay')}

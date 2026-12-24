@@ -95,6 +95,9 @@ export interface PatientsNeededInput {
   currentRevenueCents: number
   /** Zero while the period has no completed treatment. */
   averageTicketCents: number
+  completedTreatments: number
+  /** Only needed with few treatments. */
+  servicePricesCents: number[]
   workDays: number
   remainingWorkDays: number
   /** A finished period shows what each of its days needed, not a catch-up plan. */
@@ -107,18 +110,34 @@ export interface PatientsPlan {
   pendingCents: number
   days: number
   ticketCents: number
-  /** There is no treatment to take the price from, so a reference one was used. */
-  isAssumedTicket: boolean
+  ticketSource: TicketSource
 }
 
+/** Where the price of a treatment comes from. The assumed one is only a reference. */
+export type TicketSource = 'treatments' | 'services' | 'assumed'
+
 const ASSUMED_TICKET_CENTS = 50000
+/** Fewer say little about the usual price. The assistant uses the same limit. */
+export const MIN_TREATMENTS_FOR_TICKET = 10
+
+function resolveTicket(
+  { averageTicketCents, completedTreatments, servicePricesCents }: PatientsNeededInput
+): { ticketCents: number; ticketSource: TicketSource } {
+  const prices = servicePricesCents.filter((price) => price > 0)
+  if (completedTreatments < MIN_TREATMENTS_FOR_TICKET && prices.length > 0) {
+    const total = prices.reduce((sum, price) => sum + price, 0)
+    return { ticketCents: Math.round(total / prices.length), ticketSource: 'services' }
+  }
+  return averageTicketCents > 0
+    ? { ticketCents: averageTicketCents, ticketSource: 'treatments' }
+    : { ticketCents: ASSUMED_TICKET_CENTS, ticketSource: 'assumed' }
+}
 
 /** Patients that cover the break-even point, or null while there are no costs to cover. */
 export function planPatients(input: PatientsNeededInput): PatientsPlan | null {
   if (input.breakEvenCents <= 0) return null
 
-  const isAssumedTicket = input.averageTicketCents <= 0
-  const ticketCents = isAssumedTicket ? ASSUMED_TICKET_CENTS : input.averageTicketCents
+  const { ticketCents, ticketSource } = resolveTicket(input)
   const pendingCents = input.finished
     ? input.breakEvenCents
     : Math.max(0, input.breakEvenCents - input.currentRevenueCents)
@@ -129,7 +148,7 @@ export function planPatients(input: PatientsNeededInput): PatientsPlan | null {
     pendingCents,
     days,
     ticketCents,
-    isAssumedTicket,
+    ticketSource,
   }
 }
 

@@ -21,6 +21,7 @@ import { PanelBlock } from './PanelBlock'
 import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
 import { BusinessMetricsSkeleton, ChartsSkeleton, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
+import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
 import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
 import type { BreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
@@ -33,6 +34,11 @@ const OverviewCharts = memo(dynamic(
   () => import('./OverviewCharts').then((module) => module.OverviewCharts),
   { ssr: false, loading: () => <ChartsSkeleton /> }
 ))
+
+interface ServicePrice {
+  price_cents?: number | null
+  is_active?: boolean | null
+}
 
 interface PeriodOverviewProps {
   clinicId: string
@@ -65,6 +71,14 @@ export function PeriodOverview({
     `/api/reports/summary?clinicId=${clinicId}&from=${range.from}&to=${range.to}`,
     refresh
   )
+
+  // With few treatments the patients to see are planned with the prices of the catalog
+  const treatmentCount = summary.data?.data.kpis.treatmentCount ?? MIN_TREATMENTS_FOR_TICKET
+  const needsPrices = access.breakEven && access.services && treatmentCount < MIN_TREATMENTS_FOR_TICKET
+  const services = usePanelQuery<ServicePrice[]>(needsPrices ? `/api/services?clinicId=${clinicId}` : null, refresh)
+  const servicePricesCents = (services.data ?? [])
+    .filter((service) => service.is_active !== false)
+    .map((service) => Number(service.price_cents) || 0)
 
   const costs = breakEven.numbers
   const isMonth = isCurrentCalendarMonth(range)
@@ -132,11 +146,12 @@ export function PeriodOverview({
       {access.breakEven && !breakEven.failed && (
         <PanelBlock query={summary} skeleton={<BusinessMetricsSkeleton />}>
           {({ data: { kpis } }) => (
-            !costs || revenue.loading || patients.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
+            !costs || revenue.loading || patients.loading || services.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
               <BusinessMetricsGrid
                 averageTicketCents={kpis.avgTreatmentValue}
                 billedRevenueCents={profit.data?.billed_revenue_cents}
                 completedTreatments={kpis.treatmentCount}
+                servicePricesCents={servicePricesCents}
                 breakEvenCents={costs.breakEvenCents}
                 currentRevenueCents={revenue.data.revenue.current}
                 workDays={costs.workDays}
