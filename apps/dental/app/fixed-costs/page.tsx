@@ -226,9 +226,7 @@ export default function FixedCostsPage() {
           confirmText={t('common.delete')}
           cancelText={t('common.cancel')}
           variant="destructive"
-          onConfirm={async () => {
-            if (deleteDialog.item) await deleteFixedCost(deleteDialog.item)
-          }}
+          onConfirm={deleteDialog.confirm(deleteFixedCost)}
         />
       </div>
     </AppLayout>

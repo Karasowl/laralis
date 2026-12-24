@@ -304,10 +304,9 @@ export default function AssetsPage() {
         confirmText={t('common.delete')}
         cancelText={t('common.cancel')}
         variant="destructive"
-        onConfirm={async () => {
-          const asset = deleteDialog.item;
-          if (asset) await reloadOnFailure(crud.handleDelete(`${asset.id}?clinicId=${asset.clinic_id}`), crud.refresh);
-        }}
+        onConfirm={deleteDialog.confirm((asset) =>
+          reloadOnFailure(crud.handleDelete(`${asset.id}?clinicId=${asset.clinic_id}`), crud.refresh)
+        )}
       />
     </CrudPageLayout>
   );
