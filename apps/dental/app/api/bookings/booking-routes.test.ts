@@ -7,6 +7,7 @@ type Row = Record<string, any>
 const tables: Record<string, Row[]> = {}
 let clock = 0
 let failOnce: string | null = null
+let beforeSaving: (table: string) => void = () => {}
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/clinic', () => ({
@@ -28,33 +29,41 @@ vi.mock('@/lib/convex/server', () => ({
     return row ? { ...row } : null
   },
   upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
+    fail(table)
+    beforeSaving(table)
     const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
     if (existing) Object.assign(existing, row)
     else tables[table].push({ ...row, _creationTime: ++clock })
     return { updated: existing !== undefined }
   },
   patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
-    if (failOnce === table) {
-      failOnce = null
-      throw new Error('connection lost')
-    }
+    fail(table)
     Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
   },
+  deleteConvexDocumentByLegacyId: async (table: string, id: string) => {
+    tables[table] = tables[table].filter((row) => row.id !== id)
+  },
 }))
+
+function fail(table: string) {
+  if (failOnce !== table) return
+  failOnce = null
+  throw new Error('connection lost')
+}
 
 import { PATCH } from './[id]/route'
 
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 const BOOKING = '22222222-2222-4222-8222-222222222222'
 
-const answer = async (action: 'confirm' | 'reject') => {
+const answer = async (action: 'confirm' | 'reject', id = BOOKING) => {
   const response = await PATCH(
-    new NextRequest(`http://localhost/api/bookings/${BOOKING}`, { method: 'PATCH', body: JSON.stringify({ action }) }),
-    { params: { id: BOOKING } }
+    new NextRequest(`http://localhost/api/bookings/${id}`, { method: 'PATCH', body: JSON.stringify({ action }) }),
+    { params: { id } }
   )
   return { status: response.status, ...(await response.json()) }
 }
-const confirm = () => answer('confirm')
+const confirm = (id?: string) => answer('confirm', id)
 const askedBy = (contact: Row) => Object.assign(tables.public_bookings[0], contact)
 
 beforeEach(() => {
@@ -63,6 +72,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   for (const table of Object.keys(tables)) delete tables[table]
   failOnce = null
+  beforeSaving = () => {}
   tables.patients = [
     { id: 'ana', clinic_id: CLINIC, first_name: 'Ana', last_name: 'López Ríos', email: 'ana@example.com', phone: '722 123 4567' },
   ]
@@ -117,6 +127,36 @@ describe('confirming a request from the public page', () => {
     expect(saved).toMatchObject({ treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 })
   })
 
+  it('does not undo what was corrected in the new record before confirming again', async () => {
+    failOnce = 'treatments'
+    expect((await confirm()).status).toBe(500)
+    const corrected = { last_name: 'Solís', phone: '55 5000 2222', notes: 'Alergia a la penicilina' }
+    Object.assign(tables.patients[1], corrected)
+
+    const { patient_id } = await confirm()
+
+    expect(tables.patients).toHaveLength(2)
+    expect(tables.patients[1]).toMatchObject({ id: patient_id, ...corrected })
+  })
+
+  it('makes no appointment on top of one that took the hour at that same moment', async () => {
+    tables.treatments = []
+    beforeSaving = (table) => {
+      if (table !== 'treatments') return
+      beforeSaving = () => {}
+      tables.treatments.push({
+        id: 'just-made', clinic_id: CLINIC, treatment_date: '2026-06-22', treatment_time: '10:15',
+        duration_minutes: 30, status: 'scheduled', _creationTime: ++clock,
+      })
+    }
+
+    expect(await confirm()).toMatchObject({
+      status: 409, error: 'appointment_conflict', conflicts: [{ appointmentId: 'just-made' }],
+    })
+    expect(tables.treatments.map(({ id }) => id)).toEqual(['just-made'])
+    expect(tables.public_bookings[0].status).toBe('pending')
+  })
+
   it('can not be rejected once it has its appointment', async () => {
     failOnce = 'public_bookings'
     await confirm()
@@ -169,6 +209,22 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients).toHaveLength(2)
     // One email can not be of two patients, and the request keeps it
     expect(tables.patients[1]).toMatchObject({ id: patient_id, first_name: 'Luis', phone: '7221234567', email: null })
+  })
+
+  it('knows the daughter who asks again with the email of her mother', async () => {
+    const [first] = tables.public_bookings
+    const daughter = { patient_name: 'Luz López', patient_email: 'ana@example.com', patient_phone: null }
+    tables.public_bookings.push(
+      { ...first, ...daughter, id: 'second', requested_time: '12:00' },
+      { ...first, ...daughter, id: 'of-a-brother', patient_name: 'Leo López', requested_time: '13:00' }
+    )
+    askedBy(daughter)
+
+    const { patient_id } = await confirm()
+
+    expect((await confirm('second')).patient_id).toBe(patient_id)
+    expect([patient_id, 'ana']).not.toContain((await confirm('of-a-brother')).patient_id)
+    expect(tables.patients.map((row) => row.first_name)).toEqual(['Ana', 'Luz', 'Leo'])
   })
 
   it.each(['phone', 'email'])('fills in the %s their record was missing', async (field) => {
