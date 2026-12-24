@@ -5,163 +5,169 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  TrendingUp,
-  TrendingDown,
-  AlertTriangle,
-  CheckCircle2,
-  Info
-} from 'lucide-react'
-import { formatCurrency } from '@/lib/format'
+import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, Clock, Info, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { PlannedVsActualData, CategoryVariance } from '@/hooks/use-planned-vs-actual'
+import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
+import { usePanelCurrency } from './panel/PanelCurrency'
+import { buildPlannedRows, type PlannedRow } from './panel/planned-rows'
 
 interface PlannedVsActualCardProps {
   data: PlannedVsActualData
+  /** While it is open, spending less than planned is not a saving yet. */
+  isFinished: boolean
 }
 
-export function PlannedVsActualCard({ data }: PlannedVsActualCardProps) {
+// The route groups the costs with these Spanish names, any other one was typed by the clinic
+const CATEGORY_KEYS: Record<string, string> = {
+  'Nómina': 'payroll',
+  'Renta': 'rent',
+  'Marketing': 'marketing',
+  'Servicios': 'utilities',
+  'Mantenimiento': 'maintenance',
+  'Limpieza': 'cleaning',
+  'Insumos': 'supplies',
+  'Seguros': 'insurance',
+  'Software': 'software',
+  'Sin categoría': 'uncategorized',
+}
+
+export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardProps) {
   const t = useTranslations('dashboard.plannedVsActual')
+  const { format, formatPercent } = usePanelCurrency()
 
-  const isOverBudget = data.total_variance_cents > 0
-  const isUnderBudget = data.total_variance_cents < 0
-  const isOnTrack = data.total_variance_cents === 0
+  const variance = data.total_variance_cents
+  const isOverBudget = variance > 0
+  const isUnderBudget = variance < 0 && isFinished
+  const isStillOpen = variance < 0 && !isFinished
+  const StatusIcon = isOverBudget ? AlertTriangle : isStillOpen ? Clock : CheckCircle2
 
-  const getVarianceColor = (variance: number) => {
-    if (variance > 0) return 'text-red-600 dark:text-red-400'
-    if (variance < 0) return 'text-emerald-600 dark:text-emerald-400'
-    return 'text-muted-foreground'
+  const varianceColor = (cents: number) => {
+    if (cents > 0) return 'text-red-700 dark:text-red-400'
+    if (cents < 0 && isFinished) return 'text-emerald-700 dark:text-emerald-400'
+    return cents === 0 ? 'text-muted-foreground' : 'text-foreground'
   }
-
-  const getVarianceIcon = (variance: number) => {
-    if (variance > 0) return TrendingUp
-    if (variance < 0) return TrendingDown
-    return Info
-  }
-
-  const getStatusIcon = () => {
-    if (isOnTrack) return CheckCircle2
-    if (isOverBudget) return AlertTriangle
-    return CheckCircle2
-  }
-
-  const StatusIcon = getStatusIcon()
+  const rows = buildPlannedRows(data.category_breakdown)
 
   const actualPercentage = data.total_planned_cents > 0
     ? Math.min((data.total_actual_cents / data.total_planned_cents) * 100, 100)
-    : 0
+    : data.total_actual_cents > 0 ? 100 : 0
+
+  const rowName = (row: PlannedRow) => {
+    if (!row.category) return t('otherCategories', { count: row.categories })
+    const key = CATEGORY_KEYS[row.category]
+    return key ? t(`categories.${key}`) : row.category
+  }
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader className="pb-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <CardTitle className="text-base sm:text-lg flex items-center gap-2">
-              <StatusIcon className={cn(
-                'h-4 w-4 sm:h-5 sm:w-5',
-                isOverBudget && 'text-amber-600',
-                isUnderBudget && 'text-emerald-600',
-                isOnTrack && 'text-muted-foreground'
-              )} />
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <StatusIcon
+                className={cn(
+                  'h-4 w-4 shrink-0 sm:h-5 sm:w-5',
+                  isOverBudget ? 'text-amber-600' : isUnderBudget ? 'text-emerald-600' : 'text-muted-foreground'
+                )}
+                aria-hidden="true"
+              />
               {t('title')}
             </CardTitle>
-            <CardDescription className="text-xs sm:text-sm">
-              {t('subtitle')}
-            </CardDescription>
+            <CardDescription className="text-xs sm:text-sm">{t('subtitle')}</CardDescription>
           </div>
-          <Badge variant={isOverBudget ? 'destructive' : 'default'} className="gap-1 self-start sm:self-auto">
+          <Badge
+            variant={isOverBudget ? 'destructive' : isStillOpen ? 'secondary' : 'default'}
+            className="gap-1 self-start tabular-nums sm:self-auto"
+          >
             {data.total_variance_pct === null
               ? t('noReference')
-              : `${data.total_variance_pct > 0 ? '+' : ''}${data.total_variance_pct.toFixed(1)}%`}
+              : `${data.total_variance_pct > 0 ? '+' : ''}${formatPercent(data.total_variance_pct, 1)}`}
           </Badge>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 sm:space-y-6">
-        {/* Total Summary */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-muted-foreground">{t('planned')}</span>
-            <span className="font-medium tabular-nums">{formatCurrency(data.total_planned_cents)}</span>
-          </div>
+      <CardContent className="space-y-4 p-4 pt-0 sm:space-y-6 sm:p-6 sm:pt-0">
+        {rows.length === 0 ? (
+          <p className="py-4 text-center text-xs text-muted-foreground sm:text-sm">{t('noData')}</p>
+        ) : (
+          <>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <span className="text-muted-foreground">{t('planned')}</span>
+                <span className="font-medium tabular-nums">{format(data.total_planned_cents)}</span>
+              </div>
 
-          <Progress
-            value={actualPercentage}
-            className={cn(
-              'h-2',
-              isOverBudget && '[&>div]:bg-red-600',
-              isUnderBudget && '[&>div]:bg-emerald-600'
-            )}
-          />
+              <Progress
+                value={actualPercentage}
+                className={cn(
+                  'h-2',
+                  isOverBudget && '[&>div]:bg-red-600',
+                  isUnderBudget && '[&>div]:bg-emerald-600'
+                )}
+                aria-hidden="true"
+              />
 
-          <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-muted-foreground">{t('actual')}</span>
-            <span className={cn('font-semibold tabular-nums', getVarianceColor(data.total_variance_cents))}>
-              {formatCurrency(data.total_actual_cents)}
-            </span>
-          </div>
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <span className="text-muted-foreground">{t('actual')}</span>
+                <span className={cn('font-semibold tabular-nums', varianceColor(variance))}>
+                  {format(data.total_actual_cents)}
+                </span>
+              </div>
 
-          <div className="flex items-center justify-between pt-2 border-t">
-            <span className="text-xs sm:text-sm font-medium">{t('variance')}</span>
-            <span className={cn('font-bold text-sm sm:text-base tabular-nums', getVarianceColor(data.total_variance_cents))}>
-              {data.total_variance_cents > 0 ? '+' : ''}
-              {formatCurrency(data.total_variance_cents)}
-            </span>
-          </div>
-        </div>
-
-        {/* Insight Alert */}
-        <Alert variant={isOverBudget ? 'destructive' : 'default'}>
-          <Info className="h-4 w-4" />
-          <AlertTitle className="text-xs sm:text-sm font-medium">
-            {isOverBudget && t('overBudget')}
-            {isUnderBudget && t('underBudget')}
-            {isOnTrack && t('onTrack')}
-          </AlertTitle>
-          <AlertDescription className="text-[10px] sm:text-xs">
-            {data.metadata.insight}
-          </AlertDescription>
-        </Alert>
-
-        {/* Category Breakdown - Top 5 */}
-        {data.category_breakdown.length > 0 && (
-          <div className="space-y-2">
-            <h4 className="text-xs sm:text-sm font-medium text-muted-foreground">
-              {t('varianceByCategory')}
-            </h4>
-            <div className="space-y-2">
-              {data.category_breakdown.slice(0, 5).map((category) => {
-                const VarianceIcon = getVarianceIcon(category.variance_cents)
-                return (
-                  <div
-                    key={category.category}
-                    className="flex items-center justify-between p-2 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <VarianceIcon className={cn('h-3 w-3 flex-shrink-0', getVarianceColor(category.variance_cents))} />
-                      <span className="text-xs sm:text-sm truncate">{category.category}</span>
-                    </div>
-                    <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                      <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums hidden sm:inline">
-                        {formatCurrency(category.planned_cents)}
-                      </span>
-                      <span className="text-[10px] sm:text-xs hidden sm:inline">-&gt;</span>
-                      <span className={cn('text-xs sm:text-sm font-medium tabular-nums', getVarianceColor(category.variance_cents))}>
-                        {formatCurrency(category.actual_cents)}
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
+              <div className="flex items-center justify-between gap-2 border-t pt-2">
+                <span className="text-xs font-medium sm:text-sm">{t('variance')}</span>
+                <span className={cn('text-sm font-bold tabular-nums sm:text-base', varianceColor(variance))}>
+                  {isOverBudget ? '+' : ''}{format(variance)}
+                </span>
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* Empty State */}
-        {data.category_breakdown.length === 0 && (
-          <div className="text-center py-4 text-xs sm:text-sm text-muted-foreground">
-            {t('noData')}
-          </div>
+            <Alert variant={isOverBudget ? 'destructive' : 'default'}>
+              <Info className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle className="text-xs font-medium sm:text-sm">
+                {isOverBudget
+                  ? t('overBudget')
+                  : isUnderBudget ? t('underBudget') : isStillOpen ? t('periodOpen') : t('onTrack')}
+              </AlertTitle>
+              {variance !== 0 && (
+                <AlertDescription className="text-xs">
+                  {isOverBudget
+                    ? t('overBudgetHint', { amount: format(variance) })
+                    : t(isStillOpen ? 'periodOpenHint' : 'underBudgetHint', { amount: format(-variance) })}
+                </AlertDescription>
+              )}
+            </Alert>
+
+            <div className="space-y-2">
+              <h4 className="text-xs font-medium text-muted-foreground sm:text-sm">{t('varianceByCategory')}</h4>
+              <ul className="space-y-2">
+                {rows.map((row) => {
+                  const VarianceIcon = row.varianceCents > 0 ? TrendingUp : row.varianceCents < 0 ? TrendingDown : Minus
+                  return (
+                    <li
+                      key={row.category || 'rest'}
+                      className="flex flex-wrap items-center justify-between gap-x-2 rounded-lg bg-muted/50 p-2 transition-colors hover:bg-muted"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
+                        <VarianceIcon
+                          className={cn('h-3 w-3 shrink-0', varianceColor(row.varianceCents))}
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 break-words">{rowName(row)}</span>
+                      </span>
+                      <span className="ml-auto whitespace-nowrap text-xs tabular-nums sm:text-sm">
+                        <span className="text-muted-foreground">{format(row.plannedCents)}</span>
+                        <span className="mx-1 text-muted-foreground" aria-hidden="true">→</span>
+                        <span className={cn('font-medium', varianceColor(row.varianceCents))}>
+                          {format(row.actualCents)}
+                        </span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>

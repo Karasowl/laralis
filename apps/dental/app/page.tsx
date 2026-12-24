@@ -1,594 +1,115 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import { AppLayout } from '@/components/layouts/AppLayout'
-import { PageHeader } from '@/components/ui/PageHeader'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { MetricCard } from '@/components/dashboard/MetricCard'
-import { OverviewCharts } from '@/components/dashboard/panel/OverviewCharts'
-import { RecentActivity } from '@/components/dashboard/RecentActivity'
-import { BreakEvenProgress } from '@/components/dashboard/BreakEvenProgress'
-import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
-import { SmartFilters, detectPreset } from '@/components/ui/smart-filters'
-import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
+import { DeniedPanel } from '@/components/dashboard/panel/DeniedPanel'
+import { OverviewTab } from '@/components/dashboard/panel/OverviewTab'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
-import { useBreakEven } from '@/components/dashboard/panel/use-break-even'
-import { MarketingTab } from '@/components/dashboard/panel/MarketingTab'
+import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
+import { TabSkeleton } from '@/components/dashboard/panel/PanelSkeletons'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
-import { PatientsCapacityTab } from '@/components/dashboard/panel/PatientsCapacityTab'
-import { ProfitabilityTab } from '@/components/dashboard/panel/ProfitabilityTab'
-import { isCurrentCalendarMonth, periodLabelFor } from '@/components/dashboard/panel/panel-period'
+import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
 import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
-import { MonthlyProfitSimulator } from '@/components/dashboard/MonthlyProfitSimulator'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Progress } from '@/components/ui/progress'
-import { useWorkspace } from '@/contexts/workspace-context'
-import { useDashboard } from '@/hooks/use-dashboard'
-import { usePermissions } from '@/hooks/use-permissions'
-import { useReports } from '@/hooks/use-reports'
-import { useEquilibrium } from '@/hooks/use-equilibrium'
-import { useProfitAnalysis } from '@/hooks/use-profit-analysis'
-import { usePlannedVsActual } from '@/hooks/use-planned-vs-actual'
-import { useTimeSettings } from '@/hooks/use-time-settings'
-import { PlannedVsActualCard } from '@/components/dashboard/PlannedVsActualCard'
-import { ProfitBreakdownCard } from '@/components/dashboard/ProfitBreakdownCard'
-import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
-import { formatCurrency } from '@/lib/format'
-import {
-  Users,
-  DollarSign,
-  Receipt,
-  Activity,
-  ShoppingCart,
-  AlertCircle,
-  RefreshCw
-} from 'lucide-react'
-import { ComparisonIndicator } from '@/components/dashboard/ComparisonIndicator'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SmartFilters } from '@/components/ui/smart-filters'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      {/* Mobile-first: 1 col -> 2 cols (tablet) -> 4 cols (desktop) */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Card key={i}>
-            <CardHeader className="space-y-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-6 w-32" />
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
-      {/* Charts: stack on mobile, side-by-side on tablet+ */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">
-        <Skeleton className="h-72 md:h-80 lg:h-96" />
-        <Skeleton className="h-72 md:h-80 lg:h-96" />
-      </div>
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">
-        <Skeleton className="h-64 md:h-72 lg:h-80" />
-        <Skeleton className="h-64 md:h-72 lg:h-80" />
-      </div>
-    </div>
-  )
-}
+// The panel opens on the summary, the other tabs download when somebody opens them
+const whileLoading = { ssr: false, loading: () => <TabSkeleton /> }
+const ProfitabilityTab = dynamic(
+  () => import('@/components/dashboard/panel/ProfitabilityTab').then((module) => module.ProfitabilityTab),
+  whileLoading
+)
+const PatientsCapacityTab = dynamic(
+  () => import('@/components/dashboard/panel/PatientsCapacityTab').then((module) => module.PatientsCapacityTab),
+  whileLoading
+)
+const MarketingTab = dynamic(
+  () => import('@/components/dashboard/panel/MarketingTab').then((module) => module.MarketingTab),
+  whileLoading
+)
 
-function AlertsSection({ lowStockCount }: { lowStockCount: number }) {
+const TABS = [
+  { value: 'overview', label: 'tabs.overview' },
+  { value: 'profitability', label: 'tabs.profitability' },
+  { value: 'advanced', label: 'tabs.patientsCapacity' },
+  { value: 'marketing', label: 'tabs.marketing' },
+]
+
+export default function DashboardPage() {
   const t = useTranslations('dashboard')
-  const router = useRouter()
-
-  if (lowStockCount === 0) return null
-
-  return (
-    <Card className="border-yellow-200 bg-yellow-50">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <AlertCircle className="h-5 w-5 text-yellow-600" />
-          <CardTitle className="text-yellow-900">{t('alerts')}</CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-yellow-800">
-              {t('low_stock_items', { count: lowStockCount })}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push('/supplies?filter=low-stock')}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              {t('view_supplies')}
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-export default function InsightsPage() {
-  const t = useTranslations('dashboard')
-  const tNav = useTranslations('navigation')
   const tReports = useTranslations('reports')
-  const tPermissions = useTranslations('permissions')
-  const router = useRouter()
-  const { currentClinic } = useWorkspace()
-  const { canAny, loading: permissionsLoading } = usePermissions()
-  const [mounted, setMounted] = useState(false)
-
   const [tab, setTab] = useState('overview')
+  const { clinic, access, loading, failed } = usePanelAccess()
   const { range, comparison, granularity, setGranularity, filters, values, onChange } = usePanelFilters({
     periodOnly: tab !== 'overview',
   })
 
-  const financePermissions = useMemo(
-    () => [
-      'financial_reports.view',
-      'expenses.view',
-      'fixed_costs.view',
-      'assets.view',
-      'break_even.view'
-    ] as const,
-    []
-  )
-  const canViewFinance = !permissionsLoading && canAny([...financePermissions])
-  const dashboardClinicId = canViewFinance ? currentClinic?.id : undefined
-
-  const {
-    metrics,
-    charts,
-    activities,
-    comparison: comparisonData,
-    loading: dashboardLoading,
-    error: dashboardError
-  } = useDashboard({
-    clinicId: dashboardClinicId,
-    period: 'custom',
-    from: range.from,
-    to: range.to,
-    previousFrom: comparison?.range.from,
-    previousTo: comparison?.range.to,
-    comparisonEnabled: comparison !== null
-  })
-
-  const {
-    insights,
-    kpis,
-    loading: reportsLoading,
-    error: reportsError,
-    fetchReportsData
-  } = useReports({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  const {
-    data: equilibriumData,
-    loading: equilibriumLoading
-  } = useEquilibrium({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  const { numbers: costs } = useBreakEven(dashboardClinicId ?? null, range, { canSeeSettings: true })
-
-  // Time settings for monthly goal
-  const {
-    settings: timeSettings,
-    refreshData: reloadTimeSettings
-  } = useTimeSettings({ clinicId: dashboardClinicId, autoLoad: canViewFinance })
-
-  // Profit Analysis - Correct financial metrics
-  const {
-    data: profitAnalysis,
-    loading: profitAnalysisLoading
-  } = useProfitAnalysis({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  // Planned vs Actual - Unique differentiator
-  const {
-    data: plannedVsActual,
-    loading: plannedVsActualLoading
-  } = usePlannedVsActual({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  // Dynamic labels based on selected period
-  const periodLabel = periodLabelFor(detectPreset(range))
-  const getPeriodLabels = useMemo(() => {
-    switch (periodLabel) {
-      case 'today':
-        return {
-          revenue: t('daily_revenue'),
-          expenses: t('daily_expenses'),
-          comparison: t('vs_previous_day'),
-          newPatients: t('new_today'),
-        }
-      case 'week':
-        return {
-          revenue: t('weekly_revenue'),
-          expenses: t('weekly_expenses'),
-          comparison: t('vs_previous_week'),
-          newPatients: t('new_this_week'),
-        }
-      case 'year':
-        return {
-          revenue: t('yearly_revenue'),
-          expenses: t('yearly_expenses'),
-          comparison: t('vs_previous_year'),
-          newPatients: t('new_this_year'),
-        }
-      case 'period':
-        return {
-          revenue: t('period_revenue'),
-          expenses: t('period_expenses'),
-          comparison: t('vs_previous_period'),
-          newPatients: t('new_in_period'),
-        }
-      default: // 'month'
-        return {
-          revenue: t('monthly_revenue'),
-          expenses: t('monthly_expenses'),
-          comparison: t('vs_previous_month'),
-          newPatients: t('new_this_month'),
-        }
-    }
-  }, [periodLabel, t])
-
-  const isLoading = dashboardLoading || reportsLoading || equilibriumLoading || profitAnalysisLoading || plannedVsActualLoading
+  const isDenied = !loading && !failed && !access.panel
+  const clinicId = loading || failed ? undefined : clinic?.id
   const panelTab = {
-    dataKey: dashboardClinicId ? `${dashboardClinicId}|${range.from}|${range.to}` : null,
-    skeleton: <DashboardSkeleton />,
-  }
-
-  if (permissionsLoading) {
-    return (
-      <AppLayout>
-        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
-          <PageHeader
-            title={t('title')}
-            subtitle={t('subtitle', { clinic: currentClinic?.name || '' })}
-          />
-          <DashboardSkeleton />
-        </div>
-      </AppLayout>
-    )
-  }
-
-  if (!canViewFinance) {
-    const maskedValue = '***'
-    return (
-      <AppLayout>
-        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
-          <PageHeader
-            title={t('title')}
-            subtitle={t('subtitle', { clinic: currentClinic?.name || '' })}
-          />
-
-          <Alert variant="destructive">
-            <AlertTitle>{tPermissions('denied.title')}</AlertTitle>
-            <AlertDescription>{tPermissions('denied.description')}</AlertDescription>
-          </Alert>
-
-          <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard
-              title={getPeriodLabels.revenue}
-              value={maskedValue}
-              icon={DollarSign}
-              color="text-green-600"
-              subtitle={getPeriodLabels.comparison}
-            />
-            <MetricCard
-              title={getPeriodLabels.expenses}
-              value={maskedValue}
-              lowerIsBetter
-              icon={Receipt}
-              color="text-destructive"
-              subtitle={getPeriodLabels.comparison}
-            />
-            <MetricCard
-              title={t('attended_patients')}
-              value={maskedValue}
-              icon={Users}
-              color="text-primary"
-              subtitle={`${maskedValue} ${getPeriodLabels.newPatients}`}
-            />
-            <MetricCard
-              title={tNav('treatments')}
-              value={maskedValue}
-              icon={Activity}
-              color="text-purple-600"
-              subtitle={`${maskedValue} ${t('completed')}`}
-            />
-          </div>
-        </div>
-      </AppLayout>
-    )
+    dataKey: clinicId ? `${clinicId}|${range.from}|${range.to}` : null,
+    skeleton: <TabSkeleton />,
   }
 
   return (
     <AppLayout>
       <PanelCurrencyProvider>
-      <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
-        <PageHeader
-          title={t('title')}
-          subtitle={t('subtitle', { clinic: currentClinic?.name || '' })}
-        />
+        <div className="mx-auto max-w-[1600px] space-y-4 p-4 sm:space-y-6 lg:p-8">
+          {/* The blank keeps the place of the clinic name while it loads */}
+          <PageHeader title={t('title')} subtitle={clinic ? t('subtitle', { clinic: clinic.name }) : '\u00A0'} />
 
-        {/* SmartFilters - unified filter UI */}
-        <SmartFilters filters={filters} values={values} onChange={onChange} />
+          {failed && <PanelError onRetry={() => window.location.reload()} />}
+          {isDenied && <DeniedPanel />}
 
-        <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 md:max-w-2xl gap-2 h-auto p-2">
-            <TabsTrigger value="overview" className="h-auto py-3 whitespace-normal text-xs md:text-sm">
-              {tReports('tabs.overview')}
-            </TabsTrigger>
-            <TabsTrigger value="profitability" className="h-auto py-3 whitespace-normal text-xs md:text-sm">
-              {tReports('tabs.profitability')}
-            </TabsTrigger>
-            <TabsTrigger value="advanced" className="h-auto py-3 whitespace-normal text-xs md:text-sm">
-              {tReports('tabs.patientsCapacity')}
-            </TabsTrigger>
-            <TabsTrigger value="marketing" className="h-auto py-3 whitespace-normal text-xs md:text-sm">
-              {tReports('tabs.marketing')}
-            </TabsTrigger>
-          </TabsList>
+          {!failed && !isDenied && (
+            <>
+              <SmartFilters filters={filters} values={values} onChange={onChange} />
 
-          <TabsContent value="overview" className="space-y-6">
-            {isLoading ? (
-              <DashboardSkeleton />
-            ) : (
-              <>
-                {(dashboardError || reportsError) && (
-                  <Alert variant="destructive">
-                    <AlertTitle>{t('error_loading')}</AlertTitle>
-                    <AlertDescription>
-                      {dashboardError || reportsError || t('error_generic')}
-                    </AlertDescription>
-                    <Button onClick={() => fetchReportsData()} className="mt-4">
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      {t('retry')}
-                    </Button>
-                  </Alert>
-                )}
+              <Tabs value={tab} onValueChange={setTab} className="space-y-6">
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-2 p-2 md:max-w-2xl md:grid-cols-4">
+                  {TABS.map(({ value, label }) => (
+                    <TabsTrigger
+                      key={value}
+                      value={value}
+                      className="h-auto min-h-11 whitespace-normal py-3 text-xs md:text-sm"
+                    >
+                      {tReports(label)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
 
-                {metrics.supplies.lowStock > 0 && (
-                  <AlertsSection lowStockCount={metrics.supplies.lowStock} />
-                )}
-
-                {/* Break-Even Progress - Compact hero card at top */}
-                {dashboardClinicId && isCurrentCalendarMonth(range) && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
-                  <BreakEvenProgress
-                    clinicId={dashboardClinicId}
-                    monthlyTargetCents={equilibriumData.monthlyTargetCents}
-                    monthlyGoalCents={timeSettings?.monthly_goal_cents}
-                    currentRevenueCents={equilibriumData.currentRevenueCents}
-                    progressPercentage={equilibriumData.progressPercentage}
-                    dailyTargetCents={equilibriumData.dailyTargetCents}
-                    daysToBreakEven={equilibriumData.daysToBreakEven}
-                    revenueGapCents={equilibriumData.revenueGapCents}
-                    actualDaysWorked={equilibriumData.actualDaysWorked}
-                    totalWorkDaysInPeriod={equilibriumData.totalWorkDaysInPeriod}
-                    elapsedDays={equilibriumData.elapsedDays}
-                    remainingWorkingDays={equilibriumData.remainingWorkingDays}
-                    onGoalSaved={reloadTimeSettings}
-                  />
-                )}
-
-                {/* 4 Key Metrics Cards - Mobile-first: 1 col -> 2 cols (tablet) -> 4 cols (desktop) */}
-                <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="space-y-2">
-                    <MetricCard
-                      title={getPeriodLabels.revenue}
-                      value={formatCurrency(metrics.revenue.current)}
-                      valueInCents={metrics.revenue.current}
-                      icon={DollarSign}
-                      color="text-green-600"
-                    />
-                    {comparisonData?.revenue && (
-                      <ComparisonIndicator
-                        change={comparisonData.revenue.change}
-                        trend={comparisonData.revenue.trend}
-                        comparisonType={comparison?.type ?? 'previous'}
-                        className="px-3"
+                <Fragment key={clinicId}>
+                  <PanelTab {...panelTab} value="overview" active={tab === 'overview'}>
+                    {clinicId && (
+                      <OverviewTab
+                        clinicId={clinicId}
+                        range={range}
+                        comparison={comparison}
+                        granularity={granularity}
+                        onGranularityChange={setGranularity}
+                        access={access}
                       />
                     )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <MetricCard
-                      title={getPeriodLabels.expenses}
-                      value={formatCurrency(metrics.expenses.current)}
-                      valueInCents={metrics.expenses.current}
-                      lowerIsBetter
-                      icon={Receipt}
-                      color="text-destructive"
-                    />
-                    {comparisonData?.expenses && (
-                      <ComparisonIndicator
-                        change={comparisonData.expenses.change}
-                        trend={comparisonData.expenses.trend}
-                        comparisonType={comparison?.type ?? 'previous'}
-                        lowerIsBetter
-                        className="px-3"
-                      />
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <MetricCard
-                      title={t('attended_patients')}
-                      value={metrics.patients.attended}
-                      icon={Users}
-                      color="text-primary"
-                      subtitle={`${metrics.patients.new} ${getPeriodLabels.newPatients}`}
-                    />
-                    {comparisonData?.patients && (
-                      <ComparisonIndicator
-                        change={comparisonData.patients.change}
-                        trend={comparisonData.patients.trend}
-                        comparisonType={comparison?.type ?? 'previous'}
-                        className="px-3"
-                      />
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <MetricCard
-                      title={tNav('treatments')}
-                      value={metrics.treatments.total}
-                      icon={Activity}
-                      color="text-purple-600"
-                      subtitle={`${metrics.treatments.completed} ${t('completed')}`}
-                    />
-                    {comparisonData?.treatments && (
-                      <ComparisonIndicator
-                        change={comparisonData.treatments.change}
-                        trend={comparisonData.treatments.trend}
-                        comparisonType={comparison?.type ?? 'previous'}
-                        className="px-3"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Financial Metrics - Gross and Real Profit */}
-                {!profitAnalysisLoading && profitAnalysis && (
-                  <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2">
-                    <MetricCard
-                      title={t('gross_profit')}
-                      value={formatCurrency(profitAnalysis.profits.gross_profit_cents)}
-                      valueInCents={profitAnalysis.profits.gross_profit_cents}
-                      icon={DollarSign}
-                      color="text-emerald-600"
-                      subtitle={`${profitAnalysis.profits.gross_margin_pct.toFixed(1)}% ${t('gross_margin')}`}
-                    />
-
-                    <MetricCard
-                      title={t('real_profit')}
-                      value={formatCurrency(profitAnalysis.profits.real_profit_cents)}
-                      valueInCents={profitAnalysis.profits.real_profit_cents}
-                      icon={DollarSign}
-                      color={profitAnalysis.profits.real_profit_cents > 0 ? 'text-primary' : 'text-destructive'}
-                      subtitle={`${profitAnalysis.profits.real_margin_pct.toFixed(1)}% ${t('real_margin')}`}
-                    />
-                  </div>
-                )}
-
-                {/* Business Metrics Grid */}
-                {kpis && !equilibriumLoading && equilibriumData && (
-                  <BusinessMetricsGrid
-                    ticketPromedioCents={kpis.avgTreatmentValue}
-                    pacientesNecesariosPorDia={(() => {
-                      // SMART CALCULATION: Based on remaining days, not ideal daily target
-                      const remainingDays = Math.max(1, equilibriumData.remainingWorkingDays || 1)
-                      const revenueNeeded = Math.max(0, equilibriumData.revenueGapCents)
-                      const dailyRevenueNeeded = revenueNeeded / remainingDays
-
-                      // Use actual ticket average if we have enough data (at least 5 treatments)
-                      // Otherwise use assumed minimum ticket of $500 MXN (50000 cents)
-                      const MIN_SAMPLE_SIZE = 5
-                      const ASSUMED_TICKET_CENTS = 50000 // $500 MXN
-
-                      const ticketToUse = kpis.treatmentCount >= MIN_SAMPLE_SIZE && kpis.avgTreatmentValue > 0
-                        ? kpis.avgTreatmentValue
-                        : ASSUMED_TICKET_CENTS
-
-                      return ticketToUse > 0
-                        ? Math.ceil(dailyRevenueNeeded / ticketToUse)
-                        : 0
-                    })()}
-                    pacientesActualesPorDia={kpis.avgPatientsPerDay || 0}
-                    nuevosPacientesPorDia={kpis.avgNewPatientsPerDay ?? 0}
-                    gananciaNetaCents={profitAnalysis?.profits.net_profit_cents || (metrics.revenue.current - metrics.expenses.current)}
-                    gananciaNetaChange={undefined}
-                    workDays={equilibriumData.workDays}
-                    monthlyTargetCents={equilibriumData.monthlyTargetCents}
-                    daysElapsed={equilibriumData.elapsedDays}
-                    hideNetProfit={true}
-                  />
-                )}
-
-                {/* Contribution Analysis - Cost structure visualization */}
-                {costs && costs.breakEvenCents > 0 && <ContributionAnalysis numbers={costs} />}
-
-                {/* Profit Breakdown + Planned vs Actual */}
-                <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">
-                  {/* Profit Breakdown - Real profit based on registered expenses */}
-                  {!profitAnalysisLoading && profitAnalysis && (
-                    <ProfitBreakdownCard
-                      revenueCents={profitAnalysis.revenue_cents}
-                      billedRevenueCents={profitAnalysis.billed_revenue_cents}
-                      accountsReceivableCents={profitAnalysis.accounts_receivable_cents}
-                      expensesCents={profitAnalysis.costs.expenses_cents}
-                      netProfitCents={profitAnalysis.profits.real_profit_cents}
-                      netMarginPct={profitAnalysis.profits.real_margin_pct}
-                      theoreticalProfitCents={profitAnalysis.profits.theoretical_profit_cents}
-                      differenceCents={profitAnalysis.profits.difference_cents}
-                      variableCostsCents={profitAnalysis.costs.variable_cents}
-                      fixedCostsCents={profitAnalysis.costs.configured_fixed_cents}
-                      depreciationCents={profitAnalysis.costs.depreciation_cents}
-                    />
-                  )}
-
-                  {/* Planned vs Actual - UNIQUE DIFFERENTIATOR */}
-                  {!plannedVsActualLoading && plannedVsActual && (
-                    <PlannedVsActualCard data={plannedVsActual} />
-                  )}
-                </div>
-
-                {dashboardClinicId && (
-                  <OverviewCharts
-                    clinicId={dashboardClinicId}
-                    range={range}
-                    granularity={granularity}
-                    onGranularityChange={setGranularity}
-                  />
-                )}
-
-                {/* Alertas y Actividad Reciente */}
-                <div className="grid gap-4 md:gap-6 grid-cols-1">
-                  <RecentActivity
-                    activities={activities}
-                    title={t('recent_activity')}
-                    description={t('latest_clinic_actions')}
-                  />
-                </div>
-              </>
-            )}
-          </TabsContent>
-
-          <PanelTab {...panelTab} value="profitability" active={tab === 'profitability'}>
-            {dashboardClinicId && <ProfitabilityTab clinicId={dashboardClinicId} range={range} />}
-          </PanelTab>
-
-          <PanelTab {...panelTab} value="advanced" active={tab === 'advanced'}>
-            {dashboardClinicId && <PatientsCapacityTab clinicId={dashboardClinicId} range={range} />}
-          </PanelTab>
-
-          <PanelTab {...panelTab} value="marketing" active={tab === 'marketing'}>
-            {dashboardClinicId && <MarketingTab clinicId={dashboardClinicId} range={range} />}
-          </PanelTab>
-        </Tabs>
-      </div>
+                  </PanelTab>
+                  <PanelTab {...panelTab} value="profitability" active={tab === 'profitability'}>
+                    {clinicId && <ProfitabilityTab clinicId={clinicId} range={range} />}
+                  </PanelTab>
+                  <PanelTab {...panelTab} value="advanced" active={tab === 'advanced'}>
+                    {clinicId && <PatientsCapacityTab clinicId={clinicId} range={range} />}
+                  </PanelTab>
+                  <PanelTab {...panelTab} value="marketing" active={tab === 'marketing'}>
+                    {clinicId && (access.marketing
+                      ? <MarketingTab clinicId={clinicId} range={range} />
+                      : <PanelDenied />)}
+                  </PanelTab>
+                </Fragment>
+              </Tabs>
+            </>
+          )}
+        </div>
       </PanelCurrencyProvider>
     </AppLayout>
   )

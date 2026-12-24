@@ -1,19 +1,6 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-
-export default function ReportsRedirectPage() {
-  const router = useRouter()
-
-  useEffect(() => {
-    router.replace('/')
-  }, [router])
-
-  return (
-    <main className="min-h-screen bg-background" data-testid="reports-redirect">
-      <div className="sr-only">Redirecting to dashboard</div>
-    </main>
-  )
+/** The reports live in the tabs of the panel. The address stays for the menus and old links. */
+export default function ReportsPage() {
+  redirect('/')
 }
-

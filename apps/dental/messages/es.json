@@ -1082,15 +1082,32 @@
     "plannedVsActual": {
       "title": "Planeado vs Real",
       "subtitle": "Costos fijos: presupuesto vs gastos reales",
-      "planned": "Planeado (prorrateado al período)",
-      "actual": "Real (periodo)",
+      "planned": "Planeado para todo el período",
+      "actual": "Costos fijos registrados",
       "variance": "Varianza",
       "overBudget": "Gasto mayor a lo planeado",
       "underBudget": "Gasto menor a lo planeado",
-      "onTrack": "En linea con lo planeado",
-      "varianceByCategory": "Varianza por categoria",
+      "onTrack": "En línea con lo planeado",
+      "varianceByCategory": "Varianza por categoría",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
-      "noReference": "Sin base"
+      "noReference": "Sin presupuesto",
+      "overBudgetHint": "Registraste {amount} más de lo planeado en costos fijos. Revisa si tus precios los cubren.",
+      "underBudgetHint": "Registraste {amount} menos de lo planeado en costos fijos. Si falta capturar algún gasto, la ganancia real se ve más alta de lo que es.",
+      "periodOpen": "El período sigue en curso",
+      "periodOpenHint": "Quedan {amount} de lo planeado para todo el período",
+      "otherCategories": "{count, plural, one {Otra categoría} other {Otras # categorías}}",
+      "categories": {
+        "payroll": "Nómina",
+        "rent": "Renta",
+        "marketing": "Marketing",
+        "utilities": "Servicios",
+        "maintenance": "Mantenimiento",
+        "cleaning": "Limpieza",
+        "supplies": "Insumos",
+        "insurance": "Seguros",
+        "software": "Software",
+        "uncategorized": "Sin categoría"
+      }
     },
     "metricTooltips": {
       "grossProfit": {
@@ -4156,13 +4173,14 @@
       "progress": "Progreso",
       "remaining": "Te faltan",
       "daysWorked": "Días trabajados",
-      "projection": "Al ritmo actual, alcanzarás la meta en {days} días de los {remaining} restantes",
-      "atRisk": "⚠️ Necesitas acelerar el ritmo para alcanzar la meta este mes",
+      "projection": "Al ritmo actual, alcanzarás la meta en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
+      "atRisk": "Necesitas acelerar el ritmo para alcanzar la meta este mes",
       "congratulations": "¡Felicitaciones! 🎉",
       "goalReached": "Superaste tu meta por {excess}",
       "suggestion": {
-        "title": "💡 Sugerencia para alcanzar la meta",
-        "message": "Necesitas generar {daily} diarios en los próximos {remainingDays} días"
+        "title": "Sugerencia para alcanzar la meta",
+        "message": "{remainingDays, plural, one {Necesitas generar {daily} en el último día laboral del mes} other {Necesitas generar {daily} diarios en los # días laborales que quedan}}",
+        "noDaysLeft": "Ya no quedan días laborales este mes y faltan {gap} para la meta"
       },
       "status": {
         "success": "¡Meta alcanzada!",
@@ -4177,7 +4195,7 @@
         "danger": "Estás significativamente por debajo del objetivo. Necesitas acelerar urgentemente."
       },
       "noRevenueYet": "Sin ingresos registrados aún",
-      "noRevenueHelp": "Tienes {remaining} días laborales restantes para alcanzar tu meta. Comienza a registrar tratamientos para ver tu progreso real.",
+      "noRevenueHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Te queda # día laboral para alcanzar tu meta.} other {Te quedan # días laborales para alcanzar tu meta.}} Comienza a registrar tratamientos para ver tu progreso real.",
       "collapse": "Contraer",
       "expand": "Expandir",
       "breakEvenMarker": "Punto de equilibrio",
@@ -4203,7 +4221,10 @@
         "emptyHelp": "Déjalo vacío para usar la meta calculada",
         "needsTimeSettings": "Antes de fijar una meta, configura los días y las horas de trabajo de la clínica",
         "loadError": "No se pudo cargar la meta guardada. Cierra esta ventana y vuelve a intentarlo."
-      }
+      },
+      "projectionLate": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}} y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}",
+      "needsFixedCosts": "Registra tus costos fijos para saber cuánto necesita ingresar la clínica este mes",
+      "addFixedCosts": "Registrar costos fijos"
     },
     "businessMetrics": {
       "avgTicket": "Ticket Promedio",
@@ -4213,7 +4234,7 @@
       "toReachBreakEven": "para alcanzar punto de equilibrio",
       "currentPatients": "Pacientes Atendidos",
       "onTrack": "✓ Vas bien encaminado",
-      "belowTarget": "⚠️ {diff} pacientes menos que la meta",
+      "belowTarget": "{diff} pacientes por día menos de los necesarios",
       "newPatients": "Nuevos Pacientes",
       "newPatientsAcquired": "adquiridos en el período",
       "netProfit": "Ganancia Neta",
@@ -4223,19 +4244,35 @@
       "losses": "Con pérdidas",
       "tooltips": {
         "avgTicket": {
-          "formula": "Ingresos Totales ÷ Número de Tratamientos",
-          "explanation": "El ingreso promedio que generas por cada tratamiento realizado. Un ticket más alto indica servicios de mayor valor."
+          "formula": "Facturado ÷ Tratamientos completados",
+          "explanation": "El ingreso promedio que generas por cada tratamiento realizado. Un ticket más alto indica servicios de mayor valor.",
+          "labels": {
+            "billed": "Facturado",
+            "treatments": "Tratamientos completados"
+          }
         },
         "patientsNeeded": {
-          "formula": "Punto de Equilibrio ÷ (Ticket Promedio × Días Laborables)",
-          "explanation": "Cuántos pacientes necesitas atender diariamente para cubrir todos tus costos fijos y variables."
+          "formula": "Lo que falta para el punto de equilibrio ÷ Días laborales que quedan ÷ Ticket promedio",
+          "explanation": "Cuántos pacientes necesitas atender diariamente para cubrir todos tus costos fijos y variables.",
+          "formulaFinished": "Punto de equilibrio ÷ Días laborales del período ÷ Ticket promedio",
+          "assumedTicket": "Este período no tiene tratamientos completados, así que el cálculo usa un precio de referencia. Cambiará cuando completes los tuyos.",
+          "labels": {
+            "breakEven": "Punto de equilibrio",
+            "pending": "Lo que falta",
+            "workDays": "Días laborales",
+            "ticket": "Ticket promedio"
+          }
         },
         "currentPatients": {
-          "formula": "Pacientes únicos atendidos en el período ÷ Días del período",
-          "explanation": "Tu promedio real de pacientes únicos atendidos por día. Cuenta cada paciente una sola vez aunque tenga varios tratamientos en el período."
+          "formula": "Pacientes únicos atendidos ÷ Días laborales del período",
+          "explanation": "Tu promedio real de pacientes únicos atendidos por día. Cuenta cada paciente una sola vez aunque tenga varios tratamientos en el período.",
+          "labels": {
+            "seen": "Pacientes atendidos",
+            "workedDays": "Días trabajados hasta hoy"
+          }
         },
         "newPatients": {
-          "formula": "Pacientes nuevos con primera visita en el período ÷ Días del período",
+          "formula": "Pacientes nuevos con primera visita ÷ Días laborales del período",
           "explanation": "Tasa de adquisición de pacientes nuevos: cuántos pacientes registraron su primera visita por día. No mide pacientes atendidos, mide crecimiento."
         },
         "netProfit": {
@@ -4248,7 +4285,13 @@
             "expenses": "Gastos"
           }
         }
-      }
+      },
+      "needsFixedCosts": "Registra tus costos fijos para calcularlo",
+      "breakEvenCovered": "El punto de equilibrio ya está cubierto",
+      "toCoverPeriod": "para cubrir el punto de equilibrio del período",
+      "workDay": "día laboral",
+      "perWorkedDay": "{value} por día trabajado",
+      "assumedTicket": "Suponiendo {amount} por tratamiento"
     },
     "profitBreakdown": {
       "title": "Desglose de Ganancias",
@@ -4268,8 +4311,8 @@
       "netProfitSubtitle": "después de gastos registrados",
       "netProfitTooltip": "Cobros menos todos los gastos registrados. Representa el efectivo neto del período.",
       "theoreticalProfit": "Utilidad Teórica",
-      "theoreticalProfitSubtitle": "según costos configurados",
-      "theoreticalProfitTooltip": "Lo que deberías ganar basado en tus costos configurados (fijos + variables + depreciación). Útil para verificar si tus precios son correctos.",
+      "theoreticalProfitSubtitle": "con los costos configurados de todo el período",
+      "theoreticalProfitTooltip": "Lo que ganaría la clínica si gastara exactamente sus costos configurados (materiales, fijos y depreciación). Los fijos son los de todo el período, así que a mitad de mes se ve más baja. Útil para verificar si tus precios son correctos.",
       "realProfit": "Ganancia Real",
       "margin": "margen",
       "spentLess": "Gastaste {amount} MENOS de lo planeado",
@@ -4278,16 +4321,27 @@
       "status": {
         "profitable": "✓ Estás generando ganancias este período",
         "breakEven": "⚠️ Estás en punto de equilibrio",
-        "losses": "⚠️ Estás teniendo pérdidas este período"
-      }
+        "losses": "⚠️ Estás teniendo pérdidas este período",
+        "noMovement": "Sin ingresos ni gastos en este período"
+      },
+      "billed": "Facturado",
+      "billedPending": "incluye {amount} por cobrar",
+      "realAboveTheoretical": "La ganancia real es {amount} mayor que la teórica",
+      "realBelowTheoretical": "La ganancia real es {amount} menor que la teórica"
     },
     "recentActivity": {
       "title": "Actividad Reciente",
-      "description": "Últimas acciones en tu clínica",
+      "description": "Lo último que se registró en tu clínica, sin importar el período elegido",
       "noActivity": "No hay actividad reciente",
       "justNow": "hace un momento",
       "showMore": "Ver {count} más",
-      "showLess": "Ver menos"
+      "showLess": "Ver menos",
+      "titles": {
+        "treatmentCompleted": "Tratamiento completado",
+        "treatmentRegistered": "Tratamiento registrado",
+        "newPatient": "Nuevo paciente",
+        "expenseRegistered": "Gasto registrado"
+      }
     },
     "dateFilter": {
       "selectPeriod": "Seleccionar período",
@@ -4641,6 +4695,32 @@
       "others": "{count, plural, one {Otro servicio} other {Otros # servicios}}",
       "collected": "Cobrado",
       "share": "Parte del total"
+    },
+    "periodMetrics": {
+      "noPreviousData": "Sin datos del período anterior para comparar",
+      "noLastYearData": "Sin datos del año anterior para comparar",
+      "revenue": {
+        "today": "Ingresos del día",
+        "week": "Ingresos de la semana",
+        "month": "Ingresos del mes",
+        "year": "Ingresos del año",
+        "period": "Ingresos del período"
+      },
+      "expenses": {
+        "today": "Gastos del día",
+        "week": "Gastos de la semana",
+        "month": "Gastos del mes",
+        "year": "Gastos del año",
+        "period": "Gastos del período"
+      },
+      "newPatients": {
+        "today": "{count, plural, one {# nuevo hoy} other {# nuevos hoy}}",
+        "week": "{count, plural, one {# nuevo esta semana} other {# nuevos esta semana}}",
+        "month": "{count, plural, one {# nuevo este mes} other {# nuevos este mes}}",
+        "year": "{count, plural, one {# nuevo este año} other {# nuevos este año}}",
+        "period": "{count, plural, one {# nuevo en el período} other {# nuevos en el período}}"
+      },
+      "completed": "{count, plural, one {# completado} other {# completados}}"
     }
   },
   "aiAssistant": {

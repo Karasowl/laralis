@@ -936,15 +936,32 @@
     "plannedVsActual": {
       "title": "Planned vs Actual",
       "subtitle": "Fixed costs: budget vs actual expenses",
-      "planned": "Planned (prorated to period)",
-      "actual": "Actual (period)",
+      "planned": "Planned for the whole period",
+      "actual": "Fixed costs recorded",
       "variance": "Variance",
       "overBudget": "Spending above planned",
       "underBudget": "Spending below planned",
       "onTrack": "On track with planned",
       "varianceByCategory": "Variance by category",
       "noData": "No planned costs or actual expenses data to compare",
-      "noReference": "No baseline"
+      "noReference": "No budget",
+      "overBudgetHint": "You recorded {amount} more than planned in fixed costs. Check that your prices cover them.",
+      "underBudgetHint": "You recorded {amount} less than planned in fixed costs. If an expense is missing, the real profit looks higher than it is.",
+      "periodOpen": "The period is still open",
+      "periodOpenHint": "{amount} left from what was planned for the whole period",
+      "otherCategories": "{count, plural, one {Another category} other {# other categories}}",
+      "categories": {
+        "payroll": "Payroll",
+        "rent": "Rent",
+        "marketing": "Marketing",
+        "utilities": "Utilities",
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning",
+        "supplies": "Supplies",
+        "insurance": "Insurance",
+        "software": "Software",
+        "uncategorized": "Uncategorized"
+      }
     },
     "metricTooltips": {
       "grossProfit": {
@@ -3891,13 +3908,14 @@
       "progress": "Progress",
       "remaining": "Remaining",
       "daysWorked": "Days worked",
-      "projection": "At current pace, you'll reach the goal in {days} days out of {remaining} remaining",
-      "atRisk": "⚠️ You need to accelerate the pace to reach the goal this month",
+      "projection": "At the current pace, you will reach the goal in {days, plural, one {# work day} other {# work days}}. {remaining, plural, other {# left}}",
+      "atRisk": "You need to accelerate the pace to reach the goal this month",
       "congratulations": "Congratulations! 🎉",
       "goalReached": "You exceeded your goal by {excess}",
       "suggestion": {
-        "title": "💡 Suggestion to reach the goal",
-        "message": "You need to generate {daily} daily for the next {remainingDays} days"
+        "title": "Suggestion to reach the goal",
+        "message": "{remainingDays, plural, one {You need to generate {daily} on the last work day of the month} other {You need to generate {daily} daily over the # work days left}}",
+        "noDaysLeft": "There are no work days left this month and the goal is {gap} away"
       },
       "status": {
         "success": "Goal reached!",
@@ -3912,7 +3930,7 @@
         "danger": "You're significantly below target. You need to accelerate urgently."
       },
       "noRevenueYet": "No revenue recorded yet",
-      "noRevenueHelp": "You have {remaining} working days left to reach your goal. Start recording treatments to see your real progress.",
+      "noRevenueHelp": "{remaining, plural, =0 {There are no work days left this month.} one {You have # work day left to reach your goal.} other {You have # work days left to reach your goal.}} Start recording treatments to see your real progress.",
       "collapse": "Collapse",
       "expand": "Expand",
       "breakEvenMarker": "Break-even point",
@@ -3938,7 +3956,10 @@
         "emptyHelp": "Leave it empty to use the calculated goal",
         "needsTimeSettings": "Set the clinic work days and hours before choosing a goal",
         "loadError": "The saved goal could not be loaded. Close this window and try again."
-      }
+      },
+      "projectionLate": "At the current pace you need {days, plural, one {# work day} other {# work days}} and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}",
+      "needsFixedCosts": "Add your fixed costs to know how much revenue the clinic needs this month",
+      "addFixedCosts": "Add fixed costs"
     },
     "businessMetrics": {
       "avgTicket": "Average Ticket",
@@ -3948,7 +3969,7 @@
       "toReachBreakEven": "to reach break-even",
       "currentPatients": "Patients Seen",
       "onTrack": "✓ On track",
-      "belowTarget": "⚠️ {diff} patients below target",
+      "belowTarget": "{diff} patients per day below what you need",
       "newPatients": "New Patients",
       "newPatientsAcquired": "acquired this period",
       "netProfit": "Net Profit",
@@ -3958,19 +3979,35 @@
       "losses": "Losses",
       "tooltips": {
         "avgTicket": {
-          "formula": "Total Revenue ÷ Number of Treatments",
-          "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services."
+          "formula": "Billed ÷ Completed treatments",
+          "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services.",
+          "labels": {
+            "billed": "Billed",
+            "treatments": "Completed treatments"
+          }
         },
         "patientsNeeded": {
-          "formula": "Break-Even Point ÷ (Avg Ticket × Work Days)",
-          "explanation": "How many patients you need to see daily to cover all your fixed and variable costs."
+          "formula": "What is missing to break even ÷ Work days left ÷ Average ticket",
+          "explanation": "How many patients you need to see daily to cover all your fixed and variable costs.",
+          "formulaFinished": "Break-even point ÷ Work days in the period ÷ Average ticket",
+          "assumedTicket": "This period has no completed treatments, so the calculation uses a reference price. It will change once you complete yours.",
+          "labels": {
+            "breakEven": "Break-even point",
+            "pending": "What is missing",
+            "workDays": "Work days",
+            "ticket": "Average ticket"
+          }
         },
         "currentPatients": {
-          "formula": "Unique patients seen in period ÷ Period days",
-          "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period."
+          "formula": "Unique patients seen ÷ Work days in the period",
+          "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period.",
+          "labels": {
+            "seen": "Patients seen",
+            "workedDays": "Days worked so far"
+          }
         },
         "newPatients": {
-          "formula": "New patients with first visit in period ÷ Period days",
+          "formula": "New patients with their first visit ÷ Work days in the period",
           "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload."
         },
         "netProfit": {
@@ -3983,7 +4020,13 @@
             "expenses": "Expenses"
           }
         }
-      }
+      },
+      "needsFixedCosts": "Add your fixed costs to calculate it",
+      "breakEvenCovered": "Break-even point already covered",
+      "toCoverPeriod": "to cover the break-even point of the period",
+      "workDay": "work day",
+      "perWorkedDay": "{value} per day worked",
+      "assumedTicket": "Assuming {amount} per treatment"
     },
     "profitBreakdown": {
       "title": "Profit Breakdown",
@@ -4003,8 +4046,8 @@
       "netProfitSubtitle": "after registered expenses",
       "netProfitTooltip": "Collections minus all registered expenses. Represents net cash for the period.",
       "theoreticalProfit": "Theoretical Profit",
-      "theoreticalProfitSubtitle": "based on configured costs",
-      "theoreticalProfitTooltip": "What you should earn based on your configured costs (fixed + variable + depreciation). Useful to verify if your prices are correct.",
+      "theoreticalProfitSubtitle": "with the configured costs of the whole period",
+      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). The fixed ones cover the whole period, so halfway through the month it looks lower. Useful to verify if your prices are correct.",
       "realProfit": "Real Profit",
       "margin": "margin",
       "spentLess": "You spent {amount} LESS than planned",
@@ -4013,16 +4056,27 @@
       "status": {
         "profitable": "✓ You're generating profits this period",
         "breakEven": "⚠️ You're at break-even point",
-        "losses": "⚠️ You're having losses this period"
-      }
+        "losses": "⚠️ You're having losses this period",
+        "noMovement": "No revenue or expenses in this period"
+      },
+      "billed": "Billed",
+      "billedPending": "includes {amount} still to be collected",
+      "realAboveTheoretical": "The real profit is {amount} above the theoretical one",
+      "realBelowTheoretical": "The real profit is {amount} below the theoretical one"
     },
     "recentActivity": {
       "title": "Recent Activity",
-      "description": "Latest actions in your clinic",
+      "description": "The latest entries in your clinic, whatever period you chose",
       "noActivity": "No recent activity",
       "justNow": "just now",
       "showMore": "Show {count} more",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "titles": {
+        "treatmentCompleted": "Treatment completed",
+        "treatmentRegistered": "Treatment recorded",
+        "newPatient": "New patient",
+        "expenseRegistered": "Expense recorded"
+      }
     },
     "dateFilter": {
       "selectPeriod": "Select period",
@@ -4373,6 +4427,32 @@
       "others": "{count, plural, one {Another service} other {# other services}}",
       "collected": "Collected",
       "share": "Share of the total"
+    },
+    "periodMetrics": {
+      "noPreviousData": "No data from the previous period to compare",
+      "noLastYearData": "No data from last year to compare",
+      "revenue": {
+        "today": "Daily revenue",
+        "week": "Weekly revenue",
+        "month": "Monthly revenue",
+        "year": "Yearly revenue",
+        "period": "Period revenue"
+      },
+      "expenses": {
+        "today": "Daily expenses",
+        "week": "Weekly expenses",
+        "month": "Monthly expenses",
+        "year": "Yearly expenses",
+        "period": "Period expenses"
+      },
+      "newPatients": {
+        "today": "{count} new today",
+        "week": "{count} new this week",
+        "month": "{count} new this month",
+        "year": "{count} new this year",
+        "period": "{count} new in the period"
+      },
+      "completed": "{count} completed"
     }
   },
   "aiAssistant": {

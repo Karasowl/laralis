@@ -1,0 +1,175 @@
+'use client'
+
+import { memo } from 'react'
+import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
+import { DollarSign } from 'lucide-react'
+import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
+import { Skeleton } from '@/components/ui/skeleton'
+import { detectPreset } from '@/components/ui/smart-filters'
+import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
+import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
+import type { ReportsKpis } from '@/hooks/use-reports'
+import { BusinessMetricsGrid } from '../BusinessMetricsGrid'
+import { MetricCard } from '../MetricCard'
+import { PlannedVsActualCard } from '../PlannedVsActualCard'
+import { ProfitBreakdownCard } from '../ProfitBreakdownCard'
+import type { ChartGranularity } from '../RevenueChart'
+import { GoalSection } from './GoalSection'
+import { KpiCards } from './KpiCards'
+import { PanelBlock } from './PanelBlock'
+import { usePanelCurrency } from './PanelCurrency'
+import { PanelError } from './PanelNotices'
+import { BusinessMetricsSkeleton, ChartsSkeleton, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
+import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
+import type { BreakEven } from './use-break-even'
+import type { PanelAccess } from './use-panel-access'
+import type { PanelComparison } from './use-panel-filters'
+import { usePanelQuery, type PanelQuery } from './use-panel-query'
+import { usePeriodNumbers } from './use-period-numbers'
+
+// The charts weigh more than the rest of the panel, the numbers do not wait for them
+const OverviewCharts = memo(dynamic(
+  () => import('./OverviewCharts').then((module) => module.OverviewCharts),
+  { ssr: false, loading: () => <ChartsSkeleton /> }
+))
+
+interface PeriodOverviewProps {
+  clinicId: string
+  range: PeriodRange
+  comparison: PanelComparison | null
+  granularity: ChartGranularity
+  onGranularityChange: (granularity: ChartGranularity) => void
+  access: PanelAccess
+  breakEven: BreakEven
+  /** Drawn above the numbers, which wait for it so it does not push them down. */
+  above: PanelQuery<unknown>
+}
+
+/** Everything in the summary that belongs to the chosen period. */
+export function PeriodOverview({
+  clinicId, range, comparison, granularity, onGranularityChange, access, breakEven, above,
+}: PeriodOverviewProps) {
+  const t = useTranslations('dashboard')
+  const { format } = usePanelCurrency()
+
+  const numbers = usePeriodNumbers(clinicId, range, access)
+  const previousNumbers = usePeriodNumbers(clinicId, comparison?.range, access)
+  const { revenue, expenses, patients } = numbers
+
+  const analytics = `clinic_id=${clinicId}&start_date=${range.from}&end_date=${range.to}`
+  const refresh = { autoRefresh: true }
+  const profit = usePanelQuery<ProfitAnalysisData>(`/api/analytics/profit-analysis?${analytics}`, refresh)
+  const planned = usePanelQuery<PlannedVsActualData>(`/api/analytics/planned-vs-actual?${analytics}`, refresh)
+  const summary = usePanelQuery<{ data: { kpis: ReportsKpis } }>(
+    `/api/reports/summary?clinicId=${clinicId}&from=${range.from}&to=${range.to}`,
+    refresh
+  )
+
+  const costs = breakEven.numbers
+  const isMonth = isCurrentCalendarMonth(range)
+  const isFinished = isFinishedPeriod(range)
+
+  // Without internet every piece fails at once, and one notice says it better than eight
+  if ([revenue, expenses, profit, planned, summary].every((query) => query.failed)) {
+    const all = [above, breakEven, profit, planned, summary, ...Object.values(numbers), ...Object.values(previousNumbers)]
+    return <PanelError onRetry={() => all.filter((query) => query.failed).forEach((query) => query.retry())} />
+  }
+
+  return (
+    <>
+      {breakEven.failed && <PanelError onRetry={breakEven.retry} />}
+
+      {access.breakEven && isMonth && !breakEven.failed && (
+        above.loading || breakEven.loading || (costs && revenue.loading)
+          ? <Skeleton className="h-[92px] sm:h-[80px]" />
+          : costs && revenue.data && (
+            <GoalSection
+              clinicId={clinicId}
+              numbers={costs}
+              goalCents={breakEven.goalCents}
+              onGoalSaved={access.editGoal ? breakEven.setGoalCents : undefined}
+              currentRevenueCents={revenue.data.revenue.current}
+            />
+          )
+      )}
+
+      <KpiCards
+        numbers={numbers}
+        previousNumbers={previousNumbers}
+        comparison={comparison}
+        period={periodLabelFor(detectPreset(range))}
+        above={above}
+      />
+
+      <PanelBlock query={profit} skeleton={
+        <div className={PROFIT_GRID}>
+          <MetricCard title={t('gross_profit')} value={null} subtitle={null} icon={DollarSign} color="text-emerald-600" />
+          <MetricCard title={t('real_profit')} value={null} subtitle={null} icon={DollarSign} />
+        </div>
+      }>
+        {({ profits, revenue_cents: collected, billed_revenue_cents: billed }) => (
+          <div className={PROFIT_GRID}>
+            {/* Without income there is nothing to take a margin from */}
+            <MetricCard
+              title={t('gross_profit')}
+              value={format(profits.gross_profit_cents)}
+              icon={DollarSign}
+              color="text-emerald-600"
+              subtitle={billed > 0 ? `${profits.gross_margin_pct.toFixed(1)}% ${t('gross_margin')}` : undefined}
+            />
+            <MetricCard
+              title={t('real_profit')}
+              value={format(profits.real_profit_cents)}
+              icon={DollarSign}
+              color={profits.real_profit_cents < 0 ? 'text-destructive' : 'text-primary'}
+              subtitle={collected > 0 ? `${profits.real_margin_pct.toFixed(1)}% ${t('real_margin')}` : undefined}
+            />
+          </div>
+        )}
+      </PanelBlock>
+
+      {access.breakEven && !breakEven.failed && (
+        <PanelBlock query={summary} skeleton={<BusinessMetricsSkeleton />}>
+          {({ data: { kpis } }) => (
+            !costs || revenue.loading || patients.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
+              <BusinessMetricsGrid
+                averageTicketCents={kpis.avgTreatmentValue}
+                billedRevenueCents={profit.data?.billed_revenue_cents}
+                completedTreatments={kpis.treatmentCount}
+                breakEvenCents={costs.breakEvenCents}
+                currentRevenueCents={revenue.data.revenue.current}
+                workDays={costs.workDays}
+                workedDays={costs.workedDays}
+                remainingWorkDays={costs.remainingWorkDays}
+                isFinished={isFinished}
+                patientsSeen={patients.data?.patients.attended}
+                patientsPerDay={kpis.avgPatientsPerDay}
+                newPatientsPerDay={kpis.avgNewPatientsPerDay}
+              />
+            )
+          )}
+        </PanelBlock>
+      )}
+
+      {costs && costs.breakEvenCents > 0 && <ContributionAnalysis numbers={costs} />}
+
+      <div className={TWO_COLUMNS}>
+        {profit.loading && <Skeleton className="h-[620px]" />}
+        {profit.data && <ProfitBreakdownCard data={profit.data} />}
+        <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
+          {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} />}
+        </PanelBlock>
+      </div>
+
+      {revenue.loading ? <ChartsSkeleton /> : (
+        <OverviewCharts
+          clinicId={clinicId}
+          range={range}
+          granularity={granularity}
+          onGranularityChange={onGranularityChange}
+        />
+      )}
+    </>
+  )
+}

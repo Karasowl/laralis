@@ -1,428 +1,350 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Target, Calendar, TrendingUp, Lightbulb, Flame, Trophy, AlertCircle, ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { formatCurrency } from '@/lib/format'
+  AlertCircle,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  Lightbulb,
+  Pencil,
+  Target,
+  TrendingUp,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react'
+import { Badge, badgeVariants } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { HelpTip } from './panel/HelpTip'
 import { MonthlyGoalDialog } from './panel/MonthlyGoalDialog'
+import { usePanelCurrency } from './panel/PanelCurrency'
+import {
+  goalPercentText,
+  summarizeMonthlyGoal,
+  type GoalStatus,
+  type MonthlyGoalSummary,
+} from './panel/monthly-goal'
 
 interface BreakEvenProgressProps {
   clinicId: string
-  monthlyTargetCents: number      // Break-even revenue (punto de equilibrio puro)
-  monthlyGoalCents?: number | null // Meta mensual configurada (puede no existir)
+  /** Income that covers the costs of the month, without the suggested extra. */
+  breakEvenCents: number
+  /** Break-even point plus the safety margin the app suggests. */
+  suggestedTargetCents: number
+  /** Goal set by the clinic, if it has one. */
+  monthlyGoalCents?: number | null
   currentRevenueCents: number
-  progressPercentage: number
-  dailyTargetCents: number
-  daysToBreakEven: number
-  revenueGapCents: number
   actualDaysWorked: number
   totalWorkDaysInPeriod: number
-  elapsedDays: number
   remainingWorkingDays: number
-  onGoalSaved: () => void
+  /** Missing when the person may not change the goal. */
+  onGoalSaved?: (goalCents: number | null) => void
+}
+
+const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surface: string; border: string; bar: string }> = {
+  success: {
+    icon: Trophy,
+    text: 'text-emerald-700 dark:text-emerald-400',
+    surface: 'bg-emerald-100 dark:bg-emerald-950/30',
+    border: 'border-emerald-200 dark:border-emerald-900',
+    bar: 'bg-emerald-600',
+  },
+  ontrack: {
+    icon: Flame,
+    text: 'text-primary',
+    surface: 'bg-primary/10 dark:bg-primary/20',
+    border: 'border-primary/30 dark:border-primary/40',
+    bar: 'bg-primary',
+  },
+  warning: {
+    icon: TrendingUp,
+    text: 'text-amber-700 dark:text-amber-400',
+    surface: 'bg-amber-100 dark:bg-amber-950/30',
+    border: 'border-amber-200 dark:border-amber-900',
+    bar: 'bg-amber-600',
+  },
+  danger: {
+    icon: AlertCircle,
+    text: 'text-destructive dark:text-red-400',
+    surface: 'bg-destructive/10 dark:bg-destructive/20',
+    border: 'border-destructive/30 dark:border-destructive/40',
+    bar: 'bg-destructive',
+  },
+}
+
+function GoalBar({ goal, className }: { goal: MonthlyGoalSummary; className?: string }) {
+  const t = useTranslations('dashboardComponents.breakEvenProgress')
+  const filled = Math.min(100, goal.percent)
+
+  return (
+    <div
+      role="progressbar"
+      aria-label={t('title')}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Number(goalPercentText(filled))}
+      className={cn('relative w-full overflow-hidden rounded-full bg-muted', className)}
+    >
+      <div
+        className={cn('h-full rounded-full transition-all duration-500', STATUS_STYLES[goal.status].bar)}
+        style={{ width: `${filled}%` }}
+      />
+      {goal.breakEvenMarkPercent !== null && goal.breakEvenGapCents > 0 && (
+        <div
+          className="absolute inset-y-0 w-0.5 bg-amber-500"
+          style={{ left: `${goal.breakEvenMarkPercent}%` }}
+          title={t('breakEvenMarker')}
+        />
+      )}
+    </div>
+  )
 }
 
 export function BreakEvenProgress({
   clinicId,
-  monthlyTargetCents,
+  breakEvenCents,
+  suggestedTargetCents,
   monthlyGoalCents,
   currentRevenueCents,
-  progressPercentage,
-  dailyTargetCents,
-  daysToBreakEven,
-  revenueGapCents,
   actualDaysWorked,
   totalWorkDaysInPeriod,
-  elapsedDays,
   remainingWorkingDays,
-  onGoalSaved
+  onGoalSaved,
 }: BreakEvenProgressProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
-
+  const { format } = usePanelCurrency()
+  const detailsId = useId()
+  const [isExpanded, setIsExpanded] = useState(false)
   const [isEditingGoal, setIsEditingGoal] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
 
-  // Calculate effective target: The GREATER between break-even and configured goal
-  const effectiveTargetCents = useMemo(() => {
-    return Math.max(
-      monthlyTargetCents,
-      monthlyGoalCents || monthlyTargetCents
-    )
-  }, [monthlyTargetCents, monthlyGoalCents])
+  const goal = useMemo(() => summarizeMonthlyGoal({
+    breakEvenCents,
+    suggestedTargetCents,
+    manualGoalCents: monthlyGoalCents,
+    currentRevenueCents,
+    workedDays: actualDaysWorked,
+    totalWorkDays: totalWorkDaysInPeriod,
+    remainingWorkDays: remainingWorkingDays,
+  }), [
+    breakEvenCents,
+    suggestedTargetCents,
+    monthlyGoalCents,
+    currentRevenueCents,
+    actualDaysWorked,
+    totalWorkDaysInPeriod,
+    remainingWorkingDays,
+  ])
 
-  // Calculate percentages for each marker
-  const breakEvenPercent = useMemo(() => {
-    return effectiveTargetCents > 0
-      ? (monthlyTargetCents / effectiveTargetCents) * 100
-      : 0
-  }, [monthlyTargetCents, effectiveTargetCents])
-
-  const currentPercent = useMemo(() => {
-    return Math.min(
-      effectiveTargetCents > 0 ? (currentRevenueCents / effectiveTargetCents) * 100 : 0,
-      100
-    )
-  }, [currentRevenueCents, effectiveTargetCents])
-
-  const effectiveRevenueGapCents = Math.max(0, effectiveTargetCents - currentRevenueCents)
-
-  // Determine status and messaging - SMART: Compare progress vs time elapsed
-  const status = useMemo(() => {
-    if (currentPercent >= 100) return 'success'
-
-    // Calculate expected progress based on time elapsed
-    const timeElapsedPercentage = totalWorkDaysInPeriod > 0
-      ? (actualDaysWorked / totalWorkDaysInPeriod) * 100
-      : 0
-
-    // Calculate how far ahead/behind we are
-    const progressDelta = currentPercent - timeElapsedPercentage
-
-    // If we have minimal revenue, always show danger regardless of time
-    if (currentRevenueCents < (effectiveTargetCents * 0.05)) {
-      return 'danger'
-    }
-
-    // Status based on progress vs expected progress
-    if (progressDelta >= 0) {
-      // Ahead or on track
-      return currentPercent >= 80 ? 'ontrack' : 'warning'
-    } else if (progressDelta >= -15) {
-      // Slightly behind (within 15%)
-      return 'warning'
-    } else {
-      // Significantly behind
-      return 'danger'
-    }
-  }, [currentPercent, actualDaysWorked, totalWorkDaysInPeriod, currentRevenueCents, effectiveTargetCents])
-
-  const statusConfig = {
-    success: {
-      icon: Trophy,
-      color: 'text-emerald-600',
-      bgColor: 'bg-emerald-100 dark:bg-emerald-950/30',
-      borderColor: 'border-emerald-200 dark:border-emerald-900',
-      progressColor: 'bg-emerald-600'
-    },
-    ontrack: {
-      icon: Flame,
-      color: 'text-primary dark:text-primary/80',
-      bgColor: 'bg-primary/10 dark:bg-primary/20 backdrop-blur-sm',
-      borderColor: 'border-primary/30 dark:border-primary/40',
-      progressColor: 'bg-primary'
-    },
-    warning: {
-      icon: TrendingUp,
-      color: 'text-amber-600',
-      bgColor: 'bg-amber-100 dark:bg-amber-950/30',
-      borderColor: 'border-amber-200 dark:border-amber-900',
-      progressColor: 'bg-amber-600'
-    },
-    danger: {
-      icon: AlertCircle,
-      color: 'text-destructive',
-      bgColor: 'bg-destructive/10 dark:bg-destructive/20 backdrop-blur-sm',
-      borderColor: 'border-destructive/30 dark:border-destructive/40',
-      progressColor: 'bg-destructive'
-    }
-  }
-
-  const config = statusConfig[status]
-  const StatusIcon = config.icon
-
-  // Collapsible state - default collapsed for cleaner dashboard
-  const [isExpanded, setIsExpanded] = useState(false)
-
-  // Calculate suggestion (patients needed per day)
-  const suggestedDailyRevenue = useMemo(() => {
-    const remainingDays = Math.max(1, remainingWorkingDays)
-    return Math.ceil(effectiveRevenueGapCents / remainingDays)
-  }, [effectiveRevenueGapCents, remainingWorkingDays])
-
-  // Check if we have a configured goal higher than break-even
-  const hasConfiguredGoal = monthlyGoalCents && monthlyGoalCents > monthlyTargetCents
-  const breakEvenRevenueGapCents = Math.max(0, monthlyTargetCents - currentRevenueCents)
+  const styles = STATUS_STYLES[goal.status]
+  const StatusIcon = styles.icon
 
   return (
-    <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', config.borderColor)}>
-      {/* Ultra-compact header */}
-      <div className="px-4 py-3">
-        {/* Row 1: Title + Badges + Expand Button - all inline */}
+    <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', styles.border)}>
+      <div className="space-y-2 px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-primary flex-shrink-0" />
-            <span className="font-semibold">{t('title')}</span>
-            <Badge variant="outline" className="hidden sm:flex text-[10px] px-1.5 py-0 font-normal text-muted-foreground">
-              <Calendar className="h-2.5 w-2.5 mr-0.5" />
+          <div className="flex min-w-0 items-center gap-2">
+            <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <h3 className="font-semibold">{t('title')}</h3>
+            <Badge variant="outline" className="hidden px-1.5 py-0 font-normal text-muted-foreground sm:flex">
+              <Calendar className="mr-0.5 h-2.5 w-2.5" aria-hidden="true" />
               {t('currentMonthOnly')}
             </Badge>
           </div>
-          <div className="flex items-center gap-1.5">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge className={cn(config.bgColor, config.color, 'border text-[10px] px-1.5 py-0', config.borderColor, 'cursor-help')}>
-                    <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
-                    {t(`status.${status}`)}
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent
-                  className="max-w-[280px] sm:max-w-xs z-50"
-                  side="bottom"
-                  sideOffset={8}
-                  collisionPadding={16}
-                  avoidCollisions={true}
-                >
-                  <p>{t(`status_tooltip.${status}`)}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+          <div className="flex shrink-0 items-center gap-2">
+            <HelpTip
+              label={t(`status.${goal.status}`)}
+              className={cn(badgeVariants({ variant: 'outline' }), 'whitespace-nowrap', styles.surface, styles.text, styles.border)}
+              trigger={
+                <>
+                  <StatusIcon className="mr-1 h-3 w-3" aria-hidden="true" />
+                  {t(`status.${goal.status}`)}
+                </>
+              }
+            >
+              <p>{t(`status_tooltip.${goal.status}`)}</p>
+            </HelpTip>
             <Button
               variant="ghost"
-              size="sm"
-              className="h-6 w-6 p-0"
-              onClick={() => setIsExpanded(!isExpanded)}
+              size="icon"
+              className="relative h-8 w-8 after:absolute after:-inset-1.5"
+              onClick={() => setIsExpanded((open) => !open)}
+              aria-expanded={isExpanded}
+              aria-controls={detailsId}
+              aria-label={isExpanded ? t('collapse') : t('expand')}
             >
-              {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {isExpanded
+                ? <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
             </Button>
           </div>
         </div>
 
-        {/* Row 2: Progress bar inline (when collapsed) */}
         {!isExpanded && (
-          <div className="flex items-center gap-3 mt-2">
-            <span className="font-bold text-lg tabular-nums w-12">{currentPercent.toFixed(0)}%</span>
-            <div className="flex-1 relative">
-              <Progress value={currentPercent} className="h-2" />
-              {/* Break-even marker (only if there's a higher goal) */}
-              {hasConfiguredGoal && breakEvenRevenueGapCents > 0 && (
-                <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-amber-500"
-                  style={{ left: `${breakEvenPercent}%` }}
-                  title={t('breakEvenMarker')}
-                />
-              )}
-            </div>
-            <span className="text-muted-foreground text-xs whitespace-nowrap">
-              {formatCurrency(currentRevenueCents)} / {formatCurrency(effectiveTargetCents)}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+            <span className="min-w-12 text-lg font-bold tabular-nums">{goalPercentText(goal.percent)}%</span>
+            <GoalBar goal={goal} className="h-2 min-w-0 flex-1" />
+            <span className="w-full text-xs tabular-nums text-muted-foreground sm:w-auto sm:whitespace-nowrap">
+              {format(currentRevenueCents)} / {format(goal.targetCents)}
             </span>
           </div>
         )}
       </div>
 
-      {/* Collapsible content */}
       {isExpanded && (
-      <CardContent className="space-y-6 animate-in fade-in-0 slide-in-from-top-2 duration-200">
-        {/* Main Progress Bar */}
-        <div className="space-y-2">
-          {/* Labels above progress bar on mobile for better readability */}
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">{t('progress')}</span>
-            <span className="font-bold text-lg">
-              {currentPercent.toFixed(1)}%
-            </span>
+        <CardContent id={detailsId} className="space-y-6 animate-in fade-in-0 slide-in-from-top-2 duration-200">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">{t('progress')}</span>
+              <span className="text-lg font-bold tabular-nums">{goalPercentText(goal.percent, 1)}%</span>
+            </div>
+            <GoalBar goal={goal} className="h-3" />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 text-xs tabular-nums text-muted-foreground">
+              <span>{format(currentRevenueCents)}</span>
+              <span>{format(goal.targetCents)}</span>
+            </div>
           </div>
 
-          {/* Mobile: Labels above progress bar */}
-          <div className="flex items-center justify-between text-xs text-muted-foreground sm:hidden">
-            <span>{formatCurrency(currentRevenueCents)}</span>
-            <span>{formatCurrency(effectiveTargetCents)}</span>
-          </div>
-
-          <div className="relative">
-            <Progress
-              value={currentPercent}
-              className="h-3"
-            />
-            {/* Custom colored fill */}
-            <div
-              className={cn(
-                "absolute top-0 left-0 h-3 rounded-full transition-all duration-500",
-                config.progressColor
-              )}
-              style={{ width: `${currentPercent}%` }}
-            />
-            {/* Break-even marker (only if there's a higher configured goal) */}
-            {hasConfiguredGoal && breakEvenRevenueGapCents > 0 && (
-              <div
-                className="absolute top-0 bottom-0 w-0.5 bg-amber-500 z-10"
-                style={{ left: `${breakEvenPercent}%` }}
-                title={t('breakEvenMarker')}
+          <div className="grid grid-cols-2 gap-4">
+            <GoalFact icon={TrendingUp} label={t('current')} value={format(currentRevenueCents)} />
+            <GoalFact icon={Calendar} label={t('daysWorked')} value={`${actualDaysWorked} / ${totalWorkDaysInPeriod}`} />
+            {goal.breakEvenMarkPercent !== null && goal.breakEvenGapCents > 0 && (
+              <GoalFact
+                icon={Target}
+                label={t('toBreakEven')}
+                value={format(goal.breakEvenGapCents)}
+                className="text-amber-700 dark:text-amber-400"
               />
             )}
-          </div>
-
-          {/* Desktop: Labels below progress bar */}
-          <div className="hidden sm:flex items-center justify-between text-xs text-muted-foreground">
-            <span>{formatCurrency(currentRevenueCents)}</span>
-            <span>{formatCurrency(effectiveTargetCents)}</span>
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          {/* Current Revenue */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <TrendingUp className="h-3.5 w-3.5" />
-              {t('current')}
-            </div>
-            <div className="text-xl font-bold text-foreground">
-              {formatCurrency(currentRevenueCents)}
-            </div>
-          </div>
-
-          {/* Days Worked */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Calendar className="h-3.5 w-3.5" />
-              {t('daysWorked')}
-            </div>
-            <div className="text-xl font-bold text-foreground">
-              {actualDaysWorked} / {totalWorkDaysInPeriod}
-            </div>
-          </div>
-
-          {/* Break-Even Gap (only show if not reached and there's a higher goal) */}
-          {hasConfiguredGoal && breakEvenRevenueGapCents > 0 && (
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-xs text-amber-600">
-                <Target className="h-3.5 w-3.5" />
-                {t('toBreakEven')}
-              </div>
-              <div className="text-xl font-bold text-amber-600">
-                {formatCurrency(breakEvenRevenueGapCents)}
-              </div>
-            </div>
-          )}
-
-          {/* Goal Gap */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Target className="h-3.5 w-3.5" />
-              {t('toGoal')}
-              <Button
-                ref={editButton}
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5 ml-auto"
-                onClick={() => setIsEditingGoal(true)}
-                aria-label={t('editGoal.edit')}
-              >
-                <Pencil className="h-3 w-3" />
-              </Button>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="text-xl font-bold text-foreground">
-                {formatCurrency(effectiveRevenueGapCents)}
-              </div>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                {hasConfiguredGoal ? t('editGoal.manualGoal') : t('editGoal.calculatedGoal')}
-              </Badge>
-            </div>
-          </div>
-        </div>
-
-        {/* Projection Message */}
-        {currentPercent < 100 && currentRevenueCents > 0 && (
-          <div className={cn('rounded-lg p-4 space-y-2', config.bgColor)}>
-            <div className="flex items-start gap-2">
-              <TrendingUp className={cn('h-4 w-4 mt-0.5 flex-shrink-0', config.color)} />
-              <div className="space-y-1">
-                <p className={cn('text-sm font-medium', config.color)}>
-                  {t('projection', {
-                    days: daysToBreakEven,
-                    remaining: remainingWorkingDays
-                  })}
-                </p>
-                {daysToBreakEven > remainingWorkingDays && (
-                  <p className="text-xs text-muted-foreground">
-                    {t('atRisk')}
-                  </p>
+              <GoalFact icon={Target} label={t('toGoal')} value={format(goal.goalGapCents)} />
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">
+                  {goal.isManual ? t('editGoal.manualGoal') : t('editGoal.calculatedGoal')}
+                </Badge>
+                {onGoalSaved && (
+                  <Button
+                    ref={editButton}
+                    variant="ghost"
+                    size="icon"
+                    className="relative h-8 w-8 after:absolute after:-inset-1.5"
+                    onClick={() => setIsEditingGoal(true)}
+                    aria-label={t('editGoal.edit')}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 )}
               </div>
             </div>
           </div>
-        )}
 
-        {/* No Revenue Yet Message */}
-        {currentPercent < 100 && currentRevenueCents === 0 && (
-          <div className={cn('rounded-lg p-4', config.bgColor)}>
-            <div className="flex items-start gap-2">
-              <AlertCircle className={cn('h-4 w-4 mt-0.5 flex-shrink-0', config.color)} />
-              <div>
-                <p className={cn('text-sm font-medium', config.color)}>
-                  {t('noRevenueYet')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t('noRevenueHelp', { remaining: remainingWorkingDays })}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Success Message */}
-        {currentPercent >= 100 && (
-          <div className={cn('rounded-lg p-4', config.bgColor)}>
-            <div className="flex items-start gap-2">
-              <Trophy className={cn('h-5 w-5 flex-shrink-0', config.color)} />
-              <div>
-                <p className={cn('text-sm font-semibold', config.color)}>
-                  {t('congratulations')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t('goalReached', {
-                    excess: formatCurrency(currentRevenueCents - effectiveTargetCents)
-                  })}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Suggestion */}
-        {currentPercent < 100 && effectiveRevenueGapCents > 0 && (
-          <div className="border-t pt-4">
-            <div className="flex items-start gap-2">
-              <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
-              <div className="text-sm">
-                <p className="font-medium text-foreground mb-1">
-                  {t('suggestion.title')}
-                </p>
-                <p className="text-muted-foreground">
-                  {t('suggestion.message', {
-                    daily: formatCurrency(suggestedDailyRevenue),
-                    remainingDays: Math.max(1, remainingWorkingDays)
-                  })}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </CardContent>
+          <GoalMessage
+            goal={goal}
+            currentRevenueCents={currentRevenueCents}
+            remainingWorkingDays={remainingWorkingDays}
+          />
+        </CardContent>
       )}
 
-      {isEditingGoal && (
+      {isEditingGoal && onGoalSaved && (
         <MonthlyGoalDialog
           clinicId={clinicId}
-          breakEvenCents={monthlyTargetCents}
+          breakEvenCents={breakEvenCents}
           onClose={() => setIsEditingGoal(false)}
           onSaved={onGoalSaved}
           openedBy={editButton}
         />
       )}
     </Card>
+  )
+}
+
+function GoalFact({ icon: Icon, label, value, className }: {
+  icon: LucideIcon
+  label: string
+  value: string
+  className?: string
+}) {
+  return (
+    <div className={cn('min-w-0 space-y-1 text-foreground', className)}>
+      <p className={cn('flex items-center gap-1.5 text-xs', className ?? 'text-muted-foreground')}>
+        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {label}
+      </p>
+      <p className="break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p>
+    </div>
+  )
+}
+
+function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
+  goal: MonthlyGoalSummary
+  currentRevenueCents: number
+  remainingWorkingDays: number
+}) {
+  const t = useTranslations('dashboardComponents.breakEvenProgress')
+  const { format } = usePanelCurrency()
+  const styles = STATUS_STYLES[goal.status]
+
+  if (goal.status === 'success') {
+    return (
+      <GoalNote icon={Trophy} styles={styles} title={t('congratulations')}>
+        {t('goalReached', { excess: format(currentRevenueCents - goal.targetCents) })}
+      </GoalNote>
+    )
+  }
+
+  const isLate = goal.daysAtCurrentPace !== null && goal.daysAtCurrentPace > remainingWorkingDays
+
+  return (
+    <>
+      {goal.daysAtCurrentPace === null ? (
+        <GoalNote icon={AlertCircle} styles={styles} title={t('noRevenueYet')}>
+          {t('noRevenueHelp', { remaining: remainingWorkingDays })}
+        </GoalNote>
+      ) : (
+        <GoalNote
+          icon={TrendingUp}
+          styles={styles}
+          title={t(isLate ? 'projectionLate' : 'projection', {
+            days: goal.daysAtCurrentPace,
+            remaining: remainingWorkingDays,
+          })}
+        >
+          {isLate ? t('atRisk') : null}
+        </GoalNote>
+      )}
+      <div className="flex items-start gap-2 border-t pt-4 text-sm">
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-500" aria-hidden="true" />
+        <div>
+          <p className="mb-1 font-medium">{t('suggestion.title')}</p>
+          <p className="text-muted-foreground">
+            {remainingWorkingDays > 0
+              ? t('suggestion.message', { daily: format(goal.dailyNeededCents), remainingDays: remainingWorkingDays })
+              : t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })}
+          </p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function GoalNote({ icon: Icon, styles, title, children }: {
+  icon: LucideIcon
+  styles: (typeof STATUS_STYLES)[GoalStatus]
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={cn('flex items-start gap-2 rounded-lg p-4', styles.surface)}>
+      <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', styles.text)} aria-hidden="true" />
+      <div className="space-y-1">
+        <p className={cn('text-sm font-medium', styles.text)}>{title}</p>
+        {children && <p className="text-xs text-muted-foreground">{children}</p>}
+      </div>
+    </div>
   )
 }
