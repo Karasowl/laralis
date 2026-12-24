@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { FormProvider, useForm } from 'react-hook-form'
 import { FormModal } from '@/components/ui/form-modal'
+import { FocusedContent } from './FocusedContent'
 import { EMPTY_LINE } from './RecipeLines'
 import {
   draftFromService,
@@ -86,16 +87,18 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
         cancelLabel={tCommon('cancel')}
         submitLabel={tCommon('save')}
       >
-        <FormProvider {...form}>
-          <ServiceForm
-            service={service}
-            categoryLabel={categoryName(categories, draft.category)}
-            supplyOptions={options}
-            onAddSeveral={() => several.setOpen(true)}
-            figures={figures}
-            costPerMinuteCents={costPerMinuteCents}
-          />
-        </FormProvider>
+        <FocusedContent>
+          <FormProvider {...form}>
+            <ServiceForm
+              service={service}
+              categoryLabel={categoryName(categories, draft.category)}
+              supplyOptions={options}
+              onAddSeveral={() => several.setOpen(true)}
+              figures={figures}
+              costPerMinuteCents={costPerMinuteCents}
+            />
+          </FormProvider>
+        </FocusedContent>
       </FormModal>
       <SupplyMultiSelector
         open={several.open}

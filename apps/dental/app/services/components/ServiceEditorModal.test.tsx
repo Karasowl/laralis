@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { RecipeModal } from './RecipeModal'
 import { ServiceEditorModal } from './ServiceEditorModal'
 
 vi.mock('next-intl', () => {
@@ -62,6 +63,11 @@ describe('ServiceEditorModal', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
+  it('takes the keyboard into the window, because the shared one leaves it on the list behind', async () => {
+    open({ service })
+    await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+  })
+
   it('works out the price from the markup and the markup from the price, on each key', () => {
     const { field, type } = open()
     expect(field('target_price').value).toBe('165.36')
@@ -117,5 +123,12 @@ describe('ServiceEditorModal', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
     expect(onClose).not.toHaveBeenCalled()
     expect(field(/fields\.name/).value).toBe('Resina compuesta')
+  })
+})
+
+describe('RecipeModal', () => {
+  it('takes the keyboard into the window too', async () => {
+    render(<RecipeModal service={service} supplies={supplies} onClose={vi.fn()} onSave={vi.fn()} />)
+    await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
   })
 })
