@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z, type ZodError } from 'zod'
@@ -87,6 +88,11 @@ async function lastCreatedDate(expenseId: string, clinicId: string): Promise<str
   return dates.sort().pop() ?? null
 }
 
+/** An expense always gets the same id for its asset, so saving it again never creates a second one */
+const assetIdOf = (expenseId: string) =>
+  createHash('sha256').update(`asset:${expenseId}`).digest('hex')
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5')
+
 export async function createExpenseInConvex(clinicId: string, rawBody: Record<string, unknown>) {
   // The person saves again when the answer got lost on the way, and that expense is already here
   const sentId = z.string().uuid().safeParse(rawBody.id).data
@@ -119,23 +125,11 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   const now = new Date().toISOString()
   const amountCents = amount_cents || 0
   const expenseId = sentId && !known ? sentId : crypto.randomUUID()
-  let expense = {
-    ...expenseData,
-    id: expenseId,
-    amount_cents: amountCents,
-    ...category,
-    clinic_id: clinicId,
-    auto_processed: false,
-    next_recurrence_date: firstDueDate(expenseData),
-    created_at: now,
-    updated_at: now,
-  } as ImportedRecord
-
-  await upsertConvexDocumentByLegacyId('expenses', expenseId, expense)
+  let assetId: string | null = null
 
   if (create_asset && asset_name && asset_useful_life_years) {
-    const assetId = crypto.randomUUID()
-    const asset = {
+    assetId = assetIdOf(expenseId)
+    await upsertConvexDocumentByLegacyId('assets', assetId, {
       id: assetId,
       clinic_id: clinicId,
       name: asset_name,
@@ -151,22 +145,25 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
       acquisition_date: expenseData.expense_date,
       created_at: now,
       updated_at: now,
-    }
-    await upsertConvexDocumentByLegacyId('assets', assetId, asset)
-    expense = {
-      ...expense,
-      related_asset_id: assetId,
-      auto_processed: true,
-      updated_at: now,
-    }
-    await patchConvexDocumentByLegacyId('expenses', expenseId, expense)
+    })
   }
+  const inStock = await movePurchasedStock(clinicId, null, expenseData, expenseId)
 
-  if (await movePurchasedStock(clinicId, null, expenseData)) {
-    expense = { ...expense, auto_processed: true, updated_at: now }
-    await patchConvexDocumentByLegacyId('expenses', expenseId, expense)
-    await refreshLastPurchase(clinicId, [expenseData.related_supply_id])
+  // It is stored last and complete, so finding it means that nothing is missing
+  const expense = {
+    ...expenseData,
+    id: expenseId,
+    amount_cents: amountCents,
+    ...category,
+    clinic_id: clinicId,
+    ...(assetId && { related_asset_id: assetId }),
+    auto_processed: inStock || Boolean(assetId),
+    next_recurrence_date: firstDueDate(expenseData),
+    created_at: now,
+    updated_at: now,
   }
+  await upsertConvexDocumentByLegacyId('expenses', expenseId, expense)
+  if (inStock) await refreshLastPurchase(clinicId, [expenseData.related_supply_id])
 
   return NextResponse.json({ data: expense }, { status: 201 })
 }

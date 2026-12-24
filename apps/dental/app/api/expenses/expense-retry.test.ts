@@ -1,0 +1,83 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+type Row = Record<string, any>
+const db = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, any>[]>, writes: 0, failAt: -1 }))
+const table = (name: string) => (db.tables[name] ??= [])
+const json = (value: unknown) => JSON.parse(JSON.stringify(value))
+/** Writes the whole row or nothing, as Convex does. The write number `failAt` never arrives */
+const write = (change: () => void) => {
+  if (db.writes++ === db.failAt) throw new Error('Convex does not answer')
+  change()
+}
+
+vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
+vi.mock('@/lib/middleware/with-permission', () => ({
+  withPermission: (_permission: string, handler: any) => (request: NextRequest) => handler(request, { clinicId: 'a' }),
+}))
+vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true, shouldUseConvexOnlyWritePath: () => true }))
+vi.mock('@/lib/convex/server', () => ({
+  getConvexDocumentByLegacyId: async (name: string, id: string) => json(table(name).find((row) => row.id === id) ?? null),
+  listConvexDocumentsByClinic: async (name: string, clinicId: string) => table(name).filter((row) => row.clinic_id === clinicId),
+  listConvexTable: async (name: string) => table(name),
+  upsertConvexDocumentByLegacyId: async (name: string, id: string, row: Row) => write(() => {
+    db.tables[name] = [...table(name).filter((item) => item.id !== id), { ...row, id }]
+  }),
+  patchConvexDocumentByLegacyId: async (name: string, id: string, patch: Row) => write(() => {
+    Object.assign(table(name).find((row) => row.id === id)!, patch)
+  }),
+  deleteConvexDocumentByLegacyId: async (name: string, id: string) => write(() => {
+    db.tables[name] = table(name).filter((row) => row.id !== id)
+  }),
+}))
+
+import { POST } from './route'
+
+const chair = { create_asset: true, asset_name: 'Sillón', asset_useful_life_years: 5 }
+const box = { related_supply_id: 'gloves', quantity: 1 }
+const save = (purchase: Row) => POST(new NextRequest('http://localhost/api/expenses', {
+  method: 'POST',
+  body: JSON.stringify({
+    id: '11111111-1111-4111-8111-111111111111', expense_date: '2026-12-10', category: 'Otros', amount_cents: 500000, ...purchase,
+  }),
+}))
+const reset = (failAt = -1) => {
+  Object.assign(db, { writes: 0, failAt, tables: {
+    categories: [{ id: '00000000-0000-4000-8000-000000000000', entity_type: 'expense', name: 'otros', display_name: 'Otros', is_system: true, is_active: true }],
+    supplies: [{ id: 'gloves', clinic_id: 'a', portions: 100, stock_quantity: 40 }],
+  } })
+}
+const stored = () => ({
+  expenses: table('expenses').map((row) => [row.auto_processed, row.related_asset_id === table('assets')[0]?.id]),
+  assets: table('assets').length,
+  stock: table('supplies')[0].stock_quantity,
+})
+
+beforeEach(() => reset())
+
+describe('a purchase that the server left halfway and the person saves again', () => {
+  it.each([
+    ['a box of a supply', box, { assets: 0, stock: 140 }],
+    ['an asset', chair, { assets: 1, stock: 40 }],
+    ['both', { ...box, ...chair }, { assets: 1, stock: 140 }],
+  ])('stores %s complete and only once', async (_name, purchase, expected) => {
+    await save(purchase)
+    const writes = db.writes
+    const whole = { expenses: [[true, true]], ...expected }
+    expect(stored()).toEqual(whole)
+
+    for (let failAt = 0; failAt < writes; failAt += 1) {
+      reset(failAt)
+      expect((await save(purchase)).status).toBe(500)
+      expect((await save(purchase)).ok).toBe(true)
+      expect({ failAt, ...stored() }).toEqual({ failAt, ...whole })
+    }
+  })
+
+  it('stores it once when the second tap arrives while the first one is still running', async () => {
+    await Promise.all([save({ ...box, ...chair }), save({ ...box, ...chair })])
+    expect(stored()).toEqual({ expenses: [[true, true]], assets: 1, stock: 140 })
+  })
+})

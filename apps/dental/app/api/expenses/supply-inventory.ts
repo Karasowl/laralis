@@ -19,13 +19,18 @@ type Purchase = {
 }
 
 /** Returns false when the clinic does not have the supply */
-async function addPresentations(clinicId: string, supplyId: string | null | undefined, presentations: number) {
+async function addPresentations(
+  clinicId: string, supplyId: string | null | undefined, presentations: number, newExpenseId: string | null = null
+) {
   const supply = await getClinicRecord('supplies', supplyId, clinicId)
   if (!supplyId || !supply) return false
+  // A first attempt added them and stopped before the expense was stored
+  if (newExpenseId && supply.last_stock_expense_id === newExpenseId) return true
   if (presentations !== 0) {
     const portions = presentations * portionsPerPresentation(supply)
     await patchConvexDocumentByLegacyId('supplies', supplyId, {
       stock_quantity: Math.max(0, (Number(supply.stock_quantity) || 0) + portions),
+      last_stock_expense_id: newExpenseId,
       updated_at: new Date().toISOString(),
     })
   }
@@ -45,7 +50,9 @@ export const paysTheSame = (before: Purchase, after: Purchase) =>
  * 2 boxes of 10 make 25. After using 22 there are 3, and correcting the purchase to
  * 3 boxes must leave 13. Returns whether the purchase is in the stock.
  */
-export async function movePurchasedStock(clinicId: string, before: Purchase | null, after: Purchase | null) {
+export async function movePurchasedStock(
+  clinicId: string, before: Purchase | null, after: Purchase | null, newExpenseId?: string
+) {
   const added = before && isInStock(before) ? before.quantity || 0 : 0
   const bought = after?.quantity || 0
 
@@ -53,7 +60,7 @@ export async function movePurchasedStock(clinicId: string, before: Purchase | nu
     return (await addPresentations(clinicId, after.related_supply_id, bought - added)) && bought > 0
   }
   await addPresentations(clinicId, before?.related_supply_id, -added)
-  return (await addPresentations(clinicId, after?.related_supply_id, bought)) && bought > 0
+  return (await addPresentations(clinicId, after?.related_supply_id, bought, newExpenseId)) && bought > 0
 }
 
 /**
