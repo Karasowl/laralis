@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { translatePage } from '@/lib/patients/translated-page'
 import type { Prescription } from '@/lib/types'
+import { emptyMedication, emptyPrescriptionForm, type PrescriptionFormData } from '../prescription-form-values'
 import { NO_FILTERS } from '../prescription-list'
+import { MedicationFields } from './MedicationFields'
 import { PrescriptionFilters } from './PrescriptionFilters'
 import { PrescriptionView } from './PrescriptionView'
 
@@ -53,4 +56,16 @@ it('the detail that is open says what changed with the page translated by the br
   expect(text).toContain('fields.license: 222')
   expect(text).toContain('1. Amoxicilina 875 mg')
   expect(text).toContain('fields.quantity: 14')
+})
+
+it('the medications count again with the page translated by the browser', async () => {
+  function Medications() {
+    const items = [emptyMedication(), emptyMedication()]
+    const form = useForm<PrescriptionFormData>({ defaultValues: { ...emptyPrescriptionForm('2026-12-01'), items } })
+    return <MedicationFields form={form} errorText={() => undefined} />
+  }
+  render(<Medications />)
+  await step(() => fireEvent.click(screen.getAllByRole('button', { name: 'actions.remove_medication' })[0]))
+
+  expect(screen.getByRole('group').textContent).toContain('fields.medication 1')
 })

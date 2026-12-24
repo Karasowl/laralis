@@ -53,9 +53,8 @@ export function MedicationFields({ form, errorText }: MedicationFieldsProps) {
           <Card key={id} role="group" tabIndex={-1} aria-label={`${t('fields.medication')} ${index + 1}`}>
             <CardContent className="space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">
-                  {t('fields.medication')} {index + 1}
-                </span>
+                {/* In one piece, or on a page translated by the browser it keeps its number when another one is removed */}
+                <span className="text-sm font-medium text-muted-foreground">{`${t('fields.medication')} ${index + 1}`}</span>
                 {fields.length > 1 && (
                   <Button
                     type="button"
