@@ -10,7 +10,7 @@ describe('parseGoalCents', () => {
   })
 
   it('refuses what is not an amount, instead of saving a zero', () => {
-    for (const typed of ['12e', '-5', 'abc', '.', '1,5', '1.2.3', '9'.repeat(20)]) {
+    for (const typed of ['12e', '-5', 'abc', '.', '1,5', '1.2.3', '95.000', '9'.repeat(20)]) {
       expect(parseGoalCents(typed), typed).toBeNull()
     }
   })

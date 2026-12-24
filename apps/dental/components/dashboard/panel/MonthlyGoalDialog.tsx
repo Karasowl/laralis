@@ -30,7 +30,8 @@ interface MonthlyGoalDialogProps {
 
 /**
  * Mounted only while it is open. Saving the goal writes the whole time settings
- * record, so the button waits until the current one has been read.
+ * record, so the button waits until the current one has been read. While it
+ * saves nothing can be changed or closed: a correction made then would be lost.
  */
 export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, openedBy }: MonthlyGoalDialogProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress.editGoal')
@@ -70,7 +71,7 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
       <DialogContent
         className="max-h-[95dvh] overflow-y-auto sm:max-w-[400px]"
         onCloseAutoFocus={(event) => {
@@ -98,6 +99,7 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
                 className={symbol.length > 1 ? 'pl-14' : 'pl-7'}
                 value={value}
                 onChange={(event) => setTyped(event.target.value)}
+                readOnly={saving}
                 aria-invalid={invalid}
                 aria-describedby="monthly-goal-help"
               />
@@ -128,7 +130,7 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={!canSave}>

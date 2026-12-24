@@ -1,6 +1,7 @@
 import { pesosToCents } from '@/lib/money'
 
-const TYPED_AMOUNT = /^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/
+// No more than two decimals: "95.000" is ninety five thousand in half of Latin America, not 95 pesos
+const TYPED_AMOUNT = /^(\d+|\d{1,3}(,\d{3})+)?(\.\d{0,2})?$/
 
 /** Cents of a typed or pasted amount, zero when it is empty, or null when it cannot be read. */
 export function parseGoalCents(typed: string): number | null {
