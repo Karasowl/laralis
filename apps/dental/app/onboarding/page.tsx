@@ -82,6 +82,7 @@ export default function OnboardingPage() {
     steps,
     currentStep,
     data,
+    errors,
     loading,
     updateData,
     nextStep,
@@ -99,9 +100,9 @@ export default function OnboardingPage() {
       case 0:
         return <WelcomeStep />
       case 1:
-        return <WorkspaceStep data={data} onChange={updateData} />
+        return <WorkspaceStep data={data} errors={errors} onChange={updateData} />
       case 2:
-        return <ClinicStep data={data} onChange={updateData} />
+        return <ClinicStep data={data} errors={errors} onChange={updateData} />
       case 3:
         return (
           <ChecklistStep

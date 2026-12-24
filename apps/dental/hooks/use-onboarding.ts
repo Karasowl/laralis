@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -15,6 +15,12 @@ export interface OnboardingData {
   clinicPhone?: string
   clinicEmail?: string
 }
+
+/** What the person has to fix before going on, next to the field where it is. */
+export type OnboardingErrors = Partial<Record<keyof OnboardingData, string>>
+
+const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
+const clean = (text?: string) => (text ?? '').trim()
 
 export interface OnboardingStep {
   id: number
@@ -32,6 +38,9 @@ export function useOnboarding() {
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState<Partial<OnboardingData>>({})
   const [created, setCreated] = useState(false)
+  const [errors, setErrors] = useState<OnboardingErrors>({})
+  // Two quick taps on "Next" would create two workspaces, and the setup would be split between them
+  const creating = useRef(false)
 
   // Define steps
   const steps: OnboardingStep[] = [
@@ -106,22 +115,22 @@ export function useOnboarding() {
   // Update data
   const updateData = useCallback((updates: Partial<OnboardingData>) => {
     setData(prev => ({ ...prev, ...updates }))
+    setErrors({})
   }, [])
 
   // Validate current step
   const validateStep = useCallback((): boolean => {
-    if (currentStep === 1) {
-      if (!data.workspaceName) {
-        toast.error(t('errors.workspaceNameRequired'))
-        return false
-      }
-    } else if (currentStep === 2) {
-      if (!data.clinicName) {
-        toast.error(t('errors.clinicNameRequired'))
-        return false
-      }
+    const found: OnboardingErrors = {}
+    if (currentStep === 1 && !clean(data.workspaceName)) {
+      found.workspaceName = t('errors.workspaceNameRequired')
     }
-    return true
+    if (currentStep === 2) {
+      if (!clean(data.clinicName)) found.clinicName = t('errors.clinicNameRequired')
+      const email = clean(data.clinicEmail)
+      if (email && !isEmail(email)) found.clinicEmail = t('errors.clinicEmailInvalid')
+    }
+    setErrors(found)
+    return Object.keys(found).length === 0
   }, [currentStep, data, t])
 
   // Async validation for requirements-based steps
@@ -162,22 +171,25 @@ export function useOnboarding() {
     if (!validateStep()) return
     // If moving past clinic step, create workspace + clinic now to enable next requirements
     if (currentStep === 2 && !created) {
+      if (creating.current) return
+      creating.current = true
       try {
         setLoading(true)
         const response = await fetch('/api/onboarding', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            workspace: { name: data.workspaceName, description: data.workspaceType || '' },
-            clinic: { name: data.clinicName, address: data.clinicAddress, phone: data.clinicPhone, email: data.clinicEmail }
+            workspace: { name: clean(data.workspaceName), description: clean(data.workspaceType) },
+            clinic: {
+              name: clean(data.clinicName),
+              address: clean(data.clinicAddress),
+              phone: clean(data.clinicPhone),
+              email: clean(data.clinicEmail),
+            }
           })
         })
         if (!response.ok) {
-          // Obtener el mensaje de error real del servidor
-          const errorData = await response.json().catch(() => ({}))
-          const errorMessage = errorData?.error || errorData?.details || 'Failed to create workspace/clinic'
-          console.error('[onboarding] API error:', { status: response.status, errorData })
-          throw new Error(errorMessage)
+          throw new Error(`${response.status} ${await response.text().catch(() => '')}`)
         }
         // Persist cookies/localStorage for clinic/workspace para que las siguientes
         // pantallas (setup) tengan contexto inmediatamente
@@ -193,8 +205,8 @@ export function useOnboarding() {
           try {
             if (wsId) localStorage.setItem('selectedWorkspaceId', wsId)
             if (clinicId) localStorage.setItem('selectedClinicId', clinicId)
-            if (data.workspaceName) localStorage.setItem('selectedWorkspaceName', String(data.workspaceName))
-            if (data.clinicName) localStorage.setItem('selectedClinicName', String(data.clinicName))
+            if (ws?.name) localStorage.setItem('selectedWorkspaceName', ws.name)
+            if (clinic?.name) localStorage.setItem('selectedClinicName', clinic.name)
           } catch {}
           if (ws?.id) {
             setWorkspace({
@@ -211,18 +223,15 @@ export function useOnboarding() {
         setCreated(true)
         // A partir de aquí ya queremos llevar al usuario a la pantalla
         // de Configuración Inicial de página completa (con barra lateral),
-        // no continuar el flujo en modal.
+        // no continuar el flujo en modal. El botón sigue en espera hasta que llegue.
         router.push('/setup')
         return
       } catch (e) {
-        // Mostrar el error específico en lugar del genérico
-        const errorMessage = e instanceof Error ? e.message : t('errors.genericDescription')
         console.error('[onboarding] Failed to create:', e)
-        toast.error(errorMessage)
+        toast.error(t('errors.genericDescription'))
+        creating.current = false
         setLoading(false)
         return
-      } finally {
-        setLoading(false)
       }
     }
     // Para los pasos de requisitos, si por alguna razón seguimos en el
@@ -289,6 +298,7 @@ export function useOnboarding() {
     steps,
     currentStep,
     data,
+    errors,
     loading,
     updateData,
     nextStep,

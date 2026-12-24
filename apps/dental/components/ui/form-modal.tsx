@@ -203,6 +203,8 @@ interface SimpleModalProps {
   trigger?: React.ReactNode;
   maxWidth?: MaxWidth;
   className?: string;
+  /** False for a window with nothing behind it: no X, and Back leaves the page. */
+  canClose?: boolean;
 }
 
 export function SimpleModal({
@@ -214,12 +216,14 @@ export function SimpleModal({
   trigger,
   maxWidth = 'lg',
   className,
+  canClose = true,
 }: SimpleModalProps) {
   return (
     <MobileModal open={open} onOpenChange={onOpenChange}>
       {trigger && <MobileModalTrigger asChild>{trigger}</MobileModalTrigger>}
       <MobileModalContent
         className={cn(maxWidthClasses[maxWidth], className)}
+        hideCloseButton={!canClose}
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
         <MobileModalHeader>

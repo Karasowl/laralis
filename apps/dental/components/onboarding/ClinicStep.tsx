@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl'
 import { FormSection, FormGrid, InputField } from '@/components/ui/form-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Info } from 'lucide-react'
-import { OnboardingData } from '@/hooks/use-onboarding'
+import { OnboardingData, OnboardingErrors } from '@/hooks/use-onboarding'
 
 interface ClinicStepProps {
   data: Partial<OnboardingData>
+  errors: OnboardingErrors
   onChange: (updates: Partial<OnboardingData>) => void
 }
 
@@ -19,7 +20,7 @@ function fieldValue(value: FieldChange) {
   return value.target.value
 }
 
-export function ClinicStep({ data, onChange }: ClinicStepProps) {
+export function ClinicStep({ data, errors, onChange }: ClinicStepProps) {
   const t = useTranslations('onboarding')
 
   return (
@@ -32,6 +33,7 @@ export function ClinicStep({ data, onChange }: ClinicStepProps) {
             value={data.clinicName || ''}
             onChange={(value: FieldChange) => onChange({ clinicName: fieldValue(value) })}
             placeholder={t('clinicStep.namePlaceholder')}
+            error={errors.clinicName}
             required
           />
 
@@ -52,14 +54,16 @@ export function ClinicStep({ data, onChange }: ClinicStepProps) {
             onChange={(value: FieldChange) => onChange({ clinicPhone: fieldValue(value) })}
             placeholder={t('clinicStep.phonePlaceholder')}
             type="text"
+            inputMode="tel"
           />
 
           <InputField
             id="onboarding-clinic-email"
-            label="Email"
+            label={t('clinicStep.emailLabel')}
             value={data.clinicEmail || ''}
             onChange={(value: FieldChange) => onChange({ clinicEmail: fieldValue(value) })}
             placeholder={t('clinicStep.emailPlaceholder')}
+            error={errors.clinicEmail}
             type="email"
           />
         </FormGrid>

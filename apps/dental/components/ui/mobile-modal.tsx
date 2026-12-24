@@ -79,21 +79,24 @@ const MobileModalContent = React.forwardRef<
         }}
         {...props}
       >
-        <CloseOnBack />
-        <SheetHandle sheetRef={contentRef} onClose={() => closeRef.current?.click()} />
+        {!hideCloseButton && (
+          <>
+            <CloseOnBack />
+            <SheetHandle sheetRef={contentRef} onClose={() => closeRef.current?.click()} />
+          </>
+        )}
 
         {children}
 
-        <DialogPrimitive.Close
-          ref={closeRef}
-          className={cn(
-            "absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
-            hideCloseButton && "hidden"
-          )}
-          aria-label={t('close')}
-        >
-          <X className="h-5 w-5" />
-        </DialogPrimitive.Close>
+        {!hideCloseButton && (
+          <DialogPrimitive.Close
+            ref={closeRef}
+            className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+            aria-label={t('close')}
+          >
+            <X className="h-5 w-5" />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </MobileModalPortal>
   )
