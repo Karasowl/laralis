@@ -3885,7 +3885,10 @@
         "calculatedGoal": "Calculated",
         "cancel": "Cancel",
         "save": "Save",
-        "saving": "Saving..."
+        "saving": "Saving...",
+        "emptyHelp": "Leave it empty to use the calculated goal",
+        "needsTimeSettings": "Set the clinic work days and hours before choosing a goal",
+        "loadError": "The saved goal could not be loaded. Close this window and try again."
       }
     },
     "businessMetrics": {

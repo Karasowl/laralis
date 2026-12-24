@@ -24,6 +24,7 @@ import { AcquisitionTrendsChart } from '@/components/dashboard/marketing/Acquisi
 import { ChannelROIChart } from '@/components/dashboard/marketing/ChannelROIChart'
 import { CACTrendChart } from '@/components/dashboard/marketing/CACTrendChart'
 import { CampaignROISection } from '@/components/dashboard/CampaignROISection'
+import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
 import { MonthlyProfitSimulator } from '@/components/dashboard/MonthlyProfitSimulator'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -270,7 +271,8 @@ export default function InsightsPage() {
 
   // Time settings for monthly goal
   const {
-    settings: timeSettings
+    settings: timeSettings,
+    refreshData: reloadTimeSettings
   } = useTimeSettings({ clinicId: dashboardClinicId, autoLoad: canViewFinance })
 
   // Categories for service filtering
@@ -537,6 +539,7 @@ export default function InsightsPage() {
 
   return (
     <AppLayout>
+      <PanelCurrencyProvider>
       <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-4 sm:space-y-6">
         <PageHeader
           title={t('title')}
@@ -589,8 +592,9 @@ export default function InsightsPage() {
                 )}
 
                 {/* Break-Even Progress - Compact hero card at top */}
-                {isCurrentCalendarMonth && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
+                {dashboardClinicId && isCurrentCalendarMonth && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
                   <BreakEvenProgress
+                    clinicId={dashboardClinicId}
                     monthlyTargetCents={equilibriumData.monthlyTargetCents}
                     monthlyGoalCents={timeSettings?.monthly_goal_cents}
                     currentRevenueCents={equilibriumData.currentRevenueCents}
@@ -602,6 +606,7 @@ export default function InsightsPage() {
                     totalWorkDaysInPeriod={equilibriumData.totalWorkDaysInPeriod}
                     elapsedDays={equilibriumData.elapsedDays}
                     remainingWorkingDays={equilibriumData.remainingWorkingDays}
+                    onGoalSaved={reloadTimeSettings}
                   />
                 )}
 
@@ -888,6 +893,7 @@ export default function InsightsPage() {
           </TabsContent>
         </Tabs>
       </div>
+      </PanelCurrencyProvider>
     </AppLayout>
   )
 }

@@ -4150,7 +4150,10 @@
         "calculatedGoal": "Calculada",
         "cancel": "Cancelar",
         "save": "Guardar",
-        "saving": "Guardando..."
+        "saving": "Guardando...",
+        "emptyHelp": "Déjalo vacío para usar la meta calculada",
+        "needsTimeSettings": "Antes de fijar una meta, configura los días y las horas de trabajo de la clínica",
+        "loadError": "No se pudo cargar la meta guardada. Cierra esta ventana y vuelve a intentarlo."
       }
     },
     "businessMetrics": {
