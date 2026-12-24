@@ -20,6 +20,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useExpenses } from '@/hooks/use-expenses'
 import { usePermissions } from '@/hooks/use-permissions'
+import type { Permission } from '@/lib/permissions/types'
 import { expenseFormSchema, type ExpenseFormData, type ExpenseWithRelations } from '@/lib/types/expenses'
 
 import {
@@ -57,10 +58,12 @@ export default function ExpensesPage() {
     refresh,
     clinicId,
   } = useExpenses()
-  const { can } = usePermissions()
-  const canCreate = can('expenses.create')
-  const canEdit = can('expenses.edit')
-  const canDelete = can('expenses.delete')
+  const { can, error: permissionsUnknown } = usePermissions()
+  // A dropped signal is not a missing permission, and the server checks every change anyway
+  const allowed = (permission: Permission) => Boolean(permissionsUnknown) || can(permission)
+  const canCreate = allowed('expenses.create')
+  const canEdit = allowed('expenses.edit')
+  const canDelete = allowed('expenses.delete')
 
   // Get all options from hook
   const {
@@ -163,22 +166,30 @@ export default function ExpensesPage() {
     if (success) closeEditModal()
   })
 
+  // The gate shows nothing while it reads the permissions, and says when they are missing
+  if (!allowed('expenses.view')) {
+    return (
+      <AppLayout>
+        <PermissionGate permission="expenses.view" fallbackType="message">{null}</PermissionGate>
+      </AppLayout>
+    )
+  }
+
   return (
     <AppLayout>
-      <PermissionGate permission="expenses.view" fallbackType="message">
-        <div className="container mx-auto max-w-7xl space-y-6 px-4 py-6">
-          <PageHeader
-            title={t('title')}
-            subtitle={t('subtitle')}
-            actions={
-              canCreate ? (
-                <Button onClick={openCreateModal} className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  {t('actions.new')}
-                </Button>
-              ) : undefined
-            }
-          />
+      <div className="container mx-auto max-w-7xl space-y-6 px-4 py-6">
+        <PageHeader
+          title={t('title')}
+          subtitle={t('subtitle')}
+          actions={
+            canCreate ? (
+              <Button onClick={openCreateModal} className="gap-2">
+                <Plus className="h-4 w-4" />
+                {t('actions.new')}
+              </Button>
+            ) : undefined
+          }
+        />
 
         <Alert className="bg-primary/10 border-primary/30 text-primary/95">
           <Info className="h-5 w-5" />
@@ -309,7 +320,6 @@ export default function ExpensesPage() {
           />
         )}
       </div>
-      </PermissionGate>
     </AppLayout>
   )
 }
