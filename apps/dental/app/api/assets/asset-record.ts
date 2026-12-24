@@ -41,13 +41,15 @@ export function assetMonthlyDepreciation({ purchase_price_cents, depreciation_mo
 
 export function summarizeAssets(assets: AssetFigures[]): AssetsSummary {
   const sum = (read: (asset: AssetFigures) => number) => assets.reduce((total, asset) => total + read(asset), 0);
+  // An unknown life is not a life of zero months
+  const withKnownLife = assets.filter((asset) => asset.depreciation_months > 0).length;
 
   return {
     monthly_depreciation_cents: sum(assetMonthlyDepreciation),
     total_investment_cents: sum((asset) => asset.purchase_price_cents),
     asset_count: assets.length,
-    average_depreciation_months: assets.length > 0
-      ? Math.round(sum((asset) => asset.depreciation_months) / assets.length)
+    average_depreciation_months: withKnownLife > 0
+      ? Math.round(sum((asset) => asset.depreciation_months) / withKnownLife)
       : 0,
     minimal_asset_present: assets.length > 0,
   };

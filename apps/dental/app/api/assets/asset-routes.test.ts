@@ -108,6 +108,11 @@ describe('assets saved from an expense', () => {
     })
   })
 
+  it('do not lower the average life while their months are unknown', async () => {
+    assets.push({ id: 'chair', clinic_id: OPEN_CLINIC, name: 'Sillón', purchase_price_cents: 9600000 })
+    expect(await summary()).toMatchObject({ asset_count: 2, average_depreciation_months: 60 })
+  })
+
   it('are not rewritten by reading them, and an edit wins over the old fields', async () => {
     await list()
     await summary()
