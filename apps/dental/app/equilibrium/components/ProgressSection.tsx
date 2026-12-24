@@ -110,13 +110,13 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
               ) : (
                 <>
                   <dl className="grid grid-cols-2 gap-4">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 flex-col justify-between">
                       <dt className="text-xs text-muted-foreground">{t('amount_needed')}</dt>
                       <dd className="break-words text-lg font-semibold tabular-nums">
                         <FitAmount amount={format(result.revenueGapCents)} />
                       </dd>
                     </div>
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 flex-col justify-between">
                       <dt className="text-xs text-muted-foreground">
                         {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
                       </dt>

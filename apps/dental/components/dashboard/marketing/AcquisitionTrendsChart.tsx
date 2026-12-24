@@ -116,7 +116,7 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
         </div>
 
         <dl className="grid grid-cols-3 gap-2 border-t pt-4 text-center sm:gap-4">
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col justify-between">
             <dt className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
               {t('growth_rate')}
               <HelpTip label={t('growth_rate')}>{t('growth_rate_help')}</HelpTip>
@@ -125,11 +125,11 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
               {change === null ? tCommon('notAvailable') : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
             </dd>
           </div>
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col justify-between">
             <dt className="text-xs text-muted-foreground sm:text-sm">{t(`average_by_${unit}`)}</dt>
             <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.average.toFixed(1)}</dd>
           </div>
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col justify-between">
             <dt className="text-xs text-muted-foreground sm:text-sm">
               {view.lastInProgress ? tPeriod(CURRENT_POINT[unit]) : t(`last_${unit}`)}
             </dt>
