@@ -2846,6 +2846,7 @@
       "costPerMinuteMissing": "The clinic's cost per minute is not set up. Complete the working time and the fixed costs.",
       "patientNotFound": "That patient no longer exists in this clinic",
       "paymentNotAllowed": "A cancelled or refunded treatment cannot be charged",
+      "refundNotAllowed": "Only a completed treatment can be refunded",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
       "serviceNotFound": "That service no longer exists in this clinic"
     },

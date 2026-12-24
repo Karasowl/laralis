@@ -9,6 +9,7 @@ import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/li
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { treatmentError } from '../../errors';
+import { withoutConvexFields } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic';
 
@@ -105,7 +106,7 @@ export async function POST(
 
       return NextResponse.json({
         data: {
-          ...treatment,
+          ...withoutConvexFields(treatment),
           ...patch,
           balance_cents: newBalance,
           payment_registered_cents: amount_cents,

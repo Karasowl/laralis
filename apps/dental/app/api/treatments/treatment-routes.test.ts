@@ -356,7 +356,29 @@ describe('charging and refunding', () => {
     }
   )
 
+  it('answers without the fields the database keeps for itself', async () => {
+    Object.assign(saved('booked')!, { status: 'completed', _creationTime: 1, convex_snapshot_source: 'backup' })
+
+    const paid = await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
+    const refunded = await REFUND(request('PATCH', { refund_reason: 'No quedó conforme' }), on('booked'))
+
+    for (const response of [paid, refunded]) {
+      const { data } = await response.json()
+      expect(data).toMatchObject({ id: 'booked', amount_paid_cents: 50000 })
+      expect(Object.keys(data).filter((key) => key.startsWith('_') || key.startsWith('convex_'))).toEqual([])
+    }
+  })
+
+  it('does not refund an appointment that has not happened', async () => {
+    const response = await REFUND(request('PATCH', { refund_reason: 'No vino' }), on('booked'))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'refund_not_allowed' })
+    expect(saved('booked')?.is_refunded).toBeFalsy()
+  })
+
   it('refunds only once', async () => {
+    Object.assign(saved('booked')!, { status: 'completed' })
     const refund = () => REFUND(request('PATCH', { refund_reason: 'No quedó conforme' }), on('booked'))
 
     expect((await refund()).status).toBe(200)
@@ -367,7 +389,7 @@ describe('charging and refunding', () => {
 
 describe('with another clinic open in a second tab', () => {
   beforeEach(() => {
-    tables.treatments.push(appointment('north', { clinic_id: OTHER_CLINIC }))
+    tables.treatments.push(appointment('north', { clinic_id: OTHER_CLINIC, status: 'completed' }))
   })
 
   it.each([

@@ -18,6 +18,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   payment_exceeds_balance: 'treatments.payment.amountExceedsBalance',
   payment_not_allowed: 'treatments.errors.paymentNotAllowed',
   price_required: 'treatments.errors.completedRequiresPrice',
+  refund_not_allowed: 'treatments.errors.refundNotAllowed',
   same_slot_batch: 'treatments.errors.sameSlotBatch',
   service_not_found: 'treatments.errors.serviceNotFound',
 }

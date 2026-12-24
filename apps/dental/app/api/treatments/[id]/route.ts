@@ -15,6 +15,7 @@ import { findBlockingAppointments } from '@/lib/calendar/server-conflicts';
 import { normalizeTreatmentForList } from '@/convex/treatmentList';
 import { centsSchema } from '../cents';
 import { appointmentConflict, treatmentError } from '../errors';
+import { withoutConvexFields, type TreatmentRow } from '../treatment-row';
 
 export const dynamic = 'force-dynamic'
 
@@ -41,14 +42,6 @@ const treatmentUpdateSchema = z.object({
 
 interface RouteParams {
   params: { id: string };
-}
-
-type TreatmentRow = Record<string, any>
-
-/** The treatment as the screens know it, without what Convex adds for itself */
-function withoutConvexFields(treatment: TreatmentRow): TreatmentRow {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...row } = treatment
-  return row
 }
 
 /** True when saving `next` takes time on the calendar that `current` did not have yet */

@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { treatmentError } from '../../errors';
+import { withoutConvexFields } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic'
 
@@ -82,6 +84,12 @@ export async function PATCH(
         }, { status: 400 })
       }
 
+      // Same rule the screen uses to offer it. A refund counts the materials and the time as
+      // lost, and an appointment that has not happened has not spent them
+      if (treatment.status !== 'completed') {
+        return treatmentError(409, 'refund_not_allowed', 'Only completed treatments can be refunded.')
+      }
+
       const refundedAt = new Date().toISOString()
       const patch = {
         is_refunded: true,
@@ -100,7 +108,7 @@ export async function PATCH(
 
       return NextResponse.json({
         data: {
-          ...treatment,
+          ...withoutConvexFields(treatment),
           ...patch,
         },
         message: 'Treatment refunded successfully',
