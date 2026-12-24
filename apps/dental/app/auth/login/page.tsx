@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -26,6 +26,7 @@ export default function LoginPage() {
   const tValidation = useTranslations('validation')
   const wantedPage = useSearchParams().get('redirectTo')
   const { login, loading, error, clearError } = useAuth()
+  const [remember, setRemember] = useState(false)
 
   // Schema for login form with translated messages
   const loginSchema = z.object({
@@ -47,7 +48,7 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     // When it works, the hook opens the app
-    await login(data)
+    await login({ ...data, remember })
   }
 
   return (
@@ -91,7 +92,12 @@ export default function LoginPage() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Checkbox id="remember" className="h-4 w-4" />
+              <Checkbox
+                id="remember"
+                className="h-4 w-4"
+                checked={remember}
+                onCheckedChange={(checked) => setRemember(checked === true)}
+              />
               <label htmlFor="remember" className="flex min-h-11 items-center text-xs text-muted-foreground sm:text-sm">
                 {t('rememberMe')}
               </label>

@@ -6,6 +6,8 @@
  * on their own with fetch. What is on screen and what is remembered lives in browser-cache.ts.
  */
 
+import { TAB_CLINIC_HEADER } from '@/lib/tab-clinic'
+
 /** Who is signed in, their clinics and what they can do in the active one. */
 export const SESSION_URL = '/api/permissions/session'
 
@@ -58,13 +60,16 @@ export interface SendOptions {
   method?: string
   body?: unknown
   headers?: Record<string, string>
+  /** To stop waiting. It fails as when no answer arrives. */
+  signal?: AbortSignal
 }
 
 /** Sends a change and returns what the API answered. Never repeats it: it could be saved twice. */
 export async function sendJson<T = unknown>(url: string, options: SendOptions = {}): Promise<T> {
-  const { method = 'POST', body, headers } = options
+  const { method = 'POST', body, headers, signal } = options
   const text = await request(url, {
     method,
+    signal,
     headers: { 'Content-Type': 'application/json', ...headers },
     ...(body ? { body: JSON.stringify(body) } : {}),
   })
@@ -291,6 +296,10 @@ export interface ApiWatcher {
   onChanged: () => void
   onSignedOut: () => void
   activeClinicId: () => string | undefined
+  /** The clinic of this tab. */
+  clinicToName: (path: string) => string | undefined
+  /** After each POST that worked, with the clinic that it named. */
+  onPosted: (path: string, body: unknown, answer: Response, clinicId?: string) => Promise<void> | void
 }
 
 /**
@@ -302,12 +311,15 @@ export interface ApiWatcher {
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
  *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
  *   change is not sent again if the clinic is another one by then, because it would be saved there.
+ * - The cookie with the active clinic is shared by all the tabs, and another one can change it at any time.
+ *   Each request says the clinic of its tab, so nobody saves in one that is not on their screen.
  * - Without connection, the error carries a text that can be shown as it is, except in /api/auth.
  *
  * It also takes care of the requests with which Next.js opens a screen. When one fails, Next.js loads
  * the address again from the start, and without connection that takes the person out of the app.
  */
-export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeClinicId }: ApiWatcher) {
+export function watchApiRequests(watcher: ApiWatcher) {
+  const { onChanging, onChanged, onSignedOut, activeClinicId, clinicToName, onPosted } = watcher
   const send = window.fetch.bind(window)
   let renewal: Promise<boolean> | null = null
   const renewSession = () => {
@@ -319,23 +331,27 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
     return renewal
   }
 
-  const watched: typeof window.fetch = async (input, init) => {
+  const watched: typeof window.fetch = async (input, options) => {
     const path = apiPath(input)
     if (!path) {
-      return opensScreen(init) ? whenConnected(() => send(input, init)) : send(input, init)
+      return opensScreen(options) ? whenConnected(() => send(input, options)) : send(input, options)
     }
 
+    const named = clinicToName(path)
+    const init = withClinicOfTab(input, options, named)
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     const changes = !READING_METHODS.includes(method) && !NOT_A_CHANGE.test(path)
     if (changes) onChanging()
     const clinicId = activeClinicId()
     try {
-      const response = await send(input, init)
-      if (path === LOGOUT_URL && response.ok) onSignedOut()
+      let response = await send(input, init)
       const canRenew = signedIn && !path.startsWith('/api/auth') && path !== SESSION_URL && !(input instanceof Request)
-      if (response.status !== 401 || !canRenew || !(await renewSession())) return response
-      if (changes && activeClinicId() !== clinicId) return response
-      return await send(input, init)
+      if (response.status === 401 && canRenew && (await renewSession())) {
+        if (!changes || activeClinicId() === clinicId) response = await send(input, init)
+      }
+      if (path === LOGOUT_URL && response.ok) onSignedOut()
+      if (method === 'POST' && response.ok) await onPosted(path, init?.body, response, named)
+      return response
     } catch (error) {
       // The screens show the message of the error. The one of the browser is always in English.
       // Those of the session word their own, and their library tries again only if it reads the original.
@@ -348,6 +364,13 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
   return () => {
     if (window.fetch === watched) window.fetch = send
   }
+}
+
+function withClinicOfTab(input: RequestInfo | URL, init: RequestInit | undefined, clinicId: string | undefined) {
+  if (!clinicId) return init
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+  headers.set(TAB_CLINIC_HEADER, clinicId)
+  return { ...init, headers }
 }
 
 /** A prefetch does not count: nobody is waiting for it. */

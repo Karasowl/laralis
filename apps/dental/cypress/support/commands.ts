@@ -132,3 +132,12 @@ Cypress.Commands.add('switchLanguage', (targetLocale: 'en' | 'es') => {
     .and('match', ariaLabel)
   cy.assertNotInSetupFlow()
 })
+
+/** Each tab stays in its own clinic, so a request alone does not change the one on screen. */
+Cypress.Commands.add('openClinic', (name: string) => {
+  const current = '[data-testid="current-clinic-name"]:visible'
+
+  cy.get(current, { timeout: 30000 }).first().click()
+  cy.contains('[role="menuitemradio"]', name, { timeout: 30000 }).click()
+  cy.get(current, { timeout: 30000 }).first().should('have.text', name)
+})

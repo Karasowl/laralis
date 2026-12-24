@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { mutate } from 'swr'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import type { Permission } from '@/lib/permissions'
 import { AssistantDialog } from '../AssistantDialog'
 import type { LaraClinic } from '../types'
@@ -57,6 +58,7 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
   const usage = useTokenUsage(chat.messages, mode)
   const { exporting, exportFailed, exportClinic } = useClinicExport(clinic)
   const [draft, setDraft] = useState('')
+  useUnsavedWork(draft.trim() !== '')
   const [voiceProblem, setVoiceProblem] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_KEY) !== 'true')

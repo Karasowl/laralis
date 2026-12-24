@@ -15,5 +15,5 @@ const SECTIONS = [
 ]
 
 export default function PrivacyPage() {
-  return <LegalPage namespace="privacy" icon={<Shield />} sections={SECTIONS} lastUpdated="2025-10-20" />
+  return <LegalPage namespace="privacy" icon={<Shield />} sections={SECTIONS} lastUpdated="2026-12-24" />
 }

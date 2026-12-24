@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
       userMetadata: credential.userMetadata ?? {},
       workspaceId: context.defaultWorkspace?.id ?? null,
       clinicId: context.defaultClinic?.id ?? null,
+      endsWithBrowser: true,
     },
     sessionSecret
   )
@@ -67,11 +68,11 @@ export async function POST(request: NextRequest) {
     clinicId: context.defaultClinic?.id ?? null,
   })
 
+  // Without a date: here nobody asks to be remembered
   response.cookies.set(CONVEX_SESSION_COOKIE_NAME, sessionToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30,
     path: '/',
   })
 

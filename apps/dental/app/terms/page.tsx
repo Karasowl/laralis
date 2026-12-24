@@ -15,5 +15,5 @@ const SECTIONS = [
 ]
 
 export default function TermsPage() {
-  return <LegalPage namespace="terms" icon={<FileText />} sections={SECTIONS} lastUpdated="2025-10-20" />
+  return <LegalPage namespace="terms" icon={<FileText />} sections={SECTIONS} lastUpdated="2026-12-24" />
 }

@@ -29,7 +29,7 @@ export function MobileHeader({
     )}>
       <div className="flex h-16 items-center justify-between gap-[8px] px-[16px]">
         {/* The names give up their room first, so the buttons never leave the screen, also with very large letters */}
-        <div className="flex min-w-0 flex-1 items-center overflow-hidden py-1">{logo}</div>
+        <div className="flex min-w-0 flex-1 items-center overflow-x-clip py-1">{logo}</div>
         <div className="flex flex-shrink-0 items-center gap-1">
           <ThemeToggle />
           <LanguageSwitcher compact={true} />

@@ -8,14 +8,17 @@ import { withRedirect } from '@/components/auth/safe-redirect';
 import { ApiError, SESSION_URL, getJson, getJsonNow, requestErrorMessage, setSignedIn } from '@/lib/api/browser';
 import { useOnScreen } from '@/lib/api/browser-cache';
 import { closeSession } from '@/lib/auth/close-session';
+import { pageInTheOther, untilFreeToLeave } from '@/lib/leave-page';
+import { hasUnsavedWork } from '@/hooks/use-unsaved-work';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
-import { storedClinicId, storedWorkspaceId } from './active-clinic';
+import { storeOpenedClinic, storeWorkspaceCookie, storedClinicId, storedWorkspaceId, tabClinicId } from './active-clinic';
 import { keepsOpenWindow, signedOutOnPurpose } from './open-window';
 import { useActiveClinic } from './use-active-clinic';
 import { isAppPath, useWorkspaceRedirects } from './use-workspace-redirects';
 import {
   chooseClinic,
   chooseWorkspace,
+  isActiveWorkspace,
   isHiddenWorkspace,
   type AppUser,
   type Clinic,
@@ -28,7 +31,10 @@ interface WorkspaceContextType {
   workspace: Workspace | null;
   workspaces: Workspace[];
   currentClinic: Clinic | null;
+  /** Those of the active workspace. */
   clinics: Clinic[];
+  /** All the ones they can work in, also in their other workspaces. */
+  openableClinics: Clinic[];
   /** What the person can do in the active clinic. Null while it is not known, or without access to any. */
   access?: EffectivePermissions | null;
   /** True until the first answer of the server. It is not over when that answer fails. */
@@ -49,6 +55,7 @@ const WorkspaceContext = createContext<WorkspaceContextType>({
   workspaces: [],
   currentClinic: null,
   clinics: [],
+  openableClinics: [],
   loading: true,
   error: null,
   setWorkspace: () => {},
@@ -68,6 +75,7 @@ interface Choice {
 
 /** The ids that this tab was showing. */
 interface Shown {
+  userId?: string;
   workspaceId?: string;
   clinicId?: string;
 }
@@ -76,13 +84,47 @@ interface Shown {
  * The session, or null when nobody is signed in. If it expires while the person fills in a window, that is
  * a failure and not an answer, so the screen stays as it was.
  */
-async function loadSession(url: string): Promise<WorkspaceSession | null> {
+async function loadSession(url: string, shown: { current: Shown }): Promise<WorkspaceSession | null> {
   try {
-    return await getJson<WorkspaceSession>(url);
+    return await inClinicOfTab(url, await getJson<WorkspaceSession>(url), shown);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401 && !keepsOpenWindow()) return null;
     throw error;
   }
+}
+
+/**
+ * The session is for the clinic of the cookie, which can be the one of another tab. This one never passes to
+ * it with the screen as it is, or what they are writing here would be saved in the other clinic.
+ */
+async function inClinicOfTab(url: string, session: WorkspaceSession, shown: { current: Shown }) {
+  const clinicId = tabClinicId();
+  if (!clinicId || session.access?.clinicId === clinicId) return session;
+  if (session.clinics.some(({ id }) => id === clinicId)) {
+    const own = await getJson<WorkspaceSession>(`${url}?clinicId=${clinicId}`);
+    if (own.access) return own;
+  }
+  // The page is only opening, or somebody else signed in and it is about to load again.
+  if (shown.current.clinicId !== clinicId || shown.current.userId !== session.user.id) return session;
+  void leaveLostClinic(session);
+  throw new ApiError(403);
+}
+
+/**
+ * The clinic on screen was deleted, or taken from the person. While something is not saved the screen stays,
+ * and the server refuses to save it. Otherwise the page loads from the start in the clinic that opens now.
+ */
+async function leaveLostClinic({ access, clinics, workspaces }: WorkspaceSession) {
+  await untilFreeToLeave();
+  if (keepsOpenWindow() || hasUnsavedWork()) return;
+  const next = clinics.find(({ id }) => id === access?.clinicId);
+  if (next) {
+    storeWorkspaceCookie(next.workspace_id);
+    const workspace = workspaces.find(({ id }) => id === next.workspace_id);
+    // Until the page is gone, what is done in it still names the clinic on screen.
+    window.addEventListener('pagehide', () => storeOpenedClinic(next, workspace?.name), { once: true });
+  }
+  window.location.replace(pageInTheOther(window.location.pathname));
 }
 
 /**
@@ -95,20 +137,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const pathname = usePathname() || '';
   const onSetupPath = pathname.startsWith('/setup');
-  const { data: session, error, mutate } = useSWR<WorkspaceSession | null, ApiError>(SESSION_URL, loadSession, {
-    revalidateOnFocus: true,
-  });
+  const shown = useRef<Shown>({});
+  const { data: session, error, mutate } = useSWR<WorkspaceSession | null, ApiError>(
+    SESSION_URL,
+    (url: string) => loadSession(url, shown),
+    { revalidateOnFocus: true }
+  );
   useOnScreen(SESSION_URL);
 
   const [choice, setChoice] = useState<Choice>({});
-  const shown = useRef<Shown>({});
   const active = useMemo(
     () => selectActive(session, choice, shown.current, onSetupPath),
     [session, choice, onSetupPath]
   );
-  const { workspaces, workspace, clinics, currentClinic } = active;
+  const { workspaces, workspace, clinics, openableClinics, currentClinic } = active;
   useEffect(() => {
-    if (session) shown.current = { workspaceId: workspace?.id, clinicId: currentClinic?.id };
+    if (session) shown.current = { userId: session.user.id, workspaceId: workspace?.id, clinicId: currentClinic?.id };
   }, [session, workspace?.id, currentClinic?.id]);
 
   const loading = session === undefined && !(error && !error.passing);
@@ -150,6 +194,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       workspaces,
       currentClinic,
       clinics,
+      openableClinics,
       access,
       loading,
       error: errorMessage,
@@ -160,7 +205,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       refreshUser: reload,
       signOut,
     }),
-    [user, workspace, workspaces, currentClinic, clinics, access, loading, errorMessage, setWorkspace, setCurrentClinic, reload]
+    [user, workspace, workspaces, currentClinic, clinics, openableClinics, access, loading, errorMessage, setWorkspace, setCurrentClinic, reload]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
@@ -182,14 +227,18 @@ function selectActive(
     [picked.workspace?.id, session?.access?.workspaceId, shown.workspaceId, storedWorkspaceId()],
     onSetupPath
   );
-  const clinics = withRow(session?.clinics ?? [], picked.clinic).filter((row) => row.workspace_id === workspace?.id);
+  const everyClinic = withRow(session?.clinics ?? [], picked.clinic);
+  const clinics = everyClinic.filter((row) => row.workspace_id === workspace?.id);
+  // A workspace that is not finished only opens in its setup
+  const openable = workspaces.filter((row) => row.id === workspace?.id || isActiveWorkspace(row)).map(({ id }) => id);
+  const openableClinics = everyClinic.filter((row) => openable.includes(row.workspace_id));
   const currentClinic = chooseClinic(clinics, [
     picked.clinic?.id,
     session?.access?.clinicId,
     shown.clinicId,
     storedClinicId(),
   ]);
-  return { workspaces, workspace, clinics, currentClinic };
+  return { workspaces, workspace, clinics, openableClinics, currentClinic };
 }
 
 /** The rows with one that was just created or changed on screen. */

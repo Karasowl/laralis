@@ -20,5 +20,6 @@ describe('GET /auth/logout', () => {
       expect(cookie, name).toMatch(/Secure/i)
       expect(cookie, name).toMatch(/Max-Age=0/i)
     }
+    expect(cookies.find((line) => line.startsWith('laralis_remember=;'))).toMatch(/Expires=Thu, 01 Jan 1970/i)
   })
 })

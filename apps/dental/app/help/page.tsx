@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CONTACT_EMAIL } from '@/lib/contact'
 import packageJson from '@/package.json'
 import { matchesSearch } from '@/lib/utils'
 import {
@@ -188,55 +189,61 @@ export default function HelpPage() {
           </section>
         )}
 
-        {/* Contact Support */}
-        <section>
-          <h2 className="text-xl font-semibold mb-4">{t('needMoreHelp')}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-blue-500/10">
-                    <Mail className="h-5 w-5 text-blue-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{t('contact.email.title')}</CardTitle>
-                    <CardDescription>{t('contact.email.description')}</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full" asChild>
-                  <a href="mailto:soporte@laralis.com">
-                    soporte@laralis.com
-                    <ExternalLink className="h-4 w-4 ml-2" />
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
+        {/* Nothing to offer while there is no email and no chat */}
+        {(CONTACT_EMAIL || CHAT_IS_ON) && (
+          <section>
+            <h2 className="text-xl font-semibold mb-4">{t('needMoreHelp')}</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              {CONTACT_EMAIL && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-blue-500/10">
+                        <Mail className="h-5 w-5 text-blue-500" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">{t('contact.email.title')}</CardTitle>
+                        <CardDescription>{t('contact.email.description')}</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full" asChild>
+                      <a href={`mailto:${CONTACT_EMAIL}`}>
+                        {CONTACT_EMAIL}
+                        <ExternalLink className="h-4 w-4 ml-2" />
+                      </a>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
 
-            {CHAT_IS_ON && <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-green-500/10">
-                    <MessageSquare className="h-5 w-5 text-green-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{t('contact.chat.title')}</CardTitle>
-                    <CardDescription>{t('contact.chat.description')}</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full" onClick={openChat}>
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                    {t('contact.chat.available')}
-                  </span>
-                </Button>
-              </CardContent>
-            </Card>}
-          </div>
-        </section>
+              {CHAT_IS_ON && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-green-500/10">
+                        <MessageSquare className="h-5 w-5 text-green-500" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">{t('contact.chat.title')}</CardTitle>
+                        <CardDescription>{t('contact.chat.description')}</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full" onClick={openChat}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                        {t('contact.chat.available')}
+                      </span>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Version Info */}
         <section className="text-center text-sm text-muted-foreground pt-8 border-t">

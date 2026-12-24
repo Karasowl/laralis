@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { cn } from '@/lib/utils'
 
 const LOCALES = ['es', 'en'] as const
@@ -40,6 +41,7 @@ export function PreferencesClient() {
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const hasChanges = JSON.stringify(state) !== JSON.stringify(stored)
+  useUnsavedWork(hasChanges)
 
   const load = useCallback(async () => {
     setFailed(false)

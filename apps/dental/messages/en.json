@@ -238,7 +238,15 @@
     "reset": "Reset & Delete",
     "menu": "Main menu",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "changeClinic": "Change clinic. You are in {name}",
+    "openingClinic": "Opening {name}…",
+    "leaveUnsaved": {
+      "title": "Change clinic without saving?",
+      "description": "What you wrote and have not saved yet will be lost.",
+      "confirm": "Change without saving",
+      "keep": "Stay here"
+    }
   },
   "inbox": {
     "title": "Inbox",
@@ -701,7 +709,6 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "lastLogin": "Last Login",
-    "twoFactor": "Two Factor Auth",
     "subtitle": "Manage your account settings and preferences",
     "personalInfo": "Personal Information"
   },
@@ -2130,7 +2137,7 @@
         },
         "security": {
           "title": "Security",
-          "description": "Password, two-step verification and other devices"
+          "description": "Password and other devices"
         },
         "workspaces": {
           "title": "Workspaces and clinics",
@@ -2455,7 +2462,7 @@
         "calendars": "Your calendars could not be read. Try again or connect your account again.",
         "save": "It was not saved. Try again.",
         "disconnect": "It could not be disconnected. Try again.",
-        "notConfigured": "The connection with Google is not ready in Laralis yet. Tell support.",
+        "notConfigured": "The connection with Google is not ready in Laralis yet.",
         "denied": "You did not give permission in Google, so it was not connected.",
         "expired": "The connection took too long or started in another browser. Try again.",
         "not_allowed": "You are not allowed to change this.",
@@ -2709,7 +2716,7 @@
       },
       "push_errors": {
         "denied": "The browser is blocking the alerts of Laralis. Allow them in its settings and try again.",
-        "unavailable": "Alerts are not ready in Laralis yet. Tell support.",
+        "unavailable": "Alerts are not ready in Laralis yet.",
         "failed": "The alerts could not be turned on. Try again."
       }
     },
@@ -2974,7 +2981,7 @@
     },
     "security": {
       "cardTitle": "Security",
-      "cardDescription": "Password, two-step verification and open sessions",
+      "cardDescription": "Password and open sessions",
       "title": "Security",
       "subtitle": "Who can enter your account",
       "password": {
@@ -2996,47 +3003,6 @@
           "failed": "The password could not be changed. Try again."
         },
         "savedSome": "Password changed. Some device may take up to 30 days to sign out."
-      },
-      "twoStep": {
-        "title": "Two-step verification",
-        "subtitle": "A code that changes every 30 seconds in an app on your phone.",
-        "on": "On",
-        "off": "Off",
-        "explanation": "It works with Google Authenticator, Authy and other code apps. For now you can leave it ready: Laralis does not ask for the code when signing in yet.",
-        "enable": "Turn on",
-        "enabled": "Two-step verification is on",
-        "disable": "Turn off",
-        "disabled": "Two-step verification is off",
-        "disableTitle": "Turn off two-step verification?",
-        "disableText": "Your app will stop working for Laralis and so will your backup codes. To use it again you will have to set it up from the start.",
-        "scanTitle": "1. Scan this code with the app",
-        "scanText": "In the app, choose to add an account and point the camera here.",
-        "qrAlt": "QR code for your code app",
-        "manual": "If you cannot scan it, write this key in the app:",
-        "codeTitle": "2. Write the code that the app shows",
-        "codeLabel": "6-digit code",
-        "confirm": "Confirm",
-        "cancel": "Cancel",
-        "retry": "Try again",
-        "codesLeft": "{count, plural, =0 {You have no backup codes left.} one {You have # backup code left.} other {You have # backup codes left.}} They work if you lose your phone.",
-        "newCodesLabel": "To create new backup codes, write the code of your app",
-        "newCodes": "Create new codes",
-        "codesReplaced": "New codes created. The previous ones no longer work.",
-        "changePhone": "Set up on another phone",
-        "codesTitle": "Save these backup codes",
-        "codesText": "You will not see them again. Each one works only once, if you lose your phone.",
-        "copy": "Copy",
-        "copied": "Codes copied",
-        "download": "Download",
-        "fileName": "laralis-backup-codes.txt",
-        "errors": {
-          "load": "Two-step verification could not be checked.",
-          "failed": "It could not be saved. Try again.",
-          "notConfigured": "Two-step verification is not ready in Laralis yet. Tell support.",
-          "sixDigits": "The code has 6 digits.",
-          "wrongCode": "That code is wrong or has already changed. Write the one shown now.",
-          "copy": "They could not be copied. Download them."
-        }
       },
       "sessions": {
         "title": "Other devices",
@@ -3844,6 +3810,7 @@
       "description": "Optimize your dental clinic with our comprehensive management platform. Patient control, treatments, finances and more.",
       "mobileTagline": "Your dental clinic in the palm of your hand",
       "allRightsReserved": "All rights reserved",
+      "needHelp": "Need help? Write to us at",
       "stats": {
         "patients": "Managed patients",
         "clinics": "Active clinics",
@@ -3966,10 +3933,8 @@
       "issue2": "Make sure the email address is spelled correctly",
       "issue3": "Some email providers may block automated emails",
       "issue4": "Make sure to click the link, not look for a code",
-      "contactSupport": "If you continue having issues, contact us at",
-      "supportEmail": "support@laralis.com",
       "codeLabel": "Code",
-      "notReceived": "It can take a few minutes and end up in spam. If it does not arrive, sign in again with your email and password and we will send you another one. If that one does not arrive either, write to soporte@laralis.com."
+      "notReceived": "It can take a few minutes and end up in spam. If it does not arrive, check that the email is spelled correctly and sign in again so we can send you another one."
     },
     "resetPassword": {
       "title": "New password",
@@ -3998,7 +3963,7 @@
       "codeLabel": "Code",
       "missingEmail": "To change your password, first ask for the code with your email.",
       "askForCode": "Ask for the code",
-      "notReceived": "The code can take a few minutes and land in your spam folder. If it does not arrive, ask for another one. If that one does not arrive either, write to soporte@laralis.com.",
+      "notReceived": "The code can take a few minutes and land in your spam folder. If it does not arrive, check that it is the email of your account and ask for another one.",
       "askForAnother": "Ask for another code"
     },
     "errors": {
@@ -4006,7 +3971,7 @@
       "weakPassword": "Password should be at least 6 characters",
       "emailExists": "There is already an account with this email. Sign in or recover your password.",
       "passwordMismatch": "Passwords don't match",
-      "signUpError": "We could not finish your registration. If you already had an account with this email, sign in. If it is new, the email with your code was not sent: try again later or write to soporte@laralis.com.",
+      "signUpError": "We could not finish your registration. If you already had an account with this email, sign in. If it is new, the email with your code was not sent: try again later.",
       "signInError": "We could not sign you in. Check the email and the password. If you just created your account, the code we send by email still has to be confirmed.",
       "signOutError": "We could not sign you out. Check your connection and try again.",
       "sessionError": "Session expired. Please sign in again",
@@ -4014,9 +3979,9 @@
       "requiredField": "This field is required",
       "invalidEmail": "Please enter a valid email address",
       "tooManyAttempts": "There were several failed attempts in a row. Wait a few minutes and try again.",
-      "codeNotSent": "We could not send you the email with the code, and you cannot get in without it yet. Try again later or write to soporte@laralis.com.",
+      "codeNotSent": "We could not send you the email with the code, and you cannot get in without it yet. Try again later.",
       "invalidCode": "The code is not correct or has expired. Use the one in the last email you received.",
-      "resetError": "We could not send you the code. Check that it is the email of your account. If it is, try again later or write to soporte@laralis.com.",
+      "resetError": "We could not send you the code. Check that it is the email of your account. If it is, try again later.",
       "newPasswordError": "We could not change your password. The code may be wrong or expired. Ask for another one and try again."
     },
     "success": {
@@ -4553,7 +4518,7 @@
       },
       "modifications": {
         "title": "8. Modifications to Terms",
-        "content": "We reserve the right to modify these Terms of Service at any time. We will notify users of significant changes through the platform or by email. Continued use of the service after modifications constitutes acceptance of the new terms."
+        "content": "We reserve the right to modify these Terms of Service at any time. The new version is published on this page, and the date at the beginning is the one of the last change. Continued use of the service after modifications constitutes acceptance of the new terms."
       },
       "termination": {
         "title": "9. Termination",
@@ -4561,7 +4526,7 @@
       },
       "contact": {
         "title": "10. Contact",
-        "content": "If you have questions about these Terms of Service, please contact us at support@laralis.com"
+        "content": "If you have questions about these Terms of Service, write to us at {email}."
       }
     }
   },
@@ -4580,11 +4545,11 @@
       },
       "dataUse": {
         "title": "3. How We Use Your Information",
-        "content": "We use the collected information to:\n• Provide and maintain our service\n• Improve and personalize your experience\n• Communicate with you about updates and support\n• Ensure security and prevent fraud\n• Comply with legal obligations"
+        "content": "We use the collected information to:\n• Provide and maintain our service\n• Improve and personalize your experience\n• Communicate with you about your account\n• Ensure security and prevent fraud\n• Comply with legal obligations"
       },
       "dataStorage": {
         "title": "4. Data Storage and Security",
-        "content": "Your data is stored securely using industry-standard encryption and security practices. We use Supabase as our database provider, which implements enterprise-grade security measures. We implement access controls to ensure that only authorized users can access your data."
+        "content": "We use Convex as our database provider. Your data travels encrypted and is stored encrypted. We implement access controls so that only authorized users can access your data."
       },
       "dataSharing": {
         "title": "5. Information Sharing",
@@ -4592,7 +4557,7 @@
       },
       "userRights": {
         "title": "6. Your Rights",
-        "content": "You have the right to:\n• Access your personal data\n• Correct inaccurate data\n• Request deletion of your data\n• Export your data\n• Object to processing of your data\n• Withdraw consent at any time"
+        "content": "You have the right to:\n• Access your personal data\n• Correct inaccurate data\n• Delete your data\n• Export your data\n• Object to processing of your data\n• Withdraw consent at any time\n\nIn Laralis you can correct your data on the screen where it appears, and delete your account with the workspaces that are yours in Settings > Empty or delete. Whoever manages the clinic can download its data in Settings > Export and import."
       },
       "cookies": {
         "title": "7. Cookies and Tracking",
@@ -4604,11 +4569,11 @@
       },
       "changes": {
         "title": "9. Changes to This Policy",
-        "content": "We may update this Privacy Policy from time to time. We will notify you of significant changes by email or through a prominent notice on our platform. We encourage you to review this policy periodically."
+        "content": "We may update this Privacy Policy from time to time. The new version is published on this page, and the date at the beginning is the one of the last change. We encourage you to review this policy periodically."
       },
       "contact": {
         "title": "10. Contact Us",
-        "content": "If you have questions or concerns about this Privacy Policy or our data practices, please contact us at:\n\nEmail: privacy@laralis.com\n\nWe will respond to your inquiry within 30 days."
+        "content": "If you have questions or concerns about this Privacy Policy or our data practices, write to us at {email}."
       }
     }
   },
@@ -6291,7 +6256,7 @@
         },
         "step2": {
           "title": "Set Up Your First Clinic",
-          "content": "Within the workspace, create your first clinic. Enter the name, address, and contact details. This information will appear on your documents and reports."
+          "content": "Within the workspace, create your first clinic. Enter the name, address, and contact details. This information appears on your prescriptions and in the appointment emails that your patients receive."
         },
         "step3": {
           "title": "Configure Your Schedule",
@@ -6303,7 +6268,7 @@
         },
         "step5": {
           "title": "Register Your First Patient",
-          "content": "Go to Patients and add your first patient. You only need a name and contact info. The history will fill in as you register treatments."
+          "content": "Go to Patients and add your first patient. You only need first and last name. The history will fill in as you register treatments."
         },
         "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
         "completed": "All set! You can start using Laralis."
@@ -6418,7 +6383,7 @@
       },
       "isMyDataSecure": {
         "question": "Is my data secure?",
-        "answer": "Yes. We use encryption in transit and at rest. Your data is on secure servers and we comply with privacy standards."
+        "answer": "Yes. Your data travels encrypted and is stored encrypted. Only the people you invite can enter your clinic, and each one sees what their role allows."
       },
       "canIExportData": {
         "question": "Can I export my data?",
@@ -6430,13 +6395,13 @@
       },
       "whatIfINeedHelp": {
         "question": "What if I need more help?",
-        "answer": "You can write to soporte@laralis.com. We answer within 24 to 48 hours."
+        "answer": "Search this page for what you want to do. If the question is about your numbers, ask Lara with the floating button (bottom right corner)."
       }
     },
     "contact": {
       "email": {
-        "title": "Support Email",
-        "description": "Response in 24-48 hours"
+        "title": "Write to us",
+        "description": "For questions about Laralis"
       },
       "chat": {
         "title": "Live Chat",

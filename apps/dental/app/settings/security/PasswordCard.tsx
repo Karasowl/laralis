@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 
 const FIELDS = ['current', 'new', 'confirm'] as const
 type Field = (typeof FIELDS)[number]
@@ -23,6 +24,7 @@ export function PasswordCard() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [visible, setVisible] = useState(false)
   const [saving, setSaving] = useState(false)
+  useUnsavedWork(FIELDS.some((field) => values[field] !== ''))
 
   const findErrors = () => {
     const found: Partial<Record<Field, string>> = {}

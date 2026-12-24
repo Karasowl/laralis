@@ -51,7 +51,24 @@ describe('sign in on a slow connection', () => {
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'submit' })
     expect(button.disabled).toBe(false)
     fireEvent.click(button)
-    await waitFor(() => expect(login).toHaveBeenCalledWith({ email: 'ana@clinica.test', password: 'Secreta123' }))
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith({ email: 'ana@clinica.test', password: 'Secreta123', remember: false }))
+  })
+
+  it('says if the person wants to be remembered, and only when they mark it', async () => {
+    const container = showServerPage()
+    container.querySelector<HTMLInputElement>('input[type=email]')!.value = 'ana@clinica.test'
+    container.querySelector<HTMLInputElement>('input[type=password]')!.value = 'Secreta123'
+    await act(async () => {
+      root = hydrateRoot(container, <LoginPage />)
+    })
+
+    const box = screen.getByRole('checkbox', { name: 'rememberMe' })
+    expect(box.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(box)
+    expect(box.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'submit' }))
+    await waitFor(() => expect(login).toHaveBeenLastCalledWith(expect.objectContaining({ remember: true })))
   })
 
   it('takes the message away while the field is corrected, so the button does not move under the finger', async () => {

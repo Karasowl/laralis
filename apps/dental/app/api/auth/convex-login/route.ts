@@ -5,6 +5,7 @@ import {
   createConvexSessionToken,
 } from '@/lib/auth/convex-session'
 import { verifyBridgePassword } from '@/lib/auth/password-bridge'
+import { REMEMBERED_SESSION_SECONDS } from '@/lib/auth/remember-session'
 import { getConvexAuthContext, getConvexHttpClient } from '@/lib/convex/server'
 import { canTryPreviousPassword } from '@/lib/security/account'
 
@@ -21,6 +22,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
   const password = typeof body?.password === 'string' ? body.password : ''
+  const remember = body?.remember === true
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
@@ -51,8 +53,10 @@ export async function POST(request: NextRequest) {
       userMetadata: credential.userMetadata ?? {},
       workspaceId: context.defaultWorkspace?.id ?? null,
       clinicId: context.defaultClinic?.id ?? null,
+      endsWithBrowser: !remember,
     },
-    sessionSecret
+    sessionSecret,
+    REMEMBERED_SESSION_SECONDS
   )
 
   const response = NextResponse.json({
@@ -70,7 +74,8 @@ export async function POST(request: NextRequest) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30,
+    // Without a date it goes away with the browser
+    maxAge: remember ? REMEMBERED_SESSION_SECONDS : undefined,
     path: '/',
   })
 

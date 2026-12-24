@@ -1,5 +1,6 @@
 import type { NextResponse } from 'next/server'
 import { CONVEX_SESSION_COOKIE_NAME } from '@/lib/auth/convex-session'
+import { REMEMBER_COOKIE_NAME } from '@/lib/auth/remember-session'
 
 const CONVEX_AUTH_COOKIES = ['__convexAuthJWT', '__convexAuthRefreshToken', '__convexAuthOAuthVerifier']
 
@@ -7,6 +8,7 @@ const CONVEX_AUTH_COOKIES = ['__convexAuthJWT', '__convexAuthRefreshToken', '__c
 export function clearSessionCookies<T extends NextResponse>(response: T): T {
   const names = [
     CONVEX_SESSION_COOKIE_NAME,
+    REMEMBER_COOKIE_NAME,
     ...CONVEX_AUTH_COOKIES,
     ...CONVEX_AUTH_COOKIES.map((name) => `__Host-${name}`),
     'workspaceId',

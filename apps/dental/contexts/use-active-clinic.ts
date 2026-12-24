@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { SESSION_URL, expireAnswers, sendJson } from '@/lib/api/browser'
 import { clearScreen, useBrowserLayoutEffect } from '@/lib/api/browser-cache'
-import { storeClinicId, storeWorkspaceId, storedClinicId } from './active-clinic'
+import {
+  keepCookieInUse,
+  storeClinicId,
+  storeFirstClinicId,
+  storeWorkspaceId,
+  storedClinicId,
+  takeCookie,
+} from './active-clinic'
 import type { Clinic, Workspace } from './workspace-selection'
 
 /**
@@ -42,14 +49,16 @@ export function useActiveClinic({
       return
     }
     last.current = clinicId
-    storeClinicId(clinicId)
+    storeFirstClinicId(clinicId)
   }, [activate, clinicId, serverClinicId])
 
   // Two tabs can show two clinics and share the cookie. The one in use decides.
+  useEffect(keepCookieInUse, [])
+  const workspaceName = workspace?.name
   useEffect(() => {
-    if (!clinicId) return
+    if (!currentClinic) return
     const claim = () => {
-      if (document.visibilityState === 'visible') storeClinicId(clinicId)
+      if (document.visibilityState === 'visible') takeCookie(currentClinic, workspaceName)
     }
     window.addEventListener('focus', claim)
     document.addEventListener('visibilitychange', claim)
@@ -57,7 +66,7 @@ export function useActiveClinic({
       window.removeEventListener('focus', claim)
       document.removeEventListener('visibilitychange', claim)
     }
-  }, [clinicId])
+  }, [currentClinic, workspaceName])
 
   return activate
 }

@@ -86,11 +86,20 @@ async function isLastClinic(clinic: StoredRow, userId: string) {
   return !counts.some((count) => count > 0)
 }
 
+/** Whoever owns the workspace. The others may edit its clinics, not delete them. */
+async function isOwner(clinic: StoredRow, userId: string) {
+  const workspace = (await getConvexDocumentByLegacyId('workspaces', String(clinic.workspace_id))) as Row | null
+  return workspace?.owner_id === userId
+}
+
 /** Deletes the clinic with all its data and backups. If something fails, nothing is deleted. */
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const access = await editableClinic(params.id)
     if ('error' in access) return access.error
+    if (!(await isOwner(access.clinic, access.userId))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     if (await isLastClinic(access.clinic, access.userId)) {
       return NextResponse.json(

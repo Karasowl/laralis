@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Building2, Loader2, Pencil, Plus, Trash } from 'lucide-react'
 import { toast } from 'sonner'
+import { useOpenClinic } from '@/components/layouts/use-open-clinic'
 import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -46,6 +47,7 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
 export default function WorkspacesClinicsSettingsClient() {
   const t = useTranslations('settings.places')
   const { user, workspace: activeWorkspace, currentClinic, setCurrentClinic, refreshClinics } = useWorkspace()
+  const { openClinic, opening, windows } = useOpenClinic()
   const { can } = usePermissions()
   const canEdit = can('settings.edit')
 
@@ -53,12 +55,12 @@ export default function WorkspacesClinicsSettingsClient() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [clinics, setClinics] = useState<Clinic[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [opening, setOpening] = useState<string | null>(null)
   const [form, setForm] = useState<{ open: boolean; clinic: Clinic | null }>({ open: false, clinic: null })
   const [deleting, setDeleting] = useState<Deleting | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const selected = workspaces?.find((workspace) => workspace.id === selectedId) ?? null
+  const isOwner = (workspace: Workspace | null) => Boolean(user) && workspace?.owner_id === user?.id
 
   const notifyFailure = useCallback(
     (error: unknown, fallback: string) => {
@@ -103,21 +105,6 @@ export default function WorkspacesClinicsSettingsClient() {
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  const openClinic = async (clinic: Clinic) => {
-    if (opening) return
-    setOpening(clinic.id)
-    try {
-      await request('/api/clinics', 'POST', { clinicId: clinic.id })
-      localStorage.setItem('selectedWorkspaceId', clinic.workspace_id)
-      localStorage.setItem('selectedClinicId', clinic.id)
-      // A full load: no screen may keep showing data of the previous clinic.
-      window.location.reload()
-    } catch (error) {
-      notifyFailure(error, t('errors.open'))
-      setOpening(null)
-    }
-  }
-
   const openWorkspace = async (workspace: Workspace) => {
     if (workspace.id === selectedId || opening) return
     setSelectedId(workspace.id)
@@ -125,7 +112,7 @@ export default function WorkspacesClinicsSettingsClient() {
     try {
       // One without clinics is only shown, to be able to add the first one.
       const [first] = await loadClinics(workspace.id)
-      if (first && workspace.id !== activeWorkspaceId) await openClinic(first)
+      if (first && workspace.id !== activeWorkspaceId) openClinic(first)
     } catch {
       setLoadFailed(true)
     }
@@ -222,7 +209,7 @@ export default function WorkspacesClinicsSettingsClient() {
                   <div className="break-words font-medium">{workspace.name}</div>
                   <div className="break-all text-xs text-muted-foreground">{workspace.slug}</div>
                 </button>
-                {workspace.owner_id === user?.id && (
+                {isOwner(workspace) && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -289,27 +276,27 @@ export default function WorkspacesClinicsSettingsClient() {
                       </Button>
                     )}
                     {canEdit && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setForm({ open: true, clinic })}
-                          aria-label={t('editNamed', { name: clinic.name })}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          onClick={() => {
-                            setDeleting({ kind: 'clinic', target: clinic })
-                            setDeleteOpen(true)
-                          }}
-                          aria-label={t('deleteNamed', { name: clinic.name })}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </Button>
-                      </>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setForm({ open: true, clinic })}
+                        aria-label={t('editNamed', { name: clinic.name })}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {isOwner(selected) && (
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => {
+                          setDeleting({ kind: 'clinic', target: clinic })
+                          setDeleteOpen(true)
+                        }}
+                        aria-label={t('deleteNamed', { name: clinic.name })}
+                      >
+                        <Trash className="h-4 w-4" />
+                      </Button>
                     )}
                   </div>
                 </li>
@@ -320,6 +307,8 @@ export default function WorkspacesClinicsSettingsClient() {
           <div className="rounded border p-6 text-center text-sm text-muted-foreground">{t('noClinics')}</div>
         )}
       </Card>
+
+      {windows}
 
       <ClinicFormModal
         open={form.open}

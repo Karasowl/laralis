@@ -129,8 +129,9 @@ describe('WorkspaceProvider', () => {
     await waitFor(() => expect(result.current.currentClinic?.id).toBe('north'))
 
     document.cookie = 'clinicId=south; path=/'
+    localStorage.setItem('selectedClinicName', 'Clínica Sur')
     act(() => void window.dispatchEvent(new Event('focus')))
-    expect(activeCookie()).toBe('north')
+    expect([activeCookie(), localStorage.getItem('selectedClinicName')]).toEqual(['north', 'Clínica Norte'])
     expect(result.current.currentClinic?.id).toBe('north')
   })
 

@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { CONTACT_EMAIL } from '@/lib/contact'
 import {
   Gift,
   Check,
@@ -22,7 +23,7 @@ export default function BillingPage() {
   const features = [
     { icon: Zap, text: t('features.unlimited') },
     { icon: Shield, text: t('features.secure') },
-    { icon: HeartHandshake, text: t('features.support') },
+    ...(CONTACT_EMAIL ? [{ icon: HeartHandshake, text: t('features.support') }] : []),
   ]
 
   return (
@@ -120,12 +121,14 @@ export default function BillingPage() {
         </Card>
 
         {/* Footer Note */}
-        <div className="text-center text-sm text-muted-foreground">
-          <p>{t('footer.questions')}</p>
-          <a href="mailto:soporte@laralis.com" className="text-primary hover:underline">
-            soporte@laralis.com
-          </a>
-        </div>
+        {CONTACT_EMAIL && (
+          <div className="text-center text-sm text-muted-foreground">
+            <p>{t('footer.questions')}</p>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
+              {CONTACT_EMAIL}
+            </a>
+          </div>
+        )}
       </div>
     </div>
   )

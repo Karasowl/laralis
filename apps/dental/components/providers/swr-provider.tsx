@@ -4,7 +4,7 @@ import { ReactNode, useEffect, useMemo } from 'react'
 import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { storedClinicId } from '@/contexts/active-clinic'
+import { clinicToName, followOpenedClinic, storedClinicId } from '@/contexts/active-clinic'
 import { noticeSignedOut } from '@/contexts/open-window'
 import {
   ApiError,
@@ -33,6 +33,8 @@ if (typeof window !== 'undefined') {
       void mutate(SESSION_URL, null, { revalidate: false })
     },
     activeClinicId: storedClinicId,
+    clinicToName,
+    onPosted: followOpenedClinic,
   })
 }
 

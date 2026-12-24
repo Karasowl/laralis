@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
 
 import { fakeConvex, fakeConvexServer } from '@/tests/helpers/fake-convex'
+import { createConvexSessionToken } from '@/lib/auth/convex-session'
 import { hashPasswordForBridge } from '@/lib/auth/password-bridge'
 import {
   accountContents,
@@ -13,6 +14,7 @@ import {
   closeOtherSessions,
   deleteAccount,
   saveProfile,
+  sessionWithProfile,
 } from './account'
 import { clearSessionCookies } from './session-cookies'
 
@@ -130,5 +132,27 @@ describe('the account of the signed-in person', () => {
     const token = lines.find((line) => line.startsWith('__Host-__convexAuthJWT='))
     expect(token).toMatch(/Max-Age=0/)
     expect(token).toMatch(/Secure/)
+    expect(lines.find((line) => line.startsWith('laralis_remember='))).toMatch(/Max-Age=0/)
+  })
+
+  describe('a session of the previous system, when the profile is saved', () => {
+    const savedIn = async (session: { endsWithBrowser?: boolean }) => {
+      vi.stubEnv('CONVEX_AUTH_SESSION_SECRET', 'session-secret')
+      const token = await createConvexSessionToken({ sub: 'u', email: EMAIL, ...session }, 'session-secret', 3600)
+      const cookies = { get: () => ({ value: token }) } as unknown as Parameters<typeof sessionWithProfile>[0]
+      return sessionWithProfile(cookies, { full_name: 'Ana' })
+    }
+
+    it('keeps the date it already had', async () => {
+      const { maxAge } = (await savedIn({}))!
+      expect(maxAge).toBeGreaterThan(3590)
+      expect(maxAge).toBeLessThanOrEqual(3600)
+    })
+
+    it('still ends with the browser if nobody asked to be remembered', async () => {
+      const session = await savedIn({ endsWithBrowser: true })
+      expect(session?.value).toBeTruthy()
+      expect(session?.maxAge).toBeUndefined()
+    })
   })
 })

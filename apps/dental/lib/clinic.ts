@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { supabaseAdmin } from './supabaseAdmin';
 import { createClient } from './supabase/server';
 import { getConvexSessionFromCookieStore, isConvexAuthEnabled, getAuthBackend } from './auth/convex-session';
@@ -6,6 +6,7 @@ import { convexUserHasClinicAccess } from './convex/server';
 import { getSignedInAccess, getUserAccess, isInvalidSessionError } from './auth/request-access';
 import { canEnterClinic, defaultClinicId, findClinic, type AccessSnapshot } from '@/convex/lib/accessRules';
 import { shouldReturnConvexData } from './data-backend';
+import { TAB_CLINIC_HEADER } from './tab-clinic';
 
 const CLINIC_COOKIE_NAME = 'clinicId';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -277,11 +278,22 @@ interface ClinicContextRequest {
   canMove?: boolean;
 }
 
+/** The clinic of the tab that sends the request. The cookie can have the one of another tab. */
+function clinicNamedByTheTab(): string | null {
+  try {
+    return headers().get(TAB_CLINIC_HEADER);
+  } catch {
+    // Outside of a request there is no tab.
+    return null;
+  }
+}
+
 export async function resolveClinicContext({
-  requestedClinicId,
+  requestedClinicId: clinicInTheRequest,
   cookieStore,
   canMove,
 }: ClinicContextRequest): Promise<ClinicContextSuccess | { error: ClinicContextError }> {
+  const requestedClinicId = isUuid(clinicInTheRequest) ? clinicInTheRequest : clinicNamedByTheTab();
   const authBackend = getAuthBackend();
 
   // Both Convex session forms are verified identities: the signed cookie and the

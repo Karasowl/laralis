@@ -8,6 +8,7 @@ import { ContentLayout } from '@/components/layouts/ContentLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { usePageTitle } from '@/components/ui/page-title'
+import { CONTACT_EMAIL } from '@/lib/contact'
 
 interface LegalPageProps {
   namespace: 'privacy' | 'terms'
@@ -41,13 +42,13 @@ export function LegalPage({ namespace, icon, sections, lastUpdated }: LegalPageP
           </CardHeader>
 
           <CardContent className="space-y-8 px-6 pb-8 pt-6 sm:space-y-10 sm:px-8 sm:pt-8 lg:px-12">
-            {sections.map((section) => (
+            {sections.filter((section) => section !== 'contact' || CONTACT_EMAIL).map((section) => (
               <section key={section} className="space-y-3 sm:space-y-4">
                 <h2 className="text-xl font-semibold text-foreground sm:text-2xl lg:text-3xl">
                   {t(`sections.${section}.title`)}
                 </h2>
                 <p className="whitespace-pre-line text-base leading-relaxed text-muted-foreground sm:text-lg lg:text-xl">
-                  {t(`sections.${section}.content`)}
+                  {t(`sections.${section}.content`, { email: CONTACT_EMAIL })}
                 </p>
               </section>
             ))}
