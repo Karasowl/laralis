@@ -255,6 +255,8 @@ export default function ExpensesPage() {
             cancelLabel={tCommon('cancel')}
             onSubmit={handleCreateSubmit}
             isSubmitting={isSubmitting}
+            // The default grid cuts the buttons when the form is taller than the screen
+            className="flex flex-col"
           >
             <ExpenseForm
               form={createForm}
@@ -278,6 +280,7 @@ export default function ExpensesPage() {
             cancelLabel={tCommon('cancel')}
             onSubmit={handleEditSubmit}
             isSubmitting={isSubmitting}
+            className="flex flex-col"
           >
             <ExpenseForm
               form={editForm}
