@@ -5,6 +5,7 @@ import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
+  ApiError,
   RECENT_MS,
   SESSION_URL,
   expireAnswers,
@@ -31,6 +32,14 @@ if (typeof window !== 'undefined') {
   })
 }
 
+const MAX_RETRIES = 3
+
+/** What could not be loaded comes by itself when the server is well again: after 5, 10 and 20 seconds. */
+const retryLater: SWRConfiguration['onErrorRetry'] = (error, _key, _config, revalidate, { retryCount }) => {
+  if (!(error instanceof ApiError && error.passing) || retryCount > MAX_RETRIES) return
+  setTimeout(() => revalidate({ retryCount }), 5000 * 2 ** (retryCount - 1))
+}
+
 /** How every screen loads, remembers and refreshes what it shows of /api. */
 export function SwrProvider({ children }: SwrProviderProps) {
   const t = useTranslations()
@@ -50,7 +59,7 @@ export function SwrProvider({ children }: SwrProviderProps) {
       dedupingInterval: RECENT_MS,
       // Both are done here for every hook, also for those that do not use SWR.
       revalidateOnReconnect: false,
-      shouldRetryOnError: false,
+      onErrorRetry: retryLater,
       // getJson returns the same object while the content is the same, so there is nothing to compare.
       compare: Object.is,
       onError: (error, url) => noticeLoadFailure(url, error, t),

@@ -95,7 +95,6 @@ async function request(url: string, init: RequestInit): Promise<string> {
   throw new ApiError(response.status, body && typeof body === 'object' ? body : {})
 }
 
-const RETRY_DELAYS_MS = [1000, 3000]
 const GET_TIMEOUT_MS = 30_000
 /** In characters. A clinic with ten years of treatments fits, and a small phone does not run out of memory. */
 const MAX_REMEMBERED = 20_000_000
@@ -108,35 +107,39 @@ const answers = new Map<string, { text: string; body: unknown; version: number; 
 /**
  * Loads an address of the API.
  *
- * Equal requests at the same time travel once. A passing failure is tried again, waiting for the
- * connection when there is none. An answer that crossed with a change is asked for again, because it
- * may not include it. While the content does not change, the same object is returned.
+ * Equal requests at the same time travel once. Without connection it waits for it and goes on by
+ * itself. An answer that crossed with a change is asked for again, because it may not include it.
+ * While the content does not change, the same object is returned.
  */
-export async function getJson<T = unknown>(url: string): Promise<T> {
+export function getJson<T = unknown>(url: string): Promise<T> {
+  return load<T>(url, true)
+}
+
+/**
+ * The same, for who waits for the answer to go on. Without connection it fails instead of waiting,
+ * so a form is not left saving forever. What is on screen still loads by itself when it is back.
+ */
+export function getJsonNow<T = unknown>(url: string): Promise<T> {
+  return load<T>(url, false)
+}
+
+async function load<T>(url: string, waits: boolean): Promise<T> {
   for (;;) {
     const askedAt = version
-    const body = (await insist(() => ask(url), (error) => error instanceof ApiError && error.passing)) as T
+    const body = (await (waits ? whenConnected(() => ask(url)) : ask(url))) as T
     if (askedAt === version) return body
   }
 }
 
-/** Tries again what failed for a moment. Without connection it waits for it, however long it takes. */
-async function insist<T>(attempt: () => Promise<T>, canPass: (error: unknown) => boolean): Promise<T> {
-  let failures = 0
+/** Repeats what failed for lack of connection when it is back, however long it takes. */
+async function whenConnected<T>(attempt: () => Promise<T>): Promise<T> {
   for (;;) {
     try {
       return await attempt()
     } catch (error) {
-      if (!canPass(error)) throw error
-      if (navigator.onLine === false) {
-        await untilOnline()
-        failures = 0
-      } else if (failures < RETRY_DELAYS_MS.length) {
-        const delay = RETRY_DELAYS_MS[failures++]
-        await new Promise((resolve) => setTimeout(resolve, delay))
-      } else {
-        throw error
-      }
+      const gotNoAnswer = error instanceof TypeError || (error instanceof ApiError && error.status === 0)
+      if (!gotNoAnswer || navigator.onLine !== false) throw error
+      await untilOnline()
     }
   }
 }
@@ -145,14 +148,14 @@ function ask(url: string): Promise<unknown> {
   const running = inFlight.get(url)
   if (running) return running
 
-  const asked = load(url, version).finally(() => {
+  const asked = receive(url, version).finally(() => {
     if (inFlight.get(url) === asked) inFlight.delete(url)
   })
   inFlight.set(url, asked)
   return asked
 }
 
-async function load(url: string, askedAt: number): Promise<unknown> {
+async function receive(url: string, askedAt: number): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), GET_TIMEOUT_MS)
   let text: string
@@ -188,6 +191,11 @@ function forgetOldest() {
   }
 }
 
+/** Nobody waits for it any more, so whoever comes later does not depend on an answer that may never arrive. */
+export function stopSharing(url: string) {
+  inFlight.delete(url)
+}
+
 /** Whether nothing changed since this address was last asked for. */
 export function isUpToDate(url: string) {
   return inFlight.has(url) || answers.get(url)?.version === version
@@ -206,14 +214,6 @@ export function knownAnswer(url: string): { body: unknown; at: number } | undefi
 export function expireAnswers() {
   version += 1
   inFlight.clear()
-}
-
-/** Waits for a reload, but not forever: without connection it goes on by itself when it is back. */
-export function settledSoon<T>(reload: Promise<T>, ms = 5000): Promise<T> {
-  return Promise.race([
-    reload,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(0)), ms)),
-  ])
 }
 
 // ---------------------------------------------------------------------------
@@ -293,8 +293,7 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut }: ApiWatc
   const watched: typeof window.fetch = async (input, init) => {
     const path = apiPath(input)
     if (!path) {
-      if (!opensScreen(init)) return send(input, init)
-      return insist(() => send(input, init), (error) => error instanceof TypeError)
+      return opensScreen(init) ? whenConnected(() => send(input, init)) : send(input, init)
     }
 
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()

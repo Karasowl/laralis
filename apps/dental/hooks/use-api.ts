@@ -8,11 +8,11 @@ import {
   ApiError,
   RECENT_MS,
   getJson,
+  getJsonNow,
   isUpToDate,
   knownAnswer,
   requestErrorMessage,
   sendJson,
-  settledSoon,
 } from '@/lib/api/browser'
 import { useOnScreen, useRefresher } from '@/lib/api/browser-cache'
 import { noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
@@ -62,7 +62,7 @@ export function useApi<T = any>(endpoint: string | null, opts: UseApiOptions = {
     void mutate()
     try {
       // The same request that the hook sends to refresh what it shows, so it travels once.
-      return { success: true, data: await settledSoon(getJson<T>(endpoint)) }
+      return { success: true, data: await getJsonNow<T>(endpoint) }
     } catch (failure) {
       return { success: false, error: requestErrorMessage(failure, t) }
     }

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { storedClinicId } from '@/contexts/active-clinic'
-import { ApiError, getJson, requestErrorMessage, sendJson, settledSoon } from '@/lib/api/browser'
+import { ApiError, getJson, getJsonNow, requestErrorMessage, sendJson } from '@/lib/api/browser'
 import { useBrowserLayoutEffect, useOnScreen } from '@/lib/api/browser-cache'
 
 /**
@@ -33,7 +33,7 @@ interface SwrCrudState<T> {
   items: T[]
   response: any
   loading: boolean
-  /** Why the list cannot be shown. While a failure can still pass, it is `loading`. */
+  /** Why the list could not be loaded. It is no longer `loading`, and the one before stays on screen. */
   error: string | null
   isValidating: boolean
   isSubmitting: boolean
@@ -117,13 +117,8 @@ export function useSwrCrud<T extends { id: string; name?: string }>(
   useBrowserLayoutEffect(() => {
     if (data !== undefined) previous.current = { clinicId, data }
   })
-  const willArrive = !error || error.passing
-  const canStay = willArrive && previous.current?.clinicId === clinicId
-  const response = data ?? (canStay ? previous.current?.data : undefined)
-  // An empty list would say that there is nothing, when what happens is that it did not load.
-  const loading = withoutClinic
-    ? loadingClinic
-    : data === undefined && (isLoading || Boolean(error?.passing))
+  const response = data ?? (previous.current?.clinicId === clinicId ? previous.current?.data : undefined)
+  const loading = withoutClinic ? loadingClinic : isLoading
 
   const items = useMemo<T[]>(() => {
     const list = Array.isArray(response) ? response : response?.data ?? []
@@ -131,8 +126,11 @@ export function useSwrCrud<T extends { id: string; name?: string }>(
   }, [response, transformData])
 
   const refresh = useCallback(async () => {
-    await settledSoon(mutate()).catch(() => undefined)
-  }, [mutate])
+    if (!key) return
+    void mutate()
+    // The same request, so it travels once. When it fails, the hook already says it.
+    await getJsonNow(key).catch(() => undefined)
+  }, [key, mutate])
 
   const entity = entityLabel(config.entityName, t)
 
@@ -198,7 +196,7 @@ export function useSwrCrud<T extends { id: string; name?: string }>(
     items,
     response,
     loading,
-    error: error && !error.passing && data === undefined ? requestErrorMessage(error, t) : null,
+    error: error && data === undefined ? requestErrorMessage(error, t) : null,
     isValidating,
     isSubmitting,
     editingItem: dialogs.editingItem,

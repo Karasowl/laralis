@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback,
 import useSWR from 'swr';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ApiError, SESSION_URL, getJson, requestErrorMessage, setSignedIn, settledSoon } from '@/lib/api/browser';
+import { ApiError, SESSION_URL, getJson, getJsonNow, requestErrorMessage, setSignedIn } from '@/lib/api/browser';
 import { useOnScreen } from '@/lib/api/browser-cache';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
 import { storedClinicId, storedWorkspaceId } from './active-clinic';
@@ -27,7 +27,7 @@ interface WorkspaceContextType {
   currentClinic: Clinic | null;
   clinics: Clinic[];
   /** What the person can do in the active clinic. Null while it is not known, or without access to any. */
-  access: EffectivePermissions | null;
+  access?: EffectivePermissions | null;
   /** True until the first answer of the server. It is not over when that answer fails. */
   loading: boolean;
   error: string | null;
@@ -46,7 +46,6 @@ const WorkspaceContext = createContext<WorkspaceContextType>({
   workspaces: [],
   currentClinic: null,
   clinics: [],
-  access: null,
   loading: true,
   error: null,
   setWorkspace: () => {},
@@ -132,7 +131,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const setCurrentClinic = useCallback((next: Clinic | null) => pick({ clinic: next ?? undefined }), [pick]);
 
   const reload = useCallback(async () => {
-    await settledSoon(mutate()).catch(() => undefined);
+    void mutate();
+    // The same request, so it travels once.
+    await getJsonNow(SESSION_URL).catch(() => undefined);
   }, [mutate]);
 
   const errorMessage = error && session === undefined ? requestErrorMessage(error, t) : null;

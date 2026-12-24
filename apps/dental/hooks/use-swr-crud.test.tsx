@@ -130,27 +130,35 @@ describe('useSwrCrud', () => {
     expect(seen).not.toContain('north:Zoe')
   })
 
-  it('does not say that there is nothing while the list cannot be loaded', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+  it('ends loading without an answer when the list cannot be loaded, and says it', async () => {
     api.on(PATIENTS, { status: 503, body: {} })
     const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
-    await act(async () => void (await vi.advanceTimersByTimeAsync(6000)))
-    expect(result.current).toMatchObject({ items: [], loading: true })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current).toMatchObject({ items: [], response: undefined, error: 'connection.server' })
     expect(mocks.notices.error).toHaveBeenCalledWith('connection.loadFailed', expect.anything())
   })
 
-  it('gives the form back when the list cannot be refreshed after saving', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+  it('leaves the previous list on screen when the next one fails, and says that it failed', async () => {
     const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
     await waitFor(() => expect(result.current.items).toHaveLength(1))
 
+    api.on(PATIENTS, { status: 500, body: {} })
+    await act(async () => result.current.setSearchTerm('luis'))
+    await waitFor(() => expect(result.current.error).toBe('connection.server'))
+    expect(result.current).toMatchObject({ loading: false, items: rows.north })
+  })
+
+  it('gives the form back when the list cannot be refreshed after saving', async () => {
+    const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     api.on(PATIENTS, new TypeError('Failed to fetch'))
-    const saved = vi.fn()
     await act(async () => {
-      void result.current.handleCreate({ name: 'Luis' }).then(saved)
-      await vi.advanceTimersByTimeAsync(6000)
+      expect(await result.current.handleCreate({ name: 'Luis' })).toBe(true)
     })
-    expect(saved).toHaveBeenCalledWith(true)
+    online.mockRestore()
   })
 })
 

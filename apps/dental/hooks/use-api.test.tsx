@@ -213,7 +213,7 @@ describe('useParallelApi', () => {
       void load(result.current.fetchAll, path).then(delivered)
       await vi.advanceTimersByTimeAsync(5000)
     })
-    expect(api.count(path)).toBe(4)
+    expect(api.count(path)).toBe(2)
     expect(delivered).toHaveBeenCalledWith([{ total: 5 }])
     expect(mocks.notices.error).not.toHaveBeenCalled()
   })

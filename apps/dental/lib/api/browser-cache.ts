@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { mutate } from 'swr'
-import { expireAnswers, isUpToDate } from './browser'
+import { expireAnswers, isUpToDate, stopSharing } from './browser'
 
 /**
  * What the browser remembers of /api, so that coming back to a screen shows it at once.
@@ -39,6 +39,7 @@ export function useOnScreen(key: string | null) {
         return
       }
       onScreen.delete(key)
+      stopSharing(key)
       idle.add(key)
       if (idle.size > MAX_IDLE) forget(idle.values().next().value as string)
     }

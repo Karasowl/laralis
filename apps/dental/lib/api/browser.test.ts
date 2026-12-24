@@ -3,6 +3,7 @@ import {
   ApiError,
   expireAnswers,
   getJson,
+  getJsonNow,
   knownAnswer,
   requestErrorMessage,
   sendJson,
@@ -74,33 +75,20 @@ describe('getJson', () => {
     expect(knownAnswer(recent)?.body).toEqual({ url: recent })
   })
 
-  it('tries again when the server fails for a moment', async () => {
-    fetchMock
-      .mockResolvedValueOnce(new Response('<html>502</html>', { status: 502 }))
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(json({ ok: true }))
-
-    const answer = getJson(newUrl())
-    await vi.advanceTimersByTimeAsync(4000)
-
-    await expect(answer).resolves.toEqual({ ok: true })
+  it.each([
+    ['the server fails', () => json({ error: 'Internal server error' }, 500), 500],
+    ['the hosting answers an error page', () => new Response('<html>502</html>', { status: 502 }), 502],
+    ['the connection breaks', () => Promise.reject(new TypeError('Failed to fetch')), 0],
+  ])('says at once that %s', async (_reason, answer, status) => {
+    fetchMock.mockImplementation(async () => answer())
+    await expect(getJson(newUrl())).rejects.toMatchObject({ status, passing: true })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('gives up after three failures', async () => {
-    fetchMock.mockImplementation(async () => json({ error: 'Internal server error' }, 500))
-
-    const answer = getJson(newUrl()).catch((error) => error)
-    await vi.advanceTimersByTimeAsync(4000)
-
-    expect(await answer).toMatchObject({ status: 500, passing: true })
-    expect(fetchMock).toHaveBeenCalledTimes(3)
-  })
-
-  it('does not insist when the answer is a clear no', async () => {
+  it('knows that a clear no will not pass', async () => {
     fetchMock.mockResolvedValue(json({ error: 'Forbidden' }, 403))
 
     await expect(getJson(newUrl())).rejects.toMatchObject({ status: 403, passing: false, message: 'Forbidden' })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('waits for the connection and goes on by itself when it is back', async () => {
@@ -119,6 +107,14 @@ describe('getJson', () => {
     await expect(answer).resolves.toEqual({ ok: true })
     expect(waiting.mock.calls).toEqual([[true], [false]])
     stop()
+  })
+
+  it('does not make who is saving wait for the connection', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(getJsonNow(newUrl())).rejects.toMatchObject({ status: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('asks again when something was saved while the answer travelled', async () => {

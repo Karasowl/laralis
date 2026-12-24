@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
+import { useApi } from '@/hooks/use-api';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { getJson } from '@/lib/api/browser';
+import type { EffectivePermissions } from '@/lib/permissions/effective';
 import type { Permission, PermissionMap, WorkspaceRole } from '@/lib/permissions/types';
 
 const SUPER_ROLES: WorkspaceRole[] = ['owner', 'super_admin'];
@@ -25,9 +27,18 @@ const NO_PERMISSIONS: PermissionMap = {};
  * }
  */
 export function usePermissions() {
-  const { access, currentClinic, loading: loadingSession, error, refreshUser } = useWorkspace();
+  const session = useWorkspace();
+  // Outside the provider there is no session to read them from, so they are asked for on their own.
+  const isAlone = session.access === undefined;
+  const own = useApi<EffectivePermissions>(isAlone ? '/api/permissions/my' : null, { autoFetch: true });
+
+  const access = (isAlone ? own.data : session.access) ?? null;
+  // Not being able to read them is an error, which is not the same as having no permission.
+  const error = (isAlone ? own.error : session.error) ?? null;
+  const refetch = isAlone ? own.refetch : session.refreshUser;
   // After changing the clinic, what is known is about the previous one.
-  const loading = loadingSession || (currentClinic !== null && access === null && !error);
+  const isUnknown = isAlone ? own.data === null : session.loading || (session.currentClinic !== null && access === null);
+  const loading = error === null && isUnknown;
 
   const workspaceRole = access?.workspaceRole ?? null;
   const clinicRole = access?.clinicRole ?? null;
@@ -61,9 +72,9 @@ export function usePermissions() {
       // State
       loading,
       error,
-      refetch: refreshUser,
+      refetch,
     }),
-    [workspaceRole, clinicRole, permissions, can, isAdmin, isSuperUser, loading, error, refreshUser]
+    [workspaceRole, clinicRole, permissions, can, isAdmin, isSuperUser, loading, error, refetch]
   );
 }
 

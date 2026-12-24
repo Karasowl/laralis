@@ -141,6 +141,8 @@ describe('WorkspaceProvider', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
 
     expect(result.current).toMatchObject({ loading: true, workspaces: [] })
+    // Not being able to read the permissions is not the same as having none.
+    expect(result.current.permissions).toMatchObject({ loading: false, error: 'connection.server' })
     expect(mocks.router.replace).not.toHaveBeenCalled()
 
     session = (clinicId) => ({ body: sessionFor(clinicId) })
