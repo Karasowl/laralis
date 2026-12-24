@@ -18,4 +18,26 @@ describe('ProfitBreakdownCard', () => {
     expect(screen.getByText('realBelowTheoretical')).toBeTruthy()
     expect(screen.queryByText('realAboveTheoretical')).toBeNull()
   })
+
+  // The configured costs of the period are there before anything happens in it
+  const empty = {
+    ...answer(0, -300_000, 300_000),
+    revenue_cents: 0,
+    billed_revenue_cents: 0,
+    accounts_receivable_cents: 0,
+    costs: { variable_cents: 0, configured_fixed_cents: 300_000, depreciation_cents: 0, expenses_cents: 0 },
+  } as unknown as ProfitAnalysisData
+
+  it('does not give good news about a period without income or expenses', () => {
+    render(<ProfitBreakdownCard data={empty} />)
+
+    expect(screen.getByText('status.noMovement')).toBeTruthy()
+    expect(screen.queryByText('realAboveTheoretical')).toBeNull()
+  })
+
+  it('does not compare a period that has not started, even with an expense already typed', () => {
+    render(<ProfitBreakdownCard data={{ ...empty, costs: { ...empty.costs, expenses_cents: 50_000 } }} isUpcoming />)
+
+    expect(screen.queryByText('realAboveTheoretical')).toBeNull()
+  })
 })

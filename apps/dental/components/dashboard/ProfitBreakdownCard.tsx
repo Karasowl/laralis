@@ -21,6 +21,8 @@ import { usePanelCurrency } from './panel/PanelCurrency'
 
 interface ProfitBreakdownCardProps {
   data: ProfitAnalysisData
+  /** The period begins after today, so its costs are planned and nothing happened yet. */
+  isUpcoming?: boolean
 }
 
 type LineKind = 'income' | 'cost' | 'net' | 'gross' | 'theoretical'
@@ -85,14 +87,15 @@ function BreakdownLine({ label, subtitle, amountCents, icon, help, kind }: Break
   )
 }
 
-export function ProfitBreakdownCard({ data }: ProfitBreakdownCardProps) {
+export function ProfitBreakdownCard({ data, isUpcoming = false }: ProfitBreakdownCardProps) {
   const t = useTranslations('dashboardComponents.profitBreakdown')
   const { format } = usePanelCurrency()
 
   const { costs, profits } = data
   const netProfitCents = profits.real_profit_cents
-  const differenceCents = netProfitCents - profits.theoretical_profit_cents
   const hasMovement = data.revenue_cents !== 0 || costs.expenses_cents !== 0
+  // Without movements the costs of the period would read as money that was earned
+  const differenceCents = hasMovement && !isUpcoming ? netProfitCents - profits.theoretical_profit_cents : 0
   const hasConfiguredCosts = costs.variable_cents + costs.configured_fixed_cents + costs.depreciation_cents > 0
 
   const status = !hasMovement ? 'noMovement' : netProfitCents > 0 ? 'profitable' : netProfitCents < 0 ? 'losses' : 'breakEven'
