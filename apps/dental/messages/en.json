@@ -4486,8 +4486,11 @@
       "selectService": "Select a service",
       "selectDateTime": "Select date and time",
       "selectTime": "Select an available time",
-      "yourInfo": "Your information"
+      "yourInfo": "Your information",
+      "progress": "Step {current} of {total}"
     },
+    "duration": "{minutes} min",
+    "loadingTimes": "Looking for times...",
     "fields": {
       "service": "Service",
       "date": "Date",
@@ -4505,31 +4508,59 @@
       "notes": "Any additional information we should know?"
     },
     "hints": {
-      "emailConfirmation": "You will receive confirmation by email"
+      "emailConfirmation": "Leave your email or your phone so the clinic can reply to you."
     },
     "actions": {
       "back": "Back",
-      "confirmBooking": "Confirm booking",
-      "processing": "Processing..."
+      "retry": "Try again",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "callClinic": "Call {phone}",
+      "confirmBooking": "Send request",
+      "processing": "Sending..."
     },
     "errors": {
       "clinicNotFound": "Clinic not found",
       "clinicNotFoundDesc": "The clinic you're looking for doesn't exist or has been deactivated.",
-      "bookingDisabled": "Booking disabled",
-      "bookingDisabledDesc": "This clinic doesn't have online booking enabled.",
-      "generic": "Unexpected error",
-      "genericDesc": "An error occurred while loading information. Please try again.",
-      "noAvailableSlots": "No available time slots for this date"
+      "bookingDisabled": "No online booking",
+      "bookingDisabledDesc": "This clinic is not taking online bookings for now.",
+      "generic": "We couldn't load the page",
+      "genericDesc": "Check your internet connection and try again.",
+      "noAvailableSlots": "No available time slots for this date",
+      "noDaysThisMonth": "There are no available days this month.",
+      "timesFailed": "We couldn't load the times for this day.",
+      "noServices": "No services to book",
+      "noServicesDesc": "This clinic doesn't offer any services for online booking yet.",
+      "slotTaken": "That time was just taken. Choose another one, your details are still here.",
+      "timePast": "That time has already passed. Choose another one, your details are still here.",
+      "timeTooSoon": "That time is too close. Choose a later one.",
+      "dateTooFar": "The clinic isn't taking bookings for that day yet. Choose an earlier one.",
+      "clinicClosed": "The clinic is closed at that time. Choose another one.",
+      "timeInvalid": "That time can't be booked. Choose another one.",
+      "offline": "We couldn't connect. Check your internet and try again.",
+      "checkDetails": "The clinic couldn't take the request like this. Check your details or choose another service.",
+      "serviceUnavailable": "This service can no longer be booked online. Choose another one.",
+      "sendFailed": "We couldn't send your request. Try again in a few minutes.",
+      "nameRequired": "Enter your name",
+      "nameTooLong": "That name is too long",
+      "emailInvalid": "Check your email. It should look like ana@email.com",
+      "phoneRequired": "Enter your phone, the clinic asks for it",
+      "phoneInvalid": "Enter your full phone number, only the number",
+      "notesRequired": "Write a note, the clinic asks for it",
+      "notesTooLong": "The note can't be longer than 1000 characters"
     },
     "confirmation": {
       "title": "Request submitted!",
-      "subtitle": "Your appointment request has been received successfully.",
-      "pending": "Pending confirmation",
-      "pendingDesc": "The clinic will review your request and confirm it soon.",
-      "email": "Email notification",
-      "emailDesc": "You'll receive an email when your appointment is confirmed.",
-      "reminder": "Reminder",
-      "reminderDesc": "We'll send you a reminder before your appointment.",
+      "subtitle": "The clinic has received your appointment request.",
+      "pending": "It's not a confirmed appointment yet",
+      "pendingDesc": "The clinic will review your request. Your appointment is booked once the clinic confirms it.",
+      "contact": "The clinic's reply",
+      "contactPhone": "The clinic can reach you at the phone number you left. If you don't hear back, call before you go.",
+      "contactEmail": "The clinic can write to the email you left. If you don't hear back, call before you go.",
+      "contactBoth": "The clinic can reach you at the phone or the email you left. If you don't hear back, call before you go.",
+      "contactNone": "You left no phone or email, so the clinic can't let you know. Call to find out if your appointment was confirmed.",
+      "contactUnknown": "The clinic can reach you with the details you left. If you don't hear back, call before you go.",
+      "clinicMessage": "Message from the clinic",
       "reference": "Reference",
       "bookAnother": "Book another appointment"
     }

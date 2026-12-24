@@ -4752,8 +4752,11 @@
       "selectService": "Selecciona un servicio",
       "selectDateTime": "Selecciona fecha y hora",
       "selectTime": "Selecciona una hora disponible",
-      "yourInfo": "Tu información"
+      "yourInfo": "Tu información",
+      "progress": "Paso {current} de {total}"
     },
+    "duration": "{minutes} min",
+    "loadingTimes": "Buscando horarios...",
     "fields": {
       "service": "Servicio",
       "date": "Fecha",
@@ -4771,31 +4774,59 @@
       "notes": "¿Alguna información adicional que debamos saber?"
     },
     "hints": {
-      "emailConfirmation": "Recibirás confirmación por correo electrónico"
+      "emailConfirmation": "Deja tu correo o tu teléfono para que la clínica pueda responderte."
     },
     "actions": {
       "back": "Atrás",
-      "confirmBooking": "Confirmar reserva",
-      "processing": "Procesando..."
+      "retry": "Intentar de nuevo",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "callClinic": "Llamar al {phone}",
+      "confirmBooking": "Enviar solicitud",
+      "processing": "Enviando..."
     },
     "errors": {
       "clinicNotFound": "Clínica no encontrada",
       "clinicNotFoundDesc": "La clínica que buscas no existe o ha sido desactivada.",
-      "bookingDisabled": "Reservas deshabilitadas",
-      "bookingDisabledDesc": "Esta clínica no tiene habilitadas las reservas en línea.",
-      "generic": "Error inesperado",
-      "genericDesc": "Ocurrió un error al cargar la información. Intenta de nuevo.",
-      "noAvailableSlots": "No hay horarios disponibles para esta fecha"
+      "bookingDisabled": "Sin reservas en línea",
+      "bookingDisabledDesc": "Esta clínica no recibe reservas en línea por ahora.",
+      "generic": "No pudimos cargar la página",
+      "genericDesc": "Revisa tu conexión a internet e intenta de nuevo.",
+      "noAvailableSlots": "No hay horarios disponibles para esta fecha",
+      "noDaysThisMonth": "No hay días disponibles este mes.",
+      "timesFailed": "No pudimos cargar los horarios de este día.",
+      "noServices": "Sin servicios para reservar",
+      "noServicesDesc": "Esta clínica todavía no ofrece servicios para reservar en línea.",
+      "slotTaken": "Ese horario se acaba de ocupar. Elige otro, tus datos siguen guardados.",
+      "timePast": "Ese horario ya pasó. Elige otro, tus datos siguen guardados.",
+      "timeTooSoon": "Falta muy poco para ese horario. Elige uno más tarde.",
+      "dateTooFar": "La clínica todavía no recibe reservas para ese día. Elige uno más cercano.",
+      "clinicClosed": "La clínica está cerrada en ese horario. Elige otro.",
+      "timeInvalid": "Ese horario no se puede reservar. Elige otro.",
+      "offline": "No pudimos conectarnos. Revisa tu internet e intenta de nuevo.",
+      "checkDetails": "La clínica no pudo recibir la solicitud así. Revisa tus datos o elige otro servicio.",
+      "serviceUnavailable": "Este servicio ya no se puede reservar en línea. Elige otro.",
+      "sendFailed": "No pudimos enviar tu solicitud. Intenta de nuevo en unos minutos.",
+      "nameRequired": "Escribe tu nombre",
+      "nameTooLong": "Ese nombre es demasiado largo",
+      "emailInvalid": "Revisa tu correo. Debe verse así: ana@correo.com",
+      "phoneRequired": "Escribe tu teléfono, la clínica lo pide",
+      "phoneInvalid": "Escribe tu teléfono completo, solo el número",
+      "notesRequired": "Escribe una nota, la clínica la pide",
+      "notesTooLong": "La nota no puede pasar de 1000 caracteres"
     },
     "confirmation": {
       "title": "¡Solicitud enviada!",
-      "subtitle": "Tu solicitud de cita ha sido recibida correctamente.",
-      "pending": "Pendiente de confirmación",
-      "pendingDesc": "La clínica revisará tu solicitud y la confirmará pronto.",
-      "email": "Notificación por correo",
-      "emailDesc": "Recibirás un correo cuando tu cita sea confirmada.",
-      "reminder": "Recordatorio",
-      "reminderDesc": "Te enviaremos un recordatorio antes de tu cita.",
+      "subtitle": "La clínica ya recibió tu solicitud de cita.",
+      "pending": "Todavía no es una cita confirmada",
+      "pendingDesc": "La clínica revisará tu solicitud. Tu cita queda apartada cuando la clínica la confirme.",
+      "contact": "Respuesta de la clínica",
+      "contactPhone": "La clínica puede buscarte en el teléfono que dejaste. Si no recibes respuesta, llámale antes de ir.",
+      "contactEmail": "La clínica puede escribirte al correo que dejaste. Si no recibes respuesta, llámale antes de ir.",
+      "contactBoth": "La clínica puede buscarte en el teléfono o el correo que dejaste. Si no recibes respuesta, llámale antes de ir.",
+      "contactNone": "No dejaste teléfono ni correo, así que la clínica no puede avisarte. Llámale para saber si tu cita quedó confirmada.",
+      "contactUnknown": "La clínica puede buscarte con los datos que dejaste. Si no recibes respuesta, llámale antes de ir.",
+      "clinicMessage": "Mensaje de la clínica",
       "reference": "Referencia",
       "bookAnother": "Agendar otra cita"
     }
