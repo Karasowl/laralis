@@ -5,61 +5,15 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { z } from 'zod'
 import { readJson } from '@/lib/validation'
-import { listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { prescriptionError } from '../prescriptions/errors'
+import { listClinicMedications, matchesMedicationSearch } from './catalog'
 
 export const dynamic = 'force-dynamic'
 
-type ImportedRecord = Record<string, any>
-
-// Strip the full Convex metadata set so the row matches a flat Supabase row.
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
-}
-
-// Postgres text ordering tie-break: compare by code point (matches the C-style
-// ordering used across the other migrated routes), not locale.
-function byCodePoint(a: string, b: string) {
-  return a < b ? -1 : a > b ? 1 : 0
-}
-
-/**
- * Convex equivalent of the medications GET query.
- *
- * The Supabase path is `.or('clinic_id.is.null,clinic_id.eq.<clinicId>')`, i.e.
- * GLOBAL medications (clinic_id NULL) PLUS this clinic's own. listConvexDocumentsByClinic
- * would drop the NULL-clinic_id globals, so we read the whole table and filter in JS.
- */
-async function getMedicationsFromConvex(
-  clinicId: string,
-  opts: { activeOnly: boolean; category: string | null; search: string | null }
-) {
-  const rows = (await listConvexTable('medications', 10000) as ImportedRecord[]).map(normalizeConvexRecord)
-  const searchLower = opts.search ? opts.search.toLowerCase() : null
-
-  return rows
-    .filter((row) => {
-      // .or('clinic_id.is.null,clinic_id.eq.<clinicId>')
-      const cid = row.clinic_id
-      if (!(cid === null || cid === undefined || String(cid) === clinicId)) return false
-      // .eq('is_active', true) when activeOnly
-      if (opts.activeOnly && row.is_active !== true) return false
-      // .eq('category', category)
-      if (opts.category && row.category !== opts.category) return false
-      // .or('name.ilike.%search%,generic_name.ilike.%search%')
-      if (searchLower) {
-        const name = String(row.name ?? '').toLowerCase()
-        const generic = String(row.generic_name ?? '').toLowerCase()
-        if (!name.includes(searchLower) && !generic.includes(searchLower)) return false
-      }
-      return true
-    })
-    .sort((a, b) => byCodePoint(String(a.name ?? ''), String(b.name ?? '')))
-}
-
 const medicationSchema = z.object({
-  name: z.string().min(1).max(255),
+  name: z.string().trim().min(1).max(255),
   generic_name: z.string().max(255).optional().nullable(),
   brand_name: z.string().max(255).optional().nullable(),
   category: z.string().max(100).optional().nullable(),
@@ -109,10 +63,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const search = searchParams.get('search')
     const activeOnly = searchParams.get('active') !== 'false'
 
-    // Convex read branch (flag-gated, default Supabase). Auth + clinic scoping
-    // already enforced above (resolveClinicContext + prescriptions.view guard).
     if (shouldReturnConvexData('medications')) {
-      const data = await getMedicationsFromConvex(clinicId, { activeOnly, category, search })
+      const medications = await listClinicMedications(clinicId)
+      const data = medications
+        .filter((medication) => !activeOnly || medication.is_active === true)
+        .filter((medication) => !category || medication.category === category)
+        .filter((medication) => matchesMedicationSearch(medication, search))
+        .sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''), 'es'))
       return NextResponse.json({ data })
     }
 
@@ -160,10 +117,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if ('error' in bodyResult) {
       return bodyResult.error
     }
-    const body = bodyResult.data
+    const body = bodyResult.data as { clinic_id?: string } | null
 
     const clinicContext = await resolveClinicContext({
-      requestedClinicId: body.clinic_id,
+      requestedClinicId: body?.clinic_id,
       cookieStore,
     })
 
@@ -181,10 +138,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Validate input
     const validation = medicationSchema.safeParse(body)
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.errors },
-        { status: 400 }
-      )
+      const field = validation.error.issues[0].path.join('.')
+      return prescriptionError(400, 'invalid_data', `Invalid value in ${field || 'the request'}`, { field })
     }
 
     const data = validation.data
