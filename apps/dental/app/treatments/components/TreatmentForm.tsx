@@ -10,7 +10,7 @@ import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 import { StatusField } from './StatusField'
-import { keepNumber } from './window-helpers'
+import { keepNumber, useIsOpen } from './window-helpers'
 
 interface TreatmentFormProps {
   form: UseFormReturn<TreatmentFormData>
@@ -57,6 +57,8 @@ export function TreatmentForm({
 }: TreatmentFormProps) {
   const t = useTranslations()
   const isEditing = editingId !== undefined
+  // A patient or a service added from here can arrive with another treatment open, and would change that one
+  const isOpen = useIsOpen()
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
   const notes = form.register('notes')
@@ -83,7 +85,7 @@ export function TreatmentForm({
           <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
             <SelectWithCreate
               value={patientId}
-              onValueChange={(value) => form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
+              onValueChange={(value) => isOpen.current && form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
               options={patients}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectPatient')}
               disabled={loadingOptions && patients.length === 0}
@@ -105,7 +107,7 @@ export function TreatmentForm({
           <PickerField id="treatment-service_id" label={t('treatments.fields.service')} error={errorText('service_id')} required>
             <SelectWithCreate
               value={serviceId}
-              onValueChange={onServiceChange}
+              onValueChange={(value) => isOpen.current && onServiceChange(value)}
               options={services}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectService')}
               disabled={isEditing || (loadingOptions && services.length === 0)}
@@ -116,7 +118,7 @@ export function TreatmentForm({
               createMode="serviceWizard"
               createDialogTitle={t('services.create_title')}
               createDialogDescription={t('services.create_quick_description')}
-              onCreatedOption={onServiceCreated}
+              onCreatedOption={(option) => isOpen.current && onServiceCreated(option)}
               createFields={[
                 { name: 'name', label: t('fields.name'), type: 'text', required: true },
                 { name: 'est_minutes', label: t('fields.duration'), type: 'number', placeholder: '30', required: true },

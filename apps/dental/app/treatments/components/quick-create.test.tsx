@@ -113,3 +113,77 @@ it('a second patient added from the same treatment does not take the place of th
 
   expect((await create('Beto', 'Sol')).body.request_id).not.toBe(eva.body.request_id)
 })
+
+describe('what was added from the form of a treatment', () => {
+  const onScreen = () => ({
+    patient: patientPicker().textContent,
+    service: screen.getByTestId('service').textContent,
+    minutes: box('treatment-minutes'),
+    price: box('treatment-sale_price'),
+    balance: box('treatment-pending_balance'),
+  })
+  const asItWas = { patient: 'Luis Prueba', minutes: '45', price: '800', balance: '300' }
+
+  it('is chosen when it arrives with the form still open', async () => {
+    render(dialog(newOne))
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+    expect(patientPicker().textContent).toBe('Eva Prueba')
+
+    await act(async () => {
+      wizard.onValueChange('s9')
+      wizard.onCreatedOption({ value: 's9', label: 'Corona' })
+    })
+    expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(['s9', '90', '4500'])
+  })
+
+  it('does not give the treatment of somebody else to a patient that arrives late', async () => {
+    const { rerender } = render(dialog(newOne))
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    closeQuickWindow()
+    rerender(dialog(null))
+    rerender(dialog(editOf(cleaning)))
+    await waitFor(() => expect(onScreen()).toEqual({ ...asItWas, service: 's1' }))
+
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+    expect(onScreen()).toEqual({ ...asItWas, service: 's1' })
+  })
+
+  // The second one is a treatment that already has the service that was being added
+  it.each([['another service', cleaning], ['that service', crown]])(
+    'does not put the price of a service that arrives late in a treatment with %s',
+    async (_name, service) => {
+      const { rerender } = render(dialog(newOne))
+      await screen.findByRole('dialog')
+      const late = wizard
+      rerender(dialog(null))
+      rerender(dialog(editOf(service)))
+      await waitFor(() => expect(onScreen()).toEqual({ ...asItWas, service: service.id }))
+
+      await act(async () => {
+        late.onValueChange('s9')
+        late.onCreatedOption({ value: 's9', label: 'Corona' })
+      })
+      expect(onScreen()).toEqual({ ...asItWas, service: service.id })
+    }
+  )
+
+  it('does not put that price either when what arrives late is the list with it', async () => {
+    const { rerender } = render(dialog(newOne))
+    await screen.findByRole('dialog')
+    let arrive = () => {}
+    loadRelatedData.mockReturnValueOnce(new Promise((resolve) => { arrive = () => resolve({ services: [crown] }) }))
+    await act(async () => {
+      wizard.onValueChange('s9')
+      wizard.onCreatedOption({ value: 's9', label: 'Corona' })
+    })
+    rerender(dialog(null))
+    rerender(dialog(editOf(crown)))
+    await waitFor(() => expect(onScreen()).toEqual({ ...asItWas, service: 's9' }))
+
+    await act(async () => arrive())
+    expect(onScreen()).toEqual({ ...asItWas, service: 's9' })
+  })
+})

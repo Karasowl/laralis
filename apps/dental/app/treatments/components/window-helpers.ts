@@ -21,6 +21,19 @@ export function useLastShown<T>(value: T | null): T | null {
 }
 
 /**
+ * Whether the window is still open. What was asked for from it can take long to come, and by then the
+ * one that is open may be of somebody else.
+ */
+export function useIsOpen() {
+  const isOpen = useRef(false)
+  useEffect(() => {
+    isOpen.current = true
+    return () => { isOpen.current = false }
+  }, [])
+  return isOpen
+}
+
+/**
  * The shared form window opens without taking the focus, and the keyboard would go on behind it.
  * This takes it there, and back to the button that opened it when it closes.
  */

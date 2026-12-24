@@ -187,8 +187,10 @@ export function TreatmentDialog({
   }
 
   const handleServiceCreated = async (option: SelectOption) => {
+    const openForm = requestId.current
     const latest = await loadRelatedData()
-    if (form.getValues('service_id') === option.value) {
+    // The list can take long too, and then the treatment that is open may be another one with that service
+    if (requestId.current === openForm && form.getValues('service_id') === option.value) {
       applyService(latest.services.find((service) => service.id === option.value))
     }
   }
