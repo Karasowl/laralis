@@ -59,6 +59,31 @@ describe('the windows of the zone', () => {
     await waitFor(() => expect(document.activeElement).toBe(opener))
   })
 
+  // The calendar opens them through the address, and until then nothing in the list had the cursor
+  it.each(['form', 'payment'])('%s leaves the cursor in the page when no button opened it', async (name) => {
+    function Form({ open, close }: OpenProps) {
+      useWindowFocus(open)
+      return <FormModal open={open} onOpenChange={close} title="form"><input /></FormModal>
+    }
+    const Window = { ...windows, form: Form }[name]!
+    function OpenedByAddress() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button>side menu</button>
+          <main><button>add</button><button>other</button></main>
+          <Window open={open} close={() => setOpen(false)} />
+        </>
+      )
+    }
+    render(<OpenedByAddress />)
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('add')))
+  })
+
   describe('with the Back button of the phone', () => {
     beforeEach(() => vi.stubGlobal('CloseWatcher', FakeCloseWatcher))
     afterEach(() => vi.unstubAllGlobals())

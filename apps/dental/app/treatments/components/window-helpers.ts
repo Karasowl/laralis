@@ -113,9 +113,14 @@ export function useBackButton(isOpen: boolean) {
   }, [isOpen])
 }
 
-/** An option of a menu goes away with it. The button of the menu stays, and is what gives it its name */
+/**
+ * An option of a menu goes away with it. The button of the menu stays, and is what gives it its name.
+ * When the address opened the window nothing had the cursor, and from there the next Tab would go
+ * through the whole side menu again: it goes on in the first button of the page.
+ */
 function findOpener(): HTMLElement | null {
   const active = document.activeElement as HTMLElement | null
-  const menuButtonId = active?.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+  if (!active || active === document.body) return document.querySelector('main button, main a[href]')
+  const menuButtonId = active.closest('[role="menu"]')?.getAttribute('aria-labelledby')
   return menuButtonId ? document.getElementById(menuButtonId) : active
 }
