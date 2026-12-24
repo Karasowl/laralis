@@ -7,27 +7,41 @@ Lo ya corregido está en `2026-12-23-debug-pacientes.md`, en esta misma carpeta.
 
 - Primera búsqueda completa: ocho recorridos por la app con la clínica inventada, 461 hallazgos confirmados y 5 descartados sobre
   el código original. Los de esta zona están corregidos, salvo los de "Límites" y "Decisiones".
-- Los cinco usos reales obligatorios pasaron en la app compilada.
-- Pruebas de la zona en verde. Tipos: 173 errores, ninguno en esta zona (`main` trae 187).
+- Segunda búsqueda, sobre el código ya corregido: encontró errores nuevos, varios metidos por los propios arreglos. Los graves y
+  los de datos y cobros ya están corregidos. Los demás están en "Qué falta".
+- Los cinco usos reales obligatorios pasaron en la app compilada, antes de los arreglos de la segunda búsqueda. Hay que repetirlos.
+- Tipos: 173 errores, ninguno en esta zona (`main` trae 187).
 
 ## Qué falta
 
-- [ ] Segunda búsqueda por toda la zona con el código nuevo, y repetir hasta dos seguidas sin errores nuevos.
+- [ ] Los errores de "Segunda búsqueda, por arreglar".
+- [ ] Volver a usar en la app compilada todo lo corregido desde `2176583`. Solo tiene pruebas automáticas.
+- [ ] Repetir los cinco usos reales.
+- [ ] Repetir la búsqueda hasta dos pasadas seguidas sin errores nuevos.
 - [ ] Revisión única de otro agente, solo de los commits de la lista de abajo.
+- [ ] Pruebas de Cypress de la zona: 01 a 06, 09, 14, 16, 17, 20, 22, 26 a 30, 33, 36 y 37.
+- [ ] Completar `2026-12-23-debug-pacientes.md` con lo de la segunda búsqueda.
 - [ ] Pruebas completas una sola vez: `npm run test:dental`, `npm run typecheck:dental`, `npm run i18n:check:dental`.
 - [ ] Borrar este archivo, dejar el árbol limpio y mandar el informe final.
 
-### Por comprobar en la app
+### Segunda búsqueda, por arreglar
 
-- [ ] Modo oscuro en las cinco pantallas, y con procesador lento y 4G lenta.
-- [ ] Ventana de solo lectura de una cita con la cuenta de asistente y la de consulta.
-- [ ] Cambiar de clínica desde el encabezado con cada pantalla abierta.
-- [ ] Cambiar la duración de una cita para que choque con la siguiente, al crear y al editar, también con Enter.
-- [ ] Calendario abierto en dos pestañas: que se entere de una cita nueva al volver, y del cambio de medianoche.
-- [ ] Recetas: la última del día va primero, el PDF con muchos medicamentos, y dos pestañas en clínicas distintas.
-- [ ] Reserva pública: 48 horas de anticipación, notas obligatorias, sin servicios, clínica apagada, atrás del teléfono y todo con
-  teclado.
-- [ ] Prueba 33 de Cypress (recetas), si se instala Cypress.
+- **Reserva pública con la página traducida por el navegador.** Se cae al cambiar de día y al enviar. Va en un `<span>` el texto
+  suelto que está junto a cada indicador que aparece y desaparece: `DetailsStep`, `TimeSlots`, `CalendarNotices`, `DayView`,
+  `ListControls`, `PaymentDialog`, `StatusMenu` y `RefundDialog`.
+- **El buscador pierde letras en un teléfono lento,** `app/treatments/components/ListSearch.tsx`.
+- Reserva pública: límite de espera en `booking-api.ts`, confirmación en la misma página, teléfono incompleto que se acepta, clínica
+  sin teléfono, y el teléfono nuevo de quien ya era paciente se pierde al confirmar.
+- Ventanas: reembolsar y borrar no dicen de qué paciente es, botones pegados en reembolsar, el estado abre con el cursor en
+  Pendiente, y cobrar o reembolsar no se cierra cuando el motivo ya no cambia.
+- Un reembolsado se abre en el formulario como Completado.
+- Dos números o una extensión en el teléfono de un paciente: Llamar va a un número que no existe y la reserva crea otra ficha.
+- Buscar por teléfono con +52, y apellidos con apóstrofo curvo.
+- Ficha del paciente: ingresos cortados a 1024, "null" en quien refirió, apellido obligatorio al editar a quien no lo tiene, borde
+  de Teléfono y Género, nota de cancelados, y quitar un origen ya elegido.
+- Calendario: abierto de un día para otro sigue en ayer, nombres cortados, y "27:00" con una duración larga.
+- Recetas: filtros y página en la dirección, cursor al quitar un medicamento, año mal escrito, límite al descargar, símbolos del PDF.
+- Aviso de quién es la lista de Tratamientos cuando el paciente no es de esta clínica.
 
 ## Límites que quedan
 
@@ -41,7 +55,9 @@ Lo ya corregido está en `2026-12-23-debug-pacientes.md`, en esta misma carpeta.
 
 Datos, cobros o permisos: `7d0de91`, `4de00c6`, `fa6cc9b`, `3d46413`, `a380ea8`, `2b7c544`, `d955d68`, `bfb8311`, `9c15dab`,
 `5d1b8ee`, `7b60d20`, `024f3ba`, `f3b0fb6`, `ed1a47e`, `861ec8a`, `50c2ce4`, `0522318`, `4304761`, `2372624`, `4972f99`,
-`267edca`, `999712d`, `3817a62` y `41ddbc7`. El `493e9e0` solo esconde botones.
+`267edca`, `999712d`, `3817a62`, `41ddbc7`, `933e57d`, `ebd89bb`, `18d014f`, `043ce0e`, `937de3f`, `ddfafff`, `56e76e1`,
+`95d0242`, `3384b5e`, `0515eec`, `10d17ce`, `f8250f2`, `f928b72`, `1d33bc7`, `33cb2f8`, `2163c12`, `87289db`, `53d63b7` y
+`00265d6`. El `493e9e0` solo esconde botones.
 
 ## Hay que desplegar Convex
 
@@ -75,6 +91,18 @@ Es opcional. `convex/treatmentList.ts` cambió y funciona con la versión public
 19. **Enter en un campo** guarda la receta.
 20. **Media hora ocupada del calendario.** Tocarla abre el alta. Recomiendo dejarlo.
 21. **Pago parcial en los ingresos del mes.** Ya estaba abierta en `tasks/`.
+22. **Consulta gratis.** El formulario no deja guardarla Completada en $0 y el menú de estado sí. Recomiendo permitirlo en los dos.
+23. **Reserva de quien solo coincide en parte del nombre** y trae el mismo teléfono. Hoy se une a esa ficha.
+24. **Precio de una reserva** si el servicio cambió antes de confirmarla. Hoy se cobra el del día en que se confirma.
+25. **Confirmar una reserva sin costos configurados.** Hoy se guarda con costo cero, y a mano no deja.
+26. **Quien no puede cobrar** puede bajar lo pagado marcando saldo.
+27. **Primera visita con fecha futura.** Hoy se acepta.
+28. **Lo recién creado que no entra en la búsqueda o el filtro puesto** no se ve.
+29. **Cambiar el paciente de un tratamiento** deja su receta en el expediente del otro.
+30. **Nombre repetido escrito sin acentos.** No avisa y crea dos fichas.
+31. **Ingresos y ganancia en Tratamientos.** Los ve quien en el Dashboard no tiene permiso.
+32. **Pestaña Citas.** Empieza por la más lejana. Recomiendo que empiece por la más cercana.
+33. **Fecha de una receta** en el futuro o de hace años. Hoy se acepta sin avisar.
 
 ## Ideas
 
@@ -140,3 +168,20 @@ informe final de esta sesión.
 - `app/layout.tsx:15` y `35`: sin título, y el chat de ayuda se monta también en la reserva pública, que además pide datos de sesión
   y recibe 401.
 - `cypress/visual-baselines/public-booking-mobile-light.png` y `treatments-calendar-desktop-light`: hay que volver a tomarlas.
+- `hooks/use-current-clinic.ts:13-37`: la app regresa sola a la primera clínica.
+- `components/HeaderChrome.tsx:114` y `components/layouts/ContextIndicator.tsx:69-106`: quien tiene dos clínicas no encuentra cómo
+  pasar a la otra.
+- `components/ui/form-modal.tsx:138-152` y `components/auth/AuthForm.tsx:66-73`: con la página traducida por el navegador, entrar o
+  guardar cualquier formulario tumba la pantalla. El mismo patrón está en 43 lugares.
+- `lib/export/importer.ts:668`, `720` y `1352`: restaurar un respaldo pierde las notas de los pacientes, lo que pagaron y el folio de
+  las recetas. En `248-275`, quien importa no recibe permisos y no puede abrir nada.
+- `lib/calc/metrics.ts:113`: el Dashboard suma como ingreso el dinero reembolsado.
+- `components/ai-assistant/MessageContent.tsx`: en un iPhone con iOS anterior a 16.4 no abre ninguna página.
+- `app/`: faltan `error.tsx`, `global-error.tsx` y `not-found.tsx`. Sale una pantalla blanca en inglés.
+- `components/ui/select-with-create.tsx:192` y `209`: en el teléfono el campo Buscar queda fuera de la pantalla.
+- `components/ai-assistant/EntryMode/GenericEntryFlow.tsx`: registrar un tratamiento con Lara nunca guarda (`149-190`), habla en inglés
+  (`65`, `183`, `253`, `328`) y en teléfonos de 360 no se ve el botón de enviar (`365-392`).
+- `app/expenses/page.tsx:291`: enseña la clave `expenses.expenses.title`. `lib/types/expenses.ts:122-134`: errores en español con la
+  app en inglés.
+- `app/api/marketing/campaigns/route.ts:262-275`: se puede crear dos veces la misma campaña.
+- `app/api/services/[id]/route.ts:500-503`: borrar un servicio con solicitudes pendientes no avisa.
