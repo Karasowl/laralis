@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { PatientErrorCode } from '@/app/api/patients/errors'
 import { describePatientError, getPatientFieldError } from '@/app/patients/error-messages'
+import { changeCachedLists, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import type { PatientActivity } from '@/lib/patients/patient-activity'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient } from '@/lib/types'
@@ -36,6 +37,9 @@ export interface PatientSaveResult {
 
 const WITH_ACTIVITY = { include_activity: 'true' }
 
+/** Which name of the list goes with each id */
+const ORIGIN_NAMES = { campaign_id: 'campaign', platform_id: 'platform', referred_by_patient_id: 'referred_by' } as const
+
 export function usePatients() {
   const t = useTranslations()
   const entity = t('entities.patient')
@@ -49,13 +53,14 @@ export function usePatients() {
 
   const clinicId = useClinicId()
 
-  /** Sends one change and refreshes the list. The person always hears how it ended */
+  /** Sends one change and shows it in the list. The person always hears how it ended */
   const { refresh } = crud
   const save = useCallback(async (
     path: string,
     method: 'POST' | 'PUT' | 'DELETE',
     body: object | undefined,
-    messages: { failed: string; saved: string }
+    messages: { failed: string; saved: string },
+    show: (patients: ListedPatient[], saved: ListedPatient | undefined) => ListedPatient[]
   ): Promise<PatientSaveResult> => {
     try {
       const response = await fetch(withClinic(`/api/patients${path}`, clinicId), {
@@ -64,26 +69,24 @@ export function usePatients() {
         credentials: 'include',
         body: body && JSON.stringify({ ...body, clinic_id: clinicId }),
       })
+      const result = await response.json().catch(() => ({}))
       // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
       const alreadyDeleted = method === 'DELETE' && response.status === 404
       if (!response.ok && !alreadyDeleted) {
-        const error = await response.json().catch(() => ({}))
-        toast.error(describePatientError(t, response.status, error, messages.failed))
-        // It may have been changed from another tab: bring what is saved now
-        void refresh()
-        return { ok: false, code: error.code, fieldError: getPatientFieldError(error) }
+        toast.error(describePatientError(t, response.status, result, messages.failed))
+        return { ok: false, code: result.code, fieldError: getPatientFieldError(result) }
       }
       toast.success(messages.saved)
+      void changeCachedLists<ListedPatient>('/api/patients', (patients) => show(patients, result.data))
+      return { ok: true }
     } catch (error) {
       console.error('Error saving patient:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      // It may have been saved before the connection was lost
-      void refresh()
       return { ok: false }
+    } finally {
+      // However it ended: another tab may have changed it, and it may be saved even without an answer
+      void refresh()
     }
-
-    await refresh()
-    return { ok: true }
   }, [clinicId, refresh, t])
 
   /** `requestId` names the form that is open: sent twice, it is saved once */
@@ -91,19 +94,19 @@ export function usePatients() {
     save('', 'POST', { ...patient, request_id: requestId }, {
       failed: t('common.createError', { entity }),
       saved: t('common.createSuccess', { entity }),
-    }), [entity, save, t])
+    }, (patients, saved) => (saved ? [saved, ...withoutRow(patients, saved.id)] : patients)), [entity, save, t])
 
   const updatePatient = useCallback((id: string, changes: Partial<ZPatientForm>) =>
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
       saved: t('common.updateSuccess', { entity }),
-    }), [entity, save, t])
+    }, (patients, saved) => withSavedRow(patients, id, saved, ORIGIN_NAMES)), [entity, save, t])
 
   const deletePatient = useCallback((id: string) =>
     save(`/${id}`, 'DELETE', undefined, {
       failed: t('common.deleteError', { entity }),
       saved: t('common.deleteSuccess', { entity }),
-    }), [entity, save, t])
+    }, (patients) => withoutRow(patients, id)), [entity, save, t])
 
   return {
     patients: crud.items,

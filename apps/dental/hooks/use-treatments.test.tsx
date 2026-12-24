@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import useSWR, { mutate } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn(async () => undefined)
@@ -49,6 +50,26 @@ describe('saving a treatment', () => {
       expected_balance_cents: 60000,
     })
   })
+
+  it('is done when the server says so, and the list on screen already shows it', async () => {
+    const address = '/api/treatments?clinicId=clinic-1&page=0'
+    const listed = { id: 't1', patient_id: 'p1', patient: { first_name: 'Eva' }, status: 'completed', minutes: 30 }
+    const screen = renderHook(() => useSWR(address).data).result
+    await act(() => mutate(address, { data: [listed, { id: 't2' }], pagination: { total: 2 } }, { revalidate: false }))
+    refresh.mockReturnValue(new Promise(() => undefined))
+
+    // The database says scheduled where the screens say pending
+    answers(200, { data: { id: 't1', patient_id: 'p2', status: 'scheduled', duration_minutes: 45 } })
+    await saving((treatments) => treatments.updateTreatment('t1', { patient_id: 'p2', minutes: 45 }))
+    answers(200, { message: 'deleted' })
+    await saving((treatments) => treatments.deleteTreatment('t2'))
+
+    expect(screen.current.pagination).toEqual({ total: 2 })
+    expect(screen.current.data).toHaveLength(1)
+    expect(screen.current.data[0]).toMatchObject({ id: 't1', patient_id: 'p2', status: 'pending', minutes: 45 })
+    expect(screen.current.data[0].patient).toBeUndefined()
+    expect(refresh).toHaveBeenCalledTimes(2)
+  }, 2000)
 
   it('brings the list again when the connection is lost, because it may have been saved', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))

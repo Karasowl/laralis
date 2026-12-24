@@ -6,10 +6,11 @@ import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
+import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
+import { changeCachedLists, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
-import { summarizeTreatments } from '@/convex/treatmentList'
 
 // Calendar sync result from API
 interface CalendarSyncResult {
@@ -238,7 +239,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     return { services: latestServices.data?.data ?? [] }
   }, [loadPatients, loadServices])
 
-  /** Sends one change and refreshes the list. The person always hears how it ended */
+  /** Sends one change and shows it in the list. The person always hears how it ended */
   const { refresh } = crud
   const save = useCallback(async (
     path: string,
@@ -246,6 +247,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     body: object | undefined,
     messages: { failed: string; saved: (result: any) => string }
   ): Promise<SaveResult> => {
+    // None for a new one: the list comes by pages, and only the server knows which one it goes in
+    const id = path.split('/')[1]
     try {
       const response = await fetch(withClinic(`/api/treatments${path}`, clinicId), {
         method,
@@ -259,23 +262,24 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
       if (!response.ok && !alreadyDeleted) {
         toast.error(describeTreatmentError(t, response.status, result, messages.failed))
-        // It may have been changed from another tab: bring what is saved now
-        void refresh()
         return { ok: false, code: result.code }
       }
 
       showCalendarSyncToast(result.calendarSync, t)
       toast.success(messages.saved(result))
+      const saved = result.data && normalizeTreatmentForList(result.data)
+      void changeCachedLists<Treatment>('/api/treatments', (rows) => method === 'DELETE'
+        ? withoutRow(rows, id)
+        : withSavedRow(rows, id, saved, { patient_id: 'patient' }))
+      return { ok: true }
     } catch (error) {
       console.error('Error saving treatment:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      // It may have been saved before the connection was lost
-      void refresh()
       return { ok: false }
+    } finally {
+      // However it ended: another tab may have changed it, and it may be saved even without an answer
+      void refresh()
     }
-
-    await refresh()
-    return { ok: true }
   }, [clinicId, refresh, t])
 
   const entity = t('entities.treatment')

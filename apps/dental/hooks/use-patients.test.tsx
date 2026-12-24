@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import useSWR, { mutate } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ZPatientForm } from '@/lib/zod'
 
@@ -52,6 +53,26 @@ describe('saving a patient', () => {
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ first_name: 'Eva', request_id: 'form-1' })
   })
+
+  it('is done when the server says so, and the list on screen already shows it', async () => {
+    const address = '/api/patients?clinicId=clinic-1&include_activity=true'
+    const listed = { id: 'p1', phone: '7225550001', campaign_id: 'c1', campaign: { name: 'Radio' }, activity: { treatments: 2 } }
+    const screen = renderHook(() => useSWR(address).data).result
+    await act(() => mutate(address, { data: [listed] }, { revalidate: false }))
+    refresh.mockReturnValue(new Promise(() => undefined))
+    const answer = (data: object) => fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data }), { status: 200 }))
+
+    answer({ id: 'p1', phone: '', campaign_id: 'c2' })
+    await saving((patients) => patients.updatePatient('p1', { phone: '' }))
+    answer({ id: 'p2', phone: null })
+    await saving((patients) => patients.createPatient({ first_name: 'Eva', last_name: 'Sol' } as ZPatientForm))
+
+    expect(screen.current.data).toEqual([
+      { id: 'p2', phone: null },
+      { id: 'p1', phone: '', campaign_id: 'c2', activity: { treatments: 2 } },
+    ])
+    expect(refresh).toHaveBeenCalledTimes(2)
+  }, 2000)
 
   it('brings the list again when the connection is lost, because it may have been saved', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
