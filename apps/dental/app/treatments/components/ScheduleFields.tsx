@@ -18,6 +18,8 @@ interface ScheduleFieldsProps {
   showQuantityField: boolean
   /** The treatment being edited, which does not clash with itself */
   treatmentId?: string
+  /** The form of a new one, which does not clash with what it saved */
+  requestId: { current?: string }
   readOnly: boolean
   onMinutesChange: (minutes: number | undefined) => void
   errorText: (field: keyof TreatmentFormData) => string | undefined
@@ -27,6 +29,7 @@ export function ScheduleFields({
   form,
   showQuantityField,
   treatmentId,
+  requestId,
   readOnly,
   onMinutesChange,
   errorText,
@@ -44,7 +47,7 @@ export function ScheduleFields({
     time: status === 'pending' && !readOnly ? time : undefined,
     minutes,
     treatmentId,
-    isSaving: form.formState.isSubmitting,
+    requestId,
   })
 
   return (
@@ -144,11 +147,11 @@ interface Schedule {
   time?: string
   minutes?: number
   treatmentId?: string
-  isSaving: boolean
+  requestId: { current?: string }
 }
 
 /** Asks who already has that time, half a second after the person stops typing */
-function useScheduleConflicts({ date, time, minutes, treatmentId, isSaving }: Schedule) {
+function useScheduleConflicts({ date, time, minutes, treatmentId, requestId }: Schedule) {
   const clinicId = useClinicId()
   const [state, setState] = useState<{ checking: boolean; conflicts: ConflictDetail[] }>({
     checking: false,
@@ -156,11 +159,6 @@ function useScheduleConflicts({ date, time, minutes, treatmentId, isSaving }: Sc
   })
 
   useEffect(() => {
-    // A new one would clash with itself. If it is not saved, this asks again
-    if (isSaving) {
-      setState((current) => ({ ...current, checking: false }))
-      return
-    }
     if (!date || !time) {
       setState({ checking: false, conflicts: [] })
       return
@@ -183,6 +181,7 @@ function useScheduleConflicts({ date, time, minutes, treatmentId, isSaving }: Sc
             time,
             duration_minutes: Math.max(1, Math.round(minutes || 30)),
             exclude_id: treatmentId,
+            request_id: requestId.current,
           }),
           signal: controller.signal,
         })
@@ -197,7 +196,7 @@ function useScheduleConflicts({ date, time, minutes, treatmentId, isSaving }: Sc
       clearTimeout(timer)
       controller.abort()
     }
-  }, [clinicId, date, time, minutes, treatmentId, isSaving])
+  }, [clinicId, date, time, minutes, treatmentId, requestId])
 
   return state
 }

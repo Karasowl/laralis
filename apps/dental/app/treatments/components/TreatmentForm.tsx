@@ -24,6 +24,8 @@ interface TreatmentFormProps {
   costCents: number
   /** The treatment being edited. Its service stays as it was saved */
   editingId?: string
+  /** Names this form. When it is a new one, what it saved may be there already */
+  requestId: { current?: string }
   readOnly: boolean
   /** The money was given back: its price, what is owed and its state stay as they are */
   isRefunded: boolean
@@ -44,6 +46,7 @@ export function TreatmentForm({
   onReloadOptions,
   costCents,
   editingId,
+  requestId,
   readOnly,
   isRefunded,
   onServiceChange,
@@ -140,6 +143,7 @@ export function TreatmentForm({
           form={form}
           showQuantityField={!isEditing}
           treatmentId={editingId}
+          requestId={requestId}
           readOnly={readOnly}
           onMinutesChange={onMinutesChange}
           errorText={errorText}

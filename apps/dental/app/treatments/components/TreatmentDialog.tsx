@@ -315,6 +315,7 @@ export function TreatmentDialog({
           onReloadOptions={() => void loadRelatedData()}
           costCents={getTreatmentCostCents(costBasis, minutes)}
           editingId={editing?.id}
+          requestId={requestId}
           readOnly={readOnly}
           isRefunded={editing?.is_refunded === true}
           onServiceChange={handleServiceChange}

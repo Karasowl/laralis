@@ -270,31 +270,23 @@ describe('an error that another field puts right', () => {
 })
 
 describe('the warning that somebody else has that hour', () => {
-  it('does not ask about the appointment that is being saved', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    let finish = (_result: { ok: boolean }) => {}
-    const onCreate = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve }))
-    try {
-      render(
-        <TreatmentDialog
-          target={{ kind: 'create', values: { patient_id: 'p1', service_id: 's1', sale_price: 500 } }}
-          onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
-          loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={onCreate} onUpdate={vi.fn()}
-        />
-      )
-      fireEvent.change(document.getElementById('treatment-treatment_time')!, { target: { value: '10:00' } })
-      fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
-      await waitFor(() => expect(onCreate).toHaveBeenCalled())
-      await act(() => vi.advanceTimersByTimeAsync(3000))
-      expect(fetchMock).not.toHaveBeenCalled()
+  it('says which form asks, because what it saves may be there already', async () => {
+    const onCreate = vi.fn(async (_payload: { request_id?: string }) => ({ ok: false }))
+    render(
+      <TreatmentDialog
+        target={{ kind: 'create', values: { patient_id: 'p1', service_id: 's1', sale_price: 500 } }}
+        onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={onCreate} onUpdate={vi.fn()}
+      />
+    )
+    await screen.findByRole('dialog')
+    fireEvent.change(document.getElementById('treatment-treatment_time')!, { target: { value: '10:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
-      // It was not saved, so the hour matters again
-      await act(async () => finish({ ok: false }))
-      await act(() => vi.advanceTimersByTimeAsync(600))
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-    } finally {
-      vi.useRealTimers()
-    }
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    const [[, asked]] = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    expect(JSON.parse(String(asked.body))).toMatchObject({ time: '10:00', request_id: expect.any(String) })
+    expect(onCreate.mock.calls[0][0].request_id).toBe(JSON.parse(String(asked.body)).request_id)
   })
 })
 

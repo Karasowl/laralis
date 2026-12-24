@@ -59,6 +59,7 @@ vi.mock('@/lib/convex/server', () => ({
 
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
+import { POST as ASK } from './check-conflicts/route'
 import { POST as PAY } from './[id]/payment/route'
 import { PATCH as REFUND } from './[id]/refund/route'
 
@@ -246,6 +247,15 @@ describe('creating a treatment', () => {
     expect(again.status).toBe(409)
     expect(await again.json()).toMatchObject({ code: 'already_saved' })
     expect(tables.treatments).toHaveLength(4)
+  })
+
+  it('does not warn a form about the appointment it saved itself', async () => {
+    const { data } = await (await create({ request_id: FORM })).json()
+    const ask = async (request_id?: string) =>
+      (await (await ASK(request('POST', { date: '2026-06-20', time: '12:00', request_id }))).json()).conflicts
+
+    expect(await ask()).toMatchObject([{ appointmentId: data.id }])
+    expect(await ask(FORM)).toEqual([])
   })
 
   it('registers a service that uses no supplies, like a first visit', async () => {
