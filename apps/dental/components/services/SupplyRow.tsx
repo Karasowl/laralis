@@ -45,7 +45,7 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
 
   return (
     // The keyboard waits on the row, not on its field, which on a phone would open the one of the screen
-    <li ref={row} tabIndex={-1} className="p-3 space-y-2 !outline-none">
+    <li ref={row} tabIndex={-1} className="p-3 space-y-2">
       <div>
         <p className="font-medium break-words">{name}</p>
         <p className="text-xs text-muted-foreground">

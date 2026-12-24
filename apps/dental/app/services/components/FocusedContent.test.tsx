@@ -1,5 +1,6 @@
-import { render, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { InputField } from '@/components/ui/form-field'
 import { FocusedContent } from './FocusedContent'
 
 afterEach(() => {
@@ -21,5 +22,23 @@ describe('FocusedContent', () => {
     behind.querySelector('[role=menu]')?.remove()
     unmount()
     expect(document.activeElement?.id).toBe('opener')
+  })
+
+  it('leaves a number as it was half written when the person comes back from another app', () => {
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+    render(<FocusedContent><InputField label="Hours" type="number" defaultValue="7" /></FocusedContent>)
+    const hours = screen.getByLabelText('Hours')
+    hours.focus()
+    expect(select).toHaveBeenCalledTimes(1)
+
+    // The browser tells the field, which is still the one that has the keyboard
+    fireEvent.blur(hours)
+    fireEvent.focus(hours)
+    expect(select).toHaveBeenCalledTimes(1)
+
+    // Coming from another field, the first key goes over the number
+    hours.blur()
+    hours.focus()
+    expect(select).toHaveBeenCalledTimes(2)
   })
 })

@@ -55,7 +55,7 @@ describe('ServiceQuickWizard', () => {
   })
 
   it('asks for the working hours only when they are missing, and goes on with the service', async () => {
-    noCostYet({ 'GET /api/settings/time': { body: { data: null } }, 'POST /api/settings/time': { body: { data: {} } } })
+    noCostYet({ 'GET /api/settings/time': { body: { data: null } }, 'POST /api/settings/time': { offline: true } })
     setup()
 
     await screen.findByText(/falta tu horario de trabajo/)
@@ -64,11 +64,16 @@ describe('ServiceQuickWizard', () => {
     press('Guardar')
     expect(await screen.findByText('El mínimo es 50%')).toBeTruthy()
 
+    type('Porcentaje de Productividad', '70')
+    press('Guardar')
+    expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
     type('Porcentaje de Productividad', '80')
-    api['GET /api/services'] = { body: SERVICES }
+    expect(screen.queryByText(/No hay conexión/)).toBeNull()
+
+    Object.assign(api, { 'GET /api/services': { body: SERVICES }, 'POST /api/settings/time': { body: { data: {} } } })
     press('Guardar')
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeTruthy()
-    expect(requests.find(({ method }) => method === 'POST')?.body).toMatchObject({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
+    expect(requests.filter(({ method }) => method === 'POST').pop()?.body).toMatchObject({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
   })
 
   it('keeps the numbers as they are typed and explains the wrong ones', async () => {

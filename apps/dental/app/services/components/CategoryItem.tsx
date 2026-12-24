@@ -132,7 +132,10 @@ export function CategoryItem({ category, label, generalCategory, onRename, onDel
             className="basis-full scroll-mb-14 border-border read-only:opacity-50 sm:basis-auto"
             value={name}
             readOnly={saving}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              setProblem(undefined)
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return
               // The form around it creates another category

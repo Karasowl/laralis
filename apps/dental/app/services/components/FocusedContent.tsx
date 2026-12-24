@@ -12,6 +12,8 @@ function openerOf(focused: Element | null): HTMLElement | null {
 /** Takes the keyboard into the dialog, because the shared one leaves it on the page behind, and gives it back after. */
 export function FocusedContent({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   const box = useRef<HTMLDivElement>(null)
+  /** The field where the person was when they went to another app or tab */
+  const leftOn = useRef<EventTarget | null>(null)
 
   useEffect(() => {
     const opener = openerOf(document.activeElement)
@@ -31,6 +33,14 @@ export function FocusedContent({ className, ...rest }: HTMLAttributes<HTMLDivEle
       ref={box}
       tabIndex={-1}
       className={cn('!outline-none dark:[--input:var(--border)] [&_input]:scroll-mb-12', className)}
+      onBlurCapture={({ target }) => {
+        leftOn.current = target === document.activeElement ? target : null
+      }}
+      onFocusCapture={(event) => {
+        // A number field selects itself when it gets the keyboard. After coming back, the next key would erase it.
+        if (event.target === leftOn.current) event.stopPropagation()
+        leftOn.current = null
+      }}
       {...rest}
     />
   )

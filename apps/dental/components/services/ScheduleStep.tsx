@@ -46,7 +46,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
   })
 
   return (
-    <WizardForm onSubmit={save} busy={isSubmitting}>
+    <WizardForm onSubmit={save} onChange={() => setProblem(null)} busy={isSubmitting}>
       <p className="text-sm text-muted-foreground">{t('services.wizard.schedule_missing')}</p>
       <div className="grid gap-4">
         <WizardField label={t('time.work_days_per_month')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />

@@ -90,6 +90,8 @@ describe('new category', () => {
       press('addCategory')
       expect(await screen.findByText(message)).not.toBeNull()
       expect(create).not.toHaveBeenCalled()
+      type(newName(), 'Implantología')
+      expect(screen.queryByText(message)).toBeNull()
     }
   )
 
@@ -146,6 +148,7 @@ describe('existing category', () => {
     expect(screen.getByText('categories.errors.name')).not.toBeNull()
     expect(rename).not.toHaveBeenCalled()
     type(oldName(), 'Otros')
+    expect(screen.queryByText('categories.errors.name')).toBeNull()
     press('update')
     expect(await screen.findByText('category_not_renamed')).not.toBeNull()
     expect(oldName().value).toBe('Otros')

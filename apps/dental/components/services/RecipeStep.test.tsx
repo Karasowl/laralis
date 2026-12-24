@@ -184,6 +184,11 @@ describe('RecipeStep', () => {
     expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
     press('Agregar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
+
+    // What went wrong is no longer true of what is written now
+    writeSupply({ name: 'Eyector desechable' })
+    expect(screen.queryByText(/No hay conexión/)).toBeNull()
+    expect(screen.getByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
   })
 
   it('keeps the place of the keyboard when a button goes away with what it did', async () => {

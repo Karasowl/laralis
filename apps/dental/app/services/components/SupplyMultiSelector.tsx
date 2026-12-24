@@ -88,10 +88,11 @@ export function SupplyMultiSelector({
     ;(event.currentTarget as HTMLElement).focus()
   }
 
-  // The window behind must not jump when this one closes, so the focus goes back without scrolling
+  // The window behind must not jump when this one closes, so it only moves when the new supplies pushed the button away
   const handleCloseAutoFocus = (event: Event) => {
     event.preventDefault()
     opener.current?.focus({ preventScroll: true })
+    opener.current?.scrollIntoView({ block: 'nearest' })
   }
 
   // The notice goes away with its button, and the keyboard would end in the window behind

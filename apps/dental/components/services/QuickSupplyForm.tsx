@@ -39,7 +39,13 @@ export function QuickSupplyForm({ form, reminded, onCreate, onAdded }: QuickSupp
   const warning = problem ?? (reminded ? t('services.wizard.supply_not_added') : null)
 
   return (
-    <WizardForm onSubmit={add} busy={isSubmitting} className="space-y-3 border-t border-border pt-3" aria-label={t('services.wizard.new_supply')}>
+    <WizardForm
+      onSubmit={add}
+      onChange={() => setProblem(null)}
+      busy={isSubmitting}
+      className="space-y-3 border-t border-border pt-3"
+      aria-label={t('services.wizard.new_supply')}
+    >
       <p className="text-sm font-medium">{t('services.wizard.new_supply')}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <WizardField label={t('supplies.name')} placeholder={t('services.supplyNamePlaceholder')} error={fieldError(errors.name?.message)} {...register('name')} />

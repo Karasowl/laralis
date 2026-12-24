@@ -15,6 +15,9 @@ const onOpenChange = vi.fn()
 const retry = vi.fn()
 const ofClinic = (state: object = {}) => ({ supplies, loading: false, loadFailed: false, retry, ...state })
 
+// The browser of the tests does not have it
+Element.prototype.scrollIntoView = vi.fn()
+
 beforeEach(() => vi.clearAllMocks())
 
 const picker = (props: Partial<React.ComponentProps<typeof SupplyMultiSelector>> = {}) => (
@@ -101,6 +104,8 @@ describe('SupplyMultiSelector', () => {
     rerender(window(false))
     await waitFor(() => expect(document.activeElement).toBe(opener))
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(vi.mocked(opener.scrollIntoView).mock.contexts).toEqual([opener])
+    expect(opener.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   })
 
   it('adds them once when the button is tapped twice, because the window takes a moment to go away', () => {
