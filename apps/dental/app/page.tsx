@@ -16,6 +16,7 @@ import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
 import { SmartFilters, detectPreset } from '@/components/ui/smart-filters'
 import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
+import { useBreakEven } from '@/components/dashboard/panel/use-break-even'
 import { MarketingTab } from '@/components/dashboard/panel/MarketingTab'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
 import { PatientsCapacityTab } from '@/components/dashboard/panel/PatientsCapacityTab'
@@ -177,6 +178,8 @@ export default function InsightsPage() {
     startDate: range.from,
     endDate: range.to
   })
+
+  const { numbers: costs } = useBreakEven(dashboardClinicId ?? null, range, { canSeeSettings: true })
 
   // Time settings for monthly goal
   const {
@@ -525,16 +528,7 @@ export default function InsightsPage() {
                 )}
 
                 {/* Contribution Analysis - Cost structure visualization */}
-                {!equilibriumLoading && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
-                  <ContributionAnalysis
-                    variableCostPercentage={equilibriumData.variableCostPercentage || 0}
-                    contributionMargin={equilibriumData.contributionMargin || 0}
-                    variableCostSource={equilibriumData.variableCostSource || 'fallback'}
-                    autoVariableCostPercentage={equilibriumData.autoVariableCostPercentage || 0}
-                    autoVariableCostSampleSize={equilibriumData.autoVariableCostSampleSize || 0}
-                    autoVariableCostPeriodDays={equilibriumData.autoVariableCostPeriod?.days || 90}
-                  />
-                )}
+                {costs && costs.breakEvenCents > 0 && <ContributionAnalysis numbers={costs} />}
 
                 {/* Profit Breakdown + Planned vs Actual */}
                 <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">

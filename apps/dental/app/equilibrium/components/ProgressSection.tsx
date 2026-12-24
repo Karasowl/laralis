@@ -1,171 +1,127 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { formatCurrency } from '@/lib/format'
-import { AlertTriangle, CheckCircle, TrendingUp, Info } from 'lucide-react'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { goalPercentText } from '@/components/dashboard/panel/monthly-goal'
+import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
+import { BADGE_TONES, NOTE_TONES, TEXT_TONES } from '@/components/dashboard/panel/tones'
+import { cn } from '@/lib/utils'
+import type { evaluateScenario } from '../scenario'
+import { ScenarioNote } from './ScenarioNote'
+import { SectionTitle } from './SectionTitle'
 
 interface ProgressSectionProps {
   currentRevenueCents: number
-  monthlyTargetCents: number
-  revenueGapCents: number
-  progressPercentage: number
-  daysToBreakEven: number
-  remainingWorkingDays: number
+  result: ReturnType<typeof evaluateScenario>
 }
 
-export function ProgressSection({
-  currentRevenueCents,
-  monthlyTargetCents,
-  revenueGapCents,
-  progressPercentage,
-  daysToBreakEven,
-  remainingWorkingDays,
-}: ProgressSectionProps) {
+export function ProgressSection({ currentRevenueCents, result }: ProgressSectionProps) {
   const t = useTranslations('equilibrium')
+  const { format } = usePanelCurrency()
+  const { status, daysToTarget: days, remainingWorkingDays: remaining } = result
+  const title = <SectionTitle title={t('sections.currentProgress')} help={t('sections.currentProgressTooltip')} />
 
-  const formatPercent = (value: number) =>
-    `${Number.isFinite(value) ? value.toFixed(1) : '0.0'}%`
-
-  const isGoalReached = revenueGapCents <= 0
-  const isAtRisk = daysToBreakEven > remainingWorkingDays
-
-  const getStatusBadge = () => {
-    if (isGoalReached) {
-      return (
-        <Badge variant="success" className="text-xs">
-          {t('summary.goalBadge')}
-        </Badge>
-      )
-    }
-    if (isAtRisk) {
-      return (
-        <Badge variant="destructive" className="text-xs">
-          {t('summary.gapBadgeAtRisk', { days: daysToBreakEven, remaining: remainingWorkingDays })}
-        </Badge>
-      )
-    }
+  if (status === 'noCosts' || status === 'unreachable') {
     return (
-      <Badge variant="outline" className="text-xs">
-        {t('summary.gapBadge', { days: daysToBreakEven })}
-      </Badge>
+      <section className="space-y-4">
+        {title}
+        <Card>
+          <CardContent className="space-y-2 p-4 text-sm sm:p-6">
+            <p>
+              <span className="text-muted-foreground">{t('current_revenue')}: </span>
+              <span className="font-medium tabular-nums">{format(currentRevenueCents)}</span>
+            </p>
+            <ScenarioNote status={status} className="text-muted-foreground" />
+          </CardContent>
+        </Card>
+      </section>
     )
   }
 
+  const isGoalReached = status === 'reached'
+  const isAtRisk = !isGoalReached && days !== null && days > remaining
+  const badge = isGoalReached
+    ? { tone: BADGE_TONES.good, text: t('summary.goalBadge') }
+    : days === null
+      ? { tone: BADGE_TONES.neutral, text: t('summary.noIncomeBadge') }
+      : isAtRisk
+        ? { tone: BADGE_TONES.bad, text: t('summary.gapBadgeAtRisk', { days, remaining }) }
+        : { tone: BADGE_TONES.neutral, text: t('summary.gapBadge', { days }) }
+
   return (
     <section className="space-y-4">
-      <div className="flex items-center gap-2">
-        <h2 className="text-lg font-semibold">{t('sections.currentProgress')}</h2>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger>
-              <Info className="h-4 w-4 text-muted-foreground" />
-            </TooltipTrigger>
-            <TooltipContent
-              className="max-w-[280px] sm:max-w-xs z-50"
-              side="bottom"
-              sideOffset={8}
-              collisionPadding={16}
-              avoidCollisions={true}
-            >
-              <p>{t('sections.currentProgressTooltip')}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+      {title}
 
       <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base font-medium flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" />
+        <CardHeader className="p-4 pb-4 sm:p-6 sm:pb-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle className="flex items-center gap-2 text-base font-medium">
+                <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {t('monthly_progress')}
               </CardTitle>
-              <CardDescription className="mt-1 flex items-center gap-2">
-                {t('current_vs_target')}
-                {getStatusBadge()}
-              </CardDescription>
-            </div>
-            <div className="text-right">
-              <div className="text-2xl font-bold tabular-nums">
-                {formatPercent(progressPercentage)}
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <CardDescription>{t('current_vs_target')}</CardDescription>
+                <Badge variant="outline" className={cn('whitespace-normal text-xs', badge.tone)}>{badge.text}</Badge>
               </div>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-2xl font-bold tabular-nums">{goalPercentText(result.progressPercentage, 1)}%</p>
               <p className="text-xs text-muted-foreground">{t('completed')}</p>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Progress bar */}
+        <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="space-y-2">
-            <div className="relative">
-              <Progress
-                value={Math.min(progressPercentage, 100)}
-                className="h-4"
-              />
-              {progressPercentage > 100 && (
-                <div
-                  className="absolute top-0 right-0 h-4 bg-emerald-600 rounded-r-full animate-pulse"
-                  style={{ width: `${Math.min((progressPercentage - 100) / 2, 10)}%` }}
-                />
-              )}
-            </div>
-            <div className="flex justify-between text-sm">
-              <div>
-                <span className="text-muted-foreground">{t('current_revenue')}: </span>
-                <span className="font-medium tabular-nums">{formatCurrency(currentRevenueCents)}</span>
+            <Progress value={Math.min(100, result.progressPercentage)} className="h-4" aria-hidden="true" />
+            <dl className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+              <div className="flex gap-1">
+                <dt className="text-muted-foreground">{t('current_revenue')}:</dt>
+                <dd className="font-medium tabular-nums">{format(currentRevenueCents)}</dd>
               </div>
-              <div>
-                <span className="text-muted-foreground">{t('target')}: </span>
-                <span className="font-medium tabular-nums">{formatCurrency(monthlyTargetCents)}</span>
+              <div className="flex gap-1">
+                <dt className="text-muted-foreground">{t('target')}:</dt>
+                <dd className="font-medium tabular-nums">{format(result.monthlyTargetCents)}</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          {/* Gap warning */}
-          {!isGoalReached && (
-            <div className="p-4 bg-muted/50 rounded-lg space-y-3">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                <span className="font-medium text-sm">{t('revenue_gap')}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground">{t('amount_needed')}</p>
-                  <p className="text-lg font-semibold tabular-nums">{formatCurrency(revenueGapCents)}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">{t('days_to_achieve')}</p>
-                  <p className="text-lg font-semibold">{t('summary.daysLabel', { days: daysToBreakEven })}</p>
-                </div>
-              </div>
-
-              {/* At risk warning */}
-              {isAtRisk && (
-                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
-                  <p className="text-sm text-destructive">
-                    {t('summary.atRiskWarning', { days: daysToBreakEven, remaining: remainingWorkingDays })}
-                  </p>
-                </div>
-              )}
+          {isGoalReached ? (
+            <div className={cn('flex items-center gap-3 rounded-lg border p-4', NOTE_TONES.good)}>
+              <CheckCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <p className="text-sm">{t('summary.goalMessage')}</p>
             </div>
-          )}
-
-          {/* Success message */}
-          {isGoalReached && (
-            <div className="flex items-center gap-3 p-4 rounded-lg border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-              <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <p className="text-sm text-emerald-900 dark:text-emerald-100">
-                {t('summary.goalMessage')}
+          ) : (
+            <div className="space-y-3 rounded-lg bg-muted/50 p-4">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <AlertTriangle className={cn('h-4 w-4 shrink-0', TEXT_TONES.warning)} aria-hidden="true" />
+                {t('revenue_gap')}
               </p>
+              <dl className="grid grid-cols-2 gap-4">
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{t('amount_needed')}</dt>
+                  <dd className="break-words text-lg font-semibold tabular-nums">{format(result.revenueGapCents)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">
+                    {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
+                  </dt>
+                  <dd className="break-words text-lg font-semibold tabular-nums">
+                    {days === null ? format(result.dailyNeededCents) : t('summary.daysLabel', { days })}
+                  </dd>
+                </div>
+              </dl>
+              {days === null && (
+                <p className="text-sm text-muted-foreground">{t('summary.noIncomeHelp', { remaining })}</p>
+              )}
+              {isAtRisk && (
+                <p className={cn('rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
+                  {t('summary.atRiskWarning', { days, remaining })}
+                </p>
+              )}
             </div>
           )}
         </CardContent>

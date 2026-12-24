@@ -1,161 +1,154 @@
 'use client'
 
+import { useId, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { InputField } from '@/components/ui/form-field'
+import { ChevronDown, Play, RotateCcw, Sliders } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Sliders, RotateCcw, Play, ChevronDown, ChevronUp } from 'lucide-react'
-import { useState, ChangeEvent, useCallback } from 'react'
+import { Card, CardContent } from '@/components/ui/card'
+import { InputField } from '@/components/ui/form-field'
+import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { cn } from '@/lib/utils'
-
-interface SimulationValues {
-  workDays: number
-  variableCostPercentage: number
-  safetyMarginPercentage: number
-  manualMonthlyTarget: number | ''
-}
-
-type InputChangeHandler = (valueOrEvent: string | number | ChangeEvent<HTMLInputElement>) => void
+import type { ScenarioField, ScenarioForm } from '../scenario'
 
 interface SimulationControlsProps {
-  values: SimulationValues
-  baseWorkDays: number
-  autoVariableCostPercentage: number
-  autoVariableCostSampleSize: number
-  autoVariableCostPeriodDays: number
-  variableCostSource: 'calculated' | 'fallback'
-  onFieldChange: (field: keyof SimulationValues) => (value: number | string) => void
+  values: ScenarioForm
+  invalid: ScenarioField[]
+  /** Real numbers of the clinic, to compare with. */
+  numbers: BreakEvenNumbers
+  onFieldChange: (field: ScenarioField, value: string) => void
   onApply: () => void
   onReset: () => void
 }
 
+export const simulationFieldId = (name: ScenarioField) => `simulation-${name}`
+
 export function SimulationControls({
   values,
-  baseWorkDays,
-  autoVariableCostPercentage,
-  autoVariableCostSampleSize,
-  autoVariableCostPeriodDays,
-  variableCostSource,
+  invalid,
+  numbers,
   onFieldChange,
   onApply,
   onReset,
 }: SimulationControlsProps) {
   const t = useTranslations('equilibrium')
   const [isExpanded, setIsExpanded] = useState(false)
+  const contentId = useId()
 
-  const formatPercent = (value: number) =>
-    `${Number.isFinite(value) ? value.toFixed(1) : '0.0'}%`
+  const variableCost = `${numbers.variableCostPercentage.toFixed(1)}%`
 
-  // Wrapper to make onFieldChange compatible with InputField's onChange type
-  const createChangeHandler = useCallback(
-    (field: keyof SimulationValues): InputChangeHandler =>
-      (valueOrEvent) => {
-        if (typeof valueOrEvent === 'object' && 'target' in valueOrEvent) {
-          onFieldChange(field)(valueOrEvent.target.value)
-        } else {
-          onFieldChange(field)(valueOrEvent)
-        }
-      },
-    [onFieldChange]
-  )
+  const errors: Record<ScenarioField, string> = {
+    workDays: t('validation.workDays'),
+    variableCostPercentage: t('validation.variableCost'),
+    safetyMarginPercentage: t('validation.safetyMargin'),
+    manualMonthlyTarget: t('validation.manualTarget'),
+  }
+  const field = (name: ScenarioField) => ({
+    id: simulationFieldId(name),
+    type: 'number' as const,
+    value: values[name],
+    error: invalid.includes(name) ? errors[name] : undefined,
+    onChange: (value: unknown) => onFieldChange(name, String(value)),
+  })
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    onApply()
+  }
 
   return (
-    <section className="space-y-4">
+    <section>
       <Card>
-        <CardHeader
-          className="cursor-pointer select-none"
-          onClick={() => setIsExpanded(!isExpanded)}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                <Sliders className="h-4 w-4" />
-              </div>
-              <div>
-                <CardTitle className="text-base font-medium">{t('simulation.title')}</CardTitle>
-                <CardDescription className="text-sm">{t('simulation.description')}</CardDescription>
-              </div>
-            </div>
-            <Button variant="ghost" size="icon" className="shrink-0">
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-        </CardHeader>
+        <h2>
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls={contentId}
+            onClick={() => setIsExpanded((current) => !current)}
+            className="flex w-full items-center gap-3 rounded-lg p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+          >
+            <span className="shrink-0 rounded-lg bg-slate-100 p-2 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+              <Sliders className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-medium leading-none tracking-tight">{t('simulation.title')}</span>
+              <span className="mt-1.5 block text-sm text-muted-foreground">{t('simulation.description')}</span>
+            </span>
+            <ChevronDown
+              className={cn('h-4 w-4 shrink-0 transition-transform duration-300', isExpanded && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </button>
+        </h2>
 
+        {/* Closed, its fields leave the keyboard order. Open, it is as tall as it needs. */}
         <div
+          id={contentId}
           className={cn(
-            'overflow-hidden transition-all duration-300 ease-in-out',
-            isExpanded ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'
+            'grid transition-all duration-300 ease-in-out',
+            isExpanded ? 'visible grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'
           )}
         >
-          <CardContent className="pt-0 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <InputField
-                type="number"
-                label={t('simulation.work_days_label')}
-                value={values.workDays}
-                onChange={createChangeHandler('workDays')}
-                min={1}
-                max={31}
-                helperText={t('simulation.work_days_hint', { value: baseWorkDays })}
-              />
-              <InputField
-                type="number"
-                label={t('simulation.variable_cost_label')}
-                value={values.variableCostPercentage}
-                onChange={createChangeHandler('variableCostPercentage')}
-                min={0}
-                max={100}
-                step="0.1"
-                helperText={
-                  variableCostSource === 'calculated'
-                    ? t('simulation.variable_cost_calculated', {
-                        value: formatPercent(autoVariableCostPercentage),
-                        sample: autoVariableCostSampleSize,
-                        days: autoVariableCostPeriodDays,
-                      })
-                    : t('simulation.variable_cost_fallback', {
-                        value: formatPercent(autoVariableCostPercentage),
-                      })
-                }
-              />
-              <InputField
-                type="number"
-                label={t('simulation.safety_margin_label')}
-                value={values.safetyMarginPercentage}
-                onChange={createChangeHandler('safetyMarginPercentage')}
-                min={0}
-                max={200}
-                step="0.5"
-                helperText={t('simulation.safety_margin_hint')}
-              />
-              <InputField
-                type="number"
-                label={t('simulation.manual_target_label')}
-                value={values.manualMonthlyTarget}
-                onChange={createChangeHandler('manualMonthlyTarget')}
-                min={0}
-                step="0.01"
-                placeholder="--"
-                helperText={t('simulation.manual_target_hint')}
-              />
-            </div>
+          <div className="overflow-hidden">
+            <CardContent className="p-4 pt-1 sm:p-6 sm:pt-1">
+              <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <InputField
+                    {...field('workDays')}
+                    label={t('simulation.work_days_label')}
+                    min={1}
+                    max={31}
+                    step={1}
+                    helperText={t('simulation.work_days_hint', { value: numbers.workDays })}
+                  />
+                  <InputField
+                    {...field('variableCostPercentage')}
+                    label={t('simulation.variable_cost_label')}
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    helperText={
+                      numbers.variableCostSource === 'calculated'
+                        ? t('simulation.variable_cost_calculated', {
+                            value: variableCost,
+                            sample: numbers.variableCostSampleSize,
+                            days: numbers.variableCostDays,
+                          })
+                        : t('simulation.variable_cost_fallback', { value: variableCost })
+                    }
+                  />
+                  <InputField
+                    {...field('safetyMarginPercentage')}
+                    label={t('simulation.safety_margin_label')}
+                    min={0}
+                    max={200}
+                    step="0.5"
+                    helperText={values.manualMonthlyTarget.trim() === ''
+                      ? t('simulation.safety_margin_hint')
+                      : t('simulation.safety_margin_unused')}
+                  />
+                  <InputField
+                    {...field('manualMonthlyTarget')}
+                    label={t('simulation.manual_target_label')}
+                    min={0}
+                    step="0.01"
+                    placeholder="--"
+                    helperText={t('simulation.manual_target_hint')}
+                  />
+                </div>
 
-            <div className="flex flex-wrap gap-3 pt-2 border-t">
-              <Button onClick={onApply} className="flex-1 sm:flex-none">
-                <Play className="h-4 w-4 mr-2" />
-                {t('simulation.apply')}
-              </Button>
-              <Button variant="outline" onClick={onReset} className="flex-1 sm:flex-none">
-                <RotateCcw className="h-4 w-4 mr-2" />
-                {t('simulation.reset')}
-              </Button>
-            </div>
-          </CardContent>
+                <div className="flex flex-wrap gap-3 border-t pt-4">
+                  <Button type="submit" className="flex-1 sm:flex-none">
+                    <Play className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('simulation.apply')}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={onReset} className="flex-1 sm:flex-none">
+                    <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('simulation.reset')}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </div>
         </div>
       </Card>
     </section>

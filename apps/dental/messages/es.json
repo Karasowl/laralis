@@ -3245,11 +3245,14 @@
       "line3": "Actualmente tienes {currentRevenue} en ingresos este mes. Necesitas {revenueGap} más para alcanzar tu meta, lo que requiere aproximadamente {days} días al ritmo actual.",
       "line3_goalReached": "¡Felicidades! Has alcanzado tu meta mensual de {monthlyTarget}. ¡Sigue con el excelente trabajo!",
       "goalBadge": "¡Meta Alcanzada!",
-      "gapBadge": "Faltan {days} días al ritmo actual",
-      "gapBadgeAtRisk": "⚠️ Faltan {days} días (solo quedan {remaining})",
-      "daysLabel": "{days} días",
+      "gapBadge": "{days, plural, one {Falta # día al ritmo actual} other {Faltan # días al ritmo actual}}",
+      "gapBadgeAtRisk": "{days, plural, one {Falta # día} other {Faltan # días}} y {remaining, plural, =0 {ya no queda ninguno} one {solo queda #} other {solo quedan #}}",
+      "daysLabel": "{days, plural, one {# día} other {# días}}",
       "goalMessage": "¡Has alcanzado exitosamente tu meta mensual! Continúa monitoreando para mantener la rentabilidad.",
-      "atRiskWarning": "⚠️ Al ritmo actual necesitas {days} días, pero solo quedan {remaining} días laborables este mes. Necesitas aumentar tu ritmo diario."
+      "atRiskWarning": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}}, y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}. Necesitas aumentar tu ritmo diario.",
+      "noIncomeBadge": "Sin ingresos este mes",
+      "neededPerDay": "Necesitas por día laboral",
+      "noIncomeHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Queda # día laboral este mes.} other {Quedan # días laborales este mes.}} Registra tus tratamientos para ver a qué ritmo vas."
     },
     "simulation": {
       "title": "Simular Escenarios",
@@ -3268,7 +3271,13 @@
       "manual_target_hint": "Sobreescribe la meta calculada con un monto específico",
       "manual_target_active_hint": "Meta manual activa: {amount}",
       "apply": "Aplicar Simulación",
-      "reset": "Restablecer a Valores Base"
+      "reset": "Restablecer a Valores Base",
+      "applied": "Simulación aplicada",
+      "restored": "Volviste a los números reales de la clínica",
+      "appliedSummary": "Punto de equilibrio {breakEven} y meta {target}",
+      "activeTitle": "Estás viendo una simulación",
+      "activeDescription": "Estos números salen de los valores que escribiste. No cambian los datos de la clínica.",
+      "safety_margin_unused": "No se usa mientras haya una meta manual"
     },
     "validation": {
       "workDays": "Los días laborales deben estar entre 1 y 31",
@@ -3286,7 +3295,17 @@
       "monthlyGoal": "Tu Meta Mensual",
       "monthlyGoalTooltip": "Ingreso objetivo incluyendo margen de seguridad para gastos inesperados",
       "currentProgress": "Progreso Actual",
-      "currentProgressTooltip": "Cuánto ingreso has generado este mes comparado con tu meta"
+      "currentProgressTooltip": "Cuánto ingreso has generado este mes comparado con tu meta",
+      "noCosts": "Todavía no hay costos fijos registrados, así que no se puede calcular cuánto necesita ingresar la clínica. <link>Registrar costos fijos</link>",
+      "unreachable": "Los costos variables se llevan todo el ingreso, así que ningún monto alcanza para cubrir los costos fijos. Revisa tus precios.",
+      "costBreakdownWindow": "El {value} de costo variable sale de {sample, plural, one {# tratamiento} other {# tratamientos}} de los últimos {days} días",
+      "costBreakdownEstimate": "Todavía no hay tratamientos recientes para calcular el costo variable, así que se usa una estimación del {value}",
+      "goalFromClinic": "meta definida por la clínica",
+      "goalFromBreakEven": "igual al punto de equilibrio",
+      "goalAboveBreakEven": "Lo que tu meta pide por encima del punto de equilibrio",
+      "goalBelowBreakEven": "Tu meta de {amount} no cubre los costos, por eso se usa el punto de equilibrio",
+      "workDaysOfMonth": "{days, plural, one {# día laboral al mes} other {# días laborales al mes}}",
+      "monthlyFixedWithDepreciation": "Al mes, con la depreciación del equipo incluida"
     }
   },
   "settings_duplicate2": {

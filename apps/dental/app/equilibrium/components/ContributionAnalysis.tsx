@@ -1,116 +1,88 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { PieChart } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { PieChart, Info } from 'lucide-react'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
+import { HelpTip } from '@/components/dashboard/panel/HelpTip'
 
 interface ContributionAnalysisProps {
-  variableCostPercentage: number
-  contributionMargin: number
-  variableCostSource: 'calculated' | 'fallback'
-  autoVariableCostPercentage: number
-  autoVariableCostSampleSize: number
-  autoVariableCostPeriodDays: number
+  numbers: BreakEvenNumbers
+  /** Split that is being tried out, instead of the one of the clinic. */
+  variableCostPercentage?: number
+  contributionMargin?: number
 }
 
 export function ContributionAnalysis({
-  variableCostPercentage,
-  contributionMargin,
-  variableCostSource,
-  autoVariableCostPercentage,
-  autoVariableCostSampleSize,
-  autoVariableCostPeriodDays,
+  numbers,
+  variableCostPercentage = numbers.variableCostPercentage,
+  contributionMargin = numbers.contributionMargin,
 }: ContributionAnalysisProps) {
   const t = useTranslations('equilibrium')
 
-  const formatPercent = (value: number) =>
-    `${Number.isFinite(value) ? value.toFixed(1) : '0.0'}%`
+  const formatPercent = (value: number) => `${value.toFixed(1)}%`
+
+  const parts = [
+    { key: 'cost', name: t('variable_costs'), value: variableCostPercentage, color: 'bg-rose-600', text: 'text-foreground' },
+    {
+      key: 'margin',
+      name: t('contribution_margin'),
+      value: contributionMargin,
+      color: 'bg-emerald-700',
+      text: 'text-emerald-700 dark:text-emerald-400',
+    },
+  ]
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400">
-            <PieChart className="h-4 w-4" />
-          </div>
-          <CardTitle className="text-base font-medium">
-            {t('sections.costBreakdown')}
-          </CardTitle>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger>
-                <Info className="h-4 w-4 text-muted-foreground" />
-              </TooltipTrigger>
-              <TooltipContent
-                className="max-w-[280px] sm:max-w-xs z-50"
-                side="bottom"
-                sideOffset={8}
-                collisionPadding={16}
-                avoidCollisions={true}
-              >
-                <p>{t('sections.costBreakdownTooltip')}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0 p-4 pb-4 sm:p-6 sm:pb-4">
+        <div className="shrink-0 rounded-lg bg-violet-100 p-1.5 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
+          <PieChart className="h-4 w-4" aria-hidden="true" />
         </div>
+        <CardTitle className="text-base font-medium">{t('sections.costBreakdown')}</CardTitle>
+        <HelpTip label={t('sections.costBreakdown')}>{t('sections.costBreakdownTooltip')}</HelpTip>
       </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Visual bar */}
-          <div className="space-y-3">
-            <div className="flex h-8 rounded-lg overflow-hidden">
+      <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
+        <div className="space-y-3">
+          <div className="flex h-8 overflow-hidden rounded-lg" aria-hidden="true">
+            {parts.map((part) => (
               <div
-                className="bg-rose-500 dark:bg-rose-600 flex items-center justify-center text-white text-xs font-medium transition-all"
-                style={{ width: `${Math.min(variableCostPercentage, 100)}%` }}
+                key={part.key}
+                className={`flex items-center justify-center text-xs font-medium text-white transition-all ${part.color}`}
+                style={{ width: `${Math.min(100, Math.max(0, part.value))}%` }}
               >
-                {variableCostPercentage > 15 && formatPercent(variableCostPercentage)}
+                {part.value > 15 && formatPercent(part.value)}
               </div>
-              <div
-                className="bg-emerald-500 dark:bg-emerald-600 flex items-center justify-center text-white text-xs font-medium transition-all"
-                style={{ width: `${Math.max(100 - variableCostPercentage, 0)}%` }}
-              >
-                {contributionMargin > 15 && formatPercent(contributionMargin)}
-              </div>
-            </div>
-            <div className="flex justify-between text-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded bg-rose-500 dark:bg-rose-600" />
-                <span className="text-muted-foreground">{t('variable_costs')}</span>
-                <span className="font-medium tabular-nums">{formatPercent(variableCostPercentage)}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded bg-emerald-500 dark:bg-emerald-600" />
-                <span className="text-muted-foreground">{t('contribution_margin')}</span>
-                <span className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {formatPercent(contributionMargin)}
-                </span>
-              </div>
-            </div>
+            ))}
           </div>
+          <dl className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-sm">
+            {parts.map((part) => (
+              <div key={part.key} className="flex items-center gap-2">
+                <dt className="flex items-center gap-2 text-muted-foreground">
+                  <span className={`h-3 w-3 shrink-0 rounded ${part.color}`} aria-hidden="true" />
+                  {part.name}
+                </dt>
+                <dd className={`font-medium tabular-nums ${part.text}`}>{formatPercent(part.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
 
-          {/* Explanation */}
-          <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-            <p className="text-sm text-muted-foreground">
-              {t('contribution_explanation', { margin: formatPercent(contributionMargin) })}
-            </p>
-            <p className="text-xs text-muted-foreground/80">
-              {variableCostSource === 'calculated'
-                ? t('simulation.variable_cost_calculated_short', {
-                    value: formatPercent(autoVariableCostPercentage),
-                    sample: autoVariableCostSampleSize,
-                    days: autoVariableCostPeriodDays,
-                  })
-                : t('simulation.variable_cost_fallback_short', {
-                    value: formatPercent(autoVariableCostPercentage),
-                  })}
-            </p>
-          </div>
-        </CardContent>
+        <div className="space-y-2 rounded-lg bg-muted/50 p-4">
+          <p className="text-sm text-muted-foreground">
+            {t('contribution_explanation', { margin: contributionMargin.toFixed(2) })}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {numbers.variableCostSource === 'calculated'
+              ? t('sections.costBreakdownWindow', {
+                  value: formatPercent(numbers.variableCostPercentage),
+                  sample: numbers.variableCostSampleSize,
+                  days: numbers.variableCostDays,
+                })
+              : t('sections.costBreakdownEstimate', { value: formatPercent(numbers.variableCostPercentage) })}
+          </p>
+        </div>
+      </CardContent>
     </Card>
   )
 }

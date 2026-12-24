@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import {
+  comparePatientPace,
+  goalPercentText,
+  planPatients,
+  resolveMonthlyTarget,
+  summarizeMonthlyGoal,
+} from './monthly-goal'
+
+const base = {
+  breakEvenCents: 7_507_692,
+  suggestedTargetCents: 9_009_230,
+  manualGoalCents: null,
+  currentRevenueCents: 7_775_000,
+  workedDays: 17,
+  totalWorkDays: 26,
+  remainingWorkDays: 9,
+}
+
+describe('resolveMonthlyTarget', () => {
+  it('uses the suggested target while there is no manual goal', () => {
+    expect(resolveMonthlyTarget(100_00, 120_00, null)).toEqual({ targetCents: 120_00, isManual: false })
+    expect(resolveMonthlyTarget(100_00, 120_00, 0)).toEqual({ targetCents: 120_00, isManual: false })
+  })
+
+  it('respects a manual goal between the break-even point and the suggested target', () => {
+    expect(resolveMonthlyTarget(100_00, 120_00, 110_00)).toEqual({ targetCents: 110_00, isManual: true })
+  })
+
+  it('never aims below the break-even point', () => {
+    expect(resolveMonthlyTarget(100_00, 120_00, 60_00)).toEqual({ targetCents: 100_00, isManual: false })
+  })
+})
+
+describe('summarizeMonthlyGoal', () => {
+  it('keeps the break-even point and the target as two different numbers', () => {
+    const goal = summarizeMonthlyGoal(base)
+    expect(goal.targetCents).toBe(9_009_230)
+    expect(goal.breakEvenGapCents).toBe(0)
+    expect(goal.goalGapCents).toBe(1_234_230)
+    expect(goal.breakEvenMarkPercent).toBeCloseTo(83.33, 1)
+    expect(goalPercentText(goal.percent)).toBe('86')
+  })
+
+  it('projects the days left with the goal that is on screen', () => {
+    const goal = summarizeMonthlyGoal({ ...base, manualGoalCents: 20_000_000 })
+    // 77,750 in 17 days is 4,573.53 a day, and 122,250 are missing
+    expect(goal.daysAtCurrentPace).toBe(27)
+    expect(goal.dailyNeededCents).toBe(1_358_334)
+  })
+
+  it('does not say 100% before the goal is met', () => {
+    const goal = summarizeMonthlyGoal({ ...base, currentRevenueCents: 9_000_000 })
+    expect(goalPercentText(goal.percent)).toBe('99')
+    expect(goalPercentText(99.98, 1)).toBe('99.9')
+    expect(goal.status).not.toBe('success')
+    expect(goalPercentText(summarizeMonthlyGoal({ ...base, currentRevenueCents: 9_009_230 }).percent)).toBe('100')
+  })
+
+  it('says how far over the goal the month is', () => {
+    const goal = summarizeMonthlyGoal({ ...base, currentRevenueCents: 30_000_000 })
+    expect(goalPercentText(goal.percent, 1)).toBe('333.0')
+    expect(goal.status).toBe('success')
+  })
+
+  it('is on track when the income is ahead of the calendar', () => {
+    const goal = summarizeMonthlyGoal({ ...base, currentRevenueCents: 2_250_000, workedDays: 5, remainingWorkDays: 21 })
+    expect(goal.status).toBe('ontrack')
+  })
+
+  it('asks for attention a little behind and turns urgent when it is far behind', () => {
+    expect(summarizeMonthlyGoal({ ...base, currentRevenueCents: 5_000_000 }).status).toBe('warning')
+    expect(summarizeMonthlyGoal({ ...base, currentRevenueCents: 3_000_000 }).status).toBe('danger')
+    expect(summarizeMonthlyGoal({ ...base, currentRevenueCents: 0 }).status).toBe('danger')
+  })
+
+  it('has no projection without income nor plan without days left', () => {
+    const goal = summarizeMonthlyGoal({ ...base, currentRevenueCents: 0, remainingWorkDays: 0 })
+    expect(goal.daysAtCurrentPace).toBeNull()
+    expect(goal.dailyNeededCents).toBe(0)
+  })
+})
+
+describe('planPatients', () => {
+  const input = {
+    breakEvenCents: 6_000_000,
+    currentRevenueCents: 2_000_000,
+    averageTicketCents: 100_000,
+    workDays: 20,
+    remainingWorkDays: 10,
+    finished: false,
+  }
+
+  it('spreads what is missing over the days left of an open period', () => {
+    expect(planPatients(input)).toMatchObject({ perDay: 4, pendingCents: 4_000_000, days: 10 })
+  })
+
+  it('needs nobody else once the costs are covered', () => {
+    expect(planPatients({ ...input, currentRevenueCents: 7_000_000 })?.perDay).toBe(0)
+  })
+
+  it('spreads the whole break-even point over the days of a finished period', () => {
+    expect(planPatients({ ...input, finished: true, remainingWorkDays: 0 })).toMatchObject({ perDay: 3, days: 20 })
+  })
+
+  it('uses the ticket on screen from the first treatment', () => {
+    // $18,461.54 minus $800 in 14 days, with the $800 of the only treatment
+    expect(planPatients({
+      ...input,
+      breakEvenCents: 1_846_154,
+      currentRevenueCents: 80_000,
+      averageTicketCents: 80_000,
+      remainingWorkDays: 14,
+    })).toMatchObject({ perDay: 2, ticketCents: 80_000, isAssumedTicket: false })
+  })
+
+  it('says when it assumes a 500 pesos ticket because there is no treatment', () => {
+    expect(planPatients({ ...input, averageTicketCents: 0, currentRevenueCents: 0 })).toMatchObject({
+      perDay: 12,
+      ticketCents: 50_000,
+      isAssumedTicket: true,
+    })
+  })
+
+  it('has no plan while the clinic has no costs', () => {
+    expect(planPatients({ ...input, breakEvenCents: 0 })).toBeNull()
+  })
+})
+
+describe('comparePatientPace', () => {
+  it('compares patients per worked day with patients per working day', () => {
+    // 60 patients in 17 worked days are 3.5 a day, more than the 3 needed
+    expect(comparePatientPace({ patientsSeen: 60, workedDays: 17, neededPerDay: 3 }).status).toBe('ontrack')
+    const behind = comparePatientPace({ patientsSeen: 20, workedDays: 10, neededPerDay: 4 })
+    expect(behind).toMatchObject({ status: 'behind', perWorkedDay: 2, difference: -2, differencePercent: -50 })
+  })
+
+  it('does not divide by zero nor judge without a target', () => {
+    expect(comparePatientPace({ patientsSeen: 0, workedDays: 0, neededPerDay: 3 }).perWorkedDay).toBe(0)
+    expect(comparePatientPace({ patientsSeen: 5, workedDays: 2 }).status).toBe('unknown')
+    expect(comparePatientPace({ workedDays: 2, neededPerDay: 3 })).toMatchObject({ status: 'unknown', perWorkedDay: null })
+    expect(comparePatientPace({ patientsSeen: 5, workedDays: 2, neededPerDay: 0 })).toMatchObject({
+      status: 'ontrack',
+      differencePercent: 0,
+    })
+  })
+})
