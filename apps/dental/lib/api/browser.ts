@@ -301,7 +301,7 @@ export interface ApiWatcher {
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
  *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
  *   change is not sent again if the clinic is another one by then, because it would be saved there.
- * - Without connection, the error carries a text that can be shown as it is.
+ * - Without connection, the error carries a text that can be shown as it is, except in /api/auth.
  *
  * It also takes care of the requests with which Next.js opens a screen. When one fails, Next.js loads
  * the address again from the start, and without connection that takes the person out of the app.
@@ -336,7 +336,8 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
       return await send(input, init)
     } catch (error) {
       // The screens show the message of the error. The one of the browser is always in English.
-      throw error instanceof TypeError ? new TypeError(offlineMessage) : error
+      // Those of the session word their own, and their library tries again only if it reads the original.
+      throw error instanceof TypeError && !path.startsWith('/api/auth') ? new TypeError(offlineMessage) : error
     } finally {
       if (changes) onChanged()
       if (path === LOGOUT_URL) onSignedOut()

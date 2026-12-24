@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { authErrorKey } from '@/components/auth/auth-errors'
 import {
   ApiError,
   expireAnswers,
@@ -295,6 +296,16 @@ describe('watchApiRequests', () => {
     const cancelled = new DOMException('Aborted', 'AbortError')
     fetchMock.mockRejectedValue(cancelled)
     await expect(fetch('/api/patients')).rejects.toBe(cancelled)
+  })
+
+  it('leaves the error of the browser to the sign in, which recognizes it and tries again', async () => {
+    setOfflineMessage('Sin conexión')
+    const lost = new TypeError('Failed to fetch')
+    fetchMock.mockRejectedValue(lost)
+
+    await expect(fetch('/api/auth', { method: 'POST' })).rejects.toBe(lost)
+    await expect(fetch('/api/auth/convex-logout', { method: 'POST' })).rejects.toBe(lost)
+    expect(authErrorKey('verify', lost)).toBe('errors.networkError')
   })
 
   it('waits for the connection to open a screen, instead of leaving the app', async () => {
