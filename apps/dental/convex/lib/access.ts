@@ -1,22 +1,11 @@
 import { v } from 'convex/values'
 import { getAuthUserId } from '@convex-dev/auth/server'
 import { query } from '../_generated/server'
-import { groupRoleGrants, rowId, type AccessRow, type AccessSnapshot } from './accessRules'
+import { groupRoleGrants, pick, publicClinic, publicWorkspace, rowId, type AccessRow, type AccessSnapshot } from './accessRules'
 import { assertServerSecret } from './serverSecret'
 
 const PRIVILEGED_ROLES = new Set(['owner', 'super_admin'])
 
-// What the app shows of a workspace and a clinic. notification_settings stays out on purpose:
-// it holds the credentials that send messages.
-const WORKSPACE_FIELDS = [
-  'id', 'legacyId', 'owner_id', 'name', 'slug', 'description', 'logo_url', 'status', 'onboarding_completed',
-  'onboarding_step', 'setup_started_at', 'setup_last_seen_at', 'setup_completed_at', 'archived_at',
-  'pending_deletion_at', 'deleted_at', 'delete_after', 'created_at', 'updated_at',
-]
-const CLINIC_FIELDS = [
-  'id', 'legacyId', 'workspace_id', 'name', 'slug', 'address', 'phone', 'email', 'is_active', 'currency', 'locale',
-  'price_rounding', 'global_discount_config', 'created_at', 'updated_at',
-]
 const MEMBERSHIP_FIELDS = [
   'id', 'workspace_id', 'clinic_id', 'role', 'is_active', 'allowed_clinics', 'custom_permissions', 'custom_role_id',
 ]
@@ -71,11 +60,11 @@ async function loadAccess(ctx: any, userId: string, email?: string | null): Prom
     userId,
     email: email ?? (typeof profile?.email === 'string' ? profile.email : null),
     userMetadata: profile?.user_metadata ?? profile?.raw_user_meta_data ?? {},
-    workspaces: workspaces.map((row) => pick(row, WORKSPACE_FIELDS)),
+    workspaces: workspaces.map(publicWorkspace),
     workspaceUsers: workspaceUsers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
     workspaceMembers: workspaceMembers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
     clinicUsers: clinicUsers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
-    clinics: clinics.map((row) => pick(row, CLINIC_FIELDS)),
+    clinics: clinics.map(publicClinic),
     roleGrants: groupRoleGrants(roleRows.flat()),
     customRoles: customRoles.map((row) =>
       pick(row, ['id', 'legacyId', 'scope', 'base_role', 'permissions', 'is_active'])
@@ -123,8 +112,4 @@ async function findRow(ctx: any, table: string, id: string): Promise<AccessRow |
 async function loadAll<T>(ids: unknown[], load: (id: string) => Promise<T | null>): Promise<T[]> {
   const distinct = Array.from(new Set(ids.filter((id) => id != null && id !== '').map(String)))
   return (await Promise.all(distinct.map(load))).filter((row): row is Awaited<T> => row !== null) as T[]
-}
-
-function pick(row: AccessRow, fields: string[]): AccessRow {
-  return Object.fromEntries(fields.filter((field) => row[field] !== undefined).map((field) => [field, row[field]]))
 }

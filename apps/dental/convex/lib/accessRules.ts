@@ -208,3 +208,22 @@ export function groupRoleGrants(rows: AccessRow[]): RoleGrants[] {
   }
   return Array.from(groups.values())
 }
+
+// What the app shows of a workspace and a clinic. notification_settings stays out on purpose:
+// it holds the credentials that send messages.
+const WORKSPACE_FIELDS = [
+  'id', 'legacyId', 'owner_id', 'name', 'slug', 'description', 'logo_url', 'status', 'onboarding_completed',
+  'onboarding_step', 'setup_started_at', 'setup_last_seen_at', 'setup_completed_at', 'archived_at',
+  'pending_deletion_at', 'deleted_at', 'delete_after', 'created_at', 'updated_at',
+]
+const CLINIC_FIELDS = [
+  'id', 'legacyId', 'workspace_id', 'name', 'slug', 'address', 'phone', 'email', 'is_active', 'currency', 'locale',
+  'price_rounding', 'global_discount_config', 'created_at', 'updated_at',
+]
+
+export function pick(row: AccessRow, fields: string[]): AccessRow {
+  return Object.fromEntries(fields.filter((field) => row[field] !== undefined).map((field) => [field, row[field]]))
+}
+
+export const publicWorkspace = (row: AccessRow) => pick(row, WORKSPACE_FIELDS)
+export const publicClinic = (row: AccessRow) => pick(row, CLINIC_FIELDS)

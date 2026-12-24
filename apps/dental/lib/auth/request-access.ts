@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { makeFunctionReference } from 'convex/server'
-import { groupRoleGrants, rowId, type AccessRow, type AccessSnapshot } from '@/convex/lib/accessRules'
+import { groupRoleGrants, publicClinic, publicWorkspace, rowId, type AccessRow, type AccessSnapshot } from '@/convex/lib/accessRules'
 import { createSignedInConvexClient, getConvexBridgeSecret, getConvexHttpClient } from '@/lib/convex/client'
 import { withPreviousFunction } from '@/lib/convex/deployed'
 
@@ -130,11 +130,12 @@ async function loadPreviousAccess(userId: string, email: string | null): Promise
     userId,
     email: email ?? context.user?.email ?? null,
     userMetadata: context.user?.user_metadata ?? context.user?.raw_user_meta_data ?? {},
-    workspaces: [...owned, ...workspaces.filter((row): row is AccessRow => row !== null)],
+    workspaces: [...owned, ...workspaces.filter((row): row is AccessRow => row !== null)].map(publicWorkspace),
     workspaceUsers: context.workspaceUsers ?? [],
     workspaceMembers: context.workspaceMembers ?? [],
     clinicUsers: context.clinicUsers ?? [],
-    clinics: context.clinics ?? [],
+    // Those queries answer with the whole row, and the one of a clinic has the keys that send messages.
+    clinics: (context.clinics ?? []).map(publicClinic),
     roleGrants: groupRoleGrants(context.rolePermissions ?? []),
     customRoles,
   }

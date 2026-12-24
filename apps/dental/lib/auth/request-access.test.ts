@@ -120,7 +120,9 @@ describe('with a Convex deployment that does not have the new query', () => {
             workspaceUsers: [{ workspace_id: 'w1', user_id: 'ana', role: 'editor', is_active: true, allowed_clinics: ['a'] }],
             workspaceMembers: [],
             clinicUsers: [],
-            clinics: ['a', 'b'].map((id) => ({ id, legacyId: id, workspace_id: 'w1' })),
+            clinics: ['a', 'b'].map((id) => ({
+              id, legacyId: id, workspace_id: 'w1', name: 'Centro', notification_settings: { sms: { twilio_auth_token: 'key' } },
+            })),
             rolePermissions: [{ role: 'editor', scope: 'workspace', resource: 'patients', action: 'view', allowed: true }],
           }
         case 'migration:listTable':
@@ -131,6 +133,12 @@ describe('with a Convex deployment that does not have the new query', () => {
           throw new Error('[Request ID: 1] Server Error')
       }
     })
+  })
+
+  it('leaves out the keys that send messages, which the previous one does answer', async () => {
+    const access = await getUserAccess('ana')
+    expect(access.clinics[0]).toEqual({ id: 'a', legacyId: 'a', workspace_id: 'w1', name: 'Centro' })
+    expect(JSON.stringify(access)).not.toContain('twilio')
   })
 
   it('decides the same with the previous one', async () => {
