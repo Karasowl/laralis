@@ -1,13 +1,18 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { MIRRORED_TABLE_NAMES } from './mirroredTables'
-import { createTreatmentListPage } from './treatmentList'
+import { buildTreatmentPage } from './lib/treatmentPage'
 
 const MIGRATED_TABLES = MIRRORED_TABLE_NAMES
 
 // Every migrated table is declared in schema.ts with the uniform by_legacyId /
 // by_clinic / by_workspace indexes, so any of those may be used on any table.
 const INDEXED_TABLES = new Set<string>(MIRRORED_TABLE_NAMES)
+
+// What one query can read without getting near the 16 MB that Convex allows it.
+const MAX_TREATMENT_ROWS = 7000
+const MAX_TREATMENT_BYTES = 8 * 1024 * 1024
+const MAX_SEARCH_ROWS = 4000
 
 type ImportedDocument = Record<string, unknown>
 
@@ -232,62 +237,34 @@ export const treatmentsPageByClinic = query({
   returns: v.any(),
   handler: async (ctx, args) => {
     assertQueryAuth(args.secret)
-    const maxTreatments = 2000
-    const normalizedSearch = args.search?.trim().toLowerCase()
-    const [rows, patients, services] = await Promise.all([
+    const { secret: _secret, clinicId, ...request } = args
+    // Newest first: a clinic too big for one query would miss its oldest rows, never today's.
+    // The Next.js server then sees `truncated` and builds the page from every row.
+    const newestOfClinic = (table: string) =>
       (ctx.db as any)
-        .query('treatments')
-        .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-        .take(maxTreatments + 1) as Promise<ImportedDocument[]>,
-      normalizedSearch
-        ? (ctx.db as any)
-            .query('patients')
-            .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-            .take(1000) as Promise<ImportedDocument[]>
-        : Promise.resolve([]),
-      normalizedSearch
-        ? (ctx.db as any)
-            .query('services')
-            .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-            .take(1000) as Promise<ImportedDocument[]>
-        : Promise.resolve([]),
-    ])
-    const matchingPatientIds = normalizedSearch
-      ? patients
-          .filter((patient) =>
-            `${String(patient.first_name ?? '')} ${String(patient.last_name ?? '')}`
-              .toLowerCase()
-              .includes(normalizedSearch)
-          )
-          .flatMap((patient) => [patient.id, patient.legacyId].filter(Boolean).map(String))
-      : undefined
-    const matchingServiceIds = normalizedSearch
-      ? services
-          .filter((service) => String(service.name ?? '').toLowerCase().includes(normalizedSearch))
-          .flatMap((service) => [service.id, service.legacyId].filter(Boolean).map(String))
-      : undefined
+        .query(table)
+        .withIndex('by_clinic', (q: any) => q.eq('clinic_id', clinicId))
+        .order('desc')
+    const nameRows = (table: string): Promise<ImportedDocument[]> =>
+      args.search?.trim() ? newestOfClinic(table).take(MAX_SEARCH_ROWS + 1) : Promise.resolve([])
 
-    return createTreatmentListPage({
-      rows: rows.slice(0, maxTreatments),
-      page: args.page,
-      pageSize: args.pageSize,
-      truncated: rows.length > maxTreatments,
-      filters: {
-        patientId: args.patientId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
-        statuses: args.statuses,
-        serviceIds: args.serviceIds,
-        patientIds: args.patientIds,
-        priceFrom: args.priceFrom,
-        priceTo: args.priceTo,
-        hasBalance: args.hasBalance,
-        typeFilter: args.typeFilter,
-        today: args.today,
-        search: args.search,
-        matchingPatientIds,
-        matchingServiceIds,
-      },
+    const [treatments, patients, services] = await Promise.all([
+      newestOfClinic('treatments').paginate({
+        cursor: null,
+        numItems: MAX_TREATMENT_ROWS,
+        maximumBytesRead: MAX_TREATMENT_BYTES,
+      }),
+      nameRows('patients'),
+      nameRows('services'),
+    ])
+
+    return buildTreatmentPage({
+      request,
+      treatments: treatments.page,
+      patients,
+      services,
+      truncated:
+        !treatments.isDone || patients.length > MAX_SEARCH_ROWS || services.length > MAX_SEARCH_ROWS,
     })
   },
 })

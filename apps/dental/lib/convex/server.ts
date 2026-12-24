@@ -1,35 +1,17 @@
-import { ConvexHttpClient } from 'convex/browser'
 import { makeFunctionReference } from 'convex/server'
 import { createHash } from 'crypto'
 import { api } from '@/convex/_generated/api'
+import { buildTreatmentPage, type TreatmentPageRequest } from '@/convex/lib/treatmentPage'
+import { createSignedInConvexClient, getConvexBridgeSecret, getConvexHttpClient } from './client'
 import { encodeConvexValue, prepareConvexRow } from './legacy'
+import { readConvexRows } from './reads'
 
 // String-based reference so this typechecks before `convex/_generated/api` includes
 // the authMigration module (the operator deploys it with the Convex Auth schema).
 const currentUserLegacyIdRef = makeFunctionReference<'query'>('authMigration:currentUserLegacyId')
 
+export { getConvexHttpClient } from './client'
 export { getLegacyIdForTable, prepareConvexRow, decodeConvexValue } from './legacy'
-
-let client: ConvexHttpClient | null = null
-let clientUrl: string | null = null
-
-export function getConvexHttpClient() {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
-
-  if (!convexUrl) {
-    throw new Error('NEXT_PUBLIC_CONVEX_URL is required to use Convex server queries')
-  }
-
-  if (!client || clientUrl !== convexUrl) {
-    client = new ConvexHttpClient(convexUrl, {
-      fetch: noStoreFetch,
-      logger: false,
-    })
-    clientUrl = convexUrl
-  }
-
-  return client
-}
 
 export function getConvexUrlHostForDiagnostics() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
@@ -40,24 +22,6 @@ export function getConvexUrlHostForDiagnostics() {
   } catch {
     return 'invalid-convex-url'
   }
-}
-
-function noStoreFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) {
-  return fetch(input, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      ...headersToObject(init?.headers),
-      'cache-control': 'no-cache',
-    },
-  } as RequestInit)
-}
-
-function headersToObject(headers: HeadersInit | undefined) {
-  if (!headers) return {}
-  if (headers instanceof Headers) return Object.fromEntries(headers.entries())
-  if (Array.isArray(headers)) return Object.fromEntries(headers)
-  return headers
 }
 
 export async function getConvexTableCounts(tables?: string[]) {
@@ -98,53 +62,34 @@ export async function getConvexDocumentByLegacyId(table: string, legacyId: strin
   })
 }
 
+/** Every row of a clinic, oldest first. Only a limit under 500 cuts the list, see readConvexRows. */
 export async function listConvexDocumentsByClinic(table: string, clinicId: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listByClinic, {
-    secret: getConvexBridgeSecret(),
-    table,
-    clinicId,
-    limit,
-  })
+  return readConvexRows(table, { clinicId }, limit)
 }
 
-export async function getConvexTreatmentsPage(args: {
-  clinicId: string
-  page: number
-  pageSize: number
-  patientId?: string
-  dateFrom?: string
-  dateTo?: string
-  statuses?: string[]
-  serviceIds?: string[]
-  patientIds?: string[]
-  priceFrom?: number
-  priceTo?: number
-  hasBalance?: boolean
-  typeFilter?: 'all' | 'appointments' | 'treatments'
-  today: string
-  search?: string
-}) {
-  return getConvexHttpClient().query(api.migration.treatmentsPageByClinic, {
+export async function getConvexTreatmentsPage(args: TreatmentPageRequest & { clinicId: string }) {
+  const result = await getConvexHttpClient().query(api.migration.treatmentsPageByClinic, {
     secret: getConvexBridgeSecret(),
     ...args,
   })
+  if (!result.pagination.truncated) return result
+
+  // The clinic does not fit in one query. Its totals and its search need every row.
+  const { clinicId, ...request } = args
+  const [treatments, patients, services] = await Promise.all([
+    listConvexDocumentsByClinic('treatments', clinicId),
+    request.search?.trim() ? listConvexDocumentsByClinic('patients', clinicId) : [],
+    request.search?.trim() ? listConvexDocumentsByClinic('services', clinicId) : [],
+  ])
+  return buildTreatmentPage({ request, treatments, patients, services, truncated: false })
 }
 
 export async function listConvexTable(table: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listTable, {
-    secret: getConvexBridgeSecret(),
-    table,
-    limit,
-  })
+  return readConvexRows(table, {}, limit)
 }
 
 export async function listConvexDocumentsByWorkspace(table: string, workspaceId: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listByWorkspace, {
-    secret: getConvexBridgeSecret(),
-    table,
-    workspaceId,
-    limit,
-  })
+  return readConvexRows(table, { workspaceId }, limit)
 }
 
 export async function getConvexAuthContext(userId: string) {
@@ -253,13 +198,11 @@ export async function getConvexAuthUserLegacyId(): Promise<{
   legacyId: string | null
   email: string | null
 } | null> {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
-  if (!convexUrl) return null
   const { convexAuthNextjsToken } = await import('@convex-dev/auth/nextjs/server')
   const token = await convexAuthNextjsToken()
   if (!token) return null
-  const client = new ConvexHttpClient(convexUrl, { fetch: noStoreFetch, logger: false })
-  client.setAuth(token)
+  const client = createSignedInConvexClient(token)
+  if (!client) return null
   const result = (await client.query(currentUserLegacyIdRef, {})) as {
     legacyId: string | null
     email: string | null
@@ -302,17 +245,6 @@ export async function convexCheckSlotAvailable(params: {
     durationMinutes: params.durationMinutes,
   })
   return Boolean(result)
-}
-
-/**
- * The shared Next.js <-> Convex server secret. Server-only: the variable has no
- * NEXT_PUBLIC_ prefix, so it never reaches the browser bundle. Reads use it too
- * (not just writes) since the mirror queries became secret-gated, hence the name.
- */
-function getConvexBridgeSecret() {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-  return secret
 }
 
 export async function upsertConvexDocumentByLegacyId(table: string, legacyId: string, row: Record<string, unknown>) {
