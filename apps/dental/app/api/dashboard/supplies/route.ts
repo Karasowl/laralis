@@ -5,9 +5,27 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { stockStatus } from '@/app/supplies/components/supply-row';
 
 export const dynamic = 'force-dynamic'
 
+function summarizeSupplies(supplies: Record<string, any>[]) {
+  const lowStock = supplies.filter((supply) => stockStatus(supply) !== 'ok').length
+  // The stock is counted in portions, and price_cents buys all the portions of one presentation
+  const inventoryValue = supplies.reduce((sum, supply) => {
+    const portions = Number(supply.portions) || 0
+    const stock = Number(supply.stock_quantity) || 0
+    return portions > 0 ? sum + ((Number(supply.price_cents) || 0) / portions) * stock : sum
+  }, 0)
+
+  return {
+    total: supplies.length,
+    lowStock,
+    inventoryValue: Math.round(inventoryValue),
+    trend: lowStock > 0 ? 'warning' : 'good',
+    trendValue: lowStock,
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,26 +40,7 @@ export async function GET(request: NextRequest) {
     if (forbidden) return forbidden
 
     if (shouldReturnConvexData('dashboard')) {
-      const supplies = await listConvexDocumentsByClinic('supplies', clinicId)
-      const totalSupplies = supplies.length
-      const lowStock = supplies.filter((s: any) => {
-        const stock = Number(s.current_stock ?? s.stock_quantity ?? 0)
-        const min = Number(s.min_stock ?? s.min_stock_alert ?? 0)
-        return stock <= min
-      }).length
-      const inventoryValue = supplies.reduce((sum: number, s: any) => {
-        const stock = Number(s.current_stock ?? s.stock_quantity ?? 0)
-        const unitCost = Number(s.unit_cost_cents ?? s.price_per_unit_cents ?? s.price_per_portion_cents ?? 0)
-        return sum + (stock * unitCost)
-      }, 0)
-
-      return NextResponse.json({
-        total: totalSupplies,
-        lowStock,
-        inventoryValue,
-        trend: lowStock > 0 ? 'warning' : 'good',
-        trendValue: lowStock
-      })
+      return NextResponse.json(summarizeSupplies(await listConvexDocumentsByClinic('supplies', clinicId)))
     }
 
     // Get supplies count and low stock items (Supabase path only — the client is
@@ -55,25 +54,7 @@ export async function GET(request: NextRequest) {
 
     if (error) throw error
 
-    const totalSupplies = supplies?.length || 0
-    const lowStock = supplies?.filter(s => {
-      const stock = s.current_stock || 0
-      const min = s.min_stock || 0
-      return stock <= min
-    }).length || 0
-
-    // Calculate total inventory value
-    const inventoryValue = supplies?.reduce((sum, s) => {
-      return sum + ((s.current_stock || 0) * (s.unit_cost_cents || 0))
-    }, 0) || 0
-
-    return NextResponse.json({
-      total: totalSupplies,
-      lowStock,
-      inventoryValue,
-      trend: lowStock > 0 ? 'warning' : 'good',
-      trendValue: lowStock
-    })
+    return NextResponse.json(summarizeSupplies(supplies || []))
   } catch (error) {
     console.error('Dashboard supplies error:', error)
     return NextResponse.json(
