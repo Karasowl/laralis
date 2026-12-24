@@ -48,7 +48,7 @@ const bookingSchema = z.object({
     .refine((value) => value.replace(/\D/g, '').length >= 7, 'Phone number is not valid')
     .optional()
     .nullable(),
-  patient_notes: z.string().max(1000).optional().nullable(),
+  patient_notes: z.string().trim().max(1000).optional().nullable(),
   requested_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   requested_time: z.string().regex(/^\d{2}:\d{2}$/),
   utm_source: z.string().max(100).optional().nullable(),

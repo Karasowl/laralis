@@ -109,6 +109,14 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toBeUndefined()
   })
 
+  it('does not take spaces for the notes that the clinic requires', async () => {
+    tables.clinics[0].booking_config.require_notes = true
+
+    expect(await book({ patient_notes: '   ' })).toMatchObject({ status: 400 })
+    expect(await book({ patient_notes: ' Dolor ' })).toMatchObject({ status: 201 })
+    expect(tables.public_bookings).toMatchObject([{ patient_notes: 'Dolor' }])
+  })
+
   it('still tells somebody else that the time is taken', async () => {
     await book()
 
