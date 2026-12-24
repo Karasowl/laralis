@@ -29,7 +29,7 @@ export function useCampaigns(options: UseCampaignsOptions = {}) {
 
   const endpoint = `/api/marketing/campaigns${activeOnly ? '?active=true' : ''}`
 
-  const { data, loading, error, refetch } = useApi<{ data: Campaign[] }>(endpoint, {
+  const { data, loading, error } = useApi<{ data: Campaign[] }>(endpoint, {
     autoFetch: true
   })
 
@@ -37,6 +37,5 @@ export function useCampaigns(options: UseCampaignsOptions = {}) {
     campaigns: data?.data || [],
     loading,
     error,
-    refetch,
   }
 }
