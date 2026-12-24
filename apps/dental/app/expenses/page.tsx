@@ -191,7 +191,7 @@ export default function ExpensesPage() {
 
         <Alert className="bg-primary/10 border-primary/30 text-primary/95">
           <Info className="h-5 w-5" />
-          <AlertTitle>{t('summary.expenseGuidanceTitle')}</AlertTitle>
+          <AlertTitle className="leading-snug">{t('summary.expenseGuidanceTitle')}</AlertTitle>
           <AlertDescription>{t('summary.expenseGuidanceDescription')}</AlertDescription>
         </Alert>
 

@@ -19,7 +19,7 @@
       "recurringTitle": "Recurring",
       "recurringSubtitle": "Marked as recurring",
       "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses capture day-to-day movements. Fixed costs are your planned monthly commitments. The 'Planned vs Actual' comparison only includes FIXED expenses (excluding materials, lab fees, and specialist payments tied to specific treatments)."
+      "expenseGuidanceDescription": "Expenses record day-to-day movements. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses, without the ones that depend on treatments, such as materials, laboratory or specialist payments."
     },
     "filters": {
       "title": "Filters",

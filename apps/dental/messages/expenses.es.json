@@ -19,7 +19,7 @@
       "recurringTitle": "Recurrentes",
       "recurringSubtitle": "Marcados como recurrentes",
       "expenseGuidanceTitle": "¿Cómo se relaciona con Costos fijos?",
-      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La comparación 'Planeado vs Real' solo incluye gastos FIJOS (excluyendo materiales, laboratorio, y pagos a especialistas ligados a tratamientos específicos)."
+      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La variación contra el plan solo compara los gastos fijos, sin los que dependen de tratamientos, como materiales, laboratorio o pagos a especialistas."
     },
     "filters": {
       "title": "Filtros",
