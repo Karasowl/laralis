@@ -5,6 +5,7 @@ import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { clinicToday, formatDateToISO } from '@/lib/date-utils'
+import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import {
   buildRoiAnalysis,
   type ROIAnalysis,
@@ -118,7 +119,12 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         startDateStr,
         endDateStr
       )
-      const analysis = buildRoiAnalysis(convexTreatments, startDateStr, endDateStr, labels)
+      const today = formatDateToISO(clinicToday())
+      const periodStart = resolveAllTimeStart(startDateStr, {
+        today,
+        firstRecord: firstRecordDate(convexTreatments.map(row => row.treatment_date), today),
+      })
+      const analysis = buildRoiAnalysis(convexTreatments, periodStart, endDateStr, labels)
       return NextResponse.json<ROIAnalysis>(analysis)
     }
 

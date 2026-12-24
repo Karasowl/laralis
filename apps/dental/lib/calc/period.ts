@@ -19,7 +19,10 @@ interface ActivityContext {
 /** "All time" starts here, long before the first record of any clinic. */
 export const ALL_TIME_START = '2000-01-01'
 
-/** First day with a record, without looking at the ones dated in the future. */
+/**
+ * First day with a record, without looking at the ones dated in the future or in a year
+ * that was typed wrong, such as 0026.
+ */
 export function firstRecordDate(
   dates: Iterable<string | null | undefined>,
   today: string
@@ -27,7 +30,7 @@ export function firstRecordDate(
   let first: string | null = null
   for (const value of Array.from(dates)) {
     const date = String(value || '').slice(0, 10)
-    if (date && date <= today && (!first || date < first)) first = date
+    if (date >= ALL_TIME_START && date <= today && (!first || date < first)) first = date
   }
   return first
 }
@@ -49,15 +52,14 @@ export function elapsedDaysPeriod(period: Period, { today, firstRecord }: Activi
 
 /**
  * Months that must pay the planned costs: from the one of the first record to the
- * current one. Rent and salaries are paid by the month, so those two stay whole.
+ * current one. Rent and salaries are paid by the month, so those two stay whole. The
+ * period comes back empty (from after to) when none of its months counts.
  */
 export function plannedCostsPeriod(period: Period, { today, firstRecord }: ActivityContext): Period {
   const now = parseLocalDate(today)
   const first = parseLocalDate(firstRecord ?? today)
   const firstMonthStart = formatDateToISO(new Date(first.getFullYear(), first.getMonth(), 1))
   const currentMonthEnd = formatDateToISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-  // The plan of a month that has not started is still a plan
-  if (period.from > currentMonthEnd) return period
   return {
     from: period.from < firstMonthStart ? firstMonthStart : period.from,
     to: period.to > currentMonthEnd ? currentMonthEnd : period.to,

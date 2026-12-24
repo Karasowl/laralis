@@ -10,8 +10,8 @@ import {
 const context = { today: '2026-12-08', firstRecord: '2026-10-15' }
 
 describe('firstRecordDate', () => {
-  it('ignores empty dates and appointments that have not come', () => {
-    expect(firstRecordDate([null, '', '2026-11-02', '2026-10-15T10:00:00Z', '2027-01-01'], '2026-12-08')).toBe('2026-10-15')
+  it('ignores empty dates, mistyped years and appointments that have not come', () => {
+    expect(firstRecordDate([null, '', '0026-12-05', '2026-11-02', '2026-10-15T10:00:00Z', '2027-01-01'], '2026-12-08')).toBe('2026-10-15')
     expect(firstRecordDate(['2027-01-01', undefined], '2026-12-08')).toBeNull()
   })
 })
@@ -55,9 +55,10 @@ describe('plannedCostsPeriod', () => {
       .toEqual({ from: '2026-12-01', to: '2026-12-08' })
   })
 
-  it('gives an empty period before the clinic existed, and the plan of a future month', () => {
-    const past = plannedCostsPeriod({ from: '2026-02-01', to: '2026-02-28' }, context)
-    expect(past.from > past.to).toBe(true)
-    expect(plannedCostsPeriod({ from: '2027-01-01', to: '2027-01-31' }, context)).toEqual({ from: '2027-01-01', to: '2027-01-31' })
+  it('is empty before the clinic existed and in months that have not started', () => {
+    for (const period of [{ from: '2026-02-01', to: '2026-02-28' }, { from: '2027-01-01', to: '2027-01-31' }]) {
+      const planned = plannedCostsPeriod(period, context)
+      expect(planned.from > planned.to).toBe(true)
+    }
   })
 })

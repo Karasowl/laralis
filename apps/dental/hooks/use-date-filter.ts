@@ -136,7 +136,8 @@ export function useDateFilter(): UseDateFilterReturn {
 
   // Calculate previous range for comparison
   const previousRange = useMemo((): DateRange | undefined => {
-    if (comparison === 'none' || !currentRange.from || !currentRange.to) {
+    // Nothing came before "all time", and it can only grow against itself a year ago
+    if (comparison === 'none' || period === 'allTime' || !currentRange.from || !currentRange.to) {
       return undefined
     }
 
@@ -150,7 +151,7 @@ export function useDateFilter(): UseDateFilterReturn {
     }
 
     return undefined
-  }, [comparison, currentRange])
+  }, [comparison, currentRange, period])
 
   return {
     period,
