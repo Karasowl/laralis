@@ -94,7 +94,7 @@
         "relatedSupplyNone": "No actualizar inventario",
         "relatedFixedCost": "Vincular a costo fijo",
         "relatedFixedCostNone": "Sin vinculación a presupuesto",
-        "relatedFixedCostHelp": "Vincula este gasto a un costo fijo planificado para comparar presupuesto vs real",
+        "relatedFixedCostHelp": "Anota a qué costo fijo corresponde este pago.",
         "quantity": "Cajas o paquetes comprados",
         "createAsset": "Crear un activo con esta compra",
         "assetName": "Nombre del activo",
@@ -225,7 +225,7 @@
     },
     "fields": {
       "expense_category": "Tipo de gasto financiero",
-      "expense_category_help": "Clasifica este gasto para análisis financiero preciso",
+      "expense_category_help": "Separa lo que depende de los tratamientos de lo que pagas cada mes.",
       "is_variable": "Gasto variable (ligado a tratamientos)"
     },
     "validation": {

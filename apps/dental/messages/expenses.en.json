@@ -94,7 +94,7 @@
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",
         "relatedFixedCostNone": "No budget link",
-        "relatedFixedCostHelp": "Link this expense to a planned fixed cost to compare budget vs actual",
+        "relatedFixedCostHelp": "Notes which fixed cost this payment belongs to.",
         "quantity": "Boxes or packages bought",
         "createAsset": "Create a new asset from this purchase",
         "assetName": "Asset name",
@@ -225,7 +225,7 @@
     },
     "fields": {
       "expense_category": "Financial expense type",
-      "expense_category_help": "Classify this expense for accurate financial analysis",
+      "expense_category_help": "It separates what depends on the treatments from what you pay every month.",
       "is_variable": "Variable expense (treatment-related)"
     },
     "validation": {
