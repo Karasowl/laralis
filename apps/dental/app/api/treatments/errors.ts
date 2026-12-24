@@ -4,6 +4,7 @@ import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
 /** Reasons a treatment was not saved. The screen has its own words for each one */
 export type TreatmentErrorCode =
   | 'ALREADY_REFUNDED'
+  | 'already_saved'
   | 'appointment_conflict'
   | 'balance_changed'
   | 'balance_exceeds_price'

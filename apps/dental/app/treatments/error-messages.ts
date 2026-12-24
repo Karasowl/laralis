@@ -9,6 +9,7 @@ type ErrorCode = TreatmentErrorCode | 'CANNOT_REFUND_CANCELLED'
 const MESSAGE_KEYS: Record<ErrorCode, string> = {
   ALREADY_REFUNDED: 'treatments.refund.alreadyRefunded',
   CANNOT_REFUND_CANCELLED: 'treatments.refund.cannotRefundCancelled',
+  already_saved: 'treatments.errors.alreadySaved',
   appointment_conflict: 'treatments.errors.appointmentConflict',
   balance_changed: 'treatments.errors.balanceChanged',
   balance_exceeds_price: 'treatments.errors.balanceExceedsPrice',

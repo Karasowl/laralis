@@ -2847,6 +2847,7 @@
       "birth_date_invalid": "Esta fecha de nacimiento no es válida",
       "first_visit_date_invalid": "Esta fecha no es válida",
       "in_use": "No se puede eliminar porque tiene {treatments, plural, one {# tratamiento} other {# tratamientos}} y {prescriptions, plural, one {# receta} other {# recetas}} en su historial.",
+      "already_saved": "Este paciente ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
       "not_found": "Este paciente ya no existe. Es posible que alguien lo haya eliminado."
     },
     "activity": {
@@ -3091,6 +3092,7 @@
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
       "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de cobrar otra vez.",
+      "alreadySaved": "Esto ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
       "anotherPatient": "otro paciente",
       "costPerMinuteMissing": "Falta configurar el costo por minuto de la clínica. Completa el tiempo de trabajo y los costos fijos.",

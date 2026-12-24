@@ -14,3 +14,8 @@ export function idFromRequest(clinicId: string, requestId: unknown, ...parts: Ar
   const hash = createHash('sha256').update([clinicId, requestId, ...parts].join(':')).digest('hex')
   return [hash.slice(0, 8), hash.slice(8, 12), `4${hash.slice(13, 16)}`, `8${hash.slice(17, 20)}`, hash.slice(20, 32)].join('-')
 }
+
+/** An earlier try of the same form was saved, and somebody changed it since. Saving again would undo that */
+export function wasChangedSinceSaved(row: Record<string, unknown> | null | undefined): boolean {
+  return Boolean(row) && row?.updated_at !== row?.created_at
+}

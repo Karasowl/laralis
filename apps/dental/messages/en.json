@@ -2682,6 +2682,7 @@
       "birth_date_invalid": "This birth date is not valid",
       "first_visit_date_invalid": "This date is not valid",
       "in_use": "It cannot be deleted because it has {treatments, plural, one {# treatment} other {# treatments}} and {prescriptions, plural, one {# prescription} other {# prescriptions}} in its history.",
+      "already_saved": "This patient was already saved, and someone changed it since. Close this window and look for them in the list.",
       "not_found": "This patient no longer exists. Someone may have deleted it."
     },
     "activity": {
@@ -2882,6 +2883,7 @@
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
       "balanceExceedsPrice": "The balance cannot be higher than the sale price",
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before charging again.",
+      "alreadySaved": "This was already saved, and someone changed it since. Close this window and look for it in the list.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
       "anotherPatient": "another patient",
       "costPerMinuteMissing": "The clinic's cost per minute is not set up. Complete the working time and the fixed costs.",

@@ -24,7 +24,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConve
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
 import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
-import { idFromRequest } from '@/lib/patients/request-id';
+import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
 import { appointmentConflict, treatmentError } from './errors';
 import { centsSchema } from './cents';
@@ -235,10 +235,14 @@ async function createTreatmentsInConvex(
     getClinicToday()
   );
 
-  const [costs, patient, service] = await Promise.all([
+  const ids = Array.from({ length: treatmentCount }, (_, index) => idFromRequest(clinicId, payloadBody.request_id, index));
+  const read = (table: string, id: string) => getConvexDocumentByLegacyId(table, id) as Promise<ImportedRecord | null>;
+
+  const [costs, patient, service, savedBefore] = await Promise.all([
     loadTreatmentCosts(clinicId, payloadBody.service_id),
-    getConvexDocumentByLegacyId('patients', payloadBody.patient_id) as Promise<ImportedRecord | null>,
-    getConvexDocumentByLegacyId('services', payloadBody.service_id) as Promise<ImportedRecord | null>,
+    read('patients', payloadBody.patient_id),
+    read('services', payloadBody.service_id),
+    payloadBody.request_id ? read('treatments', ids[0]) : null,
   ]);
 
   // Convex has no foreign keys: an id from another clinic would be saved without complaint
@@ -252,7 +256,9 @@ async function createTreatmentsInConvex(
     return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
   }
 
-  const ids = Array.from({ length: treatmentCount }, (_, index) => idFromRequest(clinicId, payloadBody.request_id, index));
+  if (savedBefore && (await Promise.all(ids.map((id) => read('treatments', id)))).some(wasChangedSinceSaved)) {
+    return treatmentError(409, 'already_saved', 'This form was saved before, and what it saved was changed since.');
+  }
 
   if (takesTime) {
     if (treatmentCount > 1) {

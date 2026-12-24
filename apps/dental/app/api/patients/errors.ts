@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { DuplicateCode } from '@/lib/patients/patient-lookup'
 
 /** Reasons a patient was not saved or deleted. The screen has its own words for each one */
-export type PatientErrorCode = DuplicateCode | 'invalid_data' | 'patient_in_use' | 'patient_not_found'
+export type PatientErrorCode = DuplicateCode | 'already_saved' | 'invalid_data' | 'patient_in_use' | 'patient_not_found'
 
 /** `message` is for whoever reads the API. The screen reads `code` */
 export function patientError(

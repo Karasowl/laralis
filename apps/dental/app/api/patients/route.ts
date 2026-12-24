@@ -8,10 +8,10 @@ import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { summarizePatientActivity } from '@/lib/patients/patient-activity';
 import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patient-lookup';
-import { idFromRequest } from '@/lib/patients/request-id';
+import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { duplicatePatient } from './errors';
+import { duplicatePatient, patientError } from './errors';
 import { readPatientBody, refuseForeignOrigin } from './request-body';
 
 export const dynamic = 'force-dynamic'
@@ -256,6 +256,9 @@ export async function POST(request: NextRequest) {
           refuseForeignOrigin(read.update, clinicId),
         ]);
         if (foreignOrigin) return foreignOrigin;
+        if (wasChangedSinceSaved(patients.find((patient) => patient.id === id))) {
+          return patientError(409, 'already_saved', 'This form was saved before, and the patient was changed since.');
+        }
         const duplicate = findDuplicatePatient(patients, patientData, id);
         if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
 

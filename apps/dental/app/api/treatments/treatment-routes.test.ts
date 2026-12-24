@@ -208,6 +208,22 @@ describe('creating a treatment', () => {
     expect(tables.treatments).toHaveLength(1)
   })
 
+  it.each([
+    ['the only one', {}, 0],
+    ['one of several', { treatment_date: '2026-06-09', treatment_time: '', status: 'completed', quantity: 3 }, 1],
+  ])('does not undo what was charged on %s before the form was sent again', async (_name, body, charged) => {
+    await create({ ...body, request_id: FORM })
+    const { id } = tables.treatments[1 + charged]
+    vi.setSystemTime(new Date('2026-06-10T18:05:00Z'))
+    await PAY(request('POST', { amount_cents: 45000 }), on(id))
+
+    const again = await create({ ...body, request_id: FORM })
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({ code: 'already_saved' })
+    expect(saved(id)).toMatchObject({ amount_paid_cents: 90000, pending_balance_cents: 0, is_paid: true })
+  })
+
   it('registers a service that uses no supplies, like a first visit', async () => {
     tables.service_supplies = []
 

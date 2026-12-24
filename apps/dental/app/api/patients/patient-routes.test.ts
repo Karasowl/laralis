@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 type Row = Record<string, unknown>
@@ -56,9 +56,15 @@ const saved = (id: string) => tables.patients.find((row) => row.id === id)
 const patient = (id: string, extra: Row = {}): Row => ({ id, clinic_id: 'a', first_name: 'Ana', last_name: id, ...extra })
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
   denied = []
   for (const table of Object.keys(tables)) delete tables[table]
   tables.patients = [patient('p1', { phone: '7221234567', notes: 'Alergia', email: 'ana@demo.test' })]
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('registering a patient', () => {
@@ -72,6 +78,18 @@ describe('registering a patient', () => {
     expect(tables.patients).toHaveLength(2)
     expect(saved((await again.json()).data.id)).toMatchObject({ first_name: 'Eva', phone: '7221234567' })
     expect(tables.patients[1]).not.toHaveProperty('request_id')
+  })
+
+  it('does not undo what somebody changed before the form was sent again', async () => {
+    const { data } = await (await create(form)).json()
+    vi.setSystemTime(new Date('2026-06-10T18:05:00Z'))
+    await update(data.id, { phone: '7221234567' })
+
+    const again = await create({ ...form, phone: '' })
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({ code: 'already_saved' })
+    expect(saved(data.id)).toMatchObject({ phone: '7221234567' })
   })
 
   it('still says that the patient exists when it is another form', async () => {
