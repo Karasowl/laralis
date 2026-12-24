@@ -68,6 +68,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         customRoleId: patch.custom_role_id,
         clinicIds: [actor.clinicId],
         current: member,
+        workspaceRole,
       })
       if ('error' in grant) return grant.error
     }

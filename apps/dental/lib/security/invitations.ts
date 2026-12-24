@@ -2,9 +2,9 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { findAuthUserIdByEmail } from '@/lib/auth-user-profiles'
-import { listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
-import { checkGrant, readWorkspaceRows, teamError, type TeamActor } from './team'
+import { checkGrant, isSuperRole, readWorkspaceRows, teamError, type TeamActor } from './team'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const VALID_DAYS = 7
@@ -39,6 +39,48 @@ export async function findInvitation(token: string): Promise<StoredRow | null> {
   const rows = (await listConvexTable('invitations')) as Array<Record<string, unknown>>
   const found = rows.find((row) => row.token === token)
   return found ? toStoredRow(found) : null
+}
+
+/** Its clinics that still exist. The first one is where the person gets a role, if it is of a clinic. */
+export async function invitedClinics(invitation: StoredRow): Promise<string[]> {
+  const invited = [invitation.clinic_id, ...((invitation.clinic_ids ?? []) as unknown[])].filter(Boolean).map(String)
+  const clinics = await readWorkspaceRows('clinics', String(invitation.workspace_id))
+  return Array.from(new Set(invited)).filter((id) => clinics.some((clinic) => clinic.id === id))
+}
+
+/**
+ * An invitation is worth what its author can give today, and not the day they wrote it. Otherwise
+ * somebody who leaves the team, or loses permissions, could come back through one they had ready.
+ */
+export async function isInvitationBacked(invitation: StoredRow): Promise<boolean> {
+  const workspaceId = String(invitation.workspace_id)
+  const [workspace, members, clinicIds] = await Promise.all([
+    getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<Record<string, unknown> | null>,
+    readWorkspaceRows('workspace_users', workspaceId),
+    invitedClinics(invitation),
+  ])
+  if (!workspace) return false
+  if (workspace.owner_id === invitation.invited_by) return true
+  const membership = members.find((row) => row.user_id === invitation.invited_by && row.is_active === true)
+  if (!membership) return false
+  if (isSuperRole(membership.role)) return true
+
+  const author: TeamActor = {
+    userId: String(membership.user_id),
+    clinicId: clinicIds[0] ?? '',
+    workspaceId,
+    membership,
+    permission: 'team.invite',
+    isSuperUser: false,
+  }
+  const grant = await checkGrant(author, {
+    scope: invitation.clinic_id ? 'clinic' : 'workspace',
+    role: String(invitation.role),
+    clinicIds,
+    permissions: (invitation.custom_permissions ?? null) as Record<string, boolean> | null,
+    customRoleId: (invitation.custom_role_id ?? null) as string | null,
+  })
+  return !('error' in grant)
 }
 
 export interface InvitationInput {

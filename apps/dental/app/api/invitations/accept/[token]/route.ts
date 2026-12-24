@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { getCurrentUser } from '@/lib/auth/current-user'
 import { getAuthUserProfileById } from '@/lib/auth-user-profiles'
 import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
-import { findInvitation, invitationStatus } from '@/lib/security/invitations'
+import { findInvitation, invitationStatus, isInvitationBacked } from '@/lib/security/invitations'
 import { acceptInvitation } from '@/lib/security/team-members'
 import type { StoredRow } from '@/lib/snapshots'
 
@@ -74,6 +74,9 @@ export async function POST(_request: NextRequest, { params }: Params) {
         },
         { status: 403 }
       )
+    }
+    if (!(await isInvitationBacked(invitation))) {
+      return NextResponse.json({ error: 'The invitation is no longer valid', status: 'invalid' }, { status: 410 })
     }
     if (!(await acceptInvitation(invitation, user.id))) {
       return NextResponse.json({ error: 'The clinic no longer exists', status: 'invalid' }, { status: 410 })

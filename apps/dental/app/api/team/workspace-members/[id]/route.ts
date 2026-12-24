@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
 import type { Permission } from '@/lib/permissions'
 import { permissionMapSchema } from '@/lib/security/invitations'
-import { checkGrant, managementError, teamActor, teamError, type TeamActor } from '@/lib/security/team'
+import { checkGrant, holdsEverywhere, managementError, teamActor, teamError, type TeamActor } from '@/lib/security/team'
 import { removeFromWorkspace, updateWorkspaceMember } from '@/lib/security/team-members'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
@@ -34,7 +34,12 @@ async function manageableMember(
     return { error: teamError(403, 'ACCESS_DENIED', 'Member not in this workspace') }
   }
   const error = managementError(actor, { userId: member.user_id, workspaceRole: member.role })
-  return error ? { error } : { actor, member }
+  if (error) return { error }
+  // These changes reach every clinic where the person works.
+  if (!(await holdsEverywhere(actor, (member.allowed_clinics ?? []) as string[]))) {
+    return { error: teamError(403, 'OTHER_CLINICS', 'The member also works in clinics that you do not manage') }
+  }
+  return { actor, member }
 }
 
 /** PUT /api/team/workspace-members/[id] - Changes the role, permissions or clinics of a member. */
