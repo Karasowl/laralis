@@ -695,7 +695,9 @@
       "passwordsDontMatch": "Las contraseñas no coinciden",
       "codeLabel": "Código",
       "missingEmail": "Para cambiar tu contraseña, primero pide el código con tu correo.",
-      "askForCode": "Pedir el código"
+      "askForCode": "Pedir el código",
+      "notReceived": "El código puede tardar unos minutos y llegar al correo no deseado. Si no llega, pide otro. Si tampoco llega, escribe a soporte@laralis.com.",
+      "askForAnother": "Pedir otro código"
     },
     "errors": {
       "invalidCredentials": "El correo o la contraseña no son correctos.",

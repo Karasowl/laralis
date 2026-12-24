@@ -3224,7 +3224,9 @@
       "passwordsDontMatch": "Passwords don't match",
       "codeLabel": "Code",
       "missingEmail": "To change your password, first ask for the code with your email.",
-      "askForCode": "Ask for the code"
+      "askForCode": "Ask for the code",
+      "notReceived": "The code can take a few minutes and land in your spam folder. If it does not arrive, ask for another one. If that one does not arrive either, write to soporte@laralis.com.",
+      "askForAnother": "Ask for another code"
     },
     "errors": {
       "invalidCredentials": "The email or the password is not correct.",

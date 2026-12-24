@@ -115,6 +115,10 @@ function ConvexResetForm() {
         <Button type="submit" disabled={loading || !code || !password} className="w-full">
           {t('submit')}
         </Button>
+        <p className="text-xs text-muted-foreground sm:text-sm">{t('notReceived')}</p>
+        <Button type="button" variant="outline" className="w-full" onClick={() => router.push('/auth/forgot-password')}>
+          {t('askForAnother')}
+        </Button>
       </form>
     </AuthLayout>
   )
