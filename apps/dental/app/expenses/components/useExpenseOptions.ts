@@ -155,6 +155,12 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     [parentCategories, expenseCategories, getSubcategoryLabel]
   )
 
+  /** For the filter: every subcategory until a category is chosen */
+  const subcategoriesToFilter = useCallback(
+    (category?: string): Option[] => (category ? getSubcategoriesForCategory(category) : subcategoryOptions),
+    [getSubcategoriesForCategory, subcategoryOptions]
+  )
+
   const supplyOptions: Option[] = useMemo(() => {
     const data = suppliesApi.data?.data || []
     return [
@@ -188,7 +194,7 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
 
   return {
     categoryOptions,
-    subcategoryOptions,
+    subcategoriesToFilter,
     getSubcategoriesForCategory,
     supplyOptions,
     campaignOptions,

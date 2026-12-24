@@ -70,7 +70,7 @@ export default function ExpensesPage() {
   // Get all options from hook
   const {
     categoryOptions,
-    subcategoryOptions,
+    subcategoriesToFilter,
     getSubcategoriesForCategory,
     supplyOptions,
     campaignOptions,
@@ -177,7 +177,7 @@ export default function ExpensesPage() {
           }
         />
 
-        <Alert className="bg-primary/10 border-primary/30 text-primary/95">
+        <Alert className="bg-primary/10 border-primary/30 text-blue-700 dark:text-blue-300">
           <Info className="h-5 w-5" />
           <AlertTitle className="leading-snug">{t('summary.expenseGuidanceTitle')}</AlertTitle>
           <AlertDescription>{t('summary.expenseGuidanceDescription')}</AlertDescription>
@@ -195,7 +195,7 @@ export default function ExpensesPage() {
           filters={filters}
           setFilters={setFilters}
           categoryOptions={categoryOptions}
-          subcategoryOptions={subcategoryOptions}
+          subcategoriesOf={subcategoriesToFilter}
         />
 
         {/* The server also refuses who has no access, and that is only known once the permissions arrive */}

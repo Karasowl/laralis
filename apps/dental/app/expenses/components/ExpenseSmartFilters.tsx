@@ -16,7 +16,8 @@ interface ExpenseSmartFiltersProps {
   filters: ExpenseFilters
   setFilters: (updates: Partial<ExpenseFilters>) => void
   categoryOptions: Option[]
-  subcategoryOptions: Option[]
+  /** The subcategories of a category, or all of them without one */
+  subcategoriesOf: (category?: string) => Option[]
 }
 
 const NO_AMOUNT = { from: '', to: '' }
@@ -28,7 +29,7 @@ export function ExpenseSmartFilters({
   filters,
   setFilters,
   categoryOptions,
-  subcategoryOptions,
+  subcategoriesOf,
 }: ExpenseSmartFiltersProps) {
   const t = useTranslations('expenses')
   const { start_date, end_date, min_amount, max_amount } = filters
@@ -58,7 +59,7 @@ export function ExpenseSmartFilters({
       key: 'subcategory',
       type: 'select',
       label: t('filters.subcategory'),
-      options: subcategoryOptions.filter((option) => option.value !== 'all'),
+      options: subcategoriesOf(filters.category).filter((option) => option.value !== 'all'),
     },
     { key: 'amount', type: 'number-range', label: t('filters.amount') },
     {
@@ -70,7 +71,7 @@ export function ExpenseSmartFilters({
         { value: 'false', label: t('filters.no') },
       ],
     },
-  ], [t, categoryOptions, subcategoryOptions])
+  ], [t, categoryOptions, subcategoriesOf, filters.category])
 
   // The calendar forgets the days being chosen when it receives another object
   const dateRange = useMemo(() => ({ from: start_date || '', to: end_date || '' }), [start_date, end_date])
@@ -88,11 +89,13 @@ export function ExpenseSmartFilters({
     // "All time" ends today, which would leave out what is already registered for next days
     const range = values.date_range ?? { from: '', to: '' }
     const everyDate = detectPreset(range) === 'allTime'
+    // Nothing would match a subcategory of another category
+    const fits = subcategoriesOf(values.category).some((option) => option.value === values.subcategory)
     setFilters({
       start_date: everyDate ? undefined : range.from || undefined,
       end_date: everyDate ? undefined : range.to || undefined,
       category: values.category || undefined,
-      subcategory: values.subcategory || undefined,
+      subcategory: fits ? values.subcategory : undefined,
       is_recurring: values.is_recurring ? values.is_recurring === 'true' : undefined,
     })
   }
