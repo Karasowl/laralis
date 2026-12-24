@@ -18,6 +18,12 @@
       "v0_9_0": {
         "date": "2026-12-24",
         "title": "Correct numbers, faster, and smooth on the phone",
+        "added": [
+          "The requests from your booking page show in the calendar, to confirm or decline them.",
+          "Credit: when you cancel something that was paid, you say whether the money was returned or stays in the patient's favor, and you can use it in another treatment.",
+          "A fixed cost remembers how often it is paid and from which month it applies. Raising the rent no longer changes past months.",
+          "You can switch clinics by tapping the name in the header."
+        ],
         "fixed": [
           "Equipment saved in the previous format now counts in the cost of new treatments, the reports and Lara.",
           "The inventory value of the dashboard no longer shows $0.",
@@ -28,6 +34,12 @@
           "An expired session no longer leaves a blank screen."
         ],
         "improved": [
+          "An appointment starts as owed and accepts a deposit. When you complete it, you charge it in one tap.",
+          "A patient counts as new from their first completed treatment.",
+          "A period that is halfway through is compared with the same days of the previous one.",
+          "The suggested price is the same in every form: 40% over the cost, in multiples of $50.",
+          "Prices and discounts can only be changed by people with the Set prices permission.",
+          "With \"Remember me\", your session stays open for 30 days on that device.",
           "Forms keep what you wrote when the connection fails.",
           "Lara shows what it is about to change before doing it, and uses the same numbers as the screens."
         ],

@@ -12,7 +12,8 @@ This file always points to the most recent schema version. When the schema chang
 ## What's New in v8
 
 **Optional fields that let a repeated or corrected operation end well** (Convex only, no migration):
-- `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents`, `public_bookings.request_attempt` and `public_bookings.last_retry`.
+- New table `patient_credits`: the money that a patient has in favor, one row for each movement.
+- `categories.replaces_id`, `clinics.no_own_equipment`, `services.discount_is_general`, `fixed_costs.frequency`, `fixed_costs.payment_cents`, `fixed_costs.effective_from`, `fixed_costs.previous_amounts`, `supplies.stock_counted`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.arrival_pending`, `expenses.bought_asset`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.credit_used_cents`, `treatments.credit_left_cents`, `public_bookings.quoted_price_cents`, `public_bookings.request_attempt` and `public_bookings.last_retry`.
 - Indexes by owner, person and role on the tables that authorize each request.
 
 ## What was New in v7

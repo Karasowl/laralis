@@ -18,6 +18,12 @@
       "v0_9_0": {
         "date": "2026-12-24",
         "title": "Cuentas correctas, más rápida y sin tropiezos en el teléfono",
+        "added": [
+          "Las solicitudes de tu página de reservas salen en el calendario, para confirmarlas o rechazarlas.",
+          "Saldo a favor: al cancelar algo cobrado dices si se devolvió o queda a favor del paciente, y puedes usarlo en otro tratamiento.",
+          "Un costo fijo recuerda cada cuánto se paga y desde qué mes aplica. Subir la renta ya no cambia los meses pasados.",
+          "Puedes cambiar de clínica tocando su nombre en el encabezado."
+        ],
         "fixed": [
           "Los equipos guardados con el formato anterior ya cuentan en el costo de los tratamientos nuevos, los reportes y Lara.",
           "El valor del inventario del panel ya no sale en $0.",
@@ -28,6 +34,12 @@
           "La sesión ya no deja la pantalla en blanco cuando se vence."
         ],
         "improved": [
+          "Una cita nace por cobrar y acepta anticipo. Al completarla la cobras en un toque.",
+          "Un paciente cuenta como nuevo desde su primer tratamiento completado.",
+          "Un periodo que va a la mitad se compara contra los mismos días del anterior.",
+          "El precio sugerido es el mismo en todos los formularios: 40% sobre el costo, en múltiplos de $50.",
+          "Los precios y descuentos los cambia solo quien tiene el permiso Definir precios.",
+          "Con \"Recordarme\", tu sesión sigue abierta 30 días en ese equipo.",
           "Los formularios conservan lo escrito si falla la conexión.",
           "Lara muestra lo que va a cambiar antes de hacerlo y usa los mismos números que las pantallas."
         ],
