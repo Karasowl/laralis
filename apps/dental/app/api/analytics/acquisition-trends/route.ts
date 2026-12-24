@@ -6,7 +6,7 @@ import { buildAcquisitionTrend } from '@/lib/calc/acquisition-trend'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
-import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
+import { elapsedDaysPeriod, firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
@@ -49,16 +49,20 @@ export async function GET(request: NextRequest) {
 
     const todayISO = formatDateToISO(today)
     const firstRecord = firstRecordDate(firstTreatmentDate.values(), todayISO)
-    const rangeStart = startDate
-      ? parseLocalDate(resolveAllTimeStart(startDate, { today: todayISO, firstRecord }))
-      : new Date(today.getFullYear(), today.getMonth() - months + 1, 1)
-    const requestedEnd = endDate ? parseLocalDate(endDate) : today
+    // The days that have not come yet, or before the clinic opened, are not days without
+    // new patients
+    const elapsed = elapsedDaysPeriod({
+      from: startDate
+        ? resolveAllTimeStart(startDate, { today: todayISO, firstRecord })
+        : formatDateToISO(new Date(today.getFullYear(), today.getMonth() - months + 1, 1)),
+      to: endDate ?? todayISO,
+    }, { today: todayISO, firstRecord })
+    const rangeStart = parseLocalDate(elapsed.from)
+    const rangeEnd = parseLocalDate(elapsed.to)
 
     // Adaptive granularity: short ranges -> daily buckets, etc.
-    const granularity = chooseGranularity(rangeStart, requestedEnd)
+    const granularity = chooseGranularity(rangeStart, rangeEnd)
     const locale = (await getLocale()) === 'en' ? 'en' : 'es'
-    // The days that have not come yet are not days without new patients
-    const rangeEnd = requestedEnd > today && rangeStart <= today ? today : requestedEnd
     const buckets = buildBuckets(rangeStart, rangeEnd, granularity, locale)
 
     return NextResponse.json({

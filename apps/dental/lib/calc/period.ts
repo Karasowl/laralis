@@ -63,7 +63,8 @@ export function dayBefore(date: string): string {
  * Days to divide an average by. The ones that have not come yet, and the ones before
  * the clinic had records, are not days without patients. Neither is today until the
  * first treatment is done: every average would fall each morning. The period comes back
- * empty (from after to) when nothing has passed yet.
+ * empty (from after to) when nothing has passed yet, and `to` is always the last day
+ * that did.
  */
 export function elapsedDaysPeriod(
   period: Period,
@@ -71,6 +72,7 @@ export function elapsedDaysPeriod(
 ): Period {
   const isRunning = period.from <= today && period.to >= today
   const to = isRunning ? (workedToday ? today : dayBefore(today)) : period.to
+  if (!firstRecord && isRunning) return { from: today, to }
   const from = firstRecord && firstRecord > period.from && firstRecord <= to ? firstRecord : period.from
   return { from, to }
 }
