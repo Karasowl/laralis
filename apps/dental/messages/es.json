@@ -395,6 +395,11 @@
       "validated": "Validado",
       "inProgress": "En progreso"
     },
+    "withoutEquipment": {
+      "hint": "¿Rentas el equipo, o ya lo tiene el lugar donde atiendes? Sigue sin registrar activos. Cuando compres uno, agrégalo en Activos.",
+      "action": "No tengo equipo propio"
+    },
+    "withoutSupplies": "Si tus servicios no gastan materiales, pasa al paso siguiente. Puedes agregar insumos cuando los necesites.",
     "primaryPanel": {
       "title": "Acción principal",
       "description": "Prioriza la acción principal y refresca cuando termines para marcar este paso como completo.",
@@ -2065,7 +2070,7 @@
     "time_settings_warning_view_only": "El costo fijo por minuto de la clínica está en cero, así que a estos costos les falta una parte. Pide a quien administra la clínica que lo revise.",
     "countLabel": "{count, plural, one {servicio} other {servicios}}",
     "minutesCount": "{count, plural, one {# minuto} other {# minutos}}",
-    "supplies_first": "Primero agrega tus insumos. Con ellos se arma el costo de cada servicio."
+    "no_supplies_yet": "Todavía no tienes insumos. Si este servicio gasta alguno, agrégalo en Insumos para que cuente en su costo. Si no gasta nada, no hace falta."
   },
   "businessSetup": {
     "assets": {

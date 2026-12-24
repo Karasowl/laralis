@@ -93,7 +93,7 @@ export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<Answer>
     Number(data?.monthly_depreciation_cents || 0) > 0 ||
     Number(data?.asset_count ?? data?.assets_count ?? 0) > 0 ||
     Number(data?.total_investment_cents || 0) > 0 ||
-    Boolean(data?.minimal_asset_present)
+    Boolean(data?.minimal_asset_present || data?.no_own_equipment)
   );
 }
 
@@ -125,11 +125,15 @@ export async function hasBreakEven(ctx: GuardContext): Promise<Answer> {
   );
 }
 
+/** A clinic that already has a service can do without them: a consultation uses no material */
 export async function hasAnySupply(ctx: GuardContext): Promise<Answer> {
-  return check(
+  const supplies = await check(
     [buildUrl('/api/supplies', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix)],
     ({ data }) => (data?.length || 0) > 0
   );
+  if (supplies) return true;
+  const service = await hasAnyServiceRecipe(ctx);
+  return service === false ? supplies : service;
 }
 
 export async function hasAnyServiceRecipe(ctx: GuardContext): Promise<Answer> {

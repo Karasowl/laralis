@@ -395,6 +395,11 @@
       "validated": "Validated",
       "inProgress": "In progress"
     },
+    "withoutEquipment": {
+      "hint": "Do you rent your equipment, or does the place where you see patients already have it? Go on without adding assets. When you buy one, add it in Assets.",
+      "action": "I have no equipment of my own"
+    },
+    "withoutSupplies": "If your services use no materials, go to the next step. You can add supplies whenever you need them.",
     "primaryPanel": {
       "title": "Primary action",
       "description": "Focus on the main action and refresh when you finish to mark this step as complete.",
@@ -2035,7 +2040,7 @@
     "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it.",
     "countLabel": "{count, plural, one {service} other {services}}",
     "minutesCount": "{count, plural, one {# minute} other {# minutes}}",
-    "supplies_first": "Add your supplies first. They make up the cost of each service."
+    "no_supplies_yet": "You have no supplies yet. If this service uses any, add it in Supplies so it counts in its cost. If it uses none, there is no need to."
   },
   "assets": {
     "entity": "Asset",
