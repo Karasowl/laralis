@@ -51,7 +51,7 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
           </Badge>
           <Badge variant="secondary" className="text-xs">
             <Clock className="h-3 w-3 mr-1" />
-            {figures.minutes} {tCommon('minutes')}
+            {t('minutesCount', { count: figures.minutes })}
           </Badge>
           {discount && (
             <Badge

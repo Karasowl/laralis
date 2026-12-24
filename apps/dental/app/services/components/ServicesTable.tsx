@@ -138,7 +138,7 @@ export function ServicesTable<T extends ListedService>({
       render: (_value, { minutes }) => (
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-muted-foreground" />
-          <span>{minutes} {tCommon('minutes')}</span>
+          <span>{t('minutesCount', { count: minutes })}</span>
         </div>
       ),
     },
@@ -265,7 +265,7 @@ export function ServicesTable<T extends ListedService>({
           searchPlaceholder={t('search_services')}
           onSearch={setSearch}
           showCount
-          countLabel={t('title').toLowerCase()}
+          countLabel={t('countLabel', { count: shownRows.length })}
           emptyState={{ icon: Briefcase, title: t('no_results'), description: t('no_results_hint') }}
         />
       )}

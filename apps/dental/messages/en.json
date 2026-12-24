@@ -1859,7 +1859,9 @@
     "suggested_price_before_discount": "Price before the discount that leaves you a {margin}% markup",
     "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now. You can type the price and save.",
     "categories_error": "The categories could not be loaded",
-    "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it."
+    "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it.",
+    "countLabel": "{count, plural, one {service} other {services}}",
+    "minutesCount": "{count, plural, one {# minute} other {# minutes}}"
   },
   "assets": {
     "entity": "Asset",

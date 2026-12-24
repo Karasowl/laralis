@@ -13,7 +13,6 @@ interface ServiceCostPopoverProps {
 
 export function ServiceCostPopover({ figures, large = false }: ServiceCostPopoverProps) {
   const t = useTranslations('services')
-  const tCommon = useTranslations('common')
   const cost = formatCurrency(figures.costCents)
 
   return (
@@ -36,7 +35,7 @@ export function ServiceCostPopover({ figures, large = false }: ServiceCostPopove
         <BreakdownLine className="mb-1" label={t('fixed_cost_label')} value={formatCurrency(figures.fixedCostCents)} />
         <div className="text-xs text-muted-foreground space-y-0.5">
           <div>
-            {figures.minutes} {tCommon('minutes')} x {formatCurrency(figures.costPerMinuteCents)}/min
+            {t('minutesCount', { count: figures.minutes })} x {formatCurrency(figures.costPerMinuteCents)}/min
           </div>
           <div className="italic">{t('fixed_cost_includes')}</div>
         </div>

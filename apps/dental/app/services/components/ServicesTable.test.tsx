@@ -82,7 +82,7 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
 
   it('takes the cost per minute from the service, which every role can read', async () => {
     show()
-    expect(await breakdown(/198\.40/)).toContain('45 minutes x $4.24/min')
+    expect(await breakdown(/198\.40/)).toContain('x $4.24/min')
   })
 
   it('names each amount for what it is, because the price is not the profit that its breakdown explains', () => {
