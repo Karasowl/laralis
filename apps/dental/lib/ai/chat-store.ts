@@ -26,6 +26,8 @@ export interface StoredSession {
   title: string
   created_at: string
   updated_at: string
+  /** Its messages have the clinic, so they are read by index. The older ones need the whole table */
+  messages_have_clinic: boolean
 }
 
 export interface StoredMessage {
@@ -49,6 +51,7 @@ const toSession = (row: Row): StoredSession => ({
   title: String(row.title ?? ''),
   created_at: String(row.created_at ?? ''),
   updated_at: String(row.updated_at ?? row.created_at ?? ''),
+  messages_have_clinic: row.messages_have_clinic === true,
 })
 
 /** Older answers were saved with a copy of the clinic's numbers. It never goes back to the browser */
@@ -95,12 +98,13 @@ export async function findSession(userId: string, sessionId: string): Promise<St
 }
 
 /** Oldest first */
-export async function listMessages(sessionId: string): Promise<StoredMessage[]> {
+export async function listMessages({ id, clinic_id, messages_have_clinic }: StoredSession): Promise<StoredMessage[]> {
   let rows: Row[]
   if (readsConvex()) {
-    rows = ((await listConvexTable(MESSAGES, ROW_CAP)) as Row[]).filter((row) => row.session_id === sessionId)
+    const all = messages_have_clinic ? listConvexDocumentsByClinic(MESSAGES, clinic_id, ROW_CAP) : listConvexTable(MESSAGES, ROW_CAP)
+    rows = ((await all) as Row[]).filter((row) => row.session_id === id)
   } else {
-    const { data, error } = await createClient().from(MESSAGES).select('*').eq('session_id', sessionId)
+    const { data, error } = await createClient().from(MESSAGES).select('*').eq('session_id', id)
     if (error) throw new Error(`Could not read the messages: ${error.message}`)
     rows = data ?? []
   }
@@ -120,26 +124,34 @@ async function patch(table: string, id: string, values: Row) {
 export async function createSession(userId: string, clinicId: string, title: string): Promise<StoredSession> {
   const now = new Date().toISOString()
   const session = { id: crypto.randomUUID(), user_id: userId, clinic_id: clinicId, title, created_at: now, updated_at: now }
-  await insert(SESSIONS, session)
-  return session
+  await insert(SESSIONS, writesConvex() ? { ...session, messages_have_clinic: true } : session)
+  return { ...session, messages_have_clinic: writesConvex() }
 }
 
 export async function addMessage(
-  sessionId: string,
+  { id: sessionId, clinic_id }: StoredSession,
   { role, content, metadata }: Pick<StoredMessage, 'role' | 'content' | 'metadata'>
 ): Promise<StoredMessage> {
   const now = new Date().toISOString()
   const message = { id: crypto.randomUUID(), session_id: sessionId, role, content, metadata, created_at: now }
-  await insert(MESSAGES, message)
+  await insert(MESSAGES, writesConvex() ? { ...message, clinic_id } : message)
   await patch(SESSIONS, sessionId, { updated_at: now })
   return message
 }
 
 export const renameSession = (sessionId: string, title: string) => patch(SESSIONS, sessionId, { title })
 
+/** Automatic title. The one the person wrote while it was being thought stays */
+export async function nameSession(session: StoredSession, title: string): Promise<StoredSession> {
+  const now = await findSession(session.user_id, session.id)
+  if (!now || now.title !== session.title) return now ?? session
+  await renameSession(session.id, title)
+  return { ...now, title }
+}
+
 /** Takes the card off a message, so an answered suggestion does not come back */
-export async function closeSuggestion(sessionId: string, messageId: string): Promise<boolean> {
-  const message = (await listMessages(sessionId)).find((item) => item.id === messageId)
+export async function closeSuggestion(session: StoredSession, messageId: string): Promise<boolean> {
+  const message = (await listMessages(session)).find((item) => item.id === messageId)
   if (!message) return false
   const { suggestedAction: _answered, ...metadata } = message.metadata
   await patch(MESSAGES, messageId, { metadata })
@@ -147,12 +159,12 @@ export async function closeSuggestion(sessionId: string, messageId: string): Pro
 }
 
 /** Convex has no cascade: the messages go first, so nothing is left behind without its conversation */
-export async function deleteSession(sessionId: string): Promise<void> {
+export async function deleteSession(session: StoredSession): Promise<void> {
   if (!writesConvex()) {
-    assertSaved((await createClient().from(SESSIONS).delete().eq('id', sessionId)).error)
+    assertSaved((await createClient().from(SESSIONS).delete().eq('id', session.id)).error)
     return
   }
-  const messages = await listMessages(sessionId)
+  const messages = await listMessages(session)
   await Promise.all(messages.map((message) => deleteConvexDocumentByLegacyId(MESSAGES, message.id)))
-  await deleteConvexDocumentByLegacyId(SESSIONS, sessionId)
+  await deleteConvexDocumentByLegacyId(SESSIONS, session.id)
 }

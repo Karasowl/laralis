@@ -75,7 +75,7 @@ export const GET = route(async (request: NextRequest) => {
   const sessionId = searchParams.get('sessionId')
   if (sessionId) {
     const { denied, session } = await ownSession(sessionId)
-    return denied ?? NextResponse.json({ session, messages: await chats.listMessages(session.id) })
+    return denied ?? NextResponse.json({ session, messages: await chats.listMessages(session) })
   }
 
   const access = await laraAccess(searchParams.get('clinicId'), [PERMISSION])
@@ -83,7 +83,7 @@ export const GET = route(async (request: NextRequest) => {
   const sessions = await chats.listSessions(access.userId, access.clinicId)
   if (searchParams.get('mode') === 'list') return NextResponse.json({ sessions })
   const latest = sessions[0]
-  return NextResponse.json({ session: latest ?? null, messages: latest ? await chats.listMessages(latest.id) : [] })
+  return NextResponse.json({ session: latest ?? null, messages: latest ? await chats.listMessages(latest) : [] })
 })
 
 export const POST = route(async (request: NextRequest) => {
@@ -104,10 +104,10 @@ export const POST = route(async (request: NextRequest) => {
 
   if (payload.action === 'add_message') {
     const { role, message: content, metadata = {} } = payload
-    return NextResponse.json({ message: await chats.addMessage(session.id, { role, content, metadata }) })
+    return NextResponse.json({ message: await chats.addMessage(session, { role, content, metadata }) })
   }
   if (payload.action === 'close_suggestion') {
-    return (await chats.closeSuggestion(session.id, payload.messageId)) ? NextResponse.json({ success: true }) : notFound()
+    return (await chats.closeSuggestion(session, payload.messageId)) ? NextResponse.json({ success: true }) : notFound()
   }
 
   const answer = await aiService.chat([
@@ -120,8 +120,7 @@ export const POST = route(async (request: NextRequest) => {
   ])
   const generated = title.safeParse(answer.replace(/["'`*#]/g, '').split('\n')[0])
   if (!generated.success) return NextResponse.json({ session })
-  await chats.renameSession(session.id, generated.data)
-  return NextResponse.json({ session: { ...session, title: generated.data } })
+  return NextResponse.json({ session: await chats.nameSession(session, generated.data) })
 })
 
 export const PATCH = route(async (request: NextRequest) => {
@@ -138,6 +137,6 @@ export const PATCH = route(async (request: NextRequest) => {
 export const DELETE = route(async (request: NextRequest) => {
   const { denied, session } = await ownSession(request.nextUrl.searchParams.get('sessionId') ?? '')
   if (denied) return denied
-  await chats.deleteSession(session.id)
+  await chats.deleteSession(session)
   return NextResponse.json({ success: true })
 })
