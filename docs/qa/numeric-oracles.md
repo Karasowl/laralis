@@ -233,7 +233,7 @@ es la unica cuenta que debe usarse.
 | Utilidad Bruta | Lo que queda de lo facturado despues de los materiales | Facturado - materiales | `lib/calc/profit.ts` |
 | Ganancia Real | Lo cobrado de los tratamientos de esas fechas menos lo que se registro como gasto. No es la caja, por la regla de los pagos | Cobrado - gastos registrados | `lib/calc/profit.ts` |
 | Cuentas por Cobrar | Lo que falta cobrar de lo que ya se hizo en esas fechas | Facturado - cobrado | `app/api/analytics/profit-analysis` |
-| Utilidad Teorica | Lo que quedaria si se pagaran exactos los costos configurados | Facturado - materiales - costos fijos del plan - depreciacion desde la fecha de compra. Los fijos y la depreciacion se cuentan solo hasta hoy mientras el periodo no termina | `lib/calc/profit.ts`, `lib/calc/period.ts` `chargedCostsPeriod` |
+| Utilidad Teorica | Lo que quedaria si se pagaran exactos los costos configurados | Facturado - materiales - costos fijos del plan - depreciacion desde la fecha de compra. Los fijos y la depreciacion se cuentan solo hasta hoy mientras el periodo no termina. Cada mes usa lo que costaba entonces cada costo fijo | `lib/calc/profit.ts`, `lib/calc/period.ts` `chargedCostsPeriod`, `lib/calc/fixed-costs.ts` `amountOfMonth` |
 | Gastos registrados contra lo previsto | Diferencia entre todo lo que se registro como gasto y lo que costaron los materiales usados y los costos fijos del plan | Materiales + costos fijos del plan - gastos. Sin depreciacion, porque nadie la registra como gasto | `lib/calc/profit.ts` |
 | Planeado vs Real | Los costos fijos configurados contra los gastos fijos registrados, por tipo de gasto | Plan de todos los meses que tocan las fechas, cada uno completo, contra los gastos que no son variables ni compraron equipo. Gastar menos solo cuenta como ahorro si las fechas cubren los meses completos y ya terminaron. El renglon sale del costo fijo vinculado, luego del tipo de gasto financiero, luego de los nombres | `lib/calc/planned-vs-actual.ts` |
 | Ticket Promedio | Precio promedio de un tratamiento vendido | Facturado / completados sin reembolso | `lib/analytics.ts` `calculateKPIs` |
@@ -291,7 +291,7 @@ Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpense
 
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
-| Punto de equilibrio | Lo que hay que cobrar al mes para no perder | (costos fijos + depreciacion) / (1 - % de materiales) | `lib/calc/equilibrium.ts` |
+| Punto de equilibrio | Lo que hay que cobrar al mes para no perder | (costos fijos + depreciacion) / (1 - % de materiales). En el panel, un periodo pasado usa lo que costaba entonces cada costo fijo | `lib/calc/equilibrium.ts`, `lib/calc/fixed-costs.ts` `amountOfMonth` |
 | Costo por minuto | Lo que cuesta tener abierto el consultorio un minuto de trabajo | (costos fijos + depreciacion) / (dias x horas x 60 x productividad) | `app/api/time/cost-per-minute`, `lib/calc/time-settings.ts` |
 | Depreciacion mensual | Lo que se desgasta el equipo cada mes | Precio / meses de vida util. Sin meses suma cero | `lib/calc/depreciacion.ts` |
 | Costo fijo mensual | Cuanto pesa al mes un pago, sea semanal, quincenal o anual | Monto convertido a su equivalente mensual | `app/fixed-costs/page.tsx` |

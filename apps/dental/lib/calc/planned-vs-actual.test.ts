@@ -13,6 +13,15 @@ describe('plannedCostsOf', () => {
     expect(planOf('2026-01-01', '2026-12-31')).toBe(22200000)
   })
 
+  it('takes each month with what the cost was then', () => {
+    const raised = { ...rent, amount_cents: 1200000, effective_from: '2026-12', previous_amounts: [{ from: null, amount_cents: 1000000 }] }
+    const software = { concept: 'Software', amount_cents: 50000, effective_from: '2026-12' }
+    const planned = (from: string, to: string) => plannedCostsOf([raised, software], { from, to }).map((cost) => cost.amount_cents)
+    expect(planned('2026-11-01', '2026-11-30')).toEqual([1000000, 0])
+    expect(planned('2026-12-01', '2026-12-31')).toEqual([1200000, 50000])
+    expect(planned('2026-10-01', '2027-01-31')).toEqual([4400000, 100000])
+  })
+
   it('plans nothing when none of the months counts', () => {
     expect(planOf('2026-12-01', '2026-05-31')).toBe(0)
     expect(planOf('2026-12-20', '2026-12-10')).toBe(0)
@@ -112,10 +121,12 @@ describe('comparePlannedVsActual', () => {
     const plan = [{ concept: 'Local', category: 'rent', amount_cents: 3375050 }]
     const rent = { category: 'Servicios', subcategory: 'Renta', amount_cents: 1850000 }
     const autoclave = { category: 'Equipos', subcategory: 'Dental', related_asset_id: 'autoclave', amount_cents: 4500000 }
+    // Its chair was sold and deleted from the assets, and the money is still equipment that was bought
+    const soldChair = { category: 'Equipos', subcategory: 'Dental', related_asset_id: null, bought_asset: true, amount_cents: 1200000 }
     const gloves = { category: 'Insumos', is_variable: true, amount_cents: 80000 }
     const imported = { category: 'Servicios', subcategory: 'Luz', is_variable: 'false', amount_cents: 70000 }
 
-    const result = comparePlannedVsActual(plan, [rent, autoclave, gloves, imported])
+    const result = comparePlannedVsActual(plan, [rent, autoclave, soldChair, gloves, imported])
     expect(result.total_actual_cents).toBe(1920000)
     expect(result.category_breakdown.map(row => row.category).sort()).toEqual(['Renta', 'Servicios'])
   })

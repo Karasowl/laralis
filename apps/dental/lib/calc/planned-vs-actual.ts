@@ -2,16 +2,16 @@
  * Planned fixed costs against the fixed expenses that were registered, in cents.
  */
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { amountOfMonth, type DatedCost } from './fixed-costs'
 import { calculatePercentageChange, normalizeCostCategory } from './metrics'
 import type { Period } from './period'
 
-export interface PlannedCost {
+export interface PlannedCost extends DatedCost {
   id?: string | null
   /** Words of the person: "Asistente", "Local del centro". */
   concept?: string | null
   /** Category chosen from the list: salaries, rent, utilities. */
   category?: string | null
-  amount_cents?: number | null
 }
 
 export interface ActualCost {
@@ -23,6 +23,8 @@ export interface ActualCost {
   related_fixed_cost_id?: string | null
   /** Equipment that was registered with this expense. */
   related_asset_id?: string | null
+  /** The equipment that it registered was deleted from the assets later. */
+  bought_asset?: boolean | null
   /** It depends on the treatments. Some imported rows have it as text. */
   is_variable?: boolean | string | null
   amount_cents?: number | null
@@ -47,13 +49,16 @@ export function monthsOf({ from, to }: Period): string[] {
 }
 
 /**
- * Plan of the dates: what each fixed cost adds up in the months that they touch. A month counts
- * whole although the dates only take a part of it. The rent and the salaries are paid at once, so
- * sharing them by days would warn about a month that is going well.
+ * Plan of the dates: what each fixed cost adds up in the months that they touch, with what it cost
+ * in each one. A month counts whole although the dates only take a part of it. The rent and the
+ * salaries are paid at once, so sharing them by days would warn about a month that is going well.
  */
 export function plannedCostsOf<T extends PlannedCost>(costs: T[], period: Period): Array<T & { amount_cents: number }> {
-  const months = monthsOf(period).length
-  return costs.map(cost => ({ ...cost, amount_cents: (Number(cost.amount_cents) || 0) * months }))
+  const months = monthsOf(period)
+  return costs.map(cost => ({
+    ...cost,
+    amount_cents: months.reduce((sum, month) => sum + (amountOfMonth(cost, month) ?? 0), 0),
+  }))
 }
 
 /** An expense without the mark is fixed, which is how the form shows it */
@@ -64,8 +69,8 @@ export const isFixedExpense = (expense: Pick<ActualCost, 'is_variable'>) =>
  * Expenses that the plan of the month covers. The equipment that was bought is money spent, but the
  * monthly costs already have its wear, so its whole price would count twice.
  */
-export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id'>) =>
-  isFixedExpense(expense) && !expense.related_asset_id
+export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id' | 'bought_asset'>) =>
+  isFixedExpense(expense) && !expense.related_asset_id && !expense.bought_asset
 
 /** "Papelería" and "papeleria" are the same name. */
 const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

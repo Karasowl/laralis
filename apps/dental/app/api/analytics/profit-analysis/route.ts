@@ -23,6 +23,7 @@ import {
 } from '@/lib/calc/metrics'
 import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { amountOfMonth } from '@/lib/calc/fixed-costs'
 import { chargedCostsPeriod, firstActivityDate } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
 import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
@@ -152,9 +153,11 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const charged = startDate && endDate
       ? chargedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
       : null
-    // Cost by cost, the same cents as the comparison of planned and actual costs
+    // Cost by cost, the same cents as the comparison of planned and actual costs. A rent that
+    // went up leaves the months before with the one that they had
     const configuredFixedCents = charged
-      ? sum(fixedCosts.map(row => prorateMonthlyAmountForRange(row.amount_cents || 0, charged.from, charged.to)))
+      ? sum(fixedCosts.map(row =>
+          prorateMonthlyAmountForRange(month => amountOfMonth(row, month) ?? 0, charged.from, charged.to)))
       : monthlyConfiguredFixedCents
     // A chair bought today does not wear out the months before
     const depreciationCents = charged

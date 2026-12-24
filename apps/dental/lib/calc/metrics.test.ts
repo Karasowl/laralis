@@ -37,6 +37,13 @@ describe('metric contracts', () => {
     expect(prorateMonthlyAmountForRange(3100, '2026-01-31', '2026-02-01')).toBe(211)
   })
 
+  it('takes in each month what it cost then', () => {
+    const rent = (month: string) => (month < '2026-12' ? 1_000_000 : 1_200_000)
+    expect(prorateMonthlyAmountForRange(rent, '2026-11-01', '2026-11-30')).toBe(1_000_000)
+    // Half of November and the whole of December
+    expect(prorateMonthlyAmountForRange(rent, '2026-11-16', '2026-12-31')).toBe(500_000 + 1_200_000)
+  })
+
   it('uses aggregate revenue and cost for ROI', () => {
     expect(calculateWeightedRoi([
       { revenueCents: 200, costCents: 100 },

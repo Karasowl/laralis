@@ -74,3 +74,18 @@ describe('the profit of a month that goes halfway', () => {
     expect(november.costs.configured_fixed_cents).toBe(3_100_000)
   })
 })
+
+it('leaves a past month with the rent that it had', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z') })
+  tables.assets = []
+  tables.expenses = [{ expense_date: '2026-10-02', amount_cents: 100 }]
+  tables.fixed_costs = [{
+    amount_cents: 1_200_000, effective_from: '2026-12', previous_amounts: [{ from: null, amount_cents: 1_000_000 }],
+  }]
+  const november = await read(profitAnalysis, '&start_date=2026-11-01&end_date=2026-11-30')
+  const december = await read(profitAnalysis, '&start_date=2026-12-01&end_date=2026-12-31')
+  vi.useRealTimers()
+  expect(november.costs.configured_fixed_cents).toBe(1_000_000)
+  // 24 of the 31 days of December
+  expect(december.costs.configured_fixed_cents).toBe(Math.round(1_200_000 * (24 / 31)))
+})
