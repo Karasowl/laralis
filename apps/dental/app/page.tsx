@@ -16,19 +16,19 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { SmartFilters } from '@/components/ui/smart-filters'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-// The panel opens on the summary, the other tabs download when somebody opens them
-const whileLoading = { ssr: false, loading: () => <TabSkeleton /> }
+// The panel opens on the summary, the other tabs download when somebody opens them.
+// Next only builds these when each call carries its own options.
 const ProfitabilityTab = dynamic(
   () => import('@/components/dashboard/panel/ProfitabilityTab').then((module) => module.ProfitabilityTab),
-  whileLoading
+  { ssr: false, loading: () => <TabSkeleton /> }
 )
 const PatientsCapacityTab = dynamic(
   () => import('@/components/dashboard/panel/PatientsCapacityTab').then((module) => module.PatientsCapacityTab),
-  whileLoading
+  { ssr: false, loading: () => <TabSkeleton /> }
 )
 const MarketingTab = dynamic(
   () => import('@/components/dashboard/panel/MarketingTab').then((module) => module.MarketingTab),
-  whileLoading
+  { ssr: false, loading: () => <TabSkeleton /> }
 )
 
 const TABS = [
