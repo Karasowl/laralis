@@ -73,6 +73,15 @@ describe('treatmentsPageByClinic', () => {
     expect(result.data[0].id).toBe('t7099')
   })
 
+  it('finds a patient typed without accents or capitals, as on a phone', async () => {
+    const patients = [{ id: 'p0', clinic_id: 'a', first_name: 'José Ángel', last_name: 'Núñez García' }]
+    const ctx = createFakeCtx({ patients, treatments: [treatment(0), treatment(1)] })
+    for (const search of ['nunez', 'JOSE ANGEL', 'García', 'angel núñez']) {
+      const result = await runHandler(treatmentsPageByClinic, ctx, { ...request, search })
+      expect(result.data.map((row: any) => row.id), search).toEqual(['t0'])
+    }
+  })
+
   it('finds a treatment by a patient registered after the first thousand', async () => {
     const patients = Array.from({ length: 1500 }, (_, index) => ({
       id: `p${index}`, clinic_id: 'a', first_name: index === 1400 ? 'Zenaida' : 'Ana', last_name: `Pérez ${index}`,

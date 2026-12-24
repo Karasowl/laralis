@@ -20,11 +20,11 @@ export function buildTreatmentPage(params: {
   truncated: boolean
 }) {
   const { page, pageSize, ...filters } = params.request
-  const search = filters.search?.trim().toLowerCase()
+  const search = plainText(filters.search?.trim() ?? '')
   const idsMatching = (rows: Row[], text: (row: Row) => string) =>
     search
       ? rows
-          .filter((row) => text(row).toLowerCase().includes(search))
+          .filter((row) => plainText(text(row)).includes(search))
           .flatMap((row) => [row.id, row.legacyId].filter(Boolean).map(String))
       : undefined
 
@@ -42,4 +42,9 @@ export function buildTreatmentPage(params: {
       matchingServiceIds: idsMatching(params.services, (row) => String(row.name ?? '')),
     },
   })
+}
+
+/** Without accents or capitals: on a phone people type "garcia" to look for García. */
+function plainText(text: string) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
