@@ -57,6 +57,18 @@ describe('SupplyFormModal', () => {
     expect(onSave.mock.calls[1][0]).toEqual({ price_pesos: 200, stock_quantity: 0 })
   })
 
+  it('completes a supply that was stored without portions, which the recipes count as $0, and without category', async () => {
+    openForm({ ...gloves, portions: null, category: null } as unknown as Supply)
+    type('form.price', '200')
+    save()
+    await waitFor(() => screen.getByText('supplies.errors.portions'))
+    expect(onSave).not.toHaveBeenCalled()
+    type('form.portions', '100')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0]).toEqual({ price_pesos: 200, portions: 100, category: 'insumo' })
+  })
+
   it('stays open when it was not saved, and saves again with the same id', async () => {
     onSave.mockResolvedValue(false)
     openForm(null)

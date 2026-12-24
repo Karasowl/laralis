@@ -45,7 +45,8 @@ const toFormValues = (supply: Supply | null, usualCategory: string): SupplyFormV
   category: supply?.category || usualCategory,
   presentation: supply?.presentation ?? '',
   price_pesos: supply ? centsToPesos(supply.price_cents) : '',
-  portions: supply?.portions ?? 1,
+  // Without them it costs $0 in every recipe, so the form asks for them instead of proposing a number
+  portions: supply ? supply.portions || '' : 1,
   stock_quantity: supply?.stock_quantity ?? 0,
   min_stock_alert: supply?.min_stock_alert ?? DEFAULT_MIN_STOCK,
 });
@@ -68,9 +69,13 @@ export function SupplyFormModal({
   }, [open]);
 
   const saveAndClose = useDialogSave(open, onSave, onClose);
-  // A purchase may also have changed the stock while the form was open
-  const save = (sent: SupplyChanges) =>
-    saveAndClose(supply ? changedValues(sent, toFormValues(supply, categories.usual), form.getValues()) : sent);
+  const save = (sent: SupplyChanges) => {
+    if (!supply) return saveAndClose(sent);
+    // The form fills in the usual category when there is none, and saving stores what it shows
+    const stored = { ...toFormValues(supply, categories.usual), category: supply.category };
+    // A purchase may also have changed the stock while the form was open
+    return saveAndClose(changedValues(sent, stored, form.getValues()));
+  };
 
   const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
   const priceCents = pesosToCents(Number(typedPrice) || 0);
