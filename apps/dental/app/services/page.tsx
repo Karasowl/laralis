@@ -116,7 +116,7 @@ export default function ServicesPage() {
           title={t('title')}
           subtitle={t('subtitle')}
           actions={
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-end gap-2 w-full sm:w-auto sm:max-w-sm md:max-w-md xl:max-w-none">
               {showEdit && (
                 <>
                   <Button
