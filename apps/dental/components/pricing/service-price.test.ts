@@ -27,6 +27,11 @@ describe('priceBeforeDiscount', () => {
     expect(priceBeforeDiscount({ price_cents: 0, original_price_cents: 5000, discount_type: 'percentage', discount_value: 100 })).toBe(5000)
   })
 
+  it('keeps a service without price at zero, whatever discount it had', () => {
+    expect(priceBeforeDiscount({ price_cents: 0, original_price_cents: 0, discount_type: 'fixed', discount_value: 200 })).toBe(0)
+    expect(priceBeforeDiscount({ price_cents: 0, original_price_cents: 0, discount_type: 'percentage', discount_value: 10 })).toBe(0)
+  })
+
   it('follows the price when it was changed without its original', () => {
     expect(priceBeforeDiscount({ price_cents: 70000, original_price_cents: 65000, discount_type: 'none', discount_value: 0 })).toBe(70000)
     expect(priceBeforeDiscount({ price_cents: 90000, original_price_cents: 89950, discount_type: 'percentage', discount_value: 10 })).toBe(100000)

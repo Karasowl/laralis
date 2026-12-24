@@ -44,7 +44,7 @@ export function priceBeforeDiscount(service: ServicePricing): number {
   const value = toNumber(service.discount_value)
 
   if (service.price_cents == null) return original
-  if (original > 0 && priceAfterDiscount(original, type, value) === price) return original
+  if (service.original_price_cents != null && priceAfterDiscount(original, type, value) === price) return original
   if (type === 'percentage') return value < 100 ? Math.round(price / (1 - value / 100)) : original
   if (type === 'fixed') return price + Math.round(value * 100)
   return price
