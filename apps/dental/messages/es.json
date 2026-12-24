@@ -1582,15 +1582,15 @@
     "will_apply_to_services": "Se aplicará a {count} servicios",
     "individual_discount": "Descuento Individual",
     "override_global": "Anula el descuento global si está configurado",
-    "deprecated_title": "Módulo de Tarifas Deprecado",
-    "deprecated_description": "La funcionalidad de tarifas ha sido migrada al módulo de Servicios para simplificar la gestión de precios.",
+    "deprecated_title": "Las tarifas ahora están en Servicios",
+    "deprecated_description": "El precio y el descuento se ponen en cada servicio.",
     "whats_new": "¿Qué ha cambiado?",
     "change_1": "Los descuentos ahora se configuran directamente en cada servicio",
     "change_2": "El precio final se calcula automáticamente con el descuento aplicado",
     "change_3": "Mayor simplicidad: un solo lugar para gestionar precios",
     "change_4": "Todos tus datos históricos están preservados",
     "go_to_services": "Ir a Servicios",
-    "auto_redirect": "Serás redirigido automáticamente en 5 segundos..."
+    "auto_redirect": "En 5 segundos te llevamos a Servicios..."
   },
   "services": {
     "title": "Servicios",
