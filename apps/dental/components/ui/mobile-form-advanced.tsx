@@ -122,7 +122,7 @@ export function TouchRadioGroup({
             <div className="flex items-start text-left">
               <div
                 className={cn(
-                  'mt-0.5 mr-3 h-5 w-5 rounded-full border-2',
+                  'mt-0.5 mr-3 h-5 w-5 shrink-0 rounded-full border-2',
                   'transition-all duration-200',
                   value === option.value
                     ? 'border-primary bg-primary'

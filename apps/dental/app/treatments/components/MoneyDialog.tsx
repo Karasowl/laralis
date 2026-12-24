@@ -75,8 +75,6 @@ export function MoneyDialog({ open, onClose, name, cents, newPriceCents, isRefun
         <TouchRadioGroup
           value={answer ?? ''}
           onChange={(value) => setAnswer(value as Answer)}
-          // Next to a text of several lines its circles are squeezed
-          className="[&_.rounded-full]:shrink-0"
           error={isIncomplete && !answer ? t('choose') : undefined}
           options={[
             { value: 'credit', label: t('credit'), description: t('creditHelp') },
