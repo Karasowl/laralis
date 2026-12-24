@@ -1,15 +1,15 @@
 'use client'
 
-import { useMemo } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { FormGrid, FormSection, SelectField, TextareaField } from '@/components/ui/form-field'
+import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
-import { FIELD_HEIGHT, ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
+import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
+import { StatusField } from './StatusField'
 import { keepNumber } from './window-helpers'
 
 interface TreatmentFormProps {
@@ -59,7 +59,6 @@ export function TreatmentForm({
   const isEditing = editingId !== undefined
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
-  const status = useWatch({ control: form.control, name: 'status' })
   const notes = form.register('notes')
   const { errors } = form.formState
 
@@ -68,10 +67,6 @@ export function TreatmentForm({
     return message ? t(message) : undefined
   }
   const serviceName = services.find((service) => service.value === serviceId)?.label
-  const statusOptions = useMemo(() => (['pending', 'completed', 'cancelled'] as const).map((value) => ({
-    value,
-    label: t(`treatments.states.${isRefunded ? 'refunded' : value}`),
-  })), [isRefunded, t])
 
   return (
     <fieldset
@@ -149,22 +144,7 @@ export function TreatmentForm({
           errorText={errorText}
         />
         <PriceFields form={form} costCents={costCents} errorText={errorText} disabled={isRefunded} />
-        <SelectField
-          id="treatment-status"
-          label={t('treatments.fields.status')}
-          value={status}
-          onChange={(value) => form.setValue('status', value as TreatmentFormData['status'], {
-            shouldDirty: true,
-            shouldValidate: true,
-          })}
-          options={statusOptions}
-          placeholder={t('treatments.selectStatus')}
-          className={FIELD_HEIGHT}
-          error={errorText('status')}
-          helperText={isRefunded ? t('treatments.refund.alreadyRefunded') : undefined}
-          disabled={isRefunded}
-          required
-        />
+        <StatusField form={form} errorText={errorText} isRefunded={isRefunded} />
       </FormSection>
 
       {!isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
