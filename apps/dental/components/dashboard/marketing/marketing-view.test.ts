@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildAcquisitionView, buildCacView, campaignsOfPeriod, compareCampaigns, totalCampaigns } from './marketing-view'
+import {
+  buildAcquisitionView,
+  buildCacView,
+  campaignsOfPeriod,
+  compareCampaigns,
+  isLonePoint,
+  totalCampaigns,
+} from './marketing-view'
 
 const may = { from: '2026-05-01', to: '2026-05-20' }
 const locale = 'es'
@@ -173,6 +180,15 @@ describe('buildCacView', () => {
 
     expect(view.points.map((point) => point.cacCents)).toEqual([1000, 3000])
     expect(view).toMatchObject({ spendCents: 6000, cacCents: 3000 })
+  })
+})
+
+describe('isLonePoint', () => {
+  it('finds the months with a cost that have none beside them, which the line cannot draw', () => {
+    const months = [300, null, 200, null, 100, 150, null, 250].map((cacCents) => ({ label: '', cacCents }))
+    const alone = months.filter((_, index) => isLonePoint(months, index))
+
+    expect(alone.map((month) => month.cacCents)).toEqual([300, 200, 250])
   })
 })
 
