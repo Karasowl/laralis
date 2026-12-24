@@ -209,6 +209,9 @@ La causa es la misma. El servidor comparaba el dinero de la pantalla con el guar
 la pantalla manda las cuatro cosas siempre que mueve dinero, y si algo es distinto no se guarda y la app lo dice. `money-windows.test.tsx` repite los diez
 casos con las ventanas y el servidor juntos. Los diez fallaban antes.
 
+El mismo agente miró después solo la corrección y no pidió nada más. Repitió 30,000 secuencias al azar con el código tal cual, con una y dos personas, perdiendo
+respuestas y sin permiso de cobrar: ninguna movió mal el dinero, ni dejó a nadie sin poder guardar.
+
 ## Una ventana que quedaba tapada
 
 "Completar y cobrar" se abría bien desde la lista. Desde el formulario se abría detrás de él, y la app parecía congelada. Las ventanas de `dialog.tsx` van en
@@ -261,6 +264,8 @@ vigencia de 30 días desde hoy. Las demás de esta parte se revisaron leyendo y 
 - **Volver a la versión de antes.** No hay que tocar Convex ni los datos. Lo cancelado con saldo a favor se ve Cancelado y sin pagar, y si se reactiva vuelve
   debiendo todo. El saldo del paciente queda guardado, pero no se ve ni se puede usar hasta publicar otra vez esta versión.
 - **Cuentas por Cobrar baja el primer día.** Ya no suma las citas. Al lado dice cuánto hay en ellas.
+- **Una pestaña abierta desde antes de publicar.** Ahí, cambiar el precio de uno cancelado puede contestar `payment_not_allowed` y no guardarse. Al recargar
+  la página ya funciona. Lo demás sigue igual.
 
 ## Al juntar esta rama
 
@@ -292,4 +297,9 @@ Son archivos de otras zonas. Van bajo TASK-20261224-debug-decisions, y quien jun
 - La columna Ganancia de la lista y los totales de la ficha se siguen viendo sin permiso de reportes.
 - Restaurar un respaldo sumándolo a lo que hay (modo `merge`, que ninguna pantalla ofrece) puede traer de vuelta uno pagado que ya se había cancelado y
   borrado, y su saldo a favor también se queda.
+- Si se pierde la respuesta de un cambio, volver a guardarlo puede contestar que no se guardó cuando sí se guardó. Pasa muy pocas veces y el dinero queda
+  bien. La app pide revisar en vez de repetir.
+- Con dos personas a la vez y una respuesta perdida, la ventana de pago puede decir "cobrado" si la otra persona bajó el precio a $0 en ese momento. Ya era
+  así. En `PaymentDialog.tsx:104` se compara solo el saldo, y bastaría comparar también el precio.
+- Un tratamiento viejo que debiera más que su precio no se podría cambiar desde el formulario, igual que antes. No se sabe si existe alguno.
 - Si Convex no contesta bien, los cobros en efectivo pasan unos minutos por el camino anterior, que no nota dos cobros en el mismo instante. Ya era así.
