@@ -3,6 +3,7 @@ import type { DatePreset } from '@/components/ui/smart-filters'
 import {
   isCurrentCalendarMonth,
   isFinishedPeriod,
+  isUpcomingPeriod,
   periodLabelFor,
   resolvePeriodSelection,
   untilToday,
@@ -73,6 +74,13 @@ describe('current and finished periods', () => {
   it('treats a period as finished when no later day is left to plan for', () => {
     expect(isFinishedPeriod({ from: '2026-04-01', to: '2026-04-30' }, now)).toBe(true)
     expect(isFinishedPeriod(may, now)).toBe(false)
+  })
+
+  it('knows that a period from tomorrow on has not started', () => {
+    expect(isUpcomingPeriod({ from: '2026-05-21', to: '2026-05-21' }, now)).toBe(true)
+    expect(isUpcomingPeriod({ from: '2026-06-01', to: '2026-06-30' }, now)).toBe(true)
+    expect(isUpcomingPeriod({ from: '2026-05-20', to: '2026-06-30' }, now)).toBe(false)
+    expect(isUpcomingPeriod(may, now)).toBe(false)
   })
 
   it('looks back in the periods that end today, like the last 30 days', () => {

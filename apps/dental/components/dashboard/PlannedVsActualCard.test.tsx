@@ -35,4 +35,17 @@ describe('PlannedVsActualCard', () => {
     expect(lab.getByText('-$1,800.00')).toBeTruthy()
     expect(insurance.getByText('$0.00')).toBeTruthy()
   })
+
+  it('does not read a period that has not started as one in progress', () => {
+    const data = { ...answer([row('Renta', 1_500_000, 0)]), total_variance_pct: -100 }
+    const { rerender } = render(<PlannedVsActualCard data={data} isFinished={false} />)
+    expect(screen.getByText('periodOpen')).toBeTruthy()
+    expect(screen.getByText('-100.0%')).toBeTruthy()
+
+    rerender(<PlannedVsActualCard data={data} isFinished={false} isUpcoming />)
+    expect(screen.getByText('periodUpcoming')).toBeTruthy()
+    expect(screen.queryByText('periodOpen')).toBeNull()
+    expect(screen.queryByText('periodOpenHint')).toBeNull()
+    expect(screen.queryByText('-100.0%')).toBeNull()
+  })
 })

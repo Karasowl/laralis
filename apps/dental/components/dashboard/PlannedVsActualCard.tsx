@@ -16,6 +16,8 @@ interface PlannedVsActualCardProps {
   data: PlannedVsActualData
   /** While it is open, spending less than planned is not a saving yet. */
   isFinished: boolean
+  /** The period begins after today. */
+  isUpcoming?: boolean
 }
 
 // The route groups the costs with these Spanish names, any other one was typed by the clinic
@@ -32,14 +34,17 @@ const CATEGORY_KEYS: Record<string, string> = {
   'Sin categoría': 'uncategorized',
 }
 
-export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardProps) {
+export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: PlannedVsActualCardProps) {
   const t = useTranslations('dashboard.plannedVsActual')
+  const tPanel = useTranslations('dashboardComponents.panel')
   const { format, formatPercent } = usePanelCurrency()
 
   const variance = data.total_variance_cents
   const isOverBudget = variance > 0
   const isUnderBudget = variance < 0 && isFinished
   const isStillOpen = variance < 0 && !isFinished
+  // Before it begins nothing is spent, and "-100%" would read as a result
+  const hasNoResult = isStillOpen && isUpcoming
   const StatusIcon = isOverBudget ? AlertTriangle : isStillOpen ? Clock : CheckCircle2
 
   const varianceColor = (cents: number) => {
@@ -77,14 +82,16 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">{t('subtitle')}</CardDescription>
           </div>
-          <Badge
-            variant="outline"
-            className={cn('gap-1 self-start tabular-nums sm:self-auto', BADGE_TONES[isOverBudget ? 'bad' : isStillOpen ? 'neutral' : 'info'])}
-          >
-            {data.total_variance_pct === null
-              ? t('noReference')
-              : `${data.total_variance_pct > 0 ? '+' : ''}${formatPercent(data.total_variance_pct, 1)}`}
-          </Badge>
+          {!hasNoResult && (
+            <Badge
+              variant="outline"
+              className={cn('gap-1 self-start tabular-nums sm:self-auto', BADGE_TONES[isOverBudget ? 'bad' : isStillOpen ? 'neutral' : 'info'])}
+            >
+              {data.total_variance_pct === null
+                ? t('noReference')
+                : `${data.total_variance_pct > 0 ? '+' : ''}${formatPercent(data.total_variance_pct, 1)}`}
+            </Badge>
+          )}
         </div>
       </CardHeader>
 
@@ -127,11 +134,13 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
             <Alert variant={isOverBudget ? 'destructive' : 'default'}>
               <Info className="h-4 w-4" aria-hidden="true" />
               <AlertTitle className="text-xs font-medium sm:text-sm">
-                {isOverBudget
-                  ? t('overBudget')
-                  : isUnderBudget ? t('underBudget') : isStillOpen ? t('periodOpen') : t('onTrack')}
+                {hasNoResult
+                  ? tPanel('periodUpcoming')
+                  : isOverBudget
+                    ? t('overBudget')
+                    : isUnderBudget ? t('underBudget') : isStillOpen ? t('periodOpen') : t('onTrack')}
               </AlertTitle>
-              {variance !== 0 && (
+              {variance !== 0 && !hasNoResult && (
                 <AlertDescription className="text-xs">
                   {isOverBudget
                     ? t('overBudgetHint', { amount: format(variance) })

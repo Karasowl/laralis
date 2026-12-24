@@ -22,7 +22,13 @@ import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
 import { BusinessMetricsSkeleton, ChartsSkeleton, GOAL_HEIGHT, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
 import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
-import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
+import {
+  isCurrentCalendarMonth,
+  isFinishedPeriod,
+  isUpcomingPeriod,
+  periodLabelFor,
+  type PeriodRange,
+} from './panel-period'
 import type { ServiceMetric } from './service-slices'
 import { useBreakEvenNumbers, type BreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
@@ -87,6 +93,7 @@ export function PeriodOverview({
   const costs = useBreakEvenNumbers(breakEven.answers, range, revenue.data)
   const isMonth = isCurrentCalendarMonth(range)
   const isFinished = isFinishedPeriod(range)
+  const isUpcoming = isUpcomingPeriod(range)
 
   // Without internet every piece fails at once, and one notice says it better than eight
   if ([revenue, expenses, profit, planned, summary].every((query) => query.failed)) {
@@ -159,6 +166,7 @@ export function PeriodOverview({
                 servicePricesCents={servicePricesCents}
                 currentRevenueCents={revenue.data.data.total_cents}
                 isFinished={isFinished}
+                isUpcoming={isUpcoming}
                 patientsSeen={patients.data?.patients.attended}
                 patientsPerDay={kpis.avgPatientsPerDay}
                 newPatientsPerDay={kpis.avgNewPatientsPerDay}
@@ -174,7 +182,7 @@ export function PeriodOverview({
         {profit.loading && <Skeleton className="h-[620px]" />}
         {profit.data && <ProfitBreakdownCard data={profit.data} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
-          {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} />}
+          {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} isUpcoming={isUpcoming} />}
         </PanelBlock>
       </div>
 
