@@ -334,4 +334,13 @@ describe('watchApiRequests', () => {
     expect(onSignedOut).toHaveBeenCalledTimes(1)
     expect(onChanged).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['did not arrive', async () => { throw new TypeError('Failed to fetch') }],
+    ['failed', async () => json({ error: 'Internal' }, 500)],
+  ])('does not take the session as closed when the sign out %s', async (_what, answer) => {
+    fetchMock.mockImplementation(answer)
+    await fetch('/api/auth/convex-logout', { method: 'POST' }).catch(() => null)
+    expect(onSignedOut).not.toHaveBeenCalled()
+  })
 })
