@@ -61,6 +61,23 @@ describe('making a patient of somebody with the name of another one', () => {
     expect((screen.getByTestId('inbox-convert-last-name') as HTMLInputElement).value).toBe('Sol')
   })
 
+  it('sends one answer when the button is touched twice', async () => {
+    const twice = (name: string) => act(async () => {
+      const button = screen.getByRole('button', { name })
+      fireEvent.click(button)
+      fireEvent.click(button)
+    })
+    isTaken()
+    await twice('confirm')
+    expect(sent()).toHaveLength(1)
+
+    vi.advanceTimersByTime(1000)
+    answer(200, { data: { alreadyLinked: false } })
+    await twice('same_name.save')
+    expect(sent()).toHaveLength(2)
+    expect(onConverted).toHaveBeenCalledTimes(1)
+  })
+
   it('can be tried again from the question when the connection drops', async () => {
     await askedWhoItIs()
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))

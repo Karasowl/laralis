@@ -14,6 +14,7 @@ import {
 import { CLINIC_TIME_ZONE } from '@/lib/ai/data-tools/values'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
 import { findDuplicatePatient } from '@/lib/patients/patient-lookup'
+import { idFromRequest } from '@/lib/patients/request-id'
 import { applyAllOrNothing, toStoredRow, type RowOperation } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
 
@@ -205,7 +206,8 @@ export async function convertLead(conversation: InboxRow, person: Person) {
 
   const now = new Date().toISOString()
   const patient = {
-    id: crypto.randomUUID(),
+    // Asked twice at once it is the same patient. One that was deleted does not come back
+    id: idFromRequest(conversation.clinic_id, conversation.id, 'patient', linkedId ?? ''),
     clinic_id: conversation.clinic_id,
     active: true,
     first_name: person.firstName,

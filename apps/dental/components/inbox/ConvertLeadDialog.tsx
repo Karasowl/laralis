@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -47,6 +47,8 @@ export function ConvertLeadDialog({
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [saving, setSaving] = useState(false)
+  // The state changes on the next render, and two quick taps arrive before it
+  const busy = useRef(false)
   /** Who already has that name, until the person says whether it is somebody else */
   const [sameName, setSameName] = useState<SameNamePatient[] | null>(null)
 
@@ -69,9 +71,12 @@ export function ConvertLeadDialog({
   }
 
   const send = async (answer?: { allowSameName: true }) => {
+    if (busy.current) return
+    busy.current = true
     setSaving(true)
     const person = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, value.trim() || undefined]))
     const { ok, code, status, data } = await sendToInbox('convert', { conversationId, ...person, ...answer })
+    busy.current = false
     setSaving(false)
     // Without an answer it can be tried again from the same window
     if (status) setSameName(data?.same_name ?? null)
@@ -85,7 +90,6 @@ export function ConvertLeadDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (saving) return
     const found = findErrors()
     setErrors(found)
     if (Object.keys(found).length === 0) await send()
