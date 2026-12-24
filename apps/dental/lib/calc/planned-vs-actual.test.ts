@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { comparePlannedVsActual, plannedCostCategory } from './planned-vs-actual'
+import { comparePlannedVsActual, monthsOf, plannedCostCategory, plannedCostsOf } from './planned-vs-actual'
+
+describe('plannedCostsOf', () => {
+  const rent = { id: 'rent', concept: 'Local', amount_cents: 1850000 }
+  const planOf = (from: string, to: string) => plannedCostsOf([rent], { from, to })[0].amount_cents
+
+  it('takes every month whole, also when the dates only have a part of it', () => {
+    expect(planOf('2026-12-01', '2026-12-31')).toBe(1850000)
+    expect(planOf('2026-12-01', '2026-12-23')).toBe(1850000)
+    expect(planOf('2026-12-15', '2026-12-15')).toBe(1850000)
+    expect(planOf('2026-11-30', '2026-12-06')).toBe(3700000)
+    expect(planOf('2026-01-01', '2026-12-31')).toBe(22200000)
+  })
+
+  it('plans nothing when none of the months counts', () => {
+    expect(planOf('2026-12-01', '2026-05-31')).toBe(0)
+    expect(planOf('2026-12-20', '2026-12-10')).toBe(0)
+    expect(monthsOf({ from: 'ayer', to: '2026-12-10' })).toEqual([])
+  })
+
+  it('says the months by their name, also from one year to the next', () => {
+    expect(monthsOf({ from: '2026-11-30', to: '2027-02-01' })).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
+  })
+
+  it('keeps the rest of the fixed cost, because the comparison goes by category', () => {
+    expect(plannedCostsOf([rent, { concept: 'Sin monto' }], { from: '2026-12-01', to: '2026-12-31' }))
+      .toEqual([rent, { concept: 'Sin monto', amount_cents: 0 }])
+  })
+})
 
 describe('comparePlannedVsActual', () => {
   it('meets a fixed cost with the expenses of the same kind, whatever its name', () => {

@@ -35,8 +35,9 @@ describe('GET /api/expenses/stats', () => {
     add('2026-12-01', 3100000)
     expect((await stats('?start_date=2026-12-01&end_date=2026-12-31')).vs_fixed_costs)
       .toEqual({ configured: true, planned: 3000000, actual: 3100000, variance: 100000, variance_percentage: 3.3 })
-    // 15 of the 30 days of November
-    expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 1500000, actual: 3000000 })
+    // The rent of the 1st is not an excess in the first half of November
+    expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 3000000, variance: 0 })
+    expect((await stats('?start_date=2026-11-16&end_date=2026-12-10')).vs_fixed_costs).toMatchObject({ planned: 6000000, actual: 3100000 })
   })
 
   it('compares all the expenses with the plan of all their months, not of one', async () => {

@@ -69,11 +69,27 @@ describe('GET /api/expenses/alerts', () => {
     expect((await alerts()).budget_alerts).toEqual([])
   })
 
-  it('says how much is left only when there is something registered', async () => {
+  it('warns only when the plan of the whole month was exceeded, although the rent is paid at once', async () => {
+    vi.setSystemTime(new Date('2026-12-23T18:00:00Z'))
+    db.tables.fixed_costs = [
+      { clinic_id: 'a', concept: 'Renta', amount_cents: 1850000 },
+      { clinic_id: 'a', concept: 'Sueldos', amount_cents: 1500000 },
+      { clinic_id: 'a', concept: 'Internet', amount_cents: 25050 },
+    ]
     expect((await alerts()).budget_alerts).toEqual([])
-    expense('2026-12-05', 1550000)
+    expense('2026-12-01', 1850000)
+    expense('2026-12-15', 1500000)
+    expense('2026-11-30', 9900000)
+    expect((await alerts()).budget_alerts).toEqual([])
+    expense('2026-12-22', 100000)
     const data = await alerts()
-    expect(data.budget_alerts).toMatchObject([{ severity: 'low', message: 'expenses.alerts.budgetUnder {"percentage":50}' }])
-    expect(data.summary).toEqual({ total_alerts: 1, by_severity: { high: 0, medium: 0, low: 1 } })
+    expect(data.budget_alerts).toMatchObject([{ severity: 'medium', details: { planned: 3375050, actual: 3450000, variance: 74950, percentage: 2.2 } }])
+    expect(data.summary).toEqual({ total_alerts: 1, by_severity: { high: 0, medium: 1, low: 0 } })
+  })
+
+  it('does not compare with a plan that the clinic has not written', async () => {
+    db.tables.fixed_costs = []
+    expense('2026-12-05', 1550000)
+    expect((await alerts()).budget_alerts).toEqual([])
   })
 })

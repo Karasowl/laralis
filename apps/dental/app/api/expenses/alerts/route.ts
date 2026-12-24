@@ -6,15 +6,13 @@ import { withRouteContext } from '@/lib/api/route-handler'
 import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { countsAgainstPlan } from '@/lib/calc/planned-vs-actual'
-import { clinicToday } from '../plan-period'
+import { comparePlannedVsActual, plannedCostsOf } from '@/lib/calc/planned-vs-actual'
+import { clinicMonth } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
 
 
 type Severity = 'high' | 'medium' | 'low'
-type AmountRow = { amount_cents: number | null }
 
 export const GET = withPermission('expenses.view', async (request, context) =>
   withRouteContext(request, async ({ requestId }) => {
@@ -74,8 +72,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         .sort((a, b) => Math.abs(b.price_change_percentage) - Math.abs(a.price_change_percentage))
 
       // Budget alert: the current month of the clinic
-      const endDate = clinicToday()
-      const startDate = `${endDate.slice(0, 7)}-01`
+      const month = clinicMonth()
 
       if (!shouldReturnConvexData('expenses')) {
         const { data: fixedCostRows, error: fcError } = await supabaseAdmin
@@ -92,8 +89,8 @@ export const GET = withPermission('expenses.view', async (request, context) =>
           .from('expenses')
           .select('amount_cents,expense_date,is_variable')
           .eq('clinic_id', clinicId)
-          .gte('expense_date', startDate)
-          .lte('expense_date', endDate)
+          .gte('expense_date', month.from)
+          .lte('expense_date', month.to)
 
         if (expError) {
           logger.warn('expenses.alerts.expenses_fetch_warning', { error: expError.message })
@@ -102,26 +99,26 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       } else {
         expenses = expenses.filter((expense: any) => {
           const expenseDate = String(expense.expense_date || '')
-          return expenseDate >= startDate && expenseDate <= endDate
+          return expenseDate >= month.from && expenseDate <= month.to
         })
       }
 
-      const monthlyPlanned = (fixedCosts || []).reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
-      const planned = prorateMonthlyAmountForRange(monthlyPlanned, startDate, endDate)
-      const actual = (expenses || [])
-        .filter(countsAgainstPlan)
-        .reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
-      const variance = actual - planned
-      const percentage = calculatePercentageChange(actual, planned)
+      const {
+        total_planned_cents: planned,
+        total_actual_cents: actual,
+        total_variance_cents: variance,
+        total_variance_pct: percentage,
+      } = comparePlannedVsActual(plannedCostsOf(fixedCosts, month), expenses)
 
       const budget_alerts: Array<{ type: string; message: string; severity: Severity; details: { planned: number; actual: number; variance: number; percentage: number } }> = []
-      // Without expenses it would always say that the clinic is 100% below its budget
-      if (planned > 0 && actual > 0 && variance !== 0 && percentage !== null) {
+      // Only when the plan of the whole month was exceeded. An alert of almost every month is not read.
+      // Without a plan there is no percentage.
+      if (variance > 0 && percentage !== null) {
         const t = await getTranslations()
         budget_alerts.push({
           type: 'budget',
-          message: t(variance > 0 ? 'expenses.alerts.budgetOver' : 'expenses.alerts.budgetUnder', { percentage: Math.abs(percentage) }),
-          severity: variance < 0 ? 'low' : percentage >= 15 ? 'high' : 'medium',
+          message: t('expenses.alerts.budgetOver', { percentage }),
+          severity: percentage >= 15 ? 'high' : 'medium',
           details: { planned, actual, variance, percentage }
         })
       }
@@ -131,7 +128,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const by_severity = {
         high: budgetCount('high') + outOfStock,
         medium: budgetCount('medium') + lowStock.length - outOfStock,
-        low: budgetCount('low') + priceChanges.length,
+        low: priceChanges.length,
       }
 
       const total_alerts = by_severity.high + by_severity.medium + by_severity.low

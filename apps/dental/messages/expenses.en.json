@@ -19,7 +19,7 @@
       "recurringTitle": "Recurring",
       "recurringSubtitle": "Marked as recurring",
       "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses. It leaves out the ones that depend on treatments, such as materials, laboratory or specialist payments, and the equipment you bought as an asset, which counts every month through its wear."
+      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance compares fixed expenses with the plan of the whole month, even when the month is half way. It leaves out the ones that depend on treatments, such as materials, laboratory or specialist payments, and the equipment you bought as an asset, which counts every month through its wear."
     },
     "filters": {
       "title": "Filters",
@@ -136,7 +136,6 @@
         "low": "Low"
       },
       "budgetOver": "This month you are {percentage}% over budget",
-      "budgetUnder": "This month you are {percentage}% under budget",
       "more": "and {count} more in Supplies"
     },
     "charts": {

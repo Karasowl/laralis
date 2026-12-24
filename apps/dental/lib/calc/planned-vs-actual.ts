@@ -1,7 +1,9 @@
 /**
  * Planned fixed costs against the fixed expenses that were registered, in cents.
  */
+import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import type { Period } from './period'
 
 export interface PlannedCost {
   id?: string | null
@@ -32,6 +34,26 @@ export interface CategoryVariance {
   actual_cents: number
   variance_cents: number
   variance_pct: number | null
+}
+
+/** Months that the dates touch, as YYYY-MM. None when `from` is after `to`. */
+export function monthsOf({ from, to }: Period): string[] {
+  const start = parseLocalDate(from)
+  const end = parseLocalDate(to)
+  if (!(start <= end)) return []
+  const count = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1
+  return Array.from({ length: count }, (_, index) =>
+    formatDateToISO(new Date(start.getFullYear(), start.getMonth() + index, 1)).slice(0, 7))
+}
+
+/**
+ * Plan of the dates: what each fixed cost adds up in the months that they touch. A month counts
+ * whole although the dates only take a part of it. The rent and the salaries are paid at once, so
+ * sharing them by days would warn about a month that is going well.
+ */
+export function plannedCostsOf<T extends PlannedCost>(costs: T[], period: Period): Array<T & { amount_cents: number }> {
+  const months = monthsOf(period).length
+  return costs.map(cost => ({ ...cost, amount_cents: (Number(cost.amount_cents) || 0) * months }))
 }
 
 /** An expense without the mark is fixed, which is how the form shows it */
