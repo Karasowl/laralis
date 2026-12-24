@@ -66,4 +66,15 @@ describe('progress to the goal', () => {
       progressPercentage: 0,
     })
   })
+
+  it('does not add a day because of the rounding of the daily goal', () => {
+    // 27,692.30 in 18 days are 1,538.4611 a day, which is stored as 1,538.46
+    const { monthlyTargetCents, dailyTargetCents } = EquilibriumCalculator.calculate(1500000, 35, 18)
+    expect([monthlyTargetCents, dailyTargetCents]).toEqual([2769230, 153846])
+    expect(EquilibriumCalculator.calculateProgress(0, monthlyTargetCents, dailyTargetCents, 5).daysToBreakEven).toBe(18)
+    // 1,000 in 11 days and 1,000 more to go
+    expect(EquilibriumCalculator.calculateProgress(100000, 200000, 0, 11).daysToBreakEven).toBe(11)
+    // One day and a bit are two days
+    expect(EquilibriumCalculator.calculateProgress(100000, 211000, 0, 1).daysToBreakEven).toBe(2)
+  })
 })

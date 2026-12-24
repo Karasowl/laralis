@@ -24,6 +24,7 @@ export interface EquilibriumProgress {
  * can still divide it by days and patients.
  */
 const MIN_USABLE_MARGIN = 1
+const DAYS_ROUNDING_TOLERANCE = 0.01
 
 export class EquilibriumCalculator {
   static calculate(
@@ -70,7 +71,10 @@ export class EquilibriumCalculator {
       ? currentRevenueCents / actualDaysWorked
       : 0
     const dailyPace = currentDailyRevenue > 0 ? currentDailyRevenue : dailyTargetCents
-    const daysToBreakEven = dailyPace > 0 ? Math.ceil(revenueGapCents / dailyPace) : 0
+    // The daily goal is rounded to a cent: 18.00001 days are 18, not 19
+    const daysToBreakEven = dailyPace > 0 && revenueGapCents > 0
+      ? Math.max(1, Math.ceil(revenueGapCents / dailyPace - DAYS_ROUNDING_TOLERANCE))
+      : 0
 
     // Over 100 when the goal was passed. The bar on screen has its own limit.
     const progressPercentage = targetRevenueCents > 0
