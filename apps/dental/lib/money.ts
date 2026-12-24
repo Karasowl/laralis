@@ -204,35 +204,7 @@ export function formatCompactCurrency(
   cents: number,
   locale: string = 'es-MX'
 ): string {
-  const pesos = centsToPesos(cents);
-  const isSpanish = locale.startsWith('es');
-
-  if (Math.abs(pesos) >= 1000000) {
-    // Millions
-    const millions = pesos / 1000000;
-    return `$${millions.toFixed(1)}M`;
-  }
-
-  if (Math.abs(pesos) >= 10000) {
-    // Thousands (show abbreviated)
-    const thousands = pesos / 1000;
-    if (isSpanish) {
-      return `$${thousands.toFixed(0)} mil`;
-    }
-    return `$${thousands.toFixed(0)}K`;
-  }
-
-  if (Math.abs(pesos) >= 1000) {
-    // Small thousands (show with K/mil)
-    const thousands = pesos / 1000;
-    if (isSpanish) {
-      return `$${thousands.toFixed(1)} mil`;
-    }
-    return `$${thousands.toFixed(1)}K`;
-  }
-
-  // Small values - show full
-  return `$${pesos.toFixed(0)}`;
+  return formatChartAxis(centsToPesos(cents), locale);
 }
 
 /**
@@ -247,22 +219,20 @@ export function formatChartAxis(
   locale: string = 'es-MX'
 ): string {
   const isSpanish = locale.startsWith('es');
+  const amount = Math.abs(pesos);
+  // The minus sign goes before the symbol: -$47 mil
+  const symbol = pesos < 0 ? '-$' : '$';
 
-  if (Math.abs(pesos) >= 1000000) {
-    return `$${(pesos / 1000000).toFixed(1)}M`;
+  if (amount >= 1000000) {
+    return `${symbol}${(amount / 1000000).toFixed(1)}M`;
   }
 
-  if (Math.abs(pesos) >= 10000) {
-    const thousands = pesos / 1000;
-    return isSpanish ? `$${thousands.toFixed(0)} mil` : `$${thousands.toFixed(0)}K`;
+  if (amount >= 1000) {
+    const thousands = (amount / 1000).toFixed(amount >= 10000 ? 0 : 1);
+    return isSpanish ? `${symbol}${thousands} mil` : `${symbol}${thousands}K`;
   }
 
-  if (Math.abs(pesos) >= 1000) {
-    const thousands = pesos / 1000;
-    return isSpanish ? `$${thousands.toFixed(1)} mil` : `$${thousands.toFixed(1)}K`;
-  }
-
-  return `$${pesos.toFixed(0)}`;
+  return `${symbol}${amount.toFixed(0)}`;
 }
 
 /**
