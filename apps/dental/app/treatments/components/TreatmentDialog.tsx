@@ -301,6 +301,7 @@ export function TreatmentDialog({
           costCents={getTreatmentCostCents(costBasis, minutes)}
           editingId={editing?.id}
           readOnly={readOnly}
+          isRefunded={editing?.is_refunded === true}
           onServiceChange={handleServiceChange}
           onMinutesChange={handleMinutesChange}
           onCreatePatient={isAllowed('patients.create') ? createPatient : undefined}

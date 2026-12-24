@@ -19,10 +19,11 @@ interface MoneyFieldsProps {
 
 interface PriceFieldsProps extends MoneyFieldsProps {
   costCents: number
+  disabled: boolean
 }
 
 /** The price rules and the markup follows it. Typing the markup sets the price instead */
-export function PriceFields({ form, errorText, costCents }: PriceFieldsProps) {
+export function PriceFields({ form, errorText, costCents, disabled }: PriceFieldsProps) {
   const t = useTranslations()
   const marginPct = useWatch({ control: form.control, name: 'margin_pct' })
   const salePrice = useWatch({ control: form.control, name: 'sale_price' })
@@ -61,7 +62,7 @@ export function PriceFields({ form, errorText, costCents }: PriceFieldsProps) {
             placeholder="60"
             step="any"
             // Without a cost there is nothing to add a markup to
-            disabled={costCents <= 0}
+            disabled={disabled || costCents <= 0}
             aria-describedby="treatment-margin_pct-help"
             className={cn(FIELD_HEIGHT, 'pr-8')}
           />
@@ -84,6 +85,7 @@ export function PriceFields({ form, errorText, costCents }: PriceFieldsProps) {
             onChange={(event) => changePrice(readNumber(event.target.value))}
             placeholder="500"
             step="any"
+            disabled={disabled}
             aria-invalid={Boolean(priceError)}
             aria-describedby="treatment-sale_price-help"
             className={cn(FIELD_HEIGHT, 'pl-8', priceError && 'border-destructive')}

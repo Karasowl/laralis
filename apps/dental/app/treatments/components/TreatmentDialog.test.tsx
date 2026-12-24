@@ -214,6 +214,30 @@ describe('a treatment saved before the rules of today', () => {
   })
 })
 
+describe('a treatment whose money was given back', () => {
+  const refunded = {
+    ...treatment, treatment_date: '2026-12-01', status: 'completed', is_refunded: true, pending_balance_cents: 50000,
+    fixed_per_minute_cents: 500,
+  } as unknown as Treatment
+  const box = (name: string) => document.getElementById(`treatment-${name}`)
+
+  it('says so, and only lets the person change what is not money', async () => {
+    render(
+      <TreatmentDialog
+        target={{ kind: 'edit', treatment: refunded }} onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={vi.fn()}
+      />
+    )
+    await screen.findByRole('dialog')
+
+    expect(box('status')?.textContent).toBe('treatments.states.refunded')
+    for (const name of ['status', 'sale_price', 'margin_pct']) expect(box(name)?.matches(':disabled')).toBe(true)
+    for (const name of ['treatment_date', 'minutes', 'notes']) expect(box(name)?.matches(':disabled')).toBe(false)
+    // Nobody owes a treatment that was given back
+    expect(screen.queryByText('treatments.pendingBalance.title')).toBeNull()
+  })
+})
+
 describe('the lists of the form', () => {
   const services = (priceCents: number) => [
     { id: 's1', name: 'Limpieza', est_minutes: 30, price_cents: priceCents },

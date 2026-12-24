@@ -25,6 +25,8 @@ interface TreatmentFormProps {
   /** The treatment being edited. Its service stays as it was saved */
   editingId?: string
   readOnly: boolean
+  /** The money was given back: its price, what is owed and its state stay as they are */
+  isRefunded: boolean
   onServiceChange: (serviceId: string) => void
   onMinutesChange: (minutes: number | undefined) => void
   /** Missing when this person may not add them */
@@ -43,6 +45,7 @@ export function TreatmentForm({
   costCents,
   editingId,
   readOnly,
+  isRefunded,
   onServiceChange,
   onMinutesChange,
   onCreatePatient,
@@ -64,8 +67,8 @@ export function TreatmentForm({
   const serviceName = services.find((service) => service.value === serviceId)?.label
   const statusOptions = useMemo(() => (['pending', 'completed', 'cancelled'] as const).map((value) => ({
     value,
-    label: t(`treatments.states.${value}`),
-  })), [t])
+    label: t(`treatments.states.${isRefunded ? 'refunded' : value}`),
+  })), [isRefunded, t])
 
   return (
     <fieldset
@@ -141,7 +144,7 @@ export function TreatmentForm({
           onMinutesChange={onMinutesChange}
           errorText={errorText}
         />
-        <PriceFields form={form} costCents={costCents} errorText={errorText} />
+        <PriceFields form={form} costCents={costCents} errorText={errorText} disabled={isRefunded} />
         <SelectField
           id="treatment-status"
           label={t('treatments.fields.status')}
@@ -154,11 +157,13 @@ export function TreatmentForm({
           placeholder={t('treatments.selectStatus')}
           className={FIELD_HEIGHT}
           error={errorText('status')}
+          helperText={isRefunded ? t('treatments.refund.alreadyRefunded') : undefined}
+          disabled={isRefunded}
           required
         />
       </FormSection>
 
-      <PendingBalanceFields form={form} errorText={errorText} />
+      {!isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
 
       <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField
