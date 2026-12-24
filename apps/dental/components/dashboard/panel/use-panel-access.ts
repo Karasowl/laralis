@@ -5,24 +5,20 @@ import type { Permission } from '@/lib/permissions/types'
 /** What the person can see of the panel and of the break-even screen. */
 export type PanelAccess = ReturnType<typeof panelAccess>
 
-const FINANCE: Permission[] = [
-  'financial_reports.view',
-  'expenses.view',
-  'fixed_costs.view',
-  'assets.view',
-  'break_even.view',
-]
-
+/** Each part follows the permission of the routes that fill it, so none is left with zeros or errors. */
 export function panelAccess(can: (permission: Permission) => boolean) {
+  const canSeeReports = can('financial_reports.view')
+  const canSeeCosts = can('break_even.view') && can('fixed_costs.view') && can('assets.view')
+
   return {
-    panel: FINANCE.some(can),
-    marketing: true,
-    patients: true,
-    treatments: true,
-    breakEven: true,
-    breakEvenScreen: can('break_even.view'),
-    settings: true,
-    editGoal: true,
+    panel: canSeeReports,
+    marketing: can('campaigns.view'),
+    patients: can('patients.view'),
+    treatments: can('treatments.view'),
+    breakEven: canSeeCosts,
+    breakEvenScreen: canSeeCosts && canSeeReports,
+    settings: can('settings.view'),
+    editGoal: can('settings.view') && can('settings.edit'),
   }
 }
 
