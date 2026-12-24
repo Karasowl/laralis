@@ -175,6 +175,10 @@ Con la app compilada, la clínica inventada recién cargada y el Convex local. E
 7. **Las otras entradas.** Cancelar desde el formulario y desde el calendario, y la tarea de la noche, que deja completado y por cobrar lo que se debía.
 
 8. **Pegar de otra app.** "$2,500.00", "1,200.50" y "MXN 500" pegados en el precio, el anticipo, el saldo, el pago y la devolución quedan como número.
+9. **Respaldo.** Uno hecho con $1,000 a favor, restaurado después de usarlos y devolverlos, regresa los $1,000 y sus movimientos. Deshacer esa
+   restauración deja todo como estaba. Un respaldo de antes de esta versión regresa la limpieza pagada, sin saldo a favor.
+10. **Exportar, vaciar y borrar.** El archivo del espacio de trabajo lleva el saldo, y al importarlo queda con la copia del paciente y de sus
+    tratamientos. Vaciar una clínica y borrar otra no dejan ningún movimiento.
 
 Se vieron en 360, 820 y 1280 px, en claro y en oscuro, en español y en inglés, cerrando las ventanas con Escape y con Atrás. Las ventanas nuevas se usan
 completas con el teclado y todo lo que se toca mide 44 px o más.
