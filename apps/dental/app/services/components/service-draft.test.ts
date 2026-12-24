@@ -90,7 +90,8 @@ describe('a new service', () => {
   })
 
   it('does not break while a figure is half written', () => {
-    for (const margin_pct of ['', '-', '-5']) expect(figures({ ...draft, margin_pct }).priceCents).toBe(20000)
+    // The nearest multiple is 200.00, below the cost of 212.00
+    for (const margin_pct of ['', '-', '-5']) expect(figures({ ...draft, margin_pct }).priceCents).toBe(25000)
     expect(figures({ ...draft, est_minutes: '' }).baseCostCents).toBe(0)
     expect(figures({ ...draft, price: '', priceRules: true }).priceCents).toBe(0)
   })

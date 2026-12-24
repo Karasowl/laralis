@@ -2,7 +2,7 @@
  * Tariff and pricing calculations
  */
 
-import { roundToNearestStepCents } from '../money';
+import { roundToNearestStepCents, roundToStepCents } from '../money';
 
 export interface TariffParams {
   durationMinutes: number;
@@ -155,7 +155,9 @@ export function proposedPriceCents(
   markupPct: number = PROPOSED_MARKUP_PCT,
   stepCents: number = PROPOSED_PRICE_STEP_CENTS
 ): number {
-  return roundToNearestStepCents(calcularPrecioFinal(baseCostCents, markupPct), stepCents);
+  const nearest = roundToNearestStepCents(calcularPrecioFinal(baseCostCents, markupPct), stepCents);
+  // The multiple that is nearest to a small cost may be below it, and even zero. That would be a loss
+  return nearest < baseCostCents ? roundToStepCents(baseCostCents, stepCents, 'up') : nearest;
 }
 
 /**

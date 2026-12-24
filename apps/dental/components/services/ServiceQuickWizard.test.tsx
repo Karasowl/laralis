@@ -251,16 +251,27 @@ describe('ServiceQuickWizard', () => {
     expect(created()).toMatchObject({ original_price_cents: 20400 })
   })
 
-  it('does not create a service for free and warns when the price is below the cost', async () => {
+  it('never proposes to sell at a loss, although the nearest multiple is below the cost', async () => {
     setup()
-    // 3 x 4.24 = 12.72 rounds down to nothing
+    // 3 x 4.24 = 12.72, x 1.1 = 13.99
     await fillBasics({ minutes: '3', markup: '10' })
     press('Siguiente')
-    expect(await screen.findByText(/El precio queda en \$0\.00/)).toBeTruthy()
+    await waitFor(() => expect(price().value).toBe('50.00'))
+    await choose('Redondear a', '$10.00')
+    expect(price().value).toBe('20.00')
+    expect(screen.queryByText(/por debajo del costo/)).toBeNull()
+  })
+
+  it('does not create a service for free and warns when the price that was written is below the cost', async () => {
+    setup()
+    await fillBasics({ minutes: '3' })
+    press('Siguiente')
+    await waitFor(() => expect(price()).toBeTruthy())
+    fireEvent.change(price(), { target: { value: '0' } })
+    expect(screen.getByText(/El precio queda en \$0\.00/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Crear' }) as HTMLButtonElement).disabled).toBe(true)
 
-    // 12.72 x 1.1 = 13.99 rounds down to 10.00
-    await choose('Redondear a', '$10.00')
+    fireEvent.change(price(), { target: { value: '10' } })
     expect(screen.getByText(/por debajo del costo, que es \$12\.72/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Crear' }) as HTMLButtonElement).disabled).toBe(false)
   })

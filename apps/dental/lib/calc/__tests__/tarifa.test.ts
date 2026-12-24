@@ -156,9 +156,19 @@ describe('Tariff Calculations', () => {
       expect(proposedPriceCents(34_320, 40, 100)).toBe(48_000);
     });
 
-    it('goes to the nearest one, not always up, so a small markup may end below the cost', () => {
-      // 113.00 x 1.1 = 124.30
-      expect(proposedPriceCents(11_300, 10)).toBe(10_000);
+    it('goes to the nearest one, not always up', () => {
+      // 85.00 x 1.4 = 119.00
+      expect(proposedPriceCents(8_500)).toBe(10_000);
+    });
+
+    it('never proposes less than the cost', () => {
+      // 52.00 x 1.4 = 72.80, and the nearest multiple is 50
+      expect(proposedPriceCents(5_200)).toBe(10_000);
+      // 17.00 x 1.4 = 23.80, and the nearest multiple is 0
+      expect(proposedPriceCents(1_700)).toBe(5_000);
+      // 113.00 x 1.1 = 124.30, and the nearest multiple is 100
+      expect(proposedPriceCents(11_300, 10)).toBe(15_000);
+      expect(proposedPriceCents(10_000, 0)).toBe(10_000);
     });
 
     it('proposes nothing without a cost', () => {
