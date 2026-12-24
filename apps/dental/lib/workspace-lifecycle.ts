@@ -1,36 +1,20 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { deleteClinicData } from '@/lib/clinic-tables'
 import {
+  deleteConvexStorageObject,
+  getConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
   listConvexDocumentsByWorkspace,
-  deleteConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { readClinicRows, rowFinder, toStoredRow, type ClinicRows, type StoredRow } from '@/lib/snapshots/clinic-rows'
+import { applyAllOrNothing, type RowOperation } from '@/lib/snapshots/row-batch'
+import { DEFAULT_STORAGE_CONFIG } from '@/lib/snapshots/types'
 
-type ConvexRow = Record<string, any>
+type ConvexRow = Record<string, unknown>
 
-// Per-clinic table delete order mirroring CLINIC_DELETE_SEQUENCE (lib/clinic-tables.ts),
-// restricted to the tables Convex actually mirrors. marketing_platforms /
-// expense_categories are NOT migrated tables, so the Supabase-only cleanup of those is
-// skipped in the Convex path (delete on a non-migrated table throws in Convex).
-const CONVEX_CLINIC_DELETE_TABLES = [
-  'treatments',
-  'tariffs',
-  'expenses',
-  'patients',
-  'services',
-  'supplies',
-  'assets',
-  'fixed_costs',
-  'settings_time',
-  'marketing_campaigns',
-  'categories',
-  'category_types',
-] as const
-
-// Workspace-scoped tables deleted after per-clinic cleanup, mirroring the
-// deleteWorkspaceTree order below (workspace_activity / custom_role_templates included).
-const CONVEX_WORKSPACE_DELETE_TABLES = [
+// Rows of the workspace itself, not of one of its clinics.
+const WORKSPACE_TABLES = [
   'invitations',
   'workspace_users',
   'workspace_members',
@@ -38,20 +22,39 @@ const CONVEX_WORKSPACE_DELETE_TABLES = [
   'custom_role_templates',
 ] as const
 
-async function deleteConvexRowsByClinic(table: string, clinicId: string) {
-  const rows = (await listConvexDocumentsByClinic(table, clinicId)) as ConvexRow[]
-  for (const row of rows) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
+/** Deletes exactly these rows, or none if something fails. The last table goes last. */
+async function deleteStoredRows(rows: ClinicRows) {
+  const operations: RowOperation[] = []
+  const seen = new Set<string>()
+  for (const [table, list] of Object.entries(rows)) {
+    for (const { id } of list) {
+      if (seen.has(`${table}/${id}`)) continue
+      seen.add(`${table}/${id}`)
+      operations.push({ op: 'delete', table, id })
+    }
+  }
+  await applyAllOrNothing(operations, rowFinder(rows))
+}
+
+/** The backup files hold patient data too. The rows are gone by now, so a failure is only logged. */
+async function deleteBackupFiles(clinicId: string, snapshots: ConvexRow[]) {
+  const paths = [`${clinicId}/manifest.json`, ...snapshots.map((snapshot) => String(snapshot.storage_path ?? '')).filter(Boolean)]
+  const results = await Promise.allSettled(
+    paths.map((path) => deleteConvexStorageObject(DEFAULT_STORAGE_CONFIG.bucketName, path))
+  )
+  for (const result of results) {
+    if (result.status === 'rejected') console.error('[workspace-lifecycle] Backup file not deleted', result.reason)
   }
 }
 
-async function deleteConvexRowsByWorkspace(table: string, workspaceId: string) {
-  const rows = (await listConvexDocumentsByWorkspace(table, workspaceId)) as ConvexRow[]
-  for (const row of rows) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
-  }
+/** Deletes a clinic with everything that belongs to it, backups included. All or nothing. */
+export async function deleteClinicTree(clinicId: string) {
+  const [rows, clinic] = await Promise.all([
+    readClinicRows(clinicId),
+    getConvexDocumentByLegacyId('clinics', clinicId) as Promise<ConvexRow | null>,
+  ])
+  await deleteStoredRows({ ...rows, clinics: clinic ? [toStoredRow(clinic)] : [] })
+  await deleteBackupFiles(clinicId, rows.clinic_snapshots)
 }
 
 export const WORKSPACE_STATUSES = [
@@ -191,55 +194,32 @@ async function deleteRows(table: string, column: string, value: string) {
 }
 
 export async function deleteWorkspaceTree(workspaceId: string) {
-  // Convex-only write path: Supabase is unreachable. Hard-delete the workspace
-  // subtree via the Convex mirror in the same order Supabase cascades:
-  // per-clinic data (marketing_campaign_status_history -> per-table sequence) +
-  // clinic_users, then workspace-scoped tables, then clinics, then the workspace row.
-  // Mirrors deleteWorkspaceTreeInConvex in app/api/workspaces/[id]/lifecycle/route.ts.
+  // Convex has no cascades: read everything that hangs from the workspace and delete it
+  // as one operation, the workspace row last.
   if (shouldUseConvexOnlyWritePath('workspaces')) {
-    const clinicRows = (await listConvexDocumentsByWorkspace('clinics', workspaceId)) as ConvexRow[]
-    const clinicIds = clinicRows
-      .map((row) => row?.id)
-      .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+    const [clinics, workspace, ...workspaceRows] = await Promise.all([
+      listConvexDocumentsByWorkspace('clinics', workspaceId) as Promise<ConvexRow[]>,
+      getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<ConvexRow | null>,
+      ...WORKSPACE_TABLES.map((table) => listConvexDocumentsByWorkspace(table, workspaceId) as Promise<ConvexRow[]>),
+    ])
+    const clinicTrees = await Promise.all(
+      clinics.map(async (clinic) => {
+        const { id } = toStoredRow(clinic)
+        return { id, rows: await readClinicRows(id) }
+      })
+    )
 
-    for (const clinicId of clinicIds) {
-      // marketing_campaign_status_history is keyed by campaign_id (not clinic_id):
-      // resolve this clinic's campaigns first, then delete their status history.
-      const campaigns = (await listConvexDocumentsByClinic('marketing_campaigns', clinicId)) as ConvexRow[]
-      const campaignIds = new Set(
-        campaigns
-          .map((row) => row?.id)
-          .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
-      )
-      if (campaignIds.size > 0) {
-        const historyByClinic = (await listConvexDocumentsByClinic('marketing_campaign_status_history', clinicId)) as ConvexRow[]
-        const historyByWorkspace = (await listConvexDocumentsByWorkspace('marketing_campaign_status_history', workspaceId)) as ConvexRow[]
-        const seen = new Set<string>()
-        for (const row of [...historyByClinic, ...historyByWorkspace]) {
-          const legacyId = row?.id ?? row?.legacyId
-          if (!legacyId) continue
-          if (row?.campaign_id != null && !campaignIds.has(String(row.campaign_id))) continue
-          const key = String(legacyId)
-          if (seen.has(key)) continue
-          seen.add(key)
-          await deleteConvexDocumentByLegacyId('marketing_campaign_status_history', key)
-        }
-      }
-
-      for (const table of CONVEX_CLINIC_DELETE_TABLES) {
-        await deleteConvexRowsByClinic(table, clinicId)
-      }
-      await deleteConvexRowsByClinic('clinic_users', clinicId)
+    const rows: ClinicRows = {}
+    const add = (table: string, list: StoredRow[]) => {
+      rows[table] = [...(rows[table] ?? []), ...list]
     }
+    for (const tree of clinicTrees) Object.entries(tree.rows).forEach(([table, list]) => add(table, list))
+    WORKSPACE_TABLES.forEach((table, index) => add(table, workspaceRows[index].map(toStoredRow)))
+    add('clinics', clinics.map(toStoredRow))
+    if (workspace) add('workspaces', [toStoredRow(workspace)])
 
-    for (const table of CONVEX_WORKSPACE_DELETE_TABLES) {
-      await deleteConvexRowsByWorkspace(table, workspaceId)
-    }
-
-    for (const clinicId of clinicIds) {
-      await deleteConvexDocumentByLegacyId('clinics', clinicId)
-    }
-    await deleteConvexDocumentByLegacyId('workspaces', workspaceId)
+    await deleteStoredRows(rows)
+    for (const tree of clinicTrees) await deleteBackupFiles(tree.id, tree.rows.clinic_snapshots)
     return
   }
 

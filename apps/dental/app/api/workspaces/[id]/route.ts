@@ -8,135 +8,15 @@ import { forbiddenIfMissingWorkspacePermission } from '@/lib/workspace-access';
 import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend';
 import {
   getConvexDocumentByLegacyId,
-  listConvexDocumentsByClinic,
   listConvexDocumentsByWorkspace,
   listConvexTable,
   patchConvexDocumentByLegacyId,
-  deleteConvexDocumentByLegacyId,
 } from '@/lib/convex/server';
+import { deleteWorkspaceTree } from '@/lib/workspace-lifecycle';
 
 export const dynamic = 'force-dynamic'
 
 type AnyRow = Record<string, any>
-
-// Mirror of lib/clinic-tables.ts CLINIC_DELETE_SEQUENCE: the clinic-scoped tables a
-// Postgres ON DELETE CASCADE wipes when a clinic row is removed. Convex has no FK
-// cascade, so the convex-only delete path must delete each child row explicitly.
-const CONVEX_CLINIC_CHILD_TABLES = [
-  'treatments',
-  'tariffs',
-  'expenses',
-  'patients',
-  'services',
-  'supplies',
-  'service_supplies',
-  'assets',
-  'fixed_costs',
-  'settings_time',
-  'marketing_campaigns',
-  'marketing_platforms',
-  'expense_categories',
-  'categories',
-  'category_types',
-  // Seeded by seedClinicDefaultsInConvex (after_clinic_insert trigger port);
-  // Postgres cascades these too, so the convex tree delete must clear them.
-  'patient_sources',
-  'custom_categories',
-  'whatsapp_templates',
-  'clinic_users',
-] as const
-
-// Mirror of lib/workspace-lifecycle.ts deleteWorkspaceTree workspace-scoped tables.
-const CONVEX_WORKSPACE_CHILD_TABLES = [
-  'invitations',
-  'workspace_users',
-  'workspace_members',
-  'workspace_activity',
-  'custom_role_templates',
-] as const
-
-async function deleteConvexRowsByClinic(table: string, clinicId: string) {
-  const rows = (await listConvexDocumentsByClinic(table, clinicId)) as AnyRow[]
-  for (const row of rows || []) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
-  }
-}
-
-async function deleteConvexRowsByWorkspace(table: string, workspaceId: string) {
-  const rows = (await listConvexDocumentsByWorkspace(table, workspaceId)) as AnyRow[]
-  for (const row of rows || []) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
-  }
-}
-
-// service_supplies has no clinic_id (it joins services/supplies), so it cannot be
-// listed by clinic. Mirror the Postgres cascade by deleting the join rows whose
-// service or supply belongs to the deleted clinic.
-async function deleteConvexServiceSuppliesForClinic(clinicId: string) {
-  const [services, supplies, joinRows] = await Promise.all([
-    listConvexDocumentsByClinic('services', clinicId) as Promise<AnyRow[]>,
-    listConvexDocumentsByClinic('supplies', clinicId) as Promise<AnyRow[]>,
-    listConvexTable('service_supplies') as Promise<AnyRow[]>,
-  ])
-  const serviceIds = new Set((services || []).map((row) => String(row?.id ?? row?.legacyId)))
-  const supplyIds = new Set((supplies || []).map((row) => String(row?.id ?? row?.legacyId)))
-  for (const row of joinRows || []) {
-    const belongs = serviceIds.has(String(row?.service_id)) || supplyIds.has(String(row?.supply_id))
-    const legacyId = row?.id ?? row?.legacyId
-    if (belongs && legacyId) {
-      await deleteConvexDocumentByLegacyId('service_supplies', String(legacyId))
-    }
-  }
-}
-
-// Convex port of the Postgres ON DELETE CASCADE chain that fires when a workspace row
-// is deleted (replicated by lib/workspace-lifecycle.ts deleteWorkspaceTree). Deletes
-// every clinic child row, then the clinics, then workspace-scoped rows, then the
-// workspace itself — matching the Supabase cascade order.
-async function deleteWorkspaceTreeInConvex(workspaceId: string) {
-  const clinics = (await listConvexDocumentsByWorkspace('clinics', workspaceId)) as AnyRow[]
-  for (const clinic of clinics || []) {
-    const clinicId = clinic?.id ?? clinic?.legacyId
-    if (!clinicId) continue
-    const clinicIdStr = String(clinicId)
-    await deleteConvexServiceSuppliesForClinic(clinicIdStr)
-    // marketing_campaign_status_history is keyed by campaign_id (not clinic_id), so
-    // deleteConvexRowsByClinic would miss it. Resolve this clinic's campaigns, then
-    // delete their status-history rows (parity with lib/clinic-tables.ts deleteClinicData
-    // and the lifecycle route's cascade).
-    const campaigns = (await listConvexDocumentsByClinic('marketing_campaigns', clinicIdStr)) as AnyRow[]
-    const campaignIds = new Set(
-      campaigns.map((row) => row?.id).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
-    )
-    if (campaignIds.size > 0) {
-      const history = (await listConvexDocumentsByClinic('marketing_campaign_status_history', clinicIdStr)) as AnyRow[]
-      const historyByWorkspace = (await listConvexDocumentsByWorkspace('marketing_campaign_status_history', workspaceId)) as AnyRow[]
-      const seen = new Set<string>()
-      for (const row of [...history, ...historyByWorkspace]) {
-        const legacyId = row?.id ?? row?.legacyId
-        if (!legacyId) continue
-        if (row?.campaign_id != null && !campaignIds.has(String(row.campaign_id))) continue
-        const key = String(legacyId)
-        if (seen.has(key)) continue
-        seen.add(key)
-        await deleteConvexDocumentByLegacyId('marketing_campaign_status_history', key)
-      }
-    }
-    for (const table of CONVEX_CLINIC_CHILD_TABLES) {
-      if (table === 'service_supplies') continue
-      await deleteConvexRowsByClinic(table, clinicIdStr)
-    }
-  }
-
-  for (const table of CONVEX_WORKSPACE_CHILD_TABLES) {
-    await deleteConvexRowsByWorkspace(table, workspaceId)
-  }
-
-  await deleteConvexRowsByWorkspace('clinics', workspaceId)
-  await deleteConvexDocumentByLegacyId('workspaces', workspaceId)
-}
 
 const updateWorkspaceSchema = z.object({
   name: z.string().min(1).optional(),
@@ -295,9 +175,7 @@ export async function DELETE(
 
     // Convex-only write path: Supabase is unreachable, so resolve the workspace,
     // replicate the owner gate + "last workspace with clinics" business rule, and
-    // perform the destructive cascade entirely against Convex. The Supabase path
-    // relies on Postgres ON DELETE CASCADE; Convex has no FK cascade so we delete
-    // the whole workspace tree explicitly (see deleteWorkspaceTreeInConvex).
+    // delete the workspace with everything in it (deleteWorkspaceTree).
     if (shouldUseConvexOnlyWritePath('workspaces')) {
       const existing = (await getConvexDocumentByLegacyId('workspaces', params.id)) as AnyRow | null;
       if (!existing) {
@@ -338,7 +216,7 @@ export async function DELETE(
         );
       }
 
-      await deleteWorkspaceTreeInConvex(params.id);
+      await deleteWorkspaceTree(params.id);
 
       const currentWorkspaceId = cookieStore.get('workspaceId')?.value;
       if (currentWorkspaceId === params.id) {
