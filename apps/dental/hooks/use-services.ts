@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { reloadOnFailure } from '@/app/assets/use-dialog-save'
+import { hasDiscount } from '@/app/services/components/service-row'
 import type { DiscountType } from '@/components/pricing/service-price'
 import { useSwrCrud } from './use-swr-crud'
 
@@ -82,7 +83,9 @@ export function useServices(_options: UseServicesOptions = {}) {
   )
 
   /** Returns true when every service took the discount. Trying again is safe. */
-  const applyDiscountToAll = useCallback(async (services: Service[], discount: ServiceDiscount): Promise<boolean> => {
+  const applyDiscountToAll = useCallback(async (all: Service[], discount: ServiceDiscount): Promise<boolean> => {
+    // The same ones that the window counts before taking the discount off
+    const services = discount.type === 'none' ? all.filter(hasDiscount) : all
     const failed: Service[] = []
     for (let start = 0; start < services.length; start += DISCOUNTS_AT_ONCE) {
       await Promise.all(services.slice(start, start + DISCOUNTS_AT_ONCE).map(async (service) => {
