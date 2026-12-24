@@ -2,8 +2,12 @@
 
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import { CloseOnBack } from './close-on-back';
+import { SheetHandle } from './sheet-handle';
+import { useOutsideGuard, useReturnFocus, useTypedInside } from './window-guards';
 
 const MobileModal = DialogPrimitive.Root;
 
@@ -34,80 +38,62 @@ const MobileModalContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
   }
->(({ className, children, hideCloseButton = false, ...props }, ref) => {
-  // Evitar que el primer click fuera inmediatamente cierre el modal
-  const openedAtRef = React.useRef<number>(0)
-  // Local ref to manage focus programmatically
-  const contentRef = React.useRef<React.ElementRef<typeof DialogPrimitive.Content>>(null)
-  
-  // Merge forwarded ref with local ref
-  const setRefs = (node: any) => {
-    // Assign to local
-    ;(contentRef as any).current = node
-    // Assign to external if provided
-    if (typeof ref === 'function') ref(node)
-    else if (ref && typeof (ref as any) === 'object') (ref as any).current = node
-  }
-  React.useEffect(() => {
-    openedAtRef.current = Date.now()
-  }, [])
+>(({ className, children, hideCloseButton = false, onInput, ...props }, forwardedRef) => {
+  const t = useTranslations('common');
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const { rememberOpener, returnFocus } = useReturnFocus();
+  const { typed, onInput: noteTyping } = useTypedInside<HTMLDivElement>();
+  const guardOutside = useOutsideGuard(typed);
 
-  const guardEarlyOutside = (e: any) => {
-    const elapsed = Date.now() - openedAtRef.current
-    const originalTarget: HTMLElement | null = (e?.detail?.originalEvent?.target as HTMLElement) || (e?.target as HTMLElement) || null
-    const allowOutside = originalTarget?.closest?.('[data-allow-interact-outside]')
-    // Permitir clicks en superposiciones amigas (Popover/Dialog/Drawer internos)
-    // NO prevenir - simplemente retornar para permitir la interacción
-    if (allowOutside) {
-      return
-    }
-    // Ignora interacciones fuera en los primeros 250ms tras abrir
-    if (elapsed < 250) {
-      e.preventDefault?.()
-    }
-  }
+  React.useImperativeHandle(forwardedRef, () => contentRef.current as HTMLDivElement);
 
   return (
     <MobileModalPortal>
       <MobileModalOverlay />
       <DialogPrimitive.Content
-        ref={setRefs}
+        ref={contentRef}
         className={cn(
-          // Mobile-first design with slide-up animation
           // Raise above overlay and any fixed bottom bars
-          "fixed z-[80] grid w-full gap-4 bg-background shadow-2xl transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
-          // Mobile: Full screen with rounded top corners
-          "inset-x-0 bottom-0 max-h-[95vh] rounded-t-[20px] border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          "fixed z-[80] flex w-full flex-col bg-background shadow-2xl outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          // Mobile: sheet with rounded top corners
+          "inset-x-0 bottom-0 max-h-[95dvh] rounded-t-[20px] border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           // Tablet and desktop: Centered modal
-          "sm:inset-auto sm:left-[50%] sm:top-[50%] sm:max-h-[90vh] sm:w-full sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]",
+          "sm:inset-auto sm:left-[50%] sm:top-[50%] sm:max-h-[90dvh] sm:w-full sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]",
           className
         )}
-        // FIX: Prevent Radix focus trap from blocking mobile input focus
+        // The window itself takes the focus: a screen reader announces it, the first Tab goes to the
+        // first field, and the keyboard of the phone does not open on its own.
         // See: https://github.com/radix-ui/primitives/issues/922
-        onOpenAutoFocus={(e) => {
-          // Prevent auto-focus on open to allow manual touch focus on mobile
-          e.preventDefault()
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          rememberOpener();
+          contentRef.current?.focus({ preventScroll: true });
         }}
-        onCloseAutoFocus={(e) => {
-          // Avoid unexpected scroll jumps when closing
-          e.preventDefault()
+        onCloseAutoFocus={returnFocus}
+        onPointerDownOutside={guardOutside}
+        onInteractOutside={guardOutside}
+        onInput={(event) => {
+          noteTyping(event);
+          onInput?.(event);
         }}
-        // Ignorar interacciones fuera justo al abrir para evitar cierre inmediato
-        onPointerDownOutside={guardEarlyOutside as any}
-        onInteractOutside={guardEarlyOutside as any}
         {...props}
       >
-        {/* Pull indicator for mobile */}
-        <div className="mx-auto h-1 w-12 rounded-full bg-muted sm:hidden mt-2" />
-        
+        <CloseOnBack />
+        <SheetHandle sheetRef={contentRef} onClose={() => closeRef.current?.click()} />
+
         {children}
-        
-        {!hideCloseButton && (
-          <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-            <X className="h-5 w-5" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
+
+        <DialogPrimitive.Close
+          ref={closeRef}
+          className={cn(
+            "absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
+            hideCloseButton && "hidden"
+          )}
+          aria-label={t('close')}
+        >
+          <X className="h-5 w-5" />
+        </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </MobileModalPortal>
   )
@@ -120,7 +106,8 @@ const MobileModalHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left px-6 pt-4 pb-2",
+      // Side padding leaves room for the close button next to long titles
+      "flex flex-shrink-0 flex-col space-y-1.5 px-12 pb-2 pt-4 text-center sm:pl-6 sm:pr-14 sm:text-left",
       className
     )}
     {...props}
@@ -134,7 +121,7 @@ const MobileModalFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse gap-2 px-6 pb-6 pt-4 sm:flex-row sm:justify-end sm:space-x-2",
+      "flex flex-shrink-0 flex-col-reverse gap-2 px-6 pb-6 pt-4 sm:flex-row sm:justify-end sm:space-x-2",
       className
     )}
     {...props}
@@ -175,7 +162,7 @@ const MobileModalBody = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex-1 overflow-y-auto px-6 py-4 max-h-[60vh] sm:max-h-[70vh]",
+      "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4",
       className
     )}
     {...props}

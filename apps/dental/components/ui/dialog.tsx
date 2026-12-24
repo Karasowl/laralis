@@ -3,8 +3,11 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
+import { CloseOnBack } from "./close-on-back"
+import { useOutsideGuard, useReturnFocus, useTypedInside } from "./window-guards"
 
 const Dialog = DialogPrimitive.Root
 
@@ -32,18 +35,11 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
-  const openedAtRef = React.useRef<number>(0)
-  React.useEffect(() => { openedAtRef.current = Date.now() }, [])
-
-  const guardOutside = (e: any) => {
-    const elapsed = Date.now() - openedAtRef.current
-    const originalTarget: HTMLElement | null = (e?.detail?.originalEvent?.target as HTMLElement) || (e?.target as HTMLElement) || null
-    const allowOutside = originalTarget?.closest?.('[data-allow-interact-outside]')
-    // NO prevenir - simplemente retornar para permitir la interacción
-    if (allowOutside) { return }
-    if (elapsed < 250) { e.preventDefault?.() }
-  }
+>(({ className, children, onInput, ...props }, ref) => {
+  const t = useTranslations('common')
+  const { rememberOpener, returnFocus } = useReturnFocus()
+  const { typed, onInput: noteTyping } = useTypedInside<HTMLDivElement>()
+  const guardOutside = useOutsideGuard(typed)
 
   return (
     <DialogPortal>
@@ -51,25 +47,30 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed left-[50%] top-[50%] z-[70] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background/95 backdrop-blur-xl p-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+          "fixed left-[50%] top-[50%] z-[70] flex max-h-[90dvh] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] flex-col border bg-background/95 backdrop-blur-xl shadow-2xl outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
           className
         )}
-        // Manage focus gently to avoid scroll jumps; let caller set initial focus
         tabIndex={-1}
-        // Deja que Radix gestione el enfoque al abrir para evitar el warning
-        // "Blocked aria-hidden on an element because its descendant retained focus".
-        // Mantén closeAutoFocus para evitar saltos de scroll al cerrar.
-        onCloseAutoFocus={(e) => e.preventDefault()}
+        onOpenAutoFocus={rememberOpener}
+        onCloseAutoFocus={returnFocus}
         onPointerDownOutside={guardOutside}
         onInteractOutside={guardOutside}
+        onInput={(event) => {
+          noteTyping(event)
+          onInput?.(event)
+        }}
         // Allow interactions (e.g., nested popovers) without closing parents
         data-allow-interact-outside
         {...props}
       >
-        {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <CloseOnBack />
+        {/* Only the content scrolls, so the close button is always there */}
+        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-6">{children}</div>
+        <DialogPrimitive.Close
+          className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+          aria-label={t('close')}
+        >
           <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -83,7 +84,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex flex-col space-y-1.5 px-6 text-center sm:pl-0 sm:pr-8 sm:text-left",
       className
     )}
     {...props}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { UseFormReturn } from 'react-hook-form'
 import { Loader2 } from 'lucide-react'
+import { usePageTitle } from '@/components/ui/page-title'
 import Link from 'next/link'
 
 interface AuthFormProps {
@@ -35,6 +36,8 @@ export function AuthForm({
   footer,
   error
 }: AuthFormProps) {
+  usePageTitle(title)
+
   return (
     <div className="w-full">
       <div className="space-y-1 sm:space-y-2 mb-4 sm:mb-6">

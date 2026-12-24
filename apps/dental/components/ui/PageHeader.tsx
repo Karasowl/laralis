@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ChevronLeft } from "lucide-react";
+import { usePageTitle } from "./page-title";
 
 export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -17,6 +18,7 @@ export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
 const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
   ({ className, title, subtitle, description, actions, backHref, children, ...props }, ref) => {
     const t = useTranslations('common');
+    usePageTitle(title);
 
     return (
       <div

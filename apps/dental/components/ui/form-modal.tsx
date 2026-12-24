@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   MobileModal,
   MobileModalContent,
@@ -13,6 +15,19 @@ import {
   MobileModalFooter,
   MobileModalTrigger,
 } from '@/components/ui/mobile-modal';
+import { useTypedInside } from '@/components/ui/window-guards';
+import { cn } from '@/lib/utils';
+
+type MaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+
+const maxWidthClasses: Record<MaxWidth, string> = {
+  sm: 'sm:max-w-sm',
+  md: 'sm:max-w-md',
+  lg: 'sm:max-w-lg',
+  xl: 'sm:max-w-xl',
+  '2xl': 'sm:max-w-2xl',
+  '3xl': 'sm:max-w-3xl',
+};
 
 interface FormModalProps {
   // Modal state
@@ -43,7 +58,7 @@ interface FormModalProps {
   };
 
   // Styling
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  maxWidth?: MaxWidth;
   className?: string;
   // Radix Dialog modal prop (blocks background scroll when true)
   modal?: boolean;
@@ -57,8 +72,8 @@ export function FormModal({
   trigger,
   children,
   onSubmit,
-  cancelLabel = 'Cancel',
-  submitLabel = 'Save',
+  cancelLabel,
+  submitLabel,
   isSubmitting = false,
   showFooter = true,
   secondaryAction,
@@ -66,111 +81,111 @@ export function FormModal({
   className,
   modal = true,
 }: FormModalProps) {
+  const t = useTranslations('common');
   // Track which button triggered the submit (for showing correct spinner)
   const [activeSubmit, setActiveSubmit] = React.useState<'primary' | 'secondary' | null>(null);
+  const [askingToDiscard, setAskingToDiscard] = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const { typed, onInput } = useTypedInside<HTMLDivElement>();
+  const busy = isSubmitting || activeSubmit !== null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setActiveSubmit('primary');
+  React.useEffect(() => {
+    typed.current = false;
+    setAskingToDiscard(false);
+  }, [open, typed]);
+
+  // X, Escape, the Back button and dragging the window can happen by accident. "Cancel" cannot.
+  const handleOpenChange = (next: boolean) => {
+    if (!next && typed.current && !busy) setAskingToDiscard(true);
+    else onOpenChange(next);
+  };
+
+  const submitWith = async (
+    event: React.FormEvent,
+    source: 'primary' | 'secondary',
+    submit?: (event: React.FormEvent) => void | Promise<void>
+  ) => {
+    event.preventDefault();
+    if (!submit || busy) return;
+    setActiveSubmit(source);
     try {
-      if (onSubmit) {
-        await onSubmit(e);
-      }
+      await submit(event);
+      // "Save and add another" leaves an empty form behind, unless a field was rejected.
+      const rejected = formRef.current?.querySelector('[aria-invalid="true"]');
+      if (source === 'secondary' && !rejected) typed.current = false;
     } finally {
       setActiveSubmit(null);
     }
   };
 
-  const handleSecondarySubmit = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!secondaryAction) return;
-    setActiveSubmit('secondary');
-    try {
-      await secondaryAction.onClick(e as unknown as React.FormEvent);
-    } finally {
-      setActiveSubmit(null);
-    }
-  };
-
-  const maxWidthClass = {
-    sm: 'sm:max-w-sm',
-    md: 'sm:max-w-md',
-    lg: 'sm:max-w-lg',
-    xl: 'sm:max-w-xl',
-    '2xl': 'sm:max-w-2xl',
-  }[maxWidth];
-
-  const modalContent = (
-    <MobileModalContent className={`${maxWidthClass} ${className || ''} max-h-[90vh] overflow-hidden`}>
-      <MobileModalHeader className="flex-shrink-0">
+  const content = (
+    <MobileModalContent
+      className={cn(maxWidthClasses[maxWidth], className)}
+      onInput={onInput}
+      {...(description ? {} : { 'aria-describedby': undefined })}
+    >
+      <MobileModalHeader>
         <MobileModalTitle>{title}</MobileModalTitle>
-        {description ? (
-          <MobileModalDescription>{description}</MobileModalDescription>
-        ) : (
-          <MobileModalDescription className="sr-only">
-            Dialog content
-          </MobileModalDescription>
-        )}
+        {description && <MobileModalDescription>{description}</MobileModalDescription>}
       </MobileModalHeader>
 
       {showFooter ? (
-        <form onSubmit={handleSubmit} id="form-modal" className="flex flex-col flex-1 overflow-hidden">
-          <MobileModalBody className="flex-1 overflow-y-auto">{children}</MobileModalBody>
+        <form
+          ref={formRef}
+          onSubmit={(event) => submitWith(event, 'primary', onSubmit)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <MobileModalBody>{children}</MobileModalBody>
 
-          <MobileModalFooter className="flex-shrink-0 border-t pt-4">
+          <MobileModalFooter className="border-t pt-4">
             <Button
               type="button"
               variant="ghost"
               onClick={() => onOpenChange(false)}
-              disabled={isSubmitting || activeSubmit !== null}
+              disabled={busy}
               className="w-full sm:w-auto"
             >
-              {cancelLabel}
+              {cancelLabel || t('cancel')}
             </Button>
             {secondaryAction && (
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleSecondarySubmit}
-                disabled={isSubmitting || activeSubmit !== null}
+                onClick={(event) => submitWith(event, 'secondary', secondaryAction.onClick)}
+                disabled={busy}
                 className="w-full sm:w-auto"
               >
-                {activeSubmit === 'secondary' && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
+                {activeSubmit === 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {secondaryAction.label}
               </Button>
             )}
-            <Button
-              type="submit"
-              disabled={isSubmitting || activeSubmit !== null}
-              className="w-full sm:w-auto"
-            >
-              {(isSubmitting || activeSubmit === 'primary') && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              )}
-              {submitLabel}
+            <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+              {busy && activeSubmit !== 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {submitLabel || t('save')}
             </Button>
           </MobileModalFooter>
         </form>
       ) : (
         <MobileModalBody>{children}</MobileModalBody>
       )}
+
+      <ConfirmDialog
+        open={askingToDiscard}
+        onOpenChange={setAskingToDiscard}
+        title={t('discardChanges.title')}
+        description={t('discardChanges.description')}
+        confirmText={t('discardChanges.confirm')}
+        cancelText={t('discardChanges.keep')}
+        variant="warning"
+        onConfirm={() => onOpenChange(false)}
+      />
     </MobileModalContent>
   );
 
-  if (trigger) {
-    return (
-      <MobileModal open={open} onOpenChange={onOpenChange} modal={modal}>
-        <MobileModalTrigger asChild>{trigger}</MobileModalTrigger>
-        {modalContent}
-      </MobileModal>
-    );
-  }
-
   return (
-    <MobileModal open={open} onOpenChange={onOpenChange} modal={modal}>
-      {modalContent}
+    <MobileModal open={open} onOpenChange={handleOpenChange} modal={modal}>
+      {trigger && <MobileModalTrigger asChild>{trigger}</MobileModalTrigger>}
+      {content}
     </MobileModal>
   );
 }
@@ -183,7 +198,7 @@ interface SimpleModalProps {
   description?: string;
   children: React.ReactNode;
   trigger?: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  maxWidth?: MaxWidth;
   className?: string;
 }
 
@@ -197,43 +212,19 @@ export function SimpleModal({
   maxWidth = 'lg',
   className,
 }: SimpleModalProps) {
-  const maxWidthClass = {
-    sm: 'sm:max-w-sm',
-    md: 'sm:max-w-md',
-    lg: 'sm:max-w-lg',
-    xl: 'sm:max-w-xl',
-    '2xl': 'sm:max-w-2xl',
-  }[maxWidth];
-
-  const modalContent = (
-    <MobileModalContent className={`${maxWidthClass} ${className || ''}`}>
-      <MobileModalHeader>
-        <MobileModalTitle>{title}</MobileModalTitle>
-        {description ? (
-          <MobileModalDescription>{description}</MobileModalDescription>
-        ) : (
-          <MobileModalDescription className="sr-only">
-            Dialog content
-          </MobileModalDescription>
-        )}
-      </MobileModalHeader>
-      
-      <MobileModalBody>{children}</MobileModalBody>
-    </MobileModalContent>
-  );
-
-  if (trigger) {
-    return (
-      <MobileModal open={open} onOpenChange={onOpenChange}>
-        <MobileModalTrigger asChild>{trigger}</MobileModalTrigger>
-        {modalContent}
-      </MobileModal>
-    );
-  }
-
   return (
     <MobileModal open={open} onOpenChange={onOpenChange}>
-      {modalContent}
+      {trigger && <MobileModalTrigger asChild>{trigger}</MobileModalTrigger>}
+      <MobileModalContent
+        className={cn(maxWidthClasses[maxWidth], className)}
+        {...(description ? {} : { 'aria-describedby': undefined })}
+      >
+        <MobileModalHeader>
+          <MobileModalTitle>{title}</MobileModalTitle>
+          {description && <MobileModalDescription>{description}</MobileModalDescription>}
+        </MobileModalHeader>
+        <MobileModalBody>{children}</MobileModalBody>
+      </MobileModalContent>
     </MobileModal>
   );
 }
