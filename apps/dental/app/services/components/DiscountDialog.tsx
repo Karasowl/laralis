@@ -82,8 +82,9 @@ export function DiscountDialog({
       description={description}
       onSubmit={submit}
       maxWidth={maxWidth}
-      // On a short screen the fields give up height, so the buttons are never cut off
-      className="flex flex-col"
+      // On a short screen the fields give up height, so the buttons are never cut off.
+      // The name of the service may be one long word, and it is read whole.
+      className="flex flex-col [overflow-wrap:anywhere]"
       cancelLabel={tCommon('cancel')}
       submitLabel={type === 'none' && rules.removable ? t('remove_discount') : applyLabel}
     >

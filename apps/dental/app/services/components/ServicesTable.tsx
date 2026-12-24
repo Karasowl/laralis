@@ -115,7 +115,8 @@ export function ServicesTable<T extends ListedService>({
       label: tFields('name'),
       className: 'min-w-[180px]',
       render: (_value, { service }) => (
-        <div>
+        // Without it, one long word pushes the prices of the whole list under the column of the actions
+        <div className="[overflow-wrap:anywhere]">
           <div className="font-medium">{service.name}</div>
           {service.description && (
             <div className="text-sm text-muted-foreground line-clamp-1" title={service.description}>{service.description}</div>
@@ -126,8 +127,8 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'categoryOrder',
       label: tFields('category'),
-      className: 'hidden xl:table-cell lg:px-3',
-      render: (_value, { category }) => <Badge variant="outline">{category}</Badge>,
+      className: 'hidden xl:table-cell min-w-[9rem] lg:px-3 [overflow-wrap:anywhere]',
+      render: (_value, { category }) => <Badge variant="outline" className="rounded-2xl">{category}</Badge>,
     },
     {
       key: 'minutes',
@@ -149,7 +150,7 @@ export function ServicesTable<T extends ListedService>({
     {
       key: 'price',
       label: t('price_with_margin'),
-      className: 'min-w-[120px]',
+      className: 'min-w-[120px] lg:px-3',
       render: (_value, { figures }) => <ServicePricePopover figures={figures} />,
     },
     {

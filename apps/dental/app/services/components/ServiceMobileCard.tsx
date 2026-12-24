@@ -45,8 +45,8 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline" className="text-xs">
-            <Tag className="h-3 w-3 mr-1" />
+          <Badge variant="outline" className="max-w-full rounded-2xl text-xs [overflow-wrap:anywhere]">
+            <Tag className="h-3 w-3 mr-1 shrink-0" />
             {category}
           </Badge>
           <Badge variant="secondary" className="text-xs">
