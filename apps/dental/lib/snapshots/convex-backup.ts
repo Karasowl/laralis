@@ -10,6 +10,7 @@ import {
   deleteConvexStorageObject,
   getConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
+  listConvexTable,
   uploadConvexStorageObject,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
@@ -164,6 +165,13 @@ export function openBackup(file: Uint8Array, clinicId: string): ClinicSnapshot {
   return snapshot
 }
 
+/** The address of the bookings may be of another clinic now, and two pages cannot have the same one. */
+async function isAddressTaken(clinic: StoredRow, slug: unknown): Promise<boolean> {
+  if (!slug || slug === clinic.slug) return false
+  const clinics = (await listConvexTable('clinics', 10_000)) as Array<Record<string, unknown>>
+  return clinics.some((other) => other.slug === slug && String(other.id ?? other.legacyId) !== clinic.id)
+}
+
 export async function restoreBackup(
   clinicId: string,
   file: Uint8Array,
@@ -187,8 +195,17 @@ export async function restoreBackup(
     mode: options.mode,
     now: new Date(startedAt).toISOString(),
   })
-  const nextClinic =
-    snapshot.clinic && options.mode === 'replace' && !wanted ? restoredClinic(clinic, snapshot.clinic) : null
+  const savedClinic = options.mode === 'replace' && !wanted ? snapshot.clinic : undefined
+  const addressTaken = await isAddressTaken(clinic, savedClinic?.slug)
+  const nextClinic = savedClinic
+    ? restoredClinic(clinic, addressTaken ? { ...savedClinic, slug: clinic.slug } : savedClinic)
+    : null
+  const warnings = [
+    // Backups of format 1 never saved the supplies of each service.
+    ...(format < 2 ? ['RECIPES_NOT_IN_BACKUP'] : []),
+    ...(format < 2 && plan.kept.length > 0 ? ['OLD_BACKUP_INCOMPLETE'] : []),
+    ...(addressTaken ? ['ADDRESS_IN_USE'] : []),
+  ]
   const result = (preRestoreSnapshotId?: string): RestoreResult => ({
     success: true,
     preRestoreSnapshotId,
@@ -196,8 +213,7 @@ export async function restoreBackup(
     removedRecords: plan.removed,
     skippedRecords: {},
     errors: [],
-    // Backups of format 1 never saved the supplies of each service.
-    ...(format < 2 ? { warnings: ['RECIPES_NOT_IN_BACKUP'] } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
     durationMs: Date.now() - startedAt,
   })
   if (options.dryRun) return result()

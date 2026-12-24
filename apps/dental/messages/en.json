@@ -4984,7 +4984,9 @@
       "leads": "Leads",
       "public_bookings": "Online bookings",
       "others": "Other data"
-    }
+    },
+    "oldBackupIncomplete": "This backup is from an earlier version and may be incomplete. What it did not have was left as it is today.",
+    "addressInUse": "Another clinic already uses the booking address of this backup. The one of today was kept."
   },
   "team": {
     "title": "Team",

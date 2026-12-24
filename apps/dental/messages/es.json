@@ -5252,7 +5252,9 @@
       "leads": "Contactos",
       "public_bookings": "Reservas en línea",
       "others": "Otros datos"
-    }
+    },
+    "oldBackupIncomplete": "Este respaldo es de una versión anterior y pudo quedar incompleto. Lo que no traía se dejó como está hoy.",
+    "addressInUse": "Otra clínica ya usa la dirección de reservas que tenía este respaldo. Se dejó la de hoy."
   },
   "team": {
     "title": "Equipo",

@@ -135,11 +135,32 @@ describe('backups on Convex', () => {
     const old = gzip(JSON.stringify({ metadata: { clinicId: 'a', checksums: { bundle } }, manifest: {}, data }))
 
     const result = await restoreBackup('a', old, replace, actor)
-    expect(result.warnings).toEqual(['RECIPES_NOT_IN_BACKUP'])
+    expect(result.warnings).toEqual(['RECIPES_NOT_IN_BACKUP', 'OLD_BACKUP_INCOMPLETE'])
     expect(fakeConvex.rows('patients').map((row) => row.id)).toEqual(['p1', 'pb'])
     expect(fakeConvex.rows('service_supplies')).toHaveLength(1)
     // A table that the old backup does not mention stays as it is.
     expect(fakeConvex.rows('treatments')).toHaveLength(1)
+  })
+
+  it('says when an old backup could not bring everything', async () => {
+    const data = { patients: [], treatments: [{ id: 't1', clinic_id: 'a', patient_id: 'p1' }] }
+    const bundle = createHash('sha256').update(JSON.stringify(data, Object.keys(data).sort())).digest('hex')
+    const old = gzip(JSON.stringify({ metadata: { clinicId: 'a', checksums: { bundle } }, manifest: {}, data }))
+    const result = await restoreBackup('a', old, replace, actor)
+    expect(result.warnings).toContain('OLD_BACKUP_INCOMPLETE')
+    expect(fakeConvex.rows('patients').map((row) => row.id)).toEqual(['p1', 'p2', 'pb'])
+  })
+
+  it('does not take the booking address of another clinic', async () => {
+    fakeConvex.seed('clinics', [{ id: 'a', workspace_id: 'ws', name: 'Centro', slug: 'sonrisa' }])
+    const { snapshotId } = await createBackup('a', manual)
+    fakeConvex.seed('clinics', [
+      { id: 'a', workspace_id: 'ws', name: 'Otro nombre', slug: 'centro' },
+      { id: 'b', workspace_id: 'ws', name: 'Norte', slug: 'sonrisa' },
+    ])
+    const { warnings } = await restoreBackup('a', fileOf(snapshotId), replace, actor)
+    expect(fakeConvex.rows('clinics')).toMatchObject([{ id: 'a', name: 'Centro', slug: 'centro' }, { id: 'b', slug: 'sonrisa' }])
+    expect(warnings).toEqual(['ADDRESS_IN_USE'])
   })
 
   it('only counts in a trial run', async () => {

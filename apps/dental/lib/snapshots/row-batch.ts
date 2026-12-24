@@ -19,10 +19,17 @@ export type RowOperation =
   | { op: 'put'; table: string; row: Row & { id: string } }
   | { op: 'delete'; table: string; id: string }
 
-// A Convex transaction allows 4,096 index reads, 16,000 written documents and 16 MiB.
-// Each operation costs one index read. These limits stay far below all three.
+// A Convex transaction allows 4,096 index reads, 16,000 written documents and 16 MiB, and all of
+// them together 4 MiB per second. Each operation costs one index read. A batch stays below all four.
 export const MAX_BATCH_OPERATIONS = 1000
-export const MAX_BATCH_BYTES = 4 * 1024 * 1024
+export const MAX_BATCH_BYTES = 2 * 1024 * 1024
+
+const TOO_MUCH_PER_SECOND = /TooManyWrites/
+const PAUSE_MS = 1000
+const MAX_PAUSES = 30
+
+// One by one each change takes a while, and a request that runs out of time leaves half of them.
+const MAX_ONE_BY_ONE = 200
 
 const applyRef = makeFunctionReference<'mutation'>('rowBatch:apply')
 const UNAVAILABLE_RECHECK_MS = 60_000
@@ -30,9 +37,10 @@ const UNAVAILABLE_RECHECK_MS = 60_000
 let availableFor: string | null = null
 let unavailableUntil = 0
 
-/** Raised when a batch fails after others were already stored. */
+/** Raised when a batch fails. The others are already stored. */
 export class PartialWriteError extends Error {
   constructor(
+    /** Also the one that failed: Convex may have stored it and its answer be lost on the way. */
     public readonly applied: RowOperation[],
     public readonly cause: unknown
   ) {
@@ -104,6 +112,19 @@ function toWire(operation: RowOperation) {
     : { op: 'delete' as const, table: operation.table, legacyId: operation.id }
 }
 
+/** Nothing of a batch is stored when Convex refuses it for being too much, so it is sent again. */
+async function applyBatch(batch: RowOperation[]) {
+  const request = { secret: bridgeSecret(), operations: batch.map(toWire) }
+  for (let pauses = 0; ; pauses += 1) {
+    try {
+      return await getConvexHttpClient().mutation(applyRef, request)
+    } catch (error) {
+      if (pauses === MAX_PAUSES || !TOO_MUCH_PER_SECOND.test(String(error))) throw error
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+    }
+  }
+}
+
 async function applyOneByOne(operation: RowOperation) {
   if (operation.op === 'delete') {
     await deleteConvexDocumentByLegacyId(operation.table, operation.id)
@@ -116,28 +137,24 @@ async function applyOneByOne(operation: RowOperation) {
 
 /**
  * Applies the operations in order, in as few transactions as possible.
- * Throws PartialWriteError with what was already stored.
+ * Throws PartialWriteError with what may be already stored.
  */
 export async function applyRowOperations(operations: RowOperation[]): Promise<void> {
   if (operations.length === 0) return
 
   const batched = await isBatchAvailable()
+  if (!batched && operations.length > MAX_ONE_BY_ONE) {
+    throw new Error('rowBatch:apply is not deployed. Deploy Convex to make this many changes')
+  }
   const batches = batched ? splitIntoBatches(operations) : operations.map((operation) => [operation])
   const applied: RowOperation[] = []
 
   for (const batch of batches) {
     try {
-      if (batched) {
-        await getConvexHttpClient().mutation(applyRef, {
-          secret: bridgeSecret(),
-          operations: batch.map(toWire),
-        })
-      } else {
-        await applyOneByOne(batch[0])
-      }
+      if (batched) await applyBatch(batch)
+      else await applyOneByOne(batch[0])
     } catch (error) {
-      // Without batches the failed row may be half written, so it also has to be undone.
-      throw new PartialWriteError(batched ? applied : [...applied, ...batch], error)
+      throw new PartialWriteError([...applied, ...batch], error)
     }
     applied.push(...batch)
   }
@@ -157,15 +174,14 @@ export function invertOperations(applied: RowOperation[], previousRow: PreviousR
 }
 
 /**
- * Applies all the operations or leaves everything as it was. Within one batch Convex already
- * guarantees it; when a later batch fails, the earlier ones are undone with the rows that
- * previousRow remembers.
+ * Applies all the operations or leaves everything as it was: when a batch fails, all of them are
+ * undone with the rows that previousRow remembers.
  */
 export async function applyAllOrNothing(operations: RowOperation[], previousRow: PreviousRow): Promise<void> {
   try {
     await applyRowOperations(operations)
   } catch (error) {
-    if (!(error instanceof PartialWriteError) || error.applied.length === 0) throw error
+    if (!(error instanceof PartialWriteError)) throw error
     const undo = invertOperations(error.applied, previousRow)
     // One retry: if the connection dropped for a moment, the undo is what matters most.
     await applyRowOperations(undo).catch(() => applyRowOperations(undo))

@@ -54,6 +54,11 @@ describe('clinic rows', () => {
   it('refuses to work with a table it cannot read completely', async () => {
     store.tables.patients = Array.from({ length: 10_000 }, (_, index) => ({ id: `p${index}`, clinic_id: 'a' }))
     await expect(readClinicRows('a', ['patients'])).rejects.toThrow(/patients/)
+    store.tables.patients.length = 8_192
+    await expect(readClinicRows('a', ['patients'])).rejects.toThrow(/patients/)
+    // A read by pages brings them all
+    store.tables.patients = Array.from({ length: 10_500 }, (_, index) => ({ id: `p${index}`, clinic_id: 'a' }))
+    expect((await readClinicRows('a', ['patients'])).patients).toHaveLength(10_500)
   })
 
   it('never lists rows of the workspace, of a person or of the system', () => {

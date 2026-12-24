@@ -35,6 +35,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 const total = (counts: Record<string, number> = {}) => Object.values(counts).reduce((sum, count) => sum + count, 0)
 
+/** What the person has to know after restoring, and its text. */
+const WARNINGS = {
+  RECIPES_NOT_IN_BACKUP: 'recipesNotInBackup',
+  OLD_BACKUP_INCOMPLETE: 'oldBackupIncomplete',
+  ADDRESS_IN_USE: 'addressInUse',
+}
+
 // The API answers these codes. Any other failure gets the general explanation.
 const KNOWN_REASONS = new Set(['OWNER_ONLY', 'FILE_MISSING', 'CHECKSUM_MISMATCH', 'INVALID_SNAPSHOT'])
 
@@ -119,8 +126,8 @@ export function useSnapshots() {
           }),
           duration: 10_000,
         })
-        if (result.warnings?.includes('RECIPES_NOT_IN_BACKUP')) {
-          toast.warning(t('recipesNotInBackup'), { duration: 15_000 })
+        for (const [warning, text] of Object.entries(WARNINGS)) {
+          if (result.warnings?.includes(warning)) toast.warning(t(text), { duration: 15_000 })
         }
       } catch (error) {
         notifyFailure(t('errors.restoreFailed'), error)

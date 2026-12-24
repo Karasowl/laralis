@@ -89,10 +89,42 @@ describe('restore plan', () => {
 
   it('does not delete recipes because of an old backup that never saved them', () => {
     const current = { services: [{ id: 's', clinic_id: 'a' }], service_supplies: [{ id: 'recipe', service_id: 's' }] }
-    const data = { services: [{ id: 's', clinic_id: 'a' }], service_supplies: [] }
+    const data = { services: [{ id: 's', clinic_id: 'a' }], supplies: [], service_supplies: [] }
 
     expect(planRestore({ ...base, format: 1, data, current }).operations).toEqual([])
     expect(planRestore({ ...base, format: 2, data, current }).operations).toHaveLength(1)
+  })
+
+  it('keeps today what an old backup may not have been able to read, and what hangs from it', () => {
+    const current = {
+      patients: [patient('p')],
+      expenses: [{ id: 'e', clinic_id: 'a' }],
+      prescriptions: [{ id: 'today', clinic_id: 'a' }],
+      prescription_items: [{ id: 'i-today', prescription_id: 'today' }],
+    }
+    const data = {
+      patients: [],
+      expenses: [{ id: 'e2', clinic_id: 'a' }],
+      prescriptions: [],
+      prescription_items: [{ id: 'i-lost', prescription_id: 'lost' }, { id: 'i-back', prescription_id: 'today' }],
+    }
+    const old = planRestore({ ...base, format: 1, data, current })
+    expect(old.operations).toEqual([
+      { op: 'put', table: 'expenses', row: data.expenses[0] },
+      { op: 'put', table: 'prescription_items', row: data.prescription_items[1] },
+      { op: 'delete', table: 'expenses', id: 'e' },
+    ])
+    expect(old.kept).toEqual(['patients', 'prescriptions', 'prescription_items'])
+    // A backup of today says "none" when there were none
+    expect(planRestore({ ...base, data, current }).removed).toMatchObject({ patients: 1, prescriptions: 1 })
+  })
+
+  it('does not empty a table because the one it hangs from was not asked for', () => {
+    const current = { prescriptions: [{ id: 'r', clinic_id: 'a' }], prescription_items: [{ id: 'new', prescription_id: 'r' }] }
+    const data = { prescription_items: [{ id: 'old', prescription_id: 'r' }] }
+    expect(planRestore({ ...base, data, current }).operations).toEqual([
+      { op: 'put', table: 'prescription_items', row: data.prescription_items[0] },
+    ])
   })
 
   it('only adds what is missing in merge mode', () => {
@@ -128,6 +160,13 @@ describe('clinic settings in a backup', () => {
     expect(restored).toMatchObject({ id: 'a', workspace_id: 'ws', name: 'Before', booking_config: { enabled: false } })
     expect(restored?.notification_settings).toEqual(clinic.notification_settings)
     expect(restored).not.toHaveProperty('global_discount_config')
+  })
+
+  it('keeps an account that was connected after the backup', () => {
+    for (const before of [{ email_enabled: true }, null, undefined]) {
+      const restored = restoredClinic({ ...clinic }, { name: 'Before', notification_settings: before })
+      expect(restored?.notification_settings).toMatchObject(clinic.notification_settings)
+    }
   })
 
   it('has nothing to do when the settings are the same', () => {

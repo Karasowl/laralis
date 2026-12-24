@@ -55,13 +55,20 @@ export function withoutCredentials<T>(value: T): T {
   ) as T
 }
 
+const holdsCredentials = (settings: Json): boolean =>
+  Object.entries(settings).some(([key, value]) =>
+    isObject(value) ? holdsCredentials(value) : SECRET_FIELD.test(key) && Boolean(value)
+  )
+
 /** Puts the credentials of today back into settings that were saved without them. */
 function withCurrentCredentials(settings: unknown, current: unknown): unknown {
   if (!isObject(settings) || !isObject(current)) return settings
   const merged: Json = { ...settings }
   for (const [key, value] of Object.entries(current)) {
     if (SECRET_FIELD.test(key) && !isObject(value)) merged[key] = value
-    else if (key in merged) merged[key] = withCurrentCredentials(merged[key], value)
+    else if (isObject(merged[key])) merged[key] = withCurrentCredentials(merged[key], value)
+    // An account that was connected after the backup. Its keys are nowhere else.
+    else if (isObject(value) && holdsCredentials(value)) merged[key] = value
   }
   return merged
 }
@@ -90,18 +97,37 @@ export function safeReminder(saved: StoredRow, current: StoredRow | undefined, n
   return { ...saved, status: 'cancelled', error_message: 'Its time had passed when the backup was restored' }
 }
 
+const parentsOf = (table: string) => CHILD_TABLES.find((child) => child.table === table)?.parents ?? []
+
+/**
+ * Tables where a row that is not in the backup did not exist. Format 1 saved a table that it
+ * could not read as an empty one, and the rows that hang from it say nothing either.
+ */
+function completeTables(data: Record<string, StoredRow[]>, format: number): Set<string> {
+  const complete = new Set<string>()
+  for (const table of BACKUP_TABLES) {
+    const isWhole = format >= 2 || (data[table]?.length > 0 && !INCOMPLETE_IN_FORMAT_1.has(table))
+    if (data[table] && isWhole && parentsOf(table).every((parent) => complete.has(parent.table))) complete.add(table)
+  }
+  return complete
+}
+
 /** Keeps only rows that belong to this clinic, whatever the file says. */
-function ownRows(data: Record<string, StoredRow[]>, clinicId: string): ClinicRows {
+function ownRows(data: Record<string, StoredRow[]>, clinicId: string, current: ClinicRows, complete: Set<string>): ClinicRows {
   const own: ClinicRows = {}
+  // Without the parents of that day, the ones of today are what there is to hang a row from.
+  const candidates = (table: string) => [...(own[table] ?? []), ...(complete.has(table) ? [] : (current[table] ?? []))]
   for (const table of BACKUP_TABLES) {
     if (!data[table]) continue
-    const parents = CHILD_TABLES.find((child) => child.table === table)?.parents ?? []
+    const parents = parentsOf(table).map(({ table: parent, column }) => ({
+      column,
+      ids: new Set(candidates(parent).map((row) => row.id)),
+    }))
     own[table] = data[table].filter(
       (row) =>
         row?.id &&
         (row.clinic_id === clinicId ||
-          (row.clinic_id == null &&
-            parents.some((parent) => own[parent.table]?.some((candidate) => candidate.id === String(row[parent.column])))))
+          (row.clinic_id == null && parents.some(({ column, ids }) => ids.has(String(row[column])))))
     )
   }
   return own
@@ -113,6 +139,8 @@ export interface RestorePlan {
   restored: Record<string, number>
   /** Rows of today that are not in the backup, per table. */
   removed: Record<string, number>
+  /** Tables that keep rows of today because the backup may not have been able to read them. */
+  kept: string[]
 }
 
 export function planRestore(params: {
@@ -124,10 +152,11 @@ export function planRestore(params: {
   now: string
 }): RestorePlan {
   const { clinicId, data, current, format, mode, now } = params
-  const plan: RestorePlan = { operations: [], restored: {}, removed: {} }
+  const plan: RestorePlan = { operations: [], restored: {}, removed: {}, kept: [] }
   const removals: RowOperation[] = []
+  const complete = completeTables(data, format)
 
-  for (const [table, rows] of Object.entries(ownRows(data, clinicId))) {
+  for (const [table, rows] of Object.entries(ownRows(data, clinicId, current, complete))) {
     const today = new Map((current[table] ?? []).map((row) => [row.id, row]))
     const saved = new Set(rows.map((row) => row.id))
     const onlyAdds = mode === 'merge' || HISTORY_TABLES.has(table)
@@ -140,11 +169,14 @@ export function planRestore(params: {
     }
     plan.restored[table] = rows.length
 
-    const trusted = format >= 2 || !INCOMPLETE_IN_FORMAT_1.has(table)
-    if (onlyAdds || !trusted) continue
     const extra = Array.from(today.keys()).filter((id) => !saved.has(id))
+    if (onlyAdds || extra.length === 0) continue
+    if (!complete.has(table)) {
+      if (!INCOMPLETE_IN_FORMAT_1.has(table)) plan.kept.push(table)
+      continue
+    }
     extra.forEach((id) => removals.push({ op: 'delete', table, id }))
-    if (extra.length > 0) plan.removed[table] = extra.length
+    plan.removed[table] = extra.length
   }
 
   plan.operations.push(...removals)

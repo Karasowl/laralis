@@ -53,8 +53,9 @@ export const CLINIC_TABLES: readonly string[] = [
   ...CHILD_TABLES.map((child) => child.table),
 ]
 
-// The Convex list queries stop here without saying so.
 const READ_LIMIT = 10_000
+// A read without pages stops at one of these without saying so.
+const SILENT_LIMITS = [READ_LIMIT, 8_192]
 
 const CONVEX_FIELDS = new Set([
   '_id',
@@ -73,7 +74,7 @@ export function toStoredRow(document: Row): StoredRow {
 }
 
 function assertComplete(table: string, documents: Row[]) {
-  if (documents.length >= READ_LIMIT) {
+  if (SILENT_LIMITS.includes(documents.length)) {
     throw new Error(`Too many rows in ${table} to read all of them safely`)
   }
 }
