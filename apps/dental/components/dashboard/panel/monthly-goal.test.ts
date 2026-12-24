@@ -68,6 +68,44 @@ describe('summarizeMonthlyGoal', () => {
     expect(goal.status).toBe('ontrack')
   })
 
+  it('is on track from the first day, whatever part of the goal that is', () => {
+    // $90,092.30 in 26 days are $3,465.09 a day
+    const firstDay = { ...base, workedDays: 1, remainingWorkDays: 25 }
+    const secondDay = { ...base, workedDays: 2, remainingWorkDays: 24 }
+
+    expect(summarizeMonthlyGoal({ ...firstDay, currentRevenueCents: 400_000 })).toMatchObject({
+      status: 'ontrack',
+      daysAtCurrentPace: 22,
+    })
+    expect(summarizeMonthlyGoal({ ...secondDay, currentRevenueCents: 700_000 }).status).toBe('ontrack')
+    expect(summarizeMonthlyGoal({ ...secondDay, currentRevenueCents: 600_000 }).status).toBe('warning')
+  })
+
+  it('never says on track when the pace does not reach the goal, nor the other way around', () => {
+    for (let workedDays = 1; workedDays < 26; workedDays += 1) {
+      const remainingWorkDays = 26 - workedDays
+      const exact = (9_100_000 / 26) * workedDays
+      for (const currentRevenueCents of [exact - 1, exact, exact + 1]) {
+        const goal = summarizeMonthlyGoal({
+          ...base,
+          manualGoalCents: 9_100_000,
+          currentRevenueCents,
+          workedDays,
+          remainingWorkDays,
+        })
+        expect(goal.status === 'ontrack').toBe(goal.daysAtCurrentPace! <= remainingWorkDays)
+      }
+    }
+  })
+
+  it('neither praises nor alarms while the month begins without income', () => {
+    const noIncome = { ...base, currentRevenueCents: 0 }
+
+    expect(summarizeMonthlyGoal({ ...noIncome, workedDays: 0, remainingWorkDays: 26 }).status).toBe('empty')
+    expect(summarizeMonthlyGoal({ ...noIncome, workedDays: 1, remainingWorkDays: 25 }).status).toBe('empty')
+    expect(summarizeMonthlyGoal({ ...noIncome, workedDays: 4, remainingWorkDays: 22 }).status).toBe('danger')
+  })
+
   it('asks for attention a little behind and turns urgent when it is far behind', () => {
     expect(summarizeMonthlyGoal({ ...base, currentRevenueCents: 5_000_000 }).status).toBe('warning')
     expect(summarizeMonthlyGoal({ ...base, currentRevenueCents: 3_000_000 }).status).toBe('danger')

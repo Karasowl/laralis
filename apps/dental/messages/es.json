@@ -4185,13 +4185,15 @@
         "success": "¡Meta alcanzada!",
         "ontrack": "Bien encaminado",
         "warning": "Requiere atención",
-        "danger": "Urgente"
+        "danger": "Urgente",
+        "empty": "Sin ingresos aún"
       },
       "status_tooltip": {
         "success": "Ya superaste tu meta de ingresos del mes. ¡Excelente trabajo!",
         "ontrack": "Tu progreso está al ritmo esperado o por encima. Mantén el ritmo.",
         "warning": "Estás ligeramente por debajo del ritmo necesario. Considera incrementar esfuerzos.",
-        "danger": "Estás significativamente por debajo del objetivo. Necesitas acelerar urgentemente."
+        "danger": "Estás significativamente por debajo del objetivo. Necesitas acelerar urgentemente.",
+        "empty": "El mes acaba de empezar y todavía no hay ingresos registrados."
       },
       "noRevenueYet": "Sin ingresos registrados aún",
       "noRevenueHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Te queda # día laboral para alcanzar tu meta.} other {Te quedan # días laborales para alcanzar tu meta.}} Comienza a registrar tratamientos para ver tu progreso real.",

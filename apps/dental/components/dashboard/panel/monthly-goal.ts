@@ -1,4 +1,5 @@
-export type GoalStatus = 'success' | 'ontrack' | 'warning' | 'danger'
+/** empty: the month begins and nothing was collected yet, which is neither good nor bad news. */
+export type GoalStatus = 'success' | 'ontrack' | 'warning' | 'danger' | 'empty'
 
 export interface MonthlyGoalInput {
   /** Income that covers every cost of the month, without any extra. */
@@ -43,17 +44,21 @@ export function resolveMonthlyTarget(
   return { targetCents: Math.max(breakEvenCents, suggestedTargetCents), isManual: false }
 }
 
-function resolveStatus(percent: number, input: MonthlyGoalInput, targetCents: number): GoalStatus {
+/** Points of the goal behind the calendar that turn a warning into an alarm. */
+const FAR_BEHIND_PERCENT = 15
+
+function resolveStatus(
+  percent: number,
+  { currentRevenueCents, workedDays, totalWorkDays }: MonthlyGoalInput,
+  targetCents: number
+): GoalStatus {
   if (percent >= 100) return 'success'
-  if (input.currentRevenueCents < targetCents * 0.05) return 'danger'
 
-  const elapsedPercent = input.totalWorkDays > 0
-    ? (input.workedDays / input.totalWorkDays) * 100
-    : 0
-  const ahead = percent - elapsedPercent
-
-  if (ahead >= 0) return 'ontrack'
-  return ahead >= -15 ? 'warning' : 'danger'
+  const elapsedPercent = totalWorkDays > 0 ? (workedDays / totalWorkDays) * 100 : 0
+  if (elapsedPercent - percent > FAR_BEHIND_PERCENT) return 'danger'
+  if (currentRevenueCents <= 0) return 'empty'
+  // In whole cents, so it always agrees with the days that the projection needs
+  return currentRevenueCents * totalWorkDays >= targetCents * workedDays ? 'ontrack' : 'warning'
 }
 
 /** Text of the progress. It never says 100 before the goal is met. */
@@ -73,7 +78,6 @@ export function summarizeMonthlyGoal(input: MonthlyGoalInput): MonthlyGoalSummar
   const percent = targetCents > 0 ? Math.max(0, (currentRevenueCents / targetCents) * 100) : 0
   const goalGapCents = Math.max(0, targetCents - currentRevenueCents)
   const breakEvenGapCents = Math.max(0, breakEvenCents - currentRevenueCents)
-  const dailyPaceCents = workedDays > 0 ? currentRevenueCents / workedDays : 0
 
   return {
     targetCents,
@@ -84,7 +88,9 @@ export function summarizeMonthlyGoal(input: MonthlyGoalInput): MonthlyGoalSummar
       : null,
     breakEvenGapCents,
     goalGapCents,
-    daysAtCurrentPace: dailyPaceCents > 0 ? Math.ceil(goalGapCents / dailyPaceCents) : null,
+    daysAtCurrentPace: currentRevenueCents > 0 && workedDays > 0
+      ? Math.ceil((goalGapCents * workedDays) / currentRevenueCents)
+      : null,
     dailyNeededCents: remainingWorkDays > 0 ? Math.ceil(goalGapCents / remainingWorkDays) : 0,
     status: resolveStatus(percent, input, targetCents),
   }

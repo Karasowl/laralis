@@ -74,6 +74,13 @@ const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surfac
     border: 'border-destructive/30 dark:border-destructive/40',
     bar: 'bg-destructive',
   },
+  empty: {
+    icon: Calendar,
+    text: 'text-foreground',
+    surface: 'bg-muted',
+    border: 'border-border',
+    bar: 'bg-muted-foreground',
+  },
 }
 
 function GoalBar({ goal, className }: { goal: MonthlyGoalSummary; className?: string }) {
