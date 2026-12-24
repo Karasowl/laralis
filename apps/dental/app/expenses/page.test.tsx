@@ -87,6 +87,17 @@ describe('correcting an expense', () => {
 })
 
 describe('what could not be read', () => {
+  it('says that the filter has no categories because they did not arrive, and asks for them again', async () => {
+    expenses = [rent]
+    failing = ['/api/categories']
+    await open()
+    failing = []
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }))
+    await waitFor(() => expect(screen.queryByText('categories_error')).toBeNull())
+    fireEvent.click(screen.getByText('filters.category'))
+    screen.getByRole('button', { name: 'categories.otros' })
+  })
+
   it('says that the list may be old when it cannot be read again after deleting', async () => {
     expenses = [rent, { ...rent, id: 'gas', description: 'Gas' }]
     await open()

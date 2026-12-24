@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { detectPreset, SmartFilters, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { pesosToCents } from '@/lib/money'
 import { type ExpenseFilters } from '@/lib/types/expenses'
@@ -17,6 +18,8 @@ interface ExpenseSmartFiltersProps {
   categoryOptions: Option[]
   /** The subcategories of a category, or all of them without one */
   subcategoriesOf: (category?: string) => Option[]
+  /** The categories could not be read, so the filter has none. This asks for them again */
+  onRetryCategories?: () => void
 }
 
 const NO_AMOUNT = { from: '', to: '' }
@@ -29,8 +32,10 @@ export function ExpenseSmartFilters({
   setFilters,
   categoryOptions,
   subcategoriesOf,
+  onRetryCategories,
 }: ExpenseSmartFiltersProps) {
   const t = useTranslations('expenses')
+  const tServices = useTranslations('services')
   const { start_date, end_date, min_amount, max_amount } = filters
   // Exactly what the person types, in pesos. It becomes a filter when they stop typing.
   const [amount, setAmount] = useState(NO_AMOUNT)
@@ -99,5 +104,10 @@ export function ExpenseSmartFilters({
     })
   }
 
-  return <SmartFilters filters={filterConfigs} values={filterValues} onChange={handleChange} className="mb-4" />
+  return (
+    <div className="mb-4 space-y-2">
+      <SmartFilters filters={filterConfigs} values={filterValues} onChange={handleChange} />
+      {onRetryCategories && <LoadFailedLine title={tServices('categories_error')} onRetry={onRetryCategories} />}
+    </div>
+  )
 }

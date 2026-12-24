@@ -209,6 +209,7 @@ export default function ExpensesPage() {
           setFilters={setFilters}
           categoryOptions={categoryOptions}
           subcategoriesOf={subcategoriesToFilter}
+          onRetryCategories={failedLists.categories}
         />
 
         {outdated && <LoadFailedLine title={t('messages.outdated')} onRetry={refresh} />}
