@@ -62,3 +62,21 @@ Las ramas se juntan casi sin choques de código. Lo difícil es lo que ninguna z
 
 - Revertir la unión regresa la app a 0.8.1. Los campos nuevos son opcionales y los índices de Convex pueden quedarse.
 - Los costos por minuto de una clínica con equipos en el formato anterior suben al contarlos. Los tratamientos ya guardados conservan su costo.
+
+## Cómo se ha probado hasta ahora
+
+- Una segunda pasada cerró lo que cada zona dejó anotado para archivos de otra: un solo plan de costos fijos en Gastos y en el panel, una sola
+  capacidad para Lara y los reportes, la meta visible para quien ve el punto de equilibrio, y la app en pie con la página traducida por el
+  navegador o con el almacenamiento bloqueado.
+- Lo que toca datos y acceso de esa pasada tuvo su revisión aparte, sin cambios pedidos.
+- Tipos: 97 errores, ninguno nuevo. `main` tiene 187.
+- Textos: 5,699 claves, completas en español y en inglés.
+- Pruebas cortas de cada zona: pasan.
+- Compila para producción. Entrada, registro, privacidad, términos y página no encontrada se abrieron a 360 y a 1280 px, sin texto cortado ni claves
+  sin traducir, y una pantalla privada sin sesión lleva a la entrada.
+
+## Falta
+
+- Usar la app con todo junto y una clínica cargada, y correr Cypress y las pruebas completas una vez.
+- Volver a tomar las imágenes de la prueba 24 de Cypress.
+- Contestar `tasks/2026-12-24-debug-decisions.md` (TASK-20261224-debug-decisions).

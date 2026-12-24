@@ -7,6 +7,11 @@
   - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Faltan los usos reales con todo junto, las pruebas completas y publicar. Convex se publica antes que la app.
   - Ver: `docs/devlog/2026-12-24-debug-union.md`
 
+- [ ] TASK-20261224-debug-decisions - Decidir los casos con dos respuestas razonables que dejó la depuración
+  - **Priority**: P1 | **Estimate**: M | **Area**: calc/ui
+  - **Status**: 14 preguntas para Ismael y una lista de recomendadas que se aprueban juntas.
+  - Ver: `tasks/2026-12-24-debug-decisions.md`
+
 - [x] TASK-20261223-cloud-environment - Poder desarrollar Laralis en la nube de Claude Code ✅ COMPLETADO 2026-12-23
   - **Priority**: P1 | **Estimate**: M | **Area**: infra
   - **Status**: funciona con el entorno que viene de fábrica, sin crear nada a mano. El entorno "Laralis completo" (datos y servicios reales, Cypress) existe en C1 y C3 y está probado en los dos: copia de los datos reales, Lara, Cypress y `convex:prod` sin publicar. El correo y WhatsApp llegan a Resend y Twilio, que los rechazan por el estado de sus cuentas (TASK-20261223-sender-accounts). Integrado en `main` el 2026-12-23.
