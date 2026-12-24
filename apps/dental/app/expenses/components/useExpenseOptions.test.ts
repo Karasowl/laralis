@@ -5,13 +5,13 @@ import { useCategories } from '@/hooks/use-categories'
 import { useExpenseOptions } from './useExpenseOptions'
 
 const language = vi.hoisted(() => ({ current: 'es' }))
+const access = vi.hoisted(() => ({ allowed: true }))
 vi.mock('next-intl', () => {
   const t = (key: string) => key
   return { useTranslations: () => t, useLocale: () => language.current }
 })
-vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => true }) }))
+vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => ({ loading: false, allowed: () => access.allowed }) }))
 vi.mock('@/hooks/use-api')
-vi.mock('@/hooks/use-campaigns', () => ({ useCampaigns: () => ({ campaigns: [] }) }))
 vi.mock('@/hooks/use-categories')
 
 const rent = { id: 'rent', clinic_id: null, name: 'rent', display_name: 'Alquiler', is_system: true }
@@ -25,9 +25,11 @@ const answers = {
 
 beforeEach(() => {
   language.current = 'es'
+  access.allowed = true
   answers.categories = { expenses: { categories: [others] }, fixed_costs: { categories: [rent] } }
   answers.lists = {
     supplies: { data: { data: [{ id: 'gloves', name: 'Guantes' }] } },
+    marketing: { data: { data: [{ id: 'spring', name: 'Primavera', platform: { display_name: 'Facebook' } }] } },
     'fixed-costs': {
       data: { data: [{ id: 'a', concept: 'Renta del consultorio', category: 'rent' }, { id: 'b', concept: 'Bodega', category: 'Alquiler' }] },
     },
@@ -63,6 +65,7 @@ describe('the lists that could not be read', () => {
     ['categories', () => answers.categories, 'expenses', 'refresh'],
     ['supplies', () => answers.lists, 'supplies', 'get'],
     ['fixedCosts', () => answers.lists, 'fixed-costs', 'get'],
+    ['campaigns', () => answers.lists, 'marketing', 'get'],
   ] as const)('are told from the empty ones, with the way to ask for them again: %s', (list, from, source, ask) => {
     expect(options().failedLists).toEqual({})
 
@@ -81,5 +84,22 @@ describe('the lists that could not be read', () => {
   it('do not count when only the last reading failed and the rows from before are still here', () => {
     answers.categories.expenses = { categories: [others], error: 'Service Unavailable' }
     expect(options().failedLists).toEqual({})
+  })
+})
+
+describe('the lists of the form', () => {
+  const asked = () => vi.mocked(useApi).mock.calls.map(([endpoint]) => endpoint)
+
+  it('are the ones of the clinic that is open', () => {
+    expect(options().campaignOptions.map(({ label }) => label)).toEqual(['form.fields.noCampaign', 'Primavera (Facebook)'])
+    expect(options().supplyOptions.map(({ label }) => label)).toEqual(['form.fields.relatedSupplyNone', 'Guantes'])
+    expect(asked().filter((endpoint) => !endpoint?.includes('clinicId=norte'))).toEqual([])
+  })
+
+  it('are not asked for when the person has no access to them', () => {
+    vi.mocked(useApi).mockClear()
+    access.allowed = false
+    options()
+    expect(asked()).toEqual([null, null, null])
   })
 })

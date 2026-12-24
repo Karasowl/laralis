@@ -169,7 +169,8 @@
       "deleteError": "No se pudo eliminar el gasto.",
       "hiddenByFilters": "No aparece en la lista porque los filtros que tienes puestos lo dejan fuera.",
       "loadError": "No se pudieron cargar los gastos",
-      "chartsLoadError": "No se pudieron cargar las gráficas y las alertas"
+      "chartsLoadError": "No se pudieron cargar las gráficas y las alertas",
+      "campaignsLoadError": "No se pudieron cargar las campañas"
     },
     "categories": {
       "equipos": "Equipos",

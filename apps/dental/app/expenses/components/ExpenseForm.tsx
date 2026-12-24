@@ -205,7 +205,7 @@ export function ExpenseForm({
             )}
           />
           {selectedCategory === EXPENSE_CATEGORIES.MARKETING && (
-            <SelectField
+            <RemoteSelectField
               label={t('form.fields.campaign')}
               value={selectedCampaign}
               onChange={(value) => {
@@ -213,6 +213,8 @@ export function ExpenseForm({
               }}
               options={withCurrent(campaignOptions, expense?.campaign_id, keptLink)}
               helperText={t('form.fields.campaignHelp')}
+              failedTitle={t('messages.campaignsLoadError')}
+              onRetry={failedLists.campaigns}
             />
           )}
         </FormGrid>

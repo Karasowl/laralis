@@ -6,7 +6,7 @@ import { categoryNamer } from '@/app/fixed-costs/category-breakdown'
 import { useAccess } from '@/components/pricing/use-access'
 import { useApi } from '@/hooks/use-api'
 import { useCategories } from '@/hooks/use-categories'
-import { useCampaigns } from '@/hooks/use-campaigns'
+import type { Campaign } from '@/hooks/use-campaigns'
 import { type ExpenseFormData, EXPENSE_CATEGORIES, type ExpenseWithRelations } from '@/lib/types/expenses'
 import { getCategoryDisplayName } from '@/lib/format'
 import { getLocalDateISO } from '@/lib/utils'
@@ -18,7 +18,7 @@ interface Option {
 }
 
 /** The lists of the form that could not be read, each one with the way to ask for it again */
-export type FailedLists = Partial<Record<'categories' | 'fixedCosts' | 'supplies', () => void>>
+export type FailedLists = Partial<Record<'campaigns' | 'categories' | 'fixedCosts' | 'supplies', () => void>>
 
 // Without rows and with an error. When only the last reading failed, the ones from before still count
 const isUnread = (list: { loading: boolean; error: unknown }, rows: unknown[] = []) =>
@@ -102,7 +102,8 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const categoriesApi = useCategories('expenses')
   const expenseCategories = categoriesApi.categories
   const { categories: fixedCostCategories } = useCategories('fixed_costs')
-  const { campaigns } = useCampaigns({ activeOnly: true })
+  const campaignsEndpoint = clinicId && allowed('campaigns.view') ? `/api/marketing/campaigns?active=true&clinicId=${clinicId}` : null
+  const campaignsApi = useApi<{ data: Campaign[] }>(campaignsEndpoint, { autoFetch: true })
   const fixedCostsEndpoint = clinicId && allowed('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
   const fixedCostsApi = useApi<{ data: Array<{ id: string; concept: string; category: string }> }>(
     fixedCostsEndpoint,
@@ -183,14 +184,14 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const campaignOptions: Option[] = useMemo(() => {
     return [
       { value: 'none', label: t('form.fields.noCampaign') },
-      ...campaigns.map((campaign) => ({
+      ...(campaignsApi.data?.data || []).map((campaign) => ({
         value: campaign.id,
         label: campaign.platform?.display_name
           ? `${campaign.name} (${campaign.platform.display_name})`
           : campaign.name,
       })),
     ]
-  }, [campaigns, t])
+  }, [campaignsApi.data, t])
 
   // Fixed cost options for budget linking, with the same category names as their own screen
   const fixedCostOptions: Option[] = useMemo(() => {
@@ -205,6 +206,7 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   }, [fixedCostsApi.data, fixedCostCategories, locale, t, tRoot])
 
   const failedLists: FailedLists = {
+    campaigns: isUnread(campaignsApi, campaignsApi.data?.data) ? campaignsApi.get : undefined,
     categories: isUnread(categoriesApi, expenseCategories) ? categoriesApi.refresh : undefined,
     fixedCosts: isUnread(fixedCostsApi, fixedCostsApi.data?.data) ? fixedCostsApi.get : undefined,
     supplies: isUnread(suppliesApi, suppliesApi.data?.data) ? suppliesApi.get : undefined,

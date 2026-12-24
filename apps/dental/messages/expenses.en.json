@@ -169,7 +169,8 @@
       "deleteError": "Could not delete the expense.",
       "hiddenByFilters": "It is not in the list because the filters you chose leave it out.",
       "loadError": "The expenses could not be loaded",
-      "chartsLoadError": "The charts and the alerts could not be loaded"
+      "chartsLoadError": "The charts and the alerts could not be loaded",
+      "campaignsLoadError": "The campaigns could not be loaded"
     },
     "categories": {
       "equipos": "Equipment",

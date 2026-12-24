@@ -220,9 +220,10 @@ describe('ExpenseForm', () => {
     ['categories', 'services.categories_error', /^form\.fields\.category/],
     ['fixedCosts', 'fixedCosts.loadFailed', 'form.fields.relatedFixedCost'],
     ['supplies', 'supplies.loadFailed', 'form.fields.relatedSupply'],
+    ['campaigns', 'messages.campaignsLoadError', 'form.fields.campaign'],
   ] as const)('says next to its field that a list could not be read, and asks for it again: %s', (list, title, label) => {
     const again = vi.fn()
-    const { rerender } = render(<Fixture failedLists={{ [list]: again }} />)
+    const { rerender } = render(<Fixture values={{ category: 'Marketing' }} failedLists={{ [list]: again }} />)
     expect(screen.getByRole('alert').textContent).toContain(title)
     const button = screen.getByRole('button', { name: 'retry' })
     button.focus()
