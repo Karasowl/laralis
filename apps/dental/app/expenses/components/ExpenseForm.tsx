@@ -14,6 +14,7 @@ import {
   type ExpenseWithRelations,
   ALL_EXPENSE_CATEGORIES,
   EXPENSE_CATEGORIES,
+  isVariablePurchase,
 } from '@/lib/types/expenses'
 import { ExpensePurchaseFields } from './ExpensePurchaseFields'
 import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
@@ -226,7 +227,10 @@ export function ExpenseForm({
           <SelectField
             label={t('fields.expense_category')}
             value={form.watch('expense_category') || 'other'}
-            onChange={(value) => form.setValue('expense_category', value)}
+            onChange={(value) => {
+              form.setValue('expense_category', value)
+              form.setValue('is_variable', isVariablePurchase(form.getValues()))
+            }}
             options={[
               { value: ALL_EXPENSE_CATEGORIES.MATERIALS, label: t('expenseCategories.materials') },
               { value: ALL_EXPENSE_CATEGORIES.LAB_FEES, label: t('expenseCategories.lab_fees') },

@@ -18,6 +18,7 @@ vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect()
 
 const saved = vi.fn()
 const OTHER = [{ value: 'Otros', label: 'Otros' }]
+const SUPPLIES = [{ value: 'none', label: 'none' }, { value: 'gloves', label: 'Guantes' }]
 
 function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expense?: ExpenseWithRelations }) {
   const form = useForm<ExpenseFormData>({
@@ -34,7 +35,7 @@ function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expen
         expense={expense}
         categoryOptions={OTHER}
         getSubcategoriesForCategory={() => []}
-        supplyOptions={[]}
+        supplyOptions={SUPPLIES}
         campaignOptions={[]}
         fixedCostOptions={[]}
       />
@@ -46,6 +47,12 @@ function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expen
 const field = (label: string) => screen.getByLabelText(new RegExp(`^${label.replace(/\./g, '\\.')}`)) as HTMLInputElement
 const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
 const save = () => fireEvent.click(screen.getByText('save'))
+/** Radix keeps a native select beside each list */
+const choose = (value: string, offered = value) => {
+  const lists = Array.from(document.querySelectorAll('select'))
+  fireEvent.change(lists.find((list) => list.querySelector(`option[value="${offered}"]`))!, { target: { value } })
+}
+const isVariable = () => screen.getByLabelText('fields.is_variable').getAttribute('aria-checked') === 'true'
 const expense = (row: Partial<ExpenseWithRelations>) =>
   ({ id: 'e', clinic_id: 'a', expense_date: '2026-12-10', category: 'Otros', amount_cents: 5000, ...row }) as ExpenseWithRelations
 
@@ -81,6 +88,37 @@ describe('ExpenseForm', () => {
       expect(saved.mock.lastCall?.[0]).toEqual({ ...changes, vendor: 'Telmex' })
       unmount()
     }
+  })
+
+  it('marks as variable what changes with the treatments, and the person can say otherwise', () => {
+    render(<Fixture />)
+    expect(isVariable()).toBe(false)
+    for (const [type, variable] of [['materials', true], ['rent', false], ['lab_fees', true], ['other', false], ['supplies_dental', true]] as const) {
+      choose(type)
+      expect([type, isVariable()]).toEqual([type, variable])
+    }
+    fireEvent.click(screen.getByLabelText('fields.is_variable'))
+    expect(isVariable()).toBe(false)
+  })
+
+  it('marks as variable the purchase of a supply, and goes back to the type without it', () => {
+    render(<Fixture />)
+    choose('gloves')
+    expect(isVariable()).toBe(true)
+    choose('none', 'gloves')
+    expect(isVariable()).toBe(false)
+  })
+
+  it('shows the boxes empty once the purchase has no supply', async () => {
+    render(<Fixture expense={expense({ related_supply_id: 'gloves', quantity: 3 })} />)
+    expect(field('form.fields.quantity').value).toBe('3')
+    choose('none', 'gloves')
+    choose('gloves')
+    expect(field('form.fields.quantity').value).toBe('')
+    saved.mockClear()
+    type('form.fields.quantity', '4')
+    save()
+    await waitFor(() => expect(saved.mock.lastCall?.[0]).toMatchObject({ quantity: 4 }))
   })
 
   it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', () => {

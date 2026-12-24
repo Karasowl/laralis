@@ -5,7 +5,7 @@ import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useFieldError } from '@/components/pricing/use-field-error'
-import type { ExpenseFormData } from '@/lib/types/expenses'
+import { isVariablePurchase, type ExpenseFormData } from '@/lib/types/expenses'
 
 interface ExpensePurchaseFieldsProps {
   form: UseFormReturn<ExpenseFormData>
@@ -29,8 +29,10 @@ export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }
             value={selectedSupply}
             onChange={(value) => {
               form.setValue('related_supply_id', value === 'none' ? undefined : value)
+              form.setValue('is_variable', isVariablePurchase(form.getValues()))
               if (value === 'none') {
-                form.setValue('quantity', undefined)
+                // With undefined the field would show again the number it had when it opened
+                form.setValue('quantity', '' as never)
                 form.clearErrors('quantity')
               }
             }}

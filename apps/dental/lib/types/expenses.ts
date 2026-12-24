@@ -23,6 +23,11 @@ export const ALL_EXPENSE_CATEGORIES = {
   ...FIXED_EXPENSE_CATEGORIES
 } as const
 
+/** What changes with the treatments. Everything else is paid every month, with patients or without them */
+export const isVariablePurchase = (expense: { expense_category?: string; related_supply_id?: string }) =>
+  Boolean(expense.related_supply_id) ||
+  Object.values(VARIABLE_EXPENSE_CATEGORIES).some((category) => category === expense.expense_category)
+
 export type ExpenseCategoryType = typeof ALL_EXPENSE_CATEGORIES[keyof typeof ALL_EXPENSE_CATEGORIES]
 
 // Recurrence interval types
