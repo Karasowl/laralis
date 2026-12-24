@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { FormModal } from '@/components/ui/form-modal'
+import { useWindowFocus } from './window-helpers'
 
 interface DiscardDialogProps {
   open: boolean
@@ -12,6 +13,7 @@ interface DiscardDialogProps {
 /** Asked before closing a form with something written: one touch outside would throw it away */
 export function DiscardDialog({ open, onKeepEditing, onDiscard }: DiscardDialogProps) {
   const t = useTranslations('treatments.discard')
+  useWindowFocus(open)
 
   return (
     <FormModal

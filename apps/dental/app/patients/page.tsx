@@ -7,6 +7,7 @@ import { Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { DeleteDialog } from '@/app/treatments/components/DeleteDialog'
 import { ListSearch } from '@/app/treatments/components/ListSearch'
+import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/DataTable'
@@ -39,7 +40,10 @@ export default function PatientsPage() {
   const [dialogTarget, setDialogTarget] = useState<PatientDialogTarget | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ListedPatient | null>(null)
   const [viewId, setViewId] = useState<string | null>(null)
-  const viewed = patients.find((patient) => patient.id === viewId)
+  const viewed = patients.find((patient) => patient.id === viewId) ?? null
+  const shownDetails = useLastShown(viewed)
+  const shownDelete = useLastShown(deleteTarget)
+  useWindowFocus(viewed !== null)
   usePatientFromAddress(!loading && !loadFailed, patients, setViewId)
 
   const { columns, mobileColumns } = usePatientColumns({
@@ -114,20 +118,21 @@ export default function PatientsPage() {
         />
 
         <FormModal
-          open={viewed !== undefined}
+          open={viewed !== null}
           onOpenChange={(open) => !open && setViewId(null)}
           title={t('patients.patient_details')}
           showFooter={false}
           maxWidth="lg"
+          className={FIT_SCREEN}
         >
-          {viewed && <PatientDetails patient={viewed} />}
+          {shownDetails && <PatientDetails patient={shownDetails} />}
         </FormModal>
 
         <DeleteDialog
           open={deleteTarget !== null}
           title={t('patients.delete_patient')}
           description={t('patients.delete_description', {
-            name: `${deleteTarget?.first_name} ${deleteTarget?.last_name ?? ''}`.trim(),
+            name: `${shownDelete?.first_name} ${shownDelete?.last_name ?? ''}`.trim(),
           })}
           onClose={() => setDeleteTarget(null)}
           onDelete={async () => deleteTarget ? deletePatient(deleteTarget.id) : { ok: true }}

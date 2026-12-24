@@ -17,6 +17,7 @@ import type { SaveResult } from '@/hooks/use-treatments'
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { useReturnFocus } from './window-helpers'
 
 interface PaymentDialogProps {
   open: boolean
@@ -43,6 +44,7 @@ export function PaymentDialog({
   const [amount, setAmount] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [balanceChanged, setBalanceChanged] = useState(false)
+  useReturnFocus(open)
 
   const treatmentId = treatment?.id
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
@@ -83,7 +85,7 @@ export function PaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CreditCard className="h-5 w-5" />
@@ -102,7 +104,7 @@ export function PaymentDialog({
                 <span className="text-sm text-muted-foreground">
                   {t('remainingBalance')}
                 </span>
-                <span className="text-lg font-semibold text-orange-600 dark:text-orange-400">
+                <span className="text-lg font-semibold text-orange-700 dark:text-orange-400">
                   {formatCurrency(balanceCents)}
                 </span>
               </div>

@@ -31,6 +31,7 @@ import {
 import { DiscardDialog } from './DiscardDialog'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
+import { FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
 
 export type TreatmentDialogTarget =
   | { kind: 'create'; values: Partial<TreatmentFormData> }
@@ -78,7 +79,9 @@ export function TreatmentDialog({
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-  const editing = target?.kind === 'edit' ? target.treatment : null
+  const shown = useLastShown(target)
+  const editing = shown?.kind === 'edit' ? shown.treatment : null
+  useWindowFocus(target !== null)
 
   const start = (values: TreatmentFormData) => {
     opened.current = values
@@ -215,6 +218,7 @@ export function TreatmentDialog({
         cancelLabel={t('common.cancel')}
         submitLabel={t('common.save')}
         maxWidth="2xl"
+        className={FIT_SCREEN}
         secondaryAction={editing ? undefined : { label: t('common.saveAndAddAnother'), onClick: submitAndAddAnother }}
       >
         {isMissingSetup(failedCode) && <MissingSetup />}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useReturnFocus } from '@/app/treatments/components/window-helpers'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +37,7 @@ export function RefundDialog({
   const tCommon = useTranslations('common')
   const [reason, setReason] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  useReturnFocus(open)
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) setReason('')
@@ -52,7 +54,7 @@ export function RefundDialog({
   return (
     // Escape while it is being saved would throw the reason away before knowing if it was
     <AlertDialog open={open} onOpenChange={(next) => !isSubmitting && handleOpenChange(next)}>
-      <AlertDialogContent className="max-w-md">
+      <AlertDialogContent className="max-h-[95vh] max-w-md overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{title || t('title')}</AlertDialogTitle>
           <AlertDialogDescription className="text-sm">

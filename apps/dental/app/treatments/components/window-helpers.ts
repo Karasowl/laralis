@@ -1,0 +1,58 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+/**
+ * The middle of the shared window shrinks to what the screen leaves. Without this a short screen,
+ * or a phone lying down, cuts the buttons at the bottom.
+ */
+export const FIT_SCREEN = 'grid-rows-[auto_auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]'
+
+/** The last value that was there. A window still shows it while it slides out, when it is already null */
+export function useLastShown<T>(value: T | null): T | null {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  return value ?? last
+}
+
+/**
+ * The shared form window opens without taking the focus, and the keyboard would go on behind it.
+ * This takes it there, and back to the button that opened it when it closes.
+ */
+export function useWindowFocus(isOpen: boolean) {
+  useEffect(() => {
+    if (!isOpen) return
+    // After the window before this one, if there was one, has given the focus back
+    const opener = findOpener()
+    const frame = requestAnimationFrame(() => {
+      const windows = document.querySelectorAll<HTMLElement>('[role="dialog"]')
+      const newest = windows[windows.length - 1]
+      if (!newest) return
+      // The blue ring is for what can be used, not for the window around it
+      newest.style.outline = 'none'
+      newest.focus({ preventScroll: true })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      opener?.focus({ preventScroll: true })
+    }
+  }, [isOpen])
+}
+
+/** For the windows that take the focus by themselves and do not give it back */
+export function useReturnFocus(isOpen: boolean) {
+  const opener = useRef<HTMLElement | null>(null)
+  // Before the window has it
+  useLayoutEffect(() => {
+    if (isOpen) opener.current = findOpener()
+  }, [isOpen])
+  // Once the window has let it go, or it would take it back
+  useEffect(() => {
+    if (isOpen) return () => opener.current?.focus({ preventScroll: true })
+  }, [isOpen])
+}
+
+/** An option of a menu goes away with it. The button of the menu stays, and is what gives it its name */
+function findOpener(): HTMLElement | null {
+  const active = document.activeElement as HTMLElement | null
+  const menuButtonId = active?.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+  return menuButtonId ? document.getElementById(menuButtonId) : active
+}

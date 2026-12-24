@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { useReturnFocus } from './window-helpers'
 
 interface DeleteDialogProps {
   open: boolean
@@ -18,6 +19,7 @@ export function DeleteDialog({ open, title, description, onClose, onDelete }: De
   const [isDeleting, setIsDeleting] = useState(false)
   // The dialog asks to close in the same touch that confirms, before the state above changes
   const isBusy = useRef(false)
+  useReturnFocus(open)
 
   const confirm = async () => {
     if (isBusy.current) return
