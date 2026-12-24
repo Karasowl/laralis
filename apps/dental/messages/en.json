@@ -3292,7 +3292,7 @@
     "subtitle": "Calculate minimum revenue needed to cover costs",
     "refresh": "Refresh",
     "fixed_costs": "Fixed Costs",
-    "monthly_fixed": "Monthly fixed expenses",
+    "monthly_fixed": "Monthly fixed costs with depreciation",
     "break_even": "Break-even Point",
     "minimum_revenue": "Minimum revenue required",
     "monthly_target": "Monthly Target",

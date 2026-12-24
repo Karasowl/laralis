@@ -462,10 +462,10 @@
   "emailSentDescription": "EmailSentDescription",
   "emailSentTitle": "EmailSentTitle",
   "entities": {
-    "campaign": "Campaign",
-    "category": "Category",
-    "source": "Source",
-    "supply": "Supply"
+    "campaign": "Campaña",
+    "category": "Categoría",
+    "source": "Vía de llegada",
+    "supply": "Insumo"
   },
   "equilibrium_settings": "Equilibrium Settings",
   "error_loading": "Error Loading",
@@ -653,7 +653,7 @@
   "total_expenses": "Total Expenses",
   "total_fixed_costs": "Total Fixed Costs",
   "total_productive_time": "Total Productive Time",
-  "total_revenue": "Total Revenue",
+  "total_revenue": "Ingresos totales",
   "total_services": "Total Services",
   "total_transactions": "Total Transactions",
   "typeDeleteToConfirm": "TypeDeleteToConfirm",

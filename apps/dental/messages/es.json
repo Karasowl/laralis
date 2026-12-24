@@ -3249,7 +3249,7 @@
     "subtitle": "Cálculo del ingreso mínimo necesario para cubrir costos",
     "refresh": "Actualizar",
     "fixed_costs": "Costos Fijos",
-    "monthly_fixed": "Gastos fijos mensuales",
+    "monthly_fixed": "Fijos mensuales con depreciación",
     "break_even": "Punto de Equilibrio",
     "minimum_revenue": "Ingreso mínimo requerido",
     "monthly_target": "Meta Mensual",
