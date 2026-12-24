@@ -97,7 +97,8 @@ async function request(url: string, init: RequestInit): Promise<string> {
 
 const RETRY_DELAYS_MS = [1000, 3000]
 const GET_TIMEOUT_MS = 30_000
-const MAX_ANSWERS = 100
+/** In characters. A clinic with ten years of treatments fits, and a small phone does not run out of memory. */
+const MAX_REMEMBERED = 20_000_000
 
 /** Goes up every time that what was asked before may no longer be true. */
 let version = 0
@@ -172,14 +173,28 @@ async function load(url: string, askedAt: number): Promise<unknown> {
   if (known && known.version > askedAt) return body
   answers.delete(url)
   answers.set(url, { text, body, version: askedAt, at: Date.now() })
-  if (answers.size > MAX_ANSWERS) answers.delete(answers.keys().next().value as string)
+  forgetOldest()
   return body
+}
+
+/** The newest always stays, whatever its size. */
+function forgetOldest() {
+  const oldestFirst = Array.from(answers.entries())
+  let size = oldestFirst.reduce((total, [, answer]) => total + answer.text.length, 0)
+  for (const [url, answer] of oldestFirst.slice(0, -1)) {
+    if (size <= MAX_REMEMBERED) return
+    size -= answer.text.length
+    answers.delete(url)
+  }
 }
 
 /** Whether nothing changed since this address was last asked for. */
 export function isUpToDate(url: string) {
   return inFlight.has(url) || answers.get(url)?.version === version
 }
+
+/** What was asked less than this ago is not asked again just because another component shows it. */
+export const RECENT_MS = 10_000
 
 /** The last answer of an address and when it arrived, unless something changed since it was asked. */
 export function knownAnswer(url: string): { body: unknown; at: number } | undefined {

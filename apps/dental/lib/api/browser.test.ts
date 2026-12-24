@@ -3,6 +3,7 @@ import {
   ApiError,
   expireAnswers,
   getJson,
+  knownAnswer,
   requestErrorMessage,
   sendJson,
   setOfflineMessage,
@@ -58,6 +59,19 @@ describe('getJson', () => {
     fetchMock.mockImplementation(async () => json({ data: [1, 2] }))
     expect(await getJson(url)).toEqual({ data: [1, 2] })
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('forgets the oldest answers when they take too much memory', async () => {
+    const [old, big, recent] = [newUrl(), newUrl(), newUrl()]
+    fetchMock.mockImplementation(async (url: string) => json(url === big ? 'x'.repeat(20_000_000) : { url }))
+    await getJson(old)
+    await getJson(big)
+    expect(knownAnswer(old)).toBeUndefined()
+    expect(knownAnswer(big)).toBeDefined()
+
+    await getJson(recent)
+    expect(knownAnswer(big)).toBeUndefined()
+    expect(knownAnswer(recent)?.body).toEqual({ url: recent })
   })
 
   it('tries again when the server fails for a moment', async () => {

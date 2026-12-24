@@ -2,8 +2,10 @@
 
 import { ReactNode, useEffect, useMemo } from 'react'
 import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
+import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
+  RECENT_MS,
   SESSION_URL,
   expireAnswers,
   setOfflineMessage,
@@ -11,7 +13,7 @@ import {
   watchConnection,
 } from '@/lib/api/browser'
 import { changeFinished, changeStarted, refreshScreen } from '@/lib/api/browser-cache'
-import { noticeConnection, noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
+import { forgetLoadFailures, noticeConnection, noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
 
 interface SwrProviderProps {
   children: ReactNode
@@ -32,7 +34,9 @@ if (typeof window !== 'undefined') {
 /** How every screen loads, remembers and refreshes what it shows of /api. */
 export function SwrProvider({ children }: SwrProviderProps) {
   const t = useTranslations()
+  const pathname = usePathname()
 
+  useEffect(() => forgetLoadFailures, [pathname])
   useEffect(() => {
     setOfflineMessage(t('connection.offline'))
     return watchConnection((isWaiting) => noticeConnection(isWaiting, t))
@@ -43,14 +47,14 @@ export function SwrProvider({ children }: SwrProviderProps) {
     () => ({
       revalidateOnFocus: true,
       focusThrottleInterval: 5000,
-      dedupingInterval: 2000,
+      dedupingInterval: RECENT_MS,
       // Both are done here for every hook, also for those that do not use SWR.
       revalidateOnReconnect: false,
       shouldRetryOnError: false,
       // getJson returns the same object while the content is the same, so there is nothing to compare.
       compare: Object.is,
-      onError: (error) => noticeLoadFailure(error, t),
-      onSuccess: noticeLoaded,
+      onError: (error, url) => noticeLoadFailure(url, error, t),
+      onSuccess: (_, url) => noticeLoaded(url),
     }),
     [t]
   )

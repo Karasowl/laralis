@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { ApiError } from './browser'
+import { ApiError, knownAnswer } from './browser'
 import { refreshScreen } from './browser-cache'
 
 type Translate = (key: string) => string
@@ -7,12 +7,18 @@ type Translate = (key: string) => string
 const CONNECTION = 'connection'
 const LOAD_FAILED = 'load-failed'
 
-let failed = false
+/** The addresses of this screen that could not be loaded. */
+const failed = new Set<string>()
 
-/** Something on screen could not be loaded, so an empty list or a zero there is not real. */
-export function noticeLoadFailure(error: unknown, t: Translate) {
-  if (!(error instanceof ApiError && error.passing)) return
-  failed = true
+/**
+ * Something could not be loaded, so an empty list or a zero on screen may not be real.
+ *
+ * It says nothing while the last answer still counts: checking it again failed, but what is on screen
+ * is as good as before.
+ */
+export function noticeLoadFailure(url: string, error: unknown, t: Translate) {
+  if (!(error instanceof ApiError && error.passing) || knownAnswer(url)) return
+  failed.add(url)
   toast.error(t('connection.loadFailed'), {
     id: LOAD_FAILED,
     duration: Infinity,
@@ -20,9 +26,14 @@ export function noticeLoadFailure(error: unknown, t: Translate) {
   })
 }
 
-export function noticeLoaded() {
-  if (failed) toast.dismiss(LOAD_FAILED)
-  failed = false
+export function noticeLoaded(url: string) {
+  if (failed.delete(url) && failed.size === 0) toast.dismiss(LOAD_FAILED)
+}
+
+/** Another screen is open, and what failed belonged to the previous one. */
+export function forgetLoadFailures() {
+  if (failed.size > 0) toast.dismiss(LOAD_FAILED)
+  failed.clear()
 }
 
 /** What is being loaded waits for the connection and will arrive on its own. */

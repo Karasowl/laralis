@@ -4,7 +4,16 @@ import { useCallback, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ApiError, getJson, knownAnswer, requestErrorMessage, sendJson, settledSoon } from '@/lib/api/browser'
+import {
+  ApiError,
+  RECENT_MS,
+  getJson,
+  isUpToDate,
+  knownAnswer,
+  requestErrorMessage,
+  sendJson,
+  settledSoon,
+} from '@/lib/api/browser'
 import { useOnScreen, useRefresher } from '@/lib/api/browser-cache'
 import { noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
 
@@ -112,78 +121,78 @@ export function useApi<T = any>(endpoint: string | null, opts: UseApiOptions = {
 
 type ParallelRequest = { endpoint: string; options?: ApiOptions }
 
-/** Going to another screen and coming straight back does not ask for everything again. */
-const RECENT_MS = 5000
+/** What takes the place of a part that could not be loaded. */
 const NOTHING = Object.freeze({})
 
-/** Loads one part. Without permission for it, the other parts are shown all the same. */
-async function loadPart({ endpoint, options }: ParallelRequest): Promise<unknown> {
-  if (options?.method && options.method !== 'GET') return sendJson(endpoint, options)
-  try {
-    return await getJson(endpoint)
-  } catch (error) {
-    if (error instanceof ApiError && !error.passing) return NOTHING
-    throw error
-  }
-}
-
-const sameParts = (left: ParallelRequest[], right: ParallelRequest[]) =>
-  left.map((part) => part.endpoint).join() === right.map((part) => part.endpoint).join()
+const isRead = ({ options }: ParallelRequest) => (options?.method ?? 'GET') === 'GET'
 
 /**
  * Loads several addresses together, for screens that keep the result in their own state.
  *
- * What was loaded before is delivered at once and checked afterwards. When the check finds something
- * new, fetchAll changes, and the screens that load with it do it again, this time without waiting.
+ * A part that fails is delivered as {}, so the others are shown all the same. If nothing changed since
+ * it was last loaded, its last answer is delivered instead, because it is still true.
+ *
+ * A screen that has just been opened gets at once what is known, and it is checked afterwards. When the
+ * check finds something new, fetchAll changes and the screens that load with it do it again.
  */
 export function useParallelApi() {
   const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [round, setRound] = useState(0)
+  const wasUsed = useRef(false)
   const latest = useRef<{ parts: ParallelRequest[]; values?: unknown[] }>({ parts: [] })
+
+  const loadPart = useCallback(
+    async (part: ParallelRequest): Promise<unknown> => {
+      const { endpoint, options } = part
+      try {
+        const body = isRead(part) ? await getJson(endpoint) : await sendJson(endpoint, options)
+        noticeLoaded(endpoint)
+        return body
+      } catch (error) {
+        noticeLoadFailure(endpoint, error, t)
+        return (isRead(part) && knownAnswer(endpoint)?.body) || NOTHING
+      }
+    },
+    [t]
+  )
 
   const check = useCallback(async () => {
     const shown = latest.current
+    // What is still loading brings the latest already.
     if (!shown.values) return
-    try {
-      const values = await Promise.all(shown.parts.map(loadPart))
-      const isNew = values.length !== shown.values.length || values.some((value, i) => value !== shown.values?.[i])
-      if (isNew && shown === latest.current) setRound((count) => count + 1)
-    } catch (error) {
-      noticeLoadFailure(error, t)
-    }
-  }, [t])
-  useRefresher(check)
+    const values = await Promise.all(shown.parts.map(loadPart))
+    const isNew = values.some((value, index) => value !== shown.values?.[index])
+    const isWorse = values.some((value, index) => value === NOTHING && shown.values?.[index] !== NOTHING)
+    if (isNew && !isWorse && shown === latest.current) setRound((count) => count + 1)
+  }, [loadPart])
+  const refresh = useCallback(() => {
+    if (!latest.current.parts.every(({ endpoint }) => isUpToDate(endpoint))) void check()
+  }, [check])
+  useRefresher(refresh)
 
   const fetchAll = useCallback(
     async <T extends any[]>(parts: ParallelRequest[]): Promise<T> => {
       const call: typeof latest.current = { parts }
       latest.current = call
+      const known = parts.map((part) => (isRead(part) ? knownAnswer(part.endpoint) : undefined))
+      const isRecent = known.every((answer) => answer !== undefined && Date.now() - answer.at < RECENT_MS)
+      const hasJustOpened = !wasUsed.current
+      wasUsed.current = true
 
-      const known = parts.map((part) => knownAnswer(part.endpoint))
-      if (known.every((answer) => answer !== undefined)) {
+      if (isRecent || (hasJustOpened && !known.includes(undefined))) {
         call.values = known.map((answer) => answer?.body)
-        if (known.some((answer) => answer && Date.now() - answer.at > RECENT_MS)) void check()
-        return call.values as T
+        if (!isRecent) void check()
+        return [...call.values] as T
       }
 
       setLoading(true)
-      try {
-        call.values = await Promise.all(parts.map(loadPart))
-        noticeLoaded()
-      } catch (error) {
-        call.values = []
-        noticeLoadFailure(error, t)
-        if (sameParts(latest.current.parts, parts)) throw new Error(requestErrorMessage(error, t))
-      } finally {
-        if (latest.current === call) setLoading(false)
-      }
-      // The screen has asked for something else meanwhile. This answer would replace the right one.
-      if (!sameParts(latest.current.parts, parts)) return new Promise<T>(() => {})
-      return call.values as T
+      call.values = await Promise.all(parts.map(loadPart))
+      if (latest.current === call) setLoading(false)
+      return [...call.values] as T
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new round is what makes fetchAll change
-    [check, round, t]
+    [check, loadPart, round]
   )
 
   return { fetchAll, loading }

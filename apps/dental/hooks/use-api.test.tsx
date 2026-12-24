@@ -53,7 +53,7 @@ describe('useApi', () => {
 
     // Meanwhile somebody adds a row from another computer.
     api.on(path, { body: ['Ana', 'Luis'] })
-    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(15_000)
     const seen: unknown[] = []
     const again = renderHook(
       () => {
@@ -118,20 +118,25 @@ describe('useApi', () => {
     await waitFor(() => expect(back.result.current.data).toEqual(['Ana', 'Luis']))
   })
 
-  it('keeps what is on screen when checking it fails', async () => {
+  it('keeps quiet when checking what is on screen fails, unless a change made it old', async () => {
     const path = newPath()
     api.on(path, { body: ['Ana'] })
     const { result } = renderHook(() => useApi(path, { autoFetch: true }), { wrapper })
     await waitFor(() => expect(result.current.data).toEqual(['Ana']))
 
     vi.useFakeTimers()
-    api.on(path, { status: 500, body: { error: 'Internal server error' } })
+    api.on(path, { status: 500, body: {} }).on('POST /api/patients', { status: 201, body: {} })
     await act(async () => {
       void result.current.refetch()
       await vi.advanceTimersByTimeAsync(5000)
     })
+    expect(mocks.notices.error).not.toHaveBeenCalled()
 
-    expect(result.current).toMatchObject({ data: ['Ana'], error: null, loading: false })
+    await act(async () => {
+      await fetch('/api/patients', { method: 'POST' })
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(result.current.data).toEqual(['Ana'])
     expect(mocks.notices.error).toHaveBeenCalledWith('connection.loadFailed', expect.objectContaining({ id: 'load-failed' }))
   })
 
@@ -178,39 +183,57 @@ describe('useParallelApi', () => {
     expect(result.current.loading).toBe(false)
   })
 
-  it('does not pass off a failure as a zero', async () => {
+  it('says that a part could not be loaded, and delivers the others', async () => {
     vi.useFakeTimers()
-    const path = newPath()
-    api.on(path, new TypeError('Failed to fetch'))
+    const [works, broken] = [newPath(), newPath()]
+    api.on(works, { body: { total: 5 } }).on(broken, { status: 500, body: { error: 'Internal server error' } })
     const { result } = renderHook(() => useParallelApi(), { wrapper })
 
-    let failure: unknown
+    const delivered = vi.fn()
     await act(async () => {
-      load(result.current.fetchAll, path).catch((error) => {
-        failure = error
-      })
+      void load(result.current.fetchAll, works, broken).then(delivered)
       await vi.advanceTimersByTimeAsync(5000)
     })
-    expect(failure).toEqual(new Error('connection.offline'))
+    expect(delivered).toHaveBeenCalledWith([{ total: 5 }, {}])
     expect(mocks.notices.error).toHaveBeenCalledWith('connection.loadFailed', expect.anything())
   })
 
-  it('ignores the answer of a filter that is no longer on screen', async () => {
-    const [january, february] = [newPath(), newPath()]
-    let finishJanuary = () => {}
-    api.on(january, () => new Promise((resolve) => (finishJanuary = () => resolve({ body: 'january' }))))
-    api.on(february, { body: 'february' })
+  it('keeps quiet when a refresh fails, because what is on screen is still true', async () => {
+    vi.useFakeTimers()
+    const path = newPath()
+    api.on(path, { body: { total: 5 } })
+    const { result } = renderHook(() => useParallelApi(), { wrapper })
+    await act(async () => void (await load(result.current.fetchAll, path)))
+
+    // The dashboard loads its numbers again every five minutes.
+    await vi.advanceTimersByTimeAsync(300_000)
+    api.on(path, new TypeError('Failed to fetch'))
+    const delivered = vi.fn()
+    await act(async () => {
+      void load(result.current.fetchAll, path).then(delivered)
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(api.count(path)).toBe(4)
+    expect(delivered).toHaveBeenCalledWith([{ total: 5 }])
+    expect(mocks.notices.error).not.toHaveBeenCalled()
+  })
+
+  it('answers two loads at the same time, each one with its own', async () => {
+    const [page, chart] = [newPath(), newPath()]
+    let finishPage = () => {}
+    api.on(page, () => new Promise((resolve) => (finishPage = () => resolve({ body: 'page' }))))
+    api.on(chart, { body: 'chart' })
     const { result } = renderHook(() => useParallelApi(), { wrapper })
 
     const shown: unknown[] = []
     await act(async () => {
-      void load(result.current.fetchAll, january).then((values) => shown.push(...values))
-      void load(result.current.fetchAll, february).then((values) => shown.push(...values))
+      void load(result.current.fetchAll, page).then((values) => shown.push(...values))
+      void load(result.current.fetchAll, chart).then((values) => shown.push(...values))
       await new Promise((resolve) => setTimeout(resolve, 5))
-      finishJanuary()
+      finishPage()
       await new Promise((resolve) => setTimeout(resolve, 5))
     })
-    expect(shown).toEqual(['february'])
+    expect(shown).toEqual(['chart', 'page'])
   })
 
   it('delivers at once what it knows and loads again only when it changed', async () => {
