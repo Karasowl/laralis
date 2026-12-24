@@ -60,8 +60,9 @@ export function useReturnFocus(isOpen: boolean) {
   useEffect(() => {
     if (!isOpen) return
     return () => {
-      const target = [opener.current, ...menus.current].find((button) => button?.isConnected)
-      target?.focus({ preventScroll: true })
+      const places = [opener.current, ...menus.current]
+      places.find((button) => button?.isConnected)?.focus({ preventScroll: true })
+      keepCursor(places)
     }
   }, [isOpen])
 
@@ -74,12 +75,33 @@ export function useReturnFocus(isOpen: boolean) {
  * when the row left the list, the one of the next row. Never a button that does something by itself,
  * because one more Enter would do it to somebody else.
  */
-function findRowMenus(button: HTMLElement | null) {
+export function findRowMenus(button: HTMLElement | null) {
   const cell = button?.closest('td')
   const row = cell?.parentElement
   const neighbour = row?.nextElementSibling ?? row?.previousElementSibling
   return [cell ?? button?.parentElement, cell && neighbour?.children[cell.cellIndex]]
     .map((place) => place?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? null)
+}
+
+/** The list has been read again long before this, also on a slow connection */
+const LONGEST_READ_MS = 30_000
+
+/**
+ * The list is read again after a change. When the first of these places that is there now leaves it
+ * with the cursor, the cursor goes on in the next one instead of going back to the start of the page.
+ */
+export function keepCursor(places: (HTMLElement | null)[]) {
+  const findPlace = () => places.find((place) => place?.isConnected)
+  const holder = findPlace()
+  if (!holder) return
+
+  const list = new MutationObserver(() => {
+    if (holder.isConnected) return
+    list.disconnect()
+    if (document.activeElement === document.body) findPlace()?.focus({ preventScroll: true })
+  })
+  list.observe(document.body, { childList: true, subtree: true })
+  setTimeout(() => list.disconnect(), LONGEST_READ_MS)
 }
 
 /** With the cursor in a number, the wheel of the mouse would change it instead of moving the page */

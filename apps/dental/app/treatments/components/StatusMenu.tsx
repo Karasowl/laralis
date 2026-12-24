@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Treatment } from '@/hooks/use-treatments'
+import { findRowMenus, keepCursor } from './window-helpers'
 
 type Status = Treatment['status']
 
@@ -24,12 +25,11 @@ interface StatusMenuProps {
   onChange?: (status: Status) => Promise<unknown>
 }
 
-/** The menu would take the keyboard to the first state, and one more Enter would save that one */
-const takeFocus = (option: HTMLElement | null) => option?.focus({ preventScroll: true })
-
 /** Changes the status from the list, without opening the form */
 export function StatusMenu({ value, onChange }: StatusMenuProps) {
   const t = useTranslations('treatments')
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
   if (!onChange) {
@@ -38,16 +38,20 @@ export function StatusMenu({ value, onChange }: StatusMenuProps) {
 
   const change = async (next: string) => {
     if (next === value) return
+    // With a filter on, the change may take this row out of the list
+    keepCursor([trigger.current, ...findRowMenus(trigger.current)])
     setIsSaving(true)
     await onChange(next as Status)
     setIsSaving(false)
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={isOpen} onOpenChange={(open) => setIsOpen(open && !isSaving)}>
+      {/* Not disabled while it saves: it would let the cursor go */}
       <DropdownMenuTrigger
+        ref={trigger}
         className="inline-flex min-h-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        disabled={isSaving}
+        aria-disabled={isSaving}
         aria-label={`${t('fields.status')}: ${t(`states.${value}`)}`}
       >
         <Badge variant={BADGE_VARIANT[value]} className="cursor-pointer whitespace-nowrap">
@@ -56,19 +60,31 @@ export function StatusMenu({ value, onChange }: StatusMenuProps) {
         </Badge>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        <DropdownMenuRadioGroup value={value} onValueChange={change}>
-          {STATUSES.map((status) => (
-            <DropdownMenuRadioItem
-              key={status}
-              ref={status === value ? takeFocus : undefined}
-              value={status}
-              className="min-h-[44px]"
-            >
-              {t(`states.${status}`)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <StatusOptions value={value} onChange={change} />
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+function StatusOptions({ value, onChange }: { value: Status; onChange: (status: string) => void }) {
+  const t = useTranslations('treatments')
+  const current = useRef<HTMLDivElement>(null)
+  // The menu would take the keyboard to the first state, and one more Enter would save that one.
+  // Only as it opens, or the arrows could not leave it
+  useLayoutEffect(() => current.current?.focus({ preventScroll: true }), [])
+
+  return (
+    <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+      {STATUSES.map((status) => (
+        <DropdownMenuRadioItem
+          key={status}
+          ref={status === value ? current : undefined}
+          value={status}
+          className="min-h-[44px]"
+        >
+          {t(`states.${status}`)}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
   )
 }

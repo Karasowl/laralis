@@ -168,6 +168,20 @@ describe('the windows of the zone', () => {
       await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu beto')))
     })
 
+    it('goes on in the next row when this one leaves the list after the window closed', async () => {
+      let leave: () => void = () => undefined
+      render(<List Window={({ open, close, remove }) => {
+        leave = remove
+        return <PaymentDialog open={open} onOpenChange={close} treatment={treatment} onSubmit={saved} />
+      }} />)
+      openFrom('pay ana')
+      fireEvent.submit(await screen.findByLabelText('paymentAmount'))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu ana')))
+
+      act(() => leave())
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu beto')))
+    })
+
     // The next Enter would charge the same patient again, or the one below
     it.each([
       ['something is still owed', () => {}, 'menu ana'],
