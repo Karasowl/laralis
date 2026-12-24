@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { isAnotherClinic, permissionError } from '@/app/api/assets/clinic-error'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
@@ -96,7 +96,21 @@ export const GET = withPermission('expenses.view', async (request, context) =>
   })
 )
 
-export const POST = withPermission('expenses.create', async (request, context) =>
+/** Lara says the clinic in what it sends and not in the address, and the cookie may be the one of another tab */
+async function sayClinicInAddress(request: NextRequest) {
+  const url = new URL(request.url)
+  const body = await request.text()
+  let clinicId: unknown
+  try {
+    clinicId = JSON.parse(body)?.clinic_id
+  } catch {}
+  if (typeof clinicId === 'string' && !url.searchParams.has('clinicId')) url.searchParams.set('clinicId', clinicId)
+  return new NextRequest(url, { method: request.method, headers: request.headers, body })
+}
+
+export const POST = async (request: NextRequest) => createExpense(await sayClinicInAddress(request))
+
+const createExpense = withPermission('expenses.create', async (request, context) =>
   withRouteContext(request, async ({ requestId }) => {
     const logger = createRouteLogger(requestId)
     try {

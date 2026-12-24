@@ -62,6 +62,7 @@ const WRITES: [string, (clinicId: string) => Promise<Response>][] = [
   ['a supply', (clinic_id) => send(createSupply, 'POST', '/supplies', { clinic_id, name: 'Guantes', category: 'insumo', presentation: 'caja', price_cents: 18990, portions: 100, stock_quantity: 0 })],
   ['a service', (clinic_id) => send(createService, 'POST', '/services', { clinic_id, name: 'Limpieza', category: 'otros', est_minutes: 45, margin_pct: 60, target_price: 650 })],
   ['an expense', (id) => send(createExpense, 'POST', `/expenses?clinicId=${id}`, { expense_date: '2026-12-10', category: 'Otros', amount_cents: 10000 })],
+  ['an expense that Lara wrote', (clinic_id) => send(createExpense, 'POST', '/expenses', { clinic_id, expense_date: '2026-12-10', category: 'Otros', amount_cents: 10000 })],
   ['a category', (id) => send(createCategory, 'POST', `/categories?type=supplies&clinicId=${id}`, { name: 'Radiografías' })],
   ['the name of a shared category', (id) => send(renameCategory, 'PUT', `/categories/shared?type=supplies&clinicId=${id}`, { name: 'Barreras' })],
   ['the removal of a category', (id) => send(deleteCategory, 'DELETE', `/categories/shared?type=supplies&clinicId=${id}`)],
@@ -90,4 +91,12 @@ describe('the person lost access to the clinic of the screen while it was open',
     expect((await write(THEIRS)).ok).toBe(true)
     expect(db.writes).toBeGreaterThan(0)
   })
+})
+
+it('stores what Lara wrote in the clinic of its screen when another tab changed the current one', async () => {
+  db.clinics = [THEIRS, SCREEN]
+  jar.set('clinicId', THEIRS)
+  const [, write] = WRITES.find(([name]) => name === 'an expense that Lara wrote')!
+  expect((await write(SCREEN)).ok).toBe(true)
+  expect(table('expenses').map(({ clinic_id }) => clinic_id)).toEqual([SCREEN])
 })
