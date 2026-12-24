@@ -7,6 +7,9 @@ import { treatmentFixedCostCents, treatmentMinutes } from './treatment-cost'
 /** Groups the treatments that no longer have a service. */
 export const UNKNOWN_SERVICE_ID = 'unknown'
 
+/** One or two sales say what those patients paid, not how good the service is. */
+export const MIN_SALES_TO_CLASSIFY = 5
+
 /** Completed treatment with the service it belongs to, or null when it was deleted. */
 export type RoiTreatmentRow = {
   id: string
@@ -33,6 +36,7 @@ const DEFAULT_CATEGORY_LABELS: Record<ServiceROI['category'], string> = {
   gem: 'Joya Oculta',
   volume: 'Volumen',
   review: 'Revisar',
+  few_sales: 'Pocos datos',
 }
 
 export interface ServiceROI {
@@ -55,8 +59,8 @@ export interface ServiceROI {
   profit_per_hour_cents: number      // Ganancia/hora trabajada
   roi_percentage: number | null      // ROI real, null without a cost basis
 
-  // Clasificación automática
-  category: 'star' | 'gem' | 'volume' | 'review'
+  // Clasificación automática, 'few_sales' when there is too little data to give one
+  category: 'star' | 'gem' | 'volume' | 'review' | 'few_sales'
   category_label: string
 }
 
@@ -84,7 +88,8 @@ function classifyService(
   medianSales: number,
   medianProfitPerSale: number
 ): ServiceROI['category'] {
-  const isHighFrequency = service.total_sales > 0 && service.total_sales >= medianSales
+  if (service.total_sales < MIN_SALES_TO_CLASSIFY) return 'few_sales'
+  const isHighFrequency = service.total_sales >= medianSales
   // Being the best of a losing group is not a high profit
   const isHighProfit = service.avg_profit_per_sale_cents > 0
     && service.avg_profit_per_sale_cents >= medianProfitPerSale
@@ -199,8 +204,9 @@ export function buildRoiAnalysis(
     }
   })
 
-  // Calculate medians for classification. Services that no longer exist are not one
-  // service, and nobody can promote them or change their price.
+  // Calculate medians for classification. Every service sold counts here, also the ones with too
+  // few sales to get a group. Services that no longer exist are not one service, and nobody can
+  // promote them or change their price.
   const rankedServices = servicesWithoutCategory.filter(s => s.service_id !== UNKNOWN_SERVICE_ID && s.total_sales > 0)
   const salesValues = rankedServices.map(s => s.total_sales)
   const profitPerSaleValues = rankedServices.map(s => s.avg_profit_per_sale_cents)

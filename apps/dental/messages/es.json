@@ -4926,7 +4926,8 @@
         "star": "Estrella",
         "gem": "Joya oculta",
         "volume": "Volumen",
-        "review": "Revisar"
+        "review": "Revisar",
+        "few_sales": "Pocos datos"
       },
       "summary": {
         "totalProfit": "Ganancia de los tratamientos",
@@ -4960,8 +4961,7 @@
       },
       "profitPerUnit": {
         "title": "Servicios por Ganancia por Tratamiento",
-        "description": "Identifica joyas ocultas: alta ganancia pero pocos tratamientos",
-        "lowVolume": "Bajo volumen",
+        "description": "Identifica joyas ocultas: alta ganancia por tratamiento y menos tratamientos que los demás servicios",
         "sold": "{count} vendidos",
         "perSale": "por venta",
         "perTreatment": "por tratamiento"
@@ -4975,6 +4975,8 @@
         "volumeDesc": "Baja ganancia, alta frecuencia - Optimizar precio",
         "review": "Revisar",
         "reviewDesc": "Con pérdida, o con baja ganancia y baja frecuencia - Evaluar si mantener",
+        "fewSales": "Pocos datos",
+        "fewSalesDesc": "Menos de {min} tratamientos en el período - Muy pocos para clasificarlos",
         "sales": "ventas",
         "perSale": "venta"
       },
@@ -4994,6 +4996,7 @@
         "month": "mes",
         "year": "año",
         "empty": "En este período no hay servicios que convenga promover ni revisar",
+        "fewSales": "{count, plural, one {# servicio no aparece aquí porque tiene} other {# servicios no aparecen aquí porque tienen}} menos de {min} tratamientos en el período. Son pocos datos para recomendar algo.",
         "ifDoubled": "Si duplicas los tratamientos: +{amount}",
         "yearAtThisPace": "A este ritmo, en un año: +{amount}",
         "profitPerTreatment": "Ganancia por tratamiento: {amount}"
@@ -5002,7 +5005,8 @@
         "star": "Estrella",
         "gem": "Joya oculta",
         "volume": "Volumen",
-        "review": "Revisar"
+        "review": "Revisar",
+        "few_sales": "Pocos datos"
       },
       "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}",
       "perTreatment": "{amount}/tratamiento",

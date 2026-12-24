@@ -254,7 +254,7 @@ es la unica cuenta que debe usarse.
 | Ventas | Tratamientos completados que no se devolvieron | Conteo | `lib/calc/service-roi.ts` |
 | ROI | Cuanto se gano por cada $100 de costo | Ganancia / costo | `lib/calc/service-roi.ts` |
 | Ganancia por venta y por hora | Lo mismo entre ventas, o entre horas de sillon | Ganancia / ventas, ganancia / minutos x 60 | `lib/calc/service-roi.ts` |
-| Estrella, joya oculta, volumen, revisar | Si el servicio esta arriba o abajo de la mitad en ventas y en ganancia por venta | Contra la mediana. Los servicios borrados y los que no vendieron no se recomiendan | `lib/calc/service-roi.ts` |
+| Estrella, joya oculta, volumen, revisar | Si el servicio esta arriba o abajo de la mitad en ventas y en ganancia por venta | Contra la mediana de todos los servicios vendidos. Con menos de 5 ventas en el periodo no se clasifica ni se recomienda y dice Pocos datos. Los servicios borrados no se recomiendan | `lib/calc/service-roi.ts` `MIN_SALES_TO_CLASSIFY` |
 
 ### Panel, pestana Pacientes y Capacidad
 

@@ -4912,7 +4912,8 @@
         "star": "Star",
         "gem": "Hidden gem",
         "volume": "Volume",
-        "review": "Review"
+        "review": "Review",
+        "few_sales": "Little data"
       },
       "summary": {
         "totalProfit": "Treatment Profit",
@@ -4946,8 +4947,7 @@
       },
       "profitPerUnit": {
         "title": "Services by Profit per Treatment",
-        "description": "Identify hidden gems: high profit but few treatments",
-        "lowVolume": "Low volume",
+        "description": "Identify hidden gems: high profit per treatment and fewer treatments than the other services",
         "sold": "{count} sold",
         "perSale": "per sale",
         "perTreatment": "per treatment"
@@ -4961,6 +4961,8 @@
         "volumeDesc": "Low profit, high frequency - Optimize pricing",
         "review": "Review",
         "reviewDesc": "At a loss, or low profit and low frequency - Evaluate if worth keeping",
+        "fewSales": "Little data",
+        "fewSalesDesc": "Fewer than {min} treatments in the period - Too few to classify them",
         "sales": "sales",
         "perSale": "sale"
       },
@@ -4980,6 +4982,7 @@
         "month": "month",
         "year": "year",
         "empty": "No services to promote or review in this period",
+        "fewSales": "{count, plural, one {# service is not here because it has} other {# services are not here because they have}} fewer than {min} treatments in the period. That is too little data to recommend anything.",
         "ifDoubled": "If you double the treatments: +{amount}",
         "yearAtThisPace": "At this pace, in a year: +{amount}",
         "profitPerTreatment": "Profit per treatment: {amount}"
@@ -4988,7 +4991,8 @@
         "star": "Star",
         "gem": "Hidden gem",
         "volume": "Volume",
-        "review": "Review"
+        "review": "Review",
+        "few_sales": "Little data"
       },
       "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}",
       "perTreatment": "{amount}/treatment",

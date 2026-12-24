@@ -15,4 +15,9 @@ describe('categoryOf', () => {
     expect(categoryOf(service('star', -60_000))).toBe('review')
     expect(categoryOf(service('gem', 0))).toBe('review')
   })
+
+  it('does not judge a service with few sales, not even when it lost money', () => {
+    expect(categoryOf(service('few_sales', 500_000))).toBe('few_sales')
+    expect(categoryOf(service('few_sales', -60_000))).toBe('few_sales')
+  })
 })
