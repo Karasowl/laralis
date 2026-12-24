@@ -36,8 +36,9 @@ interface ReportsAdvancedProps {
   services: ServiceInfo[]
 }
 
-/** The name keeps close to half of the row. When the amount does not fit next to it, it goes below. */
-const ROW_NAME = 'flex min-w-0 grow basis-[45%] items-center gap-3'
+/** The name keeps room for a long word. When the amount does not fit next to it, it goes below. */
+const ROW = 'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg p-3'
+const ROW_NAME = 'flex min-w-0 grow basis-44 items-center gap-3'
 
 export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsAdvancedProps) {
   const t = useTranslations('reports')
@@ -150,8 +151,8 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
             )}
             <div className="space-y-3">
               {profitable.map((service, index) => (
-                <div key={service.service_id || index} className="flex items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg">
-                  <div className="flex min-w-0 items-center gap-3">
+                <div key={service.service_id || index} className={`${ROW} bg-muted/50`}>
+                  <div className={ROW_NAME}>
                     <div className="h-8 w-8 shrink-0 rounded-full bg-yellow-100 dark:bg-yellow-950 flex items-center justify-center">
                       <span className="text-xs font-bold text-yellow-800 dark:text-yellow-300">#{index + 1}</span>
                     </div>
@@ -160,7 +161,7 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
                       <p className="text-xs text-muted-foreground">{t('advanced.services.treatmentCount', { count: service.frequency })}</p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end text-right">
+                  <div className="ml-auto flex flex-col items-end text-right">
                     <p className={`font-bold tabular-nums ${TEXT_TONES.good}`}>
                       {service.roi === null ? t('advanced.services.noCostBasis') : `${formatPercent(service.roi, 1)} ROI`}
                     </p>
@@ -188,7 +189,7 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
             )}
             <div className="space-y-3">
               {opportunities.map((opportunity, index) => (
-                <div key={opportunity.service_id || index} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 bg-primary/10 rounded-lg">
+                <div key={opportunity.service_id || index} className={`${ROW} bg-primary/10`}>
                   <div className={ROW_NAME}>
                     <div className="h-8 w-8 shrink-0 rounded-full bg-primary/15 flex items-center justify-center">
                       <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -229,7 +230,7 @@ export function ReportsAdvanced({ insights, treatmentCount, services }: ReportsA
           <CardContent>
             <div className="space-y-3">
               {declining_services.map((service, index) => (
-                <div key={service.service_id || index} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 bg-orange-50 dark:bg-orange-950/30 rounded-lg">
+                <div key={service.service_id || index} className={`${ROW} bg-orange-50 dark:bg-orange-950/30`}>
                   <div className={ROW_NAME}>
                     <TrendingDown className="h-5 w-5 shrink-0 text-orange-700 dark:text-orange-400" aria-hidden="true" />
                     <div className="min-w-0">
