@@ -56,6 +56,7 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
             items={[
               { name: t('actual_patients'), color: REAL_COLOR },
               ...(view.hasProjection ? [{ name: t('projection'), color: PROJECTION_COLOR, dashed: true }] : []),
+              ...(isEmpty ? [] : [{ name: t('average'), color: 'currentColor', dashed: true }]),
             ]}
           />
           <div className="relative h-56 text-muted-foreground md:h-72">

@@ -1,7 +1,14 @@
+import { cloneElement, type ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AcquisitionTrendsChart } from './AcquisitionTrendsChart'
 import { buildAcquisitionView } from './marketing-view'
+
+// There is no screen to measure here, so the chart gets its size by hand
+vi.mock('recharts', async (original) => ({
+  ...(await original<typeof import('recharts')>()),
+  ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children, { width: 400, height: 220 }),
+}))
 
 const firstDaysOfMay = (patients: number[]) => buildAcquisitionView(
   patients.map((count, index) => ({ month: `d${index + 1}`, patients: count })),
