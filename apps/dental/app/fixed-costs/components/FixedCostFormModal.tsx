@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import type { z } from 'zod'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
+import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
@@ -79,7 +80,7 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
       // The default grid cuts the last button when the form is taller than the phone
       className="flex flex-col"
     >
-      <div onWheel={leaveNumberOnWheel}>
+      <FocusedContent onWheel={leaveNumberOnWheel}>
         <FormSection>
           <FormGrid columns={1}>
             <Controller
@@ -153,7 +154,7 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
             />
           </FormGrid>
         </FormSection>
-      </div>
+      </FocusedContent>
     </FormModal>
   )
 }
