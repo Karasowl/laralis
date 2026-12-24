@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  SERVICES, Wizard, api, fillBasics, onCancel, onDone, press, requests, setup, type, withFakeClinic, writeSupply,
+  SERVICES, Wizard, api, fillBasics, onCancel, onDone, press, requests, role, setup, type, withFakeClinic, writeSupply,
 } from './wizard-test-tools'
 
 // The texts are part of what is checked, so the real ones are used
@@ -292,9 +292,8 @@ describe('ServiceQuickWizard', () => {
     press('Crear')
     await waitFor(() => expect(onDone).toHaveBeenCalled())
 
-    const sent = requests.filter(({ url }) => url !== '/api/permissions/my')
-    expect(sent.map(({ method }) => method).filter((method) => method !== 'GET')).toEqual(['POST', 'POST', 'DELETE', 'POST'])
-    for (const { method, url, body } of sent) {
+    expect(requests.map(({ method }) => method).filter((method) => method !== 'GET')).toEqual(['POST', 'POST', 'DELETE', 'POST'])
+    for (const { method, url, body } of requests) {
       const { clinic_id } = (body ?? {}) as { clinic_id?: string }
       const inAddress = new URL(url, 'http://localhost').searchParams.get('clinicId')
       // The API reads it from the body when it stores something
@@ -303,7 +302,7 @@ describe('ServiceQuickWizard', () => {
   })
 
   it('tells a role that cannot create services before it fills anything in', async () => {
-    api['GET /api/permissions/my'] = { body: { workspaceRole: 'viewer', clinicRole: 'assistant', permissions: { 'services.view': true } } }
+    role.can = (permission) => permission === 'services.view'
     setup()
     expect(await screen.findByText(/Tu cuenta no puede crear servicios/)).toBeTruthy()
     press('Cerrar')
@@ -323,7 +322,7 @@ describe('ServiceQuickWizard', () => {
   })
 
   it('does not offer to fill in costs to somebody who cannot', async () => {
-    api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
+    role.can = (permission) => permission === 'services.create'
     const hidden = { status: 403, body: { error: 'Forbidden' } }
     noCostYet({ 'GET /api/fixed-costs': hidden, 'GET /api/assets/summary': hidden })
     setup()

@@ -7,7 +7,10 @@ import { ServiceQuickWizard } from './ServiceQuickWizard'
 type Reply = { status?: number; body?: unknown; after?: Promise<unknown>; offline?: boolean }
 type Sent = { method: string; url: string; body?: unknown }
 
-const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
+vi.mock('@/hooks/use-permissions', () => ({
+  usePermissions: () => ({ can: (permission: string) => role.can(permission), loading: false, error: null }),
+}))
+
 // The cost of one minute is 4.24
 export const SERVICES = [{ id: 'cleaning', name: 'Limpieza dental', est_minutes: 45, fixed_cost_cents: 19080 }]
 export const SUPPLIES = [
@@ -19,6 +22,8 @@ export const onDone = vi.fn()
 export const onCancel = vi.fn()
 /** What the wizard asked for in the test */
 export const requests: Sent[] = []
+/** What the person can do in the test */
+export const role = { can: (_permission: string) => true }
 /** What the server answers in the test */
 export const api: Record<string, Reply> = {}
 
@@ -61,9 +66,9 @@ export function withFakeClinic() {
     requests.length = 0
     onDone.mockReset()
     onCancel.mockReset()
+    role.can = () => true
     for (const answer of Object.keys(api)) delete api[answer]
     Object.assign(api, {
-      'GET /api/permissions/my': { body: OWNER },
       'GET /api/services': { body: SERVICES },
       'GET /api/supplies': { body: { data: SUPPLIES } },
     })

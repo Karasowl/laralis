@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { SUPPLIES, api, fillBasics, press, requests, setup, type, withFakeClinic, writeSupply } from './wizard-test-tools'
+import { SUPPLIES, api, fillBasics, press, requests, role, setup, type, withFakeClinic, writeSupply } from './wizard-test-tools'
 
 // The texts are part of what is checked, so the real ones are used
 vi.unmock('next-intl')
@@ -78,7 +78,7 @@ describe('RecipeStep', () => {
   })
 
   it('does not offer to create or delete supplies to a role that cannot', async () => {
-    api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
+    role.can = (permission) => permission === 'services.create'
     setup()
     await fillBasics()
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()

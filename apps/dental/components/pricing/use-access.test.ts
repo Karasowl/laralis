@@ -1,26 +1,30 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useAccess } from './use-access'
 
-const readAs = async (answer: () => Promise<Response>) => {
-  vi.stubGlobal('fetch', vi.fn(answer))
-  const { result } = renderHook(() => useAccess())
-  expect(result.current.loading).toBe(true)
-  expect(result.current.allowed('services.view')).toBe(false)
-  await waitFor(() => expect(result.current.loading).toBe(false))
-  return result.current.allowed
+const known = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => known.value }))
+
+const accessWith = (granted: string[], state: { loading?: boolean; error?: string | null } = {}) => {
+  known.value = { loading: false, error: null, ...state, can: (permission: string) => granted.includes(permission) }
+  return renderHook(() => useAccess()).result.current
 }
-const role = (clinicRole: string, permissions: object) => async () =>
-  new Response(JSON.stringify({ workspaceRole: null, clinicRole, permissions }))
 
 describe('useAccess', () => {
-  it('follows the role of the person', async () => {
-    const allowed = await readAs(role('viewer', { 'services.view': true, 'services.edit': false }))
-    expect(['services.view', 'services.edit', 'services.delete'].map((permission) => allowed(permission as never))).toEqual([true, false, false])
+  it('allows nothing until the role of the person is known', () => {
+    const access = accessWith([], { loading: true })
+    expect(access.loading).toBe(true)
+    expect(access.allowed('services.view')).toBe(false)
   })
 
-  it('does not deny the screen to its owner when the signal drops or the server fails', async () => {
-    expect((await readAs(async () => { throw new TypeError('Failed to fetch') }))('services.view')).toBe(true)
-    expect((await readAs(async () => new Response('{"error":"x"}', { status: 500 })))('services.edit')).toBe(true)
+  it('follows the role of the person', () => {
+    const { allowed, loading } = accessWith(['services.view'])
+    expect(loading).toBe(false)
+    expect((['services.view', 'services.edit', 'services.delete'] as const).map(allowed)).toEqual([true, false, false])
+  })
+
+  it('does not deny the screen to its owner when the signal drops or the server fails', () => {
+    const { allowed } = accessWith([], { error: 'Failed to fetch' })
+    expect((['services.view', 'services.edit'] as const).map(allowed)).toEqual([true, true])
   })
 })

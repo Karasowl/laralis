@@ -83,7 +83,8 @@ describe('useClinicCosts', () => {
     const { result } = renderHook(() => useClinicCosts())
     await waitFor(() => expect(result.current.costs).toBeNull())
 
-    answer(clinic({ '/api/fixed-costs': 500 }))
+    // Not a passing failure, which may be tried again for a while before giving up
+    answer(clinic({ '/api/fixed-costs': 400 }))
     await act(() => result.current.reload())
     expect(result.current.costs).toBeNull()
 
