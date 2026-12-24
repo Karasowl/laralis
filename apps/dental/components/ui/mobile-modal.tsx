@@ -165,7 +165,8 @@ const MobileModalBody = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4",
+      // The scroll padding shows the whole field that takes the focus, with its label, and not only its first half
+      "min-h-0 flex-1 scroll-py-14 overflow-y-auto overscroll-contain px-6 py-4",
       className
     )}
     {...props}

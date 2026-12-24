@@ -64,7 +64,7 @@ const DialogContent = React.forwardRef<
       >
         <CloseOnBack />
         {/* Only the content scrolls, so the close button is always there */}
-        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-6">{children}</div>
+        <div className="grid min-h-0 scroll-py-14 gap-4 overflow-y-auto overscroll-contain p-6">{children}</div>
         <DialogPrimitive.Close
           className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
           aria-label={t('close')}
