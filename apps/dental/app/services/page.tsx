@@ -54,7 +54,8 @@ export default function ServicesPage() {
 
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const close = () => setDialog(null)
+  // A slow save may end when another window is already open, and that one stays
+  const close = () => setDialog((open) => (open === dialog ? null : open))
   const selected = dialog && 'service' in dialog ? dialog.service : null
 
   const openCreate = async () => {
