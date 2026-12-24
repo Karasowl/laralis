@@ -32,21 +32,29 @@ const cancelled = { ...active, id: 'rx-2', prescription_number: '2026-00002', st
 let listAnswer: () => Response
 let changeAnswer: () => Response
 let permissionsAnswer: () => Response | Promise<Response>
+/** What the list asked the server for, each time */
+const listQueries: string[] = []
 const changes: Array<{ method: string; path: string; body: unknown }> = []
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   changes.length = 0
+  listQueries.length = 0
   listAnswer = () => new Response(JSON.stringify({ data: [active, cancelled] }))
   changeAnswer = () => new Response(JSON.stringify({ data: {} }))
   permissionsAnswer = () => new Response(JSON.stringify({ workspaceRole: 'owner', clinicRole: null, permissions: {} }))
   Element.prototype.scrollIntoView = vi.fn()
+  window.history.replaceState(null, '', '/prescriptions')
   vi.stubGlobal('fetch', vi.fn(async (address: string, init: RequestInit = {}) => {
     const { method = 'GET', body } = init
-    const path = new URL(address, 'http://localhost').pathname
+    const { pathname: path, search } = new URL(address, 'http://localhost')
     if (path === '/api/permissions/my') return permissionsAnswer()
-    if (method === 'GET') return path === '/api/prescriptions' ? listAnswer() : new Response(JSON.stringify({ data: [] }))
+    if (method === 'GET' && path === '/api/prescriptions') {
+      listQueries.push(search)
+      return listAnswer()
+    }
+    if (method === 'GET') return new Response(JSON.stringify({ data: [] }))
     changes.push({ method, path, body: body && JSON.parse(String(body)) })
     return changeAnswer()
   }))
@@ -77,6 +85,43 @@ describe('the list of prescriptions', () => {
     expect(within(row('2026-00002')).getByText('notAvailable')).toBeTruthy()
   })
 
+  it('comes back as it was left', async () => {
+    window.history.replaceState(null, '', '/prescriptions?status=cancelled&search=00002')
+    render(<PrescriptionsPage />, { wrapper })
+
+    expect(await screen.findByText('2026-00002')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('2026-00001')).toBeNull())
+    expect(screen.getByDisplayValue('00002')).toBeTruthy()
+    expect(listQueries[listQueries.length - 1]).toContain('status=cancelled')
+  })
+
+  it('leaves alone the date while its year is being typed, and remembers it', async () => {
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00001')
+    const from = screen.getByLabelText('filters.dateFrom') as HTMLInputElement
+
+    for (const typed of ['0002-12-01', '0020-12-01', '0202-12-01', '2026-12-01']) {
+      fireEvent.change(from, { target: { value: typed } })
+      expect(from.value).toBe(typed)
+    }
+    expect(window.location.search).toBe('?from=2026-12-01')
+    await waitFor(() => expect(listQueries[listQueries.length - 1]).toContain('startDate=2026-12-01'))
+    expect(listQueries.join()).not.toContain('0002-12-01')
+  })
+
+  it('shows the start of the next page, not its end', async () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({ ...active, id: `rx-${index}`, prescription_number: `2026-${index}` }))
+    listAnswer = () => new Response(JSON.stringify({ data: many }))
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-0')
+    fireEvent.click(row('2026-0'))
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+
+    press('Next page')
+    expect(screen.getByText('2026-55')).toBeTruthy()
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+  })
+
   it('finds by medication without accents', async () => {
     listAnswer = () => new Response(JSON.stringify({
       data: [active, { ...active, id: 'rx-3', prescription_number: '2026-00003', items: [{ ...active.items[0], medication_name: 'Ácido fólico' }] }],
@@ -85,11 +130,11 @@ describe('the list of prescriptions', () => {
     await screen.findByText('2026-00001')
 
     fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'acido' } })
-    expect(screen.queryByText('2026-00001')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('2026-00001')).toBeNull())
     expect(screen.getByText('2026-00003')).toBeTruthy()
 
     fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'nada' } })
-    expect(screen.getByText('no_matches.title')).toBeTruthy()
+    expect(await screen.findByText('no_matches.title')).toBeTruthy()
   })
 
   it('says that the list could not be read instead of that there are none, and tries again', async () => {
@@ -101,6 +146,24 @@ describe('the list of prescriptions', () => {
     press('actions.retry')
     expect(await screen.findByText('empty.title')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('still has what was searched after a filter that could not be read', async () => {
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00001')
+    fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: '00002' } })
+    await waitFor(() => expect(screen.queryByText('2026-00001')).toBeNull())
+
+    const answer = listAnswer
+    listAnswer = () => new Response('{}', { status: 500 })
+    fireEvent.change(screen.getByLabelText('filters.dateFrom'), { target: { value: '2026-12-01' } })
+    await screen.findByRole('alert')
+
+    listAnswer = answer
+    press('actions.retry')
+    expect(await screen.findByText('2026-00002')).toBeTruthy()
+    expect(screen.getByDisplayValue('00002')).toBeTruthy()
+    expect(screen.queryByText('2026-00001')).toBeNull()
   })
 })
 

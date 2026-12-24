@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, type MouseEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Download, Eye, FileText, MoreHorizontal, Pencil, XCircle } from 'lucide-react'
+import { ListSearch } from '@/app/treatments/components/ListSearch'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable, type Column } from '@/components/ui/DataTable'
@@ -35,6 +36,8 @@ interface PrescriptionTableProps extends PrescriptionActions {
   loading: boolean
   /** Some are left out by the filters above, so an empty list does not mean there are none */
   isFiltered: boolean
+  search: string
+  onSearch: (search: string) => void
 }
 
 const STATUS_BADGE = {
@@ -47,11 +50,17 @@ const STATUS_BADGE = {
 /** Less side space than the shared table, so a laptop shows every column at once */
 const CELL = 'lg:px-3'
 
-export function PrescriptionTable({ prescriptions, loading, isFiltered, ...actions }: PrescriptionTableProps) {
+export function PrescriptionTable({
+  prescriptions,
+  loading,
+  isFiltered,
+  search,
+  onSearch,
+  ...actions
+}: PrescriptionTableProps) {
   const t = useTranslations('prescriptions')
   const tCommon = useTranslations('common')
   const locale = useLocale()
-  const [search, setSearch] = useState('')
   const rows = useMemo(() => toPrescriptionRows(prescriptions), [prescriptions])
   const found = useMemo(() => searchPrescriptions(rows, search), [rows, search])
 
@@ -106,22 +115,33 @@ export function PrescriptionTable({ prescriptions, loading, isFiltered, ...actio
     render: (_value, row) => <RowMenu prescription={row} {...actions} />,
   }
 
-  const isNarrowed = isFiltered || search.trim() !== ''
+  const isNarrowed = isFiltered || search !== ''
+
+  // The shared table changes its page by itself, and leaves the person looking at the end of the next one
+  const listTop = useRef<HTMLDivElement>(null)
+  const showStartOfPage = ({ target }: MouseEvent) => {
+    if ((target as Element).closest('[data-testid="data-table-pagination"] button')) {
+      listTop.current?.scrollIntoView({ block: 'start' })
+    }
+  }
 
   return (
-    <DataTable
-      columns={[number, date, patient, prescriber, medications, status, menu]}
-      mobileColumns={[patient, number, date, medications, status, menu]}
-      data={found}
-      loading={loading}
-      searchPlaceholder={t('search_placeholder')}
-      onSearch={setSearch}
-      emptyState={{
-        icon: FileText,
-        title: t(isNarrowed ? 'no_matches.title' : 'empty.title'),
-        description: t(isNarrowed ? 'no_matches.description' : 'empty.description'),
-      }}
-    />
+    <div className="space-y-4">
+      <ListSearch search={search} onSearch={onSearch} placeholder={t('search_placeholder')} />
+      <div ref={listTop} className="scroll-mt-20" onClick={showStartOfPage}>
+        <DataTable
+          columns={[number, date, patient, prescriber, medications, status, menu]}
+          mobileColumns={[patient, number, date, medications, status, menu]}
+          data={found}
+          loading={loading}
+          emptyState={{
+            icon: FileText,
+            title: t(isNarrowed ? 'no_matches.title' : 'empty.title'),
+            description: t(isNarrowed ? 'no_matches.description' : 'empty.description'),
+          }}
+        />
+      </div>
+    </div>
   )
 }
 

@@ -17,11 +17,12 @@ import { PrescriptionDialog, type PrescriptionDialogTarget } from './components/
 import { PrescriptionFilters } from './components/PrescriptionFilters'
 import { PrescriptionTable } from './components/PrescriptionTable'
 import { PrescriptionView } from './components/PrescriptionView'
-import { hasFilters, NO_FILTERS, toListQuery } from './prescription-list'
+import { usePrescriptionListState } from './list-query'
+import { hasFilters, toListQuery } from './prescription-list'
 
 export default function PrescriptionsPage() {
   const t = useTranslations('prescriptions')
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [{ filters, search }, updateList] = usePrescriptionListState()
   const [dialogTarget, setDialogTarget] = useState<PrescriptionDialogTarget | null>(null)
   const [viewTarget, setViewTarget] = useState<Prescription | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Prescription | null>(null)
@@ -73,7 +74,11 @@ export default function PrescriptionsPage() {
           )}
         />
 
-        <PrescriptionFilters filters={filters} onFiltersChange={setFilters} patients={patientList} />
+        <PrescriptionFilters
+          filters={filters}
+          onFiltersChange={(changed) => updateList({ filters: changed })}
+          patients={patientList}
+        />
 
         {loadFailed ? (
           <EmptyState
@@ -90,6 +95,8 @@ export default function PrescriptionsPage() {
               prescriptions={prescriptions}
               loading={loading}
               isFiltered={hasFilters(filters)}
+              search={search}
+              onSearch={(changed) => updateList({ search: changed })}
               onView={setViewTarget}
               onEdit={canEdit ? openEditor : undefined}
               onCancel={isAllowed('prescriptions.delete') ? setCancelTarget : undefined}

@@ -9,9 +9,9 @@ interface ListSearchProps {
   onSearch: (search: string) => void
   placeholder: string
   /** How many were found. Undefined while the list has not arrived */
-  total: number | undefined
+  total?: number
   /** What the list is made of, for that many */
-  noun: string
+  noun?: string
   className?: string
 }
 
