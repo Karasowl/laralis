@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type { SupplyRow } from './supply-row';
 
 // With these every column and the menu fit beside the side bar on a laptop
-const TIGHT = 'lg:px-3';
+const TIGHT = 'lg:px-2';
 const TWO_LINES = `${TIGHT} whitespace-normal`;
 const ONLY_WIDE = `${TIGHT} hidden xl:table-cell`;
 
