@@ -3859,13 +3859,13 @@
       "progress": "Progress",
       "remaining": "Remaining",
       "daysWorked": "Working days elapsed",
-      "projection": "At current pace, you'll reach the goal in {days, number} days out of {remaining} remaining",
+      "projection": "At the current pace, you'll reach the goal in {days, number} working days. There are {remaining} left",
       "atRisk": "⚠️ You need to accelerate the pace to reach the goal this month",
       "congratulations": "Congratulations! 🎉",
       "goalReached": "You exceeded your goal by {excess}",
       "suggestion": {
         "title": "💡 Suggestion to reach the goal",
-        "message": "You need to generate {daily} daily for the next {remainingDays} days"
+        "message": "You need to generate {daily} daily for the next {remainingDays} working days"
       },
       "status": {
         "success": "Goal reached!",
