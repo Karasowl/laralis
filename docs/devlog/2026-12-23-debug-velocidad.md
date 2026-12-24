@@ -258,7 +258,7 @@ seguidas sin que ninguna se quedara cargando.
 
 ## Pruebas
 
-- 198 pruebas de la zona en 21 archivos, todas pasan.
+- 199 pruebas de la zona en 21 archivos, todas pasan.
 - Tipos: 170 errores. El código de partida traía 187 y no hay ninguno nuevo.
 - Textos: no falta ninguno en español ni en inglés. Son nuevos `connection.*` (sin conexión, sesión terminada, sin permiso,
   no cargó, reintentar) y `entities.supply`, `fixedCost`, `medication` y `prescription`.
