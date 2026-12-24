@@ -150,4 +150,48 @@ describe('the form of a patient', () => {
     expect(onCreate).not.toHaveBeenCalled()
     expect(onUpdate).not.toHaveBeenCalled()
   })
+
+  describe('with a campaign that takes long to be created', () => {
+    const cameFrom = (campaign_id: string, id: string) => ({ ...patient, id, acquisition_type: 'campaign', campaign_id }) as Patient
+    let arrive: (campaign: { id: string; name: string }) => void
+
+    const addCampaign = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'patients.create_new_campaign' }))
+      fireEvent.change(document.getElementById('new-campaign-name')!, { target: { value: 'Marzo' } })
+      fireEvent.change(document.getElementById('new-campaign-platform')!, { target: { value: 'fb' } })
+      fireEvent.click(screen.getByRole('button', { name: 'common.create' }))
+    }
+
+    beforeEach(() => {
+      onUpdate.mockResolvedValue({ ok: true })
+      origins = {
+        campaigns: [{ id: 'c1', name: 'Enero', is_active: true }, { id: 'c2', name: 'Febrero', is_active: true }],
+        platforms: [{ id: 'fb', name: 'facebook' }],
+        createCampaign: () => new Promise((resolve) => { arrive = resolve }),
+      }
+    })
+
+    it('chooses it for the patient it was created from', async () => {
+      await open({ patient: cameFrom('c1', 'p1') })
+      addCampaign()
+      await act(async () => arrive({ id: 'c3', name: 'Marzo' }))
+      save()
+
+      await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('p1', expect.objectContaining({ campaign_id: 'c3' })))
+    })
+
+    // The reports of what each campaign brought come from here
+    it('does not give it to the patient that is open by then', async () => {
+      const { rerender } = await open({ patient: cameFrom('c1', 'p1') })
+      addCampaign()
+      rerender(dialog(null))
+      rerender(dialog({ patient: cameFrom('c2', 'p2') }))
+      await act(async () => arrive({ id: 'c3', name: 'Marzo' }))
+      write('phone', '7221234567')
+      save()
+
+      await waitFor(() => expect(onUpdate).toHaveBeenCalled())
+      expect(onUpdate.mock.calls).toEqual([['p2', { phone: '7221234567' }]])
+    })
+  })
 })

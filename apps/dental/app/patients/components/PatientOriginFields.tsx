@@ -5,6 +5,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { Globe, Megaphone, Users } from 'lucide-react'
 import { PICKER_CLASS, PickerField, withCurrentOption } from '@/app/treatments/components/PickerField'
+import { useIsOpen } from '@/app/treatments/components/window-helpers'
 import { Button } from '@/components/ui/button'
 import { TouchRadioGroup } from '@/components/ui/mobile-form-advanced'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
@@ -44,6 +45,7 @@ const toPlatformOption = (platform: Platform) => ({ value: platform.id, label: p
 
 export function PatientOriginFields({ form, patients, origins, patient, campaignError }: PatientOriginFieldsProps) {
   const t = useTranslations()
+  const isOpen = useIsOpen()
   const [isAddingCampaign, setIsAddingCampaign] = useState(false)
   const [acquisition_type, campaign_id, referred_by_patient_id, platform_id] = useWatch({
     control: form.control,
@@ -124,7 +126,8 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
           platforms={platformOptions}
           onCreate={async (campaign) => {
             const created = await createCampaign(campaign)
-            if (!created) return
+            // Every patient uses the same form, and by now it may be the one of somebody else
+            if (!created || !isOpen.current) return
             setDetail('campaign_id')(created.id)
             setIsAddingCampaign(false)
           }}
