@@ -61,7 +61,7 @@ export function CategoryModal({
         <InputField
           label={t('categoryName')}
           value={name}
-          onChange={(event) => setName((event as ChangeEvent<HTMLInputElement>).target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
           placeholder={t('categoryNamePlaceholder')}
           error={fieldError(problem ?? undefined)}
           className="h-11"
