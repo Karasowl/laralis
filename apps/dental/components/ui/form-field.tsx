@@ -304,6 +304,8 @@ export const SelectField = React.memo(function SelectField({
 }: SelectFieldProps) {
   const t = useTranslations('common');
   const { fieldId, errorId, helpId, describe } = useFieldIds({ id, error, helperText });
+  // A record can keep a value that is no longer in the list. An empty box would say it has none
+  const isMissing = Boolean(value) && options.length > 0 && !options.some((option) => option.value === value);
 
   return (
     <div className={cn('space-y-1', containerClassName)}>
@@ -318,9 +320,10 @@ export const SelectField = React.memo(function SelectField({
             className
           )}
         >
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder || t('select')} />
         </SelectTrigger>
         <SelectContent>
+          {isMissing && <SelectItem value={value}>{value}</SelectItem>}
           {options.length === 0 ? (
             <div className="px-2 py-6 text-center text-sm text-muted-foreground">
               {t('noResults')}

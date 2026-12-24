@@ -145,7 +145,9 @@
       "description": "What you had already saved is still there. Try again.",
       "retry": "Try again",
       "goHome": "Go to the home page"
-    }
+    },
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode"
   },
   "filters": {
     "title": "Filters",
@@ -188,7 +190,10 @@
       "mature": "Mature (46-60)",
       "seniors": "Seniors (61+)"
     },
-    "hasDebt": "With pending debt"
+    "hasDebt": "With pending debt",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "minOverMax": "The minimum is greater than the maximum"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -5162,23 +5167,23 @@
         "intro": "Laralis lets you maintain a complete record for each patient with their treatment history, payments, and clinical notes.",
         "addPatient": {
           "title": "Adding a Patient",
-          "content": "Go to Patients > Add Patient. Required fields are name and at least one contact (phone or email). You can add birth date, notes, and acquisition source."
+          "content": "Go to Patients > Add Patient. The required fields are first and last name. You can add phone, email, date of birth, notes and how they found you."
         },
         "patientHistory": {
           "title": "Viewing History",
-          "content": "Click on any patient to see their full record. You'll see all treatments, pending balance, and notes. You can edit their information at any time."
+          "content": "In the patient list, open the three-dot menu of the person and choose View to open their record, or Treatment History to see what has been done. From the same menu you can edit their information."
         },
         "pendingBalance": {
           "title": "Pending Balance",
           "content": "When a treatment isn't fully paid, it shows as pending balance. You can see the total pending for each patient and for the entire practice."
         },
         "acquisitionSource": {
-          "title": "Acquisition Source",
-          "content": "Recording how each patient found you helps measure your advertising ROI. You can create custom sources like 'Facebook', 'Referral', 'Google', etc."
+          "title": "How they found you",
+          "content": "Recording how each patient found you helps you measure what your advertising brings in. When you add them you choose between campaigns, referrals, social media or if they came on their own."
         },
         "export": {
           "title": "Exporting Data",
-          "content": "You can export the patient list to Excel from Settings > Export/Import. This is useful for backups or migration."
+          "content": "You can download a JSON file with the data of your workspace from Settings > Export and import. It works as a backup and to load them again."
         }
       },
       "finances": {
@@ -5208,33 +5213,25 @@
       },
       "shortcuts": {
         "title": "Keyboard Shortcuts",
-        "description": "Work faster with keyboard shortcuts",
-        "intro": "Learn these shortcuts to navigate Laralis without using the mouse and be more productive.",
-        "global": "Global Shortcuts",
-        "navigation": "Navigation",
-        "actions": "Actions",
+        "description": "Use Laralis without touching the mouse",
+        "intro": "With these keys you can fill in and save any form without using the mouse.",
+        "global": "On any screen",
         "shortcutsList": {
-          "search": "Open global search",
-          "newPatient": "New patient",
-          "newTreatment": "New treatment",
-          "dashboard": "Go to Dashboard",
-          "patients": "Go to Patients",
-          "treatments": "Go to Treatments",
-          "escape": "Close modal/cancel",
-          "save": "Save form",
-          "voiceAssistant": "Activate voice assistant"
-        },
-        "tip": "Tip: Press ? on any page to see available shortcuts."
+          "escape": "Close the open window or menu",
+          "save": "Save the form or press the chosen button",
+          "nextField": "Go to the next field or button",
+          "previousField": "Go back to the previous field or button"
+        }
       }
     },
     "faq": {
       "howToAddPatient": {
         "question": "How do I add a new patient?",
-        "answer": "Go to Patients and click 'Add Patient'. Fill in the name and at least one contact, then save."
+        "answer": "Go to Patients and click 'Add Patient'. Enter first and last name, and save."
       },
       "howToCreateTreatment": {
         "question": "How do I register a treatment?",
-        "answer": "Go to Treatments > New Treatment. Select patient, service, date and time. You can add notes and mark if it's paid."
+        "answer": "Go to Treatments > Add treatment. Select patient, service and date. You can add notes and mark if there is a pending balance."
       },
       "whatIsBreakEven": {
         "question": "What is the Break-Even Point?",
@@ -5242,7 +5239,7 @@
       },
       "howToTrackExpenses": {
         "question": "How do I track my expenses?",
-        "answer": "Go to Expenses > New Expense. Select category, enter amount and description. Expenses affect your break-even point."
+        "answer": "Go to Expenses > Register expense. Enter date and amount, and choose the category."
       },
       "howToUseMarketing": {
         "question": "How do I use the Marketing module?",
@@ -5278,7 +5275,7 @@
       },
       "canIExportData": {
         "question": "Can I export my data?",
-        "answer": "Yes. Go to Settings > Export/Import. You can export all your data in JSON format for backup or migration."
+        "answer": "Yes. Go to Settings > Export and import. You can download your data in JSON format for backup or migration."
       },
       "howToUseVoiceAssistant": {
         "question": "How do I use the voice assistant?",
@@ -5286,7 +5283,7 @@
       },
       "whatIfINeedHelp": {
         "question": "What if I need more help?",
-        "answer": "You can email us at soporte@laralis.com or use the live chat. We respond within 24 hours."
+        "answer": "You can write to soporte@laralis.com. We answer within 24 to 48 hours."
       }
     },
     "contact": {

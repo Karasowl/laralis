@@ -145,7 +145,9 @@
       "description": "Lo que ya habías guardado sigue ahí. Vuelve a intentarlo.",
       "retry": "Reintentar",
       "goHome": "Ir al inicio"
-    }
+    },
+    "lightMode": "Cambiar a modo claro",
+    "darkMode": "Cambiar a modo oscuro"
   },
   "filters": {
     "title": "Filtros",
@@ -183,12 +185,15 @@
     "ageRange": "Rango de edad",
     "ageRanges": {
       "minors": "Menores (0-17)",
-      "young": "Jovenes (18-30)",
+      "young": "Jóvenes (18-30)",
       "adults": "Adultos (31-45)",
       "mature": "Maduros (46-60)",
       "seniors": "Mayores (61+)"
     },
-    "hasDebt": "Con deuda pendiente"
+    "hasDebt": "Con deuda pendiente",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "minOverMax": "El mínimo es mayor que el máximo"
   },
   "navigation": {
     "dashboard": "Panel",
@@ -2796,66 +2801,6 @@
     "minItems": "Agrega al menos {min}",
     "date": "Escribe una fecha válida"
   },
-  "settings_duplicate1": {
-    "reports": {
-      "title": "Reportes",
-      "description": "Configura reportes y análisis"
-    },
-    "reset": {
-      "title": "Reiniciar Datos",
-      "description": "Borra todos los datos y comienza de nuevo",
-      "subtitle": "Limpia o reinicia los datos de tu negocio",
-      "patients": "Pacientes",
-      "patients_desc": "Eliminar todos los registros de pacientes y sus tratamientos",
-      "treatments": "Tratamientos",
-      "treatments_desc": "Eliminar todos los registros de tratamientos",
-      "expenses": "Gastos",
-      "expenses_desc": "Eliminar todos los registros de gastos",
-      "supplies": "Insumos",
-      "supplies_desc": "Eliminar todos los insumos y recetas de servicios",
-      "services": "Servicios",
-      "services_desc": "Eliminar todos los servicios y sus recetas",
-      "assets": "Activos",
-      "assets_desc": "Eliminar todos los equipos y activos",
-      "all_data": "Todos los Datos",
-      "all_data_desc": "Eliminar TODOS los datos del negocio (pacientes, tratamientos, gastos, insumos, servicios, activos)",
-      "warning": "Advertencia",
-      "warning_description": "Esta acción no se puede deshacer. Todos los datos seleccionados se eliminarán permanentemente.",
-      "clean_data": "Limpiar Datos",
-      "clean_data_description": "Selecciona los datos que deseas eliminar. Ten cuidado, esta acción no se puede deshacer.",
-      "options_selected": "opciones seleccionadas",
-      "clean_selected": "Limpiar Seleccionados",
-      "cleaning": "Limpiando...",
-      "status_title": "Estado de Datos",
-      "status_description": "Estado actual de los datos de tu negocio",
-      "checklist": {
-        "time_config": "Configuración de Tiempo",
-        "assets": "Activos",
-        "fixed_costs": "Costos Fijos",
-        "supplies": "Insumos",
-        "services": "Servicios",
-        "custom_categories": "Categorías Personalizadas"
-      },
-      "confirm_delete_all": "Escribe 'BORRAR TODO' para confirmar la eliminación de todos los datos:",
-      "delete_all_placeholder": "Escribe BORRAR TODO",
-      "delete_all_confirmation_text": "BORRAR TODO",
-      "no_clinic": "Primero selecciona o crea una clínica",
-      "select_options": "Por favor selecciona al menos una opción",
-      "confirm_required": "Por favor escribe 'BORRAR TODO' para confirmar",
-      "confirm_message": "¿Estás seguro de que quieres eliminar los datos seleccionados? Esta acción no se puede deshacer.",
-      "success": "Datos limpiados exitosamente",
-      "partial_success": "Algunas operaciones se completaron con errores",
-      "error": "Error al limpiar datos",
-      "has_data_warning": "Tienes datos existentes. Ten cuidado al realizar operaciones de reinicio.",
-      "completed": "Completado",
-      "unknown_error": "Error desconocido",
-      "partial_success_detail": "{success} exitosos, {errors} con errores"
-    },
-    "backup": {
-      "title": "Respaldo y Restauración",
-      "description": "Exporta o importa datos de tu clínica"
-    }
-  },
   "patients": {
     "title": "Pacientes",
     "subtitle": "Gestiona tus registros de pacientes",
@@ -3417,122 +3362,6 @@
       "currentProgressTooltip": "Cuánto ingreso has generado este mes comparado con tu meta"
     }
   },
-  "settings_duplicate2": {
-    "marketing": {
-      "title": "Marketing",
-      "subtitle": "Plataformas y campañas para atribución",
-      "platformsTitle": "Plataformas",
-      "platformName": "Nombre de plataforma",
-      "platformNamePlaceholder": "Ej: Meta Ads",
-      "addPlatform": "Agregar Plataforma",
-      "activate": "Activar",
-      "deactivate": "Desactivar",
-      "campaignsTitle": "Campañas",
-      "selectPlatform": "Selecciona plataforma",
-      "campaignName": "Nombre de campaña",
-      "campaignNamePlaceholder": "Ej: Promos Febrero",
-      "addCampaign": "Agregar Campaña",
-      "archive": "Archivar",
-      "unarchive": "Desarchivar",
-      "archived": "Archivada",
-      "live": "Vigente",
-      "search_campaign": "Buscar campaña...",
-      "no_campaigns_found": "No se encontraron campañas",
-      "search_platform": "Buscar plataforma...",
-      "no_platforms_found": "No se encontraron plataformas"
-    },
-    "fixedCostsDesc": "Gastos mensuales recurrentes",
-    "timeDesc": "Días laborales y horas efectivas",
-    "equilibriumDesc": "Análisis del punto de equilibrio",
-    "suppliesDesc": "Inventario de insumos dentales",
-    "servicesDesc": "Procedimientos y tratamientos",
-    "tariffsDesc": "Cálculo de precios con márgenes",
-    "data": {
-      "title": "Datos y mantenimiento",
-      "description": "Exporta, importa o respalda la información de tu clínica"
-    },
-    "snapshots": {
-      "title": "Snapshots",
-      "description": "Crea y restaura snapshots de respaldo de la clínica"
-    },
-    "exportImport": {
-      "title": "Exportar e Importar",
-      "description": "Respaldo y restauración completa de los datos de tu workspace"
-    },
-    "exportDesc": "Descarga todos tus datos",
-    "importDesc": "Restaura datos desde archivo",
-    "resetDesc": "Elimina todos los datos de la clínica",
-    "timeConfig": "Configuración de Tiempo",
-    "timeConfigDesc": "Define días laborales y horas efectivas",
-    "saved": "Configuración guardada exitosamente",
-    "saveFailed": "Error al guardar configuración",
-    "backup": "Respaldo y Restauración",
-    "backupDesc": "Exporta o importa tus datos",
-    "backupWarning": "Precaución",
-    "backupWarningDesc": "Los respaldos contienen información sensible. Guárdalos de forma segura.",
-    "exportData": "Exportar Datos",
-    "importData": "Importar Datos",
-    "resetData": "Resetear Datos",
-    "dataManagement": {
-      "title": "Datos y mantenimiento",
-      "subtitle": "Gestiona exportaciones, importaciones y respaldos locales de tu clínica.",
-      "export": {
-        "title": "Exportar datos",
-        "description": "Descarga un archivo JSON con tu workspace, clínicas, pacientes, tratamientos, servicios y registros financieros.",
-        "button": "Descargar exportación",
-        "success": "Exportación generada correctamente.",
-        "error": "No pudimos generar la exportación. Intenta nuevamente."
-      },
-      "backup": {
-        "title": "Respaldos",
-        "description": "Crea un respaldo local antes de importar datos para evitar pérdidas.",
-        "button": "Crear respaldo",
-        "success": "Respaldo listo. Guarda el archivo descargado en un lugar seguro.",
-        "error": "No pudimos crear el respaldo."
-      },
-      "import": {
-        "title": "Importar datos",
-        "description": "Carga un archivo de exportación de Laralis. Esto reemplazará los registros actuales de la clínica. Te recomendamos crear un respaldo antes.",
-        "selectFile": "Elegir archivo",
-        "button": "Importar datos",
-        "confirmTitle": "¿Reemplazar datos actuales?",
-        "confirmDescription": "Se eliminarán los registros actuales de la clínica y se cargarán los del archivo.",
-        "processing": "Importando datos...",
-        "success": "Datos importados correctamente.",
-        "error": "La importación falló. No se realizaron cambios.",
-        "noFile": "Selecciona un archivo .json exportado desde Laralis."
-      },
-      "messages": {
-        "invalidFormat": "Archivo no soportado. Sube una exportación JSON generada por Laralis.",
-        "clinicMismatch": "La exportación corresponde a otra clínica o workspace.",
-        "sizeExceeded": "El archivo es demasiado grande. El máximo permitido es {limit} MB."
-      }
-    },
-    "securityInfoDesc": "Tu cuenta está protegida con autenticación segura de Supabase",
-    "dangerZone": "Zona de Peligro",
-    "deleteAccount": "Eliminar Cuenta",
-    "deleteAccountTitle": "¿Eliminar cuenta permanentemente?",
-    "deleteAccountWarning": "Esta acción es irreversible. Todos tus datos serán eliminados.",
-    "deleteAccountConsequences": "Se eliminarán: todos los espacios de trabajo, clínicas, pacientes, tratamientos, configuraciones y datos asociados.",
-    "irreversible": "¡Acción Irreversible!",
-    "confirmEmail": "Confirma tu email",
-    "enterYourEmail": "Ingresa tu email",
-    "sendVerificationCode": "Enviar Código de Verificación",
-    "verificationCode": "Código de Verificación",
-    "enterCode": "Ingresa el código de 6 dígitos",
-    "confirmDelete": "Confirmar Eliminación",
-    "codeSent": "Código enviado a tu email",
-    "codeError": "Error al enviar código",
-    "deleteConfirm": "¿Estás ABSOLUTAMENTE seguro? Esta acción NO se puede deshacer.",
-    "finalConfirmation": "Confirmación Final",
-    "deleteAccountFinalWarning": "Esta acción eliminará permanentemente tu cuenta, todos tus datos, clínicas, pacientes y configuraciones. No se puede deshacer.",
-    "yesDeleteAccount": "Sí, eliminar mi cuenta",
-    "deletingAccount": "Eliminando cuenta...",
-    "accountDeleted": "Cuenta eliminada exitosamente",
-    "deleteError": "Error al eliminar cuenta",
-    "enterEmail": "Por favor ingresa tu email",
-    "fillAllFields": "Por favor completa todos los campos"
-  },
   "expenses": {
     "title": "Gastos",
     "description": "Gestión de gastos reales y control financiero",
@@ -3719,135 +3548,6 @@
     "expense_details": "Detalles del gasto",
     "related_asset": "Activo relacionado",
     "vendor_information": "Datos del proveedor"
-  },
-  "settings_duplicate3": {
-    "clinics": {
-      "title": "Clínicas",
-      "description": "Administra las clínicas de tu espacio de trabajo",
-      "entity": "Clínica",
-      "create": "Crear Clínica",
-      "createFirst": "Crear tu primera clínica",
-      "edit": "Editar Clínica",
-      "workspace": "Espacio de Trabajo",
-      "selectWorkspace": "Selecciona un espacio de trabajo",
-      "name": "Nombre",
-      "address": "Dirección",
-      "phone": "Teléfono",
-      "email": "Email",
-      "namePlaceholder": "Clínica Principal",
-      "addressPlaceholder": "Calle 123, Colonia, Ciudad",
-      "phonePlaceholder": "+52 123 456 7890",
-      "emailPlaceholder": "clinica@ejemplo.com",
-      "noWorkspaces": "No hay espacios de trabajo disponibles",
-      "noWorkspacesDesc": "Necesitas crear un espacio de trabajo primero",
-      "createWorkspace": "Crear Espacio de Trabajo"
-    },
-    "time": {
-      "title": "Configuración de Tiempo",
-      "description": "Define tu horario laboral y calendario"
-    },
-    "tariffs": {
-      "title": "Tarifario",
-      "description": "Administra precios y tarifas de servicios"
-    },
-    "marketing": {
-      "title": "Marketing",
-      "description": "Configura fuentes de pacientes y campañas",
-      "subtitle": "Plataformas y campañas para atribución",
-      "platformsTitle": "Plataformas",
-      "platforms": "Plataformas",
-      "platformName": "Nombre de plataforma",
-      "platformNamePlaceholder": "Ej: Meta Ads",
-      "addPlatform": "Agregar Plataforma",
-      "activate": "Activar",
-      "deactivate": "Desactivar",
-      "campaignsTitle": "Campañas",
-      "campaigns": "Campañas",
-      "selectPlatform": "Selecciona plataforma",
-      "campaignName": "Nombre de campaña",
-      "campaignNamePlaceholder": "Ej: Promos Febrero",
-      "addCampaign": "Agregar Campaña",
-      "patients": "Pacientes",
-      "archive": "Archivar",
-      "unarchive": "Desarchivar",
-      "archived": "Archivada",
-      "live": "Vigente",
-      "active": "Activa",
-      "inactive": "Inactiva",
-      "restore": "Restaurar",
-      "budget": "Presupuesto",
-      "status": "Estado",
-      "viewCampaigns": "Ver Campañas",
-      "platformsSubtitle": "Gestiona plataformas publicitarias",
-      "campaignsFor": "Campañas para",
-      "searchPlatforms": "Buscar plataformas...",
-      "searchCampaigns": "Buscar campañas...",
-      "noPlatforms": "No se encontraron plataformas",
-      "noPlatformsDescription": "Agrega tu primera plataforma de marketing",
-      "addFirstPlatform": "Agregar Primera Plataforma",
-      "noCampaigns": "No se encontraron campañas",
-      "noCampaignsDescription": "Agrega tu primera campaña para esta plataforma",
-      "addFirstCampaign": "Agregar Primera Campaña",
-      "editPlatform": "Editar Plataforma",
-      "editCampaign": "Editar Campaña",
-      "selectPlatformDescription": "Selecciona una plataforma de la lista para ver y gestionar sus campañas",
-      "activeCampaigns": "campañas activas",
-      "platform": "plataforma",
-      "campaign": "campaña",
-      "cannotDeleteCampaignWithPatients": "No se puede eliminar una campaña que tiene pacientes asociados",
-      "cannotDeletePlatformWithCampaigns": "No se puede eliminar una plataforma que tiene campañas",
-      "campaignArchived": "Campaña archivada exitosamente",
-      "campaignRestored": "Campaña restaurada exitosamente",
-      "archiveError": "Error al archivar la campaña",
-      "restoreError": "Error al restaurar la campaña"
-    },
-    "fixedCosts": {
-      "title": "Costos Fijos",
-      "description": "Administra gastos mensuales recurrentes"
-    },
-    "assets": {
-      "title": "Activos",
-      "description": "Gestiona equipos y su depreciación"
-    },
-    "supplies": {
-      "title": "Insumos",
-      "description": "Controla tu inventario de materiales"
-    },
-    "reports": {
-      "title": "Reportes",
-      "description": "Configura reportes y análisis"
-    },
-    "reset": {
-      "title": "Reiniciar Datos",
-      "description": "Borra todos los datos y comienza de nuevo",
-      "subtitle": "Borra todos los datos y comienza de nuevo",
-      "warning": "Advertencia",
-      "warning_description": "Esta acción no se puede deshacer. Todos los datos seleccionados serán eliminados permanentemente.",
-      "clean_data": "Limpiar Datos",
-      "clean_data_description": "Selecciona qué tipo de datos quieres eliminar de tu clínica.",
-      "confirm_delete_all": "Escribe 'BORRAR TODO' para confirmar la eliminación completa de datos:",
-      "delete_all_placeholder": "BORRAR TODO",
-      "options_selected": "opciones seleccionadas",
-      "cleaning": "Limpiando...",
-      "clean_selected": "Limpiar Seleccionados",
-      "status_title": "Estado Actual",
-      "status_description": "Revisa qué datos tienes actualmente en tu clínica",
-      "has_data_warning": "Tienes datos configurados. Ten cuidado al eliminar.",
-      "checklist": {
-        "time_config": "Configuración de Tiempo",
-        "assets": "Activos",
-        "fixed_costs": "Costos Fijos",
-        "supplies": "Insumos",
-        "services": "Servicios",
-        "custom_categories": "Categorías Personalizadas"
-      }
-    },
-    "backup": {
-      "title": "Respaldo y Restauración",
-      "description": "Exporta o importa datos de tu clínica",
-      "import": "Importar Datos",
-      "export": "Exportar Datos"
-    }
   },
   "fields": {
     "date": "Fecha",
@@ -5472,23 +5172,23 @@
         "intro": "Laralis te permite mantener un expediente completo de cada paciente con su historial de tratamientos, pagos y notas clínicas.",
         "addPatient": {
           "title": "Agregar un Paciente",
-          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y al menos un dato de contacto (teléfono o email). Puedes agregar fecha de nacimiento, notas y fuente de adquisición."
+          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y apellido. Puedes agregar teléfono, correo, fecha de nacimiento, notas y la vía de llegada."
         },
         "patientHistory": {
           "title": "Ver Historial",
-          "content": "Haz clic en cualquier paciente para ver su ficha completa. Verás todos sus tratamientos, balance pendiente, y notas. Puedes editar su información en cualquier momento."
+          "content": "En la lista de pacientes, abre el menú de tres puntos de la persona y elige Ver para abrir su ficha, o Historial de Tratamientos para ver lo que se le ha hecho. Desde el mismo menú puedes editar sus datos."
         },
         "pendingBalance": {
           "title": "Balance Pendiente",
           "content": "Cuando un tratamiento no está pagado completamente, aparece como balance pendiente. Puedes ver el total pendiente de cada paciente y del consultorio en general."
         },
         "acquisitionSource": {
-          "title": "Fuente de Adquisición",
-          "content": "Registrar cómo llegó cada paciente te ayuda a medir el ROI de tu publicidad. Puedes crear fuentes personalizadas como 'Facebook', 'Referido', 'Google', etc."
+          "title": "Vía de llegada",
+          "content": "Registrar cómo llegó cada paciente te ayuda a medir cuánto te deja tu publicidad. Al agregarlo eliges entre campañas, referencias, redes o si llegó directo."
         },
         "export": {
           "title": "Exportar Datos",
-          "content": "Puedes exportar la lista de pacientes a Excel desde Configuración > Exportar/Importar. Esto es útil para respaldos o migración."
+          "content": "Puedes descargar un archivo JSON con los datos de tu espacio de trabajo desde Configuración > Exportar e importar. Sirve como respaldo y para volver a cargarlos."
         }
       },
       "finances": {
@@ -5518,33 +5218,25 @@
       },
       "shortcuts": {
         "title": "Atajos de Teclado",
-        "description": "Trabaja más rápido con atajos de teclado",
-        "intro": "Aprende estos atajos para navegar Laralis sin usar el mouse y ser más productivo.",
-        "global": "Atajos Globales",
-        "navigation": "Navegación",
-        "actions": "Acciones",
+        "description": "Usa Laralis sin tocar el mouse",
+        "intro": "Con estas teclas puedes llenar y guardar cualquier formulario sin usar el mouse.",
+        "global": "En cualquier pantalla",
         "shortcutsList": {
-          "search": "Abrir búsqueda global",
-          "newPatient": "Nuevo paciente",
-          "newTreatment": "Nuevo tratamiento",
-          "dashboard": "Ir al panel",
-          "patients": "Ir a Pacientes",
-          "treatments": "Ir a Tratamientos",
-          "escape": "Cerrar modal/cancelar",
-          "save": "Guardar formulario",
-          "voiceAssistant": "Activar asistente de voz"
-        },
-        "tip": "Consejo: Presiona ? en cualquier página para ver los atajos disponibles."
+          "escape": "Cerrar la ventana o el menú abierto",
+          "save": "Guardar el formulario o presionar el botón elegido",
+          "nextField": "Ir al siguiente campo o botón",
+          "previousField": "Volver al campo o botón anterior"
+        }
       }
     },
     "faq": {
       "howToAddPatient": {
         "question": "¿Cómo agrego un nuevo paciente?",
-        "answer": "Ve a Pacientes y haz clic en 'Agregar Paciente'. Completa nombre y al menos un dato de contacto, luego guarda."
+        "answer": "Ve a Pacientes y haz clic en 'Agregar Paciente'. Escribe nombre y apellido, y guarda."
       },
       "howToCreateTreatment": {
         "question": "¿Cómo registro un tratamiento?",
-        "answer": "Ve a Tratamientos > Nuevo Tratamiento. Selecciona paciente, servicio, fecha y hora. Puedes agregar notas y marcar si está pagado."
+        "answer": "Ve a Tratamientos > Agregar tratamiento. Selecciona paciente, servicio y fecha. Puedes agregar notas y marcar si queda saldo pendiente."
       },
       "whatIsBreakEven": {
         "question": "¿Qué es el Punto de Equilibrio?",
@@ -5552,7 +5244,7 @@
       },
       "howToTrackExpenses": {
         "question": "¿Cómo registro mis gastos?",
-        "answer": "Ve a Gastos > Nuevo Gasto. Selecciona categoría, ingresa monto y descripción. Los gastos afectan tu punto de equilibrio."
+        "answer": "Ve a Gastos > Registrar gasto. Ingresa fecha y monto, y elige la categoría."
       },
       "howToUseMarketing": {
         "question": "¿Cómo uso el módulo de Marketing?",
@@ -5588,7 +5280,7 @@
       },
       "canIExportData": {
         "question": "¿Puedo exportar mis datos?",
-        "answer": "Sí. Ve a Configuración > Exportar/Importar. Puedes exportar todos tus datos en formato JSON para respaldo o migración."
+        "answer": "Sí. Ve a Configuración > Exportar e importar. Puedes descargar tus datos en formato JSON para respaldo o migración."
       },
       "howToUseVoiceAssistant": {
         "question": "¿Cómo uso el asistente de voz?",
@@ -5596,7 +5288,7 @@
       },
       "whatIfINeedHelp": {
         "question": "¿Qué hago si necesito más ayuda?",
-        "answer": "Puedes escribirnos a soporte@laralis.com o usar el chat en vivo. Respondemos en menos de 24 horas."
+        "answer": "Puedes escribirnos a soporte@laralis.com. Respondemos en 24 a 48 horas."
       }
     },
     "contact": {

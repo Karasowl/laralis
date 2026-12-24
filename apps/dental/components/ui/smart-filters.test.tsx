@@ -1,0 +1,75 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SmartFilters, type FilterConfig, type FilterValues } from './smart-filters'
+
+const filters: FilterConfig[] = [
+  { key: 'has_debt', label: 'Con deuda', type: 'boolean' },
+  { key: 'recurring', label: 'Recurrente', type: 'select', options: [{ value: 'true', label: 'Sí' }, { value: 'false', label: 'No' }] },
+  { key: 'minutes', label: 'Duración', type: 'number-range' },
+]
+
+function List({ onChange }: { onChange?: (values: FilterValues) => void }) {
+  const [values, setValues] = useState<FilterValues>({ has_debt: false, recurring: '', minutes: { from: '', to: '' } })
+  return (
+    <SmartFilters
+      filters={filters}
+      values={values}
+      onChange={(next) => {
+        setValues(next)
+        onChange?.(next)
+      }}
+    />
+  )
+}
+
+describe('SmartFilters', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('offers to clear only while something is filtered', () => {
+    render(<List />)
+    const debt = screen.getByRole('button', { name: 'Con deuda' })
+    expect(screen.queryByText('clearAll')).toBeNull()
+
+    fireEvent.click(debt)
+    expect(debt.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('clearAll')).toBeTruthy()
+
+    fireEvent.click(debt)
+    expect(screen.queryByText('clearAll')).toBeNull()
+  })
+
+  it('says which filter the chosen option belongs to', () => {
+    render(<List />)
+    fireEvent.click(screen.getByRole('button', { name: 'Recurrente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'No' }))
+
+    expect(screen.getByRole('button', { name: 'Recurrente: No' })).toBeTruthy()
+  })
+
+  it('waits for the person to stop typing a number, and shows minutes without the money sign', () => {
+    const onChange = vi.fn()
+    render(<List onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Duración' }))
+    const min = screen.getByLabelText<HTMLInputElement>('min')
+
+    fireEvent.change(min, { target: { value: '2' } })
+    fireEvent.change(min, { target: { value: '20' } })
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(500) })
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ minutes: { from: '20', to: '' } }))
+    expect(screen.getByText('Duración: 20 - ∞')).toBeTruthy()
+  })
+
+  it('explains a minimum over the maximum instead of showing an empty list', () => {
+    render(<List />)
+    fireEvent.click(screen.getByRole('button', { name: 'Duración' }))
+    fireEvent.change(screen.getByLabelText('min'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('max'), { target: { value: '30' } })
+
+    expect(screen.getByRole('alert').textContent).toBe('minOverMax')
+  })
+})
