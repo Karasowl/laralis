@@ -35,11 +35,14 @@ function numberValue(value: unknown) {
   return Number.isFinite(number) ? number : 0
 }
 
-/** People search without accents: "maria" has to find "María" */
+// Also the signs nobody sees, which come with a text copied from another app
+const NOT_SEARCHED = /[\u0300-\u036f'’‘´`\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g
+
+/** People search without accents or apostrophes: "maria" has to find "María", and "ofarrill" "O'Farrill" */
 export function normalizeSearchText(value: unknown) {
   return String(value ?? '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(NOT_SEARCHED, '')
     .toLowerCase()
     .trim()
 }

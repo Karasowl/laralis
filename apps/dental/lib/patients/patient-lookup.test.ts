@@ -19,6 +19,22 @@ describe('patient search', () => {
     expect(found('722 123')).toEqual(['a'])
   })
 
+  it('finds a phone copied from WhatsApp or from a call, with the country the record may not have', () => {
+    const eva = { id: 'e', first_name: 'Eva', last_name: 'Sol', phone: '55 1234-9876' }
+    for (const copied of ['+52 55 1234 9876', '5215512349876', '\u202a+52 55 1234 9876\u202c', '55\u20111234\u20119876']) {
+      expect(matchesPatientSearch(eva, copied)).toBe(true)
+      expect(matchesPatientSearch(ana, copied)).toBe(false)
+    }
+  })
+
+  it('finds a last name with an apostrophe, whichever way it is written', () => {
+    for (const last_name of ["O'Farrill", 'O’Farrill', 'O´Farrill']) {
+      for (const search of ['ofarrill', "o'farrill", 'O’FARRILL', 'o´farrill']) {
+        expect(matchesPatientSearch({ first_name: 'Iris', last_name }, search)).toBe(true)
+      }
+    }
+  })
+
   it('returns everybody without a search and nobody when nothing matches', () => {
     expect(found('  ')).toEqual(['a', 'b'])
     expect(found('ana sol')).toEqual([])

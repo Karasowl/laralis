@@ -1,5 +1,6 @@
 import { normalizeSearchText } from '@/convex/treatmentList'
 import { normalizeEmail } from './contact-match'
+import { LOCAL_DIGITS } from './phone-numbers'
 
 interface PatientRow {
   id?: unknown
@@ -22,8 +23,10 @@ export function matchesPatientSearch(patient: PatientRow, search: string | null 
   const text = normalizeSearchText(`${fullName(patient)} ${patient.email ?? ''}`)
   if (wanted.split(/\s+/).every((word) => text.includes(word))) return true
 
-  const isPhone = /^[\d\s()+.-]+$/.test(wanted)
-  return isPhone && digits(wanted).length >= 3 && digits(patient.phone).includes(digits(wanted))
+  // Copied from WhatsApp or from a call it has the code of the country, and the record may not
+  const phone = digits(wanted).slice(-LOCAL_DIGITS)
+  const isPhone = /^[\d\s()+.\-\u2010-\u2015\u2212]+$/.test(wanted)
+  return isPhone && phone.length >= 3 && digits(patient.phone).includes(phone)
 }
 
 export type DuplicateCode = 'DUPLICATE_PATIENT_EMAIL' | 'DUPLICATE_PATIENT_NAME'
