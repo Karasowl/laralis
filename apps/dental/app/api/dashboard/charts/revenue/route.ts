@@ -6,7 +6,7 @@ import { getLocale } from 'next-intl/server'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { buildChartPeriods, findBucketKey, type ChartGranularity } from '@/lib/calc/buckets'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
-import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
+import { firstActivityDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
@@ -85,10 +85,7 @@ export async function GET(request: NextRequest) {
         listConvexDocumentsByClinic('treatments', clinicId),
         listConvexDocumentsByClinic('expenses', clinicId),
       ])
-      firstRecord = firstRecordDate([
-        ...convexTreatments.map((row: any) => row.treatment_date),
-        ...convexExpenses.map((row: any) => row.expense_date),
-      ], formatDateToISO(now))
+      firstRecord = firstActivityDate(convexTreatments, convexExpenses, formatDateToISO(now))
       treatments = convexTreatments.filter((row: any) => {
         const treatmentDate = String(row.treatment_date || '')
         return row.status === 'completed' && treatmentDate >= startISO && treatmentDate <= endISO

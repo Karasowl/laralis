@@ -21,7 +21,7 @@ import { getTranslations } from 'next-intl/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { comparePlannedVsActual, type ActualCost, type PlannedCost } from '@/lib/calc/planned-vs-actual'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
@@ -61,10 +61,7 @@ async function getPlanRowsFromConvex(
       const date = String(row.expense_date || '')
       return isFixedExpense(row.is_variable) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
     }),
-    firstRecord: firstRecordDate(
-      [...expenses.map(row => row.expense_date), ...treatments.map(row => row.treatment_date)],
-      toClinicDateISO()
-    ),
+    firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }
 }
 

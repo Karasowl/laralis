@@ -242,9 +242,10 @@ function calculateRevenuePredictions(
   const latestRevenue = completeMonths[completeMonths.length - 1].revenue;
   const previousRevenue = completeMonths[completeMonths.length - 2].revenue;
   const avgRevenue = completeMonths.reduce((sum, row) => sum + row.revenue, 0) / completeMonths.length;
-  const trend: RevenuePrediction['trend'] = latestRevenue > previousRevenue * 1.05
+  // February has 24 working days and October 27: less than 15% is the calendar
+  const trend: RevenuePrediction['trend'] = latestRevenue > previousRevenue * 1.15
     ? 'increasing'
-    : latestRevenue < previousRevenue * 0.95
+    : latestRevenue < previousRevenue * 0.85
       ? 'decreasing'
       : 'stable';
   const confidence = calculateConfidence(completeMonths) / 100;
@@ -275,21 +276,21 @@ function calculateRevenuePredictions(
     };
   };
 
-  // The month in progress ends at least with an average month, or with what it already has.
-  const monthsAfterThisOne = 12 - Number(today.slice(5, 7));
-  const yearEndRevenue = currentYearRevenue
-    + Math.max(runningMonthRevenue, avgRevenue)
-    + avgRevenue * monthsAfterThisOne;
+  // What is left of the year at the average pace: part of this month and the ones after it
+  const [year, month, day] = today.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const monthsLeft = (daysInMonth - day) / daysInMonth + 12 - month;
+  const alreadyEarned = currentYearRevenue + runningMonthRevenue;
 
   return {
     // Same base for both: a quarter can not be less than one of its months
     next_month: forecast(avgRevenue, { spread: 0.15, months: 1, confidenceLoss: 0 }),
     next_quarter: forecast(avgRevenue * 3, { spread: 0.2, months: 3, confidenceLoss: 0.05 }),
-    year_end: forecast(yearEndRevenue, {
+    year_end: forecast(alreadyEarned + avgRevenue * monthsLeft, {
       spread: 0.2,
-      months: monthsAfterThisOne + 1,
+      months: monthsLeft,
       confidenceLoss: 0.1,
-      alreadyEarned: currentYearRevenue + runningMonthRevenue,
+      alreadyEarned,
     }),
   };
 }

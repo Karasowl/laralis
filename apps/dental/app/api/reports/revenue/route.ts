@@ -9,7 +9,7 @@ import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
-import { elapsedDaysPeriod, firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { elapsedDaysPeriod, firstActivityDate, firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 type ImportedRecord = Record<string, any>
@@ -123,10 +123,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       const planned = plannedCostsPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
         // The same first record as the planned costs of the dashboard
-        firstRecord: firstRecordDate([
-          ...convexTreatments.map(row => row.treatment_date as string),
-          ...expenseRows.map((row: ImportedRecord) => row.expense_date),
-        ], todayISO),
+        firstRecord: firstActivityDate(convexTreatments, expenseRows, todayISO),
       })
       const days = countDays(elapsed.from, elapsed.to)
 
@@ -140,6 +137,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
           // Days of the range that already happened, to measure the pace
           elapsed_from: elapsed.from,
           elapsed_to: elapsed.to,
+          worked_days: new Set(completed.map(row => String(row.treatment_date).slice(0, 10))).size,
           total_cents: totalCents,
           completed_count: count,
           average_daily_cents: Math.round(totalCents / days),

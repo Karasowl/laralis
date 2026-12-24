@@ -268,7 +268,8 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     })
     const kpis = calculateKPIs(treatments, patients, {
       workingDaysInPeriod,
-      totalPatients: patients.length
+      // Who has the first appointment later today is new, but today is not divided yet
+      totalPatients: patients.filter(patient => patient.created_at <= elapsed.to).length
     })
 
     const dashboardData = {

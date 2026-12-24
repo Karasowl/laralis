@@ -158,9 +158,13 @@ export function useEquilibrium(
   const { fetchAll } = useParallelApi()
   // A slow answer of the previous period must not replace the selected one
   const lastRequest = useRef(0)
+  // A refresh must not replace the answer that the person is waiting for
+  const waiting = useRef(false)
 
   const loadData = useCallback(async ({ background = false } = {}) => {
+    if (background && waiting.current) return
     const request = ++lastRequest.current
+    waiting.current = !background && Boolean(clinicId)
     if (!clinicId) {
       setError('common.noClinicContext')
       setLoading(false)
@@ -258,25 +262,17 @@ export function useEquilibrium(
       // is a day to work until the first treatment is done
       const elapsedFrom = revenuePayload?.elapsed_from ? parseLocalDate(revenuePayload.elapsed_from) : rangeStart
       const elapsedTo = revenuePayload?.elapsed_to ? parseLocalDate(revenuePayload.elapsed_to) : rangeEnd
-      const { elapsedWorkingDays, elapsedDays } = countWorkingDays(elapsedFrom, elapsedTo)
+      const elapsed = countWorkingDays(elapsedFrom, elapsedTo)
+      // A clinic can open more days than its settings say, and they were days of work
+      const elapsedWorkingDays = Math.max(elapsed.elapsedWorkingDays, Number(revenuePayload?.worked_days) || 0)
       const remainingWorkingDays = workingDays - countWorkingDays(rangeStart, elapsedTo).elapsedWorkingDays
 
       // API returns { data: { total_cents: ... } } - extract the correct field
-      const currentRevenueCents = Number(
-        revenuePayload?.total_cents ??
-          revenuePayload?.data?.total_cents ??
-          0
-      )
+      const currentRevenueCents = Number(revenuePayload?.total_cents ?? 0)
 
       const variableCostData = toObject(variableCostRes)
-      const calculatedVariableCostPercentage = Number(
-        variableCostData?.variableCostPercentage ??
-          variableCostData?.data?.variableCostPercentage ??
-          0
-      )
-      const sampleSize = Number(
-        variableCostData?.sampleSize ?? variableCostData?.data?.sampleSize ?? 0
-      )
+      const calculatedVariableCostPercentage = Number(variableCostData?.variableCostPercentage ?? 0)
+      const sampleSize = Number(variableCostData?.sampleSize ?? 0)
       const autoVariableCostPercentage =
         sampleSize > 0
           ? calculatedVariableCostPercentage
@@ -327,8 +323,8 @@ export function useEquilibrium(
         daysToBreakEven: progress.daysToBreakEven,
         progressPercentage: progress.progressPercentage,
         actualDaysWorked: elapsedWorkingDays,
-        totalWorkDaysInPeriod: workingDays,
-        elapsedDays,
+        totalWorkDaysInPeriod: elapsedWorkingDays + remainingWorkingDays,
+        elapsedDays: elapsed.elapsedDays,
         remainingWorkingDays
       })
     } catch (err) {
@@ -341,7 +337,10 @@ export function useEquilibrium(
       setData(emptyEquilibrium(defaultWorkDays, defaultVariableCostPercentage, safetyMarginPercentage))
       console.error('Error loading equilibrium:', err)
     } finally {
-      if (request === lastRequest.current) setLoading(false)
+      if (request === lastRequest.current) {
+        waiting.current = false
+        setLoading(false)
+      }
     }
   }, [
     clinicId,
@@ -381,7 +380,7 @@ export function useEquilibrium(
   }, [loadData])
 
   // Only on the dashboard. In its own page it would undo the simulation.
-  useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate) && !loading)
+  useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate))
 
   return {
     // A zero would say that the goal was reached, so the dashboard hides its cards

@@ -22,7 +22,7 @@ import {
   prorateMonthlyAmountForRange,
 } from '@/lib/calc/metrics'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
-import { firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
 import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
@@ -68,10 +68,7 @@ async function getProfitRowsFromConvex(
     expenses: expenses.filter(row => isInRange(row.expense_date, startDate, endDate)),
     fixedCosts,
     assets,
-    firstRecord: firstRecordDate(
-      [...treatments.map(row => row.treatment_date), ...expenses.map(row => row.expense_date)],
-      toClinicDateISO()
-    ),
+    firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }
 }
 

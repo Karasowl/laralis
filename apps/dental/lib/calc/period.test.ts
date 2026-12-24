@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  firstActivityDate,
   ALL_TIME_START,
   elapsedDaysPeriod,
   firstRecordDate,
@@ -13,6 +14,18 @@ describe('firstRecordDate', () => {
   it('ignores empty dates, mistyped years and appointments that have not come', () => {
     expect(firstRecordDate([null, '', '0026-12-05', '2026-11-02', '2026-10-15T10:00:00Z', '2027-01-01'], '2026-12-08')).toBe('2026-10-15')
     expect(firstRecordDate(['2027-01-01', undefined], '2026-12-08')).toBeNull()
+  })
+})
+
+describe('firstActivityDate', () => {
+  it('starts with a treatment that was not cancelled or with an expense', () => {
+    const treatments = [
+      { treatment_date: '2026-11-28', status: 'cancelled' },
+      { treatment_date: '2026-12-01', status: 'completed' },
+    ]
+    expect(firstActivityDate(treatments, [], '2026-12-08')).toBe('2026-12-01')
+    expect(firstActivityDate(treatments, [{ expense_date: '2026-11-30' }], '2026-12-08')).toBe('2026-11-30')
+    expect(firstActivityDate([], [], '2026-12-08')).toBeNull()
   })
 })
 
@@ -33,9 +46,9 @@ describe('elapsedDaysPeriod', () => {
     const morning = { ...context, workedToday: false }
     expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, morning)).toEqual({ from: '2026-12-01', to: '2026-12-07' })
     expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, { ...context, workedToday: true }).to).toBe('2026-12-08')
-    // Today alone, the first day of a month and a finished month stay as they are
-    expect(elapsedDaysPeriod({ from: '2026-12-08', to: '2026-12-08' }, morning)).toEqual({ from: '2026-12-08', to: '2026-12-08' })
+    // A finished month stays as it is, and on the first morning of a month nothing has passed
     expect(elapsedDaysPeriod({ from: '2026-11-01', to: '2026-11-30' }, morning)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(elapsedDaysPeriod({ from: '2026-12-08', to: '2026-12-31' }, morning)).toEqual({ from: '2026-12-08', to: '2026-12-07' })
   })
 
   it('starts with the first record of the clinic', () => {
@@ -54,6 +67,12 @@ describe('plannedCostsPeriod', () => {
     expect(plannedCostsPeriod({ from: '2026-12-01', to: '2026-12-31' }, context)).toEqual({ from: '2026-12-01', to: '2026-12-31' })
   })
 
+  it('plans "all time" with the current month whole, like the year', () => {
+    expect(plannedCostsPeriod({ from: ALL_TIME_START, to: '2026-12-08' }, context)).toEqual({ from: '2026-10-01', to: '2026-12-31' })
+    // Dates chosen by the person stay as they are
+    expect(plannedCostsPeriod({ from: '2026-12-01', to: '2026-12-08' }, context)).toEqual({ from: '2026-12-01', to: '2026-12-08' })
+  })
+
   it('leaves out the months of the year that have not started', () => {
     expect(plannedCostsPeriod({ from: '2026-01-01', to: '2026-12-31' }, { today: '2026-06-10', firstRecord: '2025-03-01' }))
       .toEqual({ from: '2026-01-01', to: '2026-06-30' })
@@ -61,7 +80,7 @@ describe('plannedCostsPeriod', () => {
 
   it('charges only this month to a clinic without records', () => {
     expect(plannedCostsPeriod({ from: ALL_TIME_START, to: '2026-12-08' }, { today: '2026-12-08', firstRecord: null }))
-      .toEqual({ from: '2026-12-01', to: '2026-12-08' })
+      .toEqual({ from: '2026-12-01', to: '2026-12-31' })
   })
 
   it('is empty before the clinic existed and in months that have not started', () => {

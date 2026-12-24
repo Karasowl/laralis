@@ -58,12 +58,25 @@ describe('useEquilibrium', () => {
 
     expect(result.current.data).toMatchObject({
       actualDaysWorked: 4,
-      totalWorkDaysInPeriod: 23,
       // From Wednesday 23 to Thursday 31, today included
       remainingWorkingDays: 7,
+      // The days before it opened were not days to reach the goal
+      totalWorkDaysInPeriod: 11,
       // 2,400,000 of goal - 800,000, at 200,000 a day
       daysToBreakEven: 8,
     })
+  })
+
+  it('never measures the pace with fewer days than the ones really worked', async () => {
+    // 20 days a month in the settings, but it opens from Monday to Saturday: 19 days until the 22nd
+    mocks.fetchAll.mockResolvedValue(answers(
+      { total_cents: 1900000, active_from: '2026-12-01', elapsed_from: '2026-12-01', elapsed_to: '2026-12-22', worked_days: 19 }
+    ))
+    const { result } = renderHook(() => useEquilibrium(december))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    // 500,000 to go at 100,000 a day
+    expect(result.current.data).toMatchObject({ actualDaysWorked: 19, daysToBreakEven: 5 })
   })
 
   it('uses the goal that the person saved only in its own page', async () => {
