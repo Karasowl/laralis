@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
-import { getEffectivePattern } from '@/lib/calc/dates'
+import { getEffectivePattern, type WorkingDaysConfig } from '@/lib/calc/dates'
 
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 let rows: Array<Record<string, unknown>> = []
@@ -144,7 +144,7 @@ describe('time settings route', () => {
     const rarely = Object.fromEntries(Object.keys(DAYS.manual).map((day) => [day, 0.2]))
     const detected = { pattern: rarely, confidence: 70, sampleSize: 30, lastUpdated: '2026-12-01' }
     await save({ working_days_config: { manual: DAYS.manual, detected, useHistorical: true } })
-    expect(getEffectivePattern(stored().working_days_config)).toEqual(DAYS.manual)
+    expect(getEffectivePattern(stored().working_days_config as WorkingDaysConfig)).toEqual(DAYS.manual)
   })
 
   it('rejects values that would leave the cost per minute wrong', async () => {
