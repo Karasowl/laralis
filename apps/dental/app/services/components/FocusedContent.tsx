@@ -23,6 +23,7 @@ export function FocusedContent({ className, ...rest }: HTMLAttributes<HTMLDivEle
     }
   }, [])
 
-  // Dark mode draws the edge of whatever has the focus, and this is not a control
-  return <div ref={box} tabIndex={-1} className={cn('!outline-none', className)} {...rest} />
+  // Dark mode draws the edge of whatever has the focus, and this is not a control.
+  // It also gives the fields an edge of nearly the color of the dialog, so here they take the one of the other lines.
+  return <div ref={box} tabIndex={-1} className={cn('!outline-none dark:[--input:var(--border)]', className)} {...rest} />
 }
