@@ -39,6 +39,10 @@ export interface MarketingMetrics {
     totalRevenueCents: number
     convertedPatients: number
     periodActivePatients?: number
+    /** Income collected in the period from the patients of a campaign. Use it for ROAS. */
+    campaignRevenueCents?: number
+    lifetimeRevenueCents?: number
+    lifetimePatients?: number
     totalLeads?: number
     convertedLeads?: number
     conversionSource?: 'leads' | 'patients'

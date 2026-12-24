@@ -10,6 +10,7 @@
  *
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
+import { normalizeCostCategory } from './metrics'
 
 /**
  * Calcula el CAC (Costo de Adquisición por Cliente)
@@ -243,4 +244,49 @@ export function calculatePaybackPeriod(
   const months = cacCents / averageMonthlyRevenueCents
 
   return Math.round(months * 10) / 10 // Redondear a 1 decimal
+}
+
+interface ExpenseCategory {
+  id?: string | null
+  legacyId?: string | null
+  name?: string | null
+  display_name?: string | null
+  parent_id?: string | null
+}
+
+interface CategorizedExpense {
+  category_id?: string | null
+  category?: string | null
+}
+
+/**
+ * Tells which expenses are marketing. Every marketing number must use this same rule:
+ * the category "marketing", its subcategories (advertising, promotions, events) and,
+ * for expenses without a known category id, the category written in the expense.
+ */
+export function createMarketingExpenseFilter(
+  categories: ExpenseCategory[]
+): (expense: CategorizedExpense) => boolean {
+  const idsOf = (category: ExpenseCategory) =>
+    [category.id, category.legacyId].filter(Boolean).map(String)
+  const isMarketingName = (value: string | null | undefined) =>
+    normalizeCostCategory(value) === 'Marketing'
+
+  const known = new Set(categories.flatMap(idsOf))
+  const marketing = new Set(
+    categories
+      .filter(category => isMarketingName(category.name) || isMarketingName(category.display_name))
+      .flatMap(idsOf)
+  )
+  for (const category of categories) {
+    if (category.parent_id && marketing.has(String(category.parent_id))) {
+      idsOf(category).forEach(id => marketing.add(id))
+    }
+  }
+
+  return expense => {
+    const categoryId = expense.category_id ? String(expense.category_id) : null
+    if (categoryId && known.has(categoryId)) return marketing.has(categoryId)
+    return isMarketingName(expense.category)
+  }
 }
