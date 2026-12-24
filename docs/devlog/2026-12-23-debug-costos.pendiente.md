@@ -16,9 +16,7 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 
 ## Falta por arreglar
 
-- [ ] Servicios: un guardado lento cierra el formulario siguiente y se pierde lo escrito. `app/services/components/ServiceEditorModal.tsx` y `RecipeModal.tsx`. Usar `useDialogSave` de `app/assets/use-dialog-save.ts`, como en Activos.
-- [ ] Rutas de servicios, insumos, categorías y tarifas: con la sesión vencida contestan "Unauthorized" en inglés. Usar `clinicError` de `app/api/assets/clinic-error.ts`, como en Activos, Costos fijos y Tiempo.
-- [ ] Insumos: un precio máximo de 19.99 deja fuera lo que cuesta $19.99. La causa está en `components/ui/smart-filters.tsx` (otra zona). En Servicios se evitó comparando en pesos y aquí se puede hacer igual.
+- Nada conocido en este momento. Lo que salga de las pasadas de búsqueda se agrega aquí.
 
 ## Falta por comprobar
 
