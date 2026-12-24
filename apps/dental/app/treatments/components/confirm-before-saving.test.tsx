@@ -133,7 +133,10 @@ describe('completing from the menu of the list', () => {
     expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed' }]])
 
     await press('complete.isCourtesy')
-    expect(onUpdate.mock.calls[1]).toEqual(['t1', { status: 'completed', is_courtesy: true }])
+    // Over that price of nothing, in case somebody puts one meanwhile
+    expect(onUpdate.mock.calls[1]).toEqual(['t1', {
+      status: 'completed', is_courtesy: true, expected_money: [{ price_cents: 0, balance_cents: 0, status: 'pending', credit_left_cents: 0 }],
+    }])
     // The connection failed, and it can be tried again from the same window
     await press('complete.isCourtesy')
     expect(onUpdate.mock.calls[2]).toEqual(onUpdate.mock.calls[1])

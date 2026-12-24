@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate, toIntlLocale } from '../booking-calendar'
-import type { BookingFormValues } from '../booking-form'
+import { CONTACT_REQUIRED, type BookingFormValues } from '../booking-form'
 import { BLUE_TEXT, SOLID_BLUE } from '../styles'
 import type { PublicBookingConfig, PublicService } from '../types'
 import { Notice } from './Notice'
@@ -37,6 +37,7 @@ export function DetailsStep({ form, config, service, date, time, sending, error,
   const { errors } = form.formState
   // With the phone mandatory the clinic already has where to answer
   const contactHint = !config.require_phone
+  const isContactMissing = errors.email?.message === CONTACT_REQUIRED
   const submitButton = useRef<HTMLButtonElement>(null)
 
   // Turning the button off while it sends takes the focus away from it
@@ -45,16 +46,20 @@ export function DetailsStep({ form, config, service, date, time, sending, error,
   }, [error])
 
   /** Everything a field and its message need to find each other */
-  const control = (name: FieldName, required = false, hinted = false) => ({
-    ...form.register(name),
-    id: name,
-    'data-testid': `public-booking-${name}`,
-    'aria-required': required,
-    'aria-invalid': Boolean(errors[name]),
-    'aria-describedby': errors[name] ? `${name}-error` : hinted ? `${name}-hint` : undefined,
-    // Under 16 px the iPhone zooms into the field and the page stays moved to one side
-    className: cn('mt-1.5 scroll-mt-24 border-border text-base sm:text-sm', errors[name] && 'border-red-600 dark:border-red-400'),
-  })
+  const control = (name: FieldName, required = false, hinted = false) => {
+    // The phone also answers for the message that says that both are missing
+    const wrong = errors[name] ? name : name === 'phone' && isContactMissing ? 'email' : null
+    return {
+      ...form.register(name, name === 'phone' ? { deps: ['email'] } : undefined),
+      id: name,
+      'data-testid': `public-booking-${name}`,
+      'aria-required': required,
+      'aria-invalid': wrong !== null,
+      'aria-describedby': wrong ? `${wrong}-error` : hinted ? 'contact-hint' : undefined,
+      // Under 16 px the iPhone zooms into the field and the page stays moved to one side
+      className: cn('mt-1.5 scroll-mt-24 border-border text-base sm:text-sm', wrong && 'border-red-600 dark:border-red-400'),
+    }
+  }
 
   const label = (name: FieldName, required = false) => (
     <Label htmlFor={name}>
@@ -107,15 +112,15 @@ export function DetailsStep({ form, config, service, date, time, sending, error,
               placeholder={t('booking.placeholders.email')}
             />
             {message('email')}
-            {contactHint && (
-              <p id="email-hint" className="mt-1.5 text-xs text-muted-foreground">{t('booking.hints.emailConfirmation')}</p>
+            {contactHint && !isContactMissing && (
+              <p id="contact-hint" className="mt-1.5 text-xs text-muted-foreground">{t('booking.hints.contact')}</p>
             )}
           </div>
 
           <div>
             {label('phone', config.require_phone)}
             <Input
-              {...control('phone', config.require_phone)}
+              {...control('phone', config.require_phone, contactHint)}
               type="tel"
               inputMode="tel"
               autoComplete="tel"

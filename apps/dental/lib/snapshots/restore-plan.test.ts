@@ -127,6 +127,39 @@ describe('restore plan', () => {
     ])
   })
 
+  describe('what the patients have in favor', () => {
+    const treatment = (extra = {}) => ({ id: 't', clinic_id: 'a', status: 'completed', amount_paid_cents: 100000, ...extra })
+    const credit = { id: 'credit', clinic_id: 'a', treatment_id: 't', amount_cents: 100000 }
+    // It was cancelled today, and what was paid stayed in favor of the patient
+    const current = { treatments: [treatment({ status: 'cancelled', amount_paid_cents: 0 })], patient_credits: [credit] }
+
+    it('leaves with the treatments, because a backup from before nobody had any does not say so', () => {
+      for (const format of [1, 2]) {
+        const plan = planRestore({ ...base, format, data: { treatments: [treatment()] }, current })
+        expect(plan.operations).toEqual([
+          { op: 'put', table: 'treatments', row: treatment() },
+          { op: 'delete', table: 'patient_credits', id: 'credit' },
+        ])
+        expect(plan.removed).toEqual({ patient_credits: 1 })
+        expect(plan.kept).toEqual([])
+      }
+    })
+
+    it('stays while the treatments stay', () => {
+      expect(planRestore({ ...base, data: { patients: [] }, current }).operations).toEqual([])
+      expect(planRestore({ ...base, format: 1, data: { treatments: [] }, current }).operations).toEqual([])
+      expect(planRestore({ ...base, mode: 'merge', data: { treatments: [treatment()] }, current }).operations).toEqual([])
+    })
+
+    it('goes back to what a newer backup says', () => {
+      const saved = { treatments: current.treatments, patient_credits: [credit] }
+      const today = { treatments: current.treatments, patient_credits: [credit, { ...credit, id: 'used', amount_cents: -60000 }] }
+      expect(planRestore({ ...base, data: saved, current: today }).operations).toEqual([
+        { op: 'delete', table: 'patient_credits', id: 'used' },
+      ])
+    })
+  })
+
   it('only adds what is missing in merge mode', () => {
     const plan = planRestore({
       ...base,

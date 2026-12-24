@@ -16,15 +16,17 @@ import {
 } from '@/lib/convex/server'
 import {
   getBookingTimeProblem,
+  getBufferMinutes,
   getMaxAdvanceDays,
   getMinAdvanceHours,
-  overlaps,
+  isTimeFree,
   type BookingTimeProblem,
 } from '@/lib/calendar/booking-rules'
 import { bookingIdFor } from '@/lib/calendar/booking-request'
 import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
-import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
+import { getQuotedPriceCents } from '@/lib/calendar/schedule'
+import { fetchBusyTimes, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
 import { isFullPhone } from '@/lib/patients/phone-numbers'
 import {
@@ -527,6 +529,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 400 }
       )
     }
+    // Without any of them the clinic would have no way to answer
+    if (!data.patient_phone && !data.patient_email) {
+      return NextResponse.json(
+        { error: 'A phone number or an email is required' },
+        { status: 400 }
+      )
+    }
 
     if (config.require_notes && !data.patient_notes) {
       return NextResponse.json(
@@ -585,7 +594,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    let service: { id: string; name: string; est_minutes: number | null; is_active: boolean } | null
+    let service: { id: string; name: string; est_minutes: number | null; is_active: boolean; price_cents?: number | null } | null
     if (useConvexOnly) {
       const serviceRow = (await getConvexDocumentByLegacyId('services', data.service_id)) as
         | Record<string, any>
@@ -597,6 +606,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               name: serviceRow.name,
               est_minutes: serviceRow.est_minutes ?? null,
               is_active: serviceRow.is_active,
+              price_cents: serviceRow.price_cents,
             }
           : null
     } else {
@@ -642,6 +652,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             patient_phone: data.patient_phone || null,
             patient_notes: data.patient_notes || null,
             patient_id: await findPatientInConvex(data),
+            quoted_price_cents: getQuotedPriceCents(service, saved),
             request_attempt: data.attempt,
           }))
         }
@@ -675,8 +686,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const requestedRange = { start: startMinutes, end: startMinutes + serviceDurationMinutes }
     let isAvailable: boolean
     try {
-      const busy = await fetchBusyRanges({ clinicId: data.clinic_id, date: data.requested_date })
-      isAvailable = !busy.some((range) => overlaps(requestedRange, range))
+      const busy = await fetchBusyTimes({ clinicId: data.clinic_id, date: data.requested_date })
+      isAvailable = isTimeFree(config, requestedRange, busy)
     } catch (availabilityError) {
       console.error('Error checking availability:', availabilityError)
       return NextResponse.json(
@@ -738,6 +749,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         patient_id: patientId,
         requested_date: data.requested_date,
         requested_time: data.requested_time,
+        // The page shows it, and the clinic may change it before it confirms
+        quoted_price_cents: getQuotedPriceCents(service),
         status: 'pending',
         treatment_id: null,
         confirmed_at: null,
@@ -768,6 +781,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           clinicId: data.clinic_id,
           date: data.requested_date,
           ownId: onlineRequestId(id),
+          bufferMinutes: getBufferMinutes(config),
         })
         if (takenFirst) {
           await deleteConvexDocumentByLegacyId('public_bookings', id)

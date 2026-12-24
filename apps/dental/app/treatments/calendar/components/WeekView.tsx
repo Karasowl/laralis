@@ -8,6 +8,7 @@ import { hasOverlaps, type CalendarDay } from '../appointments'
 import { formatDay } from '../calendar-dates'
 import { AddAppointment, FreeSpace, FreeSpaceSign } from './AddAppointment'
 import { AppointmentChip, AppointmentRow, AppointmentSigns } from './CalendarEvent'
+import { useDayCount } from './day-count'
 import { getDayTone } from './day-tone'
 
 interface WeekViewProps {
@@ -76,8 +77,8 @@ function WeekColumn({ day }: { day: CalendarDay }) {
 }
 
 function WeekDayList({ day, weekDay }: { day: CalendarDay; weekDay: string }) {
-  const t = useTranslations()
   const locale = useLocale()
+  const countDay = useDayCount()
   const { date, isToday, appointments } = day
 
   return (
@@ -100,9 +101,7 @@ function WeekDayList({ day, weekDay }: { day: CalendarDay; weekDay: string }) {
             <span>{formatDay(date, locale, { day: 'numeric', month: 'long' })}</span>
           </h3>
           {appointments && appointments.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t('settings.calendar.appointmentsCount', { count: appointments.length })}
-            </p>
+            <p className="text-xs text-muted-foreground">{countDay(appointments)}</p>
           )}
         </div>
         {hasOverlaps(day) && <AlertTriangle aria-hidden className="h-4 w-4 text-red-500" />}

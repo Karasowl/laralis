@@ -47,6 +47,12 @@ export function formatDay(date: string, locale: string, options: Intl.DateTimeFo
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-MX' : 'en-US', options).format(parseLocalDate(date))
 }
 
+/** A day in words. The year is only worth saying when it is not this one */
+export function formatLongDay(date: string, locale: string, today: string): string {
+  const isThisYear = date.slice(0, 4) === today.slice(0, 4)
+  return formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', ...(!isThisYear && { year: 'numeric' }) })
+}
+
 /** The title of what is on screen. A week can belong to two months, and then it names both */
 export function formatPeriod(days: string[], view: ViewMode, locale: string, length: 'long' | 'short' = 'long'): string {
   const options = PERIOD_FORMATS[view === 'day' ? 'day' : 'month'][length]

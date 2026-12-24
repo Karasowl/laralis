@@ -117,6 +117,17 @@ function completeTables(data: Record<string, StoredRow[]>, format: number): Set<
   return complete
 }
 
+/**
+ * What the patients have in favor comes from their treatments, and both have to be of the same day. If
+ * not, a treatment would be paid again while its money is still in favor of the patient. A backup that
+ * does not mention it is from before it existed, when nobody had any.
+ */
+function withCreditOfThatDay(data: Record<string, StoredRow[]>, complete: Set<string>): Record<string, StoredRow[]> {
+  if (data.patient_credits || !complete.has('treatments')) return data
+  complete.add('patient_credits')
+  return { ...data, patient_credits: [] }
+}
+
 /** Keeps only rows that belong to this clinic, whatever the file says. */
 function ownRows(data: Record<string, StoredRow[]>, clinicId: string, current: ClinicRows, complete: Set<string>): ClinicRows {
   const own: ClinicRows = {}
@@ -160,10 +171,11 @@ export function planRestore(params: {
   const plan: RestorePlan = { operations: [], restored: {}, removed: {}, kept: [] }
   const removals: RowOperation[] = []
   const complete = completeTables(data, format)
+  const saved = withCreditOfThatDay(data, complete)
 
-  for (const [table, rows] of Object.entries(ownRows(data, clinicId, current, complete))) {
+  for (const [table, rows] of Object.entries(ownRows(saved, clinicId, current, complete))) {
     const today = new Map((current[table] ?? []).map((row) => [row.id, row]))
-    const saved = new Set(rows.map((row) => row.id))
+    const savedIds = new Set(rows.map((row) => row.id))
     const onlyAdds = mode === 'merge' || HISTORY_TABLES.has(table)
 
     for (const savedRow of rows) {
@@ -174,7 +186,7 @@ export function planRestore(params: {
     }
     plan.restored[table] = rows.length
 
-    const extra = Array.from(today.keys()).filter((id) => !saved.has(id))
+    const extra = Array.from(today.keys()).filter((id) => !savedIds.has(id))
     if (onlyAdds || extra.length === 0) continue
     if (!complete.has(table)) {
       if (!INCOMPLETE_IN_FORMAT_1.has(table)) plan.kept.push(table)

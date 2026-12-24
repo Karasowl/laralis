@@ -2,46 +2,27 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { resolveClinicContext } from '@/lib/clinic'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { forbiddenIfMissingPermission, userHasPermission } from '@/lib/permissions'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { readJson } from '@/lib/validation'
-import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/costs'
-import { checkScheduleConflicts, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
-import { getClinicNow, getClinicToday, minutesUntil, timeToMinutes } from '@/lib/calendar/clinic-time'
-import { onlineRequestId, type ConflictDetail } from '@/lib/calendar/conflict-detection'
-import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
-import {
-  findPatientByName,
-  getNewContact,
-  normalizeEmail,
-  sharesContact,
-  type PatientContact,
-} from '@/lib/patients/contact-match'
-import { idFromRequest } from '@/lib/patients/request-id'
+import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
+import { onlineRequestId } from '@/lib/calendar/conflict-detection'
+import { normalizeTime } from '@/lib/calendar/schedule'
 import { sendAllTreatmentCreatedNotifications } from '@/lib/sms/service'
-import {
-  deleteConvexDocumentByLegacyId,
-  getConvexDocumentByLegacyId,
-  listConvexDocumentsByClinic,
-  patchConvexDocumentByLegacyId,
-  upsertConvexDocumentByLegacyId,
-} from '@/lib/convex/server'
-import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { confirmRequest, rejectRequest, requestNotFound } from '../answer'
+import { checkRequest } from '../pending'
+import { splitPatientName } from '../request-patient'
 
 export const dynamic = 'force-dynamic'
-
-type ImportedRecord = Record<string, any>
-
-function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
-  if (!row) return null
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
-}
 
 const bookingActionSchema = z.object({
   clinic_id: z.string().uuid().optional(),
   action: z.enum(['confirm', 'reject']),
   rejection_reason: z.string().trim().max(500).optional().nullable(),
+  /** The record that somebody chose for the appointment. Null is a new one */
+  patient_id: z.string().min(1).nullable().optional(),
 })
 
 type MissingColumnError = {
@@ -78,18 +59,6 @@ async function insertOneTolerant(table: string, payload: Record<string, unknown>
   }
 
   return result.data as any
-}
-
-function splitPatientName(patientName: string) {
-  const parts = patientName.trim().split(/\s+/).filter(Boolean)
-  return {
-    firstName: parts[0] || '',
-    lastName: parts.slice(1).join(' '),
-  }
-}
-
-function normalizeTime(value: unknown) {
-  return typeof value === 'string' ? value.slice(0, 5) : null
 }
 
 async function resolveBookingPatient(booking: any, clinicId: string) {
@@ -287,246 +256,35 @@ async function rejectBooking(params: {
   return NextResponse.json({ data })
 }
 
-const idOf = (row: ImportedRecord) => String(row.id ?? row.legacyId)
-
-const contactOf = (booking: any): PatientContact => ({
-  name: booking.patient_name,
-  email: booking.patient_email,
-  phone: booking.patient_phone,
-})
-
-/**
- * The patient of the request: the one with that contact and name, else a new one. The id of a
- * new one comes from the request, so confirming it twice does not make two.
- */
-async function resolveBookingPatientInConvex(booking: any, clinicId: string, now: string) {
-  const [patients, requests] = (await Promise.all([
-    listConvexDocumentsByClinic('patients', clinicId),
-    listConvexDocumentsByClinic('public_bookings', clinicId),
-  ])) as ImportedRecord[][]
-  const contact = contactOf(booking)
-  const newPatientId = idFromRequest(clinicId, booking.id, 'patient')
-
-  // A daughter who asks with the email of her mother has a record without it, because the email of
-  // two patients can not be the same. The request that made that record still has it, also when its
-  // appointment was deleted since, which is the only way a request ends as cancelled
-  const askedBefore = requests
-    .filter((request) => ['confirmed', 'cancelled'].includes(request.status) && sharesContact(contactOf(request), contact))
-    .map((request) => request.patient_id)
-  // The link of the request is one more way to get to a record, because it was made without seeing the others
-  const reachable = patients.filter((patient) =>
-    sharesContact(patient, contact) || [booking.patient_id, ...askedBefore].includes(idOf(patient))
-  )
-
-  const known =
-    // Left halfway: the record is there, and somebody may have corrected it since
-    patients.find((patient) => idOf(patient) === newPatientId) ??
-    findPatientByName(reachable, booking.patient_name)
-
-  // Two patients of a clinic can not have the same email
-  const email = normalizeEmail(booking.patient_email)
-  const isEmailTaken = patients.some((patient) => patient !== known && normalizeEmail(patient.email) === email)
-  const { missing, notes: contactNotes } = getNewContact(known ?? {}, contact, isEmailTaken)
-  if (known) {
-    const patientId = idOf(known)
-    if (Object.keys(missing).length > 0) {
-      await patchConvexDocumentByLegacyId('patients', patientId, { ...missing, updated_at: now })
-    }
-    return { patientId, contactNotes }
-  }
-
-  const { firstName, lastName } = splitPatientName(booking.patient_name)
-  await upsertConvexDocumentByLegacyId('patients', newPatientId, {
-    id: newPatientId,
-    clinic_id: clinicId,
-    first_name: firstName,
-    last_name: lastName,
-    email: missing.email ?? null,
-    phone: missing.phone ?? null,
-    notes: booking.patient_notes || null,
-    // They have not come yet. It is recorded when the appointment is completed
-    first_visit_date: null,
-    acquisition_date: getClinicToday(new Date(booking.created_at || now)),
-    created_at: now,
-    updated_at: now,
-  })
-
-  return { patientId: newPatientId, contactNotes }
+/** The request, when it belongs to that clinic */
+async function findBooking(id: string, clinicId: string): Promise<Record<string, any> | null> {
+  const booking = (await getConvexDocumentByLegacyId('public_bookings', id)) as Record<string, any> | null
+  return booking?.clinic_id === clinicId ? booking : null
 }
 
-/**
- * The appointment takes its id from the request: two people confirming it at once, or one
- * trying again after it was left halfway, write the same one.
- */
-const appointmentIdOf = (booking: any, clinicId: string) => idFromRequest(clinicId, booking.id, 'treatment')
-
-const getAppointmentOf = (booking: any, clinicId: string) =>
-  getConvexDocumentByLegacyId('treatments', appointmentIdOf(booking, clinicId)) as Promise<ImportedRecord | null>
-
-const timeTaken = (conflicts: ConflictDetail[]) => NextResponse.json(
-  {
-    error: 'appointment_conflict',
-    message: 'This booking request conflicts with an existing appointment or booking request.',
-    conflicts,
-  },
-  { status: 409 }
-)
-
-/** The last step, once the appointment is saved */
-async function markAsConfirmed(booking: any, treatment: ImportedRecord, userId: string) {
-  const now = new Date().toISOString()
-  const patch = {
-    status: 'confirmed',
-    patient_id: treatment.patient_id,
-    treatment_id: treatment.id,
-    confirmed_at: now,
-    confirmed_by: userId,
-    updated_at: now,
-  }
-  await patchConvexDocumentByLegacyId('public_bookings', String(booking.id), patch)
-
-  return NextResponse.json({
-    data: { ...normalizeConvexRecord(booking), ...patch },
-    treatment,
-    patient_id: treatment.patient_id,
-  })
-}
-
-/**
- * Convex-only port of confirmBooking: (1) read service, (2) conflict check,
- * (3) resolve/insert patient, (4) insert treatment, (5) update public_bookings.
- * Money stays in integer cents. is_paid is stamped here because Convex has no
- * calculate_treatment_is_paid trigger. The treatment keeps the costs of the day,
- * like one created from the treatments screen.
- */
-async function confirmBookingInConvex(params: {
-  booking: any
-  clinicId: string
-  userId: string
-}) {
-  const { booking, clinicId, userId } = params
-  if (booking.status !== 'pending') {
-    return NextResponse.json({ error: 'Only pending booking requests can be confirmed' }, { status: 409 })
-  }
-
-  // It was left halfway. Since then that appointment may have been moved, or something paid
-  const saved = normalizeConvexRecord(await getAppointmentOf(booking, clinicId))
-  if (saved) return markAsConfirmed(booking, saved, userId)
-
-  const requestedMoment = {
-    date: booking.requested_date,
-    minutes: timeToMinutes(booking.requested_time) ?? 0,
-  }
-  if (minutesUntil(getClinicNow(), requestedMoment) < 0) {
-    return NextResponse.json(
-      { error: 'booking_time_passed', message: 'The time of this booking request is already over.' },
-      { status: 409 }
-    )
-  }
-
-  const [service, publishedServices] = await Promise.all([
-    getConvexDocumentByLegacyId('services', String(booking.service_id)) as Promise<ImportedRecord | null>,
-    listConvexDocumentsByClinic('public_booking_services', clinicId) as Promise<ImportedRecord[]>,
-  ])
-  if (!service || service.clinic_id !== clinicId) {
-    return NextResponse.json({ error: 'Booking service was not found' }, { status: 404 })
-  }
-  const serviceId = String(service.id ?? service.legacyId)
-
-  // The appointment lasts what the public page told the patient
-  const published = publishedServices.find((row) => String(row.service_id) === serviceId)
-  const durationMinutes = Number(published?.custom_duration_minutes || service.est_minutes || 30)
-  const priceCents = Number(service.price_cents || 0)
-  const marginPct = Number(service.margin_pct ?? 0)
-  const treatmentId = appointmentIdOf(booking, clinicId)
-  const findConflicts = async () => {
-    const { conflicts } = await checkScheduleConflicts({
-      clinicId,
-      date: booking.requested_date,
-      time: normalizeTime(booking.requested_time) || '12:00',
-      durationMinutes,
-      excludeId: onlineRequestId(booking.id),
+/** What has to be known before confirming it. Asked when somebody opens it, because it reads the whole schedule */
+export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const ctx = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore: cookies(),
     })
-    return conflicts.filter(({ appointmentId }) => appointmentId !== treatmentId)
+    if ('error' in ctx) {
+      return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status })
+    }
+
+    const { clinicId, userId } = ctx
+    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.create')
+    if (forbidden) return forbidden
+
+    const booking = shouldReturnConvexData('public_bookings') ? await findBooking(params.id, clinicId) : null
+    if (!booking) return requestNotFound()
+    const withContact = await userHasPermission(userId, clinicId, 'patients.view')
+    return NextResponse.json({ data: await checkRequest(booking, clinicId, withContact) })
+  } catch (error) {
+    console.error('bookings.check error', error)
+    return NextResponse.json({ error: 'Failed to check booking request' }, { status: 500 })
   }
-  const conflicts = await findConflicts()
-  if (conflicts.length > 0) return timeTaken(conflicts)
-
-  const now = new Date().toISOString()
-  const [{ patientId, contactNotes }, costs] = await Promise.all([
-    resolveBookingPatientInConvex(booking, clinicId, now),
-    loadTreatmentCosts(clinicId, serviceId),
-  ])
-
-  // is_paid follows the calculate_treatment_is_paid trigger: pending == priceCents
-  // (>0 when priced) and status 'scheduled' => not paid.
-  const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
-    pendingBalanceCents: priceCents,
-    status: 'scheduled',
-  })
-  const treatment = {
-    id: treatmentId,
-    clinic_id: clinicId,
-    patient_id: patientId,
-    service_id: serviceId,
-    treatment_date: booking.requested_date,
-    treatment_time: normalizeTime(booking.requested_time),
-    duration_minutes: durationMinutes,
-    minutes: durationMinutes,
-    fixed_cost_per_minute_cents: costs.fixedPerMinuteCents,
-    fixed_per_minute_cents: costs.fixedPerMinuteCents,
-    variable_cost_cents: costs.variableCostCents,
-    margin_pct: marginPct,
-    price_cents: priceCents,
-    amount_paid_cents: 0,
-    pending_balance_cents: pendingBalanceCents,
-    is_paid: isPaid,
-    status: 'scheduled',
-    notes: [booking.patient_notes, ...contactNotes].filter(Boolean).join('\n') || null,
-    snapshot_costs: {
-      ...buildCostSnapshot({ costs, minutes: durationMinutes, marginPct, priceCents }),
-      source: 'public_booking',
-      public_booking_id: booking.id,
-      service_name: service.name,
-    },
-    created_at: now,
-    updated_at: now,
-  }
-  await upsertConvexDocumentByLegacyId('treatments', treatmentId, treatment)
-
-  // Somebody else may have saved the same time between the check above and this one
-  if (await wasSlotTakenFirst({ clinicId, date: booking.requested_date, ownId: treatmentId })) {
-    await deleteConvexDocumentByLegacyId('treatments', treatmentId)
-    return timeTaken(await findConflicts())
-  }
-
-  return markAsConfirmed(booking, treatment, userId)
-}
-
-/**
- * Convex-only port of rejectBooking: single-table patch on public_bookings.
- */
-async function rejectBookingInConvex(params: {
-  booking: any
-  clinicId: string
-  rejectionReason?: string | null
-}) {
-  const { booking, clinicId, rejectionReason } = params
-  if (booking.status !== 'pending') {
-    return NextResponse.json({ error: 'Only pending booking requests can be rejected' }, { status: 409 })
-  }
-  if (await getAppointmentOf(booking, clinicId)) {
-    return NextResponse.json({ error: 'This booking request already has its appointment' }, { status: 409 })
-  }
-
-  const patch = {
-    status: 'rejected',
-    rejection_reason: rejectionReason || null,
-    updated_at: new Date().toISOString(),
-  }
-  await patchConvexDocumentByLegacyId('public_bookings', String(booking.id), patch)
-
-  return NextResponse.json({ data: { ...normalizeConvexRecord(booking), ...patch } })
 }
 
 export async function PATCH(
@@ -557,25 +315,17 @@ export async function PATCH(
     }
 
     const { clinicId, userId } = ctx
-    const requiredPermission = parsed.data.action === 'confirm' ? 'treatments.create' : 'treatments.edit'
-    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, requiredPermission)
+    // Both answers ask for the same: whoever can say yes to a patient can also say no
+    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.create')
     if (forbidden) return forbidden
 
     if (shouldUseConvexOnlyWritePath('public_bookings')) {
-      const convexBooking = (await getConvexDocumentByLegacyId('public_bookings', params.id)) as ImportedRecord | null
-      if (!convexBooking || convexBooking.clinic_id !== clinicId) {
-        return NextResponse.json({ error: 'Booking request not found' }, { status: 404 })
-      }
+      const booking = await findBooking(params.id, clinicId)
+      if (!booking) return requestNotFound()
 
-      if (parsed.data.action === 'confirm') {
-        return await confirmBookingInConvex({ booking: convexBooking, clinicId, userId })
-      }
-
-      return await rejectBookingInConvex({
-        booking: convexBooking,
-        clinicId,
-        rejectionReason: parsed.data.rejection_reason,
-      })
+      return parsed.data.action === 'confirm'
+        ? await confirmRequest({ booking, clinicId, userId, patientId: parsed.data.patient_id })
+        : await rejectRequest({ booking, clinicId, userId, rejectionReason: parsed.data.rejection_reason })
     }
 
     const { data: booking, error: bookingError } = await supabaseAdmin
@@ -584,13 +334,7 @@ export async function PATCH(
       .eq('id', params.id)
       .single()
 
-    if (bookingError || !booking) {
-      return NextResponse.json({ error: 'Booking request not found' }, { status: 404 })
-    }
-
-    if (booking.clinic_id !== clinicId) {
-      return NextResponse.json({ error: 'Booking request not found' }, { status: 404 })
-    }
+    if (bookingError || !booking || booking.clinic_id !== clinicId) return requestNotFound()
 
     if (parsed.data.action === 'confirm') {
       return await confirmBooking({ booking, clinicId, userId })

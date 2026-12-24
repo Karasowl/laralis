@@ -5,7 +5,7 @@ import type { SameNamePatient } from '@/app/api/patients/errors'
 import type { SameNameDialogProps } from '@/app/patients/components/SameNameDialog'
 import { describePatientError } from '@/app/patients/error-messages'
 import type { SelectOption } from '@/components/ui/select-with-create'
-import type { Service } from '@/hooks/use-treatments'
+import type { Patient, Service } from '@/hooks/use-treatments'
 import { ApiError } from '@/lib/api/browser'
 import { toPatientOptions } from '@/lib/patients/patient-options'
 import { sendChange } from '@/lib/patients/send-change'
@@ -30,12 +30,12 @@ export function useQuickCreate(clinicId: string | undefined, loadRelatedData: ()
   })
 
   /** Throws when it is not created, which is how the picker knows it has to stay open */
-  const quickCreate = async (
+  const quickCreate = async <Created>(
     endpoint: string,
     body: object,
     describe: typeof describePatientError,
     isSomebodyElse?: (others: SameNamePatient[]) => Promise<boolean>
-  ): Promise<any> => {
+  ): Promise<Created> => {
     const answer = await sendChange(endpoint, 'POST', body, clinicId)
       .then(async (response) => ({ response, result: await response.json().catch(() => ({})) }))
       .catch(() => null)
@@ -65,20 +65,20 @@ export function useQuickCreate(clinicId: string | undefined, loadRelatedData: ()
    */
   const quickPatient = useRef<{ window?: Element; sent: string; id?: string }>()
 
-  const createPatient = async (data: any) => {
+  const createPatient = async (data: Record<string, unknown>) => {
     const sent = JSON.stringify(data)
     const quickWindow = Array.from(document.querySelectorAll('[role="dialog"]')).pop()
     const last = quickPatient.current
     const isSamePatient = last !== undefined && (last.window === quickWindow || last.sent === sent)
     const id = isSamePatient ? last.id : crypto.randomUUID?.()
     quickPatient.current = { window: quickWindow, sent, id }
-    const created = await quickCreate('/api/patients', { ...data, request_id: id }, describePatientError, async (others) =>
+    const created = await quickCreate<Patient>('/api/patients', { ...data, request_id: id }, describePatientError, async (others) =>
       // Whoever got tired of waiting and closed it is doing something else by now
       Boolean(quickWindow?.isConnected) && askIfSomebodyElse(others))
     return toPatientOptions([created])[0]
   }
 
-  const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
+  const createService = async (data: Record<string, unknown>) => toServiceOption(await quickCreate('/api/services', {
     name: data?.name,
     est_minutes: Number(data?.est_minutes || data?.duration_minutes || 0),
     description: data?.description || undefined,

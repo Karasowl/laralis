@@ -3,6 +3,7 @@ import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PatientCredit as Credit } from '@/lib/patients/patient-credit'
 import { usePatientCredit } from '@/lib/patients/use-patient-credit'
+import { GiveBackDialog } from './GiveBackDialog'
 import { PatientCredit } from './PatientCredit'
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -136,6 +137,18 @@ describe('giving it back', () => {
 
     await press('giveBack')
     expect(send.mock.calls[1]).toEqual(send.mock.calls[0])
+    expect(toast.success).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not sent again by a second click while the window is on its way out', async () => {
+    const giveBack = vi.fn(async () => ({ ok: true }))
+    const onClose = vi.fn()
+    render(<GiveBackDialog open onClose={onClose} balanceCents={40000} onGiveBack={giveBack} />)
+    await press('giveBack')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await press('giveBack')
+    expect(giveBack).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledTimes(1)
   })
 

@@ -36,7 +36,12 @@ export const treatmentUpdateSchema = z.object({
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
   /** What may be saved, as far as the form knows. More than one when the answer to a change got lost */
-  expected_money: z.array(z.object({ price_cents: z.number(), balance_cents: z.number() })).optional(),
+  expected_money: z.array(z.object({
+    price_cents: z.number(),
+    balance_cents: z.number(),
+    status: z.string().optional(),
+    credit_left_cents: z.number().optional(),
+  })).optional(),
   seen: z.array(z.object({ patient_id: z.string(), notes: z.string().nullable() }).partial()).optional(),
   /** What happened with money already paid, when it is cancelled or its price goes below: given back, or in favor of the patient */
   money_answer: z.enum(['returned', 'credit']).optional(),
@@ -108,12 +113,8 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
 
   const priceBefore = Number(current.price_cents ?? 0)
   const balanceBefore = getTreatmentOutstandingBalanceCents(current)
-  // Price and balance go together: somebody may have charged just what the price went down
-  const isOnScreen = body.expected_money?.some((known) =>
-    known.price_cents === Math.round(priceBefore) && known.balance_cents === balanceBefore) ?? true
-  if (!isOnScreen) {
-    return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', moneyOfNow(current))
-  }
+  const moved = findMoneyMoved(current, body.expected_money)
+  if (moved) return moved
 
   if (current.is_refunded && REFUNDED_KEEPS.some((field) => payload[field] !== undefined && payload[field] !== current[field])) {
     return treatmentError(409, 'ALREADY_REFUNDED', 'A refunded treatment keeps its status and its money.')
@@ -127,7 +128,8 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
   if (payload.amount_paid_cents !== undefined) payload.pending_balance_cents ??= priceCents - payload.amount_paid_cents
 
   const opensOrCancels = payload.status !== undefined && isCancelledStatus(payload.status) !== isCancelledStatus(current.status)
-  const asksForMoney = opensOrCancels || payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
+  const asksForMoney = opensOrCancels || money_answer !== undefined
+    || payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
   let credits: CreditMovement[] = []
 
   if (asksForMoney) {
@@ -154,6 +156,15 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
         'The patient already paid that money. Send money_answer "returned" with a refund_reason, or "credit" to leave it in favor of the patient.',
         { paid_cents: plan.unansweredCents, ...moneyOfNow(current) }
       )
+    }
+    // Whoever answers about money that is not there, or charges one that stays cancelled, has to know that it was not saved
+    if (money_answer && !plan.isRefund && plan.credits.length === 0) {
+      return treatmentError(409, 'changed_state', 'There is no money left to answer for.', moneyOfNow(current))
+    }
+    const owedCents = plan.money.priceCents - plan.money.paidCents
+    const staysCancelled = isCancelledStatus(before.status) && isCancelledStatus(plan.money.status)
+    if (staysCancelled && (payload.pending_balance_cents ?? owedCents) !== owedCents) {
+      return treatmentError(409, 'payment_not_allowed', 'Cancelled treatments do not take payments.')
     }
     // Less than what was asked is what somebody else left to charge, or this same change that was already saved
     if (credit_cents && creditTaken(plan.credits, 'used') !== credit_cents) {
@@ -225,6 +236,25 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
     console.warn('[treatments PUT] Failed to adjust Convex patient first_visit_date:', error)
   }
   return answerSaved(request, next)
+}
+
+/** Why what was decided on screen is not about the treatment of now, or null when it still is */
+function findMoneyMoved(current: TreatmentRow, onScreen: TreatmentUpdate['expected_money']): NextResponse | null {
+  if (!onScreen) return null
+  // One that is cancelled owes the same as one that nobody has paid, but what it left comes back when it is opened again
+  const isCancelled = isCancelledStatus(current.status)
+  const leftCents = Number(current.credit_left_cents ?? 0)
+  const inThisState = onScreen.filter(({ status = current.status, credit_left_cents = leftCents }) =>
+    isCancelledStatus(status) === isCancelled && (!isCancelled || credit_left_cents === leftCents))
+  const now = moneyOfNow(current)
+  if (inThisState.length === 0) {
+    return treatmentError(409, 'changed_state', 'It was cancelled, or opened again, after it was on screen.', { status: current.status, ...now })
+  }
+
+  // Price and balance go together: somebody may have charged just what the price went down
+  const isTheSame = inThisState.some(({ price_cents, balance_cents }) =>
+    price_cents === Math.round(now.price_cents) && balance_cents === now.balance_cents)
+  return isTheSame ? null : treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', now)
 }
 
 /** True when saving `next` takes time on the calendar that `current` did not have yet */

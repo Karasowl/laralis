@@ -1,11 +1,15 @@
 import type { Treatment } from '@/hooks/use-treatments'
 import { minutesToTime, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { findAllConflictsForDate, holdsSlot } from '@/lib/calendar/conflict-detection'
+import type { PendingRequest } from '@/lib/calendar/pending-request'
 import { getShownStatus } from '../treatment-status'
 
 export const APPOINTMENT_STATUSES = ['pending', 'completed', 'cancelled', 'refunded'] as const
 
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number]
+
+/** A request from the public page has its place among the appointments, and is not one until the clinic says yes */
+export type CalendarStatus = AppointmentStatus | 'request'
 
 export interface CalendarAppointment {
   id: string
@@ -17,7 +21,7 @@ export interface CalendarAppointment {
   shortName: string
   serviceName: string
   priceCents: number
-  status: AppointmentStatus
+  status: CalendarStatus
   /** Still to be attended, from today on */
   isUpcoming: boolean
   /** Nobody else fits in its time */
@@ -33,23 +37,27 @@ export interface CalendarDay {
   appointments: CalendarAppointment[] | null
 }
 
+export const isRequest = ({ status }: CalendarAppointment) => status === 'request'
+
 function getStatus({ status, is_refunded }: Treatment): AppointmentStatus {
   return is_refunded ? 'refunded' : getShownStatus(status)
 }
 
+const toNames = (firstName: string, lastName: string) => ({
+  patientName: `${firstName} ${lastName}`.trim(),
+  shortName: lastName ? `${firstName} ${lastName.charAt(0)}.` : firstName,
+})
+
 function toAppointment(treatment: Treatment, today: string, hasOverlap: boolean): CalendarAppointment {
   const { patient, service } = treatment
-  const firstName = patient?.first_name ?? ''
-  // Who books online with a single word has no last name
-  const lastName = patient?.last_name?.trim() ?? ''
   const status = getStatus(treatment)
 
   return {
     id: treatment.id,
     time: treatment.treatment_time?.slice(0, 5) ?? '',
     minutes: treatment.minutes,
-    patientName: `${firstName} ${lastName}`.trim(),
-    shortName: lastName ? `${firstName} ${lastName.charAt(0)}.` : firstName,
+    // Who books online with a single word has no last name
+    ...toNames(patient?.first_name ?? '', patient?.last_name?.trim() ?? ''),
     serviceName: service?.name ?? '',
     priceCents: treatment.price_cents,
     status,
@@ -59,34 +67,68 @@ function toAppointment(treatment: Treatment, today: string, hasOverlap: boolean)
   }
 }
 
-/** The appointments of one day, the ones without an hour first */
-export function toCalendarDay(date: string, treatments: Treatment[] | null, today: string): CalendarDay {
+export function fromRequest(request: PendingRequest, hasOverlap = false): CalendarAppointment {
+  const [firstName, ...otherNames] = request.patient_name.trim().split(/\s+/)
+
+  return {
+    id: request.id,
+    time: request.requested_time,
+    minutes: request.minutes,
+    ...toNames(firstName, otherNames.join(' ')),
+    serviceName: request.service_name ?? '',
+    priceCents: request.price_cents,
+    status: 'request',
+    isUpcoming: false,
+    takesTime: !request.is_over,
+    hasOverlap,
+  }
+}
+
+/** The appointments of one day and the requests that wait for an answer, the ones without an hour first */
+export function toCalendarDay(
+  date: string,
+  treatments: Treatment[] | null,
+  today: string,
+  requests: PendingRequest[] = []
+): CalendarDay {
   const day = { date, isToday: date === today }
   if (!treatments) return { ...day, appointments: null }
 
   const ofDay = treatments.filter((treatment) => treatment.treatment_date === date)
+  const asked = requests.filter((request) => request.requested_date === date)
   const overlaps = findAllConflictsForDate(
-    ofDay
-      .filter((treatment) => holdsSlot(treatment, today))
-      .map(({ id, treatment_date, treatment_time, minutes }) => ({
-        id,
-        treatment_date,
-        treatment_time: treatment_time ?? null,
-        duration_minutes: minutes,
-      })),
+    [
+      ...ofDay
+        .filter((treatment) => holdsSlot(treatment, today))
+        .map(({ id, treatment_time, minutes }) => ({ id, treatment_time: treatment_time ?? null, duration_minutes: minutes })),
+      ...asked
+        .filter((request) => !request.is_over)
+        .map(({ id, requested_time, minutes }) => ({ id, treatment_time: requested_time, duration_minutes: minutes })),
+    ].map((appointment) => ({ ...appointment, treatment_date: date })),
     date
   )
 
   return {
     ...day,
-    appointments: ofDay
-      .map((treatment) => toAppointment(treatment, today, overlaps.has(treatment.id)))
-      .sort((a, b) => a.time.localeCompare(b.time)),
+    appointments: [
+      ...ofDay.map((treatment) => toAppointment(treatment, today, overlaps.has(treatment.id))),
+      ...asked.map((request) => fromRequest(request, overlaps.has(request.id))),
+    ].sort((a, b) => a.time.localeCompare(b.time)),
   }
 }
 
 export function hasOverlaps(day: CalendarDay): boolean {
   return day.appointments?.some((appointment) => appointment.hasOverlap) ?? false
+}
+
+/**
+ * The ones that fit in a cell, in the order of the clock. When not all of them do, a request goes
+ * before an appointment: somebody is waiting for an answer.
+ */
+export function pickShown(appointments: CalendarAppointment[], room: number): CalendarAppointment[] {
+  const byNeed = [...appointments.filter(isRequest), ...appointments.filter((appointment) => !isRequest(appointment))]
+  const picked = new Set(byNeed.slice(0, room))
+  return appointments.filter((appointment) => picked.has(appointment))
 }
 
 const SLOT_MINUTES = 30

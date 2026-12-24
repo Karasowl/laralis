@@ -151,6 +151,16 @@ describe('backups on Convex', () => {
     expect(fakeConvex.rows('patients').map((row) => row.id)).toEqual(['p1', 'p2', 'pb'])
   })
 
+  it('brings what the patients had in favor with their treatments, also when only these are asked for', async () => {
+    fakeConvex.seed('patient_credits', [{ id: 'c1', clinic_id: 'a', patient_id: 'p1', treatment_id: 't1', amount_cents: 50000 }])
+    const { snapshotId } = await createBackup('a', manual)
+    const original = state()
+    fakeConvex.seed('patient_credits', [{ id: 'c2', clinic_id: 'a', patient_id: 'p1', treatment_id: 't1', amount_cents: -50000 }])
+
+    await restoreBackup('a', fileOf(snapshotId), { ...replace, tables: ['treatments'] }, actor)
+    expect(state()).toEqual(original)
+  })
+
   it('does not take the booking address of another clinic', async () => {
     fakeConvex.seed('clinics', [{ id: 'a', workspace_id: 'ws', name: 'Centro', slug: 'sonrisa' }])
     const { snapshotId } = await createBackup('a', manual)

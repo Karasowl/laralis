@@ -25,6 +25,7 @@ import { POST as PAY } from './[id]/payment/route'
 import { PATCH as REFUND } from './[id]/refund/route'
 
 const FORM = '55555555-5555-4555-8555-555555555555'
+const OTHER_FORM = '66666666-6666-4666-8666-666666666666'
 const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
 
 const request = (method: string, body?: Row) =>
@@ -135,7 +136,7 @@ describe('cancelling one that was paid', () => {
   })
 
   describe('only once', () => {
-    const onScreen = [{ price_cents: 100000, balance_cents: 0 }]
+    const onScreen = [{ price_cents: 100000, balance_cents: 0, status: 'completed', credit_left_cents: 0 }]
     const cancel = (extra: Row = {}) => change('cleaning', {
       status: 'cancelled', money_answer: 'credit', expected_money: onScreen, request_id: FORM, ...extra,
     })
@@ -146,12 +147,24 @@ describe('cancelling one that was paid', () => {
       expect(movements()).toEqual([['cancelled', 100000]])
     })
 
-    it.each([['touched twice', FORM], ['cancelled by two people', OTHER_PATIENT]])('when it is %s', async (_name, request_id) => {
-      const answers = await Promise.all([cancel(), cancel({ request_id, expected_money: undefined })])
-
-      expect(answers.map(({ http }) => http)).toEqual([200, 200])
+    const isCancelledOnce = () => {
       expect(movements()).toEqual([['cancelled', 100000]])
       expect(treatment()).toMatchObject({ status: 'cancelled', credit_left_cents: 100000 })
+    }
+
+    it('when it is touched twice', async () => {
+      expect(await Promise.all([cancel(), cancel()])).toMatchObject([{ http: 200 }, { http: 200 }])
+      isCancelledOnce()
+    })
+
+    it('when it is cancelled by two people, and the second one hears that their answer was not saved', async () => {
+      const answers = await Promise.all([cancel(), cancel({ request_id: OTHER_FORM })])
+      expect(answers).toMatchObject([{ http: 200 }, { http: 409, code: 'changed_state' }])
+      // Also when their screen does not say what it shows
+      const late = { request_id: OTHER_FORM, expected_money: undefined }
+      expect(await cancel(late)).toMatchObject({ http: 409, code: 'changed_state' })
+      expect(await cancel({ ...late, money_answer: 'returned', refund_reason: 'x' })).toMatchObject({ http: 409, code: 'changed_state' })
+      isCancelledOnce()
     })
 
     it('and with all the money, also when somebody charges at that same moment', async () => {
@@ -319,5 +332,58 @@ describe('opening again a cancelled one', () => {
     expect(await change('cleaning', { status: 'completed' })).toMatchObject({ http: 200 })
     expect(treatment()).toMatchObject({ status: 'completed', ...paid })
     expect(movements()).toEqual([])
+  })
+})
+
+describe('charging over what a screen showed', () => {
+  const all = { price_cents: 250000, balance_cents: 250000 }
+  const asOpen = { ...all, status: 'pending', credit_left_cents: 0 }
+  const asCancelled = { ...all, status: 'cancelled', credit_left_cents: 50000 }
+  const inFavor = { money_answer: 'credit' }
+  const givenBack = { money_answer: 'returned', refund_reason: 'Se mudó' }
+  const cancel = (answer: Row = inFavor) => change('filling', { status: 'cancelled', ...answer })
+  const charge = (...expected_money: Row[]) => change('filling', { status: 'completed', pending_balance_cents: 0, expected_money })
+
+  it.each([
+    ['its deposit is in favor of the patient', inFavor, asOpen],
+    ['its deposit was given back', givenBack, asOpen],
+    ['it left something else by then', inFavor, { ...asCancelled, credit_left_cents: 30000 }],
+  ])('does not charge one that is cancelled now, when %s', async (_name, answer, onScreen) => {
+    await cancel(answer)
+    const before = { ...treatment('filling') }
+
+    expect(await charge(onScreen)).toMatchObject({ http: 409, code: 'changed_state', status: 'cancelled', ...all })
+    expect(treatment('filling')).toEqual(before)
+  })
+
+  it('does not charge one that was opened again, because what it left is not there', async () => {
+    await cancel()
+    await change('filling', { status: 'pending', without_credit: true })
+
+    expect(await charge(asCancelled)).toMatchObject({ http: 409, code: 'changed_state' })
+    expect(treatment('filling')).toMatchObject({ status: 'scheduled', amount_paid_cents: 0 })
+    expect(credit()).toBe(50000)
+  })
+
+  it('does not look at what was left by one that is open, which the version before does not erase', async () => {
+    Object.assign(treatment('filling'), { credit_left_cents: 30000 })
+    expect(await change('filling', { price_cents: 260000, pending_balance_cents: 210000, expected_money: [{ ...asOpen, balance_cents: 200000 }] }))
+      .toMatchObject({ http: 200 })
+    expect(treatment('filling')).toMatchObject({ price_cents: 260000, amount_paid_cents: 50000, credit_left_cents: null })
+  })
+
+  it('charges it when it is as one of those that may be saved', async () => {
+    await cancel()
+    expect(await charge(asOpen, asCancelled)).toMatchObject({ http: 200 })
+    expect(movements()).toEqual([['cancelled', 50000], ['reactivated', -50000]])
+  })
+
+  it('does not say that it charged one that stays cancelled', async () => {
+    await cancel()
+    expect(await change('filling', { pending_balance_cents: 100000 })).toMatchObject({ http: 409, code: 'payment_not_allowed' })
+    expect(await change('filling', { amount_paid_cents: 100000 })).toMatchObject({ http: 409, code: 'payment_not_allowed' })
+    // What it owes is the same, and the rest is saved
+    expect(await change('filling', { pending_balance_cents: 250000, notes: 'Llamar' })).toMatchObject({ http: 200 })
+    expect(treatment('filling')).toMatchObject({ notes: 'Llamar', amount_paid_cents: 0, credit_left_cents: 50000 })
   })
 })

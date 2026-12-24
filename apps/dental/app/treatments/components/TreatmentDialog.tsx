@@ -14,7 +14,7 @@ import { toPatientOptions } from '@/lib/patients/patient-options'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { centsToPesos } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
-import { NOT_SAVED, saysMoney, type Change } from '../change-questions'
+import { NOT_SAVED, type Change } from '../change-questions'
 import { isMissingSetup } from '../error-messages'
 import { balanceWithPrice, moneyToFormValues, toStoredMoney } from '../form-money'
 import {
@@ -26,7 +26,6 @@ import {
   getTreatmentCostCents,
   marginFromPrice,
   toCreatePayload,
-  toExpectedMoney,
   toUpdatePayload,
   treatmentFormSchema,
   treatmentToFormValues,
@@ -247,10 +246,7 @@ export function TreatmentDialog({
       if (!editing) return create(changes)
       if (Object.keys(changes).length === 0) return { ok: true }
       const { pending_balance_cents: owed } = changes
-      const result = await onUpdate(treatment.id, {
-        ...changes,
-        ...(saysMoney(changes) && { expected_money: toExpectedMoney(maybeSaved.current) }),
-      })
+      const result = await onUpdate(treatment.id, changes)
       if (result.isLost) {
         const sent = form.getValues()
         addSent(owed === undefined ? sent : { ...sent, pending_balance: centsToPesos(owed) || undefined })
@@ -355,7 +351,7 @@ export function TreatmentDialog({
         />
       </FormModal>
 
-      <ChangeWindows asking={asking} onClose={stopAsking} onAnswer={answer} />
+      <ChangeWindows isOverForm asking={asking} onClose={stopAsking} onAnswer={answer} />
       <SameNameDialog {...sameName} />
       {question}
     </>

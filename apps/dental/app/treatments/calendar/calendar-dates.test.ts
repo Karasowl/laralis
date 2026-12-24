@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPeriod, getMonthRange, getVisibleDays, stepDate } from './calendar-dates'
+import { formatLongDay, formatPeriod, getMonthRange, getVisibleDays, stepDate } from './calendar-dates'
 
 describe('stepDate', () => {
   it('does not skip a month when it leaves from the 31st', () => {
@@ -55,5 +55,13 @@ describe('formatPeriod', () => {
   it('names both months when the week belongs to two', () => {
     expect(formatPeriod(getVisibleDays('2027-01-01', 'week'), 'week', 'es')).toBe('diciembre de 2026 - enero de 2027')
     expect(formatPeriod(getVisibleDays('2027-01-15', 'week'), 'week', 'es')).toBe('enero de 2027')
+  })
+})
+
+describe('formatLongDay', () => {
+  it('says the year only when it is not this one', () => {
+    expect(formatLongDay('2026-12-28', 'es', '2026-12-24')).toBe('lunes, 28 de diciembre')
+    expect(formatLongDay('2027-03-05', 'es', '2026-12-24')).toBe('viernes, 5 de marzo de 2027')
+    expect(formatLongDay('2025-11-03', 'en', '2026-12-24')).toBe('Monday, November 3, 2025')
   })
 })

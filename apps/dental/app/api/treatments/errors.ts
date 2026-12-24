@@ -10,6 +10,7 @@ export type TreatmentErrorCode =
   | 'balance_changed'
   | 'balance_exceeds_price'
   | 'changed_meanwhile'
+  | 'changed_state'
   | 'charge_permission_required'
   | 'cost_per_minute_missing'
   | 'credit_keeps_patient'

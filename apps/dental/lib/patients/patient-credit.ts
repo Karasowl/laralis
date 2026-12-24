@@ -5,7 +5,7 @@ import { withPreviousFunction } from '@/lib/convex/deployed'
 import { encodeConvexValue, prepareConvexRow } from '@/lib/convex/legacy'
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 
-type Row = Record<string, any>
+type Row = Record<string, unknown>
 
 /** A row of patient_credits. What a patient has in favor is what these add up to */
 export interface CreditRow {

@@ -39,7 +39,7 @@ export function isBookableDay(
 ): boolean {
   return (
     getBookingDateProblem(rules, date, now) === null &&
-    buildBookingSlots(rules, { date, durationMinutes, busy: [] }, now).some((slot) => slot.available)
+    buildBookingSlots(rules, { date, durationMinutes }, now).some((slot) => slot.available)
   )
 }
 

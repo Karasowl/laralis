@@ -61,6 +61,10 @@ export function normalizeTreatmentForList(row: MirroredTreatment): NormalizedTre
   }
 }
 
+export type TreatmentTotals = ReturnType<typeof summarizeTreatments>
+/** What the patients owe, which is all that is told of the money to who may not see the reports */
+export type OwedTotals = Pick<TreatmentTotals, 'treatmentsWithBalance' | 'pendingBalanceCents' | 'bookedBalanceCents'>
+
 export function summarizeTreatments(rows: MirroredTreatment[]) {
   const activeRows = rows.filter((row) => normalizeStatus(row.status) !== 'cancelled')
   const completedRows = activeRows.filter((row) => normalizeStatus(row.status) === 'completed')
@@ -139,6 +143,13 @@ export function matchesFilters(row: MirroredTreatment, filters: TreatmentListFil
   }
 
   return true
+}
+
+/** A page of the list for who may not see the reports: without what the clinic makes */
+export function withoutIncome<Page extends { filteredSummary?: unknown; overallSummary: OwedTotals }>(page: Page) {
+  const { filteredSummary, overallSummary, ...rest } = page
+  const { treatmentsWithBalance, pendingBalanceCents, bookedBalanceCents } = overallSummary
+  return { ...rest, overallSummary: { treatmentsWithBalance, pendingBalanceCents, bookedBalanceCents } }
 }
 
 function newestFirst(left: MirroredTreatment, right: MirroredTreatment) {

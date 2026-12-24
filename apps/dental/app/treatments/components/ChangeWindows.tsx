@@ -18,13 +18,15 @@ interface ChangeWindowsProps {
   onClose: () => void
   /** Saves the change with what was answered. Null when there is something else to ask */
   onAnswer: (answer: TreatmentChanges) => Promise<SaveResult | null>
+  /** The form asks, and not the menu of the list */
+  isOverForm?: boolean
 }
 
 const nameOf = ({ patient, service }: Treatment) =>
   [patient && `${patient.first_name} ${patient.last_name ?? ''}`.trim(), service?.name].filter(Boolean).join(', ')
 
 /** What has to be answered before a change is saved. The menu of the list and the form ask the same */
-export function ChangeWindows({ asking, onClose, onAnswer }: ChangeWindowsProps) {
+export function ChangeWindows({ asking, onClose, onAnswer, isOverForm }: ChangeWindowsProps) {
   const shown = useLastShown(asking)
   const plan = shown && planChange(shown)
   const isCancelling = isCancelledStatus(shown?.changes.status)
@@ -53,6 +55,7 @@ export function ChangeWindows({ asking, onClose, onAnswer }: ChangeWindowsProps)
         })}
         onLeaveOwed={() => answer({})}
         creditTakenCents={plan && 'credits' in plan ? creditTaken(plan.credits, 'reactivated') : 0}
+        isOverForm={isOverForm}
       />
       <MoneyDialog
         open={asking?.question === 'money'}

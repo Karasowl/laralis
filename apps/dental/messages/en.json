@@ -2485,7 +2485,7 @@
       "link_copied": "Link copied",
       "link_pending": "Turn the bookings on and save to get your link.",
       "rules_title": "Rules",
-      "rules_description": "How far ahead and how often people can book.",
+      "rules_description": "How far ahead a booking can be and how much time is left between appointments.",
       "min_advance_hours": "Minimum hours before the appointment",
       "min_advance_hours_help": "With 2, at 10 nobody can ask for the 11 o’clock appointment.",
       "max_advance_days": "Maximum days ahead",
@@ -2493,9 +2493,9 @@
       "slot_duration_minutes": "Minutes of each appointment",
       "slot_duration_minutes_help": "For the services that do not have their own duration.",
       "buffer_minutes": "Free minutes between appointments",
-      "buffer_minutes_help": "To clean and prepare the office.",
+      "buffer_minutes_help": "To clean and prepare the office. Your page leaves them free before and after each appointment.",
       "require_phone": "Ask for the phone",
-      "require_phone_desc": "Without a phone the request cannot be sent.",
+      "require_phone_desc": "If you turn it off, your patient leaves a phone or an email, whichever they want.",
       "require_notes": "Ask for the reason",
       "require_notes_desc": "Your patient has to write why they are coming.",
       "hours_title": "Hours",
@@ -3373,7 +3373,8 @@
         "pending": "Pending",
         "completed": "Completed",
         "cancelled": "Cancelled",
-        "refunded": "Refunded"
+        "refunded": "Refunded",
+        "request": "Request to confirm"
       },
       "noTime": "No time",
       "minutes": "{count} min",
@@ -3382,7 +3383,65 @@
       "addAt": "Add appointment at {time}",
       "busyUntil": "Busy until {time}",
       "overlapNotice": "Some appointments overlap",
-      "emptyToday": "No appointments for today"
+      "emptyToday": "No appointments for today",
+      "requests": {
+        "toConfirm": "{count, plural, one {# request to confirm} other {# requests to confirm}}",
+        "fromPage": "They came from your booking page",
+        "panelTitle": "Requests to confirm",
+        "panelDescription": "They came from your booking page and nobody has answered them",
+        "allAnswered": "There are none left to answer",
+        "pastTitle": "Their time already passed",
+        "pastDescription": "They hold no time and can only be rejected",
+        "loadFailed": "We could not load the requests from your booking page",
+        "askedOn": "Requested on your booking page on {date}",
+        "hours": "From {from} to {to}",
+        "quotedPrice": "It is the price the patient saw when asking for it. Today it costs {price}.",
+        "noContact": "They left no phone or email, so there is no way to let them know",
+        "contactHidden": "Your permission does not include the contact of the patient",
+        "noMessage": "The app does not send any message to the patient. Let them know by phone or email.",
+        "cannotAnswer": "Answering it needs permission to schedule appointments",
+        "reject": "Reject",
+        "rejectTitle": "Reject the request of {name}?",
+        "rejectDescription": "Their time becomes free again on your booking page. The patient gets no message, so let them know yourself.",
+        "rejectTakenDescription": "The patient gets no message, so let them know yourself.",
+        "rejectPastDescription": "Its time already passed. The request leaves the calendar and the patient gets no message.",
+        "check": {
+          "running": "Checking if the time is still free",
+          "free": "The time is still free",
+          "failed": "We could not check if the time is still free. If you confirm it and it is taken, we will tell you.",
+          "taken": "That time already has an appointment",
+          "takenHelp": "To confirm it, move that appointment first.",
+          "asked": "Another request asks for the same time",
+          "askedHelp": "If you confirm this one, the other will not fit any more.",
+          "over": "Its time already passed. It holds no time and can only be rejected.",
+          "costs": "The costs of the clinic are missing",
+          "costsHelp": "If you confirm it like this, the profit of this appointment will look higher than it is. To get it right, fill in the working time and the fixed costs first."
+        },
+        "patient": {
+          "title": "Whose appointment is this?",
+          "description": "{count, plural, one {There is a record that looks like theirs} other {There are # records that look like theirs}}. Choose where it goes or start a new one.",
+          "history": "{count, plural, =0 {No appointments} one {1 appointment, on {date}} other {# appointments, the last one on {date}}}",
+          "new": "New record",
+          "newDetail": "For {name}",
+          "needed": "Choose whose it is to confirm the appointment"
+        },
+        "result": {
+          "confirmed": "Appointment confirmed",
+          "confirmedDetail": "{name}, {date} at {time}. Payment is pending.",
+          "rejected": "Request rejected",
+          "rejectedDetail": "Its time is free again.",
+          "alreadyConfirmed": "This request was already confirmed",
+          "alreadyRejected": "This request was already rejected",
+          "gone": "That request is no longer waiting for an answer",
+          "goneDetail": "Somebody in your team answered it, or the patient changed it for another time."
+        },
+        "errors": {
+          "taken": "That time already has an appointment. Move that appointment or reject the request.",
+          "over": "The time of this request already passed. It can only be rejected.",
+          "serviceGone": "The service they asked for no longer exists in this clinic. It can only be rejected.",
+          "choosePatient": "The records that look like theirs changed. Check where it goes and confirm again."
+        }
+      }
     },
     "savedAddAnother": "Treatment saved. Add another!",
     "showingTreatmentsFor": "Showing treatments for",
@@ -3577,6 +3636,7 @@
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
       "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
       "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
+      "changedState": "This treatment was cancelled or reactivated in the meantime, so this was not saved. Open it again to see how it is now.",
       "chargePermissionRequired": "This change moves money that the patient already paid. Ask someone who can charge to do it.",
       "moneyAnswerRequired": "The patient already paid {amount}. Say whether it was given back or stays in their favor.",
       "notEnoughCredit": "The patient's credit changed and is {amount} now. Check it before charging.",
@@ -5472,7 +5532,7 @@
       "notes": "Any additional information we should know?"
     },
     "hints": {
-      "emailConfirmation": "Leave your email or your phone so the clinic can reply to you."
+      "contact": "Leave your email or your phone, whichever you prefer, so the clinic can reply to you."
     },
     "actions": {
       "back": "Back",
@@ -5507,6 +5567,7 @@
       "sendFailed": "We couldn't send your request. Try again in a few minutes.",
       "nameRequired": "Enter your name",
       "nameTooLong": "That name is too long",
+      "contactRequired": "Leave your email or your phone, whichever you prefer",
       "emailInvalid": "Check your email. It should look like ana@email.com",
       "phoneRequired": "Enter your phone, the clinic asks for it",
       "phoneInvalid": "Enter the 10 digits of your phone. If it is from another country, start with + and its code",

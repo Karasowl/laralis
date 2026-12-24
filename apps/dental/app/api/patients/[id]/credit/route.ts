@@ -20,8 +20,6 @@ import { patientError, patientNotFound } from '../../errors'
 
 export const dynamic = 'force-dynamic'
 
-type Row = Record<string, any>
-
 interface RouteParams {
   params: { id: string }
 }
@@ -36,9 +34,9 @@ const returnSchema = z.object({
 })
 
 async function readTreatment(clinicId: string, id: string): Promise<PatientCreditMovement['treatment']> {
-  const treatment = await getConvexDocumentByLegacyId('treatments', id) as Row | null
+  const treatment = await getConvexDocumentByLegacyId('treatments', id) as Record<string, unknown> | null
   if (treatment?.clinic_id !== clinicId) return null
-  const service = await getConvexDocumentByLegacyId('services', String(treatment.service_id)) as Row | null
+  const service = await getConvexDocumentByLegacyId('services', String(treatment.service_id)) as { name?: string } | null
   return { date: String(treatment.treatment_date), service: service?.name ?? null }
 }
 
@@ -95,7 +93,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
     if (forbidden) return forbidden
 
-    const patient = await getConvexDocumentByLegacyId('patients', params.id) as Row | null
+    const patient = await getConvexDocumentByLegacyId('patients', params.id) as { clinic_id?: string } | null
     if (patient?.clinic_id !== clinicId) return patientNotFound()
 
     const id = idFromRequest(clinicId, request_id, params.id, amount_cents)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBookingFormSchema } from './booking-form'
 
-const valid = { name: 'Ana Prueba', email: '', phone: '', notes: '' }
+const valid = { name: 'Ana Prueba', email: '', phone: '55 0000 0001', notes: '' }
 
 function errorsOf(values: Partial<typeof valid>, config: { require_phone?: boolean; require_notes?: boolean } = {}) {
   const result = createBookingFormSchema(config).safeParse({ ...valid, ...values })
@@ -17,17 +17,30 @@ describe('booking form', () => {
     expect(errorsOf({})).toEqual({})
   })
 
-  it('accepts no email, but not half of one', () => {
-    expect(errorsOf({ email: 'ana@' })).toEqual({ email: 'booking.errors.emailInvalid' })
-    expect(errorsOf({ email: ' ana@laralis.test ' })).toEqual({})
+  it('asks for a phone or an email, whichever they want', () => {
+    expect(errorsOf({ phone: '' })).toEqual({ email: 'booking.errors.contactRequired' })
+    expect(errorsOf({ phone: '  ', email: ' ', name: '' })).toEqual({
+      name: 'booking.errors.nameRequired',
+      email: 'booking.errors.contactRequired',
+    })
+    expect(errorsOf({ phone: '', email: ' ana@laralis.test ' })).toEqual({})
+    expect(errorsOf({ phone: '55 0000 0001' })).toEqual({})
   })
 
-  it('asks for the phone and the notes only when the clinic does', () => {
-    expect(errorsOf({}, { require_phone: true, require_notes: true })).toEqual({
+  it('does not take half an email for one', () => {
+    expect(errorsOf({ email: 'ana@' })).toEqual({ email: 'booking.errors.emailInvalid' })
+    expect(errorsOf({ email: 'ana@', phone: '' })).toEqual({ email: 'booking.errors.emailInvalid' })
+  })
+
+  it('asks for the phone and the notes when the clinic does', () => {
+    const strict = { require_phone: true, require_notes: true }
+    expect(errorsOf({ phone: '', email: 'ana@laralis.test' }, strict)).toEqual({
       phone: 'booking.errors.phoneRequired',
       notes: 'booking.errors.notesRequired',
     })
-    expect(errorsOf({ phone: '55 0000 0001', notes: 'Me duele una muela' }, { require_phone: true, require_notes: true })).toEqual({})
+    // The phone is what is missing, and one message is enough to say it
+    expect(errorsOf({ phone: '', notes: 'Me duele una muela' }, strict)).toEqual({ phone: 'booking.errors.phoneRequired' })
+    expect(errorsOf({ notes: 'Me duele una muela' }, strict)).toEqual({})
   })
 
   it('checks a phone that was typed even when it is optional', () => {

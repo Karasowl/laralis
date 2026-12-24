@@ -119,6 +119,40 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings ?? []).toHaveLength(0)
   })
 
+  it('needs a phone or an email, whichever they want, and the phone when the clinic asks for it', async () => {
+    expect((await book({ patient_phone: null })).status).toBe(400)
+    expect((await book({ patient_phone: undefined, patient_email: null })).status).toBe(400)
+    expect(tables.public_bookings ?? []).toHaveLength(0)
+    expect((await book({ patient_phone: null, patient_email: 'eva@example.com' })).status).toBe(201)
+
+    tables.clinics[0].booking_config.require_phone = true
+    const byEmail = { request_id: OTHER_FORM, requested_time: '11:00', patient_email: 'eva@example.com' }
+    expect((await book({ ...byEmail, patient_phone: null })).status).toBe(400)
+    expect((await book(byEmail)).status).toBe(201)
+  })
+
+  it('keeps the price of the service at that moment, whatever the browser says', async () => {
+    tables.services[0].price_cents = 60000
+    await book({ price_cents: 1, quoted_price_cents: 1 })
+    expect(tables.public_bookings).toMatchObject([{ quoted_price_cents: 60000 }])
+
+    // The same form, with the price that it had on screen
+    tables.services[0].price_cents = 70000
+    await book({ patient_phone: '7229876543' })
+    expect(tables.public_bookings).toMatchObject([{ quoted_price_cents: 60000, patient_phone: '7229876543' }])
+
+    // The answer got lost, and the page that they opened again already showed a lower one
+    tables.services[0].price_cents = 50000
+    await book()
+    expect(tables.public_bookings).toMatchObject([{ quoted_price_cents: 50000 }])
+
+    tables.services[0].price_cents = 70000
+    await book({ request_id: OTHER_FORM, requested_time: '11:00' })
+    delete tables.services[0].price_cents
+    await book({ request_id: undefined, requested_time: '12:00' })
+    expect(tables.public_bookings.map((row) => row.quoted_price_cents)).toEqual([50000, 70000, null])
+  })
+
   it('looks for the patient again when the name was corrected before sending it again', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 
@@ -285,6 +319,34 @@ describe('booking from the public page', () => {
     await book({ request_id: OTHER_FORM, patient_name: 'Leo Sol', requested_time: '11:00' })
 
     expect(tables.public_bookings.map((row) => row.patient_id)).toEqual(['eva', null])
+  })
+
+  describe('in a clinic that wants 15 minutes between appointments', () => {
+    const visit = (treatment_time: string) => (
+      { id: treatment_time, clinic_id: CLINIC, treatment_date: '2026-06-22', treatment_time, duration_minutes: 45, status: 'scheduled' }
+    )
+
+    beforeEach(() => { tables.clinics[0].booking_config.buffer_minutes = 15 })
+
+    it('leaves them next to an appointment, and says the same when somebody asks for that time anyway', async () => {
+      tables.treatments = [visit('09:45')]
+      const offered = await times()
+      expect(offered.slice(0, 3)).toEqual(['09:00', '10:45', '11:00'])
+
+      for (const requested_time of ['09:15', '10:30']) {
+        expect(offered).not.toContain(requested_time)
+        expect(await book({ requested_time })).toMatchObject({ status: 409, code: 'slot_taken' })
+      }
+      expect(await book({ requested_time: '10:45' })).toMatchObject({ status: 201 })
+    })
+
+    it('leaves them next to another request, also when both are sent at once', async () => {
+      const answers = await Promise.all([book(), book({ request_id: OTHER_FORM, requested_time: '10:30' })])
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409])
+
+      expect(await book({ request_id: OTHER_FORM, requested_time: '10:45' })).toMatchObject({ status: 201 })
+      expect(tables.public_bookings.map((row) => row.requested_time)).toEqual(['10:00', '10:45'])
+    })
   })
 
   it('keeps only one of two people who book the same time at once', async () => {
