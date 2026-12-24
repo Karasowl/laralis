@@ -60,6 +60,19 @@ describe('making a patient of somebody with the name of another one', () => {
     expect(JSON.stringify(answer)).not.toContain('7221234567')
   })
 
+  it('gives the record of a contact that is a patient already only to who may see the patients', async () => {
+    fakeConvex.seed('inbox_conversations', [{ id: CONVERSATION, clinic_id: 'clinic', status: 'pending', patient_id: 'p1' }])
+    const record = { id: 'p1', first_name: 'Eva', last_name: 'Ruíz', phone: '7221234567' }
+    expect(await convert(eva)).toMatchObject({ http: 200, data: { alreadyLinked: true, patient: record } })
+
+    canSeePatients = false
+    const { http, data } = await convert(eva)
+    expect(http).toBe(200)
+    expect(data).toMatchObject({ alreadyLinked: true, patient: { id: 'p1' } })
+    expect(JSON.stringify(data)).not.toMatch(/Ru[ií]z|722/)
+    expect(patients()).toHaveLength(1)
+  })
+
   it('never shares an email, nor says whose it is', async () => {
     const answer = await convert({ firstName: 'Otra', email: 'EVA@laralis.test', allowSameName: true })
     expect(answer).toMatchObject({ http: 409, error: 'DUPLICATE_PATIENT_EMAIL' })

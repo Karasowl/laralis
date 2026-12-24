@@ -36,15 +36,19 @@ export const POST = withAllPermissions(
     const found = await findConversation(conversationId, clinicId)
     if ('error' in found) return found.error
 
-    const result = await convertLead(found.conversation, person)
+    const [result, canSeePatients] = await Promise.all([
+      convertLead(found.conversation, person),
+      userHasPermission(userId, clinicId, 'patients.view'),
+    ])
     if (result.duplicate) {
       const { code, patients } = result.duplicate
       // Whose email it is stays out, because who converts may not be allowed to see the patients
       if (code === 'DUPLICATE_PATIENT_EMAIL') {
         return NextResponse.json({ error: code, data: { email: patients[0].email } }, { status: 409 })
       }
-      return duplicatePatient(result.duplicate, await userHasPermission(userId, clinicId, 'patients.view'))
+      return duplicatePatient(result.duplicate, canSeePatients)
     }
-    return NextResponse.json({ data: result })
+    const patient = canSeePatients ? result.patient : { id: result.patient.id }
+    return NextResponse.json({ data: { ...result, patient } })
   }
 )
