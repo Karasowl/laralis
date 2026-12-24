@@ -1,5 +1,5 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { translatePage } from '@/lib/patients/translated-page'
 import {
   clinicWith,
@@ -35,6 +35,7 @@ describe('sending the request', () => {
     expect(document.activeElement?.textContent).toBe('booking.confirmation.title')
     expect(server.sent).toEqual([{
       request_id: expect.any(String),
+      attempt: 1,
       clinic_id: 'clinic-1',
       service_id: 'service-1',
       patient_name: 'Ana Prueba',
@@ -171,7 +172,26 @@ describe('sending the request', () => {
     submit()
     await confirmation()
     // The first one may have arrived. With the same name the clinic keeps only one
-    expect(server.sent[1].request_id).toBe(server.sent[0].request_id)
+    expect(server.sent[1]).toMatchObject({ request_id: server.sent[0].request_id, attempt: 2 })
+  })
+
+  it('is still the same form after a reload, which is what people do without an answer', async () => {
+    server.onBook = () => 'offline'
+    await openCalendar()
+    await pickTime()
+    fillForm()
+    submit()
+    await screen.findByRole('alert')
+
+    cleanup()
+    server.onBook = () => saved('booking-1')
+    await openCalendar()
+    await pickTime()
+    fillForm()
+    submit()
+    await confirmation()
+
+    expect(server.sent[1]).toMatchObject({ request_id: server.sent[0].request_id, attempt: 2 })
   })
 
   it('asks for the times as the same form, so their own request does not hide the one they chose', async () => {

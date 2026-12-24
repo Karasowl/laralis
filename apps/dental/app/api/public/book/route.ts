@@ -21,7 +21,7 @@ import {
   overlaps,
   type BookingTimeProblem,
 } from '@/lib/calendar/booking-rules'
-import { bookingIdFor, cameFromForm } from '@/lib/calendar/booking-request'
+import { bookingIdFor } from '@/lib/calendar/booking-request'
 import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
@@ -32,12 +32,14 @@ import {
   isRetryableNotificationError,
   queueNotificationRetry,
 } from '@/lib/notifications/retry-queue'
+import { deletePending, findLaterTry, findSentByForm, keepLastTry } from './form-tries'
 
 // QA route contract: @qa-public-route public booking request intake.
 export const dynamic = 'force-dynamic'
 
 const bookingSchema = z.object({
   request_id: z.string().uuid().optional(), // One for each form the person opens
+  attempt: z.number().int().positive().default(1), // How many times that form was sent
   clinic_id: z.string().uuid(),
   service_id: z.string().uuid(),
   patient_name: z.string().trim().min(2).max(255),
@@ -623,8 +625,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const bookingId = bookingIdFor(data.clinic_id, data.request_id, data)
     if (useConvexOnly && data.request_id) {
-      const bookings = (await listConvexDocumentsByClinic('public_bookings', data.clinic_id)) as Array<Record<string, any>>
-      const sentBefore = bookings.filter((booking) => cameFromForm(booking, data.request_id))
+      const sentBefore = await findSentByForm(data.clinic_id, data.request_id)
+      const later = findLaterTry(sentBefore, data.attempt)
+      if (later) return bookingSavedResponse(later, service.name, clinic.name, [])
+
       const saved = sentBefore.find((booking) => booking.id === bookingId)
       // The answer got lost on the way. Without this, their own request would have taken the time
       if (saved) {
@@ -635,13 +639,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             patient_phone: data.patient_phone || null,
             patient_notes: data.patient_notes || null,
             patient_id: await findPatientInConvex(data),
+            request_attempt: data.attempt,
           })
         }
         return bookingSavedResponse(saved, service.name, clinic.name, [])
       }
-      // Now they ask for another time. They never saw the first one saved, so it would hold its hour for nobody
-      const abandoned = sentBefore.filter((booking) => booking.status === 'pending')
-      await Promise.all(abandoned.map((booking) => deleteConvexDocumentByLegacyId('public_bookings', booking.id)))
+      // Now they ask for another time
+      await deletePending(sentBefore)
     }
 
     const serviceDurationMinutes =
@@ -744,11 +748,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         utm_source: data.utm_source || null,
         utm_medium: data.utm_medium || null,
         utm_campaign: data.utm_campaign || null,
+        request_attempt: data.attempt,
         created_at: now,
         updated_at: now,
       }
       try {
         await upsertConvexDocumentByLegacyId('public_bookings', id, bookingRow)
+
+        const later = data.request_id && await keepLastTry(bookingRow, data.request_id)
+        if (later) return bookingSavedResponse(later, service.name, clinic.name, [])
 
         // Someone else may have taken the time between the check above and this save
         const takenFirst = await wasSlotTakenFirst({

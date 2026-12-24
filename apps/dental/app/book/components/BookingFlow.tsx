@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { sendBooking, type BookingError } from '../booking-api'
 import { createBookingFormSchema, type BookingFormValues } from '../booking-form'
+import { startFormRequest } from '../booking-form-request'
 import { getContact, saveReceipt } from '../booking-receipt'
 import type { PublicClinic, PublicService } from '../types'
 import { useBookingStep } from '../use-booking-step'
@@ -34,7 +35,7 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
   const [error, setError] = useState<BookingError | null>(null)
   const [sending, setSending] = useState(false)
   const inFlight = useRef(false)
-  const [requestId] = useState(() => crypto.randomUUID?.())
+  const [formRequest] = useState(() => startFormRequest(clinic.id))
 
   const { step, goTo, goBackFrom } = useBookingStep(!service ? 'service' : date && time ? 'info' : 'datetime')
   const heading = useStepFocus(step)
@@ -76,7 +77,8 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
     setError(null)
 
     const result = await sendBooking({
-      request_id: requestId,
+      request_id: formRequest.id,
+      attempt: formRequest.nextTry(),
       clinic_id: clinic.id,
       service_id: service.id,
       patient_name: values.name,
@@ -90,6 +92,7 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
     inFlight.current = false
     setSending(false)
     if ('id' in result) {
+      formRequest.finish()
       const receipt = {
         service: service.name,
         date,
@@ -134,7 +137,7 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
         <DateTimeStep
           clinic={clinic}
           service={service}
-          requestId={requestId}
+          requestId={formRequest.id}
           date={date}
           time={time}
           onDate={selectDate}

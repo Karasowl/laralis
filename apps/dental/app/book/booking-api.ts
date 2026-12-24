@@ -11,16 +11,18 @@ interface Answer<T> {
   code?: string
 }
 
-/** A connection that hangs never answers. After this it counts as one that is lost */
+/** A connection that hangs never answers. After this it is dropped, and counts as one that is lost */
 const LONGEST_WAIT_MS = 30_000
 
 async function ask<T>(url: string, init?: RequestInit): Promise<Answer<T>> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const tooLong = new Promise<never>((_, reject) => { timer = setTimeout(reject, LONGEST_WAIT_MS) })
+  const controller = new AbortController()
+  const drop = () => controller.abort()
+  const timer = setTimeout(drop, LONGEST_WAIT_MS)
+  init?.signal?.addEventListener('abort', drop)
   try {
-    const response = await Promise.race([fetch(url, init), tooLong])
-    const body = await Promise.race([response.json().catch(() => null), tooLong])
-    return { ...body, status: response.status }
+    const response = await fetch(url, { ...init, signal: controller.signal })
+    const body = await response.json().catch(() => null)
+    return controller.signal.aborted ? { status: 0 } : { ...body, status: response.status }
   } catch {
     return { status: 0 }
   } finally {
@@ -65,6 +67,8 @@ export async function fetchTimes(
 export interface BookingRequest {
   /** The same every time one form is sent, so a second try finds what the first one saved */
   request_id?: string
+  /** The last one counts, in whatever order they arrive */
+  attempt: number
   clinic_id: string
   service_id: string
   patient_name: string

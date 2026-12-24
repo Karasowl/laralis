@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { describeBookingError, fetchClinic, fetchTimes, sendBooking, type BookingRequest } from './booking-api'
 
 const request: BookingRequest = {
+  attempt: 1,
   clinic_id: 'clinic-1',
   service_id: 'service-1',
   patient_name: 'Ana Prueba',
@@ -119,9 +120,17 @@ describe('fetchClinic', () => {
 })
 
 describe('a connection that hangs', () => {
-  it('ends like one that is lost, so the person can try again', async () => {
+  /** Until the browser is told to drop it, which also keeps it from arriving later */
+  const hang = (init?: RequestInit) => new Promise<never>((_, reject) => {
+    init!.signal!.addEventListener('abort', () => reject(new DOMException('dropped', 'AbortError')))
+  })
+
+  it.each([
+    ['before answering', (_url: string, init?: RequestInit) => hang(init)],
+    ['halfway through the answer', async (_url: string, init?: RequestInit) => ({ status: 201, json: () => hang(init) })],
+  ])('is dropped when it stops %s, so the person can try again', async (_name, fetch) => {
     vi.useFakeTimers()
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal('fetch', vi.fn(fetch))
 
     const answers = Promise.all([
       sendBooking(request),

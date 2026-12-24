@@ -58,6 +58,7 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
   Element.prototype.scrollIntoView = vi.fn()
   window.history.replaceState(null, '', '/book/clinica-demo')
+  window.sessionStorage.clear()
   Object.assign(server, usualServer())
 
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {

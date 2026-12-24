@@ -175,6 +175,42 @@ describe('booking from the public page', () => {
     expect(await times()).not.toContain('10:00')
   })
 
+  describe('when a try that hung arrives after the one that replaced it', () => {
+    const late = { attempt: 1 }
+    const last = { attempt: 2, requested_time: '10:30', patient_phone: '7229876543' }
+
+    it.each([
+      ['another time', late],
+      ['the phone from before', { ...late, requested_time: '10:30', patient_phone: '7220000000' }],
+    ])('does not bring back %s', async (_name, old) => {
+      const { data } = await book(last)
+
+      expect(await book(old)).toMatchObject({ status: 201, data: { id: data.id, requested_time: '10:30' } })
+      expect(tables.public_bookings).toMatchObject([{ requested_time: '10:30', patient_phone: '7229876543' }])
+    })
+
+    it.each([
+      ['first', [late, last]],
+      ['second', [last, late]],
+    ])('leaves the last one when both arrive at once, the late one %s', async (_name, tries) => {
+      tables.services[0].est_minutes = 60
+
+      const answers = await Promise.all(tries.map((one) => book(one)))
+
+      expect(answers.map(({ status }) => status)).toEqual([201, 201])
+      expect(tables.public_bookings).toMatchObject([{ requested_time: '10:30', patient_phone: '7229876543' }])
+    })
+
+    it('corrects the phone when both ask for the same time at once', async () => {
+      const again = { attempt: 2, patient_phone: '7229876543' }
+      for (const tries of [[late, again], [again, late]]) {
+        tables.public_bookings = []
+        await Promise.all(tries.map((one) => book(one)))
+        expect(tables.public_bookings).toMatchObject([{ requested_time: '10:00', patient_phone: '7229876543' }])
+      }
+    })
+  })
+
   it('links the request to the patient who has that phone, not to a relative who uses it', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 
