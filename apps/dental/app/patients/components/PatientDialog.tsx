@@ -11,8 +11,7 @@ import { focusField } from '@/app/treatments/components/PickerField'
 import { useSavedValues } from '@/app/treatments/components/use-saved-values'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
-import { usePatientOrigins, type PatientSaveResult } from '@/hooks/use-patients'
-import type { Patient } from '@/lib/types'
+import { usePatientOrigins, type ListedPatient, type PatientSaveResult } from '@/hooks/use-patients'
 import { getLocalDateISO } from '@/lib/utils'
 import type { ZPatientForm } from '@/lib/zod'
 import {
@@ -30,7 +29,7 @@ import { SameNameDialog } from './SameNameDialog'
 
 /** Without a patient it is a new one */
 export interface PatientDialogTarget {
-  patient?: Patient
+  patient?: ListedPatient
 }
 
 interface PatientDialogProps {
@@ -38,7 +37,7 @@ interface PatientDialogProps {
   target: PatientDialogTarget | null
   onClose: () => void
   /** Everyone in the clinic, to say who referred this patient */
-  patients: Patient[]
+  patients: ListedPatient[]
   canCreateCampaigns: boolean
   onCreate: (patient: NewPatient, requestId?: string) => Promise<PatientSaveResult>
   onUpdate: (id: string, changes: PatientChanges) => Promise<PatientSaveResult>

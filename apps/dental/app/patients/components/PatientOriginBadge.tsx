@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import type { ListedPatient } from '@/hooks/use-patients'
 import { resolveAcquisitionType } from '@/lib/patients/acquisition'
-import type { Patient } from '@/lib/types'
 
 /** Origin of a patient: its detail when there is one, otherwise the type */
-export function PatientOriginBadge({ patient, className = '' }: { patient: Patient; className?: string }) {
+export function PatientOriginBadge({ patient, className = '' }: { patient: ListedPatient; className?: string }) {
   const t = useTranslations('patients.acquisition')
   const type = resolveAcquisitionType(patient)
 

@@ -342,6 +342,25 @@ describe('listing patients', () => {
     expect((await list())[0]).not.toHaveProperty('activity')
   })
 
+  it('sends its own screen only what it uses, and the others the whole record', async () => {
+    const campaign = { id: 'spring', clinic_id: 'a', name: 'Primavera', budget_cents: 500000 }
+    const whole = patient('p1', { phone: '7221234567', acquisition_type: 'campaign', campaign_id: 'spring', source_id: 's1', created_at: '2026-06-01' })
+    tables.patients = [whole]
+    tables.marketing_campaigns = [campaign]
+    tables.patient_sources = [{ id: 's1', clinic_id: 'a', name: 'facebook' }]
+    const others = { ...whole, source: tables.patient_sources[0], campaign, platform: null, referred_by: null }
+
+    const own = {
+      id: 'p1', first_name: 'Ana', last_name: 'p1', phone: '7221234567', acquisition_type: 'campaign', campaign_id: 'spring',
+      campaign: { id: 'spring', name: 'Primavera' }, platform: null, referred_by: null,
+    }
+    expect(await list('?include_activity=true')).toEqual([{ ...own, activity: expect.any(Object) }])
+    expect(await list()).toEqual([others])
+
+    denied = ['treatments.view']
+    expect(await list('?include_activity=true')).toEqual([own])
+  })
+
   it('keeps the money away from who cannot see treatments', async () => {
     denied = ['treatments.view']
     expect((await list('?include_activity=true'))[0]).not.toHaveProperty('activity')

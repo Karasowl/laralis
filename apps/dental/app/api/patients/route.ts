@@ -7,6 +7,7 @@ import { createRouteLogger } from '@/lib/api/logger';
 import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { NO_ORIGIN } from '@/lib/patients/acquisition';
+import { toListedPatient } from '@/lib/patients/listed-patient';
 import { summarizePatientActivity } from '@/lib/patients/patient-activity';
 import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patient-lookup';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
@@ -42,19 +43,21 @@ export async function GET(request: NextRequest) {
       const search = searchParams.get('search');
 
       if (shouldReturnConvexData('patients')) {
+        // Only the Patients screen asks for it. The others go on receiving the whole record
+        const isPatientsScreen = searchParams.get('include_activity') === 'true';
         // What each patient did and owes comes from treatments, so it needs its permission
         const withActivity =
-          searchParams.get('include_activity') === 'true' &&
-          !(await forbiddenIfMissingPermission(userId, clinicId, 'treatments.view'));
+          isPatientsScreen && !(await forbiddenIfMissingPermission(userId, clinicId, 'treatments.view'));
         const [data, treatments] = await Promise.all([
           getPatientsFromConvex(clinicId, search),
           withActivity ? listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]> : null,
         ]);
-        if (!treatments) return NextResponse.json({ data });
+        const rows = isPatientsScreen ? data.map(toListedPatient) : data;
+        if (!treatments) return NextResponse.json({ data: rows });
 
         const activity = summarizePatientActivity(treatments);
         return NextResponse.json({
-          data: data.map((patient) => ({ ...patient, activity: activity.get(String(patient.id)) ?? null })),
+          data: rows.map((patient) => ({ ...patient, activity: activity.get(String(patient.id)) ?? null })),
         });
       }
 

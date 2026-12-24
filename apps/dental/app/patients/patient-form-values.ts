@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import type { ListedPatient } from '@/hooks/use-patients'
 import { withSeen } from '@/lib/patients/changed-meanwhile'
-import type { Patient } from '@/lib/types'
 import { zPatientForm, type ZPatientForm } from '@/lib/zod'
 
 interface SameNameAnswer {
@@ -41,11 +41,11 @@ export function emptyPatientForm(today: string): ZPatientForm {
 }
 
 /** Whoever books online with a single name has none, and correcting their phone must not make one up */
-export const needsLastName = (patient?: Patient) => !patient || Boolean(patient.last_name?.trim())
+export const needsLastName = (patient?: ListedPatient) => !patient || Boolean(patient.last_name?.trim())
 
 const withoutLastName = zPatientForm.extend({ last_name: z.string().trim() })
 
-export const patientFormSchema = (patient?: Patient) => (needsLastName(patient) ? zPatientForm : withoutLastName)
+export const patientFormSchema = (patient?: ListedPatient) => (needsLastName(patient) ? zPatientForm : withoutLastName)
 
 function toDateValue(date: string | null | undefined): string {
   const day = date?.slice(0, 10)
@@ -53,7 +53,7 @@ function toDateValue(date: string | null | undefined): string {
 }
 
 /** Form values to edit an existing patient */
-export function patientToFormValues(patient: Patient): ZPatientForm {
+export function patientToFormValues(patient: ListedPatient): ZPatientForm {
   return {
     first_name: patient.first_name || '',
     last_name: patient.last_name || '',
