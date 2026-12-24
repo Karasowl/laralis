@@ -1,12 +1,31 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateMonthlyDepreciation,
+  calculateTotalMonthlyDepreciation,
   calculateAccumulatedDepreciation,
   calculateBookValue,
   calculateDepreciationSchedule,
 } from '../depreciacion';
 
 describe('Depreciation Calculations', () => {
+  describe('calculateTotalMonthlyDepreciation', () => {
+    it('adds the monthly share of every asset', () => {
+      expect(calculateTotalMonthlyDepreciation([
+        { purchase_price_cents: 12_000_000, depreciation_months: 60 },
+        { purchase_price_cents: 7_000_000, depreciation_months: 36 },
+      ])).toBe(200_000 + 194_444);
+    });
+
+    it('ignores assets without useful life instead of charging them whole every month', () => {
+      expect(calculateTotalMonthlyDepreciation([
+        { purchase_price_cents: 500_000, depreciation_months: 0 },
+        { purchase_price_cents: 500_000, depreciation_months: null },
+        { purchase_price_cents: 500_000 },
+        { purchase_price_cents: 0, depreciation_months: 36 },
+      ])).toBe(0);
+    });
+  });
+
   describe('calculateMonthlyDepreciation', () => {
     it('should calculate monthly depreciation correctly', () => {
       // Example from requirements: 6,762,000 cents over 36 months

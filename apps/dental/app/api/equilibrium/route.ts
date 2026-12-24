@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import type { ApiResponse } from '@/lib/types';
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion';
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 
@@ -73,11 +74,7 @@ async function getEquilibriumInputsFromConvex(clinicId: string): Promise<Equilib
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
 
   const manualFixedCosts = fixedCosts.reduce((sum, cost) => sum + Number(cost.amount_cents || 0), 0);
-  const assetsDepreciation = assets.reduce((sum, asset) => {
-    const months = Number(asset.depreciation_months || 0);
-    if (!months || months <= 0) return sum;
-    return sum + Math.round(Number(asset.purchase_price_cents || 0) / months);
-  }, 0);
+  const assetsDepreciation = calculateTotalMonthlyDepreciation(assets);
 
   const totalFixedCostsCents = manualFixedCosts + assetsDepreciation;
   const workDays = timeSettings?.work_days || 20;
@@ -137,10 +134,7 @@ export const GET = withPermission(
       }
 
       const manualFixedCosts = (fixedCosts || []).reduce((sum, cost) => sum + cost.amount_cents, 0);
-      const assetsDepreciation = (assets || []).reduce((sum, asset) => {
-        if (!asset.depreciation_months || asset.depreciation_months <= 0) return sum;
-        return sum + Math.round(asset.purchase_price_cents / asset.depreciation_months);
-      }, 0);
+      const assetsDepreciation = calculateTotalMonthlyDepreciation(assets || []);
 
       const totalFixedCostsCents = manualFixedCosts + assetsDepreciation;
       const workDays = timeSettings?.work_days || 20;

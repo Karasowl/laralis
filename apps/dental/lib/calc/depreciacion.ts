@@ -21,6 +21,21 @@ export function calculateMonthlyDepreciation(
 }
 
 /**
+ * Monthly depreciation of all the assets of a clinic. An asset without a price or
+ * without a useful life adds nothing, it is never charged whole every month.
+ */
+export function calculateTotalMonthlyDepreciation(
+  assets: Array<{ purchase_price_cents?: unknown; depreciation_months?: unknown }>
+): number {
+  return assets.reduce((total, asset) => {
+    const priceCents = Number(asset.purchase_price_cents) || 0;
+    const months = Number(asset.depreciation_months) || 0;
+    if (priceCents <= 0 || months <= 0) return total;
+    return total + calculateMonthlyDepreciation(priceCents, months);
+  }, 0);
+}
+
+/**
  * Calculates accumulated depreciation up to a specific month
  */
 export function calculateAccumulatedDepreciation(

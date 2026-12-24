@@ -5,6 +5,7 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,11 +24,8 @@ type CostPerMinuteInputs = {
 
 // Pure calc shared by both the Supabase and Convex read paths.
 function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs) {
-  const monthlyFixedCostsCents = (fixedCosts || []).reduce((sum, c: any) => sum + (c.amount_cents || 0), 0)
-    + (assets || []).reduce((sum, a: any) => {
-      if (!a.depreciation_months || a.depreciation_months <= 0) return sum
-      return sum + Math.round(a.purchase_price_cents / a.depreciation_months)
-    }, 0)
+  const monthlyFixedCostsCents = (fixedCosts || []).reduce((sum, c) => sum + (c.amount_cents || 0), 0)
+    + calculateTotalMonthlyDepreciation(assets || [])
 
   let perMinute = 0
   let effectiveMinutes = 0
@@ -96,11 +94,14 @@ async function getCostPerMinuteInputsFromConvex(clinicId: string): Promise<CostP
   return { time, fixedCosts, assets }
 }
 
-export async function GET(_req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
     const cookieStore = cookies()
 
-    const ctx = await resolveClinicContext({ cookieStore })
+    const ctx = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore,
+    })
     if ('error' in ctx) return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status })
     const { clinicId, userId } = ctx
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'break_even.view')
