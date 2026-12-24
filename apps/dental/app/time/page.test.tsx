@@ -47,7 +47,7 @@ describe('Time screen', () => {
   })
 
   it('keeps the keyboard on the button that reads everything again, and reads only once', async () => {
-    let end = (_updated: boolean) => {}
+    let end: (updated: boolean) => void = () => {}
     refreshData.mockImplementationOnce(() => new Promise((resolve) => { end = resolve }))
     render(<TimeSettingsPage />)
     const button = screen.getByRole('button', { name: 'refresh' })
