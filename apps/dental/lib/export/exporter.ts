@@ -69,7 +69,10 @@ export async function exportWorkspace(
 
   // Being able to export in one clinic says nothing about the others.
   const canExport = await Promise.all(
-    clinicRows.map((clinic) => userHasPermission(actor.userId, clinic.id, 'export_import.export'))
+    clinicRows.map(
+      (clinic) =>
+        document.owner_id === actor.userId || userHasPermission(actor.userId, clinic.id, 'export_import.export')
+    )
   )
   const exported = clinicRows
     .filter((_, index) => canExport[index])
