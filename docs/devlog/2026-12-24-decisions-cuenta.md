@@ -1,0 +1,143 @@
+# Decisiones de la depuración: entrar, cuenta, encabezado y textos legales
+
+- Tarea: TASK-20261224-debug-decisions
+- PR: ninguno. Los cambios están en la rama `claude/ismael-cloud-rules-g5m9e3`, que sale de `debug/union-2026-12-23` y ya tiene junto su
+  commit `e25f7a2d`
+- Versión: sigue en 0.9.0, que todavía no se publica
+- Bitácoras anteriores: [unión de las ocho zonas](2026-12-24-debug-union.md), [uso como la clínica](2026-12-24-debug-uso-clinica.md) y
+  [base visual](2026-12-23-debug-base-visual.md), donde están los casos 1 a 3 con su ejemplo
+
+## Contexto
+
+La depuración general dejó casos con dos respuestas razonables. Ismael ya los contestó. Esta parte construye los cinco que tocan la entrada, la
+cuenta, el encabezado y los textos legales. Los marcados con [DATOS] tocan el acceso, los permisos o dónde se guarda algo, y llevaron una revisión
+aparte.
+
+## Problema
+
+- La casilla "Recordarme" de la entrada no hacía nada.
+- Para cambiar de clínica había que ir a Configuración, aunque su nombre está siempre a la vista.
+- La política de privacidad nombraba a un proveedor que ya no se usa, y la ayuda ofrecía correos que nadie lee.
+- El botón para borrar una clínica lo tenía también quien no es su dueño.
+
+## Qué cambió
+
+### 1. "Recordarme" funciona [DATOS]
+
+- **Qué hace:** marcada, la sesión dura 30 días. Sin marcar, termina al cerrar el navegador. La casilla empieza sin marcar.
+- **Causa raíz:** la casilla no llegaba a ninguna parte. Hay dos formas de sesión, la de Convex Auth y la firmada para quien viene del sistema
+  anterior, y ninguna sabía qué había elegido la persona.
+- **Cómo funciona:** el servidor escribe la elección en una cookie propia, `laralis_remember`, que se renueva y se va junto con la sesión. La lee el
+  middleware, que es quien renueva la sesión cada hora, y le pone fecha o no a sus cookies. En la sesión firmada la elección viaja dentro.
+- **Lo que hay que cuidar:** la elección no se pierde al renovar la sesión, al guardar el perfil ni al confirmar una cuenta con el código del correo.
+  Una sesión que ya estaba abierta conserva el final que tenía.
+- **Archivos:** `lib/auth/remember-session.ts`, `middleware.ts`, `app/api/auth/convex-login/route.ts`,
+  `app/api/auth/convex-password-reset/complete/route.ts`, `lib/auth/convex-session.ts`, `lib/security/account.ts`, `lib/security/session-cookies.ts`,
+  `app/auth/logout/route.ts`, `hooks/use-auth.ts`, `app/auth/login/page.tsx`. (`f77604e5`)
+
+### 2. Cambiar de clínica desde el encabezado
+
+- **Qué hace:** al tocar el nombre de la clínica se abre la lista, con la elegida marcada. Funciona igual en el teléfono y con teclado. Con una sola
+  clínica es texto, sin borde ni flecha.
+- **Todas las pantallas pasan a la nueva:** la página se carga otra vez desde el principio, así que nada de la clínica anterior queda a la vista. Se
+  conserva la pantalla en la que estaba la persona, salvo la ficha de un paciente, que regresa a la lista.
+- **Lo escrito sin guardar:** se pregunta antes, con "Seguir aquí" elegido de entrada. Escape y Atrás también significan quedarse. Cada pantalla que
+  guarda algo escrito lo avisa con `useUnsavedWork`. Las ventanas ya preguntaban por su cuenta.
+- **Dos pestañas en clínicas distintas:** cada una recuerda la suya. La cookie `clinicId` es una sola para todo el navegador, y es la que usa el servidor
+  cuando una petición no dice de qué clínica es. Ahora la pestaña que no coincide con la cookie dice la suya en la cabecera `x-clinic-id`, y el servidor
+  comprueba el permiso como con cualquier clínica nombrada en una petición.
+- **Causa raíz de un error que salió al probarlo:** una pestaña que terminaba de cargar detrás tomaba la cookie, y lo que se guardaba en la pestaña en uso
+  iba a la otra clínica. Ahora la cookie es de la pestaña en uso.
+- **Archivos:** `components/layouts/ClinicSwitcher.tsx`, `components/layouts/use-open-clinic.tsx`, `components/layouts/ContextIndicator.tsx`,
+  `components/layouts/AppLayout.tsx`, `components/layouts/MobileHeader.tsx`, `components/ui/close-on-back.tsx`,
+  `components/providers/swr-provider.tsx`, `contexts/active-clinic.ts`, `contexts/use-active-clinic.ts`, `contexts/workspace-context.tsx`,
+  `hooks/use-unsaved-work.ts`, `lib/tab-clinic.ts`, `lib/api/browser.ts`, `lib/clinic.ts` y las pantallas que avisan de lo escrito: Notificaciones,
+  Preferencias, Cuenta, Seguridad, Bandeja de entrada y Lara. (`77f03bd4`)
+
+### 3. Textos legales, ayuda y correos
+
+- **Qué dice ahora:** la política de privacidad nombra a Convex, con la fecha del cambio, y explica dónde puede cada persona corregir, descargar y borrar
+  sus datos. Ningún texto, en español ni en inglés, tiene un correo de laralis.com.
+- **Un solo lugar para el correo:** `lib/contact.ts`. Mientras `CONTACT_EMAIL` esté vacío no se enseña nada sobre él: ni la sección de contacto de los
+  textos legales, ni la de la ayuda, ni las líneas de facturación y de la entrada. Al escribirlo aparecen las cinco.
+- **Lo que se reescribió porque no pasa:** contestar en 24 a 48 horas o en 30 días, avisar de cada cambio por correo, y "Avisa a soporte" en los errores de
+  registro, de código, de avisos y de calendario. Cada uno dice ahora qué puede hacer la persona.
+- **Dos frases de la ayuda que no eran ciertas:** que un paciente pide datos de contacto, y dónde aparecen los datos de la clínica.
+- **Archivos:** `lib/contact.ts`, `components/layouts/LegalPage.tsx`, `components/auth/AuthLayout.tsx`, `app/privacy/page.tsx`, `app/terms/page.tsx`,
+  `app/help/page.tsx`, `app/billing/page.tsx`, `messages/es.json`, `messages/en.json`. (`e7243282`)
+
+### 4. Solo el dueño borra una clínica [DATOS]
+
+- **Qué hace:** el botón sale solo para quien es dueño del espacio de trabajo, y el servidor contesta que no a los demás. Editar los datos de la clínica
+  sigue igual para quien administra.
+- **Causa raíz:** borrar pedía el mismo permiso que editar.
+- **Archivos:** `app/api/clinics/[id]/route.ts`, `app/settings/workspaces/WorkspacesClinicsSettingsClient.tsx`. (`d94f03f9`)
+
+### 5. La tarjeta de los dos pasos sale de Configuración por ahora [DATOS]
+
+- **Archivos:** `app/settings/security`, `app/api/settings/security/mfa`, `messages/es.json`, `messages/en.json`. (`4a7df998`)
+
+## Antes y después
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Entrar con "Recordarme" y cerrar el navegador | Pide entrar otra vez | Sigue dentro, 30 días |
+| Entrar sin marcarla, con la contraseña del sistema anterior | La sesión duraba 30 días | Termina al cerrar el navegador |
+| Cambiar de clínica | Configuración, Espacios y clínicas, Usar | Tocar el nombre en el encabezado |
+| Guardar en dos pestañas con clínicas distintas | Dependía de cuál cargó al final | Cada una guarda en la que enseña |
+| Buscar ayuda | Correos que nadie lee | Lo que la persona puede hacer en la app |
+| Borrar una clínica | Quien puede editarla | Solo el dueño |
+
+## Textos
+
+- Nuevos: `navigation.changeClinic`, `navigation.openingClinic`, `navigation.leaveUnsaved.*` y `auth.layout.needHelp`.
+- Quitados: `auth.verifyEmail.contactSupport`, `auth.verifyEmail.supportEmail`, `settings.security.twoStep.*` y `profile.twoFactor`.
+
+## Lo que se guarda
+
+No hay tablas ni campos nuevos en Convex, y nada de lo ya guardado se reescribe. En el navegador hay una cookie nueva, `laralis_remember`, que escribe el
+servidor y la página no puede leer. La sesión firmada tiene un dato más, `endsWithBrowser`, y una sesión anterior que no lo tiene se lee como siempre.
+
+## Qué se probó con la app compilada
+
+Con la clínica ficticia, a 360 y 1280 px. Lo de la entrada se repitió en los dos modos que puede tener producción, `convex` y `dual`.
+
+| Uso | Qué se vio |
+|---|---|
+| Sesión abierta con la versión anterior y cambio de versión | Sigue abierta, también una hora después y al volver a abrir el navegador si ya duraba 30 días |
+| Entrar con y sin "Recordarme", cerrar el navegador y volver | Marcada sigue dentro. Sin marcar pide entrar |
+| Cerrar sesión en los dos casos | No queda ninguna cookie de sesión y el servidor contesta que no hay nadie dentro |
+| Dos pestañas en clínicas distintas, guardar en cada una | Cada paciente quedó en la clínica que enseñaba su pestaña |
+| Cambiar con un formulario a medias | Pregunta. Quedarse conserva lo escrito y cambiar abre la otra clínica |
+| Cambiar sin conexión o con un servidor que no contesta | Avisa y se queda en la clínica en la que estaba |
+| Administrar e intentar borrar una clínica, también llamando a la ruta | No sale el botón, la ruta contesta que no y no se pierde nada |
+| Leer completos los textos legales, la ayuda y los errores de la entrada | Mismo contenido en los dos idiomas, sin correos ni plazos de respuesta |
+
+## Cómo probar
+
+Con `npm run dev:cloud` y las cuentas ficticias. `qa-owner` y `qa-admin` tienen dos clínicas. `qa-viewer` tiene una.
+
+1. Entrar con y sin "Recordarme", cerrar el navegador y volver. Cerrar sesión en los dos casos y volver a abrir.
+2. Tocar el nombre de la clínica a 360 y a 1280 px, con el ratón y con el teclado. Repetir con algo escrito en Notificaciones.
+3. Abrir dos pestañas en clínicas distintas, guardar un paciente en cada una y revisar en cuál quedó.
+4. Entrar como `qa-admin` en Espacios y clínicas: se puede editar y no se puede borrar.
+5. Leer Privacidad, Términos y Ayuda en los dos idiomas.
+
+Pruebas cortas de esta parte, desde `apps/dental`:
+
+```bash
+npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/clinic.test.ts lib/contact.test.tsx lib/security \
+  hooks/use-auth.test.tsx contexts components/layouts components/auth app/auth app/settings app/api/auth app/api/clinics app/api/settings
+```
+
+## Riesgos y cómo volver atrás
+
+- Cada decisión está en su commit y se puede deshacer sola con `git revert`.
+- Un navegador configurado para reabrir sus pestañas conserva la sesión aunque no se haya marcado "Recordarme". Lo decide el navegador.
+- El cambio de clínica carga la página entera. Tarda lo mismo que abrirla.
+
+## Qué sigue
+
+- Escribir el correo de contacto en `lib/contact.ts` cuando exista uno que alguien lea.
+- Reservas: avisar de lo escrito en `app/settings/booking/BookingSettingsClient.tsx` con `useUnsavedWork(hasChanges)`, después de la línea 61. Es de otra
+  parte y va en el informe.
