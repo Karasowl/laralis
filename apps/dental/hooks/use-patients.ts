@@ -16,10 +16,13 @@ import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 
 /**
- * What `toListedPatient` lets through, which is not the whole record. `activity` is null without
- * treatments, and missing for who may not see them.
+ * What `toListedPatient` lets through, which is not the whole record. A field that is not here does not
+ * reach the screen. `activity` is null without treatments, and missing for who may not see them.
  */
-export type ListedPatient = Omit<Patient, 'clinic_id' | 'source' | 'source_id' | 'created_at' | 'updated_at'> & {
+export type ListedPatient = Pick<
+  Patient,
+  'id' | Exclude<keyof ZPatientForm, 'source_id'> | 'referred_by' | 'campaign' | 'platform'
+> & {
   activity?: PatientActivity | null
 }
 
