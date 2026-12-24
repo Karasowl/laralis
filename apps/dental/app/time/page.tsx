@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Clock, Calendar, Settings, RefreshCw, TrendingUp } from 'lucide-react'
+import { useSetupStep } from '@/app/assets/use-setup-step'
 import { categoryNamer } from '@/app/fixed-costs/category-breakdown'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { PermissionGate } from '@/components/auth/PermissionGate'
@@ -29,10 +29,10 @@ export default function TimeSettingsPage() {
   const t = useTranslations('time')
   const tRoot = useTranslations()
   const locale = useLocale() === 'en' ? 'en' : 'es'
-  const { currentClinic, clinics, setCurrentClinic, workspace, loading: workspaceLoading } = useWorkspace()
+  const { currentClinic, clinics, setCurrentClinic, loading: workspaceLoading } = useWorkspace()
   const { allowed, loading: permissionsLoading } = useAccess()
   const canEdit = allowed('settings.edit')
-  const router = useRouter()
+  const backToSetup = useSetupStep()
 
   const {
     settings,
@@ -66,21 +66,9 @@ export default function TimeSettingsPage() {
   }
 
   const handleSave = async (changes: Partial<TimeSettings>) => {
-    const success = await saveSettings(changes)
-    if (!success) return false
-
-    const fromSetup = (typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1')
-    const inOnboarding = (workspace?.onboarding_completed === false) || (workspace?.onboarding_completed === undefined && fromSetup)
-    if (inOnboarding) {
-      try {
-        if (typeof window !== 'undefined') {
-          window.localStorage?.setItem('setup_time_done', 'true')
-        }
-      } catch {}
-      try { if (typeof window !== 'undefined') sessionStorage.removeItem('return_to_setup') } catch {}
-      router.push('/setup')
-    }
-    return true
+    const saved = await saveSettings(changes)
+    if (saved) backToSetup()
+    return saved
   }
 
   useEffect(() => {

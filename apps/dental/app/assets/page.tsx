@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
@@ -21,11 +20,11 @@ import { useSwrCrud } from '@/hooks/use-swr-crud';
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
 import { formatNumber } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
-import { evaluateRequirements } from '@/lib/requirements';
 import type { Asset } from '@/lib/types';
 import { AssetFormModal, type AssetChanges } from './components/AssetFormModal';
 import { reloadOnFailure } from './use-dialog-save';
 import { useItemDialog } from './use-item-dialog';
+import { useSetupStep } from './use-setup-step';
 
 const EXAMPLE_PRICE_CENTS = 100000;
 const EXAMPLE_MONTHS = 36;
@@ -35,8 +34,7 @@ export default function AssetsPage() {
   const t = useTranslations();
   const setupT = useTranslations('setupWizard');
   const locale = useLocale() === 'en' ? 'en' : 'es';
-  const router = useRouter();
-  const { currentClinic, workspace } = useWorkspace();
+  const { currentClinic } = useWorkspace();
   const { allowed, loading: permissionsLoading } = useAccess();
   const canCreate = allowed('assets.create');
   const canEdit = allowed('assets.edit');
@@ -49,7 +47,7 @@ export default function AssetsPage() {
   });
   const formDialog = useItemDialog<Asset>();
   const deleteDialog = useItemDialog<Asset>();
-  const savingInSetup = useRef(false);
+  const backToSetup = useSetupStep();
 
   // After changing clinic the list still holds the assets of the previous one for a moment
   const clinicId = currentClinic?.id;
@@ -69,19 +67,8 @@ export default function AssetsPage() {
       return reloadOnFailure(crud.handleUpdate(id, { ...changes, clinic_id }), crud.refresh);
     }
 
-    const fromSetup = sessionStorage.getItem('return_to_setup') === '1';
-    savingInSetup.current = workspace?.onboarding_completed === false
-      || (workspace?.onboarding_completed === undefined && fromSetup);
     const created = await reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh);
-    if (created && savingInSetup.current) {
-      try {
-        sessionStorage.removeItem('return_to_setup');
-      } catch {}
-      toast.success(setupT('toasts.finishSuccess'));
-      router.push('/setup');
-    } else {
-      savingInSetup.current = false;
-    }
+    if (created && backToSetup()) toast.success(setupT('toasts.finishSuccess'));
     return created;
   };
 
@@ -215,42 +202,6 @@ export default function AssetsPage() {
       </div>
     </Card>
   );
-
-  useEffect(() => {
-    if (workspace?.onboarding_completed) return;
-    if (!clinicId || crud.loading || assets.length === 0) return;
-    // The save already says it and goes back
-    if (savingInSetup.current) return;
-
-    // Only go back by itself when the person came from the initial setup
-    let shouldAutoRedirect = false;
-    try {
-      shouldAutoRedirect = sessionStorage.getItem('return_to_setup') === '1';
-    } catch {}
-    if (!shouldAutoRedirect) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await evaluateRequirements({ clinicId, cacheKeySuffix: Date.now().toString() }, ['depreciation']);
-        if (!cancelled && !(res.missing || []).includes('depreciation')) {
-          // Clear the flag so we don't redirect again
-          try {
-            sessionStorage.removeItem('return_to_setup');
-          } catch {}
-
-          toast.success(setupT('toasts.finishSuccess'));
-          router.push('/setup');
-        }
-      } catch (error) {
-        console.error('Failed to evaluate depreciation requirement', error);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [crud.loading, assets.length, clinicId, workspace?.onboarding_completed, router, setupT]);
 
   if (!permissionsLoading && !allowed('assets.view')) {
     return (

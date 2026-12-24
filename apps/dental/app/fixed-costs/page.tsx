@@ -1,10 +1,10 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import { Calculator, Plus, Receipt, TrendingUp } from 'lucide-react'
 import { toast } from 'sonner'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
+import { useSetupStep } from '@/app/assets/use-setup-step'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
@@ -17,7 +17,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
-import { useWorkspace } from '@/contexts/workspace-context'
 import { useCategories } from '@/hooks/use-categories'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { getCategoryDisplayName } from '@/lib/format'
@@ -32,8 +31,6 @@ const showAmount = (cents: number | null) => (cents === null ? NO_VALUE : format
 export default function FixedCostsPage() {
   const t = useTranslations()
   const tSetup = useTranslations('setupWizard')
-  const { workspace } = useWorkspace()
-  const router = useRouter()
   const { allowed, loading: permissionsLoading } = useAccess()
   const canCreate = allowed('fixed_costs.create')
   const canEdit = allowed('fixed_costs.edit')
@@ -51,32 +48,13 @@ export default function FixedCostsPage() {
 
   const formDialog = useItemDialog<FixedCost>()
   const deleteDialog = useItemDialog<FixedCost>()
-
-  /** Ends the step of the initial setup. Says whether the person was in it. */
-  const finishSetupStep = () => {
-    const fromSetup = sessionStorage.getItem('return_to_setup') === '1'
-    const inOnboarding = workspace?.onboarding_completed === false
-      || (workspace?.onboarding_completed === undefined && fromSetup)
-    if (!inOnboarding) return false
-    try {
-      localStorage.setItem('setup_fixed_costs_done', 'true')
-      sessionStorage.removeItem('return_to_setup')
-    } catch {}
-    return true
-  }
+  const backToSetup = useSetupStep()
 
   const handleSave = async (changes: Partial<FixedCostChanges>, newId?: string) => {
-    if (formDialog.item) {
-      const saved = await updateFixedCost(formDialog.item, changes)
-      if (saved) finishSetupStep()
-      return saved
-    }
+    if (formDialog.item) return updateFixedCost(formDialog.item, changes)
 
     const saved = await createFixedCost(changes, newId)
-    if (saved && finishSetupStep()) {
-      toast.success(tSetup('toasts.finishSuccess'))
-      router.push('/setup')
-    }
+    if (saved && backToSetup()) toast.success(tSetup('toasts.finishSuccess'))
     return saved
   }
 
