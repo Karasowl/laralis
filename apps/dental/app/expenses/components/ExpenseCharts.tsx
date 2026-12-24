@@ -2,10 +2,10 @@
 
 import { useLocale } from 'next-intl'
 import { TrendingUp, CalendarRange } from 'lucide-react'
+import { monthName } from '@/components/pricing/month-name'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { formatCurrency } from '@/lib/money'
-import { isRealDay } from '@/lib/zod'
 
 interface CategoryBreakdown {
   category: string
@@ -35,10 +35,6 @@ export function ExpenseCharts({
   t,
 }: ExpenseChartsProps) {
   const locale = useLocale()
-  const monthName = (month: string) => {
-    if (!isRealDay(`${month}-01`)) return month
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01`))
-  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -83,7 +79,7 @@ export function ExpenseCharts({
             monthlyBreakdown.map((month) => (
               <div key={month.month} className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium first-letter:uppercase">{monthName(month.month)}</p>
+                  <p className="text-sm font-medium first-letter:uppercase">{monthName(month.month, locale)}</p>
                   <p className="text-xs text-muted-foreground">
                     {t('charts.byMonth.transactions', { count: month.count })}
                   </p>

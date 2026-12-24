@@ -171,6 +171,18 @@ describe('two devices with the same asset', () => {
   })
 })
 
+describe('assets that are still to be bought, or that already lasted what they had to', () => {
+  const stored = (id: string, purchase_date: string) =>
+    ({ id, clinic_id: OPEN_CLINIC, name: id, purchase_price_cents: 6000000, depreciation_months: 60, purchase_date })
+
+  it('add from the month of the purchase, and go on adding after their useful life', async () => {
+    assets = [stored('next chair', '2999-03-01')]
+    expect(await summary()).toMatchObject({ monthly_depreciation_cents: 0, total_investment_cents: 6000000, minimal_asset_present: true })
+    assets.push(stored('first chair', '2001-01-01'))
+    expect(await summary()).toMatchObject({ monthly_depreciation_cents: 100000, asset_count: 2 })
+  })
+})
+
 describe('assets list', () => {
   const many = (count: number) => Array.from({ length: count }, (_, index) => ({
     id: `a${index}`,

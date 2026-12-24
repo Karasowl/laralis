@@ -2217,6 +2217,10 @@
     "monthsCount": "{count, plural, one {# mes} other {# meses}}",
     "deleteTitle": "Eliminar activo",
     "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
+    "stage": {
+      "coming": "Suma {amount} al mes desde {month}.",
+      "worn_out": "Ya cumplió su vida útil. Revisa si lo sigues usando."
+    },
     "loadFailed": "No pudimos mostrar tus activos",
     "averageLife": "Vida útil promedio",
     "formCancelButton": "Cancelar",

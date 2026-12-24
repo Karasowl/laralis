@@ -1,4 +1,4 @@
-import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion';
 
 export type ImportedRecord = Record<string, any>;
 
@@ -13,6 +13,7 @@ export interface AssetsSummary {
 interface AssetFigures {
   purchase_price_cents: number;
   depreciation_months: number;
+  purchase_date?: string | null;
 }
 
 const toNumber = (value: unknown) => Number(value) || 0;
@@ -37,7 +38,7 @@ export function normalizeAssetRecord(row: ImportedRecord): ImportedRecord & Asse
  * Figures that an old row only has under other names. An edit stores them, because the treatments and
  * the reports read these names and would count the whole price as the cost of one month.
  */
-export function missingFigures(row: ImportedRecord): Partial<AssetFigures> {
+export function missingFigures(row: ImportedRecord): Partial<Omit<AssetFigures, 'purchase_date'>> {
   const known = normalizeAssetRecord(row);
   return Object.fromEntries(
     (['purchase_price_cents', 'depreciation_months'] as const)
@@ -46,10 +47,9 @@ export function missingFigures(row: ImportedRecord): Partial<AssetFigures> {
   );
 }
 
-/** What an asset adds to the fixed costs of the month. Nothing while its price or months are unknown */
-export function assetMonthlyDepreciation({ purchase_price_cents, depreciation_months }: AssetFigures): number {
-  if (purchase_price_cents <= 0 || depreciation_months <= 0) return 0;
-  return calculateMonthlyDepreciation(purchase_price_cents, depreciation_months);
+/** What an asset adds to the fixed costs of this month, or of the month of another day */
+export function assetMonthlyDepreciation(asset: AssetFigures, day?: string): number {
+  return calculateTotalMonthlyDepreciation([asset], day);
 }
 
 export function summarizeAssets(assets: AssetFigures[]): AssetsSummary {
@@ -58,7 +58,7 @@ export function summarizeAssets(assets: AssetFigures[]): AssetsSummary {
   const withKnownLife = assets.filter((asset) => asset.depreciation_months > 0).length;
 
   return {
-    monthly_depreciation_cents: sum(assetMonthlyDepreciation),
+    monthly_depreciation_cents: calculateTotalMonthlyDepreciation(assets),
     total_investment_cents: sum((asset) => asset.purchase_price_cents),
     asset_count: assets.length,
     average_depreciation_months: withKnownLife > 0

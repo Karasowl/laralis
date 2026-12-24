@@ -2068,6 +2068,10 @@
     "monthsCount": "{count, plural, one {# month} other {# months}}",
     "deleteTitle": "Delete asset",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "stage": {
+      "coming": "Adds {amount} a month from {month}.",
+      "worn_out": "It reached the end of its useful life. Check if you still use it."
+    },
     "loadFailed": "We could not show your assets",
     "averageLife": "Average useful life",
     "categories": {
