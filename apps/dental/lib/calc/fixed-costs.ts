@@ -8,7 +8,8 @@ import type { FixedCostFrequency } from '@/lib/types'
 const PAYMENTS_PER_YEAR: Record<FixedCostFrequency, number> = {
   monthly: 12,
   weekly: 52,
-  biweekly: 26,
+  // The 15th and the last day of the month, not every 14 days
+  biweekly: 24,
   quarterly: 4,
   yearly: 1,
 }

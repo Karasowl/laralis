@@ -10,7 +10,7 @@ describe('monthly amount of a fixed cost', () => {
   it.each([
     ['monthly', 1850000, 1850000],
     ['weekly', 100000, 433333], // 1,000.00 x 52 weeks / 12 months
-    ['biweekly', 500000, 1083333], // 5,000.00 x 26 payments / 12 months
+    ['biweekly', 500000, 1000000], // 5,000.00 on the 15th and on the last day
     ['quarterly', 300000, 100000],
     ['yearly', 1200000, 100000],
     ['yearly', 999999999, 83333333],
@@ -97,6 +97,7 @@ describe('how a cost is paid', () => {
     ['was saved before', { amount_cents: 83333 }],
     ['got its monthly amount changed by other means', { amount_cents: 90000, frequency: 'yearly' as const, payment_cents: 1000000 }],
     ['has a payment without its frequency', { amount_cents: 90000, payment_cents: 1000000 }],
+    ['is a salary of 5,000 that was stored with 26 payments a year', { amount_cents: 1083333 }],
   ])('is every month when it %s', (_case, cost) => {
     expect(paymentOf(cost)).toEqual({ frequency: 'monthly', payment_cents: cost.amount_cents })
   })

@@ -2109,7 +2109,7 @@
       "weekly": "Semanal",
       "weeklyHint": "Pagas este monto cada semana.",
       "biweekly": "Quincenal",
-      "biweeklyHint": "Pagas este monto cada dos semanas.",
+      "biweeklyHint": "Pagas este monto dos veces al mes.",
       "quarterly": "Trimestral",
       "quarterlyHint": "Pagas este monto cada tres meses.",
       "yearly": "Anual",
