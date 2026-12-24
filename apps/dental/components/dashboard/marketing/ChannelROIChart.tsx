@@ -3,13 +3,13 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Megaphone } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
 import { cn } from '@/lib/utils'
-import { AXIS_TICK, ChartEmptyNote, ChartTooltip, shortLabel } from '../panel/ChartTooltip'
+import { AXIS_TICK, ChartEmptyNote, ChartTooltip } from '../panel/ChartTooltip'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, roiTone, type Tone } from '../panel/tones'
 import { CampaignInsights } from './CampaignInsights'
@@ -74,10 +74,24 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                   <YAxis
                     type="category"
                     dataKey="id"
-                    width={96}
+                    width={104}
                     interval={0}
-                    tick={AXIS_TICK}
-                    tickFormatter={(id: string) => shortLabel(nameOf(id))}
+                    // It is cut where it no longer fits, and the bubble has the whole name
+                    tick={({ x, y, payload }) => (
+                      <Text
+                        x={x}
+                        y={y}
+                        width={x}
+                        maxLines={1}
+                        breakAll
+                        textAnchor="end"
+                        verticalAnchor="middle"
+                        fill={AXIS_TICK.fill}
+                        style={{ fontSize: AXIS_TICK.fontSize }}
+                      >
+                        {nameOf(payload.value)}
+                      </Text>
+                    )}
                   />
                   {/* The bars start at zero, also when every campaign loses money */}
                   <ReferenceLine x={0} ifOverflow="extendDomain" className="stroke-border" />

@@ -78,11 +78,6 @@ export function ChartEmptyNote({ children }: { children: ReactNode }) {
   )
 }
 
-/** Cuts a long name of the axis, the full one stays in the bubble. */
-export function shortLabel(value: string, max = 14): string {
-  return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value
-}
-
 /** Keeps "1 may" on one line, the chart breaks axis labels at normal spaces. */
 export function unbrokenLabel(value: string | number): string {
   return String(value).replace(/ /g, '\u00a0')
