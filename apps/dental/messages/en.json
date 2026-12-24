@@ -1939,9 +1939,9 @@
       "viewMonth": "Month",
       "viewWeek": "Week",
       "viewDay": "Day",
-      "clickToCreate": "Click to create appointment",
+      "clickToCreate": "Add appointment",
       "noAppointments": "No appointments",
-      "appointmentsCount": "{count} appointment(s)",
+      "appointmentsCount": "{count, plural, =0 {No appointments} one {# appointment} other {# appointments}}",
       "syncSuccess": "Appointment synced to Google Calendar",
       "syncNotConnected": "Google Calendar is not connected",
       "syncTokenExpired": "Google Calendar token expired. Please reconnect in Settings.",
@@ -1952,7 +1952,7 @@
       "conflictWarning": "Schedule conflict detected",
       "conflictSingle": "Overlaps with {patient}'s appointment at {time} ({overlap} min)",
       "conflictMultiple": "Overlaps with {count} existing appointments",
-      "hasConflict": "This appointment has schedule conflicts",
+      "hasConflict": "Overlaps another appointment",
       "conflictSuggestion": "Consider changing the time or date to avoid overlapping appointments.",
       "selectCalendarDescription": "Choose which Google Calendar you want to use for syncing appointments",
       "chooseCalendar": "Choose your calendar",
@@ -2723,6 +2723,32 @@
     "views": {
       "list": "List",
       "calendar": "Calendar"
+    },
+    "calendar": {
+      "previous": {
+        "month": "Previous month",
+        "week": "Previous week",
+        "day": "Previous day"
+      },
+      "next": {
+        "month": "Next month",
+        "week": "Next week",
+        "day": "Next day"
+      },
+      "status": {
+        "pending": "Pending",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      },
+      "noTime": "No time",
+      "minutes": "{count} min",
+      "more": "+{count} more",
+      "addOn": "Add appointment on {date}",
+      "addAt": "Add appointment at {time}",
+      "busyUntil": "Busy until {time}",
+      "overlapNotice": "Some appointments overlap",
+      "emptyToday": "No appointments for today"
     },
     "savedAddAnother": "Treatment saved. Add another!",
     "showingTreatmentsFor": "Showing treatments for",

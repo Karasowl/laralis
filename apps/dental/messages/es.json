@@ -2273,9 +2273,9 @@
       "viewMonth": "Mes",
       "viewWeek": "Semana",
       "viewDay": "Día",
-      "clickToCreate": "Clic para crear cita",
+      "clickToCreate": "Agregar cita",
       "noAppointments": "Sin citas",
-      "appointmentsCount": "{count} cita(s)",
+      "appointmentsCount": "{count, plural, =0 {Sin citas} one {# cita} other {# citas}}",
       "syncSuccess": "Cita sincronizada con Google Calendar",
       "syncNotConnected": "Google Calendar no está conectado",
       "syncTokenExpired": "El token de Google Calendar expiró. Por favor reconecta en Configuración.",
@@ -2286,7 +2286,7 @@
       "conflictWarning": "Conflicto de horario detectado",
       "conflictSingle": "Se superpone con la cita de {patient} a las {time} ({overlap} min)",
       "conflictMultiple": "Se superpone con {count} citas existentes",
-      "hasConflict": "Esta cita tiene conflictos de horario",
+      "hasConflict": "Choca con otra cita",
       "conflictSuggestion": "Considera cambiar la hora o fecha para evitar solapamiento de citas.",
       "selectCalendarDescription": "Elige qué calendario de Google quieres usar para sincronizar tus citas",
       "chooseCalendar": "Elige tu calendario",
@@ -2906,6 +2906,32 @@
     "views": {
       "list": "Lista",
       "calendar": "Calendario"
+    },
+    "calendar": {
+      "previous": {
+        "month": "Mes anterior",
+        "week": "Semana anterior",
+        "day": "Día anterior"
+      },
+      "next": {
+        "month": "Mes siguiente",
+        "week": "Semana siguiente",
+        "day": "Día siguiente"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "completed": "Completado",
+        "cancelled": "Cancelado",
+        "refunded": "Reembolsado"
+      },
+      "noTime": "Sin hora",
+      "minutes": "{count} min",
+      "more": "+{count} más",
+      "addOn": "Agregar cita el {date}",
+      "addAt": "Agregar cita a las {time}",
+      "busyUntil": "Ocupado hasta las {time}",
+      "overlapNotice": "Hay citas que chocan",
+      "emptyToday": "No hay citas para hoy"
     },
     "savedAddAnother": "Tratamiento guardado. ¡Agrega otro!",
     "showingTreatmentsFor": "Mostrando tratamientos de",
