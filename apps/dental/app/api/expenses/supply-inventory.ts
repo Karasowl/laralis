@@ -1,3 +1,4 @@
+import { decodeConvexValue } from '@/lib/convex/legacy'
 import { listConvexDocumentsByClinic, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { isInStock } from './expense-filters'
@@ -9,13 +10,20 @@ export const portionsPerPresentation = (supply: Record<string, unknown>) => {
   return Number.isFinite(value) && value > 0 ? value : 1
 }
 
+interface ReturnedBoxes {
+  /** Portions of each box when it was bought. The supply may come in another box since */
+  portions: number
+  /** Portions that could not be taken back from the stock, because they were already used */
+  missing: number
+}
+
 type Purchase = {
   related_supply_id?: string | null
   quantity?: number | null
-  /** Portions of each box when it was bought. The supply may come in another box since */
+  /** Of its present supply, as in ReturnedBoxes */
   portions_per_presentation?: number | null
-  /** By supply, what a correction could not take back from the stock because it was already used */
-  unreturned_portions?: Record<string, number> | null
+  /** By supply, what a correction took back. It may have been a mistake that somebody undoes */
+  returned_boxes?: Record<string, ReturnedBoxes> | null
   auto_processed?: boolean
   parent_expense_id?: string | null
   amount_cents?: number
@@ -24,17 +32,17 @@ type Purchase = {
 
 /** Returns the portions of each presentation, null when the clinic does not have the supply */
 async function addPresentations(
-  clinicId: string, supplyId: string | null | undefined, presentations: number, unreturned: Record<string, number>,
+  clinicId: string, supplyId: string | null | undefined, presentations: number, returned: Record<string, ReturnedBoxes>,
   { bought, newExpenseId = null }: { bought?: Purchase | null, newExpenseId?: string | null } = {}
 ) {
   const supply = await getClinicRecord('supplies', supplyId, clinicId)
   if (!supplyId || !supply) return null
-  const portions = bought?.portions_per_presentation ?? portionsPerPresentation(supply)
+  const portions = bought?.portions_per_presentation ?? returned[supplyId]?.portions ?? portionsPerPresentation(supply)
   // A first attempt added them and stopped before the expense was stored
   if (newExpenseId && supply.last_stock_expense_id === newExpenseId) return portions
   if (presentations !== 0) {
-    const stock = (Number(supply.stock_quantity) || 0) + presentations * portions - (unreturned[supplyId] || 0)
-    unreturned[supplyId] = Math.max(0, -stock)
+    const stock = (Number(supply.stock_quantity) || 0) + presentations * portions - (returned[supplyId]?.missing || 0)
+    returned[supplyId] = { portions, missing: Math.max(0, -stock) }
     await patchConvexDocumentByLegacyId('supplies', supplyId, {
       stock_quantity: Math.max(0, stock),
       last_stock_expense_id: newExpenseId,
@@ -63,16 +71,17 @@ export async function movePurchasedStock(
   const bought = before && isInStock(before) ? before : null
   const added = bought?.quantity || 0
   const wanted = after?.quantity || 0
-  const unreturned = { ...before?.unreturned_portions }
+  // The keys are ids, and Convex stores them written in another way
+  const returned = { ...decodeConvexValue(before?.returned_boxes ?? {}) as Record<string, ReturnedBoxes> }
   let portions: number | null
 
   if (before && after && before.related_supply_id === after.related_supply_id) {
-    portions = await addPresentations(clinicId, after.related_supply_id, wanted - added, unreturned, { bought })
+    portions = await addPresentations(clinicId, after.related_supply_id, wanted - added, returned, { bought })
   } else {
-    await addPresentations(clinicId, before?.related_supply_id, -added, unreturned, { bought })
-    portions = await addPresentations(clinicId, after?.related_supply_id, wanted, unreturned, { newExpenseId })
+    await addPresentations(clinicId, before?.related_supply_id, -added, returned, { bought })
+    portions = await addPresentations(clinicId, after?.related_supply_id, wanted, returned, { newExpenseId })
   }
-  return { portions_per_presentation: wanted > 0 ? portions : null, unreturned_portions: unreturned }
+  return { portions_per_presentation: wanted > 0 ? portions : null, returned_boxes: returned }
 }
 
 /**

@@ -18,26 +18,32 @@ vi.mock('@/lib/middleware/with-permission', () => ({
   withPermission: (_permission: string, handler: any) => (request: NextRequest) => handler(request, { clinicId: 'a' }),
 }))
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true, shouldUseConvexOnlyWritePath: () => true }))
-vi.mock('@/lib/convex/server', () => ({
-  getConvexDocumentByLegacyId: async (name: string, id: string) => json(table(name).find((row) => row.id === id) ?? null),
-  listConvexDocumentsByClinic: async (name: string, clinicId: string) => table(name).filter((row) => row.clinic_id === clinicId),
-  listConvexTable: async (name: string) => table(name),
-  upsertConvexDocumentByLegacyId: async (name: string, id: string, row: Row) => write(() => {
-    db.tables[name] = [...table(name).filter((item) => item.id !== id), { ...row, id }]
-  }),
-  patchConvexDocumentByLegacyId: async (name: string, id: string, patch: Row) => write(() => {
-    Object.assign(table(name).find((row) => row.id === id)!, patch)
-  }),
-  deleteConvexDocumentByLegacyId: async (name: string, id: string) => write(() => {
-    db.tables[name] = table(name).filter((row) => row.id !== id)
-  }),
-}))
+vi.mock('@/lib/convex/server', async () => {
+  // Convex does not accept every key, so the real writers change them
+  const { encodeConvexValue } = await import('@/lib/convex/legacy')
+  return {
+    getConvexDocumentByLegacyId: async (name: string, id: string) => json(table(name).find((row) => row.id === id) ?? null),
+    listConvexDocumentsByClinic: async (name: string, clinicId: string) => json(table(name).filter((row) => row.clinic_id === clinicId)),
+    listConvexTable: async (name: string) => json(table(name)),
+    upsertConvexDocumentByLegacyId: async (name: string, id: string, row: Row) => write(() => {
+      db.tables[name] = [...table(name).filter((item) => item.id !== id), encodeConvexValue({ ...row, id }) as Row]
+    }),
+    patchConvexDocumentByLegacyId: async (name: string, id: string, patch: Row) => write(() => {
+      Object.assign(table(name).find((row) => row.id === id)!, encodeConvexValue(patch))
+    }),
+    deleteConvexDocumentByLegacyId: async (name: string, id: string) => write(() => {
+      db.tables[name] = table(name).filter((row) => row.id !== id)
+    }),
+  }
+})
 
 import { DELETE, PUT } from './[id]/route'
 import { GET, POST } from './route'
 
 const chair = { create_asset: true, asset_name: 'Sillón', asset_useful_life_years: 5 }
-const box = { related_supply_id: 'gloves', quantity: 1 }
+const GLOVES = 'aaaaaaaa-0000-4000-8000-000000000001'
+const RESIN = 'aaaaaaaa-0000-4000-8000-000000000002'
+const box = { related_supply_id: GLOVES, quantity: 1 }
 const PURCHASE = '11111111-1111-4111-8111-111111111111'
 const save = (purchase: Row) => POST(new NextRequest('http://localhost/api/expenses', {
   method: 'POST',
@@ -50,8 +56,8 @@ const reset = (failAt = -1) => {
   Object.assign(db, { writes: 0, failAt, tables: {
     categories: [{ id: '00000000-0000-4000-8000-000000000000', entity_type: 'expense', name: 'otros', display_name: 'Otros', is_system: true, is_active: true }],
     supplies: [
-      { id: 'gloves', clinic_id: 'a', portions: 100, stock_quantity: 40 },
-      { id: 'resin', clinic_id: 'a', portions: 20, stock_quantity: 40 },
+      { id: GLOVES, clinic_id: 'a', portions: 100, stock_quantity: 40 },
+      { id: RESIN, clinic_id: 'a', portions: 20, stock_quantity: 40 },
     ],
   } })
 }
@@ -89,7 +95,7 @@ describe('a purchase that the server left halfway and the person saves again', (
 })
 
 it('does not store half a purchase nor say that everything went well', async () => {
-  for (const half of [{ create_asset: true }, { related_supply_id: 'gloves' }, { is_recurring: true }]) {
+  for (const half of [{ create_asset: true }, { related_supply_id: GLOVES }, { is_recurring: true }]) {
     expect((await save(half)).status).toBe(400)
   }
   expect(stored()).toEqual({ expenses: [], assets: 0, stock: 40 })
@@ -105,17 +111,30 @@ it('takes back the portions that a purchase added, although the supply comes in 
   expect(stored().stock).toBe(40)
 })
 
-it.each([
+const undone: Array<[string, Row, Row]> = [
   ['fewer boxes', { quantity: 1 }, { quantity: 2 }],
-  ['another supply', { related_supply_id: 'resin' }, { related_supply_id: 'gloves' }],
+  ['another supply', { related_supply_id: RESIN }, { related_supply_id: GLOVES }],
   ['no supply', { related_supply_id: null, quantity: null }, { ...box, quantity: 2 }],
-])('leaves the stock as it was when somebody writes %s by mistake and undoes it, after using a part', async (_name, wrong, right) => {
-  await save({ ...box, quantity: 2 })
-  table('supplies').find(({ id }) => id === 'gloves')!.stock_quantity = 5
-  await correct(PURCHASE, wrong)
-  await correct(PURCHASE, right)
-  const stock = (supply: string) => table('supplies').find(({ id }) => id === supply)!.stock_quantity
-  expect([stock('gloves'), stock('resin')]).toEqual([5, 40])
+]
+
+describe.each(undone)('somebody writes %s by mistake and undoes it', (_name, wrong, right) => {
+  const undo = async () => {
+    await correct(PURCHASE, wrong)
+    await correct(PURCHASE, right)
+    return [GLOVES, RESIN].map((supply) => table('supplies').find(({ id }) => id === supply)!.stock_quantity)
+  }
+
+  it('leaves the stock as it was after using a part', async () => {
+    await save({ ...box, quantity: 2 })
+    table('supplies')[0].stock_quantity = 5
+    expect(await undo()).toEqual([5, 40])
+  })
+
+  it('leaves the stock as it was although the supply comes in another box since', async () => {
+    await save({ ...box, quantity: 2 })
+    table('supplies')[0].portions = 200
+    expect(await undo()).toEqual([240, 40])
+  })
 })
 
 describe('the months that a deleted recurring expense left', () => {
