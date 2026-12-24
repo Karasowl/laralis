@@ -1,0 +1,100 @@
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getPresetRange } from '@/components/ui/smart-filters'
+import { usePanelFilters } from './use-panel-filters'
+
+beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 4, 20, 12) }) })
+afterEach(() => { vi.useRealTimers() })
+
+const render = () => renderHook(({ periodOnly }) => usePanelFilters({ periodOnly }), {
+  initialProps: { periodOnly: false },
+})
+type Hook = ReturnType<typeof render>['result']
+
+/** The filter bar sends all its values on every change. */
+const choose = (result: Hook, change: object) =>
+  act(() => { result.current.onChange({ ...result.current.values, ...change }) })
+
+describe('usePanelFilters', () => {
+  it('opens on the current month, by day and without comparison', () => {
+    const { result } = render()
+    expect(result.current).toMatchObject({
+      range: { from: '2026-05-01', to: '2026-05-31' },
+      granularity: 'day',
+      comparison: null,
+    })
+  })
+
+  it('shows the days that the person chose', () => {
+    const { result } = render()
+    choose(result, { dateRange: getPresetRange('last30days') })
+    expect(result.current.range).toEqual({ from: '2026-04-21', to: '2026-05-20' })
+    choose(result, { dateRange: { from: '2026-05-04', to: '2026-05-08' } })
+    expect(result.current.range).toEqual({ from: '2026-05-04', to: '2026-05-08' })
+  })
+
+  it('groups a long period so the chart can be read, and goes back to days', () => {
+    const { result } = render()
+    choose(result, { dateRange: getPresetRange('allTime') })
+    expect(result.current.granularity).toBe('month')
+    choose(result, { dateRange: getPresetRange('thisMonth') })
+    expect(result.current.granularity).toBe('day')
+  })
+
+  it('keeps the grouping of the person between periods of a similar length', () => {
+    const { result } = render()
+    choose(result, { granularity: 'week' })
+    choose(result, { dateRange: getPresetRange('lastMonth') })
+    expect(result.current.granularity).toBe('week')
+  })
+
+  it('compares with the same dates it shows', () => {
+    const { result } = render()
+    choose(result, { comparison: 'previous' })
+    expect(result.current.comparison).toEqual({
+      type: 'previous',
+      range: { from: '2026-04-01', to: '2026-04-30' },
+    })
+    choose(result, { comparison: 'lastYear' })
+    expect(result.current.comparison).toMatchObject({ type: 'last-year', range: { from: '2025-05-01' } })
+  })
+
+  it('goes back to how it opened with "clear all"', () => {
+    const { result } = render()
+    choose(result, { dateRange: getPresetRange('allTime'), comparison: 'previous' })
+    act(() => { result.current.onChange({ dateRange: { from: '', to: '' }, granularity: 'day', comparison: 'none' }) })
+    expect(result.current).toMatchObject({
+      range: { from: '2026-05-01', to: '2026-05-31' },
+      granularity: 'day',
+      comparison: null,
+    })
+  })
+
+  it('only offers the period where the other two change nothing', () => {
+    const { result, rerender } = render()
+    choose(result, { granularity: 'week', comparison: 'previous' })
+    rerender({ periodOnly: true })
+    expect(result.current.filters.map((filter) => filter.key)).toEqual(['dateRange'])
+    choose(result, { dateRange: getPresetRange('lastMonth') })
+
+    rerender({ periodOnly: false })
+    expect(result.current).toMatchObject({ granularity: 'week', comparison: { type: 'previous' } })
+  })
+
+  it('moves on with the calendar while the panel stays open', () => {
+    vi.setSystemTime(new Date(2026, 4, 31, 23, 50))
+    const { result } = render()
+    expect(result.current.range).toEqual({ from: '2026-05-01', to: '2026-05-31' })
+    act(() => { vi.advanceTimersByTime(15 * 60_000) })
+    expect(result.current.range).toEqual({ from: '2026-06-01', to: '2026-06-30' })
+  })
+
+  it('leaves the days that the person chose as they are at midnight', () => {
+    vi.setSystemTime(new Date(2026, 4, 31, 23, 50))
+    const { result } = render()
+    choose(result, { dateRange: { from: '2026-05-04', to: '2026-05-08' } })
+    const before = result.current.range
+    act(() => { vi.advanceTimersByTime(15 * 60_000) })
+    expect(result.current.range).toEqual(before)
+  })
+})

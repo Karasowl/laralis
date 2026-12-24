@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -13,7 +13,7 @@ import { OverviewCharts } from '@/components/dashboard/panel/OverviewCharts'
 import { RecentActivity } from '@/components/dashboard/RecentActivity'
 import { BreakEvenProgress } from '@/components/dashboard/BreakEvenProgress'
 import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
-import { SmartFilters, FilterConfig, FilterValues, getPresetRange, detectPreset } from '@/components/ui/smart-filters'
+import { SmartFilters, detectPreset } from '@/components/ui/smart-filters'
 import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
 import { MarketingROISimple } from '@/components/dashboard/MarketingROISimple'
 import { ServiceROIAnalysis } from '@/components/dashboard/ServiceROIAnalysis'
@@ -24,6 +24,8 @@ import { ChannelROIChart } from '@/components/dashboard/marketing/ChannelROIChar
 import { CACTrendChart } from '@/components/dashboard/marketing/CACTrendChart'
 import { CampaignROISection } from '@/components/dashboard/CampaignROISection'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
+import { isCurrentCalendarMonth, periodLabelFor } from '@/components/dashboard/panel/panel-period'
+import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
 import { MonthlyProfitSimulator } from '@/components/dashboard/MonthlyProfitSimulator'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -34,7 +36,6 @@ import { useDashboard } from '@/hooks/use-dashboard'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useReports } from '@/hooks/use-reports'
 import { useEquilibrium } from '@/hooks/use-equilibrium'
-import { useDateFilter } from '@/hooks/use-date-filter'
 import { useServiceROI } from '@/hooks/use-service-roi'
 import { useMarketingMetrics } from '@/hooks/use-marketing-metrics'
 import { useCACTrend } from '@/hooks/use-cac-trend'
@@ -125,7 +126,6 @@ function AlertsSection({ lowStockCount }: { lowStockCount: number }) {
 
 export default function InsightsPage() {
   const t = useTranslations('dashboard')
-  const tFilters = useTranslations('dashboardComponents.dateFilter')
   const tNav = useTranslations('navigation')
   const tReports = useTranslations('reports')
   const tPermissions = useTranslations('permissions')
@@ -134,28 +134,10 @@ export default function InsightsPage() {
   const { canAny, loading: permissionsLoading } = usePermissions()
   const [mounted, setMounted] = useState(false)
 
-  // Use centralized date filter hook
-  const {
-    period: filterPeriod,
-    granularity,
-    comparison,
-    customRange,
-    currentRange,
-    previousRange,
-    setPeriod: setFilterPeriod,
-    setGranularity,
-    setComparison,
-    setCustomRange
-  } = useDateFilter()
-
-  // Map filter period to dashboard-compatible period
-  const dashboardPeriod = useMemo((): 'day' | 'week' | 'month' | 'year' | 'custom' => {
-    if (filterPeriod === 'today') return 'day'
-    if (filterPeriod === 'quarter' || filterPeriod === 'allTime') return 'custom'
-    return filterPeriod as 'day' | 'week' | 'month' | 'year' | 'custom'
-  }, [filterPeriod])
-
-  const comparisonEnabled = comparison !== 'none'
+  const [tab, setTab] = useState('overview')
+  const { range, comparison, granularity, setGranularity, filters, values, onChange } = usePanelFilters({
+    periodOnly: tab !== 'overview',
+  })
 
   const financePermissions = useMemo(
     () => [
@@ -179,13 +161,12 @@ export default function InsightsPage() {
     error: dashboardError
   } = useDashboard({
     clinicId: dashboardClinicId,
-    period: dashboardPeriod,
-    from: currentRange?.from,
-    to: currentRange?.to,
-    chartGranularity: granularity,
-    previousFrom: previousRange?.from,
-    previousTo: previousRange?.to,
-    comparisonEnabled
+    period: 'custom',
+    from: range.from,
+    to: range.to,
+    previousFrom: comparison?.range.from,
+    previousTo: comparison?.range.to,
+    comparisonEnabled: comparison !== null
   })
 
   const {
@@ -196,8 +177,8 @@ export default function InsightsPage() {
     fetchReportsData
   } = useReports({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   const {
@@ -205,8 +186,8 @@ export default function InsightsPage() {
     loading: equilibriumLoading
   } = useEquilibrium({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   const {
@@ -214,8 +195,8 @@ export default function InsightsPage() {
     loading: roiLoading
   } = useServiceROI({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   // Marketing hooks
@@ -224,8 +205,8 @@ export default function InsightsPage() {
     loading: marketingMetricsLoading
   } = useMarketingMetrics({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   const {
@@ -233,8 +214,8 @@ export default function InsightsPage() {
     loading: cacTrendLoading
   } = useCACTrend({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   const {
@@ -242,8 +223,8 @@ export default function InsightsPage() {
     loading: channelROILoading
   } = useChannelROI({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   const {
@@ -251,8 +232,8 @@ export default function InsightsPage() {
     loading: acquisitionTrendsLoading
   } = useAcquisitionTrends({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to,
+    startDate: range.from,
+    endDate: range.to,
     projectionMonths: 3
   })
 
@@ -274,8 +255,8 @@ export default function InsightsPage() {
     loading: profitAnalysisLoading
   } = useProfitAnalysis({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   // Planned vs Actual - Unique differentiator
@@ -284,8 +265,8 @@ export default function InsightsPage() {
     loading: plannedVsActualLoading
   } = usePlannedVsActual({
     clinicId: dashboardClinicId,
-    startDate: currentRange?.from,
-    endDate: currentRange?.to
+    startDate: range.from,
+    endDate: range.to
   })
 
   useEffect(() => {
@@ -297,8 +278,9 @@ export default function InsightsPage() {
   }, [])
 
   // Dynamic labels based on selected period
+  const periodLabel = periodLabelFor(detectPreset(range))
   const getPeriodLabels = useMemo(() => {
-    switch (filterPeriod) {
+    switch (periodLabel) {
       case 'today':
         return {
           revenue: t('daily_revenue'),
@@ -313,13 +295,6 @@ export default function InsightsPage() {
           comparison: t('vs_previous_week'),
           newPatients: t('new_this_week'),
         }
-      case 'quarter':
-        return {
-          revenue: t('period_revenue'),
-          expenses: t('period_expenses'),
-          comparison: t('vs_previous_period'),
-          newPatients: t('new_in_period'),
-        }
       case 'year':
         return {
           revenue: t('yearly_revenue'),
@@ -327,8 +302,7 @@ export default function InsightsPage() {
           comparison: t('vs_previous_year'),
           newPatients: t('new_this_year'),
         }
-      case 'custom':
-      case 'allTime':
+      case 'period':
         return {
           revenue: t('period_revenue'),
           expenses: t('period_expenses'),
@@ -343,122 +317,9 @@ export default function InsightsPage() {
           newPatients: t('new_this_month'),
         }
     }
-  }, [filterPeriod, t])
+  }, [periodLabel, t])
 
   const isLoading = dashboardLoading || reportsLoading || equilibriumLoading || profitAnalysisLoading || plannedVsActualLoading
-  const isCurrentCalendarMonth = useMemo(() => {
-    const now = new Date()
-    const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-    const monthEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`
-    return currentRange?.from === monthStart && currentRange?.to === monthEnd
-  }, [currentRange?.from, currentRange?.to])
-
-  // Dashboard filter configurations for SmartFilters
-  const dashboardFilterConfigs: FilterConfig[] = useMemo(() => [
-    {
-      key: 'dateRange',
-      label: tFilters('selectPeriod'),
-      type: 'date-range' as const
-    },
-    {
-      key: 'granularity',
-      label: tFilters('breakdown'),
-      type: 'granularity' as const
-    },
-    {
-      key: 'comparison',
-      label: tFilters('compareWith'),
-      type: 'comparison' as const
-    }
-  ], [tFilters])
-
-  // Adapt useDateFilter state to SmartFilters format
-  const dashboardFilterValues: FilterValues = useMemo(() => ({
-    dateRange: filterPeriod === 'allTime'
-      ? { from: '', to: '' }
-      : filterPeriod === 'custom'
-        ? customRange
-        : currentRange,
-    granularity,
-    comparison: comparison === 'last-year' ? 'lastYear' : comparison // Adapt type
-  }), [filterPeriod, currentRange, customRange, granularity, comparison])
-
-  // Handle SmartFilters changes
-  const handleDashboardFilterChange = useCallback((newValues: FilterValues) => {
-    // Handle date range changes
-    if (newValues.dateRange !== undefined) {
-      const incoming = newValues.dateRange as { from?: string; to?: string }
-      const range = {
-        from: incoming?.from || '',
-        to: incoming?.to || ''
-      }
-
-      // Empty range in dashboard means "all time"
-      if (!range.from && !range.to) {
-        setFilterPeriod('allTime')
-        setCustomRange({ from: '', to: '' })
-      } else if (!range.from || !range.to) {
-        // Keep partial selection so calendar can complete custom range
-        setFilterPeriod('custom')
-        setCustomRange(range)
-      } else {
-        // Detect if it's a preset or custom range
-        const preset = detectPreset(range)
-        // Map detected presets to filter periods
-        // Note: detectPreset returns 'lastWeek', 'lastMonth', 'thisYear' etc.
-        // but we need to map to our period types
-        if (preset === 'today') {
-          setFilterPeriod('today')
-          setCustomRange({ from: '', to: '' })
-        } else if (preset === 'yesterday') {
-          // Yesterday maps to custom range
-          setFilterPeriod('custom')
-          setCustomRange(range)
-        } else if (preset === 'last7days' || preset === 'thisWeek') {
-          setFilterPeriod('week')
-          setCustomRange({ from: '', to: '' })
-        } else if (preset === 'lastWeek') {
-          // Last week maps to custom range
-          setFilterPeriod('custom')
-          setCustomRange(range)
-        } else if (preset === 'last30days' || preset === 'thisMonth') {
-          setFilterPeriod('month')
-          setCustomRange({ from: '', to: '' })
-        } else if (preset === 'lastMonth') {
-          // Last month maps to custom range
-          setFilterPeriod('custom')
-          setCustomRange(range)
-        } else if (preset === 'last90days') {
-          setFilterPeriod('quarter')
-          setCustomRange({ from: '', to: '' })
-        } else if (preset === 'thisYear') {
-          setFilterPeriod('year')
-          setCustomRange({ from: '', to: '' })
-        } else if (preset === 'allTime') {
-          // All time = show all data from 2020 to today
-          setFilterPeriod('allTime')
-          setCustomRange({ from: '', to: '' })
-        } else {
-          // Custom range
-          setFilterPeriod('custom')
-          setCustomRange(range)
-        }
-      }
-    }
-
-    // Handle granularity changes
-    if (newValues.granularity !== undefined) {
-      setGranularity(newValues.granularity as 'day' | 'week' | 'month')
-    }
-
-    // Handle comparison changes
-    if (newValues.comparison !== undefined) {
-      const comp = newValues.comparison as string
-      // Adapt back from SmartFilters type to useDateFilter type
-      setComparison(comp === 'lastYear' ? 'last-year' : comp as 'none' | 'previous' | 'last-year')
-    }
-  }, [setFilterPeriod, setGranularity, setComparison, setCustomRange])
-
   if (permissionsLoading) {
     return (
       <AppLayout>
@@ -534,13 +395,9 @@ export default function InsightsPage() {
         />
 
         {/* SmartFilters - unified filter UI */}
-        <SmartFilters
-          filters={dashboardFilterConfigs}
-          values={dashboardFilterValues}
-          onChange={handleDashboardFilterChange}
-        />
+        <SmartFilters filters={filters} values={values} onChange={onChange} />
 
-        <Tabs defaultValue="overview" className="space-y-6">
+        <Tabs value={tab} onValueChange={setTab} className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 md:max-w-2xl gap-2 h-auto p-2">
             <TabsTrigger value="overview" className="h-auto py-3 whitespace-normal text-xs md:text-sm">
               {tReports('tabs.overview')}
@@ -579,7 +436,7 @@ export default function InsightsPage() {
                 )}
 
                 {/* Break-Even Progress - Compact hero card at top */}
-                {dashboardClinicId && isCurrentCalendarMonth && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
+                {dashboardClinicId && isCurrentCalendarMonth(range) && equilibriumData && equilibriumData.monthlyTargetCents > 0 && (
                   <BreakEvenProgress
                     clinicId={dashboardClinicId}
                     monthlyTargetCents={equilibriumData.monthlyTargetCents}
@@ -611,7 +468,7 @@ export default function InsightsPage() {
                       <ComparisonIndicator
                         change={comparisonData.revenue.change}
                         trend={comparisonData.revenue.trend}
-                        comparisonType={comparison === 'last-year' ? 'last-year' : 'previous'}
+                        comparisonType={comparison?.type ?? 'previous'}
                         className="px-3"
                       />
                     )}
@@ -630,7 +487,7 @@ export default function InsightsPage() {
                       <ComparisonIndicator
                         change={comparisonData.expenses.change}
                         trend={comparisonData.expenses.trend}
-                        comparisonType={comparison === 'last-year' ? 'last-year' : 'previous'}
+                        comparisonType={comparison?.type ?? 'previous'}
                         lowerIsBetter
                         className="px-3"
                       />
@@ -649,7 +506,7 @@ export default function InsightsPage() {
                       <ComparisonIndicator
                         change={comparisonData.patients.change}
                         trend={comparisonData.patients.trend}
-                        comparisonType={comparison === 'last-year' ? 'last-year' : 'previous'}
+                        comparisonType={comparison?.type ?? 'previous'}
                         className="px-3"
                       />
                     )}
@@ -667,7 +524,7 @@ export default function InsightsPage() {
                       <ComparisonIndicator
                         change={comparisonData.treatments.change}
                         trend={comparisonData.treatments.trend}
-                        comparisonType={comparison === 'last-year' ? 'last-year' : 'previous'}
+                        comparisonType={comparison?.type ?? 'previous'}
                         className="px-3"
                       />
                     )}
@@ -768,13 +625,12 @@ export default function InsightsPage() {
                   )}
                 </div>
 
-                {dashboardClinicId && currentRange && (
+                {dashboardClinicId && (
                   <OverviewCharts
                     clinicId={dashboardClinicId}
-                    range={currentRange}
+                    range={range}
                     granularity={granularity}
-                    // The filter bar has no half months yet
-                    onGranularityChange={(value) => setGranularity(value === 'biweek' ? 'week' : value)}
+                    onGranularityChange={setGranularity}
                   />
                 )}
 
@@ -818,8 +674,8 @@ export default function InsightsPage() {
             {/* Campaign ROI Analysis */}
             <CampaignROISection
               clinicId={dashboardClinicId}
-              startDate={currentRange?.from}
-              endDate={currentRange?.to}
+              startDate={range.from}
+              endDate={range.to}
             />
 
             {/* Acquisition Trends */}
