@@ -23,7 +23,8 @@ const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim
 
 const optional = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(emptyToNull, schema.nullable()).optional()
 
-const name = z.string().trim().min(1)
+/** One space between words: a name pasted from a spreadsheet brings tabs */
+const name = z.string().transform((value) => value.replace(/\s+/g, ' ').trim()).pipe(z.string().min(1))
 const text = z.string().trim()
 const date = text.transform((value) => value.slice(0, 10))
 

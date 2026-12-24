@@ -18,6 +18,12 @@ describe('what a request writes on a patient', () => {
     })
   })
 
+  it('leaves one space between the words of a name pasted from a spreadsheet', () => {
+    expect(update({ first_name: ' María  José\n', last_name: "Núñez\tO'Connor" })).toEqual({
+      fields: { first_name: 'María José', last_name: "Núñez O'Connor" },
+    })
+  })
+
   it('never leaves a patient without a name', () => {
     expect(create({ first_name: 'Ana', last_name: '  ' })).toEqual({ problem: 'last_name' })
     expect(create({ last_name: 'Luz' })).toEqual({ problem: 'first_name' })
