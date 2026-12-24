@@ -23,7 +23,7 @@ export async function GET() {
     const { user, error } = await getCurrentUser(cookieStore)
     if (!user) {
       // Convex not answering is not the same as being signed out.
-      const signedOut = isInvalidSessionError(error) || (error as Error)?.message === 'Auth session missing'
+      const signedOut = isInvalidSessionError(error)
       return NextResponse.json({ error: signedOut ? 'Unauthorized' : 'Service unavailable' }, { status: signedOut ? 401 : 503 })
     }
 

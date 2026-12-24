@@ -102,11 +102,12 @@ export async function resolveServerAuthUser({
       const result = await getSupabaseUser()
       return {
         user: result.data.user,
-        error: result.error,
+        // Convex not answering is not the same as being signed out, and Supabase cannot know it
+        error: result.data.user ? result.error : convexError ?? result.error,
         source: result.data.user && !result.error ? 'supabase' : null,
       }
     } catch (error) {
-      return { user: null, error, source: null }
+      return { user: null, error: convexError ?? error, source: null }
     }
   }
 

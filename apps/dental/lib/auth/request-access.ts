@@ -88,9 +88,10 @@ export function getUserAccess(userId: string): Promise<AccessSnapshot> {
   )
 }
 
-/** Whether an error means that the session is not valid, as opposed to Convex not answering. */
+/** Whether an error means that there is no valid session, as opposed to the server not answering. */
 export function isInvalidSessionError(error: unknown) {
-  return error instanceof Error && /"code":"(Unauthenticated|InvalidAuthHeader)"/.test(error.message)
+  // In dual mode the last one to answer is Supabase, that writes the same text with a "!"
+  return error instanceof Error && /"code":"(Unauthenticated|InvalidAuthHeader)"|^Auth session missing!?$/.test(error.message)
 }
 
 export function extractConvexAuthUserId(token: string): string | null {
