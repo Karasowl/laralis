@@ -9,7 +9,7 @@ import { PROFIT_STRIP, ServicePricePopover } from './ServicePricePopover'
 import type { ListedService, ProfitStatus, ServiceRow } from './service-row'
 
 const MARKUP_BADGE: Record<ProfitStatus, string> = {
-  loss: 'border-destructive/50 text-destructive dark:text-red-300',
+  loss: 'border-destructive/50 text-red-700 dark:text-red-300',
   low: 'border-amber-500/50 text-amber-700 dark:text-amber-300',
   ok: 'border-emerald-500/50 text-emerald-700 dark:text-emerald-300',
 }
