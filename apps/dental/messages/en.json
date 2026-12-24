@@ -3564,6 +3564,7 @@
       "optionsNotUpdated": "The list of patients and services could not be updated."
     },
     "batchCreateSuccess": "{count} treatments were created successfully",
+    "prescriptionsStay": "{count, plural, one {Prescription {numbers} stays} other {Prescriptions {numbers} stay}} with the previous patient, without this treatment.",
     "serviceChangeNotAllowed": "You cannot change the service of an existing treatment",
     "refund": {
       "title": "Refund Treatment",

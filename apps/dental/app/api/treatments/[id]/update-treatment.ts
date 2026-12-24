@@ -14,6 +14,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { centsSchema } from '../cents'
 import { appointmentConflict, priceRequired, treatmentError } from '../errors'
+import { releasePrescriptionsOfOthers } from '../treatment-links'
 import { moneyOfNow, readMoney, toMoneyFields, toRefundFields, withLatest } from '../treatment-money'
 import { withoutConvexFields, type TreatmentRow } from '../treatment-row'
 
@@ -71,14 +72,25 @@ const REFUNDED_KEEPS = ['status', 'price_cents', 'pending_balance_cents', 'amoun
 
 export const updateTreatment = (request: UpdateRequest): Promise<NextResponse> => withLatest(() => tryUpdate(request))
 
-const updated = (treatment: TreatmentRow) => NextResponse.json({
-  data: withoutConvexFields(treatment),
-  message: 'Treatment updated successfully',
-})
+/**
+ * The answer to a change that is saved, or that already was. Its prescription is let go here, the last
+ * thing, so when that fails the same change sent again finishes it.
+ */
+async function answerSaved({ id, clinicId, body }: UpdateRequest, treatment: TreatmentRow): Promise<NextResponse> {
+  const released = body.patient_id === undefined
+    ? []
+    : await releasePrescriptionsOfOthers(clinicId, id, String(treatment.patient_id))
+  return NextResponse.json({
+    data: withoutConvexFields(treatment),
+    message: 'Treatment updated successfully',
+    ...(released.length > 0 && { released_prescriptions: released }),
+  })
+}
 
 /** Null when nothing was saved because somebody else changed the treatment meanwhile */
-async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest): Promise<NextResponse | null> {
-  const payload = { ...changes }
+async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
+  const { id, clinicId, userId, body } = request
+  const payload = { ...request.changes }
   const current = await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow | null
   if (!current || current.clinic_id !== clinicId) {
     return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
@@ -87,7 +99,7 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
   const { request_id, status, price_cents, pending_balance_cents, credit_cents, money_answer } = body
   const whatIsAsked = JSON.stringify([status, price_cents, pending_balance_cents, credit_cents, money_answer])
   const creditId = (index: number) => idFromRequest(clinicId, request_id, id, whatIsAsked, index)
-  if (request_id && await isCreditStored(clinicId, creditId(0))) return updated(current)
+  if (request_id && await isCreditStored(clinicId, creditId(0))) return answerSaved(request, current)
 
   const changed = findChanged(current, body.seen, payload)
   if (changed) {
@@ -176,7 +188,9 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
   })
   const stored = await storeMoney({ clinicId, treatment: { read: current, changes: payload }, credits: creditRows })
   if (stored.result === 'changed') return null
-  if (stored.result === 'repeated') return updated(await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow)
+  if (stored.result === 'repeated') {
+    return answerSaved(request, await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow)
+  }
   if (stored.result === 'not_enough') {
     const comesBackCents = creditTaken(credits, 'reactivated')
     if (stored.creditCents >= comesBackCents) {
@@ -210,7 +224,7 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
   } catch (error) {
     console.warn('[treatments PUT] Failed to adjust Convex patient first_visit_date:', error)
   }
-  return updated(next)
+  return answerSaved(request, next)
 }
 
 /** True when saving `next` takes time on the calendar that `current` did not have yet */

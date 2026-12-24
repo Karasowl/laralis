@@ -4,7 +4,7 @@ import useSWR, { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn(async () => undefined)
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/patients/use-clinic-id', () => ({
@@ -137,6 +137,17 @@ describe('saving a treatment', () => {
     expect(screen.current.data[0].patient).toBeUndefined()
     expect(refresh).toHaveBeenCalledTimes(2)
   }, 2000)
+
+  it('says which prescriptions stayed with the patient of before, and nothing when there are none', async () => {
+    answers(200, { data: { id: 't1' } })
+    await saving((treatments) => treatments.updateTreatment('t1', { patient_id: 'p2' }))
+    expect(toast.info).not.toHaveBeenCalled()
+
+    answers(200, { data: { id: 't1' }, released_prescriptions: ['2026-00007', '2026-00009'] })
+    await saving((treatments) => treatments.updateTreatment('t1', { patient_id: 'p2' }))
+    expect(toast.success).toHaveBeenCalledTimes(2)
+    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('prescriptionsStay'), expect.anything())
+  })
 
   it('brings the list again when the connection is lost, because it may have been saved', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))

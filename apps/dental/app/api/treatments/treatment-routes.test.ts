@@ -569,6 +569,60 @@ describe('editing a treatment', () => {
   })
 })
 
+describe('the prescription of a treatment that turns out to be of somebody else', () => {
+  const prescription = (id: string, extra: Row = {}): Row =>
+    ({ id, clinic_id: CLINIC, patient_id: PATIENT, treatment_id: 'booked', prescription_number: `2026-${id}`, status: 'active', ...extra })
+  const treatmentsOf = () => Object.fromEntries(tables.prescriptions.map(({ id, treatment_id }) => [id, treatment_id]))
+  const change = async (changes: Row) => {
+    const response = await PUT(request('PUT', changes), on('booked'))
+    return { http: response.status, ...await response.json() }
+  }
+
+  beforeEach(() => {
+    tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
+    tables.prescriptions = [
+      prescription('hers'),
+      prescription('of-eva', { patient_id: OTHER_PATIENT }),
+      prescription('of-another', { treatment_id: 'later' }),
+      prescription('abroad', { clinic_id: OTHER_CLINIC }),
+    ]
+  })
+
+  it('stays with who received it, without the treatment, and the answer says which one it is', async () => {
+    expect(await change({ patient_id: OTHER_PATIENT })).toMatchObject({ http: 200, released_prescriptions: ['2026-hers'] })
+
+    expect(treatmentsOf()).toEqual({ hers: null, 'of-eva': 'booked', 'of-another': 'later', abroad: 'booked' })
+    expect(tables.prescriptions[0]).toMatchObject({ patient_id: PATIENT, prescription_number: '2026-hers', status: 'active' })
+  })
+
+  it('stays in the treatment with any other change', async () => {
+    const answer = await change({ notes: 'Llamar antes', treatment_date: '2026-06-22', status: 'completed' })
+
+    expect(answer).not.toHaveProperty('released_prescriptions')
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked', 'of-eva': 'booked' })
+  })
+
+  it('stays in the treatment when the change is not saved', async () => {
+    tables.treatments[0].credit_used_cents = 40000
+
+    expect(await change({ patient_id: OTHER_PATIENT })).toMatchObject({ http: 409, code: 'credit_keeps_patient' })
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked' })
+  })
+
+  it('is let go by the same change sent again, when it broke halfway', async () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    let changes = 0
+    beforePatch = async () => { if (++changes === 2) throw new Error('connection lost') }
+    expect((await change({ patient_id: OTHER_PATIENT })).http).toBe(500)
+    expect(saved('booked')?.patient_id).toBe(OTHER_PATIENT)
+    expect(treatmentsOf()).toMatchObject({ hers: 'booked' })
+
+    const seen = [{ patient_id: PATIENT }, { patient_id: OTHER_PATIENT }]
+    expect(await change({ patient_id: OTHER_PATIENT, seen })).toMatchObject({ http: 200, released_prescriptions: ['2026-hers'] })
+    expect(treatmentsOf()).toMatchObject({ hers: null })
+  })
+})
+
 describe('deleting a treatment', () => {
   const requested = {
     clinic_id: CLINIC, service_id: 'cleaning', patient_id: PATIENT, patient_name: 'Ana Ruiz',

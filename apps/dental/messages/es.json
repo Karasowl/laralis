@@ -3786,6 +3786,7 @@
       "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
     },
     "batchCreateSuccess": "Se crearon {count} tratamientos correctamente",
+    "prescriptionsStay": "{count, plural, one {La receta {numbers} se queda} other {Las recetas {numbers} se quedan}} con el paciente anterior, sin este tratamiento.",
     "serviceChangeNotAllowed": "No se puede cambiar el servicio de un tratamiento existente",
     "discard": {
       "title": "¿Cerrar sin guardar?",

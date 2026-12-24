@@ -283,6 +283,11 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
       showCalendarSyncToast(result.calendarSync, t)
       toast.success(messages.saved(result))
+      // The treatment is now of somebody else, and its prescription stayed with who received it
+      const stayed: string[] = result.released_prescriptions ?? []
+      if (stayed.length > 0) {
+        toast.info(t('treatments.prescriptionsStay', { count: stayed.length, numbers: stayed.join(', ') }), { duration: 10_000 })
+      }
       const saved = result.data && normalizeTreatmentForList(result.data)
       void changeCachedLists<Treatment>('/api/treatments', (rows) => method === 'DELETE'
         ? withoutRow(rows, id)
