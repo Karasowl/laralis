@@ -153,6 +153,12 @@ export function buildCacView(
   return { accumulated, points, spendCents, newPatients, cacCents: costPerNewPatient(spendCents, newPatients) }
 }
 
+/** The line joins points in a row. One without neighbours needs its own dot to be seen. */
+export function isLonePoint(points: CacView['points'], index: number): boolean {
+  const hasCost = (at: number) => (points[at]?.cacCents ?? null) !== null
+  return hasCost(index) && !hasCost(index - 1) && !hasCost(index + 1)
+}
+
 export interface CampaignResult {
   id: string
   name: string

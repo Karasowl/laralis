@@ -13,7 +13,7 @@ import { HelpTip } from '../panel/HelpTip'
 import { KeyboardChart } from '../panel/KeyboardChart'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES } from '../panel/tones'
-import type { CacView } from './marketing-view'
+import { isLonePoint, type CacView } from './marketing-view'
 
 interface CACTrendChartProps {
   view: CacView
@@ -38,7 +38,6 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
   // Same rounding as the text, so it never warns about being 0% above
   const isAbove = difference !== null && difference > 0
   const tone = !canCompare ? 'neutral' : isAbove ? 'warning' : 'good'
-  const drawn = view.points.filter((point) => point.cacCents !== null).length
 
   return (
     <Card data-testid="cac-trend-chart-card">
@@ -118,8 +117,9 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
                   stroke={CAC_COLOR}
                   strokeWidth={2}
                   fill={`url(#${gradientId})`}
-                  // A single point draws nothing without its dot
-                  dot={drawn === 1 ? { r: 4, fill: CAC_COLOR, fillOpacity: 1 } : false}
+                  dot={({ key, cx, cy, index }) => (isLonePoint(view.points, index)
+                    ? <circle key={key} cx={cx} cy={cy} r={4} fill={CAC_COLOR} />
+                    : <g key={key} />)}
                 />
               </AreaChart>
             </KeyboardChart>
