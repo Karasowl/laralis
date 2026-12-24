@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
+import { clinicError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -22,7 +23,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId } = clinicContext;
     const typeCode = (searchParams.get('type') || 'services') as 'services' | 'supplies' | 'expenses' | 'assets';
@@ -196,7 +197,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId } = clinicContext;
     const typeCode = (searchParams.get('type') || 'services') as 'services' | 'supplies' | 'expenses' | 'assets';

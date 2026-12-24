@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 type Row = Record<string, any>
 let tables: Record<string, Row[]> = {}
 let allowed: (permission: string) => boolean = () => true
+let signedIn = true
 
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
@@ -12,10 +13,10 @@ vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async (scope: string) => (key: string) => `${scope}.${key}` }))
 vi.mock('@/lib/clinic', () => ({
   // The person of these tests belongs to both clinics, like an owner
-  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
-    clinicId: requestedClinicId || 'a',
-    userId: 'u',
-  }),
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    signedIn
+      ? { clinicId: requestedClinicId || 'a', userId: 'u' }
+      : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u' } }, error: null }) } }),
@@ -66,6 +67,7 @@ const own = (id: string, clinic_id: string, display_name: string, more: Row = {}
 
 beforeEach(() => {
   allowed = () => true
+  signedIn = true
   tables = {
     categories: [
       system('sys-insumo', 'supply', 'insumo', 'Insumo Médico'),
@@ -200,4 +202,12 @@ describe('a deleted category', () => {
     await remove(tables.categories.at(-1)!.id)
     expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio', 'Ortodoncia'])
   })
+})
+
+it('says in the language of the person that the session ended', async () => {
+  signedIn = false
+  const answers = [await GET(send('GET', '?type=supplies')), await create('supplies', 'Resinas'), await rename('orto', 'Otra'), await remove('orto')]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).error]).toEqual([401, 'auth.errors.sessionError'])
+  }
 })

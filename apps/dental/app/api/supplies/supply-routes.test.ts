@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 type Row = Record<string, any>
 const { A, B } = vi.hoisted(() => ({ A: '00000000-0000-4000-8000-00000000000a', B: '00000000-0000-4000-8000-00000000000b' }))
 const tables: Record<string, Row[]> = {}
+let signedIn = true
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
@@ -13,10 +14,10 @@ vi.mock('next-intl/server', () => ({
     [scope ? `${scope}.${key}` : key, values && JSON.stringify(values)].filter(Boolean).join(' '),
 }))
 vi.mock('@/lib/clinic', () => ({
-  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) => ({
-    clinicId: requestedClinicId || A,
-    userId: 'u',
-  }),
+  resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
+    signedIn
+      ? { clinicId: requestedClinicId || A, userId: 'u' }
+      : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
 vi.mock('@/lib/notifications/product-push', () => ({ sendLowStockAlertPush: vi.fn() }))
@@ -61,6 +62,7 @@ const gloves: Row = {
 const saved = (id: string) => rowOf('supplies', id)
 
 beforeEach(() => {
+  signedIn = true
   tables.supplies = [
     structuredClone(gloves),
     { ...gloves, id: 'lidocaine', name: 'Anestesia lidocaína', price_cents: 115000, portions: 50 },
@@ -248,4 +250,11 @@ describe('low stock notice', () => {
     expect((await edit('gloves', { name: gloves.name, stock_quantity: 1 })).status).toBe(200)
     expect(saved('gloves')).toMatchObject({ stock_quantity: 1 })
   })
+})
+
+it('says in the language of the person that the session ended', async () => {
+  signedIn = false
+  for (const answer of [await GET(send('GET')), await create(), await edit('gloves'), await remove('gloves')]) {
+    expect([answer.status, (await answer.json()).error]).toEqual([401, 'auth.errors.sessionError'])
+  }
 })

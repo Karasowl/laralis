@@ -107,7 +107,8 @@ export function AssetFormModal({ open, asset, onClose, onSave }: AssetFormModalP
           control={form.control}
           name="category"
           render={({ field }) => (
-            <div role="group" aria-labelledby="asset-category-label">
+            // The dialog that creates a category sends its own form, and React would send this one too
+            <div role="group" aria-labelledby="asset-category-label" onSubmit={(event) => event.stopPropagation()}>
               <span id="asset-category-label" className="text-sm font-medium mb-2 block">
                 {t('assets.formCategoryLabel')}
               </span>

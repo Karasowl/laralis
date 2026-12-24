@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
+import { clinicError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -31,7 +32,7 @@ export async function GET(
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.view');
@@ -93,7 +94,7 @@ export async function PUT(
     // The cookie may be the one of another open tab
     const clinicContext = await resolveClinicContext({ requestedClinicId: body?.clinic_id, cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.edit');
@@ -221,7 +222,7 @@ export async function DELETE(
     const requestedClinicId = new URL(request.url).searchParams.get('clinicId');
     const clinicContext = await resolveClinicContext({ requestedClinicId, cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'supplies.delete');

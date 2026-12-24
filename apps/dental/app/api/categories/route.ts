@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isUsingServiceRole } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
+import { clinicError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { createClient } from '@/lib/supabase/server';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     });
 
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
 
     const { clinicId, userId } = clinicContext;
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
 
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+      return clinicError(clinicContext.error);
     }
 
     const { clinicId, userId } = clinicContext;

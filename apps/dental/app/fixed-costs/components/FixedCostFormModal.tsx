@@ -87,7 +87,8 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
               control={form.control}
               name="category"
               render={({ field, fieldState }) => (
-                <div role="group" aria-labelledby="fixed-cost-category-label">
+                // The dialog that creates a category sends its own form, and React would send this one too
+                <div role="group" aria-labelledby="fixed-cost-category-label" onSubmit={(event) => event.stopPropagation()}>
                   <span id="fixed-cost-category-label" className="text-sm font-medium mb-2 block">
                     {t('fixedCosts.category')} <span className="text-destructive">*</span>
                   </span>

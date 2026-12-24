@@ -7,6 +7,7 @@ type Row = Record<string, any>
 const CLINIC = 'clinic-a'
 let tables: Record<string, Row[]> = {}
 let failing: string | null = null
+let signedIn = true
 const calls: string[] = []
 const upsert = vi.fn()
 const patch = vi.fn()
@@ -26,7 +27,10 @@ vi.mock('next-intl/server', () => ({
 }))
 vi.mock('@/lib/clinic', () => ({
   // The cookie says CLINIC
-  resolveClinicContext: async ({ requestedClinicId }: Row) => ({ clinicId: requestedClinicId || CLINIC, userId: 'u' }),
+  resolveClinicContext: async ({ requestedClinicId }: Row) =>
+    signedIn
+      ? { clinicId: requestedClinicId || CLINIC, userId: 'u' }
+      : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
@@ -59,6 +63,7 @@ const saved = () => patch.mock.calls.find(([table]) => table === 'services')?.[2
 
 beforeEach(() => {
   failing = null
+  signedIn = true
   calls.length = 0
   for (const mock of [upsert, patch, remove]) mock.mockClear()
   tables = {
@@ -289,4 +294,20 @@ describe('GET /api/services', () => {
     const { data } = await (await GET_COST(request('GET'), { params: { id: 'resina' } })).json()
     expect(data).toMatchObject({ fixed_cost_cents: 25080, variable_cost_cents: 2904, total_cost_cents: 27984 })
   })
+})
+
+it('says in the language of the person that the session ended', async () => {
+  signedIn = false
+  const resina = { params: { id: 'resina' } }
+  const answers = [
+    await GET(request('GET')),
+    await create({}),
+    await update({ name: 'Otra' }),
+    await DELETE(request('DELETE'), resina),
+    await GET_COST(request('GET'), resina),
+    await SAVE_LINE(request('POST', { supply_id: 'guantes', qty: 1 }), resina),
+  ]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).error]).toEqual([401, 'sessionError'])
+  }
 })

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { readJson } from '@/lib/validation'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { clinicError } from '@/app/api/assets/clinic-error'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import {
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
     // Ensure caller has access to the clinic context
     const clinicContext = await resolveClinicContext({ cookieStore })
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status })
+      return clinicError(clinicContext.error)
     }
     const forbidden = await forbiddenIfMissingPermission(
       clinicContext.userId,
@@ -258,7 +259,7 @@ export async function GET(request: NextRequest) {
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore })
 
     if ('error' in clinicContext) {
-      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status })
+      return clinicError(clinicContext.error)
     }
     const forbidden = await forbiddenIfMissingPermission(
       clinicContext.userId,
