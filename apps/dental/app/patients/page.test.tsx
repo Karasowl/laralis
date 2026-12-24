@@ -5,6 +5,7 @@ import type { PatientSaveResult } from '@/hooks/use-patients'
 import PatientsPage from './page'
 
 let answer: PatientSaveResult
+let loading = false
 
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('@/lib/patients/use-allowed', () => ({ useAllowed: () => () => true }))
@@ -16,10 +17,11 @@ vi.mock('./components/PatientDialog', () => ({
   PatientDialog: ({ onCreate }: { onCreate: (patient: object) => void }) => <button onClick={() => onCreate({})}>save new</button>,
 }))
 vi.mock('@/hooks/use-patients', () => ({
-  usePatients: () => ({ patients: [], loading: false, loadFailed: false, createPatient: async () => answer }),
+  usePatients: () => ({ patients: [], loading, loadFailed: false, createPatient: async () => answer }),
 }))
 
 beforeEach(() => {
+  loading = false
   answer = { ok: true, saved: { id: 'p1', first_name: 'María', last_name: 'Núñez', gender: 'female' } as PatientSaveResult['saved'] }
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -29,7 +31,8 @@ afterEach(() => vi.unstubAllGlobals())
 const saveNewWith = async (address: string) => {
   window.history.replaceState(null, '', `/patients${address}`)
   render(<PatientsPage />)
-  await act(async () => { fireEvent.click(screen.getByText('save new')) })
+  const save = await screen.findByText('save new')
+  await act(async () => { fireEvent.click(save) })
   return window.location.search
 }
 
@@ -50,4 +53,14 @@ describe('the patient who has just been created', () => {
     answer = { ok: false }
     expect(await saveNewWith('?search=eva&page=2')).toBe('?search=eva&page=2')
   })
+})
+
+it('opens the form that is asked for before the list is there, and not until then', async () => {
+  loading = true
+  render(<PatientsPage />)
+  await act(async () => {})
+  expect(screen.queryByText('save new')).toBeNull()
+
+  fireEvent.click(screen.getByText('patients.addPatient'))
+  expect(await screen.findByText('save new')).toBeDefined()
 })

@@ -5,27 +5,27 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { DeleteDialog } from '@/app/treatments/components/DeleteDialog'
 import { KeepPlace } from '@/app/treatments/components/KeepPlace'
 import { ListSearch } from '@/app/treatments/components/ListSearch'
-import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
+import { useLastShown } from '@/app/treatments/components/window-helpers'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { FormModal } from '@/components/ui/form-modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { usePatients, type ListedPatient } from '@/hooks/use-patients'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
 import { usePatientColumns } from './components/patient-columns'
-import { PatientDetails } from './components/PatientDetails'
-import { PatientDialog, type PatientDialogTarget } from './components/PatientDialog'
+import type { PatientDialogTarget } from './components/PatientDialog'
 import { AGE_RANGES, filterPatients, ORIGINS, readListState, SEXES, usePatientListState, writeListState } from './list-query'
 import type { NewPatient } from './patient-form-values'
+import { useLateWindows } from './use-late-windows'
 
 const PAGE_SIZE = 50
+
+const downloadWindows = () => import('./components/list-windows')
 
 export default function PatientsPage() {
   const t = useTranslations()
@@ -45,10 +45,17 @@ export default function PatientsPage() {
   const [deleteTarget, setDeleteTarget] = useState<ListedPatient | null>(null)
   const [viewId, setViewId] = useState<string | null>(null)
   const viewed = patients.find((patient) => patient.id === viewId) ?? null
-  const shownDetails = useLastShown(viewed)
   const shownDelete = useLastShown(deleteTarget)
-  useWindowFocus(viewed !== null)
   usePatientFromAddress(!loading && !loadFailed, patients, setViewId)
+  const Windows = useLateWindows(downloadWindows, {
+    isListShown: !loading,
+    isAsked: dialogTarget !== null || deleteTarget !== null || viewed !== null,
+    onFail: () => {
+      setDialogTarget(null)
+      setDeleteTarget(null)
+      setViewId(null)
+    },
+  })
 
   const router = useRouter()
   const isAllowed = useAllowed()
@@ -139,35 +146,30 @@ export default function PatientsPage() {
 
         <KeepPlace ready={!loading} />
 
-        <PatientDialog
-          target={dialogTarget}
-          onClose={() => setDialogTarget(null)}
-          patients={patients}
-          canCreateCampaigns={isAllowed('campaigns.create')}
-          onCreate={create}
-          onUpdate={updatePatient}
-        />
+        {Windows && (
+          <>
+            <Windows.PatientDialog
+              target={dialogTarget}
+              onClose={() => setDialogTarget(null)}
+              patients={patients}
+              canCreateCampaigns={isAllowed('campaigns.create')}
+              onCreate={create}
+              onUpdate={updatePatient}
+            />
 
-        <FormModal
-          open={viewed !== null}
-          onOpenChange={(open) => !open && setViewId(null)}
-          title={t('patients.patient_details')}
-          showFooter={false}
-          maxWidth="lg"
-          className={FIT_SCREEN}
-        >
-          {shownDetails && <PatientDetails patient={shownDetails} />}
-        </FormModal>
+            <Windows.DetailsWindow patient={viewed} onClose={() => setViewId(null)} />
 
-        <DeleteDialog
-          open={deleteTarget !== null}
-          title={t('patients.delete_patient')}
-          description={t('patients.delete_description', {
-            name: `${shownDelete?.first_name} ${shownDelete?.last_name ?? ''}`.trim(),
-          })}
-          onClose={() => setDeleteTarget(null)}
-          onDelete={async () => deleteTarget ? deletePatient(deleteTarget.id) : { ok: true }}
-        />
+            <Windows.DeleteDialog
+              open={deleteTarget !== null}
+              title={t('patients.delete_patient')}
+              description={t('patients.delete_description', {
+                name: `${shownDelete?.first_name} ${shownDelete?.last_name ?? ''}`.trim(),
+              })}
+              onClose={() => setDeleteTarget(null)}
+              onDelete={async () => deleteTarget ? deletePatient(deleteTarget.id) : { ok: true }}
+            />
+          </>
+        )}
       </div>
     </AppLayout>
   )
