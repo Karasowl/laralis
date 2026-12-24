@@ -169,17 +169,20 @@ export function planPatients(input: PatientsNeededInput): PatientsPlan {
   }
 }
 
-/** One decimal, or two when one would say that there was nobody. */
+/** One decimal, or two under a tenth, where one says little or that there was nobody. */
 export function perDayText(patients: number): string {
-  const text = patients.toFixed(1)
-  return patients > 0 && Number(text) === 0 ? Math.max(0.01, patients).toFixed(2) : text
+  return patients > 0 && patients < 0.1 ? Math.max(0.01, patients).toFixed(2) : patients.toFixed(1)
 }
+
+/** With the same number on both cards, a smaller difference says nothing. */
+const SAME_NUMBER_PERCENT = 10
 
 export interface PatientPace {
   /** Null when the person may not see the patients. */
   perWorkedDay: number | null
   /** Days that the pace is divided by. */
   workedDays: number
+  /** Between the two numbers on screen, so it adds up with them. */
   difference: number
   /** Whole number, as the badge shows it. */
   differencePercent: number
@@ -200,14 +203,15 @@ export function comparePatientPace({ patientsSeen, neededPerDay, isCovered = fal
     return { perWorkedDay, workedDays, difference: 0, differencePercent: 0, status: 'unknown' }
   }
 
-  const difference = perWorkedDay - neededPerDay
+  const exact = perWorkedDay - neededPerDay
+  const shown = Math.round((Number(perDayText(perWorkedDay)) - Number(perDayText(neededPerDay))) * 100) / 100
   // A rounded zero would show up as "+0%" next to an equal pace
-  const percent = neededPerDay > 0 ? Math.round((difference / neededPerDay) * 100) || 0 : 0
-  const isBehind = percent < 0 && !isCovered
+  const percent = neededPerDay > 0 ? Math.round((exact / neededPerDay) * 100) || 0 : 0
+  const isBehind = !isCovered && (shown < 0 || percent <= -SAME_NUMBER_PERCENT)
   return {
     perWorkedDay,
     workedDays,
-    difference,
+    difference: shown || exact,
     differencePercent: isBehind ? percent : Math.max(0, percent),
     status: isBehind ? 'behind' : 'ontrack',
   }

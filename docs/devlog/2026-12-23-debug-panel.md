@@ -1,7 +1,7 @@
 # Panel, reportes, marketing y punto de equilibrio: errores corregidos
 
 **Zona**: panel (`app/page.tsx`, `app/reports`, `app/marketing`, `app/equilibrium`, `components/dashboard`)
-**Rama**: `claude/ismael-cloud-rules-yz1zlb`
+**Rama**: `claude/ismael-cloud-rules-f28ak7`, que continúa `claude/ismael-cloud-rules-yz1zlb`
 **Versión**: la pone quien junte las ocho ramas de esta tanda.
 
 ## Contexto
@@ -38,8 +38,9 @@ Palabras que se repiten abajo:
   reparte lo que falta entre los días que quedan. Con menos de diez tratamientos usa el precio promedio de los servicios
   de la clínica y la tarjeta lo dice, que es la regla de `docs/AI-KNOWLEDGE-GAPS.md` y la que ya usa Lara. La cuenta
   vive en `panel/monthly-goal.ts` con pruebas.
-- **Cómo se comprobó:** mayo visto en junio dice 2 por día, del 1 al 15 de mayo 2, la semana pasada 1 y Todo el tiempo
-  2, igual que la cuenta hecha a mano. La clínica con un solo tratamiento dice que usa su precio promedio, $980.00.
+- **Cómo se comprobó:** mayo visto en junio dice 1.1 por día, del 1 al 15 de mayo 1.3, la semana pasada 0.8 y Todo el
+  tiempo 1.2, igual que la cuenta hecha a mano con los datos de su ayuda. La clínica con un solo tratamiento dice que
+  usa su precio promedio, $980.00.
 
 ### 1.3 El mismo ingreso con dos valores a la vez
 - **Qué veía la persona:** a los cinco minutos el panel se actualizaba a medias. Ingresos decía $84,250.00 y la meta,
@@ -115,6 +116,43 @@ Palabras que se repiten abajo:
 - **Cómo se comprobó:** Marketing dice +$6,600.00 (de $0.00 a $6,600.00) y Limpieza -$4,000.00. Con siete cifras y
   nombres largos cabe a 320, 360, 1024 y 1280.
 
+### 1.12 Un mes que pagó sus costos salía 42% abajo
+- **Qué veía la persona:** en junio, Mes pasado decía "2/día laboral", "-42%" y "0.8 pacientes por día menos de los
+  necesarios". Mayo cobró $77,750.00 y su punto de equilibrio era de $75,076.92, así que sí lo cubrió.
+- **Causa:** `panel/monthly-goal.ts` redondeaba hacia arriba los pacientes necesarios. Hacían falta 1.1 por día, se
+  escribía 2, y los 1.2 que llegaron se comparaban contra ese 2.
+- **Qué cambió:** el número se escribe con un decimal y la diferencia sale de los dos números en pantalla. Un periodo
+  que ya cubrió su punto de equilibrio lo dice y nunca sale atrasado. Si se prefiere leer un número entero, se cambia
+  solo cómo se escribe.
+- **Cómo se comprobó:** visto desde junio, Mes pasado dice 1.1 con "El punto de equilibrio ya está cubierto", y 1.2 con
+  +5% y "Vas bien encaminado". Con un centavo menos de ingresos deja de decir que está cubierto. El 20 de mayo, con
+  $36,201.92 por cubrir, dice 1.5, 1.2 y "0.3 pacientes por día menos de los necesarios", a 360 y a 1280.
+
+### 1.13 Un periodo que todavía no empieza salía en -100%
+- **Qué veía la persona:** en mayo, al elegir solo el 10 de junio, "El período sigue en curso, quedan $1,559.99 de lo
+  planeado", los pacientes en -100% y "1.0 pacientes por día menos de los necesarios".
+- **Causa:** el panel solo distinguía entre terminado y sin terminar.
+- **Qué cambió:** Pacientes atendidos y Planeado vs Real dicen "El período todavía no empieza" y no comparan nada. Las
+  tarjetas de arriba no se comparan con el periodo anterior, y el desglose de ganancias ya no dice en verde que la
+  ganancia real es $48,800.00 mayor que la teórica. Esa frase tampoco sale en un mes sin ingresos ni gastos.
+- **Cómo se comprobó:** el 20 de mayo con todo junio, solo el 10 de junio y solo el 25 de mayo, a 360 y a 1280. Al
+  volver a Este mes, Planeado vs Real dice otra vez -79.9% y "El período sigue en curso".
+
+### 1.14 "0.0 por día trabajado" cuando sí se atendió a alguien
+- **Qué veía la persona:** si una clínica de lunes a viernes atendía un sábado, "1.0/día", "0.0 por día trabajado" y
+  "-100%".
+- **Causa:** ese día no es laboral en el horario, y los pacientes se dividían entre cero días.
+- **Qué cambió:** un día con pacientes cuenta como trabajado, igual que ya pasaba con un día con ingresos.
+- **Cómo se comprobó:** el domingo 10 de mayo, con un paciente, dice "1.0/día" y "Vas bien encaminado".
+
+### 1.15 Con la app en inglés, Planeado vs Real dejaba categorías en español
+- **Qué veía la persona:** "Equipos", "Administrativos" y "Otros" en medio de una pantalla en inglés.
+- **Causa:** la tarjeta solo conocía una parte de las categorías que trae la app.
+- **Qué cambió:** traduce todas, también las que llevan subcategoría, con textos que ya existían. Lo que escribió la
+  clínica se queda como lo escribió. Una prueba compara esta lista con la de Gastos en los dos idiomas.
+- **Cómo se comprobó:** en inglés salen "Equipment", "Administrative", "Other" y "Dental". "Café para la sala", que es
+  de la clínica, no cambia.
+
 ## 2. Cargar, fallar y estar vacío se veían igual
 
 ### 2.1 Ceros antes de los datos
@@ -151,6 +189,16 @@ Palabras que se repiten abajo:
 - **Qué cambió:** esas fallas enseñan el aviso con Reintentar.
 - **Cómo se comprobó:** se tiraron la sesión, la lista de clínicas y los permisos, en el panel y en Punto de Equilibrio.
   Las tres enseñan el aviso, sin ceros, y se recuperan con Reintentar.
+
+### 2.5 Un espacio de trabajo sin clínicas se quedaba cargando para siempre
+- **Qué veía la persona:** bloques grises sin fin en el panel, en Punto de Equilibrio y en Marketing. Pasa al borrar la
+  única clínica de un espacio cuando hay otro espacio con clínicas.
+- **Causa:** `panel/use-panel-access.ts` esperaba una clínica que no iba a llegar.
+- **Qué cambió:** a los dos segundos vuelve a preguntar una vez y, si de verdad no hay ninguna, dice "Este espacio de
+  trabajo no tiene clínicas" y lleva a donde se crean. Quién puede ver qué no cambió.
+- **Cómo se comprobó:** 24 visitas a las tres pantallas, a 360 y a 1280, en los dos idiomas, en claro y en oscuro. El
+  aviso sale en menos de cinco segundos y su botón abre las clínicas en Ajustes. Con una clínica que tarda en llegar no
+  sale nunca, y en una visita normal la lista de clínicas se pide una sola vez.
 
 ## 3. Meta mensual
 
@@ -232,6 +280,31 @@ Palabras que se repiten abajo:
   ingresos aún".
 - **Cómo se comprobó:** el 1 de mayo con $4,000.00 dice Bien encaminado, 22 días con 25 por delante. El 2 con $3,500.00,
   Requiere atención, 50 con 24. El 11 con $15,000.00, Urgente, 46 con 17.
+
+### 3.12 Cumplir la meta exacta decía que se superó por $0.00
+- **Qué veía la persona:** "Superaste tu meta por $0.00".
+- **Causa:** un mismo texto servía para igualar la meta y para pasarla.
+- **Qué cambió:** al igualarla dice "Llegaste justo a tu meta".
+- **Cómo se comprobó:** con una meta de $77,750.00 dice "Llegaste justo a tu meta". Con $77,000.00, "Superaste tu meta
+  por $750.00". Con un peso más de meta ya no la da por alcanzada, y dice 99.9%.
+
+### 3.13 El último día del mes pedía acelerar sin días por delante
+- **Qué veía la persona:** el 31 de mayo, con la meta sin cumplir, "Al ritmo actual necesitas 5 días laborales y este
+  mes ya no queda ninguno. Necesitas acelerar el ritmo".
+- **Causa:** el consejo no miraba cuántos días quedaban.
+- **Qué cambió:** el panel, la ayuda de su etiqueta y Punto de Equilibrio dicen solo cuánto faltó y que ya no quedan
+  días laborales.
+- **Cómo se comprobó:** el 31 de mayo, con $77,750.00 de $90,092.30, "Ya no quedan días laborales este mes y faltan
+  $12,342.30 para la meta", también con $50,000.00 y sin ingresos. El 30, "en el último día laboral del mes".
+
+### 3.14 Con la letra grande, una etiqueta tapaba el título de la meta
+- **Qué veía la persona:** con la letra del teléfono al 130%, a 320 y a 360, "Bien encaminado" quedaba encima de "Meta
+  Mensual", en la primera tarjeta del panel.
+- **Causa:** el título se encogía más que su palabra más larga, y la etiqueta no podía bajar de renglón.
+- **Qué cambió:** cuando no caben los dos, la etiqueta toma su propio renglón. El hueco que se ve al cargar mide lo
+  mismo que la tarjeta, para que nada brinque (`BreakEvenProgress.tsx` y `panel/PanelSkeletons.tsx`).
+- **Cómo se comprobó:** 270 combinaciones de nueve anchos, tres tamaños de letra, las cinco etiquetas y los dos idiomas,
+  y en ninguna se tocan. A 360 y a 390 con la letra normal la tarjeta quedó igual que antes.
 
 ## 4. Gráficas del resumen
 
@@ -328,6 +401,51 @@ Palabras que se repiten abajo:
 - **Qué cambió:** cada línea lleva su monto exacto, por ejemplo $17 mil, $25.5 mil y $34 mil.
 - **Cómo se comprobó:** por día, semana, quincena y mes, con cero, con pérdidas y con siete cifras, a 360 y a 1280.
 
+### 4.11 El detalle abierto de un servicio se volvía el de otro
+- **Qué veía la persona:** con el detalle de un servicio abierto, un cobro nuevo cambiaba el orden y en su lugar quedaba
+  el detalle de otro.
+- **Causa:** la tarjeta recordaba el lugar de la rebanada y no el servicio.
+- **Qué cambió:** recuerda el servicio (`panel/service-slices.ts`).
+- **Cómo se comprobó:** con el detalle de Resina abierto, llegó otra respuesta con Endodoncia en primer lugar. El
+  detalle siguió en Resina, con sus números nuevos, en Cobrado, en Ganancia y en Cantidad.
+
+### 4.12 Quincenas fuera del periodo, en $0.00
+- **Qué veía la persona:** del 1 al 15 de mayo salía también la quincena del 16 al 31 en $0.00, cuando esos días sí
+  cobraron $45,250.00.
+- **Causa:** la ruta manda las dos mitades de cada mes, aunque el periodo solo toque una.
+- **Qué cambió:** `panel/chart-points.ts` deja las que toca el periodo, y su etiqueta dice los días que de verdad
+  cuenta.
+- **Cómo se comprobó:** del 10 al 14 de mayo sale una sola etiqueta con esos días y $8,500.00, y del 18 al 24 solo la
+  suya. Del 10 al 20 salen las dos mitades y suman los $27,500.00 de la tarjeta de ingresos.
+
+### 4.13 Globos de las gráficas fuera de la pantalla, o abiertos encima de otra tarjeta
+- **Qué veía la persona:** al tocar la barra de una campaña de nombre largo, su globo se salía 25 px a 360 y 63 a 320.
+  El del desglose de servicios se quedaba abierto encima de lo que hubiera debajo.
+- **Causa:** el globo medía hasta 256 px y empieza después de los nombres del eje. El de los servicios estaba pensado
+  para el ratón, y con el dedo nada lo cierra.
+- **Qué cambió:** en el teléfono el de campañas es más angosto y el monto que no cabe baja completo de renglón. El de
+  servicios solo sale con ratón, porque el detalle de abajo dice lo mismo.
+- **Cómo se comprobó:** a 320 y 360 el globo queda dentro de la pantalla, también con la letra del teléfono al 130%. Con
+  el dedo, tocar una rebanada abre su detalle sin globo. Con el ratón a 1280 salen los dos.
+
+### 4.14 Montos partidos en dos renglones
+- **Qué veía la persona:** "$1,250,000.00" escrito en dos renglones, que se leía como dos números. Pasaba en el teléfono
+  con siete cifras, en las tarjetas de Marketing también a 1280, y a 320 con pesos colombianos o chilenos.
+- **Causa:** la letra tenía un tamaño fijo y el monto se partía donde ya no cabía.
+- **Qué cambió:** `panel/FitAmount.tsx` deja cada monto en un renglón y, si no cabe, achica la letra lo justo. Nunca
+  corta una cifra.
+- **Cómo se comprobó:** con cada monto multiplicado por cien se midieron 670 en siete anchos, de 320 a 1440, en todas
+  las pantallas de la zona. Todos quedan enteros, en un renglón y dentro de su tarjeta. El que más se achica, a 320,
+  queda en 13.8 px, y con los montos de siempre la letra no cambia.
+
+### 4.15 Los números de una misma fila quedaban a distinta altura
+- **Qué veía la persona:** en Tendencias de Adquisición, y en la brecha de ingresos de Punto de Equilibrio a 320, un
+  título de dos renglones bajaba su número 16 px.
+- **Causa:** cada columna acomodaba su número debajo de su propio título.
+- **Qué cambió:** los números se alinean al fondo de la fila.
+- **Cómo se comprobó:** de 320 a 1280, en los dos idiomas, los tres números de Tendencias de Adquisición empiezan a la
+  misma altura, también con la letra al 130%. Los dos de Punto de Equilibrio comparten su línea a 320, 360 y 1280.
+
 ## 5. Rentabilidad
 
 ### 5.1 Un servicio que pierde dinero salía como "Estrella, ¡Mantener!"
@@ -375,6 +493,13 @@ Palabras que se repiten abajo:
 - **Cómo se comprobó:** a 320 y 360, con servicios de 35 letras y siete cifras, las cuatro llevan nombre, miden 44 px o
   más y nada se corta ni se sale.
 
+### 5.7 A 320, el renglón de cada servicio se salía de su tarjeta
+- **Qué veía la persona:** "14 tratamientos · $2,070.00/tratamiento" pasaba el borde de la tarjeta con pesos
+  colombianos, o con la letra del teléfono más grande.
+- **Causa:** el monto y la palabra que le sigue no podían separarse.
+- **Qué cambió:** ese renglón puede seguir en el de abajo.
+- **Cómo se comprobó:** a 320 con pesos colombianos, y también con la letra al 130%, ese renglón queda dentro.
+
 ## 6. Pacientes y capacidad
 
 ### 6.1 Capacidad explicada con otra medida
@@ -406,6 +531,14 @@ Palabras que se repiten abajo:
 - **Qué cambió:** mismos tonos que el resto y renglones que se acomodan.
 - **Cómo se comprobó:** con nombres de 35 letras y siete cifras, a 320, 360 y 1024 los nombres salen completos y ningún
   monto sale de su tarjeta.
+
+### 6.5 Dos listas distintas llamadas Oportunidades de crecimiento
+- **Qué veía la persona:** Rentabilidad y Pacientes tenían cada una su lista con ese nombre, y no enseñaban los mismos
+  servicios. Con un solo servicio, una decía que no había nada que promover y la otra lo ponía como oportunidad.
+- **Causa:** son dos cuentas distintas con el mismo título.
+- **Qué cambió:** la de Pacientes se llama "Servicios que más dejan por tratamiento", que es lo que ordena.
+- **Cómo se comprobó:** en Pacientes la lista lleva su nombre nuevo y va de mayor a menor, $5,570.00, $2,070.00 y
+  $1,250.00 por tratamiento. Rentabilidad conserva Oportunidades de Crecimiento. En los dos idiomas.
 
 ## 7. Marketing
 
@@ -490,6 +623,48 @@ Palabras que se repiten abajo:
   tuvo campañas.
 - **Cómo se comprobó:** con mayo y con la lista de campañas vacía, a 360 y a 1280.
 
+### 7.10 La línea punteada de Tendencias de Adquisición no tenía nombre, y en Todo el tiempo no salía
+- **Qué veía la persona:** una línea gris a media gráfica sin nada que dijera qué era.
+- **Causa:** la leyenda no la incluía. La versión original sí decía Promedio. Además, un periodo que corta un mes puede
+  promediar más que todos sus puntos, y la línea quedaba arriba del eje.
+- **Qué cambió:** la leyenda la nombra cuando hay pacientes nuevos, y el eje crece hasta el promedio.
+- **Cómo se comprobó:** la línea y el número de abajo coinciden, 1.0 por semana en Este año y 31.0 por mes en Todo el
+  tiempo. Sin pacientes nuevos no salen ni la línea ni su nombre.
+
+### 7.11 Un mes con costo entre dos sin costo no se dibujaba
+- **Qué veía la persona:** en la gráfica del costo por paciente, nada en ese mes, aunque al tocarlo decía "CAC $500.00".
+- **Causa:** la línea une meses seguidos, y uno solo no forma línea.
+- **Qué cambió:** ese mes lleva su punto.
+- **Cómo se comprobó:** en Todo el tiempo, donde solo mayo tiene costo, sale su punto a la altura de $330.00, en claro y
+  oscuro. Con costo en dos meses seguidos sale la línea y ningún punto.
+
+### 7.12 "En declive, -100%" con un solo paciente nuevo
+- **Qué veía la persona:** una clínica con un paciente nuevo el 12 de mayo leía "En declive, -100%, revisa tu estrategia
+  de marketing". Con publicidad pagada y nada facturado todavía, "Crítico, 0.0x".
+- **Causa:** no se miraba cuántos pacientes había, y un valor por paciente que aún no se conoce contaba como cero.
+- **Qué cambió:** con menos de cinco pacientes nuevos no hay porcentaje ni consejo, y su ayuda lo dice. La relación
+  entre valor y costo sale cuando ya hay algo facturado.
+- **Cómo se comprobó:** con tres, dos y cuatro pacientes nuevos la tasa dice N/D, sin etiqueta ni consejo, y con cinco
+  vuelve a salir. Sin nada facturado la relación entre valor y costo dice N/D y explica cuándo se calcula. En mayo dice
+  7.6x.
+
+### 7.13 Los nombres de las campañas perdían parte de su primera letra
+- **Qué veía la persona:** en la gráfica de ROI, "Blanqueamiento" y "Campaña única" empezaban cortados, en todos los
+  tamaños de pantalla.
+- **Causa:** el nombre se cortaba a 14 letras, midieran lo que midieran.
+- **Qué cambió:** se corta donde ya no cabe, y el nombre completo está en el globo y en la lista de abajo.
+- **Cómo se comprobó:** de 320 a 1280, en los dos idiomas, ningún nombre pierde una letra. Los largos terminan en puntos
+  suspensivos y el globo los dice completos.
+
+### 7.14 Sin gasto de publicidad, un aviso tapaba el nombre de la campaña
+- **Qué veía la persona:** del 10 al 12 de mayo, "Sin gasto ligado a campañas en el período" encima del nombre de la
+  campaña. Al tocarla, el mismo aviso tapaba sus ingresos y sus pacientes.
+- **Causa:** el aviso se ponía encima de una gráfica que no tenía ninguna barra que dibujar.
+- **Qué cambió:** el aviso sale en lugar de la gráfica. Los pacientes siguen en la lista de abajo y los ingresos en la
+  tabla de arriba.
+- **Cómo se comprobó:** con esas fechas, a 360 y a 1280, se leen el aviso, el nombre de la campaña, sus 3 pacientes y
+  sus $5,500.00. En mayo sale la gráfica.
+
 ## 8. Punto de equilibrio
 
 ### 8.1 "¡Meta Alcanzada!" con $0.00 de $0.00
@@ -553,6 +728,29 @@ Palabras que se repiten abajo:
 - **Qué cambió:** el texto lleva la moneda de la clínica.
 - **Cómo se comprobó:** en soles dice "Por cada S/ 100.00 de ingresos, S/ 65.00", en el panel y en Punto de Equilibrio.
 
+### 8.9 La nota del costo variable no seguía la simulación
+- **Qué veía la persona:** al simular 40% de costo variable, la tarjeta decía 40.0% y su nota seguía hablando del 35.0%.
+- **Causa:** la nota explica el costo real de la clínica, no el que se está probando.
+- **Qué cambió:** la nota se quita mientras se prueba otro costo, y regresa al restablecer.
+- **Cómo se comprobó:** con 20% de costo variable la nota se quita, y al restablecer la pantalla dice exactamente lo
+  mismo que al principio, en los dos idiomas y con los dos botones que restablecen.
+
+### 8.10 El campo con error quedaba escondido
+- **Qué veía la persona:** en el teléfono, después de escribir 45 días de trabajo y tocar Aplicar, no se veía qué estaba
+  mal.
+- **Causa:** el navegador llevaba al campo y lo dejaba justo debajo del encabezado fijo.
+- **Qué cambió:** el campo termina a la mitad de la pantalla, con su mensaje a la vista.
+- **Cómo se comprobó:** con cada campo mal, con dos y con los cuatro, a 320, a 390 y con el teléfono acostado, el campo
+  y su mensaje quedan completos a la vista. Con varios mal va al primero.
+
+### 8.11 El texto de "Restablecer a Valores Base" se salía de su botón
+- **Qué veía la persona:** entre 411 y 424 px de ancho en español, y entre 375 y 405 en inglés, tres renglones que
+  pasaban el borde del botón.
+- **Causa:** dos botones de alto fijo compartían un renglón donde no cabían.
+- **Qué cambió:** en el teléfono van uno debajo del otro.
+- **Cómo se comprobó:** de 320 a 1280, en los dos idiomas, el texto queda dentro con 22 px libres en el caso más justo.
+  Con la letra al 130% toma dos renglones y el botón crece.
+
 ## 9. Velocidad
 
 ### 9.1 El panel pedía todo de las cuatro pestañas
@@ -578,6 +776,7 @@ Palabras que se repiten abajo:
 | Clínica nueva y vacía, todo listo | 8.4 s | 7.1 s |
 
 Los primeros cuatro segundos se van en bajar el código común de la app y en leer la sesión, que son de otras zonas.
+La medida se repitió con el código final y está en la sección 14.
 Punto de equilibrio tarda lo mismo que antes, 6.3 segundos.
 
 ### 9.2 /reports tardaba en llegar al panel
@@ -661,8 +860,66 @@ pacientes entre 31 días. La ruta divide entre los 26 días laborales.
 **7. Textos sin uso.** En `messages/en-overrides.json` quedan 32 textos en español que solo existen ahí. Ninguna
 pantalla los usa. Se pueden borrar.
 
+**8. El filtro dice "Desglosar por" después de elegir Quincena.**
+- Cómo se repite: en Resumen, elegir Quincena en los botones de la gráfica y mirar el filtro de arriba.
+- Dónde: `components/ui/smart-filters.tsx:410-418`. En la rama de piezas, `components/ui/filter-controls.tsx:301`.
+- Cambio: sumar `biweek` a la lista. El texto ya existe.
+
+**9. Con el teclado, a 768 px o menos, abrir el filtro de fechas deja el foco en la página de atrás.**
+- Cómo se repite: a 390, abrir el filtro con Enter y usar Tab. Recorre 24 controles que están detrás.
+- Dónde: `components/ui/drawer.tsx`. La librería solo mueve el foco si se le pide.
+- Cambio: pasar `autoFocus` en `Drawer`.
+
+**10. Al imprimir, la barra de arriba del teléfono tapa números desde la segunda hoja.**
+- Cómo se repite: imprimir el panel en carta. Tapa "$90,092.30". Las leyendas también pierden sus puntos de color.
+- Dónde: `components/layouts/MobileHeader.tsx:24`.
+- Cambio: ponerle a la barra, al menú de abajo y al botón flotante la clase `no-print`, que ya existe en
+  `app/globals.css:122`, y `print-color-adjust: exact` a los puntos.
+
+**11. Después de "Limpiar todo" el teclado pierde su lugar.** El botón desaparece y el foco regresa al inicio de la
+página. Está en `components/ui/smart-filters.tsx:146-156`. Cambio: pasar el foco al primer filtro.
+
+**12. La depreciación no resta el valor de rescate de un activo.** Está en
+`app/api/analytics/profit-analysis/route.ts:149`. Ese valor solo existe en los datos de prueba, porque ninguna pantalla
+lo pide.
+
+**13. Nombres fijos en rutas que hoy ninguna pantalla pide.** "Servicio sin nombre" y "Unknown", en
+`app/api/dashboard/charts/services`, `app/api/analytics/services/top`, `app/api/analytics/treatments/frequency`,
+`app/api/analytics/patients/stats` y `app/api/analytics/expenses`.
+
+**14. En modo claro, lo que se selecciona deja de leerse.** Queda blanco sobre azul muy claro, con un contraste de 1.27.
+- Cómo se repite: en Punto de Equilibrio, tocar el campo de días de trabajo. El campo selecciona su número y el número
+  desaparece. Pasa en cualquier texto de la app al seleccionarlo.
+- Dónde: `app/globals.css:33`.
+- Cambio: `text-foreground` en lugar de `text-primary-foreground`.
+
+### Ya corregidos en otra rama, solo hay que verlos al juntar
+
+- Un centavo de diferencia entre Desglose de Ganancias y Planeado vs Real, según el periodo.
+- Comparar con el año pasado alrededor de un 29 de febrero.
+- El botón flotante de Lara sobre la flecha de Actividad Reciente y la de Simular Escenarios.
+- Textos cortados en los filtros, y la X de los diálogos de 16 px con su nombre en inglés.
+- Con la app en inglés, quince títulos de Punto de Equilibrio en español. Vienen de `messages/en-overrides.json`.
+- "1 campañas activas" en `/marketing`, y la clave `expenses.expenses.title` a la vista en `/expenses`.
+- Los domingos "Esta semana", y el día 30 de un mes de 30 días "Este mes", pasan a llamarse "Ingresos del período".
+- Al crear un espacio de trabajo nuevo no se guardaban los permisos de su dueña, y toda la app le decía "Acceso
+  Denegado" (`app/api/workspaces/route.ts:171`, corregido en la rama de ajustes).
+- Ajustes abría siempre el primer espacio de trabajo. Desde el aviso de un espacio sin clínicas, la clínica nueva podía
+  quedar en el otro.
+- Crear una clínica en Ajustes no le avisaba al resto de la app. El panel de esta rama vuelve a preguntar por su cuenta.
+
 ### Al juntar las ramas
 
+- **Todo el tiempo.** Cuenta los días y los costos desde 2020 hasta que la ruta de ingresos de la rama de cálculo mande
+  desde qué día hay datos. Mientras tanto dice "0.0/día" y "-99%", y al juntarlas se corrige solo.
+- **Este año.** Llega hasta hoy en esta rama y hasta el 31 de diciembre en la de piezas. El panel lo va a tratar como un
+  periodo en curso.
+- **Quincenas.** La ruta de la rama de cálculo ya no manda las que quedan fuera del periodo. Entonces la etiqueta sale
+  con el formato de la ruta y no con el del panel (`panel/chart-points.ts`).
+- **Dos avisos para la misma falla.** La rama de plataforma enseña "Algunos datos no se pudieron cargar" además del
+  aviso de cada bloque del panel.
+- **Textos de Ajustes.** Las ramas de piezas y de ajustes cambiaron los mismos 52 textos de `messages/es.json`. Conviene
+  la de ajustes, que los escribió para esas pantallas.
 - **Textos de esta zona que chocan con la de cálculo.** Son once llaves en `messages/es.json` y `messages/en.json`, con
   los mismos datos adentro, así que cualquiera de las dos versiones funciona. Conviene la de esta rama en
   `equilibrium.summary` (`gapBadge`, `gapBadgeAtRisk`, `daysLabel`, `atRiskWarning`), en
@@ -758,8 +1015,9 @@ cada servicio, y se quitó. Los botones Cobrado, Ganancia y Cantidad, que tampoc
 zona de cálculo ya hizo que el servidor mande la categoría, así que al juntar las ramas el menú se puede regresar.
 **Recomiendo dejarlo fuera por ahora**, porque la tarjeta ya enseña cada servicio por su nombre.
 
-**10. Pacientes necesarios en un periodo terminado.** Hoy dice cuántos por día habrían hecho falta en ese periodo. La
-otra opción es esconder la tarjeta. **Recomiendo dejarlo**, porque sirve para comparar con los que sí llegaron.
+**10. Pacientes necesarios en un periodo terminado.** Hoy dice cuántos por día habrían hecho falta en ese periodo, con
+un decimal. La otra opción es esconder la tarjeta. **Recomiendo dejarlo**, porque sirve para comparar con los que sí
+llegaron.
 
 **11. Limpiar todo.** Hoy regresa a Este mes, que es como abre el panel. La otra opción es Todo el tiempo, que es lo que
 hace la X del mismo filtro. **Recomiendo Este mes en los dos.**
@@ -774,11 +1032,13 @@ Con todas da 233%, solo con las que costaron da 100%. Hoy suma todas. **Recomien
 usan 50% y 100%.
 **Recomiendo dejarlo en pérdida.**
 
-**15. Crecimiento de pacientes nuevos.** Hoy compara la segunda mitad del periodo con la primera. La otra opción es
-contra el periodo anterior completo. **Recomiendo el periodo anterior** cuando exista esa consulta.
+**15. Crecimiento de pacientes nuevos.** Hoy compara la segunda mitad del periodo con la primera, y pide al menos cinco
+pacientes nuevos para no alarmar por uno. La otra opción es contra el periodo anterior completo. **Recomiendo el periodo
+anterior** cuando exista esa consulta.
 
 **16. Categorías de servicios.** La app los separa por ganancia y cantidad, no por ROI, y con dos o tres servicios casi
-todos salen Estrella. **Recomiendo no clasificar con menos de cinco ventas** y decir que hay pocos datos.
+todos salen Estrella. Un servicio con un solo tratamiento dice Bajo volumen en la lista por ganancia y Estrella en la
+matriz. **Recomiendo no clasificar con menos de cinco ventas** y decir que hay pocos datos.
 
 **17. Capacidad.** Hoy se mide contra las 8 horas de la jornada. La clínica ya captura que 75% de ese tiempo es
 productivo. Con 1 hora 12 minutos de trabajo al día da 15% o 20%. **Recomiendo contra el tiempo productivo**, porque es
@@ -805,3 +1065,118 @@ del mes y si el promedio de pacientes por día divide entre todos los días del 
 - Con menos de diez tratamientos, "Pacientes necesarios" usa el precio promedio de los servicios. Un servicio caro que
   casi no se hace lo sube mucho. Se podría pesar cada precio por las veces que se hizo.
 - En la barra de abajo del teléfono, que hoy no está puesta, Reportes abre lo mismo que Inicio.
+
+## 13. Para después
+
+Son detalles que se vieron y se dejaron. Ninguno pierde datos ni calcula mal un monto.
+
+- Un ROAS de 3.996 se escribe "4.0x" y se clasifica como menor de 4. Pasa igual con la relación entre valor y costo por
+  paciente. La clasificación está en `lib/calc/marketing.ts:138`, de la zona de cálculo.
+- Una respuesta lenta de insumos detiene la meta y las cuatro tarjetas de arriba. Se hizo a propósito, para que el aviso
+  de insumos no empuje los números al aparecer. Se podría esperar solo un tiempo corto.
+- Con la letra del teléfono al 130%, "Semana" se encima 7 px sobre "Quincena" a 320, y se salen "Oportunidades", "Por
+  Tratamiento" y "Tratamientos Totales".
+- Los porcentajes y promedios se escriben con punto decimal también en una clínica con otro formato de números. En
+  México no se nota. Son los que usan `toFixed` en esta zona.
+- Con 400 días agrupados por día, las flechas del teclado llegan a 343 puntos de la gráfica. Es un límite de la
+  librería.
+- Una clínica con costos y sin horario usa 20 días laborales al mes sin decir que es un supuesto
+  (`panel/break-even.ts:58`).
+- Varias campañas que empiezan con las mismas palabras se leen igual en el eje de su gráfica. El nombre completo está en
+  el globo y en la lista de abajo.
+- Los porcentajes enteros de las rebanadas a veces suman 99 o 101.
+- Las cantidades grandes de pacientes y tratamientos no llevan separador de miles.
+- Una clínica en otra moneda lee "$1" y "peso" en los ejemplos de las ayudas.
+- Si falla `/api/services`, las listas de Pacientes y Capacidad dicen "Servicio" y un código en lugar del nombre.
+- El texto de las pestañas sin elegir tiene un contraste de 4.40 y el rojo de los errores 3.76, y lo recomendado es 4.5.
+  Vienen del tema de toda la app.
+- A 360, la gráfica de ROI no enseña todas las marcas de su eje.
+- A 320 con pesos colombianos y la letra al 130%, el monto de cada servicio en Rentabilidad pasa 5 px el borde de su
+  tarjeta.
+- A 320 con la letra al 130%, en Marketing: el signo de ayuda de Tasa de crecimiento queda sobre la P de "Promedio por
+  día", los montos de ocho cifras bajan a 10.8 px y, con pesos colombianos, uno de nueve cifras pierde medio dígito en
+  el globo de la gráfica de ROI. En Resumen, el globo de Ingresos vs Gastos sale hasta 19 px de la pantalla algunos
+  días.
+- Al imprimir el panel puede salir una última hoja vacía. Con los datos de prueba pasó de 3 a 4 hojas, porque el
+  desglose de ganancias tiene más renglones. Conviene verlo junto con la barra de arriba, el punto 10 de la sección 11.
+- Si a alguien se le negó el permiso cuando todavía no tenía clínica y la crea en menos de dos segundos, ve el aviso
+  rojo. Reintentar lo arregla.
+
+## 14. Cómo quedó comprobado
+
+Los cinco usos se hicieron dos veces, con la app de antes y con la final. Las dos compiladas para producción, con la
+misma clínica inventada y el reloj en el 20 de mayo de 2026.
+
+### Los cinco usos
+
+**1. Abrir el panel en un teléfono de 360 con red lenta y saber cómo va el mes.** Tres veces cada versión. Se anota la
+medida de en medio.
+
+| Al abrir | Antes | Ahora |
+|---|---|---|
+| Ingreso del mes a la vista | 5.7 s | 4.3 s |
+| Meta del mes a la vista | 5.7 s | 4.6 s |
+| Todo listo | 5.7 s | 4.9 s |
+| Peticiones | 48 | 23 |
+
+Antes, en dos de las tres veces salieron montos en $0.00 antes de los verdaderos. Ahora en ninguna. Se lee que el mes va
+en 86%, con $77,750.00 de $90,092.30, y "Bien encaminado". Los segundos son menores que en 9.1, que se midió en otro
+momento. La comparación vale dentro de cada medida.
+
+**2. Cambiar del mes a un rango propio y volver.** Del 10 al 14 de mayo, las dos versiones dicen $8,500.00 de ingresos,
+$1,500.00 de gastos, 5 pacientes y $7,000.00 de ganancia real. "Pacientes necesarios" pedía 4 por día y ahora dice 0.9
+por día laboral, con el precio promedio que usa escrito abajo. Los nombres de dos servicios se salían del recuadro de su
+gráfica y ahora no se sale nada. Al volver a Este mes, la pantalla dice exactamente lo mismo que al principio.
+
+**3. Comparar dos periodos en reportes e imprimir.** `/reports` abre el panel. En mayo contra abril, que está vacío, las
+tarjetas no decían nada y ahora dicen "Sin datos del período anterior para comparar". La semana del 18 al 24 contra la
+anterior da $32,500.00 de ingresos, +209.5%. Pacientes atendidos pasó de 7 a 3, porque ya no cuenta las cuatro citas que
+todavía no llegan. No hay botón de exportar ni de imprimir, y no se agregó. Al imprimir desde el navegador salen todas
+las tarjetas, con la barra de arriba encima desde la segunda hoja, igual que antes.
+
+**4. Mover los controles del simulador y regresarlos.** Con 20 días, 50% de costo variable y 10% de colchón, el punto de
+equilibrio da $97,600.00, la meta $107,360.00 y cada día $5,368.00. Son los mismos números que antes, y coinciden con la
+cuenta a mano. Ahora la pantalla avisa "Estás viendo una simulación", con un botón para regresar. Al regresarlos dice
+exactamente lo mismo que al principio.
+
+**5. Entrar con una clínica sin ningún dato.** Se creó una segunda clínica, como lo hace Ajustes. Antes decía "Vas bien
+encaminado", "Estás en punto de equilibrio", "¡Meta Alcanzada!" con $0.00 de $0.00, "Crítico" en Marketing y dos frases
+en inglés. Ahora pide registrar los costos fijos, con su botón. Lo que no se puede calcular dice N/D y cada gráfica
+vacía lo explica.
+
+### Las pantallas lado a lado
+
+Se compararon las capturas de antes y de ahora de las cuatro pestañas del panel, Mercadotecnia y Punto de Equilibrio, a
+360 y a 1280 en modo claro y a 360 en modo oscuro. No hubo errores en la consola del navegador.
+
+Con la letra normal del teléfono se midieron también 154 combinaciones de pantalla, tamaño e idioma, sin nada fuera de
+lugar. Con los montos multiplicados por 100, en siete anchos, ninguno se partió ni se salió de su tarjeta. Lo que pasa
+con la letra al 130% está en la sección 13.
+
+### Pruebas automáticas con el código final
+
+- Las de esta zona: 261 en 38 archivos, todas pasan.
+- Tipos: 187 errores, los mismos que ya trae `main`. Ninguno está en esta zona.
+- Textos: 5169 llaves en cada idioma, sin faltantes.
+- Las pruebas de toda la app las corre quien junte las ramas.
+
+### Lo que no se pudo comprobar
+
+- Teléfonos de verdad, Safari, el teclado en pantalla y lectores de pantalla. Todo se vio en Chrome, con el tamaño y la
+  velocidad de un teléfono.
+- El cambio de horario en una clínica de Madrid o de Tijuana.
+- Cambiar de periodo cinco veces seguidas con respuestas que llegan en desorden.
+- Montos de siete cifras a 320 en modo oscuro, los pronósticos con el teléfono acostado y las ayudas a 1920.
+- Cambiar de espacio de trabajo con el panel abierto, y que se publique una versión nueva mientras alguien lo usa.
+
+## 15. Archivos, riesgos y cómo regresar
+
+- **Archivos:** `app/page.tsx`, `app/reports`, `app/marketing`, `app/equilibrium` y `components/dashboard`, con las
+  piezas nuevas en `components/dashboard/panel`. De los compartidos, solo `messages/es.json`, `messages/en.json` y
+  `messages/reports.*.json`.
+- **Datos:** ningún dato guardado se reescribió. Solo cambió cómo se guarda la meta del mes, en `b14ef1f7` y `fac75257`.
+- **Convex:** no hay nada que desplegar.
+- **Riesgo principal:** `messages/es.json` y `messages/en.json` los tocan varias ramas. Los choques que se vieron están
+  en "Al juntar las ramas".
+- **Para regresar algo:** cada corrección va en su commit y se quita con `git revert`. Las primeras pueden chocar con
+  las que vinieron después. Ninguna cambió lo guardado, así que quitarla no deja datos a medias.

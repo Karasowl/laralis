@@ -69,8 +69,14 @@ export function PeriodOverview({
   const t = useTranslations('dashboard')
   const { format } = usePanelCurrency()
 
+  const isMonth = isCurrentCalendarMonth(range)
+  const isFinished = isFinishedPeriod(range)
+  const isUpcoming = isUpcomingPeriod(range)
+  // Next to any other period, one that has not started always loses 100%
+  const compared = isUpcoming ? null : comparison
+
   const numbers = usePeriodNumbers(clinicId, range, access)
-  const previousNumbers = usePeriodNumbers(clinicId, comparison?.range, access)
+  const previousNumbers = usePeriodNumbers(clinicId, compared?.range, access)
   const { revenue, expenses, patients } = numbers
 
   const analytics = `clinic_id=${clinicId}&start_date=${range.from}&end_date=${range.to}`
@@ -91,9 +97,6 @@ export function PeriodOverview({
     .map((service) => Number(service.price_cents) || 0)
 
   const costs = useBreakEvenNumbers(breakEven.answers, range, revenue.data)
-  const isMonth = isCurrentCalendarMonth(range)
-  const isFinished = isFinishedPeriod(range)
-  const isUpcoming = isUpcomingPeriod(range)
 
   // Without internet every piece fails at once, and one notice says it better than eight
   if ([revenue, expenses, profit, planned, summary].every((query) => query.failed)) {
@@ -122,7 +125,7 @@ export function PeriodOverview({
       <KpiCards
         numbers={numbers}
         previousNumbers={previousNumbers}
-        comparison={comparison}
+        comparison={compared}
         period={periodLabelFor(detectPreset(range))}
         above={above}
       />
@@ -180,7 +183,7 @@ export function PeriodOverview({
 
       <div className={TWO_COLUMNS}>
         {profit.loading && <Skeleton className="h-[620px]" />}
-        {profit.data && <ProfitBreakdownCard data={profit.data} />}
+        {profit.data && <ProfitBreakdownCard data={profit.data} isUpcoming={isUpcoming} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
           {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} isUpcoming={isUpcoming} />}
         </PanelBlock>

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
 import { cn } from '@/lib/utils'
-import { AXIS_TICK, ChartEmptyNote, ChartTooltip } from '../panel/ChartTooltip'
+import { AXIS_TICK, ChartTooltip } from '../panel/ChartTooltip'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, roiTone, type Tone } from '../panel/tones'
 import { CampaignInsights } from './CampaignInsights'
@@ -61,89 +61,91 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
           </div>
         ) : (
           <>
-            <div
-              data-testid="channel-roi-chart"
-              className="relative text-muted-foreground"
-              style={{ height: Math.max(MIN_HEIGHT, sorted.length * ROW_HEIGHT + 48) }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={sorted} layout="vertical" margin={{ top: 4, right: 52, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                  <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => formatPercent(value, Number.isInteger(value) ? 0 : 1)} />
-                  {/* Keyed by id, two campaigns may share a name */}
-                  <YAxis
-                    type="category"
-                    dataKey="id"
-                    width={104}
-                    interval={0}
-                    // It is cut where it no longer fits, and the bubble has the whole name
-                    tick={({ x, y, payload }) => (
-                      <Text
-                        x={x}
-                        y={y}
-                        width={x}
-                        maxLines={1}
-                        breakAll
-                        textAnchor="end"
-                        verticalAnchor="middle"
-                        fill={AXIS_TICK.fill}
-                        style={{ fontSize: AXIS_TICK.fontSize }}
-                      >
-                        {nameOf(payload.value)}
-                      </Text>
-                    )}
-                  />
-                  {/* The bars start at zero, also when every campaign loses money */}
-                  <ReferenceLine x={0} ifOverflow="extendDomain" className="stroke-border" />
-                  <Tooltip
-                    filterNull={false}
-                    cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
-                    content={({ active, payload }) => {
-                      const campaign = payload?.[0]?.payload as CampaignROI | undefined
-                      if (!active || !campaign) return null
-                      return (
-                        <ChartTooltip
-                          testId="channel-roi-tooltip"
-                          // The names of the axis take a third of a phone, and the bubble starts after them
-                          className="max-sm:max-w-[170px]"
-                          title={campaign.name}
-                          rows={[
-                            { name: tRoi('table.roi'), value: roiText(campaign.roi) },
-                            { name: t('spent'), value: format(campaign.investmentCents) },
-                            { name: t('revenue'), value: format(campaign.revenueCents) },
-                            { name: tRoi('table.patients'), value: String(campaign.patientsCount) },
-                          ]}
-                        />
-                      )
-                    }}
-                  />
-                  <Bar dataKey="roi" radius={4} maxBarSize={28}>
-                    {sorted.map((campaign) => (
-                      <Cell key={campaign.id} fill={BAR_COLORS[roiTone(campaign.roi)]} />
-                    ))}
-                    {/* A loss is written on the free side of the zero, on the other one it covers the names */}
-                    <LabelList
-                      dataKey="roi"
-                      content={({ x, y, width, height, value }) => (
-                        typeof value !== 'number' ? null : (
-                          <text
-                            x={Number(x) + Math.max(0, Number(width)) + 6}
-                            y={Number(y) + Number(height) / 2}
-                            dominantBaseline="central"
-                            className="fill-foreground text-xs"
-                          >
-                            {formatPercent(value)}
-                          </text>
-                        )
+            {sorted.some((campaign) => campaign.roi !== null) ? (
+              <div
+                data-testid="channel-roi-chart"
+                className="text-muted-foreground"
+                style={{ height: Math.max(MIN_HEIGHT, sorted.length * ROW_HEIGHT + 48) }}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={sorted} layout="vertical" margin={{ top: 4, right: 52, left: 0, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
+                    <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => formatPercent(value, Number.isInteger(value) ? 0 : 1)} />
+                    {/* Keyed by id, two campaigns may share a name */}
+                    <YAxis
+                      type="category"
+                      dataKey="id"
+                      width={104}
+                      interval={0}
+                      // It is cut where it no longer fits, and the bubble has the whole name
+                      tick={({ x, y, payload }) => (
+                        <Text
+                          x={x}
+                          y={y}
+                          width={x}
+                          maxLines={1}
+                          breakAll
+                          textAnchor="end"
+                          verticalAnchor="middle"
+                          fill={AXIS_TICK.fill}
+                          style={{ fontSize: AXIS_TICK.fontSize }}
+                        >
+                          {nameOf(payload.value)}
+                        </Text>
                       )}
                     />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              {sorted.every((campaign) => campaign.roi === null) && (
-                <ChartEmptyNote>{t('roas_no_spend')}</ChartEmptyNote>
-              )}
-            </div>
+                    {/* The bars start at zero, also when every campaign loses money */}
+                    <ReferenceLine x={0} ifOverflow="extendDomain" className="stroke-border" />
+                    <Tooltip
+                      filterNull={false}
+                      cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
+                      content={({ active, payload }) => {
+                        const campaign = payload?.[0]?.payload as CampaignROI | undefined
+                        if (!active || !campaign) return null
+                        return (
+                          <ChartTooltip
+                            testId="channel-roi-tooltip"
+                            // The names of the axis take a third of a phone, and the bubble starts after them
+                            className="max-sm:max-w-[170px]"
+                            title={campaign.name}
+                            rows={[
+                              { name: tRoi('table.roi'), value: roiText(campaign.roi) },
+                              { name: t('spent'), value: format(campaign.investmentCents) },
+                              { name: t('revenue'), value: format(campaign.revenueCents) },
+                              { name: tRoi('table.patients'), value: String(campaign.patientsCount) },
+                            ]}
+                          />
+                        )
+                      }}
+                    />
+                    <Bar dataKey="roi" radius={4} maxBarSize={28}>
+                      {sorted.map((campaign) => (
+                        <Cell key={campaign.id} fill={BAR_COLORS[roiTone(campaign.roi)]} />
+                      ))}
+                      {/* A loss is written on the free side of the zero, on the other one it covers the names */}
+                      <LabelList
+                        dataKey="roi"
+                        content={({ x, y, width, height, value }) => (
+                          typeof value !== 'number' ? null : (
+                            <text
+                              x={Number(x) + Math.max(0, Number(width)) + 6}
+                              y={Number(y) + Number(height) / 2}
+                              dominantBaseline="central"
+                              className="fill-foreground text-xs"
+                            >
+                              {formatPercent(value)}
+                            </text>
+                          )
+                        )}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              // There are no bars to draw, and a note over the chart would cover the names
+              <p className="rounded-lg border p-3 text-center text-sm text-muted-foreground">{t('roas_no_spend')}</p>
+            )}
 
             <ul className="space-y-3">
               {sorted.map((campaign) => (

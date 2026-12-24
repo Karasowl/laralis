@@ -5,7 +5,7 @@ export const PROFIT_GRID = 'grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2'
 export const TWO_COLUMNS = 'grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2'
 export const CHART_HEIGHT = 'h-[380px] sm:h-[440px]'
 /** Closed goal card. Under 375 its title can take two lines, and it keeps that room when it takes one. */
-export const GOAL_HEIGHT = 'h-[132px] min-[375px]:h-[116px] sm:h-24'
+export const GOAL_HEIGHT = 'h-[148px] min-[340px]:h-[132px] min-[375px]:h-[116px] sm:h-24'
 
 export function ChartsSkeleton() {
   return (
