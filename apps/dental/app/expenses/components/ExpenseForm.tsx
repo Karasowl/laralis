@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type ChangeEvent } from 'react'
+import { useMemo, type ChangeEvent, type WheelEvent } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -20,6 +20,11 @@ import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
 interface Option {
   value: string
   label: string
+}
+
+/** The wheel of the mouse changes the number that has the focus, and nobody notices */
+const leaveNumberOnWheel = ({ target }: WheelEvent) => {
+  if (target instanceof HTMLInputElement && target.type === 'number') target.blur()
 }
 
 interface ExpenseFormProps {
@@ -60,7 +65,7 @@ export function ExpenseForm({
     !value || options.some((option) => option.value === value) ? options : [...options, { value, label: value }]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onWheel={leaveNumberOnWheel}>
       <FormSection title={t('form.sections.basic')}>
         <FormGrid columns={2}>
           <Controller

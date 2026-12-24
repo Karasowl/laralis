@@ -63,6 +63,16 @@ describe('ExpenseForm', () => {
     expect(saved.mock.lastCall?.[0].amount_pesos).toBe(0.5)
   })
 
+  it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', () => {
+    render(<Fixture values={{ is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 10 }} />)
+    for (const label of ['form.fields.amount', 'form.fields.recurrenceDay']) {
+      field(label).focus()
+      expect(document.activeElement).toBe(field(label))
+      fireEvent.wheel(field(label))
+      expect(document.activeElement).not.toBe(field(label))
+    }
+  })
+
   it('moves the day of the repetition with the date, unless the person chose another day', () => {
     render(<Fixture values={{ expense_date: '2026-12-23', is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 23 }} />)
     type('form.fields.date', '2026-12-01')
