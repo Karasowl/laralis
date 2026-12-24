@@ -64,9 +64,9 @@ async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' 
 }
 
 describe('ServiceQuickWizard', () => {
-  // The test browser does not scroll
+  // The test browser does not scroll. A current Chrome answers with a promise
   beforeAll(() => {
-    Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = vi.fn(async () => {})
   })
   beforeEach(() => {
     document.cookie = 'clinicId=clinic-1; path=/'
@@ -143,6 +143,21 @@ describe('ServiceQuickWizard', () => {
     type('Duración (minutos)', '45')
     await waitFor(() => expect(minutes.getAttribute('aria-invalid')).toBe('false'))
     expect(minutes.value).toBe('45')
+  })
+
+  it('opens each step at its first field, because the dialog keeps the scroll of the last one', async () => {
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
+    const startsAt = (label: string) => {
+      const shown = scrollIntoView.mock.contexts.at(-1) as Element | undefined
+      return shown?.nextElementSibling?.contains(screen.getByLabelText(label))
+    }
+    scrollIntoView.mockClear()
+    setup()
+
+    await fillBasics()
+    expect(startsAt('Insumos del Servicio')).toBe(true)
+    press('Atrás')
+    expect(startsAt('Nombre del Servicio')).toBe(true)
   })
 
   it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', async () => {

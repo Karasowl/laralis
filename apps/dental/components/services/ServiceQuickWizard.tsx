@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loading } from '@/components/ui/loading'
@@ -34,6 +34,12 @@ export function ServiceQuickWizard({ onDone, onCancel }: ServiceQuickWizardProps
   const [roundTo, setRoundTo] = useState(50)
   const [takenName, setTakenName] = useState<string>()
 
+  // The dialog keeps its scroll, so a step left at its end would open the next one without its first field
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: 'nearest' })
+  }, [step])
+
   // When the role could not be read the API still decides
   if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>
   if (loadingRole || costs === undefined) return <Loading compact message={t('loading')} />
@@ -50,42 +56,43 @@ export function ServiceQuickWizard({ onDone, onCancel }: ServiceQuickWizardProps
   const service: QuickService = { basics, quantities: recipe.quantities, roundTo }
   const figures = serviceFigures(service, recipe.catalog?.ok ? recipe.catalog.data : [], costs.perMinuteCents)
 
-  if (step === 'recipe') {
-    return (
-      <RecipeStep
-        recipe={recipe}
-        variableCostCents={figures.variableCostCents}
-        canCreate={can('supplies.create')}
-        canDelete={can('supplies.delete')}
-        onBack={() => setStep('basics')}
-        onNext={() => setStep('price')}
-      />
-    )
-  }
-  if (step === 'price') {
-    return (
-      <PriceStep
-        service={service}
-        figures={figures}
-        onRoundTo={setRoundTo}
-        onBack={() => setStep('recipe')}
-        onCreated={({ id, name }) => onDone({ value: id, label: name })}
-        onNameTaken={() => {
-          setTakenName(basics.name)
-          setStep('basics')
-        }}
-      />
-    )
-  }
   return (
-    <BasicsStep
-      basics={basics}
-      takenName={takenName}
-      onCancel={onCancel}
-      onNext={(typed) => {
-        setBasics(typed)
-        setStep('recipe')
-      }}
-    />
+    <>
+      <div ref={top} className="scroll-mt-4" />
+      {step === 'basics' && (
+        <BasicsStep
+          basics={basics}
+          takenName={takenName}
+          onCancel={onCancel}
+          onNext={(typed) => {
+            setBasics(typed)
+            setStep('recipe')
+          }}
+        />
+      )}
+      {step === 'recipe' && (
+        <RecipeStep
+          recipe={recipe}
+          variableCostCents={figures.variableCostCents}
+          canCreate={can('supplies.create')}
+          canDelete={can('supplies.delete')}
+          onBack={() => setStep('basics')}
+          onNext={() => setStep('price')}
+        />
+      )}
+      {step === 'price' && (
+        <PriceStep
+          service={service}
+          figures={figures}
+          onRoundTo={setRoundTo}
+          onBack={() => setStep('recipe')}
+          onCreated={({ id, name }) => onDone({ value: id, label: name })}
+          onNameTaken={() => {
+            setTakenName(basics.name)
+            setStep('basics')
+          }}
+        />
+      )}
+    </>
   )
 }
