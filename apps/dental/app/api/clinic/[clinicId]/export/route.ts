@@ -7,6 +7,8 @@
  * - full: Complete data (~5MB) - all records from all tables
  * - both: Combines snapshot + full data
  *
+ * QA route contract: @qa-context-route clinicActor checks the clinic and export_import.export.
+ *
  * @example GET /api/clinic/:clinicId/export?type=snapshot
  * @example GET /api/clinic/:clinicId/export?type=full
  * @example GET /api/clinic/:clinicId/export?type=both&period=60

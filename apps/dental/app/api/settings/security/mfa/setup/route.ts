@@ -1,70 +1,40 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { encryptSecret, generateTotpSetup } from '@/lib/security/totp';
-import { loadMfaPreferences, saveMfaPreferences } from '@/lib/security/mfa-preferences';
+import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { getCurrentUser } from '@/lib/auth/current-user'
+import { loadMfaPreferences, saveMfaPreferences } from '@/lib/security/mfa-preferences'
+import { encryptSecret, generateTotpSetup } from '@/lib/security/totp'
 
+// QA route contract: @qa-self-service-route the signed-in person starts or cancels their two steps.
 export const dynamic = 'force-dynamic'
 
-export async function POST(request: NextRequest) {
-  void request;
+/** Starts a setup. If the two steps were already on, they stay as they are until it is confirmed. */
+export async function POST() {
   try {
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { user } = await getCurrentUser(cookies())
+    if (!user?.email) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!process.env.TOTP_ENCRYPTION_KEY) {
+      return NextResponse.json({ error: 'Two-factor authentication is not configured', code: 'NOT_CONFIGURED' }, { status: 503 })
     }
-
-    if (authError) throw authError;
-
-    const email = user.email;
-    if (!email) {
-      return NextResponse.json(
-        { error: 'Email not found for user' },
-        { status: 400 },
-      );
-    }
-
-    const preferences = await loadMfaPreferences(supabase, user.id);
-    const twoFactor = preferences.two_factor;
-
-    if (twoFactor?.enabled) {
-      return NextResponse.json(
-        { error: 'Two-factor authentication is already enabled' },
-        { status: 400 },
-      );
-    }
-
-    const setup = await generateTotpSetup(email);
-    const encryptedSecret = encryptSecret(setup.secret);
-
-    const updatedPreferences = {
-      ...preferences,
-      two_factor_pending: {
-        secret: encryptedSecret,
-        createdAt: new Date().toISOString(),
-      },
-    };
-
-    await saveMfaPreferences(supabase, user.id, updatedPreferences);
-
-    return NextResponse.json({
-      data: {
-        secret: setup.secret,
-        otpauth: setup.otpauth,
-        qrCodeDataUrl: setup.qrCodeDataUrl,
-      },
-    });
+    const setup = await generateTotpSetup(user.email)
+    await saveMfaPreferences(user.id, {
+      ...(await loadMfaPreferences(user.id)),
+      two_factor_pending: { secret: encryptSecret(setup.secret), createdAt: new Date().toISOString() },
+    })
+    return NextResponse.json({ data: setup })
   } catch (error) {
-    console.error('[settings/security/mfa/setup][POST]', error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Failed to initialize two-factor authentication';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[settings/security/mfa/setup][POST]', error)
+    return NextResponse.json({ error: 'Failed to initialize two-factor authentication' }, { status: 500 })
   }
 }
 
+export async function DELETE() {
+  try {
+    const { user } = await getCurrentUser(cookies())
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    await saveMfaPreferences(user.id, { ...(await loadMfaPreferences(user.id)), two_factor_pending: null })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('[settings/security/mfa/setup][DELETE]', error)
+    return NextResponse.json({ error: 'Failed to cancel the setup' }, { status: 500 })
+  }
+}

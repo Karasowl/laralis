@@ -1,92 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { createClient } from '@/lib/supabase/server';
-import {
-  decryptSecret,
-  encryptSecret,
-  generateRecoveryCodes,
-  verifyTotpToken,
-} from '@/lib/security/totp';
-import { loadMfaPreferences, saveMfaPreferences } from '@/lib/security/mfa-preferences';
-import { readJson } from '@/lib/validation';
+import { NextRequest, NextResponse } from 'next/server'
+import { loadMfaPreferences, saveMfaPreferences } from '@/lib/security/mfa-preferences'
+import { generateRecoveryCodes } from '@/lib/security/totp'
+import { codeRequest, invalidCode, matches } from '../code'
 
+// QA route contract: @qa-self-service-route the signed-in person replaces their recovery codes.
 export const dynamic = 'force-dynamic'
-
-const regenerateSchema = z.object({
-  code: z.string().min(6).max(10),
-});
 
 export async function POST(request: NextRequest) {
   try {
-    const bodyResult = await readJson(request);
-    if ('error' in bodyResult) {
-      return bodyResult.error;
+    const received = await codeRequest(request)
+    if ('error' in received) return received.error
+    const preferences = await loadMfaPreferences(received.userId)
+    const { two_factor: twoFactor } = preferences
+    if (!twoFactor?.enabled || !twoFactor.secret) {
+      return NextResponse.json({ error: 'Two-factor authentication is not enabled', code: 'NOT_ENABLED' }, { status: 409 })
     }
-    const body = bodyResult.data;
-    const parsed = regenerateSchema.safeParse(body);
+    if (!matches(twoFactor.secret, received.code)) return invalidCode()
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Invalid payload', details: parsed.error.flatten() },
-        { status: 400 },
-      );
-    }
-
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (authError) throw authError;
-
-    const preferences = await loadMfaPreferences(supabase, user.id);
-    const current = preferences.two_factor;
-
-    if (!current?.enabled || !current?.secret) {
-      return NextResponse.json(
-        { error: 'Two-factor authentication is not enabled' },
-        { status: 400 },
-      );
-    }
-
-    const secret = decryptSecret(current.secret);
-    const isValid = verifyTotpToken(secret, parsed.data.code);
-
-    if (!isValid) {
-      return NextResponse.json(
-        { error: 'Invalid verification code' },
-        { status: 400 },
-      );
-    }
-
-    const { plain, hashed } = generateRecoveryCodes();
-    const updatedPreferences = {
-      ...preferences,
-      two_factor: {
-        ...current,
-        secret: encryptSecret(secret),
-        recoveryCodes: hashed,
-        verifiedAt: current.verifiedAt ?? new Date().toISOString(),
-      },
-    };
-
-    await saveMfaPreferences(supabase, user.id, updatedPreferences);
-
-    return NextResponse.json({
-      data: {
-        recoveryCodes: plain,
-      },
-    });
+    const { plain, hashed } = generateRecoveryCodes()
+    await saveMfaPreferences(received.userId, { ...preferences, two_factor: { ...twoFactor, recoveryCodes: hashed } })
+    return NextResponse.json({ data: { recoveryCodes: plain } })
   } catch (error) {
-    console.error('[settings/security/mfa/recovery][POST]', error);
-    const message =
-      error instanceof Error ? error.message : 'Failed to regenerate recovery codes';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[settings/security/mfa/recovery][POST]', error)
+    return NextResponse.json({ error: 'Failed to regenerate recovery codes' }, { status: 500 })
   }
 }
-

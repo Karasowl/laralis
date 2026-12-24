@@ -243,33 +243,45 @@ async function deleteRows(table: string, column: string, value: string) {
   if (error && error.code !== 'PGRST116') throw error
 }
 
+/** Everything that hangs from a workspace, the workspace row last. Convex has no cascades. */
+async function readWorkspaceTree(workspaceId: string) {
+  const [clinics, workspace, ...workspaceRows] = await Promise.all([
+    listConvexDocumentsByWorkspace('clinics', workspaceId) as Promise<ConvexRow[]>,
+    getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<ConvexRow | null>,
+    ...WORKSPACE_TABLES.map((table) => listConvexDocumentsByWorkspace(table, workspaceId) as Promise<ConvexRow[]>),
+  ])
+  const clinicTrees = await Promise.all(
+    clinics.map(async (clinic) => {
+      const { id } = toStoredRow(clinic)
+      return { id, rows: await readClinicRows(id) }
+    })
+  )
+  return {
+    clinicTrees,
+    rows: [
+      ...clinicTrees.map((tree) => tree.rows),
+      Object.fromEntries(WORKSPACE_TABLES.map((table, index) => [table, workspaceRows[index].map(toStoredRow)])),
+      { clinics: clinics.map(toStoredRow), workspaces: workspace ? [toStoredRow(workspace)] : [] },
+    ] as ClinicRows[],
+  }
+}
+
+/** Deletes these workspaces with everything in them, or none if something fails. */
+export async function deleteWorkspaceTrees(workspaceIds: string[]) {
+  const trees = await Promise.all(workspaceIds.map(readWorkspaceTree))
+  const rows: ClinicRows = {}
+  for (const group of trees.flatMap((tree) => tree.rows)) {
+    for (const [table, list] of Object.entries(group)) rows[table] = [...(rows[table] ?? []), ...list]
+  }
+  await deleteStoredRows(rows)
+  for (const { id, rows: clinicRows } of trees.flatMap((tree) => tree.clinicTrees)) {
+    await deleteBackupFiles(id, clinicRows.clinic_snapshots)
+  }
+}
+
 export async function deleteWorkspaceTree(workspaceId: string) {
-  // Convex has no cascades: read everything that hangs from the workspace and delete it
-  // as one operation, the workspace row last.
   if (shouldUseConvexOnlyWritePath('workspaces')) {
-    const [clinics, workspace, ...workspaceRows] = await Promise.all([
-      listConvexDocumentsByWorkspace('clinics', workspaceId) as Promise<ConvexRow[]>,
-      getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<ConvexRow | null>,
-      ...WORKSPACE_TABLES.map((table) => listConvexDocumentsByWorkspace(table, workspaceId) as Promise<ConvexRow[]>),
-    ])
-    const clinicTrees = await Promise.all(
-      clinics.map(async (clinic) => {
-        const { id } = toStoredRow(clinic)
-        return { id, rows: await readClinicRows(id) }
-      })
-    )
-
-    const rows: ClinicRows = {}
-    const add = (table: string, list: StoredRow[]) => {
-      rows[table] = [...(rows[table] ?? []), ...list]
-    }
-    for (const tree of clinicTrees) Object.entries(tree.rows).forEach(([table, list]) => add(table, list))
-    WORKSPACE_TABLES.forEach((table, index) => add(table, workspaceRows[index].map(toStoredRow)))
-    add('clinics', clinics.map(toStoredRow))
-    if (workspace) add('workspaces', [toStoredRow(workspace)])
-
-    await deleteStoredRows(rows)
-    for (const tree of clinicTrees) await deleteBackupFiles(tree.id, tree.rows.clinic_snapshots)
+    await deleteWorkspaceTrees([workspaceId])
     return
   }
 

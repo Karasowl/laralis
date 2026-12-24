@@ -10,6 +10,7 @@
 
 import type * as ResendOTP from "../ResendOTP.js";
 import type * as ResendOTPPasswordReset from "../ResendOTPPasswordReset.js";
+import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as authBridge from "../authBridge.js";
 import type * as authMigration from "../authMigration.js";
@@ -32,6 +33,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   ResendOTP: typeof ResendOTP;
   ResendOTPPasswordReset: typeof ResendOTPPasswordReset;
+  account: typeof account;
   auth: typeof auth;
   authBridge: typeof authBridge;
   authMigration: typeof authMigration;
