@@ -47,7 +47,7 @@ export default function ServicesPage() {
     services, loading, loadFailed, fetchServices, createService, updateService, deleteService,
     applyDiscount, applyDiscountToAll,
   } = useServices({ clinicId })
-  const supplies = useClinicSupplies(clinicId, canCreate || canEdit)
+  const clinicSupplies = useClinicSupplies(clinicId, canCreate || canEdit)
   const { categories, createCategory, updateCategory, deleteCategory } = useCategories('services')
   const costPerMinuteCents = useCostPerMinute({ services, loading, clinicId, enabled: canCreate })
   const { ensureReady, checking } = useRequirementsGuard(() => ({ clinicId: clinicId as string }))
@@ -59,8 +59,9 @@ export default function ServicesPage() {
   const selected = dialog && 'service' in dialog ? dialog.service : null
 
   const openCreate = async () => {
-    // A service is made of supplies, so the first ones have to exist
-    if (supplies.length > 0 || (await ensureReady('create_service')).allowed) setDialog({ kind: 'create' })
+    // A service is made of supplies, so the first ones have to exist. While that is not known, the window opens and says why
+    const unknown = clinicSupplies.loading || clinicSupplies.loadFailed
+    if (unknown || clinicSupplies.supplies.length > 0 || (await ensureReady('create_service')).allowed) setDialog({ kind: 'create' })
     else toast.info(t('please_import_supplies'))
   }
 
@@ -177,7 +178,7 @@ export default function ServicesPage() {
         {(dialog?.kind === 'create' || dialog?.kind === 'edit') && (
           <ServiceEditorModal
             service={selected}
-            supplies={supplies}
+            clinicSupplies={clinicSupplies}
             categories={categories as any}
             costPerMinuteCents={costPerMinuteCents}
             onClose={close}
@@ -186,7 +187,7 @@ export default function ServicesPage() {
         )}
 
         {dialog?.kind === 'recipe' && (
-          <RecipeModal service={dialog.service} supplies={supplies} onClose={close} onSave={save} />
+          <RecipeModal service={dialog.service} clinicSupplies={clinicSupplies} onClose={close} onSave={save} />
         )}
 
         <CategoryModal

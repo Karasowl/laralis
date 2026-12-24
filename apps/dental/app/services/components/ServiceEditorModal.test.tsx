@@ -15,6 +15,8 @@ const supplies = [
   { id: 'guantes', name: 'Guantes', price_cents: 19000, portions: 100, cost_per_portion_cents: 190 },
   { id: 'resina', name: 'Resina', price_cents: 65000, portions: 20, cost_per_portion_cents: 3250 },
 ]
+const clinicSupplies = { supplies, loading: false, loadFailed: false, retry: vi.fn() }
+const notRead = { ...clinicSupplies, supplies: [], loadFailed: true }
 const categories = [{ id: 'c1', code: 'otros', name: 'Otros', display_name: 'Otros' }]
 const service = {
   id: 's1',
@@ -35,7 +37,7 @@ function open(props: Partial<React.ComponentProps<typeof ServiceEditorModal>> = 
   render(
     <ServiceEditorModal
       service={null}
-      supplies={supplies}
+      clinicSupplies={clinicSupplies}
       categories={categories}
       costPerMinuteCents={424}
       onClose={onClose}
@@ -146,9 +148,24 @@ describe('ServiceEditorModal', () => {
   })
 })
 
+describe('both windows of a recipe', () => {
+  const shared = { clinicSupplies: notRead, onClose: vi.fn(), onSave: vi.fn() }
+
+  it.each([
+    ['ServiceEditorModal', <ServiceEditorModal key="editor" {...shared} service={null} categories={categories} costPerMinuteCents={424} />],
+    ['RecipeModal', <RecipeModal key="recipe" {...shared} service={service} />],
+  ])('%s says that the supplies could not be read, also when adding several', (_name, view) => {
+    render(view)
+    expect(screen.getByRole('alert').textContent).toContain('wizard.supplies_error')
+    fireEvent.click(screen.getByRole('button', { name: 'add_multiple_supplies_button' }))
+    expect(screen.getByRole('dialog', { name: 'add_multiple_supplies' }).textContent).toContain('wizard.supplies_error')
+    expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+  })
+})
+
 describe('RecipeModal', () => {
   it('takes the keyboard into the window too', async () => {
-    render(<RecipeModal service={service} supplies={supplies} onClose={vi.fn()} onSave={vi.fn()} />)
+    render(<RecipeModal service={service} clinicSupplies={clinicSupplies} onClose={vi.fn()} onSave={vi.fn()} />)
     await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
   })
 })

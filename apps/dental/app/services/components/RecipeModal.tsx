@@ -20,11 +20,11 @@ import {
   type RecipeDraftLine,
 } from './service-draft'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
-import { useRecipeSupplies, useSeveralSupplies } from './use-recipe-supplies'
+import { useRecipeSupplies, useSeveralSupplies, type ClinicSupplies } from './use-recipe-supplies'
 
 interface RecipeModalProps {
   service: EditableService
-  supplies: any[]
+  clinicSupplies: ClinicSupplies
   onClose: () => void
   onSave: (payload: Record<string, unknown>) => Promise<boolean>
 }
@@ -32,7 +32,7 @@ interface RecipeModalProps {
 const recipeSchema = z.object({ supplies: recipeDraftSchema })
 
 /** Only the supplies of a service, without going through the rest of its data. */
-export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalProps) {
+export function RecipeModal({ service, clinicSupplies, onClose, onSave }: RecipeModalProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const defaultValues = useMemo(() => {
@@ -40,7 +40,7 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
     return { supplies: lines.length > 0 ? lines : [EMPTY_LINE] }
   }, [service])
   const form = useForm<{ supplies: RecipeDraftLine[] }>({ resolver: zodResolver(recipeSchema), defaultValues })
-  const { prices, options } = useRecipeSupplies(supplies, service as any)
+  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, service as any)
   const several = useSeveralSupplies(form)
   const lines = form.watch('supplies')
 
@@ -69,7 +69,7 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
               <span className="text-lg font-bold">{formatCurrency(recipeDraftCostCents(lines, prices))}</span>
             </Card>
             <FormProvider {...form}>
-              <RecipeLines options={options} onAddSeveral={() => several.setOpen(true)} />
+              <RecipeLines options={options} clinicSupplies={clinicSupplies} onAddSeveral={() => several.setOpen(true)} />
             </FormProvider>
           </div>
         </FocusedContent>
@@ -77,7 +77,7 @@ export function RecipeModal({ service, supplies, onClose, onSave }: RecipeModalP
       <SupplyMultiSelector
         open={several.open}
         onOpenChange={several.setOpen}
-        supplies={supplies}
+        clinicSupplies={clinicSupplies}
         onConfirm={several.add}
         alreadySelectedIds={lines.map((line) => line.supply_id).filter(Boolean)}
         t={t}

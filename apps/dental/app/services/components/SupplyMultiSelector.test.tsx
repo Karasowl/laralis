@@ -11,6 +11,8 @@ const supplies = [
 const t = (key: string, values?: Record<string, unknown>) => [key, ...Object.values(values ?? {})].join(' ')
 const onConfirm = vi.fn()
 const onOpenChange = vi.fn()
+const retry = vi.fn()
+const ofClinic = (state: object = {}) => ({ supplies, loading: false, loadFailed: false, retry, ...state })
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -18,7 +20,7 @@ const picker = (props: Partial<React.ComponentProps<typeof SupplyMultiSelector>>
   <SupplyMultiSelector
     open
     onOpenChange={onOpenChange}
-    supplies={supplies}
+    clinicSupplies={ofClinic()}
     onConfirm={onConfirm}
     alreadySelectedIds={[]}
     t={t}
@@ -69,8 +71,19 @@ describe('SupplyMultiSelector', () => {
   })
 
   it('does not say that everything was added when the clinic has no supplies', () => {
-    render(picker({ supplies: [] }))
+    render(picker({ clinicSupplies: ofClinic({ supplies: [] }) }))
     expect(screen.getByText('noSuppliesAvailable')).not.toBeNull()
+  })
+
+  it('does not say that there are no supplies while they arrive or when they could not be read', () => {
+    const { rerender } = render(picker({ clinicSupplies: ofClinic({ supplies: [], loading: true }) }))
+    expect(screen.getByRole('status').textContent).toBe('loading')
+    expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+    rerender(picker({ clinicSupplies: ofClinic({ supplies: [], loadFailed: true }) }))
+    expect(screen.getByRole('alert').textContent).toContain('wizard.supplies_error')
+    expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+    press('retry')
+    expect(retry).toHaveBeenCalledTimes(1)
   })
 
   it('starts empty every time and closes with a button in the language of the person', () => {

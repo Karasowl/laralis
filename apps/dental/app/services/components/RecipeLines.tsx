@@ -4,6 +4,7 @@ import * as React from 'react'
 import { ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form'
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,24 +12,43 @@ import { Label } from '@/components/ui/label'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { RecipeDraftLine } from './service-draft'
+import type { ClinicSupplies } from './use-recipe-supplies'
 
 export const EMPTY_LINE: RecipeDraftLine = { supply_id: '', quantity: '1' }
 
 interface RecipeLinesProps {
   options: Array<{ value: string; label: string }>
+  clinicSupplies: ClinicSupplies
   onAddSeveral: () => void
 }
 
 /** Supplies of a service. The form around it keeps them in its "supplies" field. */
-export const RecipeLines = React.memo(function RecipeLines({ options, onAddSeveral }: RecipeLinesProps) {
+export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupplies, onAddSeveral }: RecipeLinesProps) {
+  const { loading, loadFailed, retry } = clinicSupplies
   const t = useTranslations('services')
+  const tCommon = useTranslations('common')
   const tSupplies = useTranslations('supplies')
   const fieldError = useFieldError()
   const { control } = useFormContext<{ supplies: RecipeDraftLine[] }>()
   const { fields, append, remove } = useFieldArray({ control, name: 'supplies' })
+  const box = React.useRef<HTMLDivElement>(null)
+  const addOne = React.useRef<HTMLButtonElement>(null)
+
+  /** Without that line, the closest control is the button that adds one. */
+  const focusSupply = (index: number) => {
+    const supply = box.current?.querySelectorAll<HTMLElement>('[role=combobox]')[index]
+    ;(supply ?? addOne.current)?.focus()
+  }
+
+  const retryFromNotice = () => {
+    // The notice leaves with its button, and the keyboard would go back to the start of the window
+    focusSupply(0)
+    void retry()
+  }
 
   return (
-    <div className="space-y-3">
+    <div ref={box} className="space-y-3">
+      {loadFailed && <LoadFailedLine title={t('wizard.supplies_error')} onRetry={retryFromNotice} />}
       {fields.map((field, index) => {
         const quantityId = `recipe-quantity-${index}`
         const labelClass = cn('mb-2 block', index > 0 && 'sr-only')
@@ -46,7 +66,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, onAddSever
                     options={options}
                     placeholder={t('select_supply')}
                     searchPlaceholder={tSupplies('search_supply')}
-                    emptyText={tSupplies('no_supplies_found')}
+                    emptyText={loading ? tCommon('loading') : loadFailed ? t('wizard.supplies_error') : tSupplies('no_supplies_found')}
                     className="min-h-11 h-auto whitespace-normal text-left"
                   />
                 )}
@@ -96,6 +116,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, onAddSever
           {t('add_multiple_supplies_button')}
         </Button>
         <Button
+          ref={addOne}
           type="button"
           variant="outline"
           onClick={() => append(EMPTY_LINE, { shouldFocus: false })}

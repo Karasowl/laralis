@@ -14,10 +14,12 @@ import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/money'
 import { RecipeLines } from './RecipeLines'
 import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
+import type { ClinicSupplies } from './use-recipe-supplies'
 
 interface ServiceFormProps {
   service?: EditableService | null
   categoryLabel: string
+  clinicSupplies: ClinicSupplies
   supplyOptions: Array<{ value: string; label: string }>
   onAddSeveral: () => void
   figures: ServiceFigures
@@ -67,7 +69,9 @@ function AffixedNumber({ id, label, affix, value, onChange, inputRef, error, chi
 const amount = (cents: number | null | undefined) => (cents == null ? '-' : formatCurrency(cents))
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
-export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSeveral, figures, costPerMinuteCents }: ServiceFormProps) {
+export function ServiceForm({
+  service, categoryLabel, clinicSupplies, supplyOptions, onAddSeveral, figures, costPerMinuteCents,
+}: ServiceFormProps) {
   const t = useTranslations('services')
   const fieldError = useFieldError()
   const { control, clearErrors, setValue, watch, formState } = useFormContext<ServiceDraft>()
@@ -214,7 +218,7 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
       </FormSection>
 
       <FormSection title={t('supplies_section')} description={t('supplies_section_hint')}>
-        <RecipeLines options={supplyOptions} onAddSeveral={onAddSeveral} />
+        <RecipeLines options={supplyOptions} clinicSupplies={clinicSupplies} onAddSeveral={onAddSeveral} />
       </FormSection>
 
       <FormSection title={t('costSummary')}>

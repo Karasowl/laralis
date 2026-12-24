@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Check, Search, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -14,20 +15,16 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Loading } from '@/components/ui/loading'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { matchesSearch } from './matches-search'
-
-interface Supply {
-  id: string
-  name?: string | null
-  cost_per_portion_cents?: number | null
-}
+import type { ClinicSupplies, ListedSupply } from './use-recipe-supplies'
 
 interface SupplyMultiSelectorProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  supplies: Supply[]
+  clinicSupplies: ClinicSupplies
   onConfirm: (selectedIds: string[]) => void
   alreadySelectedIds: string[]
   t: (key: string, values?: Record<string, number>) => string
@@ -36,11 +33,12 @@ interface SupplyMultiSelectorProps {
 export function SupplyMultiSelector({
   open,
   onOpenChange,
-  supplies,
+  clinicSupplies,
   onConfirm,
   alreadySelectedIds,
   t,
 }: SupplyMultiSelectorProps) {
+  const { supplies, loading, loadFailed, retry } = clinicSupplies
   const tCommon = useTranslations('common')
   const [search, setSearch] = React.useState('')
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
@@ -64,7 +62,7 @@ export function SupplyMultiSelector({
   const allShownSelected = shown.every(({ id }) => selected.has(id))
 
   /** The ones that the search hides stay as they were. */
-  const select = (changed: Supply[], add: boolean) => {
+  const select = (changed: ListedSupply[], add: boolean) => {
     const next = new Set(selected)
     for (const { id } of changed) {
       if (add) next.add(id)
@@ -147,7 +145,11 @@ export function SupplyMultiSelector({
 
           {/* Supplies list. A short screen has no room for it, so there the whole dialog scrolls */}
           <div className="flex-1 overflow-y-auto border rounded-md scrollbar-thin scrollbar-thumb-muted-foreground/30 scrollbar-track-transparent hover:scrollbar-thumb-muted-foreground/50 [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
-            {shown.length === 0 ? (
+            {loading ? (
+              <Loading compact message={tCommon('loading')} />
+            ) : loadFailed ? (
+              <LoadFailedLine title={t('wizard.supplies_error')} onRetry={retry} className="justify-center p-8" />
+            ) : shown.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">{emptyText()}</div>
             ) : (
               <div className="divide-y">

@@ -19,7 +19,7 @@ import {
 } from './service-draft'
 import { ServiceForm } from './ServiceForm'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
-import { useRecipeSupplies, useSeveralSupplies } from './use-recipe-supplies'
+import { useRecipeSupplies, useSeveralSupplies, type ClinicSupplies } from './use-recipe-supplies'
 
 interface CategoryOption {
   id?: string
@@ -31,7 +31,7 @@ interface CategoryOption {
 interface ServiceEditorModalProps {
   /** Null to create a new one */
   service: EditableService | null
-  supplies: any[]
+  clinicSupplies: ClinicSupplies
   categories: CategoryOption[]
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
@@ -51,7 +51,7 @@ function categoryName(categories: CategoryOption[], stored: string): string {
 }
 
 /** It is mounted when it opens, so each service starts with its own data. */
-export function ServiceEditorModal({ service, supplies, categories, costPerMinuteCents, onClose, onSave }: ServiceEditorModalProps) {
+export function ServiceEditorModal({ service, clinicSupplies, categories, costPerMinuteCents, onClose, onSave }: ServiceEditorModalProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const initialDraft = useMemo(() => {
@@ -59,7 +59,7 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
     return draft.supplies.length > 0 ? draft : { ...draft, supplies: [EMPTY_LINE] }
   }, [service])
   const form = useForm<ServiceDraft>({ resolver: zodResolver(serviceDraftSchema), defaultValues: initialDraft })
-  const { prices, options } = useRecipeSupplies(supplies, service as any)
+  const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, service as any)
   const several = useSeveralSupplies(form)
   const save = useDialogSave(true, onSave, onClose)
 
@@ -94,6 +94,7 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
             <ServiceForm
               service={service}
               categoryLabel={categoryName(categories, draft.category)}
+              clinicSupplies={clinicSupplies}
               supplyOptions={options}
               onAddSeveral={() => several.setOpen(true)}
               figures={figures}
@@ -105,7 +106,7 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
       <SupplyMultiSelector
         open={several.open}
         onOpenChange={several.setOpen}
-        supplies={supplies}
+        clinicSupplies={clinicSupplies}
         onConfirm={several.add}
         alreadySelectedIds={draft.supplies.map((line) => line.supply_id).filter(Boolean)}
         t={t}

@@ -7,7 +7,7 @@ import { useSwrApi } from '@/hooks/use-swr-api'
 import { formatCurrency } from '@/lib/money'
 import type { RecipeDraftLine, SupplyPrices } from './service-draft'
 
-interface ListedSupply {
+export interface ListedSupply {
   id: string
   name: string
   price_cents?: number
@@ -21,11 +21,37 @@ interface ServiceWithRecipe {
 
 const NONE: ListedSupply[] = []
 
+/** An empty list only means that the clinic has no supplies when it is neither loading nor failed. */
+export interface ClinicSupplies {
+  supplies: ListedSupply[]
+  loading: boolean
+  loadFailed: boolean
+  retry: () => Promise<void>
+}
+
 /** Supplies of the clinic. Whoever only looks at the services may not have access to them, so they are not asked for. */
-export function useClinicSupplies(clinicId: string | undefined, enabled: boolean) {
+export function useClinicSupplies(clinicId: string | undefined, enabled: boolean): ClinicSupplies {
   const address = enabled && clinicId ? `/api/supplies?clinicId=${encodeURIComponent(clinicId)}` : null
-  const { data } = useSwrApi<{ data: ListedSupply[] }>(address, { revalidateOnFocus: true })
-  return Array.isArray(data?.data) ? data.data : NONE
+  const { data, error, refresh } = useSwrApi<{ data: ListedSupply[] }>(address, {
+    revalidateOnFocus: true,
+    keepPreviousData: false, // The ones of the previous clinic are not for this one
+  })
+  const [retrying, setRetrying] = useState(false)
+
+  const retry = useCallback(async () => {
+    setRetrying(true)
+    await refresh()
+    setRetrying(false)
+  }, [refresh])
+
+  // The app also tries again by itself. The notice stays meanwhile, so it does not come and go
+  const loadFailed = !data && Boolean(error) && !retrying
+  return {
+    supplies: Array.isArray(data?.data) ? data.data : NONE,
+    loading: enabled && !data && !loadFailed,
+    loadFailed,
+    retry,
+  }
 }
 
 /** Supplies that a recipe can use: the ones of the clinic, and the ones the service already has. */
