@@ -6,23 +6,23 @@ El encargo completo y sus reglas están en el mensaje con el que se abrió la se
 
 ## Dónde va
 
-- Los errores confirmados están corregidos en el código, con sus pruebas cortas pasando y sin errores de tipos nuevos (187, los
-  mismos de `main`). La versión de producción compila y el código inicial de `/` bajó de 437 a 307 kB.
+- Los errores confirmados están corregidos, con sus pruebas cortas pasando y sin errores de tipos nuevos (187, los mismos de `main`).
 - Las dos revisiones de otro agente (guardar la meta mensual y permisos) ya se hicieron y quedaron sin cambios pedidos. No se repiten.
-- Comprobado dentro de la app: números contra los datos crudos, meta mensual, permisos, respuestas que fallan o tardan, teclado,
-  marketing, monedas, "Todo el tiempo", días trabajados y la gráfica de servicios.
-- Lo que la zona de cálculo encontró en archivos de esta zona está atendido. Además se probó en una copia aparte, sin unir ramas, el
-  código de esta rama junto con el de las otras siete: sin errores de tipos en esta zona y con sus 205 pruebas pasando.
+- La velocidad ya se midió y está en la sección 9 del documento.
+- El barrido de tamaños ya se hizo: 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 y 844x390, en claro y oscuro, en español e
+  inglés, con la clínica de prueba, una vacía y una con un solo dato.
+- El código de esta rama se probó en una copia aparte junto con el de las otras siete, sin unir ramas: sin errores de tipos en esta zona
+  y con sus 209 pruebas pasando.
 
 ## Qué falta, en este orden
 
-1. La velocidad ya se midió y está en la sección 9 del documento.
-2. **Dos pasadas completas seguidas sin errores nuevos.** El barrido de tamaños ya se hizo: 320, 360, 390, 430, 768, 1024, 1280, 1440,
-   1920 y 844x390, en claro y oscuro, en español e inglés, con la clínica de prueba, una vacía y una con un solo dato.
+1. **La segunda pasada por todas las pantallas está en curso** (24 de diciembre), con cinco buscadores: teléfono, números, gráficas y
+   marketing, teclado y fallas, tableta e inglés. Lo que encuentren se comprueba, se corrige y se escribe en el documento. Después va
+   otra pasada, hasta que dos seguidas no encuentren nada nuevo.
+2. Probar en la app que una pestaña cuyo código no se puede bajar lo dice y deja reintentar (`panel/LazyPiece.tsx`). Sus pruebas pasan.
 3. **Los cinco usos reales** del encargo.
-4. Quitar de `2026-12-23-debug-panel.md` los "pendiente de repetir en la app" de lo ya visto, borrar este archivo y correr una sola vez
-   `npm run test:dental`, `npm run typecheck:dental` y `npm run i18n:check:dental`. Lo que ya traía `main`: 10 pruebas rotas y 187
-   errores de tipos.
+4. Borrar este archivo y correr una sola vez `npm run test:dental`, `npm run typecheck:dental` y `npm run i18n:check:dental`. Lo que ya
+   traía `main`: 10 pruebas rotas y 187 errores de tipos.
 5. No se hace PR. La entrega termina con `CHECKPOINT_READY <sha>`.
 
 ## Para quien junte las ramas
@@ -61,7 +61,6 @@ Con metas propias: $150,000 da 52% y 16 días al ritmo actual con 9 por delante,
 ## Cosas que conviene saber
 
 - Un globo de una gráfica se queda quieto si el reloj del navegador de prueba está detenido.
-- `next/dynamic` solo compila si sus opciones van escritas dentro de cada llamada. Tipos y pruebas no lo detectan.
 - El costo variable automático usa los últimos 90 días del reloj del servidor, así que con el reloj simulado sale el 35% por defecto.
 - `messages/en-overrides.json` y `messages/es-overrides.json` le ganan a `en.json` y `es.json`.
 - Cada navegador de prueba tiene que iniciar sesión por su cuenta, porque el pase de sesión cambia con cada uso.

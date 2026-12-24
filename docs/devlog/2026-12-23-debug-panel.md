@@ -561,8 +561,10 @@ Palabras que se repiten abajo:
 - **Causa:** `app/page.tsx` tenía 893 líneas y al abrir cargaba los datos y las gráficas de las cuatro pestañas. La
   lista de clínicas se pedía 8 veces, y los costos fijos, los activos y el horario, 3 veces cada uno.
 - **Qué cambió:** cada pestaña pide lo suyo cuando se abre y cada dato se pide una vez. El código de las gráficas baja
-  mientras se lee la sesión, que es cuando la red está libre, y mientras llega su lugar ya tiene el tamaño final.
-  `app/page.tsx` quedó en 140 líneas. El código que se baja antes de pintar pasó de 437 a 308 kB.
+  mientras se lee la sesión, que es cuando la red está libre, y mientras llega su lugar ya tiene el tamaño final. Si el
+  código de una pestaña no se puede bajar, la pestaña lo dice y deja reintentar, sin tirar la app
+  (`panel/LazyPiece.tsx`). `app/page.tsx` quedó en 140 líneas. El código que se baja antes de pintar pasó de 437 a 308
+  kB.
 - **Cómo se comprobó:** con red lenta, tres veces cada versión.
 
 | Al abrir | Antes | Ahora |
@@ -679,9 +681,6 @@ pantalla los usa. Se pueden borrar.
 - **Días de trabajo.** Una migración vieja puso lunes a sábado a todas las clínicas. La rama de costos ignora esa semana
   si nadie la eligió (`app/api/settings/time/time-settings-record.ts`) y la de cálculo la usa
   (`lib/calc/time-settings.ts`). Con 20 días escritos, mayo tendría 20 en la meta y 26 en la capacidad.
-- **Pantalla de Tiempo.** La rama de costos reconoce la falta de permiso por el texto `Forbidden`
-  (`hooks/use-time-settings.ts`) y la de plataforma ya lo devuelve traducido (`hooks/use-api.ts`). Quien no puede ver
-  activos vería una falla de carga.
 - **Horas por día.** La ayuda dice de 1 a 16 en la rama de piezas y la de costos acepta hasta 24.
 - **Paciente nuevo.** En la rama de pacientes, la primera visita sale del primer tratamiento completado o de la fecha
   escrita. En la de cálculo, de la primera cita sin cancelar hasta hoy. El filtro de Pacientes y la tarjeta Nuevos
