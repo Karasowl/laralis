@@ -38,7 +38,7 @@ const RADIAN = Math.PI / 180
 export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: ServicePieProps) {
   const t = useTranslations('dashboardComponents.serviceBreakdown')
   const tCommon = useTranslations('common')
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [chosen, setChosen] = useState<string | null>(null)
 
   const slices = useMemo(() => buildServiceSlices(data, colorsOf).map((slice) => ({
     ...slice,
@@ -46,8 +46,9 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
     name: slice.isOthers ? t('others', { count: slice.services }) : slice.name,
   })), [data, colorsOf, t])
 
-  const active = activeIndex === null ? undefined : slices[activeIndex]
-  const toggle = (index: number) => setActiveIndex((current) => (current === index ? null : index))
+  const activeIndex = slices.findIndex((slice) => slice.id === chosen)
+  const active = slices[activeIndex]
+  const toggle = (id: string) => setChosen((current) => (current === id ? null : id))
 
   return (
     <>
@@ -81,13 +82,13 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
                 </text>
               )
             }}
-            activeIndex={activeIndex ?? undefined}
+            activeIndex={active ? activeIndex : undefined}
             activeShape={({ outerRadius = 0, ...sector }: PieSectorDataItem) => (
               <Sector {...sector} outerRadius={outerRadius + 8} />
             )}
-            onClick={(_, index) => toggle(index)}
+            onClick={(_, index) => toggle(slices[index].id)}
           >
-            {slices.map((slice, index) => <Cell key={index} fill={slice.fill} />)}
+            {slices.map((slice) => <Cell key={slice.id} fill={slice.fill} />)}
           </Pie>
           <Tooltip
             content={({ active: visible, payload }) => {
@@ -104,16 +105,16 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
       </ResponsiveContainer>
 
       <ul className="mt-2 flex flex-wrap justify-center gap-1">
-        {slices.map((slice, index) => (
-          <li key={index} className="max-w-full">
+        {slices.map((slice) => (
+          <li key={slice.id} className="max-w-full">
             <button
               type="button"
-              aria-pressed={activeIndex === index}
-              onClick={() => toggle(index)}
+              aria-pressed={active === slice}
+              onClick={() => toggle(slice.id)}
               className={cn(
                 'flex min-h-11 max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-muted [@media(pointer:fine)]:min-h-8',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                activeIndex === index && 'bg-muted ring-1 ring-primary'
+                active === slice && 'bg-muted ring-1 ring-primary'
               )}
             >
               <span
@@ -142,7 +143,7 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
               variant="ghost"
               size="icon"
               className="-my-2.5 -mr-2.5 shrink-0"
-              onClick={() => setActiveIndex(null)}
+              onClick={() => setChosen(null)}
               aria-label={tCommon('close')}
             >
               <X className="h-4 w-4" aria-hidden="true" />

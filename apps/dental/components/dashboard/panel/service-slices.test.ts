@@ -9,7 +9,7 @@ describe('buildServiceSlices', () => {
 
   it('gives the whole circle to a single service', () => {
     expect(buildServiceSlices([{ name: 'Limpieza', value: 80_000 }])).toEqual([
-      { name: 'Limpieza', value: 80_000, share: 100, services: 1, isOthers: false, color: 0 },
+      { id: 'Limpieza|0', name: 'Limpieza', value: 80_000, share: 100, services: 1, isOthers: false, color: 0 },
     ])
   })
 

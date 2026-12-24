@@ -10,6 +10,8 @@ export interface ServiceAmount {
 }
 
 export interface ServiceSlice extends ServiceAmount {
+  /** Follows the service when new numbers change the order. */
+  id: string
   /** From 0 to 100. Not `percent`: the chart library has its own, from 0 to 1, and a field with that name replaces it. */
   share: number
   /** How many services this slice groups. Only "others" has more than one. */
@@ -54,8 +56,12 @@ export function buildServiceSlices(
   ))
   const free = Array.from({ length: maxSlices }, (_, color) => color).filter((color) => !known.includes(color))
 
+  // Two services may share a name
+  const repeated = (name: string, index: number) => alone.slice(0, index).filter((item) => item.name === name).length
+
   const slices = alone.map((item, index) => ({
     ...item,
+    id: `${item.name}|${repeated(item.name, index)}`,
     share: (item.value / total) * 100,
     services: 1,
     isOthers: false,
@@ -66,7 +72,15 @@ export function buildServiceSlices(
   const value = rest.reduce((sum, item) => sum + item.value, 0)
   return [
     ...slices,
-    { name: '', value, share: (value / total) * 100, services: rest.length, isOthers: true, color: maxSlices - 1 },
+    {
+      id: 'others',
+      name: '',
+      value,
+      share: (value / total) * 100,
+      services: rest.length,
+      isOthers: true,
+      color: maxSlices - 1,
+    },
   ]
 }
 
