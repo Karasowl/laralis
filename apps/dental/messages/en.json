@@ -4822,6 +4822,8 @@
       "totalRevenue": "Revenue Generated",
       "totalROI": "Total ROI",
       "noInvestmentBasis": "No investment basis",
+      "withoutCampaign": "No campaign",
+      "withoutCampaignHint": "Advertising that was not linked to any campaign, so it is not known who it brought",
       "overview": {
         "totalInvestment": "Total Investment",
         "totalRevenue": "Revenue Generated",

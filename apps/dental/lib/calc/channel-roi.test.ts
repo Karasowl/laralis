@@ -38,14 +38,22 @@ describe('buildChannelRoi', () => {
     expect(result.summary.bestChannel).toMatchObject({ name: 'Facebook' })
   })
 
-  it('does not charge anyone the marketing money without a campaign, so a free one stays free', () => {
+  it('leaves the marketing money without a campaign apart, so a free one stays free', () => {
     const result = buildChannelRoi({
       ...base,
-      expenses: [...base.expenses, { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
+      expenses: [
+        ...base.expenses,
+        { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' },
+        // Its campaign does not exist any more
+        { amount_cents: 5000, expense_date: '2026-09-08', campaign_id: 'gone', category_id: 'mkt' },
+      ],
     })
 
     expect(byId(result, 'fb').investmentCents).toBe(100000)
     expect(byId(result, 'vol')).toMatchObject({ investmentCents: 0, roi: { value: null } })
+    expect(result.withoutCampaignCents).toBe(45000)
+    // Nothing is lost on the way: the parts add up to what was spent on marketing
+    expect(result.summary.totalMarketingExpensesCents).toBe(145000)
   })
 
   it('counts who was new in the period and what they paid in it, not who came back', () => {

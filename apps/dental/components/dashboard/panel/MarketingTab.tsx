@@ -79,7 +79,9 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
       )}
 
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
-        {() => <MarketingROITable campaigns={shown} isNew={isNew} />}
+        {({ summary }) => (
+          <MarketingROITable campaigns={shown} withoutCampaignCents={summary.withoutCampaignCents} isNew={isNew} />
+        )}
       </PanelBlock>
 
       <PanelBlock query={acquisition} skeleton={<Skeleton className="h-96" />}>

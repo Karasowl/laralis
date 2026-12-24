@@ -66,6 +66,25 @@ describe('GET /api/marketing/campaigns/roi', () => {
     ])
   })
 
+  it('says apart what was spent without a campaign', async () => {
+    const { summary } = await results()
+
+    expect(summary).toMatchObject({
+      totalInvestmentCents: 900000, withoutCampaignCents: 300000, totalRevenueCents: 2000000, totalPatientsCount: 2,
+    })
+    // A platform alone does not answer for it
+    expect((await results(`${DECEMBER}&platformId=meta`)).summary).toMatchObject({
+      totalInvestmentCents: 600000, withoutCampaignCents: 0,
+    })
+  })
+
+  it('says it also in a clinic without campaigns', async () => {
+    app.reset({ expenses: [ad('flyers', '2026-12-05', 300000, null)] })
+    await app.signIn(ANA, CENTRO)
+
+    expect(await results()).toMatchObject({ data: [], summary: { totalInvestmentCents: 300000, withoutCampaignCents: 300000 } })
+  })
+
   it('counts who came in May in May', async () => {
     const { data } = await results('startDate=2026-05-01&endDate=2026-05-31')
 

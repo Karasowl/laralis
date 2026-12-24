@@ -38,6 +38,8 @@ type RankedChannel = { name?: string | null; roi: number | null; patients: numbe
 
 export interface ChannelRoiResult {
   channels: ChannelRoi[]
+  /** Marketing money that nobody linked to a campaign, so it is not known who it brought. */
+  withoutCampaignCents: number
   summary: {
     totalPatients: number
     totalMarketingExpensesCents: number
@@ -92,11 +94,15 @@ export function buildChannelRoi(input: ChannelRoiInput): ChannelRoiResult {
     }
   }).sort((a, b) => (b.roi.value ?? Number.NEGATIVE_INFINITY) - (a.roi.value ?? Number.NEGATIVE_INFINITY))
 
+  const known = new Set(input.campaigns.map(campaign => String(campaign.id)))
   const comparable = channels.filter(channel => channel.roi.value !== null)
   const worstFirst = [...comparable].reverse()
 
   return {
     channels,
+    withoutCampaignCents: sumCents(
+      marketingExpenses.filter(expense => !expense.campaign_id || !known.has(String(expense.campaign_id)))
+    ),
     summary: {
       totalPatients: campaignByPatient.size,
       totalMarketingExpensesCents: sumCents(marketingExpenses),

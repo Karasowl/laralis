@@ -20,6 +20,7 @@ function statusOf(campaign: CampaignRow): CampaignROI['status'] {
  * GET /api/marketing/campaigns/roi
  *
  * Return of each campaign in a period: what was spent on it and what its new patients paid.
+ * The marketing money without a campaign comes in the summary, never shared among them.
  *
  * Query params: clinicId, startDate, endDate, includeArchived, platformId
  */
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
     };
 
     const rows = await readCampaignRows(clinicId, period);
-    const { channels } = buildChannelRoi({ ...period, ...rows });
+    const { channels, withoutCampaignCents } = buildChannelRoi({ ...period, ...rows });
     const resultOf = new Map(channels.map((channel) => [channel.campaign.id, channel]));
     const platformOf = new Map(rows.categories.map((category) => [String(category.id), category]));
 
@@ -89,10 +90,13 @@ export async function GET(request: NextRequest) {
       data.reduce((sum, campaign) => sum + campaign[key], 0);
     const investmentCents = total('investmentCents');
     const revenueCents = total('revenueCents');
+    // A platform alone does not answer for the money that has no campaign
+    const looseCents = platformId ? 0 : withoutCampaignCents;
     const answer: CampaignROIResponse = {
       data,
       summary: {
-        totalInvestmentCents: investmentCents,
+        totalInvestmentCents: investmentCents + looseCents,
+        withoutCampaignCents: looseCents,
         totalRevenueCents: revenueCents,
         totalPatientsCount: total('patientsCount'),
         averageROI: investmentCents > 0 ? ((revenueCents - investmentCents) / investmentCents) * 100 : null,

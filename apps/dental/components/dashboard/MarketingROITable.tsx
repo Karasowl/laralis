@@ -21,11 +21,13 @@ const STATUS: Record<CampaignROI['status'], { key: 'active' | 'paused' | 'comple
 
 interface MarketingROITableProps {
   campaigns: CampaignROI[]
+  /** Marketing money of the period that was not linked to any campaign. */
+  withoutCampaignCents?: number
   /** The clinic never had a campaign, which is not the same as none in this period. */
   isNew?: boolean
 }
 
-export function MarketingROITable({ campaigns, isNew = false }: MarketingROITableProps) {
+export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew = false }: MarketingROITableProps) {
   const t = useTranslations('dashboardComponents.marketingROI')
   const tMarketing = useTranslations('dashboard.marketing')
   const { format, formatPercent } = usePanelCurrency()
@@ -54,7 +56,7 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
         <CardDescription>{t('individual_campaign_performance')}</CardDescription>
       </CardHeader>
 
-      {campaigns.length === 0 ? (
+      {campaigns.length === 0 && withoutCampaignCents === 0 ? (
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="py-8 text-center text-muted-foreground">
             <Megaphone className="mx-auto mb-3 h-12 w-12 opacity-20" aria-hidden="true" />
@@ -65,7 +67,7 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
         <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
           <dl className="grid grid-cols-1 gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-3 sm:gap-4 sm:p-4">
             {[
-              { icon: DollarSign, label: t('totalInvestment'), value: format(totals.investmentCents), tone: 'neutral' as const },
+              { icon: DollarSign, label: t('totalInvestment'), value: format(totals.investmentCents + withoutCampaignCents), tone: 'neutral' as const },
               { icon: Target, label: t('totalRevenue'), value: format(totals.revenueCents), tone: 'neutral' as const },
               { icon: TrendingUp, label: t('totalROI'), value: roiText(totals.roi, 1), tone: roiTone(totals.roi) },
             ].map(({ icon: Icon, label, value, tone }) => (
@@ -112,6 +114,13 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
                     <TableCell>{statusBadge(campaign.status)}</TableCell>
                   </TableRow>
                 ))}
+                {withoutCampaignCents > 0 && (
+                  <TableRow>
+                    <TableCell className="font-medium">{t('withoutCampaign')}</TableCell>
+                    <TableCell className="text-right tabular-nums">{format(withoutCampaignCents)}</TableCell>
+                    <TableCell colSpan={4} className="text-xs text-muted-foreground">{t('withoutCampaignHint')}</TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>
@@ -150,6 +159,16 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
                 </dl>
               </li>
             ))}
+            {withoutCampaignCents > 0 && (
+              <li className="space-y-2 rounded-lg border p-3 text-xs">
+                <p className="text-sm font-medium">{t('withoutCampaign')}</p>
+                <dl>
+                  <dt className="text-muted-foreground">{t('table.investment')}</dt>
+                  <dd className="font-medium tabular-nums"><FitAmount amount={format(withoutCampaignCents)} /></dd>
+                </dl>
+                <p className="text-muted-foreground">{t('withoutCampaignHint')}</p>
+              </li>
+            )}
           </ul>
 
           <CampaignInsights campaigns={campaigns} />
