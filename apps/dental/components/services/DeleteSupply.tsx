@@ -27,6 +27,7 @@ export function DeleteSupply({ supply, onDelete, onClose }: DeleteSupplyProps) {
   }, [problem])
 
   const confirm = async () => {
+    if (deleting) return
     setDeleting(true)
     const result = await onDelete(supply.id)
     if (!result.ok) setProblem(problemText(result, t('supplies.deleteError')))
@@ -40,7 +41,14 @@ export function DeleteSupply({ supply, onDelete, onClose }: DeleteSupplyProps) {
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" className="px-4" onClick={onClose}>{t('common.cancel')}</Button>
-        <Button type="button" variant="destructive" className="px-4" disabled={deleting} onClick={confirm}>
+        {/* A disabled button would lose the keyboard, and Enter could not try again when it fails */}
+        <Button
+          type="button"
+          variant="destructive"
+          className="px-4 aria-disabled:opacity-50"
+          aria-disabled={deleting}
+          onClick={confirm}
+        >
           {t(deleting ? 'common.deleting' : 'common.delete')}
         </Button>
       </div>
