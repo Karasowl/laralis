@@ -84,7 +84,7 @@ function classifyService(
   medianSales: number,
   medianProfitPerSale: number
 ): ServiceROI['category'] {
-  const isHighFrequency = service.total_sales >= medianSales
+  const isHighFrequency = service.total_sales > 0 && service.total_sales >= medianSales
   // Being the best of a losing group is not a high profit
   const isHighProfit = service.avg_profit_per_sale_cents > 0
     && service.avg_profit_per_sale_cents >= medianProfitPerSale
@@ -175,7 +175,7 @@ export function buildRoiAnalysis(
   const servicesWithoutCategory = Array.from(serviceMap.values()).map(service => {
     const totalCostCents = service.total_fixed_cost_cents + service.total_variable_cost_cents
     const totalProfitCents = service.total_revenue_cents - totalCostCents
-    const salesDivisor = Math.max(1, service.sales)
+    const perSale = (cents: number) => service.sales > 0 ? Math.round(cents / service.sales) : 0
     const profitPerHourCents = service.total_minutes > 0
       ? Math.round((totalProfitCents / service.total_minutes) * 60)
       : 0
@@ -190,9 +190,9 @@ export function buildRoiAnalysis(
       total_revenue_cents: service.total_revenue_cents,
       total_cost_cents: totalCostCents,
       total_profit_cents: totalProfitCents,
-      avg_profit_per_sale_cents: Math.round(totalProfitCents / salesDivisor),
-      avg_revenue_per_sale_cents: Math.round(service.total_revenue_cents / salesDivisor),
-      avg_cost_per_sale_cents: Math.round(totalCostCents / salesDivisor),
+      avg_profit_per_sale_cents: perSale(totalProfitCents),
+      avg_revenue_per_sale_cents: perSale(service.total_revenue_cents),
+      avg_cost_per_sale_cents: perSale(totalCostCents),
       total_minutes: service.total_minutes,
       profit_per_hour_cents: profitPerHourCents,
       roi_percentage: roiPercentage
@@ -201,7 +201,7 @@ export function buildRoiAnalysis(
 
   // Calculate medians for classification. Services that no longer exist are not one
   // service, and nobody can promote them or change their price.
-  const rankedServices = servicesWithoutCategory.filter(s => s.service_id !== UNKNOWN_SERVICE_ID)
+  const rankedServices = servicesWithoutCategory.filter(s => s.service_id !== UNKNOWN_SERVICE_ID && s.total_sales > 0)
   const salesValues = rankedServices.map(s => s.total_sales)
   const profitPerSaleValues = rankedServices.map(s => s.avg_profit_per_sale_cents)
 
@@ -235,10 +235,11 @@ export function buildRoiAnalysis(
 
   const existing = services.filter(s => s.service_id !== UNKNOWN_SERVICE_ID)
   const topProfitService = existing[0] || null
-  const topProfitPerSaleService = [...existing].sort((a, b) =>
+  const sold = existing.filter(s => s.total_sales > 0)
+  const topProfitPerSaleService = [...sold].sort((a, b) =>
     b.avg_profit_per_sale_cents - a.avg_profit_per_sale_cents
   )[0] || null
-  const topFrequencyService = [...existing].sort((a, b) =>
+  const topFrequencyService = [...sold].sort((a, b) =>
     b.total_sales - a.total_sales
   )[0] || null
 

@@ -47,14 +47,16 @@ describe('service profitability', () => {
     })
   })
 
-  it('gives finite numbers to a service that only has refunds', () => {
-    const { services } = analyze([row({ is_refunded: true })])
+  it('sends to review a service that only has refunds, without an amount per sale', () => {
+    const { services, insights } = analyze([row({ is_refunded: true })])
     expect(services[0]).toMatchObject({
       total_sales: 0,
       total_profit_cents: -10000,
-      avg_profit_per_sale_cents: -10000,
+      avg_profit_per_sale_cents: 0,
       avg_revenue_per_sale_cents: 0,
+      category: 'review',
     })
+    expect(insights.top_frequency_service).toBeNull()
   })
 
   it('keeps the treatments of deleted services in the totals, in one row', () => {
