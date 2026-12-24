@@ -34,15 +34,18 @@ Clínica QA Dental Centro, mayo de 2026, con el reloj del navegador en el 20 de 
 | Meta mensual | 86%, $77,750.00 de $90,092.30 |
 | Punto de equilibrio | $75,076.92 |
 | Ingresos y gastos | $77,750.00 y $10,900.00 |
-| Pacientes atendidos y nuevos | 30 y 30 |
+| Pacientes atendidos y nuevos, hasta el 20 | 20 y 20 |
 | Tratamientos | 31, 30 completados |
 | Utilidad bruta | $75,560.00 (95.6%) |
 | Ganancia real | $66,850.00 (86.0%) |
 | Ticket promedio | $2,633.33 |
-| CAC y ROAS | $220.00 y 9.5x |
+| CAC, valor por paciente y ROAS, hasta el 20 | $330.00, $2,500.00 y 7.6x |
 | Del 14 al 20 de mayo | $20,500.00 y 7 pacientes |
 | Semana del 18 al 24 de mayo | $32,500.00 |
 | Abril | $0.00 |
+
+Los datos de prueba tienen tratamientos completados después del 20. Con el reloj en junio, Mes pasado dice 30 pacientes, CAC $220.00, valor
+por paciente $2,633.33 y ROAS 9.5x.
 
 Con metas propias: $150,000 da 52% y 16 días al ritmo actual con 9 por delante, $200,000 da 27 días, $95,000 da 4 días y $80,000 da
 97%. Guardar una meta de verdad cambia los ajustes de la clínica de prueba, así que después va `npm run dev:cloud -- --reseed`.

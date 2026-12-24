@@ -233,6 +233,21 @@ Palabras que se repiten abajo:
 - **Qué cambió:** `panel/tones.ts` tiene un solo juego de tonos para los dos modos.
 - **Cómo se comprobó:** pendiente de repetir en la app (GR-19).
 
+### 4.8 Con el teclado no se podía leer el monto de cada día
+- **Qué veía la persona:** ninguna gráfica recibía el foco, y el monto de cada día no está escrito en otro lugar.
+- **Causa:** la librería de gráficas sabe moverse con las flechas, pero esa opción estaba apagada.
+- **Qué cambió:** Ingresos vs Gastos, Tendencias de Adquisición y Evolución del CAC reciben el foco y las flechas pasan de un día
+  al siguiente. `panel/KeyboardChart.tsx` cuida que un toque no regrese el globo al primer día, y que el globo se quite al salir.
+- **Cómo se comprobó:** pendiente de repetir en la app (RS-35).
+
+### 4.9 Montos fuera de su tarjeta a 1024 y en teléfonos angostos
+- **Qué veía la persona:** a 1024, "$10,900.00" salía de su tarjeta y en Punto de Equilibrio "$15,015.38 (20.0%)" la cruzaba. A 320
+  los montos de Desglose de Ganancias salían 10 px, y con siete cifras la meta quedaba escrita sobre Días trabajados.
+- **Causa:** el menú lateral aparece justo a 1024 y se queda con 256 px, y en ese mismo ancho se pasaba a cuatro columnas. En el
+  teléfono los renglones no podían partirse.
+- **Qué cambió:** las cuatro columnas empiezan a 1280. En el teléfono, el monto que no cabe baja completo a su propio renglón.
+- **Cómo se comprobó:** pendiente de repetir en la app (RS-16).
+
 ## 5. Rentabilidad
 
 ### 5.1 Un servicio que pierde dinero salía como "Estrella, ¡Mantener!"
@@ -318,7 +333,7 @@ Palabras que se repiten abajo:
 - **Qué veía la persona:** "Adquisición en declive, -100%" en un mes con 30 pacientes nuevos. CAC $0.00 "Excelente" sin que
   llegara nadie. "Crítico, no es sostenible" sin haber gastado. "Conversión 100%, leads a pacientes" sin leads.
 - **Causa:** los días futuros contaban como cero y la falta de un dato se convertía en 0.
-- **Qué cambió:** las gráficas de pacientes nuevos y de CAC terminan hoy. El crecimiento compara dos mitades iguales del
+- **Qué cambió:** toda la pestaña cuenta hasta hoy. El crecimiento compara dos mitades iguales del
   periodo. Lo que no se puede calcular dice N/D y qué falta para calcularlo, sin etiqueta ni consejo. La conversión solo
   sale cuando hay prospectos registrados, porque sin ellos el servidor manda otra cuenta, los pacientes atendidos entre
   todos los registrados.
@@ -345,6 +360,23 @@ Palabras que se repiten abajo:
 - **Causa:** cinco columnas a un ancho donde el menú ya ocupa 256 px, y textos cortados a dos líneas.
 - **Qué cambió:** las columnas dependen del espacio que hay y las frases salen completas.
 - **Cómo se comprobó:** pendiente de repetir en la app (MK-17).
+
+### 7.7 Una cita futura ya contaba como paciente nuevo
+- **Qué veía la persona:** el 20 de mayo, con $3,000.00 de publicidad, un paciente atendido y dos citas para el 28 y el 29, el panel
+  decía 3 pacientes nuevos y un CAC de $1,000.00.
+- **Causa:** el panel pedía el mes completo, y el servidor toma la fecha de la primera cita aunque no haya llegado.
+- **Qué cambió:** las tarjetas, la tabla y las gráficas de Marketing se piden hasta hoy, igual que los pacientes nuevos del resumen.
+  La fecha límite está en `panel/panel-period.ts`, con pruebas.
+- **Cómo se comprobó:** pendiente de repetir en la app (MV-5).
+
+### 7.8 Archivar una campaña borraba sus resultados
+- **Qué veía la persona:** mayo tenía una campaña con $3,000.00 de gasto y $7,500.00 de ingresos. Al archivarla, el mes decía que no
+  hubo campañas y ofrecía crear la primera.
+- **Causa:** la consulta deja fuera las archivadas si no se piden, y el panel no las pedía.
+- **Qué cambió:** las archivadas siguen en los meses donde gastaron o trajeron a alguien, con la etiqueta Completada. El botón de crear
+  la primera solo sale en una clínica que nunca tuvo una. En la gráfica cada campaña dice su plataforma, para distinguir dos que
+  se llaman igual.
+- **Cómo se comprobó:** pendiente de repetir en la app (MV-3).
 
 ## 8. Punto de equilibrio
 
@@ -403,7 +435,7 @@ Palabras que se repiten abajo:
 - **Causa:** `app/page.tsx` tenía 893 líneas y cargaba al abrir los datos y las gráficas de las cuatro pestañas. La lista de
   clínicas se pedía 14 veces, los permisos 4 y los costos fijos 4.
 - **Qué cambió:** cada pestaña pide lo suyo cuando se abre, cada dato se pide una vez y las gráficas se bajan después de los
-  números, en un hueco del tamaño final. `app/page.tsx` quedó en 122 líneas.
+  números, en un hueco del tamaño final. `app/page.tsx` quedó en 122 líneas. El código que se baja al abrir pasó de 437 a 307 kB.
 - **Cómo se comprobó:** pendiente de repetir en la app (VELOCIDAD).
 
 ### 9.2 /reports se quedaba en blanco
@@ -444,6 +476,8 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 
 ### Se pierden datos o se guardan mal
 
+Hay además un hueco al borrar que va descrito solo en el mensaje de entrega, porque este repositorio es público.
+
 **A1. Guardar la meta borra los días de trabajo de la clínica.**
 - Cómo se repite: clínica con lunes a sábado guardado. En el panel, lápiz de la meta, escribir un monto y Guardar. El envío lleva
   `working_days_config` en null y el servidor lo escribe encima.
@@ -460,17 +494,21 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 - Cambio: el de A1 y `workingDaysConfigSchema.nullable().optional()`.
 
 **A3. Con dos o más clínicas, la app a veces abre otra clínica sin que nadie lo pida.**
-- Cómo se repite: cuenta con cuatro clínicas y respuestas rápidas. En 5 de 17 cargas abrió otra clínica y cambió la cookie, así que
-  lo que se capture después cae en la clínica equivocada. Con el procesador cuatro veces más lento pasó en 6 de 6.
-- Dónde: `hooks/use-current-clinic.ts:23-35,40`. Si la lista llega antes de leer la cookie, toma la primera clínica. Lo montan
-  `hooks/use-clinic-currency.ts:45`, `components/ui/category-select.tsx:52` y las piezas de `components/ai-assistant`.
-- Cambio: que esos lugares lean `currentClinic` de `useWorkspace()`. Lo más chico es usar `clinicId ?? getCookie('clinicId')` en las
-  líneas 28 y 40. También quita 14 de las 15 peticiones repetidas a `/api/clinics`.
+- Cómo se repite: cuenta con cuatro clínicas y respuestas de 40 a 120 ms. En 35 de 46 cargas abrió la primera de la lista y cambió la
+  clínica guardada, así que lo que se capture después cae en la clínica equivocada. Con respuestas de 300 ms no pasó. Medido con la
+  versión de desarrollo.
+- Dónde: `hooks/use-current-clinic.ts:8,11,28-33`. Si la lista llega antes de leer la clínica guardada, toma la primera y la guarda
+  encima. Después `contexts/workspace-context.tsx:304-342` adopta esa elección. Lo montan `hooks/use-clinic-currency.ts:45`,
+  `components/ui/category-select.tsx:52` y las piezas de `components/ai-assistant`.
+- Cambio: en la línea 8, `useState<string | null>(() => getCookie('clinicId'))`. Probado en el navegador: 0 de 23 cargas. Va con una
+  prueba donde la lista llega antes que el estado. Hay que hacerlo antes de compartir la respuesta de `/api/clinics`, porque con la
+  lista lista desde el inicio pasaría siempre.
 
 **A4. En `/marketing`, Eliminar borra la campaña o la plataforma al primer toque.**
 - Cómo se repite: `/marketing`, tres puntos de una campaña, Eliminar. El borrado sale sin preguntar.
 - Dónde: `app/settings/marketing/MarketingSettingsClient.tsx:452,571`.
-- Cambio: pasar los dos borrados por `components/ui/ConfirmDialog.tsx`.
+- Cambio: pasar los dos borrados por `components/ui/ConfirmDialog.tsx`, con los textos traducidos, porque sus líneas 56 y 57 traen
+  Confirmar y Cancelar fijos en español.
 
 ### Acceso y cuenta
 
@@ -522,7 +560,7 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 **C2. Una respuesta vieja pisa a la nueva.**
 - Cómo se repite: cambiar dos veces seguidas de periodo con red lenta.
 - Dónde: `hooks/use-api.ts:85,135-140`. `hooks/use-crud-operations.ts:63,81,140` ya lo resuelve con `lastFetchIdRef`.
-- Cambio: lo mismo en `use-api.ts`. Si además se cancelan peticiones, hay que descartarlas, porque la línea 208 las vuelve cero.
+- Cambio: lo mismo en `use-api.ts`, contando solo las lecturas, porque el mismo hook guarda y borra. Si además se cancelan peticiones, hay que descartarlas, porque la línea 208 las vuelve cero.
 
 **C3. Todo el tiempo cobra costos fijos desde enero de 2020.**
 - Cómo se repite: Todo el tiempo en una clínica que empezó en mayo de 2026. Planeado $3,586,993.56 contra $30,193.55 si se cuenta
@@ -578,17 +616,18 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 **C11. Los prospectos del último día no cuentan en la conversión.**
 - Cómo se repite: con el código real de la ruta y tres prospectos repartidos en el periodo cuenta uno, y el último día ninguno.
 - Dónde: `app/api/analytics/marketing-metrics/route.ts:100-103,264-265,283-289` corta en la medianoche UTC del último día.
-- Cambio: comparar por la fecha local, como ya se hace con los tratamientos.
+- Cambio: comparar por la fecha local en los dos extremos. Hoy un prospecto de la noche anterior entra en el periodo siguiente.
 
 **C12. `channel-roi` reparte dos veces el gasto de marketing.**
 - Dónde: `app/api/analytics/channel-roi/route.ts:112-115,182-186`. La pantalla ya no la usa, toma los datos de la tabla.
 - Cambio: corregirla o borrarla.
 
 **C13. Una cita que aún no ocurre cuenta como primera visita.**
-- Cómo se repite: 5 pacientes atendidos en mayo y 3 que solo tienen cita para el 25, 26 y 27. Dice "Pacientes adquiridos 8".
+- Cómo se repite: el 20 de mayo, un paciente atendido y dos con cita Pendiente el 28 y el 29. La ruta dice 3 pacientes nuevos.
 - Dónde: `app/api/reports/summary/route.ts:76`, `app/api/dashboard/patients/route.ts:53`, `acquisition-trends:49`,
   `marketing-metrics:38`, `channel-roi:32` y `cac-trend:35` solo descartan las canceladas.
-- Cambio: contar tratamientos completados al buscar la primera visita, en una función compartida.
+- Cambio: no contar fechas posteriores a hoy, en una función compartida. El panel ya pide pacientes nuevos y Marketing hasta hoy, falta
+  el promedio de nuevos por día. Qué pasa con quien no llegó y se quedó en Pendiente está en las decisiones.
 
 ### Piezas que usa toda la app
 
@@ -596,8 +635,9 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 - Cómo se repite: en Notificaciones, guardar con el servidor respondiendo 500. No sale nada.
 - Dónde: `app/layout.tsx:3,36` monta los avisos de sonner. `components/ui/toaster.tsx` no se monta. Lo usan 11 archivos, entre ellos
   `hooks/use-api.ts`, Recetas, Perfil, Eliminar cuenta y cinco pantallas de Ajustes.
-- Cambio: que `hooks/use-toast.ts` llame a sonner, con un identificador fijo para que diez fallas no den diez avisos, sin avisar los
-  403 de lecturas de fondo, y con el texto traducido (`use-api.ts:109,203` manda el mensaje del servidor en inglés).
+- Cambio: que `hooks/use-toast.ts` llame a sonner, con un identificador fijo por mensaje para que diez fallas no den diez avisos, sin
+  avisar los 403 de lecturas de fondo, y con el texto traducido (`use-api.ts:109,203` manda el mensaje del servidor en inglés). Quitar
+  de paso la suscripción de `use-toast.ts:168-187`, que con cada aviso vuelve a pintar todo lo que usa `useApi`.
 
 **D2. En teléfonos de 320 y 360 el botón del menú queda fuera de la pantalla.**
 - Cómo se repite: abrir cualquier pantalla a 360 con "QA Dental Centro". La página no se desplaza, así que no hay forma de alcanzarlo.
@@ -633,7 +673,9 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 **D7. Este año llega hasta diciembre, y Hoy sigue siendo ayer al pasar la medianoche.**
 - Dónde: `hooks/use-date-filter.ts:41-140,114-122`. El selector termina el año hoy (`date-range-picker.tsx:114-118`), así que el
   botón pierde su nombre.
-- Cambio: terminar hoy, y volver a calcular cuando cambia el día. En el panel ya está resuelto.
+- Cambio: que los dos terminen el 31 de diciembre, y volver a calcular cuando cambia el día. En el panel ya está resuelto.
+- El último día de un mes de 30 días, el botón dice Últimos 30 días en lugar de Este mes, y los domingos Últimos 7 días en lugar de
+  Esta semana. En `date-range-picker.tsx:131-158` hay que probar primero la semana y el mes.
 
 **D8. No hay página para direcciones que no existen ni para fallas de pantalla.**
 - Dónde: faltan `app/not-found.tsx`, `app/error.tsx` y `app/global-error.tsx`. `components/ui/error-boundary.tsx` tiene textos fijos.
@@ -641,7 +683,8 @@ y con funciones reales sobre datos inventados, pero no se pudo repetir dentro de
 
 **D9. La pestaña del navegador no tiene nombre.**
 - Dónde: `app/layout.tsx` no exporta `metadata`.
-- Cambio: título por defecto "Laralis" y uno por pantalla.
+- Cambio: título por defecto "Laralis" ahí, y que `components/ui/PageHeader.tsx` escriba `document.title` con el título que ya recibe.
+  Casi todas las pantallas son de cliente y no pueden exportar el suyo.
 
 **D10. El aviso de insumos por agotarse abre la lista completa.**
 - Dónde: `app/supplies/page.tsx` no lee `filter=low-stock`. Insumos cuenta como bajo desde 10 y el panel desde 0.
@@ -696,8 +739,9 @@ pantalla de carga (`app/loading.tsx`), títulos de Actividad reciente (`app/api/
 etiquetas de fecha (`lib/calc/buckets.ts:103-146`, `charts/revenue/route.ts:39-56`, que tampoco ponen el año cuando el rango cruza
 años).
 
-**F8. Acentos y plurales:** "Ultimos 7 dias" (`messages/es.json:111-113` y `es-overrides.json:90`), "Configuracion guardada con
-exito" (`es.json:2311`), "Campanas" (`es-overrides.json:94-102`) y el subtítulo "Descripción" de `app/settings/workspaces/page.tsx:17`.
+**F8. Faltan acentos en 46 textos de `messages/es.json` y 18 de `es-overrides.json`.** Los que más se ven: "Ultimos 7 dias"
+(`es.json:111-113`), "Configuracion guardada con exito" (`es.json:2311`) y "Campanas" (`es-overrides.json:85-110`). Además el subtítulo
+de `app/settings/workspaces/page.tsx:17` es la palabra "Descripción".
 
 ### Peticiones de más
 
@@ -799,6 +843,11 @@ Estrella. **Recomiendo no clasificar con menos de cinco ventas** y decir que hay
 **20. Confianza del pronóstico.** El "90% de confianza" sale solo de contar tratamientos, no de qué tan parejos son los meses.
 **Recomiendo quitar el porcentaje** y dejar Alta, Media o Baja.
 
+**21. Cuándo se vuelve nuevo un paciente.** En mayo se atendió a una persona y otras dos no llegaron a su primera cita, que se quedó en
+Pendiente. Se gastaron $3,000 en publicidad. Contando la fecha de la cita son 3 nuevos y cada uno costó $1,000. Contando solo citas
+completadas es 1 y costó $3,000. Hoy cuenta la fecha, y el panel deja fuera las que aún no llegan. **Recomiendo contar solo las
+completadas**, porque es el dinero que de verdad trajo a alguien.
+
 Siguen abiertas las dos que ya estaban en `tasks/2026-12-23-convex-only-gaps.md`: si un pago parcial cuenta como ingreso del mes y si el
 promedio de pacientes por día divide entre todos los días del mes.
 
@@ -806,4 +855,6 @@ promedio de pacientes por día divide entre todos los días del mes.
 
 - Recordar el periodo y la pestaña al volver atrás o recargar.
 - Un bloque de primeros pasos para la clínica vacía.
+- Con menos de diez tratamientos, "Pacientes necesarios" usa el precio promedio de los servicios. Un servicio caro que casi no se hace
+  lo sube mucho. Se podría pesar cada precio por las veces que se hizo.
 - En la barra de abajo del teléfono, que hoy no está puesta, Reportes abre lo mismo que Inicio.
