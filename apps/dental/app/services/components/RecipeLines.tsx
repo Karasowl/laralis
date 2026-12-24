@@ -74,7 +74,8 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
                     placeholder={t('select_supply')}
                     searchPlaceholder={tSupplies('search_supply')}
                     emptyText={loading ? tCommon('loading') : loadFailed ? t('wizard.supplies_error') : tSupplies('no_supplies_found')}
-                    className="h-auto min-h-11 py-2 text-left [overflow-wrap:anywhere]"
+                    // The whole name, because two supplies may only differ at the end
+                    className="h-auto min-h-11 sm:h-auto py-2 text-left [overflow-wrap:anywhere] [&>span]:whitespace-normal"
                   />
                 )}
               />
