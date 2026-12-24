@@ -429,6 +429,33 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 120000, is_paid: false })
   })
 
+  it('does not make a debt out of a price typed wrong and corrected by who may not charge', async () => {
+    missingPermissions = ['treatments.mark_paid']
+    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+    const priceIs = async (price_cents: number) => {
+      expect((await PUT(request('PUT', { price_cents, expected_balance_cents: 0 }), on('booked'))).status).toBe(200)
+      return saved('booked')
+    }
+
+    expect(await priceIs(10000)).toMatchObject({ amount_paid_cents: 10000, pending_balance_cents: 0, is_paid: true })
+    expect(await priceIs(1000)).toMatchObject({ amount_paid_cents: 1000, pending_balance_cents: 0 })
+    expect(await priceIs(100000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+    // Nobody paid more than that
+    expect(await priceIs(120000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
+  })
+
+  it('believes the debt that somebody wrote after the price went down', async () => {
+    missingPermissions = ['treatments.mark_paid']
+    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+
+    await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
+    await PUT(request('PUT', { pending_balance_cents: 4000 }), on('booked'))
+    await PUT(request('PUT', { price_cents: 6000 }), on('booked'))
+    await PUT(request('PUT', { price_cents: 100000 }), on('booked'))
+
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 6000, pending_balance_cents: 94000, is_paid: false })
+  })
+
   it('lets who may not charge correct the price of an old one that only says it is paid', async () => {
     missingPermissions = ['treatments.mark_paid']
     Object.assign(saved('booked')!, { amount_paid_cents: 0, pending_balance_cents: null, is_paid: true })

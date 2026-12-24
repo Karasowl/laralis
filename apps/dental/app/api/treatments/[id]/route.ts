@@ -211,7 +211,10 @@ export async function PUT(
         const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
         const priceCents: number = payload.price_cents ?? priceBefore
         // Read from the balance, because some old ones do not say how much was paid
-        const paidBefore = Math.max(0, priceBefore - balanceBefore)
+        const paidOfPrice = Math.max(0, priceBefore - balanceBefore)
+        // A price typed wrong takes with it part of what was paid. It is back when the price is corrected
+        const paidBefore = balanceBefore > 0 ? paidOfPrice : Math.max(paidOfPrice, current.paid_before_lower_price_cents ?? 0)
+        let paidBeforeLowerPrice: number | null = null
 
         if (payload.amount_paid_cents !== undefined) {
           payload.pending_balance_cents ??= Math.max(0, priceCents - payload.amount_paid_cents)
@@ -221,8 +224,12 @@ export async function PUT(
           }
           // A new price does not change what was paid, so what is owed moves with it. One that was paid in
           // full stays that way, unless whoever raises the price may not say that the difference was paid
-          const isStillPaid = balanceBefore === 0 && (!cannotCharge || priceCents <= priceBefore)
+          const isStillPaid = balanceBefore === 0 && (!cannotCharge || priceCents <= paidBefore)
           payload.pending_balance_cents = isStillPaid ? 0 : priceCents - paidBefore
+          if (priceCents < paidBefore) paidBeforeLowerPrice = paidBefore
+        }
+        if (paidBeforeLowerPrice !== (current.paid_before_lower_price_cents ?? null)) {
+          payload.paid_before_lower_price_cents = paidBeforeLowerPrice
         }
         // The screens edit the price and the balance, and what was paid follows from both
         payload.amount_paid_cents ??= Math.max(0, priceCents - payload.pending_balance_cents)
