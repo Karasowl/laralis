@@ -24,7 +24,7 @@ import { BusinessMetricsSkeleton, ChartsSkeleton, PROFIT_GRID, TWO_COLUMNS } fro
 import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
 import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
 import type { ServiceMetric } from './service-slices'
-import type { BreakEven } from './use-break-even'
+import { useBreakEvenNumbers, type BreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
 import type { PanelComparison } from './use-panel-filters'
 import { usePanelQuery, type PanelQuery } from './use-panel-query'
@@ -84,7 +84,7 @@ export function PeriodOverview({
     .filter((service) => service.is_active !== false)
     .map((service) => Number(service.price_cents) || 0)
 
-  const costs = breakEven.numbers
+  const costs = useBreakEvenNumbers(breakEven.answers, range, revenue.data)
   const isMonth = isCurrentCalendarMonth(range)
   const isFinished = isFinishedPeriod(range)
 
@@ -107,7 +107,7 @@ export function PeriodOverview({
               numbers={costs}
               goalCents={breakEven.goalCents}
               onGoalSaved={access.editGoal ? breakEven.setGoalCents : undefined}
-              currentRevenueCents={revenue.data.revenue.current}
+              currentRevenueCents={revenue.data.data.total_cents}
             />
           )
       )}
@@ -157,7 +157,7 @@ export function PeriodOverview({
                 billedRevenueCents={profit.data?.billed_revenue_cents}
                 completedTreatments={kpis.treatmentCount}
                 servicePricesCents={servicePricesCents}
-                currentRevenueCents={revenue.data.revenue.current}
+                currentRevenueCents={revenue.data.data.total_cents}
                 isFinished={isFinished}
                 patientsSeen={patients.data?.patients.attended}
                 patientsPerDay={kpis.avgPatientsPerDay}

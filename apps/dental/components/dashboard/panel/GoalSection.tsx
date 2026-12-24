@@ -33,7 +33,7 @@ export function GoalSection({ clinicId, numbers, goalCents, onGoalSaved, current
         monthlyGoalCents={goalCents}
         currentRevenueCents={currentRevenueCents}
         actualDaysWorked={numbers.workedDays}
-        totalWorkDaysInPeriod={numbers.workDays}
+        totalWorkDaysInPeriod={numbers.workedDays + numbers.remainingWorkDays}
         remainingWorkingDays={numbers.remainingWorkDays}
         onGoalSaved={onGoalSaved}
       />

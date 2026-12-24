@@ -10,7 +10,7 @@ import { currentMonthRange } from '@/components/dashboard/panel/panel-period'
 import { PanelCurrencyProvider, usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
 import { TOUCH_BUTTON } from '@/components/dashboard/panel/touch'
-import { useBreakEven } from '@/components/dashboard/panel/use-break-even'
+import { useBreakEven, useBreakEvenNumbers } from '@/components/dashboard/panel/use-break-even'
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
 import { usePanelQuery } from '@/components/dashboard/panel/use-panel-query'
 import { revenueAddress, type RevenueAnswer } from '@/components/dashboard/panel/use-period-numbers'
@@ -108,7 +108,8 @@ function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: Equilibr
 
   const breakEven = useBreakEven(clinicId, month, { canSeeSettings })
   const income = usePanelQuery<RevenueAnswer>(canSeeIncome ? revenueAddress(clinicId, month) : null, { autoRefresh: true })
-  const { numbers, goalCents } = breakEven
+  const numbers = useBreakEvenNumbers(breakEven.answers, month, income.data)
+  const { goalCents } = breakEven
   const [refreshing, setRefreshing] = useState(false)
 
   // Null while the screen shows the real numbers of the clinic
@@ -127,7 +128,7 @@ function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: Equilibr
     )
   }
 
-  const currentRevenueCents = income.data?.revenue.current ?? 0
+  const currentRevenueCents = income.data?.data.total_cents ?? 0
   const base = baseScenario(numbers, goalCents)
   const scenario = simulation ?? base
   const result = evaluateScenario(numbers, currentRevenueCents, scenario)

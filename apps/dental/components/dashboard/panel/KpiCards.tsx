@@ -94,7 +94,7 @@ export function KpiCards({ numbers, previousNumbers, comparison, period, above }
           color="text-green-600"
           current={numbers.revenue}
           previous={previousNumbers.revenue}
-          read={(data) => data.revenue.current}
+          read={({ data }) => data.total_cents}
           format={format}
         />
         <Kpi

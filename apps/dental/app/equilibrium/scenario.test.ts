@@ -75,14 +75,20 @@ describe('evaluateScenario', () => {
   })
 
   it('counts the days left with the simulated ones', () => {
-    const may20 = new Date(2026, 4, 20, 12)
     const base = baseScenario(data, null)
-    expect(evaluateScenario(data, INCOME, base, may20)).toMatchObject({ daysToTarget: 10, remainingWorkingDays: 10 })
-    // 5 days in a month of 31: by the 20th three went by, at $10,000 a day
-    expect(evaluateScenario(data, INCOME, { ...base, workDays: 5 }, may20)).toMatchObject({
+    expect(evaluateScenario(data, INCOME, base)).toMatchObject({ daysToTarget: 10, remainingWorkingDays: 10 })
+    // Half of a month of 5 days went by, three of them at $10,000 a day
+    expect(evaluateScenario(data, INCOME, { ...base, workDays: 5 })).toMatchObject({
       daysToTarget: 3,
       remainingWorkingDays: 2,
     })
+  })
+
+  it('does not give back the days before the clinic opened', () => {
+    // Opened on the 17th with 26 days a month: 3 went by and 9 are left
+    const opened = { ...data, workDays: 26, workedDays: 3, remainingWorkDays: 9 }
+    const simulated = { ...baseScenario(opened, null), workDays: 13 }
+    expect(evaluateScenario(opened, INCOME, simulated)).toMatchObject({ daysToTarget: 2, remainingWorkingDays: 4 })
   })
 
   it('says when the goal is reached', () => {

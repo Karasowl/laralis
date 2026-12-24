@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useBreakEven } from './use-break-even'
+import { useBreakEven, useBreakEvenNumbers } from './use-break-even'
+import type { RevenueAnswer } from './use-period-numbers'
 
 const MAY = { from: '2026-05-01', to: '2026-05-31' }
 
@@ -21,8 +22,11 @@ beforeEach(() => {
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-const render = (clinicId: string | null = 'clinic', canSeeSettings = true) =>
-  renderHook(() => useBreakEven(clinicId, MAY, { canSeeSettings }))
+const render = (clinicId: string | null = 'clinic', canSeeSettings = true, income: RevenueAnswer | null = null) =>
+  renderHook(() => {
+    const breakEven = useBreakEven(clinicId, MAY, { canSeeSettings })
+    return { ...breakEven, numbers: useBreakEvenNumbers(breakEven.answers, MAY, income) }
+  })
 const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url))
 
 describe('useBreakEven', () => {
@@ -33,6 +37,12 @@ describe('useBreakEven', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.numbers).toMatchObject({ breakEvenCents: 5_000_000, workDays: 26 })
     expect(result.current.goalCents).toBe(9_000_000)
+  })
+
+  it('takes from the income the days that the clinic was open', async () => {
+    const activity = { elapsed_from: '2026-05-17', elapsed_to: '2026-05-20', worked_days: 3 }
+    const { result } = render('clinic', true, { data: { total_cents: 1_000_000, ...activity } })
+    await waitFor(() => expect(result.current.numbers).toMatchObject({ workDays: 26, workedDays: 3, remainingWorkDays: 9 }))
   })
 
   it('never turns a failed request into a goal of zero', async () => {

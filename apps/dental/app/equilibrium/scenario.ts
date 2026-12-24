@@ -1,9 +1,6 @@
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { daysAtPace } from '@/components/dashboard/panel/monthly-goal'
-import { currentMonthRange } from '@/components/dashboard/panel/panel-period'
 import { EquilibriumCalculator } from '@/hooks/use-equilibrium'
-import { estimateConfiguredWorkingDaysInRange } from '@/lib/calc/dates'
-import { parseLocalDate } from '@/lib/date-utils'
 
 export interface Scenario {
   workDays: number
@@ -38,28 +35,20 @@ export function baseScenario(numbers: BreakEvenNumbers, savedGoalCents: number |
 }
 
 /** Working days that went by and that are left, for the days per month of the scenario. */
-function countDays(numbers: BreakEvenNumbers, workDays: number, now: Date) {
-  if (workDays === numbers.workDays) {
-    return { worked: numbers.workedDays, remaining: numbers.remainingWorkDays }
-  }
-  const month = currentMonthRange(now)
-  const days = estimateConfiguredWorkingDaysInRange(
-    parseLocalDate(month.from),
-    parseLocalDate(month.to),
-    workDays,
-    now
-  )
-  return { worked: days.elapsedWorkingDays, remaining: days.remainingWorkingDays }
+function countDays({ workDays, workedDays, remainingWorkDays }: BreakEvenNumbers, simulatedDays: number) {
+  const share = workDays > 0 ? simulatedDays / workDays : 0
+  const total = Math.round((workedDays + remainingWorkDays) * share)
+  const worked = Math.min(total, Math.round(workedDays * share))
+  return { worked, remaining: total - worked }
 }
 
 export function evaluateScenario(
   numbers: BreakEvenNumbers,
   currentRevenueCents: number,
-  scenario: Scenario,
-  now: Date = new Date()
+  scenario: Scenario
 ) {
   const { manualTargetCents } = scenario
-  const days = countDays(numbers, scenario.workDays, now)
+  const days = countDays(numbers, scenario.workDays)
   const result = EquilibriumCalculator.calculate(
     numbers.fixedCostsCents,
     scenario.variableCostPercentage,

@@ -25,6 +25,17 @@ export interface BreakEvenAnswers {
   }
 }
 
+/** What the clinic did in a period. While the server does not say it, the calendar decides. */
+export interface PeriodActivity {
+  /** First day with costs to pay, in the month of the first record. */
+  active_from?: string
+  /** Days that went by since the first record. Today counts once a patient was seen. */
+  elapsed_from?: string
+  elapsed_to?: string
+  /** Different days with a completed treatment. */
+  worked_days?: number
+}
+
 export interface BreakEvenNumbers {
   /** noCosts: the clinic has not typed any. unreachable: the variable cost takes all the income. */
   status: 'noCosts' | 'unreachable' | 'ready'
@@ -52,19 +63,27 @@ const VARIABLE_COST_DAYS = 90
 export function buildBreakEven(
   answers: BreakEvenAnswers,
   range: PeriodRange,
-  now: Date = new Date()
+  now: Date = new Date(),
+  activity: PeriodActivity = {}
 ): BreakEvenNumbers {
-  const from = parseLocalDate(range.from)
-  const to = parseLocalDate(range.to)
+  // "All time" does not pay the rent of the years before the clinic had records
+  const { active_from: from = range.from } = activity
+  const { elapsed_from: elapsedFrom = from, elapsed_to: elapsedTo } = activity
 
   const monthlyFixedCents = answers.fixedCosts.data.reduce((sum, cost) => sum + Number(cost.amount_cents || 0), 0)
     + Number(answers.assets.data.monthly_depreciation_cents || 0)
-  const fixedCostsCents = prorateMonthlyAmountForRange(monthlyFixedCents, range.from, range.to)
+  const fixedCostsCents = prorateMonthlyAmountForRange(monthlyFixedCents, from, range.to)
 
   const time = answers.time.data
-  const days = time?.working_days_config
-    ? calculateWorkingDaysInRange(from, to, getEffectivePattern(time.working_days_config))
-    : estimateConfiguredWorkingDaysInRange(from, to, Number(time?.work_days) || DEFAULT_WORK_DAYS, now)
+  const countDays = (first: string, last: string) => (time?.working_days_config
+    ? calculateWorkingDaysInRange(
+        parseLocalDate(first), parseLocalDate(last), getEffectivePattern(time.working_days_config)
+      )
+    : estimateConfiguredWorkingDaysInRange(
+        parseLocalDate(first), parseLocalDate(last), Number(time?.work_days) || DEFAULT_WORK_DAYS, now
+      )
+  )
+  const days = countDays(from, range.to)
 
   const { variableCostPercentage: measured, sampleSize, period } = answers.variableCost.data
   const hasSample = sampleSize > 0
@@ -92,7 +111,12 @@ export function buildBreakEven(
     variableCostSampleSize: sampleSize,
     variableCostDays: period?.days ?? VARIABLE_COST_DAYS,
     workDays: days.workingDays,
-    workedDays: days.elapsedWorkingDays,
-    remainingWorkDays: days.remainingWorkingDays,
+    // A clinic can open more days than its settings say, and they were days of work
+    workedDays: elapsedTo
+      ? Math.max(countDays(elapsedFrom, elapsedTo).workingDays, activity.worked_days ?? 0)
+      : days.elapsedWorkingDays,
+    remainingWorkDays: elapsedTo
+      ? days.workingDays - countDays(from, elapsedTo).workingDays
+      : days.remainingWorkingDays,
   }
 }

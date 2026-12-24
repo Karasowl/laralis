@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBreakEven, type BreakEvenAnswers } from './break-even'
+import { buildBreakEven, type BreakEvenAnswers, type PeriodActivity } from './break-even'
 
 const MAY = { from: '2026-05-01', to: '2026-05-31' }
 const MAY_20 = new Date(2026, 4, 20, 12)
@@ -76,6 +76,56 @@ describe('buildBreakEven', () => {
       breakEvenCents: 0,
       suggestedTargetCents: 0,
       fixedCostsCents: 4_880_000,
+    })
+  })
+})
+
+describe('buildBreakEven with what the clinic did', () => {
+  const may = (activity: PeriodActivity) => buildBreakEven(answers(), MAY, MAY_20, activity)
+
+  it('does not count as worked the days before the clinic opened', () => {
+    // Opened on the 17th: 4 days of 31 went by, 3 of its 26 working days
+    const opened = { active_from: '2026-05-01', elapsed_from: '2026-05-17', elapsed_to: '2026-05-20', worked_days: 3 }
+    expect(may(opened)).toMatchObject({
+      fixedCostsCents: 4_880_000, workDays: 26, workedDays: 3, remainingWorkDays: 9,
+    })
+  })
+
+  it('leaves today ahead until the first patient is seen', () => {
+    const morning = { elapsed_from: '2026-05-01', elapsed_to: '2026-05-19', worked_days: 15 }
+    expect(may(morning)).toMatchObject({ workedDays: 16, remainingWorkDays: 10 })
+  })
+
+  it('counts the days that the clinic opened over the ones of its settings', () => {
+    const busy = { elapsed_from: '2026-05-01', elapsed_to: '2026-05-20', worked_days: 20 }
+    expect(may(busy)).toMatchObject({ workDays: 26, workedDays: 20, remainingWorkDays: 9 })
+  })
+
+  it('has the whole period ahead while none of its days went by', () => {
+    const first = { elapsed_from: '2026-05-01', elapsed_to: '2026-04-30', worked_days: 0 }
+    expect(may(first)).toMatchObject({ workedDays: 0, remainingWorkDays: 26 })
+  })
+
+  it('does not charge all time with the costs of the years before the first record', () => {
+    const allTime = { from: '2000-01-01', to: '2026-05-20' }
+    const activity = {
+      active_from: '2026-04-01', elapsed_from: '2026-04-10', elapsed_to: '2026-05-20', worked_days: 30,
+    }
+    expect(buildBreakEven(answers(), allTime, MAY_20, activity)).toMatchObject({
+      fixedCostsCents: Math.round(4_880_000 + (4_880_000 * 20) / 31),
+      // 26 of April and 17 of May
+      workDays: 43,
+      // From the 10th of April on, 18 and 17
+      workedDays: 35,
+      remainingWorkDays: 0,
+    })
+  })
+
+  it('has nothing to pay in a month before the clinic opened', () => {
+    const april = { from: '2026-04-01', to: '2026-04-30' }
+    const activity = { active_from: '2026-05-01', elapsed_from: '2026-04-01', elapsed_to: '2026-04-30', worked_days: 0 }
+    expect(buildBreakEven(answers(), april, MAY_20, activity)).toMatchObject({
+      status: 'ready', fixedCostsCents: 0, breakEvenCents: 0, remainingWorkDays: 0,
     })
   })
 })

@@ -21,7 +21,7 @@ const ANSWERS: Record<string, unknown> = {
   '/api/assets/summary': { data: { monthly_depreciation_cents: 200_000 } },
   '/api/settings/time': { data: { work_days: 26, hours_per_day: 8, real_pct: 75, monthly_goal_cents: null } },
   '/api/equilibrium/variable-cost': { data: { variableCostPercentage: 35 } },
-  '/api/dashboard/revenue': { revenue: { current: 7_775_000, previous: 0 } },
+  '/api/reports/revenue': { data: { total_cents: 7_775_000 } },
 }
 
 const asked = () => vi.mocked(fetch).mock.calls.map(([address]) => String(address).split('?')[0])
@@ -43,7 +43,7 @@ describe('EquilibriumPage', () => {
     state.access.reports = false
     render(<EquilibriumPage />)
     expect(await screen.findByText('$48,800.00')).toBeTruthy()
-    expect(asked()).not.toContain('/api/dashboard/revenue')
+    expect(asked()).not.toContain('/api/reports/revenue')
     expect(screen.queryByText('$0.00')).toBeNull()
   })
 
