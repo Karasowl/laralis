@@ -76,10 +76,12 @@ function toTreatmentData(row: ImportedRecord): TreatmentData {
  * are clinic-scoped and use listConvexDocumentsByClinic (NOT listConvexTable).
  */
 async function getReportsSummaryRows(clinicId: string, startISO: string, endISO: string) {
-  const [treatmentsRaw, patientsRaw] = await Promise.all([
+  const [treatmentsRaw, patientsRaw, servicesRaw] = await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('patients', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('services', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
+  const serviceIds = new Set(servicesRaw.flatMap(row => [row.id, row.legacyId]).filter(Boolean).map(String))
 
   // Mirror Supabase: treatments filtered by treatment_date in [startISO, endISO].
   const treatmentRowsInRange = (treatmentsRaw || [])
@@ -95,7 +97,8 @@ async function getReportsSummaryRows(clinicId: string, startISO: string, endISO:
 
   const treatments: TreatmentData[] = treatmentRowsInRange
     .filter((row) => row.patient_id)
-    .map(toTreatmentData)
+    // A deleted service has no name, so the lists by service leave it out
+    .map((row) => toTreatmentData(serviceIds.has(String(row.service_id)) ? row : { ...row, service_id: '' }))
 
   // Mirror Supabase: patients filtered by computed patientDate in [startISO, endISO].
   const patients: PatientData[] = (patientsRaw || [])
