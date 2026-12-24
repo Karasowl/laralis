@@ -342,7 +342,7 @@ export default function SetupPage() {
                     }}
                     disabled={locked}
                     aria-current={isActive ? 'step' : undefined}
-                    className={`rounded-xl border px-4 py-2 text-left transition md:min-w-[190px] md:py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`rounded-xl border px-4 py-2 text-left transition md:min-w-[170px] md:py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       locked
                         ? 'cursor-not-allowed opacity-50'
                         : isActive
@@ -356,7 +356,7 @@ export default function SetupPage() {
                       {t('stepper.step', { index: index + 1 })}
                     </span>
                     <p className="text-sm font-semibold leading-tight">{step.title}</p>
-                    <p className="hidden text-xs text-muted-foreground md:line-clamp-2">{step.caption}</p>
+                    <p className="hidden text-xs text-muted-foreground md:block">{step.caption}</p>
                   </button>
                 )
               })}
