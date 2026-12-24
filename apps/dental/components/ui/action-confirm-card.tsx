@@ -4,7 +4,7 @@
  * Card of something Lara proposes. It lists exactly what will be saved, and nothing is saved until
  * the person confirms. The server does nothing if the data changed in the meantime.
  */
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, CheckCircle, Loader2, XCircle } from 'lucide-react'
 import type { ActionChange } from '@/lib/ai/actions/changes'
@@ -96,6 +96,8 @@ export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: Acti
   const locale = numberLocale(useLocale())
   const titleId = useId()
   const [saving, setSaving] = useState(false)
+  // Two quick taps arrive before the button is disabled
+  const busy = useRef(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
 
@@ -111,6 +113,8 @@ export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: Acti
   const savesData = CHANGES_DATA.includes(action)
 
   const confirm = async () => {
+    if (busy.current) return
+    busy.current = true
     setSaving(true)
     setProblem(null)
     try {
@@ -118,6 +122,7 @@ export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: Acti
     } catch (error) {
       console.error('[Lara] The action failed:', error)
       setProblem((error as Error).message)
+      busy.current = false
       setSaving(false)
     }
   }
