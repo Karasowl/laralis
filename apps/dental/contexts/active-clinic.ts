@@ -50,11 +50,17 @@ export function storeFirstClinicId(clinicId: string) {
 }
 
 function storeCookie(clinicId: string): boolean {
-  quietly(() => {
-    document.cookie = `clinicId=${clinicId}; path=/; max-age=${YEAR_IN_SECONDS}; samesite=lax`
-  })
+  writeCookie('clinicId', clinicId)
   return quietly(() => readCookie('clinicId')) === clinicId
 }
+
+const writeCookie = (name: string, value: string) =>
+  quietly(() => {
+    document.cookie = `${name}=${value}; path=/; max-age=${YEAR_IN_SECONDS}; samesite=lax`
+  })
+
+/** Deleting a workspace clears this cookie, and without it the server opens the initial setup instead of a page. */
+export const storeWorkspaceCookie = (workspaceId: string) => writeCookie('workspaceId', workspaceId)
 
 /** The clinic of this tab. It is still there when the page loads again. */
 export const tabClinicId = () => quietly(() => sessionStorage.getItem(CLINIC_KEY) ?? undefined)

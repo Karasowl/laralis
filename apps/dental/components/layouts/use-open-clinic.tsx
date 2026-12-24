@@ -11,15 +11,9 @@ import { storeClinicId, storeOpenedClinic, type OpenedClinic } from '@/contexts/
 import { useWorkspace } from '@/contexts/workspace-context'
 import { hasUnsavedWork } from '@/hooks/use-unsaved-work'
 import { ApiError, sendJson } from '@/lib/api/browser'
-import { untilFreeToLeave } from '@/lib/leave-page'
+import { pageInTheOther, untilFreeToLeave } from '@/lib/leave-page'
 
 const GIVE_UP_MS = 20_000
-
-/** The same page, unless it shows a record or a step of the clinic they are leaving. */
-function pageInTheOther(path: string) {
-  const list = path.match(/^(\/patients|\/settings\/calendar)\/./)?.[1]
-  return list ?? (path.startsWith('/setup') ? '/' : path)
-}
 
 /**
  * The only way to change the clinic from a screen. It asks first if something is not saved, and then the

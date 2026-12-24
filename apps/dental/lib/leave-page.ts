@@ -11,3 +11,9 @@ export async function untilFreeToLeave() {
   const end = Date.now() + GIVE_UP_MS
   while (isHeld() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS))
 }
+
+/** The same page, unless it shows a record or a step of the clinic they are leaving. */
+export function pageInTheOther(path: string) {
+  const list = path.match(/^(\/patients|\/settings\/calendar)\/./)?.[1]
+  return list ?? (path.startsWith('/setup') ? '/' : path)
+}

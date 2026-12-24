@@ -16,6 +16,7 @@ vi.mock('sonner', () => ({ toast: mocks.notices }))
 vi.mock('next/navigation', () => ({ useRouter: () => mocks.router, usePathname: () => '/' }))
 
 import { usePermissions } from '@/hooks/use-permissions'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { SESSION_URL } from '@/lib/api/browser'
 import { AppProviders, CLINICS, FakeApi, forgetAll, sessionFor } from '@/lib/api/fake-api.test-helper'
 import { useWorkspace } from './workspace-context'
@@ -23,6 +24,7 @@ import { useWorkspace } from './workspace-context'
 const wrapper = AppProviders
 let api: FakeApi
 let clinics: typeof CLINICS
+let userId: string | undefined
 
 const activeCookie = () => document.cookie.match(/clinicId=([^;]+)/)?.[1] ?? null
 const cookieGoesTo = (clinicId: string) => void (document.cookie = `clinicId=${clinicId}; path=/`)
@@ -50,12 +52,14 @@ function otherTabTakesTheCookie() {
 
 beforeEach(() => {
   clinics = CLINICS
+  userId = undefined
   api = new FakeApi().on('/api/clinics', { body: {} }).on('/api/expenses', ({ clinicId }) => ({ body: `expenses of ${clinicId}` }))
   // The page asks for the session before its scripts run, so only the address can say which clinic it is for.
   api.on(SESSION_URL, ({ url }) => {
     const wanted = url.searchParams.get('clinicId') ?? activeCookie()
     const open = clinics.find(({ id }) => id === wanted) ?? clinics[0]
-    return { body: { ...sessionFor(open.id), clinics } }
+    const session = sessionFor(open.id)
+    return { body: { ...session, user: { ...session.user, id: userId ?? session.user.id }, clinics } }
   })
   mocks.inner.fetch = api.fetch as typeof fetch
 })
@@ -109,12 +113,68 @@ describe('a tab in one clinic while the cookie has the one of another tab', () =
     expect(result.current.permissions.can('patients.delete')).toBe(true)
     expect(api.count('POST /api/clinics')).toBe(0)
   })
+})
 
-  it('leaves its clinic when the person can no longer enter it', async () => {
-    const { result } = await openInNorth()
+describe('a clinic that the person can no longer enter while it is on screen', () => {
+  let page = { reload: vi.fn(), replace: vi.fn() }
+  beforeEach(() => {
+    page = { reload: vi.fn(), replace: vi.fn() }
+    vi.stubGlobal('location', { ...window.location, origin: window.location.origin, pathname: '/patients/eva', ...page })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.querySelectorAll('[role=dialog]').forEach((window) => window.remove())
+  })
+  const openWindow = () => document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><input value="Eva"></div>')
+  const loseNorth = async (refresh: () => Promise<void>) => {
     clinics = [CLINICS[1]]
-    await act(async () => result.current.refreshClinics())
+    await act(refresh)
+    await aMoment()
+  }
+
+  it.each([
+    ['in a window', openWindow],
+    ['in the page', () => void renderHook(() => useUnsavedWork(true))],
+  ])('never passes to another one with what they are writing %s', async (_, write) => {
+    const { result } = await openInNorth()
+    write()
+    await loseNorth(result.current.refreshClinics)
+
+    const answer = await fetch('/api/expenses', { method: 'POST', body: '{}' })
+    expect(await answer.json()).toBe('expenses of north')
+    expect(result.current.currentClinic?.id).toBe('north')
+    expect(page.replace).not.toHaveBeenCalled()
+  })
+
+  it('loads the page from the start in the one that opens, and until then names its own', async () => {
+    const { result } = await openInNorth()
+    await loseNorth(result.current.refreshClinics)
+    expect(page.replace).toHaveBeenCalledWith('/patients')
+    // Deleting a workspace clears it, and without it the server opens the initial setup instead of the page.
+    expect(document.cookie).toContain('workspaceId=w')
+    expect([result.current.currentClinic?.id, sessionStorage.getItem('selectedClinicId')]).toEqual(['north', 'north'])
+
+    window.dispatchEvent(new Event('pagehide'))
+    expect(sessionStorage.getItem('selectedClinicId')).toBe('south')
+    const { result: opened } = loadAgain()
+    await waitFor(() => expect(opened.current.currentClinic?.id).toBe('south'))
+  })
+
+  it('leaves nothing on screen when somebody else signed in', async () => {
+    const { result } = await openInNorth()
+    openWindow()
+    userId = 'somebody else'
+    await loseNorth(result.current.refreshClinics)
+    expect(page.reload).toHaveBeenCalled()
+  })
+
+  it('opens another one when the page is only loading', async () => {
+    await openInNorth()
+    clinics = [CLINICS[1]]
+    const { result } = loadAgain()
     await waitFor(() => expect(result.current.currentClinic?.id).toBe('south'))
+    expect(sessionStorage.getItem('selectedClinicId')).toBe('south')
+    expect(page.replace).not.toHaveBeenCalled()
   })
 })
 
