@@ -185,9 +185,11 @@ export function WorkingDaysSelector({
               <label htmlFor={historicalId} className="text-sm font-medium text-foreground cursor-pointer">
                 {t('detected.useHistorical')}
               </label>
-              <p className="text-xs text-muted-foreground">
-                {t('detected.useHistoricalHelp')}
-              </p>
+              {onRefreshPattern && (
+                <p className="text-xs text-muted-foreground">
+                  {t('detected.useHistoricalHelp')}
+                </p>
+              )}
             </div>
             <Switch
               id={historicalId}

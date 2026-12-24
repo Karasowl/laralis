@@ -1206,14 +1206,14 @@
         "title": "Historical Pattern Detected",
         "description": "Based on {sampleSize} completed treatments",
         "confidence": "Confidence",
-        "useHistorical": "Use historical pattern automatically",
-        "useHistoricalHelp": "The system will automatically update working days based on your real activity"
+        "useHistorical": "Use the days we found",
+        "useHistoricalHelp": "If your days change, tap Refresh Pattern and save"
       },
       "manual": {
         "title": "Manual Configuration",
         "subtitle": "Select the days you work",
         "titleDisabled": "Manual Configuration (Disabled)",
-        "subtitleDisabled": "Using historical pattern automatically"
+        "subtitleDisabled": "Using the days we found"
       },
       "days": {
         "monday": {
@@ -1246,7 +1246,7 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Using automatically detected historical pattern",
+        "usingHistorical": "✓ Using the days we found in your treatments",
         "usingManual": "You work {count, plural, one {# day} other {# days}} per week according to manual configuration",
         "notChosen": "You have not chosen your days yet. Until then, the days per month you typed above are used"
       },

@@ -1312,14 +1312,14 @@
         "title": "Patrón Histórico Detectado",
         "description": "Basado en {sampleSize} tratamientos completados",
         "confidence": "Confianza",
-        "useHistorical": "Usar patrón histórico automáticamente",
-        "useHistoricalHelp": "El sistema actualizará automáticamente los días laborales según tu actividad real"
+        "useHistorical": "Usar los días que encontramos",
+        "useHistoricalHelp": "Si tus días cambian, toca Actualizar Patrón y guarda"
       },
       "manual": {
         "title": "Configuración Manual",
         "subtitle": "Selecciona los días que trabajas",
         "titleDisabled": "Configuración Manual (Deshabilitada)",
-        "subtitleDisabled": "Usando patrón histórico automáticamente"
+        "subtitleDisabled": "Usando los días que encontramos"
       },
       "days": {
         "monday": {
@@ -1352,7 +1352,7 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Usando patrón histórico detectado automáticamente",
+        "usingHistorical": "✓ Usando los días que encontramos en tus tratamientos",
         "usingManual": "Trabajas {count, plural, one {# día} other {# días}} por semana según configuración manual",
         "notChosen": "Todavía no eliges tus días. Mientras tanto se usan los días por mes que escribiste arriba"
       },

@@ -1,6 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { WorkingDaysSelector } from './WorkingDaysSelector'
+import { NO_WORKING_DAYS, WorkingDaysSelector } from './WorkingDaysSelector'
+
+const FOUND = {
+  ...NO_WORKING_DAYS,
+  detected: {
+    pattern: { sunday: 0, monday: 1, tuesday: 0.62, wednesday: 1, thursday: 0.25, friday: 0.88, saturday: 0 },
+    confidence: 84,
+    sampleSize: 31,
+    lastUpdated: '2026-12-01T00:00:00.000Z',
+  },
+}
 
 describe('WorkingDaysSelector', () => {
   it('keeps the keyboard on its button while it looks for the days, and looks only once', async () => {
@@ -19,5 +29,12 @@ describe('WorkingDaysSelector', () => {
     await act(async () => end())
     fireEvent.click(button)
     expect(look).toHaveBeenCalledTimes(2)
+  })
+
+  it('says how to change the days that were found only to who has the button for it', () => {
+    const { rerender } = render(<WorkingDaysSelector value={FOUND} onChange={vi.fn()} onRefreshPattern={vi.fn()} />)
+    expect(screen.queryByText('detected.useHistoricalHelp')).not.toBeNull()
+    rerender(<WorkingDaysSelector value={FOUND} onChange={vi.fn()} />)
+    expect(screen.queryByText('detected.useHistoricalHelp')).toBeNull()
   })
 })
