@@ -106,6 +106,9 @@ export function FormModal({
     submit?: (event: React.FormEvent) => void | Promise<void>
   ) => {
     event.preventDefault();
+    // This window can be open on top of another form. React sends the event to that form too,
+    // and it would be saved without anybody asking for it.
+    event.stopPropagation();
     if (!submit || busy) return;
     setActiveSubmit(source);
     try {

@@ -1,0 +1,85 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { FormModal } from './form-modal'
+
+describe('FormModal', () => {
+  it('saves only the window on top when it was opened from another form', async () => {
+    const saveService = vi.fn((event: React.FormEvent) => event.preventDefault())
+    const saveCategory = vi.fn()
+    render(
+      <form onSubmit={saveService}>
+        <FormModal open onOpenChange={() => {}} title="Crear categoría" onSubmit={saveCategory} submitLabel="Crear">
+          <input aria-label="Nombre de la categoría" />
+        </FormModal>
+      </form>
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    })
+
+    expect(saveCategory).toHaveBeenCalledTimes(1)
+    expect(saveService).not.toHaveBeenCalled()
+  })
+
+  it('sends the form once when the button is pressed twice', async () => {
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
+    render(
+      <FormModal open onOpenChange={() => {}} title="Crear paciente" onSubmit={save} submitLabel="Guardar">
+        <input aria-label="Nombre" />
+      </FormModal>
+    )
+    const form = screen.getByLabelText('Nombre').closest('form')!
+
+    await act(async () => {
+      fireEvent.submit(form)
+    })
+    await act(async () => {
+      fireEvent.submit(form)
+    })
+    await act(async () => finish())
+
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  function Patient({ onClose }: { onClose: () => void }) {
+    const [open, setOpen] = useState(true)
+    return (
+      <FormModal
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) onClose()
+        }}
+        title="Crear paciente"
+      >
+        <input aria-label="Nombre" />
+      </FormModal>
+    )
+  }
+
+  it('asks before throwing away what was typed', () => {
+    const onClose = vi.fn()
+    render(<Patient onClose={onClose} />)
+
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Lucía' } })
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByText('discardChanges.title')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'discardChanges.confirm' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes right away when nothing was typed', () => {
+    const onClose = vi.fn()
+    render(<Patient onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
