@@ -11,8 +11,15 @@ import { FormModal } from '@/components/ui/form-modal'
 import { usePatientOrigins, type PatientSaveResult } from '@/hooks/use-patients'
 import type { Patient } from '@/lib/types'
 import { getLocalDateISO } from '@/lib/utils'
-import { zPatientForm, type ZPatientForm } from '@/lib/zod'
-import { emptyPatientForm, isMissingCampaign, patientToFormValues, toPatientChanges } from '../patient-form-values'
+import type { ZPatientForm } from '@/lib/zod'
+import {
+  emptyPatientForm,
+  isMissingCampaign,
+  patientFormSchema,
+  patientToFormValues,
+  toPatientChanges,
+  type PatientChanges,
+} from '../patient-form-values'
 import { PatientFormUnified } from './PatientFormUnified'
 
 /** Without a patient it is a new one */
@@ -44,8 +51,9 @@ export function PatientDialog({
 }: PatientDialogProps) {
   const t = useTranslations()
   const origins = usePatientOrigins(target !== null, canCreateCampaigns)
+  const patient = useLastShown(target)?.patient
   const form = useForm<ZPatientForm>({
-    resolver: zodResolver(zPatientForm),
+    resolver: zodResolver(patientFormSchema(patient)),
     defaultValues: emptyPatientForm(getLocalDateISO()),
     ...CALM_MESSAGES,
   })
@@ -59,7 +67,6 @@ export function PatientDialog({
     hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
     onClose,
   })
-  const patient = useLastShown(target)?.patient
   useWindowFocus(target !== null)
 
   useEffect(() => {

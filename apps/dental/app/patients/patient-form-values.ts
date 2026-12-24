@@ -1,6 +1,12 @@
+import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import type { Patient } from '@/lib/types'
-import type { ZPatientForm } from '@/lib/zod'
+import { zPatientForm, type ZPatientForm } from '@/lib/zod'
+
+/** Null is how the origin is taken away */
+export type PatientChanges = Omit<Partial<ZPatientForm>, 'acquisition_type'> & {
+  acquisition_type?: ZPatientForm['acquisition_type'] | null
+}
 
 const ORIGIN_FIELDS = ['acquisition_type', 'campaign_id', 'referred_by_patient_id', 'platform_id'] as const
 
@@ -23,6 +29,13 @@ export function emptyPatientForm(today: string): ZPatientForm {
     acquisition_type: '',
   }
 }
+
+/** Whoever books online with a single name has none, and correcting their phone must not make one up */
+export const needsLastName = (patient?: Patient) => !patient || Boolean(patient.last_name)
+
+const withoutLastName = zPatientForm.extend({ last_name: z.string().trim() })
+
+export const patientFormSchema = (patient?: Patient) => (needsLastName(patient) ? zPatientForm : withoutLastName)
 
 function toDateValue(date: string | null | undefined): string {
   const day = date?.slice(0, 10)

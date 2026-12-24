@@ -10,6 +10,7 @@ import type { PatientOrigins } from '@/hooks/use-patients'
 import type { Patient } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import type { ZPatientForm } from '@/lib/zod'
+import { needsLastName } from '../patient-form-values'
 import { PatientOriginFields } from './PatientOriginFields'
 
 interface PatientFormUnifiedProps {
@@ -45,7 +46,7 @@ export function PatientFormUnified({ form, patients, origins, patient }: Patient
       <FormSection title={t('patients.personal_information')}>
         <FormGrid columns={2}>
           <InputField {...field('first_name')} required />
-          <InputField {...field('last_name')} required />
+          <InputField {...field('last_name')} required={needsLastName(patient)} />
           <InputField type="email" {...field('email')} />
           <div className="space-y-1">
             <Label htmlFor="patient-phone" className="text-xs font-medium sm:text-sm">
