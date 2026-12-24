@@ -11,7 +11,6 @@ import { getClinicNow, getClinicToday, minutesUntil, timeToMinutes } from '@/lib
 import { onlineRequestId, type ConflictDetail } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
 import {
-  answersTo,
   findPatientByName,
   getNewContact,
   normalizeEmail,
@@ -297,9 +296,8 @@ const contactOf = (booking: any): PatientContact => ({
 })
 
 /**
- * The patient of the request: the one it is linked to, else the one with that contact and
- * name, else a new one. The id of a new one comes from the request, so confirming it twice
- * does not make two.
+ * The patient of the request: the one with that contact and name, else a new one. The id of a
+ * new one comes from the request, so confirming it twice does not make two.
  */
 async function resolveBookingPatientInConvex(booking: any, clinicId: string, now: string) {
   const [patients, requests] = (await Promise.all([
@@ -314,15 +312,14 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
   const askedBefore = requests
     .filter((request) => request.status === 'confirmed' && sharesContact(contactOf(request), contact))
     .map((request) => request.patient_id)
-  const reachable = patients.filter((patient) => sharesContact(patient, contact) || askedBefore.includes(idOf(patient)))
+  // The link of the request is one more way to get to a record, because it was made without seeing the others
+  const reachable = patients.filter((patient) =>
+    sharesContact(patient, contact) || [booking.patient_id, ...askedBefore].includes(idOf(patient))
+  )
 
   const known =
     // Left halfway: the record is there, and somebody may have corrected it since
     patients.find((patient) => idOf(patient) === newPatientId) ??
-    // The first version of the public page linked a request to anyone with that phone
-    patients.find((patient) =>
-      booking.patient_id && idOf(patient) === booking.patient_id && answersTo(patient, booking.patient_name)
-    ) ??
     findPatientByName(reachable, booking.patient_name)
 
   // Two patients of a clinic can not have the same email

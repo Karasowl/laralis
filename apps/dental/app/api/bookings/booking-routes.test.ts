@@ -239,6 +239,25 @@ describe('whose record the appointment goes to', () => {
     expect(['García', 'López']).not.toContain((await confirm('second')).patient_id)
   })
 
+  it('does not trust the link of the request either, when it could be the mother or the daughter', async () => {
+    const [first] = tables.public_bookings
+    // The page could only see the mother, who has the email
+    tables.patients = [
+      { id: 'mother', clinic_id: CLINIC, first_name: 'Ana', last_name: 'López Ruiz', email: 'ana@example.com' },
+      { id: 'daughter', clinic_id: CLINIC, first_name: 'Ana', last_name: 'López Díaz' },
+    ]
+    const asked = { patient_name: 'Ana López', patient_email: 'ana@example.com', patient_phone: null }
+    tables.public_bookings.push({ ...first, ...asked, id: 'before', status: 'confirmed', patient_id: 'daughter' })
+    askedBy({ ...asked, patient_id: 'mother' })
+
+    expect(['mother', 'daughter']).not.toContain((await confirm()).patient_id)
+  })
+
+  it('knows by the link the patient whose phone was corrected since they asked', async () => {
+    askedBy({ patient_id: 'ana', patient_name: 'Ana López', patient_phone: '722 000 0000' })
+    expect((await confirm()).patient_id).toBe('ana')
+  })
+
   it.each(['phone', 'email'])('fills in the %s their record was missing', async (field) => {
     tables.patients[0][field] = null
     askedBy({ patient_name: 'Ana López', patient_email: 'ana@example.com', patient_phone: '722 123 4567' })
