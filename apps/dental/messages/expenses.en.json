@@ -93,7 +93,7 @@
         "relatedSupply": "Update inventory for",
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",
-        "relatedFixedCostNone": "No budget link",
+        "relatedFixedCostNone": "No fixed cost",
         "relatedFixedCostHelp": "Notes which fixed cost this payment belongs to.",
         "quantity": "Boxes or packages bought",
         "createAsset": "Create a new asset from this purchase",

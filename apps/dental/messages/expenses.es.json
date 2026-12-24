@@ -93,7 +93,7 @@
         "relatedSupply": "Actualizar inventario de",
         "relatedSupplyNone": "No actualizar inventario",
         "relatedFixedCost": "Vincular a costo fijo",
-        "relatedFixedCostNone": "Sin vinculación a presupuesto",
+        "relatedFixedCostNone": "Sin costo fijo",
         "relatedFixedCostHelp": "Anota a qué costo fijo corresponde este pago.",
         "quantity": "Cajas o paquetes comprados",
         "createAsset": "Crear un activo con esta compra",
