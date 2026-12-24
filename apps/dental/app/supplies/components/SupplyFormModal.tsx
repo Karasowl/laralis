@@ -1,0 +1,188 @@
+'use client';
+
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
+import type { z } from 'zod';
+import { CategoryModal } from '@/app/services/components/CategoryModal';
+import { useFieldError } from '@/components/pricing/use-field-error';
+import { FormGrid, InputField, SelectField } from '@/components/ui/form-field';
+import { FormModal } from '@/components/ui/form-modal';
+import { costPerPortion } from '@/lib/calc/variable';
+import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money';
+import type { Supply } from '@/lib/types';
+import { zSupplyForm } from '@/lib/zod';
+import { DEFAULT_MIN_STOCK } from './supply-row';
+import type { SupplyCategories } from './use-supply-categories';
+
+export type SupplyChanges = z.output<typeof zSupplyForm>;
+
+/** The numbers stay as the person typed them. The schema converts them when saving. */
+type SupplyFormValues = Record<keyof SupplyChanges, string | number>;
+
+interface SupplyFormModalProps {
+  open: boolean;
+  /** The supply to change, null to add one */
+  supply: Supply | null;
+  categories: SupplyCategories;
+  canManageCategories: boolean;
+  onClose: () => void;
+  onSave: (changes: SupplyChanges) => Promise<boolean>;
+  /** The supplies of a category that was renamed or deleted moved to another one */
+  onCategoriesMoved: () => void;
+}
+
+const toFormValues = (supply: Supply | null, usualCategory: string): SupplyFormValues => ({
+  name: supply?.name ?? '',
+  category: supply?.category || usualCategory,
+  presentation: supply?.presentation ?? '',
+  price_pesos: supply ? centsToPesos(supply.price_cents) : '',
+  portions: supply?.portions ?? 1,
+  stock_quantity: supply?.stock_quantity ?? 0,
+  min_stock_alert: supply?.min_stock_alert ?? DEFAULT_MIN_STOCK,
+});
+
+export function SupplyFormModal({
+  open, supply, categories, canManageCategories, onClose, onSave, onCategoriesMoved,
+}: SupplyFormModalProps) {
+  const t = useTranslations();
+  const fieldError = useFieldError();
+  const [managingCategories, setManagingCategories] = useState(false);
+  const form = useForm<SupplyFormValues, unknown, SupplyChanges>({
+    resolver: zodResolver(zSupplyForm) as unknown as Resolver<SupplyFormValues, unknown, SupplyChanges>,
+    defaultValues: toFormValues(supply, categories.usual),
+  });
+  const { dirtyFields } = form.formState;
+
+  // Only when it opens: a refresh of the list must not erase what is being typed
+  useEffect(() => {
+    if (open) form.reset(toFormValues(supply, categories.usual));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const save = async (changes: SupplyChanges) => {
+    // A purchase may have changed the stock while the form was open, so it only goes when the person changed it
+    if (supply && !dirtyFields.stock_quantity) delete changes.stock_quantity;
+    if (supply && !dirtyFields.min_stock_alert) delete changes.min_stock_alert;
+    if (await onSave(changes)) onClose();
+  };
+
+  const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
+  const priceCents = pesosToCents(Number(typedPrice) || 0);
+  const portions = Number(typedPortions) || 0;
+
+  const changeCategory = async (id: string, moveTo: string, change: () => Promise<boolean>) => {
+    const row = categories.rows.find((known) => known.id === id);
+    const changed = await change();
+    if (changed && row && [row.name, row.display_name].includes(String(category))) form.setValue('category', moveTo);
+    if (changed) onCategoriesMoved();
+    return changed;
+  };
+
+  const input = (name: keyof SupplyFormValues, label: string, props?: ComponentProps<typeof InputField>) => (
+    <Controller
+      control={form.control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <InputField {...field} {...props} label={label} error={fieldError(fieldState.error?.message)} />
+      )}
+    />
+  );
+  // Any step, so the browser does not answer first in its own words
+  const number = { type: 'number', step: 'any' } as const;
+
+  return (
+    <>
+      <FormModal
+        open={open}
+        onOpenChange={(next) => { if (!next) onClose(); }}
+        title={supply ? t('supplies.editSupply') : t('supplies.addSupply')}
+        description={t('supplies.formDescription')}
+        onSubmit={form.handleSubmit(save)}
+        cancelLabel={t('supplies.form.cancel')}
+        submitLabel={t('supplies.form.save')}
+        // Without a column the fields push the buttons out of a low screen
+        className="flex flex-col"
+      >
+        <div className="space-y-4">
+          {input('name', t('supplies.form.name'), { required: true })}
+
+          <div className="grid gap-2">
+            <Controller
+              control={form.control}
+              name="category"
+              render={({ field, fieldState }) => (
+                <SelectField
+                  label={t('supplies.form.category')}
+                  value={String(field.value)}
+                  // The list reports an empty choice by itself when its options change
+                  onChange={(chosen) => { if (chosen) field.onChange(chosen); }}
+                  options={categories.optionsFor(String(field.value))}
+                  placeholder={t('categories.selectCategory')}
+                  error={fieldError(fieldState.error?.message)}
+                  required
+                />
+              )}
+            />
+            {canManageCategories && (
+              <button
+                type="button"
+                className="min-h-11 justify-self-start text-xs text-primary hover:underline sm:min-h-0"
+                onClick={() => setManagingCategories(true)}
+              >
+                {t('services.manage_categories')}
+              </button>
+            )}
+          </div>
+
+          {input('presentation', t('supplies.form.presentation'), {
+            placeholder: t('supplies.presentationPlaceholder'),
+            required: true,
+          })}
+
+          <FormGrid columns={2}>
+            {input('price_pesos', t('supplies.form.price'), { ...number, placeholder: '0.00', required: true })}
+            {input('portions', t('supplies.form.portions'), { ...number, required: true })}
+          </FormGrid>
+
+          <div className="border-t pt-4 mt-4">
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">{t('supplies.inventory.title')}</h4>
+            <FormGrid columns={2}>
+              {input('stock_quantity', t('supplies.inventory.stockQuantity'), {
+                ...number,
+                placeholder: '0',
+                helperText: t('supplies.inventory.stockHelp'),
+              })}
+              {input('min_stock_alert', t('supplies.inventory.minAlert'), {
+                ...number,
+                placeholder: '0',
+                helperText: t('supplies.inventory.minAlertHelp'),
+              })}
+            </FormGrid>
+          </div>
+
+          {priceCents > 0 && portions >= 1 && (
+            <div className="p-2.5 sm:p-3 bg-primary/10 dark:bg-primary/20 rounded-lg">
+              <p className="text-xs sm:text-sm text-primary">
+                {t('supplies.costPerPortion')}:{' '}
+                <span className="font-semibold">
+                  {formatCurrency(costPerPortion({ price_cents: priceCents, portions }))}
+                </span>
+              </p>
+            </div>
+          )}
+        </div>
+      </FormModal>
+
+      <CategoryModal
+        open={managingCategories}
+        onOpenChange={setManagingCategories}
+        categories={categories.shownRows}
+        onCreateCategory={categories.createCategory}
+        onUpdateCategory={(id, name) => changeCategory(id, name, () => categories.updateCategory(id, name))}
+        onDeleteCategory={(id) => changeCategory(id, 'otros', () => categories.deleteCategory(id))}
+      />
+    </>
+  );
+}

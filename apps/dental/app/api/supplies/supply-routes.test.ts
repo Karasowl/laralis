@@ -84,7 +84,7 @@ describe('what a supply accepts', () => {
     [{ category: ' ' }, 'supplies.errors.category'],
     [{ presentation: ' ' }, 'supplies.errors.presentation'],
     [{ portions: 0 }, 'supplies.errors.portions'],
-    [{ portions: 2.5 }, 'supplies.errors.portions'],
+    [{ portions: 2.5 }, 'supplies.errors.portions_whole'],
     [{ portions: null }, 'supplies.errors.portions'],
     [{ price_cents: null }, 'supplies.errors.price'],
     [{ price_cents: undefined, price_pesos: 'abc' }, 'supplies.errors.price'],
