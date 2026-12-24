@@ -22,7 +22,22 @@ vi.mock('@/lib/supabase', () => ({ isSupabaseConfigured: () => false }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'user' } }, error: null }) } }),
 }))
-// lib/clinic is the real one, which answers with another clinic of the person
+// lib/clinic is the real one. It reads the clinics of the person from getConvexAuthContext or, when it
+// is the version that reads their whole access at once, from request-access
+vi.mock('@/lib/auth/request-access', () => {
+  const access = async () => ({
+    userId: 'user',
+    userMetadata: {},
+    workspaces: [{ id: 'w', owner_id: 'user' }],
+    workspaceUsers: [{ workspace_id: 'w', role: 'owner', is_active: true }],
+    workspaceMembers: [],
+    clinicUsers: [],
+    clinics: db.clinics.map((id) => ({ id, workspace_id: 'w' })),
+    roleGrants: [],
+    customRoles: [],
+  })
+  return { getUserAccess: access, getSignedInAccess: access, isInvalidSessionError: () => false }
+})
 vi.mock('@/lib/auth/convex-session', () => ({
   getAuthBackend: () => 'convex',
   isConvexAuthEnabled: () => true,

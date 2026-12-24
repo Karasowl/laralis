@@ -15,6 +15,10 @@ vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => `t:${key}` }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/auth/convex-session', () => ({ getAuthBackend: () => 'convex' }))
+// Where a newer withPermission reads the workspace of the clinic
+vi.mock('@/lib/auth/request-access', () => ({
+  getUserAccess: async () => ({ clinics: [OPEN_CLINIC, OTHER_TAB_CLINIC].map((id) => ({ id, workspace_id: 'w' })) }),
+}))
 // The cookie is the one of the last tab that was used
 vi.mock('@/lib/clinic', () => ({
   resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
