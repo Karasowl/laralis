@@ -28,3 +28,122 @@ export function getStartingMoney({ status, priceCents, paidCents, balanceCents }
   const startsWith = isDeposit ? paid : 0
   return { paidCents: startsWith, balanceCents: Math.max(0, priceCents - startsWith) }
 }
+
+/** Whatever did not take place. A patient who did not show up is seen as cancelled too */
+export const isCancelledStatus = (status: string | null | undefined): boolean =>
+  status === 'cancelled' || status === 'no_show'
+
+/** Why the credit of a patient moves. The sign of the amount says whether it goes in or out */
+export type CreditKind =
+  /** A cancelled treatment left what was paid */
+  | 'cancelled'
+  /** It was opened again and took it back */
+  | 'reactivated'
+  /** The price went below what was paid */
+  | 'price_lowered'
+  | 'used'
+  /** What was used is not paid anymore, because somebody corrected it */
+  | 'unused'
+  /** Given back to the patient */
+  | 'returned'
+
+export interface CreditMovement {
+  kind: CreditKind
+  cents: number
+}
+
+export interface TreatmentMoney {
+  status: string
+  priceCents: number
+  paidCents: number
+  /** The part of what was paid that came from the credit of the patient */
+  creditUsedCents: number
+  /** What cancelling it left in the credit of the patient */
+  creditLeftCents: number
+}
+
+export interface MoneyChange {
+  status?: string
+  priceCents?: number
+  /** What is owed afterwards, when whoever saves it says so */
+  balanceCents?: number
+  /** What happened with the money that was paid and has no place in the treatment anymore */
+  answer?: 'returned' | 'credit'
+  /** The part of what is charged now that comes from the credit of the patient */
+  creditCents?: number
+  /** Opens it again without what it left in the credit */
+  withoutCredit?: boolean
+}
+
+export type MoneyPlan =
+  /** Nobody has said what happened with this money */
+  | { unansweredCents: number }
+  | {
+      money: TreatmentMoney
+      credits: CreditMovement[]
+      /** A treatment that is done is not cancelled when its money is given back: it is refunded */
+      isRefund: boolean
+    }
+
+/**
+ * What a change does to the money of a treatment and to the credit of its patient. Nothing of what was
+ * paid disappears: it stays in the treatment, goes to the credit, or somebody says that it was given back.
+ */
+export function planMoneyChange(saved: TreatmentMoney, change: MoneyChange): MoneyPlan {
+  const status = change.status ?? saved.status
+  const priceCents = change.priceCents ?? saved.priceCents
+  const wasCancelled = isCancelledStatus(saved.status)
+  const credits: CreditMovement[] = []
+  const add = (kind: CreditKind, cents: number) => cents !== 0 && credits.push({ kind, cents })
+  const plan = (paidCents: number, creditUsedCents: number, creditLeftCents: number): MoneyPlan =>
+    ({ money: { status, priceCents, paidCents, creditUsedCents, creditLeftCents }, credits, isRefund: false })
+
+  if (isCancelledStatus(status)) {
+    const leaves = saved.paidCents
+    if (wasCancelled) return plan(Math.min(leaves, priceCents), 0, saved.creditLeftCents)
+    if (leaves > 0 && !change.answer) return { unansweredCents: leaves }
+    if (change.answer === 'returned' && leaves > 0 && saved.status === 'completed') {
+      return { money: saved, credits: [], isRefund: true }
+    }
+    add('cancelled', leaves)
+    if (change.answer === 'returned') add('returned', -leaves)
+    return plan(0, 0, change.answer === 'credit' ? leaves : 0)
+  }
+
+  let { paidCents, creditUsedCents } = saved
+  if (wasCancelled && saved.creditLeftCents > 0 && !change.withoutCredit) {
+    // As far as it is needed, when somebody says what is owed afterwards
+    paidCents = creditUsedCents = usableCredit(saved.creditLeftCents, priceCents - (change.balanceCents ?? 0))
+    add('reactivated', -paidCents)
+  }
+
+  const leftOver = paidCents - priceCents
+  if (leftOver > 0) {
+    if (!change.answer) return { unansweredCents: leftOver }
+    add('price_lowered', leftOver)
+    if (change.answer === 'returned') add('returned', -leftOver)
+    paidCents = priceCents
+    creditUsedCents = Math.min(creditUsedCents, paidCents)
+  }
+
+  if (change.balanceCents !== undefined) {
+    const nowPaid = Math.max(0, priceCents - change.balanceCents)
+    // Never more credit than what is being charged
+    const nowUsed = usableCredit(change.creditCents ?? 0, nowPaid - paidCents)
+    add('used', -nowUsed)
+    creditUsedCents += nowUsed
+    paidCents = nowPaid
+    add('unused', Math.max(0, creditUsedCents - paidCents))
+    creditUsedCents = Math.min(creditUsedCents, paidCents)
+  }
+
+  return plan(paidCents, creditUsedCents, 0)
+}
+
+/** What a patient has in favor. It is never written down: it is what its movements add up to */
+export const sumCredit = (movements: Array<{ amount_cents?: number | null }>): number =>
+  movements.reduce((total, { amount_cents }) => total + Math.round(Number(amount_cents ?? 0)), 0)
+
+/** What can be used of a credit: never more than there is, nor more than what is charged */
+export const usableCredit = (creditCents: number, owedCents: number): number =>
+  Math.max(0, Math.min(creditCents, owedCents))

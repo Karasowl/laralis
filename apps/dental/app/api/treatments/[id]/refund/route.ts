@@ -4,13 +4,14 @@ import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { deleteTreatmentFromCalendar } from '@/lib/google-calendar';
-import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { storeMoney } from '@/lib/patients/patient-credit';
 import { treatmentError } from '../../errors';
-import { getPaidCents, withoutConvexFields } from '../../treatment-row';
+import { moneyOfNow, toRefundFields, withLatest } from '../../treatment-money';
+import { getPaidCents, withoutConvexFields, type TreatmentRow } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,52 @@ const refundSchema = z.object({
 
 interface RouteParams {
   params: { id: string };
+}
+
+/** Null when nothing was saved because somebody else changed the treatment meanwhile */
+async function refundTreatment(
+  clinicId: string,
+  id: string,
+  { refund_reason, expected_paid_cents }: { refund_reason: string; expected_paid_cents?: number }
+): Promise<NextResponse | null> {
+  const treatment = await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow | null;
+  if (!treatment || treatment.clinic_id !== clinicId) {
+    return NextResponse.json({ error: 'Treatment not found', code: 'NOT_FOUND' }, { status: 404 });
+  }
+  if (treatment.is_refunded) {
+    return treatmentError(400, 'ALREADY_REFUNDED', 'This treatment has already been refunded');
+  }
+  if (treatment.status === 'cancelled') {
+    return treatmentError(400, 'CANNOT_REFUND_CANCELLED', 'Cannot refund a cancelled treatment');
+  }
+  // Same rule the screen uses to offer it. A refund counts the materials and the time as
+  // lost, and an appointment that has not happened has not spent them
+  if (treatment.status !== 'completed') {
+    return treatmentError(409, 'refund_not_allowed', 'Only completed treatments can be refunded.');
+  }
+  // Somebody charged with the window open, and the patient would be given back less than they paid
+  if (expected_paid_cents !== undefined && expected_paid_cents !== getPaidCents(treatment)) {
+    return treatmentError(409, 'paid_changed', 'What was paid is not what is on screen anymore.', moneyOfNow(treatment));
+  }
+
+  const refundedAt = new Date().toISOString();
+  const changes = { ...toRefundFields(refund_reason, refundedAt), updated_at: refundedAt };
+  const { result } = await storeMoney({ clinicId, treatment: { read: treatment, changes } });
+  if (result === 'changed') return null;
+
+  const variableCost = treatment.variable_cost_cents || 0;
+  const fixedCost = (treatment.fixed_cost_per_minute_cents || 0) * (treatment.duration_minutes || 0);
+  return NextResponse.json({
+    data: { ...withoutConvexFields(treatment), ...changes },
+    message: 'Treatment refunded successfully',
+    refundDetails: {
+      refunded_at: refundedAt,
+      variable_cost_loss: variableCost,
+      fixed_cost_loss: fixedCost,
+      total_loss: variableCost + fixedCost,
+      original_price: treatment.price_cents,
+    },
+  });
 }
 
 /**
@@ -62,74 +109,10 @@ export async function PATCH(
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid');
     if (forbidden) return forbidden;
 
-    const { refund_reason, expected_paid_cents } = body;
+    const { refund_reason } = body;
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
-      if (!treatment || treatment.clinic_id !== clinicId) {
-        return NextResponse.json({
-          error: 'Treatment not found',
-          code: 'NOT_FOUND'
-        }, { status: 404 })
-      }
-
-      if (treatment.is_refunded) {
-        return NextResponse.json({
-          error: 'This treatment has already been refunded',
-          code: 'ALREADY_REFUNDED'
-        }, { status: 400 })
-      }
-
-      if (treatment.status === 'cancelled') {
-        return NextResponse.json({
-          error: 'Cannot refund a cancelled treatment',
-          code: 'CANNOT_REFUND_CANCELLED'
-        }, { status: 400 })
-      }
-
-      // Same rule the screen uses to offer it. A refund counts the materials and the time as
-      // lost, and an appointment that has not happened has not spent them
-      if (treatment.status !== 'completed') {
-        return treatmentError(409, 'refund_not_allowed', 'Only completed treatments can be refunded.')
-      }
-      // Somebody charged with the window open, and the patient would be given back less than they paid
-      if (expected_paid_cents !== undefined && expected_paid_cents !== getPaidCents(treatment)) {
-        return treatmentError(409, 'paid_changed', 'What was paid is not what is on screen anymore.', {
-          balance_cents: getTreatmentOutstandingBalanceCents(treatment),
-          price_cents: Number(treatment.price_cents ?? 0),
-        })
-      }
-
-      const refundedAt = new Date().toISOString()
-      const patch = {
-        is_refunded: true,
-        refunded_at: refundedAt,
-        refund_reason: refund_reason.trim(),
-        google_event_id: null,
-        updated_at: refundedAt,
-      }
-      await patchConvexDocumentByLegacyId('treatments', params.id, patch)
-
-      const variableCost = treatment.variable_cost_cents || 0
-      const fixedCostPerMinute = treatment.fixed_cost_per_minute_cents || 0
-      const minutes = treatment.duration_minutes || 0
-      const fixedCost = fixedCostPerMinute * minutes
-      const totalLoss = variableCost + fixedCost
-
-      return NextResponse.json({
-        data: {
-          ...withoutConvexFields(treatment),
-          ...patch,
-        },
-        message: 'Treatment refunded successfully',
-        refundDetails: {
-          refunded_at: refundedAt,
-          variable_cost_loss: variableCost,
-          fixed_cost_loss: fixedCost,
-          total_loss: totalLoss,
-          original_price: treatment.price_cents
-        }
-      })
+      return await withLatest(() => refundTreatment(clinicId, params.id, body));
     }
 
     // First, fetch the treatment to verify it exists and check its current state

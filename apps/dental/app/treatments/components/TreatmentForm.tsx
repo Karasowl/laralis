@@ -4,6 +4,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
+import { formatCurrency, pesosToCents } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
 import { DepositField } from './DepositField'
@@ -63,6 +64,7 @@ export function TreatmentForm({
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
   const status = useWatch({ control: form.control, name: 'status' })
+  const creditLeft = useWatch({ control: form.control, name: 'credit_left' })
   const notes = form.register('notes')
   const { errors } = form.formState
 
@@ -151,8 +153,16 @@ export function TreatmentForm({
         <StatusField form={form} errorText={errorText} isNew={!isEditing} isRefunded={isRefunded} />
       </FormSection>
 
-      {status === 'pending' && <DepositField form={form} errorText={errorText} />}
-      {status === 'completed' && !isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
+      {creditLeft && status !== 'cancelled' ? (
+        <p role="status" className="rounded-lg bg-muted p-4 text-sm">
+          {t('treatments.money.comesBack', { amount: formatCurrency(pesosToCents(creditLeft)) })}
+        </p>
+      ) : (
+        <>
+          {status === 'pending' && <DepositField form={form} errorText={errorText} />}
+          {status === 'completed' && !isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
+        </>
+      )}
 
       <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField

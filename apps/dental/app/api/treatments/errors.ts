@@ -4,14 +4,20 @@ import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
 /** Reasons a treatment was not saved. The screen has its own words for each one */
 export type TreatmentErrorCode =
   | 'ALREADY_REFUNDED'
+  | 'CANNOT_REFUND_CANCELLED'
   | 'already_saved'
   | 'appointment_conflict'
   | 'balance_changed'
   | 'balance_exceeds_price'
   | 'changed_meanwhile'
+  | 'charge_permission_required'
   | 'cost_per_minute_missing'
+  | 'credit_keeps_patient'
+  | 'credit_used'
   | 'minutes_required'
+  | 'money_answer_required'
   | 'paid_changed'
+  | 'paid_with_credit'
   | 'patient_not_found'
   | 'payment_exceeds_balance'
   | 'payment_not_allowed'
@@ -23,7 +29,7 @@ export type TreatmentErrorCode =
 
 /** `message` is for whoever reads the API. The screen reads `code` */
 export function treatmentError(
-  status: 400 | 404 | 409 | 412,
+  status: 400 | 403 | 404 | 409 | 412,
   code: TreatmentErrorCode,
   message: string,
   extra: Record<string, unknown> = {}

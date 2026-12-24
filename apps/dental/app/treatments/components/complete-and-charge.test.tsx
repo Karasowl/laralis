@@ -26,6 +26,8 @@ const resin = {
   minutes: 45, margin_pct: 60, price_cents: 250000, amount_paid_cents: 50000, pending_balance_cents: 200000,
 } as unknown as Treatment
 const onScreen = { price_cents: 250000, balance_cents: 200000 }
+/** What was asked in a window has a name, and is saved once */
+const named = { request_id: expect.any(String) }
 
 type Update = (id: string, changes: TreatmentChanges) => Promise<SaveResult>
 const updating = (...results: SaveResult[]) => {
@@ -109,7 +111,7 @@ describe('a treatment in the form', () => {
     expect((within(await question()).getByLabelText('paymentAmount') as HTMLInputElement).value).toBe('2000')
     await press('charge')
     expect(onUpdate.mock.calls).toEqual([['t1', {
-      status: 'completed', pending_balance_cents: 0, expected_money: [onScreen], seen: [{ patient_id: 'p1' }],
+      status: 'completed', pending_balance_cents: 0, expected_money: [onScreen], seen: [{ patient_id: 'p1' }], ...named,
     }]])
     expect(onClose).toHaveBeenCalledTimes(1)
   })
@@ -127,7 +129,7 @@ describe('a treatment in the form', () => {
     await press('common.save')
     await question()
     await press('leaveOwed')
-    expect(onUpdate.mock.calls[0][1]).toEqual({ status: 'completed', seen: [{ patient_id: 'p1' }] })
+    expect(onUpdate.mock.calls[0][1]).toEqual({ status: 'completed', seen: [{ patient_id: 'p1' }], ...named })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -188,7 +190,7 @@ describe('the menu of the list', () => {
     await press('complete')
     await question()
     await press('charge')
-    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed', pending_balance_cents: 0, expected_money: [onScreen] }]])
+    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed', pending_balance_cents: 0, expected_money: [onScreen], ...named }]])
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     await press('complete')
@@ -203,7 +205,7 @@ describe('the menu of the list', () => {
     await press('complete')
     await question()
     await press('leaveOwed')
-    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed' }]])
+    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed', ...named }]])
   })
 
   it('completes it at once when who does it may not charge', async () => {

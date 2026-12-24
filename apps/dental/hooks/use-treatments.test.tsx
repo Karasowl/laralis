@@ -220,6 +220,31 @@ describe('saving a treatment', () => {
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.paidChanged')
   })
 
+  it.each([
+    ['money_answer_required', { paid_cents: 40000 }, undefined],
+    ['credit_used', { left_cents: 60000, credit_cents: 10000 }, { leftCents: 60000, availableCents: 10000 }],
+  ])('leaves the words to the window that asks, and brings what it needs: %s', async (code, extra, credit) => {
+    answers(409, { code, price_cents: 60000, balance_cents: 20000, ...extra })
+    const result = await saving((treatments) => treatments.updateTreatment('t1', { status: 'cancelled' }))
+    expect(result).toMatchObject({ ok: false, code, current: { priceCents: 60000, balanceCents: 20000 } })
+    expect(result.credit).toEqual(credit)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['refunding it', (treatments: ReturnType<typeof useTreatments>) => treatments.refundTreatment('t1', 'Error', 60000)],
+    ['cancelling it', (treatments: ReturnType<typeof useTreatments>) =>
+      treatments.updateTreatment('t1', { status: 'cancelled', money_answer: 'returned', refund_reason: 'Error' })],
+  ])('knows that it was refunded when the answer to %s got lost', async (_name, refund) => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    answers(400, { code: 'ALREADY_REFUNDED' })
+    expect(await act(() => refund(result.current))).toMatchObject({ ok: false, isFinal: true })
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await act(() => refund(result.current))).toMatchObject({ isLost: true })
+    expect(await act(() => refund(result.current))).toEqual({ ok: true })
+  })
+
   it('says that it is gone when somebody deleted what was being refunded', async () => {
     answers(404, { error: 'Treatment not found', code: 'NOT_FOUND' })
 

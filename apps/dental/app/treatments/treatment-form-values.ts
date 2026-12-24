@@ -72,6 +72,8 @@ export const treatmentFormSchema = z
     pending_balance: z.number().nullable().optional(),
     // What was already paid. It is typed as the deposit of one that is ahead, and forgotten when they type the balance
     paid: z.number().optional(),
+    // What cancelling it left in favor of the patient. Nobody types it: it comes back when it is opened again
+    credit_left: z.number().optional(),
   })
   .superRefine((data, ctx) => {
     const fail = (path: string, message: string) =>
@@ -151,6 +153,7 @@ interface StoredTreatment {
   price_cents: number
   amount_paid_cents?: number | null
   pending_balance_cents?: number | null
+  credit_left_cents?: number | null
   status: TreatmentFormData['status']
   notes?: string | null
 }
@@ -241,6 +244,7 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
     margin_pct: costCents > 0 ? marginFromPrice(costCents, money.sale_price) : treatment.margin_pct ?? 0,
     status,
     notes: treatment.notes || '',
+    credit_left: treatment.credit_left_cents ? centsToPesos(treatment.credit_left_cents) : undefined,
     ...money,
   }
 }
@@ -283,7 +287,19 @@ export interface TreatmentChanges {
   notes?: string
   /** What the notes may say in the server */
   seen?: Partial<TreatmentFormData>[]
+  /** What happened with money that was already paid, and why when it was given back */
+  money_answer?: 'returned' | 'credit'
+  refund_reason?: string
+  /** Opens it again without what it left in favor of the patient, because it was already used */
+  without_credit?: boolean
+  /** The same each time it is sent, so the credit does not move twice */
+  request_id?: string
 }
+
+/** The money that may be saved, so nothing is written over a payment registered meanwhile */
+export const toExpectedMoney = (maybeSaved: TreatmentFormData[]) =>
+  maybeSaved.map(toStoredMoney)
+    .map(({ price_cents, pending_balance_cents }) => ({ price_cents, balance_cents: pending_balance_cents }))
 
 /**
  * Only what is different from what may be saved. Sending everything would write back the
@@ -303,13 +319,13 @@ export function toUpdatePayload(values: TreatmentFormData, maybeSaved: Treatment
   if (isDifferent('sale_price')) changes.price_cents = pesosToCents(values.sale_price ?? 0)
   // With another price, the same balance means that something was paid. What is on screen is what is saved
   const movesDebt = changes.price_cents !== undefined && owed.some((balance) => balance > 0)
-  // The form does not ask for the money of one that is cancelled
-  if (values.status !== 'cancelled' && (movesDebt || owed.some((balance) => balance !== owedCents(values)))) {
+  // The form does not ask for the money of one that is cancelled, nor of one that gets it back from the credit
+  const asksMoney = values.status !== 'cancelled' && !values.credit_left
+  if (asksMoney && (movesDebt || owed.some((balance) => balance !== owedCents(values)))) {
     changes.pending_balance_cents = owedCents(values)
   }
   if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {
-    changes.expected_money = maybeSaved.map(toStoredMoney)
-      .map(({ price_cents, pending_balance_cents }) => ({ price_cents, balance_cents: pending_balance_cents }))
+    changes.expected_money = toExpectedMoney(maybeSaved)
   }
   if (isDifferent('status')) changes.status = values.status
   if (isDifferent('notes')) changes.notes = values.notes ?? ''

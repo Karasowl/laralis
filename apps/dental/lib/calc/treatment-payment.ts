@@ -1,3 +1,5 @@
+import { isCancelledStatus } from './treatment-money'
+
 /**
  * Port of the Postgres trigger `calculate_treatment_is_paid`
  * (supabase/migrations/73_fix_pending_balance_v2.sql):
@@ -52,6 +54,6 @@ export function getTreatmentOutstandingBalanceCents(
 export function canRegisterTreatmentPayment(
   treatment: TreatmentPaymentSnapshot
 ): boolean {
-  if (treatment.is_refunded || treatment.status === 'cancelled') return false
+  if (treatment.is_refunded || isCancelledStatus(treatment.status)) return false
   return getTreatmentOutstandingBalanceCents(treatment) > 0
 }

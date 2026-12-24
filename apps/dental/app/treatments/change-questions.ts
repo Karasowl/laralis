@@ -1,16 +1,31 @@
+import { readMoney } from '@/app/api/treatments/treatment-money'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
-import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { isCancelledStatus, planMoneyChange } from '@/lib/calc/treatment-money'
+import { formatCurrency } from '@/lib/money'
 import type { TreatmentChanges } from './treatment-form-values'
 
-/** What the person has to decide before a change of a treatment is saved, from the menu or from the form */
-export type ChangeQuestion = 'charge'
+type Translate = (key: string, values?: Record<string, string | number>) => string
 
-/** A change that waits for that answer */
-export interface PendingChange {
+/** What the person has to decide before a change of a treatment is saved, from the menu or from the form */
+export type ChangeQuestion =
+  /** It is done and something is owed: charge it now, or later */
+  | 'charge'
+  /** What happened with the money that was paid and has no place in the treatment anymore */
+  | 'money'
+  /** What it left in favor of the patient was already used. It opens again owing everything, or not at all */
+  | 'credit_used'
+
+export interface Change {
   /** As it is saved now */
   treatment: Treatment
   changes: TreatmentChanges
+}
+
+/** A change that waits for that answer */
+export interface PendingChange extends Change {
   question: ChangeQuestion
+  /** What the server says of the credit, when that is the question */
+  credit?: SaveResult['credit']
 }
 
 /** With what the answer says of its money. One that is not in the list anymore has no other way to know it */
@@ -21,32 +36,54 @@ export const withMoneyOfNow = (treatment: Treatment, { priceCents, balanceCents 
   amount_paid_cents: priceCents - balanceCents,
 })
 
-/** The treatment as it would be once it is saved, which is what the window talks about */
-export function withChanges(saved: Treatment, changes: TreatmentChanges): Treatment {
-  const priceCents = changes.price_cents ?? saved.price_cents
-  const paidCents = saved.price_cents - getTreatmentOutstandingBalanceCents(saved)
-  const balanceCents = changes.pending_balance_cents ?? Math.max(0, priceCents - paidCents)
+/** What the change does with its money, worked out as the server does */
+export const planChange = ({ treatment, changes }: Change) => planMoneyChange(readMoney(treatment), {
+  status: changes.status,
+  priceCents: changes.price_cents,
+  balanceCents: changes.pending_balance_cents,
+  answer: changes.money_answer,
+  withoutCredit: changes.without_credit,
+})
+
+/** The treatment as it would be once it is saved, which is what the window that charges talks about */
+export function withChanges(change: Change): Treatment {
+  const plan = planChange(change)
+  if ('unansweredCents' in plan) return change.treatment
+  const { priceCents, paidCents } = plan.money
   return {
-    ...saved,
-    status: changes.status ?? saved.status,
+    ...change.treatment,
+    status: change.changes.status ?? change.treatment.status,
     price_cents: priceCents,
-    pending_balance_cents: balanceCents,
-    amount_paid_cents: priceCents - balanceCents,
+    pending_balance_cents: priceCents - paidCents,
+    amount_paid_cents: paidCents,
   }
 }
 
-/** Nothing when it can be saved as it is */
-export function findQuestion(
-  saved: Treatment,
-  changes: TreatmentChanges,
-  { canCharge }: { canCharge: boolean }
-): ChangeQuestion | undefined {
-  const isCompleting = changes.status === 'completed' && saved.status !== 'completed'
-  const owesMoney = getTreatmentOutstandingBalanceCents(withChanges(saved, changes)) > 0
-  return isCompleting && canCharge && owesMoney ? 'charge' : undefined
+/** Nothing when it can be saved as it is. Who may not charge has nothing to say about the money */
+export function findQuestion(change: Change, canCharge: boolean): ChangeQuestion | undefined {
+  if (!canCharge) return undefined
+  const { treatment, changes } = change
+  const plan = planChange(change)
+  if ('unansweredCents' in plan) return isCancelledStatus(changes.status) ? 'money' : undefined
+
+  const isCompleting = changes.status === 'completed' && treatment.status !== 'completed'
+  return isCompleting && plan.money.priceCents > plan.money.paidCents ? 'charge' : undefined
 }
 
-/** Whether a change charges what was owed at the same time that it completes the treatment */
-export function isCompletedAndCharged({ status, pending_balance_cents: owes, expected_money }: TreatmentChanges): boolean {
-  return status === 'completed' && owes !== undefined && owes < (expected_money?.[0]?.balance_cents ?? 0)
+/** Whether a change says something of the money, and then it has to be the money that the person saw */
+export const saysMoney = ({ pending_balance_cents, money_answer }: TreatmentChanges): boolean =>
+  pending_balance_cents !== undefined || money_answer !== undefined
+
+/**
+ * What the person reads when a change was saved, if something happened with the money. With the treatment
+ * as it was stored, because giving back the money of one that is done refunds it instead of cancelling it.
+ */
+export function describeSavedChange(t: Translate, changes: TreatmentChanges, saved?: Partial<Treatment>): string | undefined {
+  const { status, money_answer, pending_balance_cents: owes, expected_money } = changes
+  if (money_answer === 'returned' && saved?.is_refunded) return t('treatments.refund.success')
+  if (money_answer === 'credit' && saved?.credit_left_cents) {
+    return t('treatments.money.leftInFavor', { amount: formatCurrency(saved.credit_left_cents) })
+  }
+  const isCharged = owes !== undefined && owes < (expected_money?.[0]?.balance_cents ?? 0)
+  return status === 'completed' && isCharged ? t('treatments.complete.charged') : undefined
 }

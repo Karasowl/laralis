@@ -8,8 +8,10 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
+import { storeMoney } from '@/lib/patients/patient-credit';
 import { treatmentError } from '../../errors';
-import { getPaidCents, withoutConvexFields } from '../../treatment-row';
+import { moneyOfNow, withLatest } from '../../treatment-money';
+import { getPaidCents, withoutConvexFields, type TreatmentRow } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +25,59 @@ const paymentSchema = z.object({
   /** The balance the person had on screen when charging */
   expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
 });
+
+/** Null when nothing was saved because somebody else changed the treatment meanwhile */
+async function registerPayment(
+  clinicId: string,
+  id: string,
+  { amount_cents, expected_balance_cents }: z.infer<typeof paymentSchema>
+): Promise<NextResponse | null> {
+  const treatment = await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow | null;
+  if (!treatment || treatment.clinic_id !== clinicId) {
+    return NextResponse.json({ error: 'Treatment not found' }, { status: 404 });
+  }
+
+  // Same rule the screens use to offer the payment
+  const currentBalance = getTreatmentOutstandingBalanceCents(treatment);
+  if (currentBalance > 0 && !canRegisterTreatmentPayment(treatment)) {
+    return treatmentError(409, 'payment_not_allowed', 'Cancelled and refunded treatments do not take payments.');
+  }
+  // Someone else charged meanwhile, or this same payment was saved and its answer got lost
+  if (expected_balance_cents !== undefined && expected_balance_cents !== currentBalance) {
+    return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', moneyOfNow(treatment));
+  }
+  if (amount_cents > currentBalance) {
+    return NextResponse.json(
+      {
+        error: 'Payment exceeds balance',
+        code: 'payment_exceeds_balance',
+        message: `Maximum payment allowed: ${currentBalance} cents`,
+        max_payment_cents: currentBalance,
+      },
+      { status: 400 }
+    );
+  }
+
+  const newBalance = currentBalance - amount_cents;
+  const changes = {
+    amount_paid_cents: getPaidCents(treatment) + amount_cents,
+    pending_balance_cents: newBalance,
+    is_paid: newBalance <= 0,
+    updated_at: new Date().toISOString(),
+  };
+  const { result } = await storeMoney({ clinicId, treatment: { read: treatment, changes } });
+  if (result === 'changed') return null;
+
+  return NextResponse.json({
+    data: {
+      ...withoutConvexFields(treatment),
+      ...changes,
+      balance_cents: newBalance,
+      payment_registered_cents: amount_cents,
+    },
+    message: changes.is_paid ? 'Payment completed - fully paid' : 'Payment registered successfully',
+  });
+}
 
 /**
  * POST /api/treatments/[id]/payment
@@ -48,7 +103,7 @@ export async function POST(
       );
     }
 
-    const { amount_cents, clinic_id, expected_balance_cents } = parsed.data;
+    const { amount_cents, clinic_id } = parsed.data;
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ requestedClinicId: clinic_id, cookieStore });
 
@@ -64,55 +119,7 @@ export async function POST(
     if (forbidden) return forbidden;
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
-      if (!treatment || treatment.clinic_id !== clinicId) {
-        return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
-      }
-
-      // Same rule the screens use to offer the payment
-      const currentBalance = getTreatmentOutstandingBalanceCents(treatment)
-      if (currentBalance > 0 && !canRegisterTreatmentPayment(treatment)) {
-        return treatmentError(409, 'payment_not_allowed', 'Cancelled and refunded treatments do not take payments.')
-      }
-      // Someone else charged meanwhile, or this same payment was saved and its answer got lost
-      if (expected_balance_cents !== undefined && expected_balance_cents !== currentBalance) {
-        return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', {
-          balance_cents: currentBalance,
-          price_cents: Number(treatment.price_cents ?? 0),
-        })
-      }
-      if (amount_cents > currentBalance) {
-        return NextResponse.json(
-          {
-            error: 'Payment exceeds balance',
-            code: 'payment_exceeds_balance',
-            message: `Maximum payment allowed: ${currentBalance} cents`,
-            max_payment_cents: currentBalance
-          },
-          { status: 400 }
-        )
-      }
-
-      const newPaid = getPaidCents(treatment) + amount_cents
-      const newBalance = currentBalance - amount_cents
-      const patch = {
-        amount_paid_cents: newPaid,
-        pending_balance_cents: newBalance,
-        is_paid: newBalance <= 0,
-        updated_at: new Date().toISOString(),
-      }
-
-      await patchConvexDocumentByLegacyId('treatments', params.id, patch)
-
-      return NextResponse.json({
-        data: {
-          ...withoutConvexFields(treatment),
-          ...patch,
-          balance_cents: newBalance,
-          payment_registered_cents: amount_cents,
-        },
-        message: patch.is_paid ? 'Payment completed - fully paid' : 'Payment registered successfully',
-      })
+      return await withLatest(() => registerPayment(clinicId, params.id, parsed.data));
     }
 
     // Get current treatment

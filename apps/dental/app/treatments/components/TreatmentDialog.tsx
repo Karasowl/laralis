@@ -13,7 +13,7 @@ import { toPatientOptions } from '@/lib/patients/patient-options'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { centsToPesos } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
-import { findQuestion, type PendingChange } from '../change-questions'
+import { saysMoney } from '../change-questions'
 import { isMissingSetup } from '../error-messages'
 import { balanceWithPrice, moneyToFormValues, toStoredMoney } from '../form-money'
 import {
@@ -25,6 +25,7 @@ import {
   getTreatmentCostCents,
   marginFromPrice,
   toCreatePayload,
+  toExpectedMoney,
   toUpdatePayload,
   treatmentFormSchema,
   treatmentToFormValues,
@@ -38,6 +39,7 @@ import { useCarefulClose } from './DiscardDialog'
 import { MissingSetup } from './MissingSetup'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
+import { useChangeQuestions } from './use-change-questions'
 import { toServiceOption, useQuickCreate } from './use-quick-create'
 import { useSavedValues } from './use-saved-values'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
@@ -102,7 +104,6 @@ export function TreatmentDialog({
   /** The same until it is saved, so trying again after losing the connection does not add another one */
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
-  const [asking, setAsking] = useState<PendingChange | null>(null)
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
   const { createPatient, createService } = useQuickCreate(clinicId, loadRelatedData)
@@ -225,11 +226,37 @@ export function TreatmentDialog({
   const nameOf = (id: string) =>
     patientOptions.find(({ value }) => value === id)?.label ?? t('treatments.errors.anotherPatient')
 
-  const save = async (values: TreatmentFormData): Promise<SaveResult> => {
-    if (!editing) return onCreate({ ...toCreatePayload(values), request_id: requestId.current })
-    const changes = toUpdatePayload(values, maybeSaved.current)
-    if (Object.keys(changes).length === 0) return { ok: true }
-    const result = await onUpdate(editing.id, changes)
+  /** What the form changes in the one that is saved */
+  const changeIn = (treatment: Treatment) => ({
+    treatment: { ...treatment, ...toStoredMoney(maybeSaved.current[0]) },
+    changes: toUpdatePayload(form.getValues(), maybeSaved.current),
+  })
+
+  const { asking, start: saveChange, answer: saveAnswer, stopAsking } = useChangeQuestions({
+    canCharge: isAllowed('treatments.mark_paid'),
+    save: async ({ treatment, changes }) => {
+      if (Object.keys(changes).length === 0) return { ok: true }
+      const { pending_balance_cents: owed } = changes
+      const result = await onUpdate(treatment.id, {
+        ...changes,
+        ...(saysMoney(changes) && { expected_money: toExpectedMoney(maybeSaved.current) }),
+      })
+      if (result.isLost) {
+        const sent = form.getValues()
+        addSent(owed === undefined ? sent : { ...sent, pending_balance: centsToPesos(owed) || undefined })
+      }
+      return result
+    },
+    renew: ({ treatment }, current) => {
+      showMoney(current)
+      return changeIn(treatment)
+    },
+  })
+
+  /** Null while a window asks something */
+  const save = async (values: TreatmentFormData): Promise<SaveResult | null> => {
+    if (editing) return saveChange(changeIn(editing))
+    const result = await onCreate({ ...toCreatePayload(values), request_id: requestId.current })
     if (result.isLost) addSent(values)
     return result
   }
@@ -245,33 +272,18 @@ export function TreatmentDialog({
     if (now) showChanged(now)
   }
 
-  /** What has to be answered before saving. Null when nothing has */
-  const ask = (values: TreatmentFormData): PendingChange | null => {
-    if (!editing) return null
-    const treatment = { ...editing, ...toStoredMoney(maybeSaved.current[0]) }
-    const changes = toUpdatePayload(values, maybeSaved.current)
-    const question = findQuestion(treatment, changes, { canCharge: isAllowed('treatments.mark_paid') })
-    return question ? { treatment, changes, question } : null
-  }
-
   const submit = form.handleSubmit(async (values) => {
-    const pending = ask(values)
-    if (pending) return setAsking(pending)
     const result = await save(values)
-    if (result.ok) onClose()
-    else showFailure(result)
+    if (result?.ok) onClose()
+    else if (result) showFailure(result)
   }, showFirstError)
 
-  const answer = async ({ pending_balance_cents: owed }: TreatmentChanges) => {
-    const values = form.getValues()
-    const result = await save(owed === undefined ? values : { ...values, pending_balance: centsToPesos(owed) || undefined })
-    if (result.ok) onClose()
-    else if (result.current) {
-      showMoney(result.current)
-      setAsking(ask(form.getValues()))
-    } else if (!result.isLost) {
-      // The form is where it can be put right
-      setAsking(null)
+  const answer = async (answers: TreatmentChanges) => {
+    const result = await saveAnswer(answers)
+    if (result?.ok) onClose()
+    // The form is where it can be put right. When it is the money that changed, the window asks again
+    else if (result && !result.isLost && !result.current) {
+      stopAsking()
       showFailure(result)
     }
     return result
@@ -279,7 +291,7 @@ export function TreatmentDialog({
 
   const submitAndAddAnother = form.handleSubmit(async (values) => {
     const result = await save(values)
-    if (!result.ok) return showFailure(result)
+    if (!result?.ok) return result && showFailure(result)
     start({
       ...emptyTreatmentForm(values.treatment_date),
       patient_id: values.patient_id,
@@ -335,7 +347,7 @@ export function TreatmentDialog({
         />
       </FormModal>
 
-      <ChangeWindows asking={asking} onClose={() => setAsking(null)} onAnswer={answer} />
+      <ChangeWindows asking={asking} onClose={stopAsking} onAnswer={answer} />
       {question}
     </>
   )

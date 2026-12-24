@@ -34,7 +34,10 @@ vi.mock('@/lib/data-backend', () => ({
   shouldUseConvexOnlyWritePath: () => true,
   shouldWriteConvexData: () => true,
 }))
+const convex = () => convexOnTables(tables, () => beforePatch())
+vi.mock('@/lib/convex/client', () => ({ getConvexBridgeSecret: () => 'test', getConvexHttpClient: () => convex() }))
 vi.mock('@/lib/convex/server', () => ({
+  getConvexHttpClient: () => convex(),
   listConvexDocumentsByClinic: async (table: string, clinicId: string) =>
     (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
   listConvexTable: async (table: string) => tables[table] ?? [],
@@ -59,6 +62,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { convexOnTables } from '@/tests/helpers/convex-on-tables'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 import { POST as ASK } from './check-conflicts/route'
@@ -395,7 +399,7 @@ describe('editing a treatment', () => {
     const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
 
     // The year typed wrong
-    await create({ treatment_date: '2025-06-09', status: 'completed' })
+    await create({ treatment_date: '2025-06-09', status: 'completed', amount_paid_cents: 0, pending_balance_cents: 90000 })
     const { id } = tables.treatments[1]
     expect(firstVisits()).toEqual(['2025-06-09', null])
 
