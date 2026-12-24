@@ -282,6 +282,7 @@ es la unica cuenta que debe usarse.
 | Sin campana | Publicidad que no se ligo a ninguna campana. Va en su propio renglon y suma en la inversion total, que asi da lo mismo que el gasto en publicidad del CAC | Gastos de marketing sin campana, o con una que ya no existe | `lib/calc/channel-roi.ts` |
 | ROI Total y ROAS | Lo mismo de todas las campanas juntas, en porcentaje y en pesos por cada peso | Solo las campanas que costaron. Lo que trajo una gratis suma en los ingresos pero no aqui, y la tarjeta dice con que montos se hizo la cuenta | `lib/calc/channel-roi.ts` `totalCampaigns` |
 | Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, dentro de las fechas elegidas | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
+| Crecimiento de pacientes nuevos | Cuantos mas o menos que en el periodo anterior, o que en sus mismos dias mientras el periodo va a la mitad | (Nuevos - nuevos del anterior) / nuevos del anterior. N/D en Todo el tiempo, sin nuevos en el anterior o con menos de 5 entre los dos | `lib/calc/acquisition-trend.ts` `newPatientGrowth` |
 
 Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpenseFilter` en `lib/calc/marketing.ts`.
 

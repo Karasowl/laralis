@@ -1129,7 +1129,7 @@
       "average_by_month": "Promedio por mes",
       "last_day": "Último día",
       "last_week": "Última semana",
-      "growth_rate_help": "Compara los pacientes nuevos de la segunda mitad del período con los de la primera. Solo cuenta días, semanas o meses que ya terminaron, y necesita al menos 5 pacientes nuevos.",
+      "growth_rate_help": "Compara los pacientes nuevos con los del período anterior. Mientras el período va a la mitad, con los mismos días. Necesita que en el anterior haya llegado alguno y al menos 5 entre los dos.",
       "no_new_patients": "Sin pacientes nuevos en el período",
       "cac_evolution_accumulated": "Costo por paciente nuevo, acumulado desde el inicio del período",
       "cac_evolution_monthly": "Costo por paciente nuevo en cada mes",

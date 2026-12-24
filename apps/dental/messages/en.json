@@ -971,7 +971,7 @@
       "average_by_month": "Average per month",
       "last_day": "Last day",
       "last_week": "Last week",
-      "growth_rate_help": "Compares the new patients of the second half of the period with those of the first half. It only counts days, weeks or months that are over, and it needs at least 5 new patients.",
+      "growth_rate_help": "Compares the new patients with those of the previous period. While the period goes by, with the same days. It needs somebody new in the previous one and at least 5 between the two.",
       "no_new_patients": "No new patients in the period",
       "cac_evolution_accumulated": "Cost per new patient, accumulated since the start of the period",
       "cac_evolution_monthly": "Cost per new patient in each month",
