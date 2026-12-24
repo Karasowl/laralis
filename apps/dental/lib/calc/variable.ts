@@ -127,8 +127,12 @@ export function variableCostForService(
   }>
 ): number {
   return recipe.reduce((total, item) => {
-    const costPerUnit = costPerPortion(item.supply);
-    return total + Math.round(item.qty * costPerUnit);
+    const { price_cents, portions } = item.supply;
+    if (portions <= 0) {
+      throw new Error('Portions must be greater than 0');
+    }
+    // Rounding the portion first would lose up to half a cent for each one used
+    return total + Math.round((price_cents / portions) * item.qty);
   }, 0);
 }
 
