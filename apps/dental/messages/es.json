@@ -1405,7 +1405,8 @@
     "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo",
     "costs_hidden": "Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto",
     "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo",
-    "loadFailed": "No pudimos mostrar tu tiempo de trabajo"
+    "loadFailed": "No pudimos mostrar tu tiempo de trabajo",
+    "fixed_costs_missing": "Faltan tus costos fijos. Agrégalos para saber cuánto te cuesta cada minuto"
   },
   "supplies": {
     "title": "Insumos",

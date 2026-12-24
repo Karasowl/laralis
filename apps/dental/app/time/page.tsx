@@ -237,6 +237,10 @@ export default function TimeSettingsPage() {
               <CardDescription className="text-xs sm:text-sm">{t('fixed_cost_allocation')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 sm:space-y-4">
+              {costsAvailable && totalFixedCosts === 0 && (
+                <p className="text-xs sm:text-sm text-amber-700 dark:text-amber-400">{t('fixed_costs_missing')}</p>
+              )}
+
               <div className="p-3 sm:p-4 bg-primary/10 dark:bg-primary/20/30 border border-primary/30 dark:border-blue-900/50 rounded-lg transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">

@@ -47,4 +47,18 @@ describe('Time screen', () => {
     await act(async () => end(true))
     expect(button.getAttribute('aria-disabled')).toBe('false')
   })
+
+  it('says that the fixed costs are missing when they add up to zero', () => {
+    time.current = { ...time.current, totalFixedCosts: 0, assetsDepreciation: 0 }
+    render(<TimeSettingsPage />)
+    expect(screen.queryByText('fixed_costs_missing')).not.toBeNull()
+  })
+
+  it('does not say it when there are costs, nor when they are not known', () => {
+    const { rerender } = render(<TimeSettingsPage />)
+    expect(screen.queryByText('fixed_costs_missing')).toBeNull()
+    time.current = { ...time.current, totalFixedCosts: 0, assetsDepreciation: 0, costsAvailable: false }
+    rerender(<TimeSettingsPage />)
+    expect(screen.queryByText('fixed_costs_missing')).toBeNull()
+  })
 })

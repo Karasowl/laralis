@@ -1290,7 +1290,8 @@
     "refresh_error": "Some data could not be updated. Try again",
     "costs_hidden": "Your role cannot see the fixed costs or the assets, so the cost per minute is not shown",
     "costs_failed": "The costs could not be loaded. Tap Refresh to try again",
-    "loadFailed": "We could not show your work time"
+    "loadFailed": "We could not show your work time",
+    "fixed_costs_missing": "Your fixed costs are missing. Add them to know what each minute costs you"
   },
   "fixedCosts": {
     "title": "Fixed Costs",
