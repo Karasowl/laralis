@@ -622,7 +622,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (useConvexOnly && data.request_id) {
       const saved = (await getConvexDocumentByLegacyId('public_bookings', bookingId)) as Record<string, any> | null
       // The answer got lost on the way. Without this, their own request would have taken the time
-      if (saved) return bookingSavedResponse(saved, service.name, clinic.name, [])
+      if (saved) {
+        if (saved.status === 'pending') {
+          await patchConvexDocumentByLegacyId('public_bookings', bookingId, {
+            patient_name: data.patient_name,
+            patient_email: data.patient_email || null,
+            patient_phone: data.patient_phone || null,
+            patient_notes: data.patient_notes || null,
+          })
+        }
+        return bookingSavedResponse(saved, service.name, clinic.name, [])
+      }
     }
 
     const serviceDurationMinutes =

@@ -30,6 +30,9 @@ vi.mock('@/lib/convex/server', () => ({
     if (existing) Object.assign(existing, row)
     else tables[table].push({ ...row, _creationTime: ++clock })
   },
+  patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
+    Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
+  },
   deleteConvexDocumentByLegacyId: async (table: string, id: string) => {
     tables[table] = (tables[table] ?? []).filter((row) => row.id !== id)
   },
@@ -86,6 +89,17 @@ describe('booking from the public page', () => {
     expect(again).toMatchObject({ status: 201, data: { id: first.data.id, status: 'pending', requested_time: '10:00' } })
     expect(tables.public_bookings).toHaveLength(1)
     expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the phone that was corrected before sending it again', async () => {
+    await book()
+    await book({ patient_phone: '7229876543' })
+
+    expect(tables.public_bookings).toMatchObject([{ patient_phone: '7229876543', requested_time: '10:00' }])
+
+    tables.public_bookings[0].status = 'confirmed'
+    await book({ patient_phone: '7220000000' })
+    expect(tables.public_bookings).toMatchObject([{ patient_phone: '7229876543' }])
   })
 
   it('still tells somebody else that the time is taken', async () => {
