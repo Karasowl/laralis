@@ -155,14 +155,14 @@ export function normalizeCostCategory(value: string | null | undefined): string 
     .toLowerCase()
 
   const mappings: Array<[RegExp, string]> = [
-    [/salari|sueldo|nomina|personal|honorario/, 'Nómina'],
-    [/renta|alquiler|arrendamiento/, 'Renta'],
-    [/marketing|publicidad|anuncio|promocion/, 'Marketing'],
-    [/agua|electric|\bluz\b|internet|telefono|servicio publico/, 'Servicios'],
-    [/mantenimiento|reparacion/, 'Mantenimiento'],
-    [/aseo|limpieza/, 'Limpieza'],
-    [/insumo|material|laboratorio|proveedor/, 'Insumos'],
-    [/seguro/, 'Seguros'],
+    [/salar|sueldo|nomina|personal|honorario/, 'Nómina'],
+    [/renta|\brent\b|alquiler|arrendamiento/, 'Renta'],
+    [/marketing|publicidad|anuncio|promocion|advertising/, 'Marketing'],
+    [/agua|electric|\bluz\b|internet|telefono|servicios? publico|utilities/, 'Servicios'],
+    [/mantenimiento|reparacion|maintenance/, 'Mantenimiento'],
+    [/aseo|limpieza|cleaning/, 'Limpieza'],
+    [/insumo|material|laboratorio|proveedor|supplies/, 'Insumos'],
+    [/seguro|insurance/, 'Seguros'],
     [/software|suscripcion/, 'Software'],
   ]
 

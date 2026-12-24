@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { comparePlannedVsActual, plannedCostCategory } from './planned-vs-actual'
+
+describe('comparePlannedVsActual', () => {
+  it('meets a fixed cost with the expenses of the same kind, whatever its name', () => {
+    const result = comparePlannedVsActual(
+      [
+        { concept: 'Asistente', category: 'salaries', amount_cents: 900000 },
+        { concept: 'Local del centro', category: 'rent', amount_cents: 1200000 },
+      ],
+      [
+        { category: 'Personal', subcategory: 'Nómina', amount_cents: 850000 },
+        { category: 'Servicios', subcategory: 'Renta', amount_cents: 1200000 },
+      ]
+    )
+
+    expect(result).toMatchObject({ total_planned_cents: 2100000, total_actual_cents: 2050000, total_variance_cents: -50000 })
+    expect(result.category_breakdown).toMatchObject([
+      { category: 'Nómina', planned_cents: 900000, actual_cents: 850000, variance_cents: -50000 },
+      { category: 'Renta', planned_cents: 1200000, actual_cents: 1200000, variance_cents: 0, variance_pct: 0 },
+    ])
+    expect(result.category_breakdown[0].variance_pct).toBeCloseTo(-5.6, 1)
+  })
+
+  it('believes the concept before the category, and keeps the words of the person', () => {
+    expect(plannedCostCategory({ concept: 'Luz', category: 'other' })).toBe('Servicios')
+    expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')
+    expect(plannedCostCategory({ concept: 'Cuota del colegio', category: 'education' })).toBe('Cuota del colegio')
+    expect(plannedCostCategory({ concept: 'Contador', category: null })).toBe('Contador')
+  })
+})

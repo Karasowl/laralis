@@ -1065,6 +1065,18 @@
         "over": "Gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
         "under": "Gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
         "onTrack": "Tus gastos van de acuerdo con lo planeado."
+      },
+      "categories": {
+        "payroll": "Nómina",
+        "rent": "Renta",
+        "marketing": "Marketing",
+        "utilities": "Servicios",
+        "maintenance": "Mantenimiento",
+        "cleaning": "Limpieza",
+        "supplies": "Insumos",
+        "insurance": "Seguros",
+        "software": "Software",
+        "none": "Sin categoría"
       }
     },
     "metricTooltips": {

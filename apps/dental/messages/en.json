@@ -919,6 +919,18 @@
         "over": "You spent more than planned. Consider adjusting prices or reducing costs.",
         "under": "You spent less than planned. Check that every expense of the period is registered.",
         "onTrack": "Your expenses match the plan."
+      },
+      "categories": {
+        "payroll": "Payroll",
+        "rent": "Rent",
+        "marketing": "Marketing",
+        "utilities": "Utilities",
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning",
+        "supplies": "Supplies",
+        "insurance": "Insurance",
+        "software": "Software",
+        "none": "No category"
       }
     },
     "metricTooltips": {
