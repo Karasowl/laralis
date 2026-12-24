@@ -30,11 +30,11 @@
     "reset": "Restablecer",
     "select": "Seleccionar",
     "noResults": "Sin resultados",
-    "createNew": "Nueva {entity}",
+    "createNew": "Agregar {entity}",
     "createNewTitle": "Crear {entity}",
-    "createNewDescription": "Ingresa la información para crear un nuevo {entity}",
+    "createNewDescription": "Ingresa la información para crear un registro de {entity}",
     "create": "Crear",
-    "createSuccess": "{entity} creado exitosamente",
+    "createSuccess": "{entity}: se creó correctamente",
     "createError": "Error al crear {entity}",
     "confirm": "Confirmar",
     "confirmDelete": "¿Estás seguro de que deseas eliminar este elemento?",
@@ -56,9 +56,9 @@
     "currentVersion": "Versión actual",
     "latestVersion": "Última versión",
     "loadError": "Error al cargar {entity}",
-    "updateSuccess": "{entity} actualizado exitosamente",
+    "updateSuccess": "{entity}: se actualizó correctamente",
     "updateError": "Error al actualizar {entity}",
-    "deleteSuccess": "{entity} eliminado exitosamente",
+    "deleteSuccess": "{entity}: se eliminó correctamente",
     "deleteError": "Error al eliminar {entity}",
     "cannotDeleteLastClinic": "No se puede eliminar la última clínica. Crea otra clínica en un espacio de trabajo diferente primero.",
     "cannotDeleteLastWorkspace": "No se puede eliminar el último espacio de trabajo con clínicas. Crea otro espacio de trabajo con al menos una clínica primero.",
@@ -117,7 +117,24 @@
     "goHome": "Ir al inicio",
     "retry": "Reintentar",
     "saved": "Guardado",
-    "view": "Ver"
+    "view": "Ver",
+    "processing": "Procesando...",
+    "discardChanges": {
+      "title": "¿Cerrar sin guardar?",
+      "description": "Se perderá lo que escribiste en esta ventana.",
+      "confirm": "Cerrar sin guardar",
+      "keep": "Seguir editando"
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar registro?",
+      "description": "Esta acción no se puede deshacer.",
+      "descriptionNamed": "Se eliminará permanentemente \"{name}\". Esta acción no se puede deshacer."
+    },
+    "clearSearch": "Borrar búsqueda",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "noResultsHint": "Prueba con otras palabras o quita los filtros.",
+    "notifications": "Avisos"
   },
   "filters": {
     "title": "Filtros",
@@ -148,7 +165,8 @@
       "allTime": "Todo el tiempo",
       "customRange": "Rango personalizado",
       "apply": "Aplicar",
-      "periodLabel": "Periodo: {period}"
+      "periodLabel": "Periodo: {period}",
+      "custom": "Rango personalizado"
     },
     "sex": "Sexo",
     "ageRange": "Rango de edad",
@@ -198,7 +216,10 @@
     "preferences": "Preferencias",
     "security": "Seguridad",
     "exportImport": "Exportar e Importar",
-    "reset": "Reiniciar y Eliminar"
+    "reset": "Reiniciar y Eliminar",
+    "menu": "Menú principal",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú"
   },
   "inbox": {
     "title": "Bandeja de entrada",
@@ -4071,7 +4092,8 @@
     "createDescription": "Ingresa el nombre de la nueva categoría",
     "categoryName": "Nombre de la categoría",
     "categoryPlaceholder": "Ej: Ortodoncia, Endodoncia, etc.",
-    "category": "categoría"
+    "category": "categoría",
+    "loadError": "No se pudieron cargar las categorías"
   },
   "export": {
     "pageTitle": "Exportar e Importar Datos",

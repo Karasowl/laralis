@@ -117,7 +117,24 @@
     "goHome": "Go to home",
     "retry": "Try again",
     "saved": "Saved",
-    "view": "View"
+    "view": "View",
+    "processing": "Processing...",
+    "discardChanges": {
+      "title": "Close without saving?",
+      "description": "What you typed in this window will be lost.",
+      "confirm": "Close without saving",
+      "keep": "Keep editing"
+    },
+    "deleteDialog": {
+      "title": "Delete record?",
+      "description": "This action cannot be undone.",
+      "descriptionNamed": "\"{name}\" will be permanently deleted. This action cannot be undone."
+    },
+    "clearSearch": "Clear search",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "noResultsHint": "Try other words or remove the filters.",
+    "notifications": "Notifications"
   },
   "filters": {
     "title": "Filters",
@@ -148,7 +165,8 @@
       "allTime": "All time",
       "customRange": "Custom range",
       "apply": "Apply",
-      "periodLabel": "Period: {period}"
+      "periodLabel": "Period: {period}",
+      "custom": "Custom range"
     },
     "sex": "Sex",
     "ageRange": "Age range",
@@ -198,7 +216,10 @@
     "preferences": "Preferences",
     "security": "Security",
     "exportImport": "Export & Import",
-    "reset": "Reset & Delete"
+    "reset": "Reset & Delete",
+    "menu": "Main menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "inbox": {
     "title": "Inbox",
@@ -3764,7 +3785,8 @@
     "createDescription": "Enter the name of the new category",
     "categoryName": "Category name",
     "categoryPlaceholder": "E.g: Orthodontics, Endodontics, etc.",
-    "category": "category"
+    "category": "category",
+    "loadError": "Categories could not be loaded"
   },
   "export": {
     "pageTitle": "Export & Import Data",

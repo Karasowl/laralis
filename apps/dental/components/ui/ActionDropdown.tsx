@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 
 export interface ActionItem {
   label: string
@@ -31,6 +32,8 @@ export function ActionDropdown({
   triggerSize = 'sm',
   triggerLabel
 }: ActionDropdownProps) {
+  const t = useTranslations('common')
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,7 +41,7 @@ export function ActionDropdown({
           variant="ghost" 
           size={triggerSize}
           className="w-8 h-8 p-0 shrink-0"
-          aria-label={triggerLabel}
+          aria-label={triggerLabel || t('actions')}
         >
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -64,19 +67,19 @@ export function ActionDropdown({
 }
 
 // Preset action creators for common operations
-export const createViewAction = (onClick: () => void, label = 'Ver detalles'): ActionItem => ({
+export const createViewAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Eye className="h-4 w-4" />,
   onClick
 })
 
-export const createEditAction = (onClick: () => void, label = 'Editar'): ActionItem => ({
+export const createEditAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Edit className="h-4 w-4" />,
   onClick
 })
 
-export const createDeleteAction = (onClick: () => void, label = 'Eliminar'): ActionItem => ({
+export const createDeleteAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Trash2 className="h-4 w-4" />,
   onClick,
@@ -84,25 +87,25 @@ export const createDeleteAction = (onClick: () => void, label = 'Eliminar'): Act
   separator: true
 })
 
-export const createDuplicateAction = (onClick: () => void, label = 'Duplicar'): ActionItem => ({
+export const createDuplicateAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Copy className="h-4 w-4" />,
   onClick
 })
 
-export const createArchiveAction = (onClick: () => void, label = 'Archivar'): ActionItem => ({
+export const createArchiveAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Archive className="h-4 w-4" />,
   onClick
 })
 
-export const createDownloadAction = (onClick: () => void, label = 'Descargar'): ActionItem => ({
+export const createDownloadAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Download className="h-4 w-4" />,
   onClick
 })
 
-export const createRefundAction = (onClick: () => void, label = 'Reembolsar'): ActionItem => ({
+export const createRefundAction = (onClick: () => void, label: string): ActionItem => ({
   label,
   icon: <Undo2 className="h-4 w-4" />,
   onClick,
