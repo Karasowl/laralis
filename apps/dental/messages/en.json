@@ -2520,6 +2520,48 @@
     "confirm": {
       "typeToConfirm": "Type {phrase} to confirm",
       "working": "Working..."
+    },
+    "places": {
+      "title": "Workspaces and clinics",
+      "subtitle": "Choose which clinic to work with, add another one or change its details",
+      "workspaces": "Workspaces",
+      "workspacesHint": "Each workspace groups clinics with the same team. Tap one to open it.",
+      "clinics": "Clinics",
+      "clinicsOf": "{name}: {count, plural, =0 {no clinics} one {# clinic} other {# clinics}}",
+      "current": "In use",
+      "use": "Use",
+      "useNamed": "Use {name}",
+      "editNamed": "Edit {name}",
+      "deleteNamed": "Delete {name}",
+      "noContact": "No contact details",
+      "noClinics": "This workspace has no clinics yet.",
+      "retry": "Try again",
+      "createClinic": "Create clinic",
+      "editClinic": "Edit clinic",
+      "saveClinic": "Save changes",
+      "clinicCreated": "Clinic created",
+      "clinicSaved": "Changes saved",
+      "clinicDeleted": "Clinic deleted",
+      "workspaceDeleted": "Workspace deleted",
+      "deleteTitle": "Delete {name}?",
+      "deleteClinic": "Delete clinic",
+      "deleteWorkspace": "Delete workspace",
+      "deleteClinicWarning": "The clinic is deleted with everything in it: patients, treatments, expenses, appointments, supplies, settings and its backups too.",
+      "deleteWorkspaceWarning": "The workspace is deleted with its team, its invitations and its roles.",
+      "deleteIsFinal": "There is no way to recover it. If you want a copy, download it first in Export and import.",
+      "errors": {
+        "nameRequired": "Write the name of the clinic.",
+        "emailInvalid": "Write a valid email, such as contact@clinic.com.",
+        "notAllowed": "You are not allowed to do this.",
+        "load": "Your clinics could not be loaded.",
+        "open": "The clinic could not be changed. Try again.",
+        "saveClinic": "It was not saved. Try again.",
+        "deleteClinic": "It could not be deleted. The clinic is still complete.",
+        "deleteWorkspace": "It could not be deleted. The workspace is still complete.",
+        "workspaceHasClinics": "This workspace has {count, plural, one {# clinic} other {# clinics}}. Delete its clinics first.",
+        "LAST_CLINIC": "It is your only clinic. To delete it, create another one first.",
+        "LAST_WORKSPACE": "It is your only workspace with clinics, so it cannot be deleted."
+      }
     }
   },
   "patients": {

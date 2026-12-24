@@ -2612,6 +2612,48 @@
     "confirm": {
       "typeToConfirm": "Escribe {phrase} para confirmar",
       "working": "Procesando..."
+    },
+    "places": {
+      "title": "Espacios y clínicas",
+      "subtitle": "Elige con qué clínica trabajar, agrega otra o cambia sus datos",
+      "workspaces": "Espacios de trabajo",
+      "workspacesHint": "Cada espacio agrupa clínicas con el mismo equipo. Toca uno para abrirlo.",
+      "clinics": "Clínicas",
+      "clinicsOf": "{name}: {count, plural, =0 {sin clínicas} one {# clínica} other {# clínicas}}",
+      "current": "En uso",
+      "use": "Usar",
+      "useNamed": "Usar {name}",
+      "editNamed": "Editar {name}",
+      "deleteNamed": "Eliminar {name}",
+      "noContact": "Sin datos de contacto",
+      "noClinics": "Este espacio aún no tiene clínicas.",
+      "retry": "Reintentar",
+      "createClinic": "Crear clínica",
+      "editClinic": "Editar clínica",
+      "saveClinic": "Guardar cambios",
+      "clinicCreated": "Clínica creada",
+      "clinicSaved": "Cambios guardados",
+      "clinicDeleted": "Clínica eliminada",
+      "workspaceDeleted": "Espacio de trabajo eliminado",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteClinic": "Eliminar clínica",
+      "deleteWorkspace": "Eliminar espacio",
+      "deleteClinicWarning": "Se borra la clínica con todo lo que contiene: pacientes, tratamientos, gastos, citas, insumos, ajustes y también sus respaldos.",
+      "deleteWorkspaceWarning": "Se borra el espacio de trabajo con su equipo, sus invitaciones y sus roles.",
+      "deleteIsFinal": "No hay forma de recuperarlo. Si quieres una copia, descárgala antes en Exportar e importar.",
+      "errors": {
+        "nameRequired": "Escribe el nombre de la clínica.",
+        "emailInvalid": "Escribe un correo válido, como contacto@clinica.com.",
+        "notAllowed": "No tienes permiso para hacerlo.",
+        "load": "No se pudieron cargar tus clínicas.",
+        "open": "No se pudo cambiar de clínica. Intenta de nuevo.",
+        "saveClinic": "No se guardó. Intenta de nuevo.",
+        "deleteClinic": "No se pudo eliminar. La clínica sigue completa.",
+        "deleteWorkspace": "No se pudo eliminar. El espacio sigue completo.",
+        "workspaceHasClinics": "Este espacio tiene {count, plural, one {# clínica} other {# clínicas}}. Elimina primero sus clínicas.",
+        "LAST_CLINIC": "Es tu única clínica. Para eliminarla, crea antes otra.",
+        "LAST_WORKSPACE": "Es tu único espacio con clínicas, así que no se puede eliminar."
+      }
     }
   },
   "validation": {
