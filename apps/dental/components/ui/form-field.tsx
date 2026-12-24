@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,6 +16,41 @@ import {
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+/**
+ * Joins a field with its label, help and error, so a screen reader reads them together and
+ * tapping the label goes to the right field even if two fields have the same label.
+ */
+function useFieldIds({ id, error, helperText }: { id?: string; error?: string; helperText?: string }) {
+  const autoId = React.useId();
+  const fieldId = id || autoId;
+  const errorId = `${fieldId}-error`;
+  const helpId = `${fieldId}-help`;
+  return {
+    fieldId,
+    errorId,
+    helpId,
+    describe: {
+      'aria-invalid': error ? true : undefined,
+      'aria-describedby': error ? errorId : helperText ? helpId : undefined,
+    },
+  };
+}
+
+function FieldLabel({ htmlFor, required, children }: { htmlFor: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <Label htmlFor={htmlFor} className="text-xs sm:text-sm font-medium text-foreground">
+      {children}
+      {required && <span className="text-destructive ml-1" aria-hidden="true">*</span>}
+    </Label>
+  );
+}
+
+function FieldNote({ errorId, helpId, error, helperText }: { errorId: string; helpId: string; error?: string; helperText?: string }) {
+  if (error) return <p id={errorId} role="alert" className="text-sm text-destructive mt-1">{error}</p>;
+  if (helperText) return <p id={helpId} className="text-xs text-muted-foreground mt-1">{helperText}</p>;
+  return null;
+}
 
 interface BaseFieldProps {
   id?: string;
@@ -41,6 +77,9 @@ interface InputFieldProps extends BaseFieldProps {
   readOnly?: boolean;
   name?: string;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  autoComplete?: string;
+  /** Icon at the start of the field. */
+  icon?: React.ReactNode;
 }
 
 // PERFORMANCE: Wrapped in React.memo and forwardRef for React Hook Form compatibility
@@ -65,10 +104,12 @@ export const InputField = React.memo(
     readOnly,
     name,
     onBlur,
+    autoComplete,
+    icon,
   }: InputFieldProps, ref) {
-    const fieldId = id || label?.toLowerCase().replace(/\s+/g, '-');
+    const t = useTranslations('auth.login');
+    const { fieldId, errorId, helpId, describe } = useFieldIds({ id, error, helperText });
     const [showPassword, setShowPassword] = useState(false);
-    const dateInputRef = useRef<HTMLInputElement>(null);
 
     // Determinar el tipo real del input basado en si es password y si se debe mostrar
     const inputType = type === 'password' ? (showPassword ? 'text' : 'password') : type;
@@ -85,39 +126,21 @@ export const InputField = React.memo(
     })()
 
     const handleRef = React.useCallback((node: HTMLInputElement | null) => {
-      // Handle date input ref
-      if (type === 'date' && dateInputRef) {
-        try { (dateInputRef as React.MutableRefObject<HTMLInputElement | null>).current = node } catch { }
+      for (const target of [ref, inputRef]) {
+        if (typeof target === 'function') target(node)
+        else if (target) (target as React.MutableRefObject<HTMLInputElement | null>).current = node
       }
-
-      // Forward ref from forwardRef (React Hook Form needs this)
-      if (ref) {
-        if (typeof ref === 'function') {
-          ref(node)
-        } else {
-          try { (ref as React.MutableRefObject<HTMLInputElement | null>).current = node } catch { }
-        }
-      }
-
-      // Handle inputRef prop
-      if (inputRef) {
-        if (typeof inputRef === 'function') {
-          inputRef(node)
-        } else {
-          try { (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = node } catch { }
-        }
-      }
-    }, [ref, inputRef, type])
+    }, [ref, inputRef])
 
     return (
       <div className={cn('space-y-1', containerClassName)}>
-        {label && (
-          <Label htmlFor={fieldId} className="text-xs sm:text-sm font-medium text-foreground">
-            {label}
-            {required && <span className="text-destructive ml-1">*</span>}
-          </Label>
-        )}
-        <div className="relative">
+        {label && <FieldLabel htmlFor={fieldId} required={required}>{label}</FieldLabel>}
+        <div className={cn('relative', label ? '!mt-2' : 'mt-1')}>
+          {icon && (
+            <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">
+              {icon}
+            </span>
+          )}
           <Input
             ref={handleRef}
             id={fieldId}
@@ -125,22 +148,25 @@ export const InputField = React.memo(
             type={inputType}
             value={displayValue}
             readOnly={readOnly}
+            autoComplete={autoComplete}
+            aria-required={required || undefined}
+            {...describe}
             onChange={(e) => {
               if (onChange) {
                 if (type === 'number') {
                   // For number inputs, pass the numeric value
                   const val = e.target.value;
-                  onChange(val === '' ? '' : val);
+                  onChange((val === '' ? '' : val) as never);
                 } else {
                   // For other inputs, pass the event directly to support react-hook-form
-                  onChange(e);
+                  onChange(e as never);
                 }
               }
             }}
             onBlur={onBlur}
             onFocus={(e) => {
-              // Facilita reemplazar el 0 inicial: selecciona todo al enfocar
-              try { (e.target as HTMLInputElement).select() } catch { }
+              // Facilita reemplazar el 0 inicial. En un texto borraría lo escrito con la primera letra.
+              if (type === 'number') e.target.select()
             }}
             placeholder={type === 'date' ? undefined : placeholder}
             disabled={disabled}
@@ -148,7 +174,8 @@ export const InputField = React.memo(
             max={max}
             step={step}
             className={cn(
-              'mt-1 h-10 sm:h-12 bg-background/50 backdrop-blur-sm border-border focus:border-primary focus:ring-primary transition-all',
+              'h-11 sm:h-12 focus:border-primary focus:ring-primary',
+              icon && 'pl-10',
               type === 'password' && 'pr-12',
               type === 'date' && 'cursor-pointer',
               error && 'border-destructive focus:ring-destructive',
@@ -156,32 +183,25 @@ export const InputField = React.memo(
             )}
           />
           {/* For date inputs, rely on the native calendar indicator only (no extra icon) */}
-          {type === 'password' && value && String(value).length > 0 && (
+          {type === 'password' && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="absolute right-0 top-1 h-10 px-3 py-2 hover:bg-transparent"
+              className="absolute right-0 top-1/2 h-10 -translate-y-1/2 px-3 py-2 hover:bg-transparent active:scale-100"
               onClick={() => setShowPassword(!showPassword)}
               disabled={disabled}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4 text-muted-foreground" />
               ) : (
                 <Eye className="h-4 w-4 text-muted-foreground" />
               )}
-              <span className="sr-only">
-                {showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              </span>
             </Button>
           )}
         </div>
-        {error && (
-          <p className="text-sm text-destructive mt-1">{error}</p>
-        )}
-        {helperText && !error && (
-          <p className="text-xs text-muted-foreground mt-1">{helperText}</p>
-        )}
+        <FieldNote errorId={errorId} helpId={helpId} error={error} helperText={helperText} />
       </div>
     );
   })
@@ -214,7 +234,7 @@ export const TextareaField = React.memo(
     name,
     onBlur,
   }: TextareaFieldProps, ref) {
-    const fieldId = id || label?.toLowerCase().replace(/\s+/g, '-');
+    const { fieldId, errorId, helpId, describe } = useFieldIds({ id, error, helperText });
 
     // FIX: Only pass value prop if explicitly provided (not undefined)
     // This allows react-hook-form's register() to work properly on mobile
@@ -228,6 +248,8 @@ export const TextareaField = React.memo(
       placeholder,
       disabled,
       rows,
+      'aria-required': required || undefined,
+      ...describe,
       className: cn(
         'mt-1',
         error && 'border-destructive focus:ring-destructive',
@@ -242,19 +264,9 @@ export const TextareaField = React.memo(
 
     return (
       <div className={cn('space-y-1', containerClassName)}>
-        {label && (
-          <Label htmlFor={fieldId} className="text-xs sm:text-sm font-medium text-foreground">
-            {label}
-            {required && <span className="text-destructive ml-1">*</span>}
-          </Label>
-        )}
+        {label && <FieldLabel htmlFor={fieldId} required={required}>{label}</FieldLabel>}
         <Textarea {...textareaProps} />
-        {error && (
-          <p className="text-sm text-destructive mt-1">{error}</p>
-        )}
-        {helperText && !error && (
-          <p className="text-xs text-muted-foreground mt-1">{helperText}</p>
-        )}
+        <FieldNote errorId={errorId} helpId={helpId} error={error} helperText={helperText} />
       </div>
     );
   })
@@ -287,22 +299,19 @@ export const SelectField = React.memo(function SelectField({
   onChange,
   options,
 }: SelectFieldProps) {
-  const fieldId = id || label?.toLowerCase().replace(/\s+/g, '-');
+  const t = useTranslations('common');
+  const { fieldId, errorId, helpId, describe } = useFieldIds({ id, error, helperText });
 
   return (
     <div className={cn('space-y-1', containerClassName)}>
-      {label && (
-        <Label htmlFor={fieldId} className="text-xs sm:text-sm font-medium">
-          {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
-        </Label>
-      )}
+      {label && <FieldLabel htmlFor={fieldId} required={required}>{label}</FieldLabel>}
       <Select value={value} onValueChange={onChange || (() => { })} disabled={disabled}>
         <SelectTrigger
           id={fieldId}
+          {...describe}
           className={cn(
-            'mt-1 w-full',
-            error && 'border-red-500 focus:ring-red-500',
+            '!mt-2 w-full sm:h-12',
+            error && 'border-destructive focus:ring-destructive',
             className
           )}
         >
@@ -311,7 +320,7 @@ export const SelectField = React.memo(function SelectField({
         <SelectContent>
           {options.length === 0 ? (
             <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-              {placeholder || 'No options available'}
+              {t('noResults')}
             </div>
           ) : (
             options.map((option) => (
@@ -322,12 +331,7 @@ export const SelectField = React.memo(function SelectField({
           )}
         </SelectContent>
       </Select>
-      {error && (
-        <p className="text-sm text-red-600 mt-1">{error}</p>
-      )}
-      {helperText && !error && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{helperText}</p>
-      )}
+      <FieldNote errorId={errorId} helpId={helpId} error={error} helperText={helperText} />
     </div>
   );
 });
@@ -368,7 +372,7 @@ export function FormSection({ title, description, children, className }: FormSec
       {(title || description) && (
         <div className="pb-2 border-b">
           {title && <h3 className="text-lg font-semibold">{title}</h3>}
-          {description && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{description}</p>}
+          {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
         </div>
       )}
       {children}

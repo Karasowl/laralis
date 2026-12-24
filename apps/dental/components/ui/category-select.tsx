@@ -52,6 +52,7 @@ export function CategorySelect({
   const { currentClinic } = useCurrentClinic();
   const [options, setOptions] = useState<SelectOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Cargar categorías
   useEffect(() => {
@@ -60,6 +61,7 @@ export function CategorySelect({
     const loadCategories = async () => {
       try {
         setLoading(true);
+        setLoadFailed(false);
         const response = await fetch(
           `/api/categories?type=${type}&active=true&clinicId=${currentClinic.id}`
         );
@@ -93,6 +95,7 @@ export function CategorySelect({
       } catch (error) {
         console.error('Error loading categories:', error);
         setOptions([]);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -146,14 +149,17 @@ export function CategorySelect({
     );
   }
 
+  // A record can keep a category that is no longer in the list. Hiding it would look like it has none.
+  const known = !value || options.some((option) => option.value === value);
+
   return (
     <SelectWithCreate
-      options={options}
+      options={known ? options : [{ value, label: value }, ...options]}
       value={value}
       onValueChange={onValueChange}
       placeholder={placeholder || t('selectCategory')}
       searchPlaceholder={t('searchCategory')}
-      emptyText={t('noCategories')}
+      emptyText={loadFailed ? t('loadError') : t('noCategories')}
       className={className}
       disabled={disabled}
       canCreate={true}
