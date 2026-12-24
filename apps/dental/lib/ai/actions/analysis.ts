@@ -47,20 +47,31 @@ export function simulatePrices(
 
   return {
     ...range,
-    treatments: sold.length,
-    billed_before_cents: before,
-    billed_after_cents: after,
-    change_pct: before > 0 ? calculatePercentageChange(after, before) : null,
-    services: services
+    before: { total_monthly_revenue_cents: before, services_count: services.length, total_treatments: sold.length },
+    after: {
+      total_monthly_revenue_cents: after,
+      revenue_change_cents: after - before,
+      revenue_change_pct: before > 0 ? calculatePercentageChange(after, before) : null,
+    },
+    simulation_by_service: services
       .filter((service) => service.has_price)
-      .map((service) => ({
-        name: service.name,
-        treatments: sold.filter((row) => String(row.service_id) === service.id).length,
-        price_before_cents: service.price_cents,
-        price_after_cents: change(service.price_cents),
-        markup_before_pct: markup(service.total_cost_cents, service.price_cents),
-        markup_after_pct: markup(service.total_cost_cents, change(service.price_cents)),
-      })),
+      .map((service) => {
+        const price = change(service.price_cents)
+        return {
+          service_id: service.id,
+          service_name: service.name,
+          treatment_count: sold.filter((row) => String(row.service_id) === service.id).length,
+          current_price_cents: service.price_cents,
+          new_price_cents: price,
+          fixed_cost_cents: service.fixed_cost_cents,
+          variable_cost_cents: service.variable_cost_cents,
+          total_cost_cents: service.total_cost_cents,
+          current_profit_per_treatment_cents: service.profit_cents,
+          new_profit_per_treatment_cents: price - service.total_cost_cents,
+          current_margin_pct: markup(service.total_cost_cents, service.price_cents),
+          new_margin_pct: markup(service.total_cost_cents, price),
+        }
+      }),
   }
 }
 
@@ -159,7 +170,9 @@ export function suppliesToBuy(
   const daysAhead = params.days_ahead ?? 30
   const range = lastDays(today, 30)
   const used = new Map<string, number>()
-  for (const treatment of soldIn(rows.treatments, range)) {
+  // A refunded treatment used its supplies all the same
+  const done = rows.treatments.filter((row) => row.status === 'completed' && inRange(dayOf(row.treatment_date), range))
+  for (const treatment of done) {
     for (const item of rows.recipes) {
       if (String(item.service_id) !== String(treatment.service_id)) continue
       const supply = String(item.supply_id)

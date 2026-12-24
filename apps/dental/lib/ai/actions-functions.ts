@@ -1,319 +1,116 @@
 /**
- * AI Function Definitions for Actions System
- *
- * These functions are provided to the LLM (Lara) so she can suggest actions
- * to execute on behalf of the user.
+ * The actions, as the model sees them. Calling one changes nothing: the app shows a card and the
+ * person decides. The parameters are checked again in actions/schemas.ts.
  */
+import type { ClinicDataLoader } from './data-tools'
+import type { ActionType, AIFunction } from './types'
+import { ACTION_PERMISSIONS } from './actions/schemas'
 
-import type { AIFunction } from './types'
+const serviceId = { type: 'string', description: 'Id of the service, from SERVICES' }
+const changeType = { type: 'string', enum: ['percentage', 'fixed'] }
+const changeValue = {
+  type: 'number',
+  description: 'Percent when percentage (10 = +10%, -5 = -5%). Cents when fixed (5000 = $50 more)',
+}
+const date = (description: string) => ({ type: 'string', description: `${description}, as YYYY-MM-DD` })
 
-/**
- * Available actions as AI functions
- * Each function maps to an action type in the Actions System
- */
-export const ACTION_FUNCTIONS: AIFunction[] = [
-  {
-    name: 'update_service_price',
-    description:
-      'Update the price of a service. Use this when the user wants to change a service price or when you detect a pricing issue and suggest a correction.',
-    parameters: {
-      type: 'object',
-      properties: {
-        service_id: {
-          type: 'string',
-          description: 'The ID of the service to update',
-        },
-        new_price_cents: {
-          type: 'integer',
-          description: 'The new price in cents (e.g., 10000 for $100.00)',
-        },
-        reason: {
-          type: 'string',
-          description: 'Optional reason for the price change (e.g., "Market adjustment", "Cost increase")',
-        },
-      },
-      required: ['service_id', 'new_price_cents'],
-    },
-  },
-  {
-    name: 'adjust_service_margin',
-    description:
-      'Adjust the margin (markup) of a service to hit a target percentage. Use this when the user wants to adjust profitability.',
-    parameters: {
-      type: 'object',
-      properties: {
-        service_id: {
-          type: 'string',
-          description: 'The ID of the service to adjust',
-        },
-        target_margin_pct: {
-          type: 'number',
-          description: 'The target margin percentage (e.g., 50 for 50% markup)',
-        },
-        adjust_price: {
-          type: 'boolean',
-          description: 'If true, adjust the price to achieve the target margin. If false, just calculate what the price should be.',
-        },
-      },
-      required: ['service_id', 'target_margin_pct'],
-    },
-  },
-  {
-    name: 'simulate_price_change',
-    description:
-      'Simulate a price change across services to see the impact on revenue and profitability. Use this for "what-if" scenarios.',
-    parameters: {
-      type: 'object',
-      properties: {
-        service_id: {
-          type: 'string',
-          description: 'Optional: The ID of a specific service. If null, applies to all services.',
-        },
-        change_type: {
-          type: 'string',
-          enum: ['percentage', 'fixed'],
-          description: 'Type of change: "percentage" for % increase/decrease, "fixed" for absolute amount',
-        },
-        change_value: {
-          type: 'number',
-          description: 'The change amount (e.g., 10 for 10% or $10 depending on change_type)',
-        },
-      },
-      required: ['change_type', 'change_value'],
-    },
-  },
-  // ============================================================================
-  // DATA ENTRY ACTIONS
-  // ============================================================================
-  {
-    name: 'create_expense',
-    description:
-      'Create a new expense record. Use this when the user reports a new expense or cost. Example: "Gasté $500 en material dental"',
-    parameters: {
-      type: 'object',
-      properties: {
-        amount_cents: {
-          type: 'integer',
-          description: 'The expense amount in cents (e.g., 50000 for $500.00)',
-        },
-        category_id: {
-          type: 'string',
-          description: 'The ID of the expense category',
-        },
-        description: {
-          type: 'string',
-          description: 'Description of the expense',
-        },
-        expense_date: {
-          type: 'string',
-          description: 'The date of the expense in ISO format (YYYY-MM-DD). Use today if not specified.',
-        },
-      },
-      required: ['amount_cents', 'category_id', 'description', 'expense_date'],
-    },
-  },
-  {
-    name: 'update_time_settings',
-    description:
-      'Update the clinic time and productivity settings. Use when user wants to change work schedule. Example: "Ahora trabajo 6 horas diarias"',
-    parameters: {
-      type: 'object',
-      properties: {
-        work_days: {
-          type: 'integer',
-          description: 'Number of work days per month (1-31)',
-        },
-        hours_per_day: {
-          type: 'integer',
-          description: 'Hours worked per day (1-24)',
-        },
-        real_productivity_pct: {
-          type: 'integer',
-          description: 'Real productivity percentage (1-100). Accounts for breaks, admin time, etc.',
-        },
-      },
-      required: [],
-    },
-  },
+const define = (
+  name: ActionType,
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[] = []
+): AIFunction => ({ name, description, parameters: { type: 'object', properties, required } })
 
-  // ============================================================================
-  // BULK OPERATIONS
-  // ============================================================================
-  {
-    name: 'bulk_update_prices',
-    description:
-      'Apply a price change to multiple services at once. Use this when user wants to increase or decrease prices across the board. Example: "Sube todos los precios 10%"',
-    parameters: {
-      type: 'object',
-      properties: {
-        change_type: {
-          type: 'string',
-          enum: ['percentage', 'fixed'],
-          description: 'Type of change: "percentage" for % increase/decrease, "fixed" for absolute amount in cents',
-        },
-        change_value: {
-          type: 'number',
-          description: 'The change amount (e.g., 10 for 10% or 1000 for $10.00 depending on change_type)',
-        },
-        service_ids: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Optional: Specific service IDs to update. If omitted, applies to all services.',
-        },
-        category: {
-          type: 'string',
-          description: 'Optional: Filter services by category name',
-        },
-      },
-      required: ['change_type', 'change_value'],
+const ACTION_FUNCTIONS: AIFunction[] = [
+  define(
+    'update_service_price',
+    'Change what the patient pays for one service. If the service has a promotion, it ends and this becomes its price.',
+    {
+      service_id: serviceId,
+      new_price_cents: { type: 'integer', description: 'Price in cents: 70000 is $700' },
+      reason: { type: 'string', description: 'Why, when the person says it' },
     },
-  },
-
-  // ============================================================================
-  // ANALYTICS & FORECASTING
-  // ============================================================================
-  {
-    name: 'forecast_revenue',
-    description:
-      'Forecast expected revenue for the next N days based on historical trends. Use when user asks about future projections. Example: "¿Cuánto voy a ganar el próximo mes?"',
-    parameters: {
-      type: 'object',
-      properties: {
-        days: {
-          type: 'integer',
-          description: 'Number of days to forecast (default: 30)',
-        },
-        include_treatments: {
-          type: 'boolean',
-          description: 'Include treatment-level breakdown in forecast',
-        },
-        include_trends: {
-          type: 'boolean',
-          description: 'Include trend analysis (growth rate, seasonality)',
-        },
-      },
-      required: [],
+    ['service_id', 'new_price_cents']
+  ),
+  define(
+    'adjust_service_margin',
+    'Set the price of one service so that it leaves a percentage over its cost. For "60% de margen" over the price, convert it first and say so.',
+    {
+      service_id: serviceId,
+      target_margin_pct: { type: 'number', description: 'Profit over the COST, in percent: 50 means price = cost x 1.5' },
     },
-  },
-  {
-    name: 'identify_underperforming_services',
-    description:
-      'Find services with margins below a threshold and get pricing suggestions. Use when user asks about unprofitable services. Example: "¿Qué servicios no son rentables?"',
-    parameters: {
-      type: 'object',
-      properties: {
-        min_margin_pct: {
-          type: 'number',
-          description: 'Minimum acceptable margin percentage (default: 30). Services below this are "underperforming".',
-        },
-        include_suggestions: {
-          type: 'boolean',
-          description: 'Include pricing suggestions to improve margins (default: true)',
-        },
-      },
-      required: [],
+    ['service_id', 'target_margin_pct']
+  ),
+  define(
+    'bulk_update_prices',
+    'Raise or lower several prices at once by the same percentage or amount. Promotions stay on.',
+    {
+      change_type: changeType,
+      change_value: changeValue,
+      service_ids: { type: 'array', items: { type: 'string' }, description: 'Only these services. Leave out for all' },
+      category: { type: 'string', description: 'Only the services of this category' },
     },
-  },
-  {
-    name: 'analyze_patient_retention',
-    description:
-      'Analyze patient retention and return rates with detailed cohort analysis. Use when user asks about patient loyalty. Example: "¿Cuántos pacientes regresan?"',
-    parameters: {
-      type: 'object',
-      properties: {
-        period_days: {
-          type: 'integer',
-          description: 'Analysis period in days (default: 90)',
-        },
-        cohort_type: {
-          type: 'string',
-          enum: ['monthly', 'quarterly'],
-          description: 'How to group patients for cohort analysis',
-        },
-      },
-      required: [],
+    ['change_type', 'change_value']
+  ),
+  define(
+    'create_expense',
+    'Record an expense that already happened. Example: "Gasté $500 en guantes".',
+    {
+      amount_cents: { type: 'integer', description: 'Amount in cents: 50000 is $500' },
+      category_id: { type: 'string', description: 'Id of the closest one in EXPENSE CATEGORIES' },
+      description: { type: 'string', description: "In the person's words" },
+      expense_date: date('The day it was paid. Today when they do not say'),
     },
-  },
-  {
-    name: 'optimize_inventory',
-    description:
-      'Analyze supply usage and recommend reorder points. Use when user asks about inventory or what to restock. Example: "¿Qué insumos necesito pedir?"',
-    parameters: {
-      type: 'object',
-      properties: {
-        days_ahead: {
-          type: 'integer',
-          description: 'Days ahead to forecast supply needs (default: 30)',
-        },
-        reorder_threshold_pct: {
-          type: 'number',
-          description: 'Alert when stock falls below this percentage of monthly usage (default: 25)',
-        },
+    ['amount_cents', 'category_id', 'description', 'expense_date']
+  ),
+  define('update_time_settings', 'Change the work schedule of the clinic. Send only what changes.', {
+    work_days: { type: 'integer', description: 'Work days a MONTH (1 to 31)' },
+    hours_per_day: { type: 'number', description: 'Hours a day (1 to 24)' },
+    real_productivity_pct: { type: 'number', description: 'Percent of the time spent with patients (1 to 100)' },
+  }),
+  define(
+    'simulate_price_change',
+    'What would happen if one or all prices changed, with the treatments of the last 30 days. Saves nothing.',
+    { service_id: { ...serviceId, description: 'Leave out for all the services' }, change_type: changeType, change_value: changeValue },
+    ['change_type', 'change_value']
+  ),
+  define('forecast_revenue', 'Income to expect in the next days at the pace of the last 90. Saves nothing.', {
+    days: { type: 'integer', description: 'Days ahead. 30 by default' },
+  }),
+  define('identify_underperforming_services', 'Services that leave less than a percentage over their cost. Saves nothing.', {
+    min_margin_pct: { type: 'number', description: 'Percentage over the cost. 30 by default' },
+  }),
+  define('analyze_patient_retention', 'How many patients came and how many came back. Saves nothing.', {
+    period_days: { type: 'integer', description: 'Days back. 90 by default' },
+  }),
+  define('optimize_inventory', 'Supplies to buy, from the stock and what the treatments used. Saves nothing.', {
+    days_ahead: { type: 'integer', description: 'Days the stock should last. 30 by default' },
+  }),
+  define(
+    'compare_periods',
+    'Income, expenses, profit, treatments and patients of two periods side by side. Saves nothing.',
+    {
+      period1_start: date('First day of the older period'),
+      period1_end: date('Last day of the older period'),
+      period2_start: date('First day of the newer period'),
+      period2_end: date('Last day of the newer period'),
+      metrics: {
+        type: 'array',
+        items: { type: 'string', enum: ['revenue', 'expenses', 'treatments', 'patients'] },
+        description: 'Leave out to compare everything',
       },
-      required: [],
     },
-  },
-  {
-    name: 'compare_periods',
-    description:
-      'Compare metrics between TWO SPECIFIC time periods. ONLY use when user provides specific dates. Example: "Compara enero vs febrero 2024"',
-    parameters: {
-      type: 'object',
-      properties: {
-        period1_start: {
-          type: 'string',
-          description: 'Start date of first period (ISO format: YYYY-MM-DD)',
-        },
-        period1_end: {
-          type: 'string',
-          description: 'End date of first period (ISO format: YYYY-MM-DD)',
-        },
-        period2_start: {
-          type: 'string',
-          description: 'Start date of second period (ISO format: YYYY-MM-DD)',
-        },
-        period2_end: {
-          type: 'string',
-          description: 'End date of second period (ISO format: YYYY-MM-DD)',
-        },
-        metrics: {
-          type: 'array',
-          items: {
-            type: 'string',
-            enum: ['revenue', 'expenses', 'treatments', 'patients'],
-          },
-          description: 'Which metrics to compare (default: all)',
-        },
-      },
-      required: ['period1_start', 'period1_end', 'period2_start', 'period2_end'],
-    },
-  },
-
-  // ============================================================================
-  // NOTE: The following query functions were REMOVED because Lara has this
-  // data in the snapshot and should answer these questions directly:
-  //
-  // - get_break_even_analysis: Data in snapshot.analytics.break_even
-  // - get_service_profitability: Data in snapshot.services with margin_pct
-  // - get_expense_breakdown: Data in snapshot.expenses.by_category
-  // - get_top_services: Data in snapshot.analytics.top_performers
-  //
-  // Lara should ONLY suggest actions for:
-  // 1. MODIFYING data (create_expense, update prices, etc.)
-  // 2. COMPLEX ANALYSIS not in snapshot (forecasts, cohort analysis, etc.)
-  // ============================================================================
+    ['period1_start', 'period1_end', 'period2_start', 'period2_end']
+  ),
 ]
 
-/**
- * Get action function by name
- */
-export function getActionFunction(name: string): AIFunction | undefined {
-  return ACTION_FUNCTIONS.find(fn => fn.name === name)
-}
-
-/**
- * Check if a function name is an action function
- */
-export function isActionFunction(name: string): boolean {
-  return ACTION_FUNCTIONS.some(fn => fn.name === name)
+/** Only what this person may do. What is not offered cannot be proposed */
+export async function allowedActions(loader: ClinicDataLoader): Promise<AIFunction[]> {
+  const allowed = await Promise.all(
+    ACTION_FUNCTIONS.map(async ({ name }) => {
+      const checks = await Promise.all(ACTION_PERMISSIONS[name as ActionType].map((permission) => loader.can(permission)))
+      return checks.every(Boolean)
+    })
+  )
+  return ACTION_FUNCTIONS.filter((_, index) => allowed[index])
 }

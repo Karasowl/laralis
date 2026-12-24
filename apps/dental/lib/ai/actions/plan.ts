@@ -5,10 +5,16 @@
  * so what the person reads is what gets saved.
  */
 import { calcularPrecioFinal, calculateRequiredMargin } from '@/lib/calc/tarifa'
-import { parseLocalDate, formatDateToISO } from '@/lib/date-utils'
 import { normalizeText } from '../data-tools/values'
-import { cents, round2, type Row } from '../snapshot/rows'
-import { clinicSchedule, fixedCostPerMinute, serviceCosts, type CostInputs, type ServiceCost } from '../snapshot/service-costs'
+import { cents, isCalendarDay, round2, type Row } from '../snapshot/rows'
+import {
+  clinicSchedule,
+  fixedCostPerMinute,
+  serviceCosts,
+  type CostInputs,
+  type Schedule,
+  type ServiceCost,
+} from '../snapshot/service-costs'
 import type { ActionParams } from '../types'
 import type { ActionChange, ActionPreview, ChangeValue } from './changes'
 
@@ -45,6 +51,9 @@ export type PlannedWrite =
 export interface ActionPlan {
   preview: ActionPreview
   writes: PlannedWrite[]
+  /** Values before and after, for whoever calls the API without the card */
+  before?: Row | null
+  after?: Row
 }
 
 export type PriceRows = CostInputs & { services: Row[]; recipes: Row[]; supplies: Row[] }
@@ -232,14 +241,18 @@ export function planBulkPrices(params: ActionParams['bulk_update_prices'], rows:
   }
 }
 
-function assertDate(day: string) {
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(day) && formatDateToISO(parseLocalDate(day)) === day
-  if (!valid) throw new ActionError('INVALID_DATE', `"${day}" is not a date. Use YYYY-MM-DD.`)
-}
-
 export const isExpenseCategory = (row: Row) => row.entity_type === 'expense' && row.is_active !== false
 
 const categoryName = (row: Row) => String(row.display_name || row.name || '')
+
+const parentOf = (row: Row, categories: Row[]) =>
+  row.parent_id ? categories.find((category) => category.id === row.parent_id) : undefined
+
+/** "Servicios / Electricidad", the way the card shows it */
+export function categoryPath(row: Row, categories: Row[]): string {
+  const parent = parentOf(row, categories)
+  return parent ? `${categoryName(parent)} / ${categoryName(row)}` : categoryName(row)
+}
 
 export function planExpense(params: ActionParams['create_expense'], rows: { categories: Row[] }): ActionPlan {
   const amount = Number(params.amount_cents)
@@ -247,7 +260,7 @@ export function planExpense(params: ActionParams['create_expense'], rows: { cate
     throw new ActionError('INVALID_AMOUNT', 'amount_cents must be a whole number of cents, more than 0.')
   }
   const day = String(params.expense_date ?? '').slice(0, 10)
-  assertDate(day)
+  if (!isCalendarDay(day)) throw new ActionError('INVALID_DATE', `"${day}" is not a date. Use YYYY-MM-DD.`)
   const description = String(params.description ?? '').trim()
   if (!description) throw new ActionError('INVALID_PARAMETERS', 'The expense needs a description.')
 
@@ -256,14 +269,14 @@ export function planExpense(params: ActionParams['create_expense'], rows: { cate
   if (!chosen) {
     throw new ActionError('CATEGORY_NOT_FOUND', 'That is not an expense category of this clinic. Use an id of the list.')
   }
-  const parent = chosen.parent_id ? categories.find((row) => row.id === chosen.parent_id) : undefined
+  const parent = parentOf(chosen, categories)
   const category = parent ?? chosen
 
   return {
     preview: {
       changes: [
         { field: 'amount', after: money(amount) },
-        { field: 'category', after: text(parent ? `${categoryName(parent)} / ${categoryName(chosen)}` : categoryName(chosen)) },
+        { field: 'category', after: text(categoryPath(chosen, categories)) },
         { field: 'description', after: text(description) },
         { field: 'date', after: { kind: 'date', day } },
       ],
@@ -342,6 +355,8 @@ export function planTime(params: ActionParams['update_time_settings'], rows: Cos
   )
   return {
     preview: { changes },
+    before: current && scheduleFacts(current),
+    after: scheduleFacts(next),
     writes: [
       rows.timeSettings
         ? patchOf('settings_time', rows.timeSettings, patch)
@@ -349,6 +364,13 @@ export function planTime(params: ActionParams['update_time_settings'], rows: Cos
     ],
   }
 }
+
+const scheduleFacts = (schedule: Schedule): Row => ({
+  work_days: schedule.work_days,
+  hours_per_day: schedule.hours_per_day,
+  real_productivity_pct: schedule.productivity_pct,
+  effective_minutes_month: Math.round(schedule.effective_minutes),
+})
 
 /** True when the data still gives what the card showed */
 export function sameChanges(shown: ActionChange[], now: ActionChange[]): boolean {

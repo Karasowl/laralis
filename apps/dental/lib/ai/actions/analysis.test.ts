@@ -40,22 +40,31 @@ describe('simulatePrices', () => {
 
   it('applies the change to what was really sold in the last 30 days', () => {
     const result = simulatePrices({ change_type: 'percentage', change_value: 10 }, { ...costs, treatments }, TODAY)
-    expect(result).toMatchObject({ treatments: 3, billed_before_cents: 240_000, billed_after_cents: 264_000, change_pct: 10 })
-    expect(result.services.find((s) => s.name === 'Limpieza')).toMatchObject({
-      treatments: 2, price_before_cents: 100_000, price_after_cents: 110_000, markup_before_pct: 100, markup_after_pct: 120,
+    expect(result.before).toEqual({ total_treatments: 3, total_monthly_revenue_cents: 240_000, services_count: 3 })
+    expect(result.after).toEqual({ total_monthly_revenue_cents: 264_000, revenue_change_cents: 24_000, revenue_change_pct: 10 })
+    // Costs $500: 100 minutes at $5
+    expect(result.simulation_by_service.find((service) => service.service_id === 's1')).toMatchObject({
+      treatment_count: 2,
+      current_price_cents: 100_000,
+      new_price_cents: 110_000,
+      total_cost_cents: 50_000,
+      new_profit_per_treatment_cents: 60_000,
+      current_margin_pct: 100,
+      new_margin_pct: 120,
     })
   })
 
   it('takes fixed amounts in cents, for one service', () => {
     const result = simulatePrices({ change_type: 'fixed', change_value: 5_000, service_id: 's1' }, { ...costs, treatments }, TODAY)
-    expect(result).toMatchObject({ treatments: 2, billed_before_cents: 180_000, billed_after_cents: 190_000 })
-    expect(result.services).toHaveLength(1)
+    expect(result.before).toMatchObject({ total_treatments: 2, total_monthly_revenue_cents: 180_000 })
+    expect(result.after.total_monthly_revenue_cents).toBe(190_000)
+    expect(result.simulation_by_service).toHaveLength(1)
   })
 
   it('has no percentage to give without sales', () => {
-    expect(simulatePrices({ change_type: 'percentage', change_value: 10 }, { ...costs, treatments: noise }, TODAY)).toMatchObject({
-      treatments: 0, billed_before_cents: 0, billed_after_cents: 0, change_pct: null,
-    })
+    const { before, after } = simulatePrices({ change_type: 'percentage', change_value: 10 }, { ...costs, treatments: noise }, TODAY)
+    expect(before.total_treatments).toBe(0)
+    expect(after).toEqual({ total_monthly_revenue_cents: 0, revenue_change_cents: 0, revenue_change_pct: null })
   })
 })
 
@@ -134,13 +143,13 @@ describe('suppliesToBuy', () => {
     treatments: [treatment({}), treatment({}), treatment({}), ...noise],
   }
 
-  it('uses what the completed treatments of the last 30 days consumed', () => {
+  it('uses what the completed treatments of the last 30 days consumed, refunded ones too', () => {
     const result = suppliesToBuy({ days_ahead: 30 }, rows, TODAY)
-    // Anestesia: 15 portions in 30 days, 10 left -> 20 days
+    // Anestesia: 4 treatments x 5 portions = 20 in 30 days, 10 left -> 15 days
     expect(result.items).toEqual([
       { name: 'Guantes', stock: 0, used: 0, days_left: null, status: 'out', to_buy: 5 },
       { name: 'Cemento', stock: 4, used: 0, days_left: null, status: 'low', to_buy: 1 },
-      { name: 'Anestesia', stock: 10, used: 15, days_left: 20, status: 'running_out', to_buy: 5 },
+      { name: 'Anestesia', stock: 10, used: 20, days_left: 15, status: 'running_out', to_buy: 10 },
     ])
     expect(result.total).toBe(4)
   })
