@@ -110,9 +110,9 @@
     "datePresets": {
       "today": "Hoy",
       "yesterday": "Ayer",
-      "last7days": "Ultimos 7 dias",
-      "last30days": "Ultimos 30 dias",
-      "last90days": "Ultimos 90 dias",
+      "last7days": "Últimos 7 días",
+      "last30days": "Últimos 30 días",
+      "last90days": "Últimos 90 días",
       "thisWeek": "Esta semana",
       "lastWeek": "Semana pasada",
       "thisMonth": "Este mes",
