@@ -2,6 +2,7 @@
 
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { FormSection, FormGrid, InputField } from '@/components/ui/form-field'
 import type { WorkingDaysConfig } from '@/lib/calc/dates'
@@ -43,7 +44,7 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
   )
 
   return (
-    <>
+    <div onWheel={leaveNumberOnWheel}>
       <FormSection title={t('work_configuration')}>
         <FormGrid columns={1}>
           {numberField('work_days', {
@@ -96,6 +97,6 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
           )}
         />
       </div>
-    </>
+    </div>
   )
 }
