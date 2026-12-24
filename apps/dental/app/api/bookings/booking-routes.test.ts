@@ -114,6 +114,20 @@ describe('confirming a request from the public page', () => {
     expect(fake.tables.treatments.map((row) => row.patient_id)).toEqual([fake.tables.patients[1].id, fake.tables.patients[1].id])
   })
 
+  it('goes to another record when the patient corrects who is coming after the first one stayed', async () => {
+    fake.beforeSaving = () => add('treatments', {
+      id: 'just-made', treatment_date: '2026-06-22', treatment_time: '10:15', duration_minutes: 30, status: 'scheduled',
+    })
+    expect((await confirm()).status).toBe(409)
+    remove('treatments', 'just-made')
+
+    askedBy({ patient_name: 'Leo Sol' })
+    expect((await confirm()).status).toBe(200)
+    const [leo] = fake.tables.patients.filter((row) => row.first_name === 'Leo')
+    expect(leo).toMatchObject({ last_name: 'Sol', phone: '5550001111' })
+    expect(fake.tables.treatments).toMatchObject([{ patient_id: leo.id }])
+  })
+
   it.each(['confirm', 'reject'] as const)('leaves alone the appointment that it had when a late try of the form brings it back and somebody goes to %s it', async (action) => {
     await confirm()
     const [appointment] = fake.tables.treatments

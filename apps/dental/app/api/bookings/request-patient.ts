@@ -123,7 +123,9 @@ export async function findRequestPatient({ booking, clinicId, choice, now }: {
     return { id, contactNotes, record }
   }
 
-  const id = idFromRequest(clinicId, booking.id, 'patient')
+  // The patient can correct who is coming before it is confirmed again, and that is another record
+  const asked = [nameKey(booking.patient_name), booking.patient_phone ?? '', normalizeEmail(booking.patient_email)]
+  const id = idFromRequest(clinicId, booking.id, 'patient', ...asked)
   const { firstName, lastName } = splitPatientName(booking.patient_name)
   const row = {
     id,
