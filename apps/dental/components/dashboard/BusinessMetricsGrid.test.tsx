@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { BusinessMetricsGrid } from './BusinessMetricsGrid'
 import type { BreakEvenNumbers } from './panel/break-even'
@@ -13,7 +13,7 @@ const costs = {
   remainingWorkDays: 10,
 } as BreakEvenNumbers
 
-const show = (changes: Partial<BreakEvenNumbers> = {}) => render(
+const show = (changes: Partial<BreakEvenNumbers> = {}, patientsPerDay = 1) => render(
   <BusinessMetricsGrid
     costs={{ ...costs, ...changes }}
     averageTicketCents={100_000}
@@ -22,7 +22,7 @@ const show = (changes: Partial<BreakEvenNumbers> = {}) => render(
     currentRevenueCents={2_000_000}
     isFinished={false}
     patientsSeen={20}
-    patientsPerDay={1}
+    patientsPerDay={patientsPerDay}
     newPatientsPerDay={0.5}
   />
 )
@@ -43,5 +43,34 @@ describe('BusinessMetricsGrid', () => {
     show({ status: 'unreachable', breakEvenCents: 0 })
     expect(screen.getByText('unreachable')).toBeTruthy()
     expect(screen.queryByText('needsFixedCosts')).toBeNull()
+  })
+
+  // 20 patients in 10 days worked out of 20
+  const openHelp = async (label: string) => {
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    return within(await screen.findByRole('dialog', { name: label }))
+  }
+
+  it('explains a rate over the whole period with the days of the whole period', async () => {
+    show()
+    expect(screen.getByText('perWorkedDay')).toBeTruthy()
+    const help = await openHelp('currentPatients')
+    expect(help.getByText('tooltips.currentPatients.formula')).toBeTruthy()
+    expect(help.getByText('tooltips.currentPatients.labels.workDays')).toBeTruthy()
+    expect(help.getByText('tooltips.currentPatients.labels.workedDays')).toBeTruthy()
+  })
+
+  it('explains a rate per day worked with the days worked, and does not repeat it', async () => {
+    show({}, 2)
+    expect(screen.queryByText('perWorkedDay')).toBeNull()
+    const help = await openHelp('currentPatients')
+    expect(help.getByText('tooltips.currentPatients.formulaWorked')).toBeTruthy()
+    expect(help.queryByText('tooltips.currentPatients.labels.workDays')).toBeNull()
+  })
+
+  it('divides the new patients by the same days', async () => {
+    show({}, 2)
+    const help = await openHelp('newPatients')
+    expect(help.getByText('tooltips.newPatients.formulaWorked')).toBeTruthy()
   })
 })

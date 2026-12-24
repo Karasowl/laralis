@@ -4014,12 +4014,15 @@
           "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period.",
           "labels": {
             "seen": "Patients seen",
-            "workedDays": "Days worked so far"
-          }
+            "workedDays": "Days worked",
+            "workDays": "Work days in the period"
+          },
+          "formulaWorked": "Unique patients seen ÷ Days worked"
         },
         "newPatients": {
           "formula": "New patients with their first visit ÷ Work days in the period",
-          "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload."
+          "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload.",
+          "formulaWorked": "New patients with their first visit ÷ Days worked"
         },
         "netProfit": {
           "formula": "Total Revenue - Fixed Costs - Variable Costs - Expenses",

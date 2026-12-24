@@ -4279,12 +4279,15 @@
           "explanation": "Tu promedio real de pacientes únicos atendidos por día. Cuenta cada paciente una sola vez aunque tenga varios tratamientos en el período.",
           "labels": {
             "seen": "Pacientes atendidos",
-            "workedDays": "Días trabajados hasta hoy"
-          }
+            "workedDays": "Días trabajados",
+            "workDays": "Días laborales del período"
+          },
+          "formulaWorked": "Pacientes únicos atendidos ÷ Días trabajados"
         },
         "newPatients": {
           "formula": "Pacientes nuevos con primera visita ÷ Días laborales del período",
-          "explanation": "Tasa de adquisición de pacientes nuevos: cuántos pacientes registraron su primera visita por día. No mide pacientes atendidos, mide crecimiento."
+          "explanation": "Tasa de adquisición de pacientes nuevos: cuántos pacientes registraron su primera visita por día. No mide pacientes atendidos, mide crecimiento.",
+          "formulaWorked": "Pacientes nuevos con primera visita ÷ Días trabajados"
         },
         "netProfit": {
           "formula": "Ingresos Totales - Costos Fijos - Costos Variables - Gastos",

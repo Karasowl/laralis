@@ -120,6 +120,9 @@ export function BusinessMetricsGrid({
     finished: isFinished,
   })
   const pace = comparePatientPace({ patientsSeen, workedDays, neededPerDay: plan?.perDay })
+  // The explanation always gives the number on the card, over the whole period or per day worked
+  const perWorkedDay = pace.perWorkedDay?.toFixed(1)
+  const isPerWorkedDay = perWorkedDay === patientsPerDay.toFixed(1)
 
   const neededNote = plan === null
     ? status === 'unreachable' ? tEquilibrium('unreachable') : t('needsFixedCosts')
@@ -172,9 +175,12 @@ export function BusinessMetricsGrid({
         badge={pace.differencePercent ? `${pace.differencePercent > 0 ? '+' : ''}${pace.differencePercent}%` : undefined}
         label={t('currentPatients')}
         help={{
-          formula: t('tooltips.currentPatients.formula'),
+          formula: t(isPerWorkedDay ? 'tooltips.currentPatients.formulaWorked' : 'tooltips.currentPatients.formula'),
           values: patientsSeen === undefined ? undefined : [
             { label: t('tooltips.currentPatients.labels.seen'), amount: patientsSeen, isCount: true },
+            ...(isPerWorkedDay ? [] : [
+              { label: t('tooltips.currentPatients.labels.workDays'), amount: workDays, isCount: true },
+            ]),
             { label: t('tooltips.currentPatients.labels.workedDays'), amount: workedDays, isCount: true },
           ],
           explanation: t('tooltips.currentPatients.explanation'),
@@ -183,7 +189,7 @@ export function BusinessMetricsGrid({
         perDay={t('day')}
         note={
           <>
-            {pace.perWorkedDay !== null && t('perWorkedDay', { value: pace.perWorkedDay.toFixed(1) })}
+            {perWorkedDay && !isPerWorkedDay && t('perWorkedDay', { value: perWorkedDay })}
             {pace.status === 'ontrack' && <span className="block">{t('onTrack')}</span>}
             {pace.status === 'behind' && (
               <span className="block">{t('belowTarget', { diff: Math.abs(pace.difference).toFixed(1) })}</span>
@@ -196,7 +202,7 @@ export function BusinessMetricsGrid({
         icon={UserPlus}
         label={t('newPatients')}
         help={{
-          formula: t('tooltips.newPatients.formula'),
+          formula: t(isPerWorkedDay ? 'tooltips.newPatients.formulaWorked' : 'tooltips.newPatients.formula'),
           explanation: t('tooltips.newPatients.explanation'),
         }}
         value={newPatientsPerDay.toFixed(1)}
