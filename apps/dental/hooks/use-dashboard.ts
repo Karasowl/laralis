@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParallelApi } from '@/hooks/use-api'
 import { ActivityItem } from '@/components/dashboard/RecentActivity'
 import { parseISO } from 'date-fns'
-import { collectedRevenueCents, compareValues } from '@/lib/calc/metrics'
-import { parseLocalDate } from '@/lib/date-utils'
+import { compareValues } from '@/lib/calc/metrics'
 
 export interface DashboardMetrics {
   revenue: {
@@ -237,8 +236,23 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
   })
 
   const { fetchAll } = useParallelApi()
+  // Only the last request may write: a slow answer of the previous period must not
+  // replace the numbers of the one that is selected now.
+  const lastRequest = useRef(0)
+  const lastChartRequest = useRef(0)
+  const granularity = useRef(chartGranularity)
+  granularity.current = chartGranularity
+  const loadedGranularity = useRef(chartGranularity)
 
-  const loadDashboardData = useCallback(async () => {
+  const range = from && to ? `&date_from=${from}&date_to=${to}` : ''
+  const chartEndpoint = useCallback(
+    (detail: string) =>
+      `/api/dashboard/charts/revenue?clinicId=${clinicId}&period=${period}&granularity=${detail}${range}`,
+    [clinicId, period, range]
+  )
+
+  const loadDashboardData = useCallback(async ({ background = false } = {}) => {
+    const request = ++lastRequest.current
     if (!clinicId) {
       // If there is no clinic selected, don't keep the UI in skeleton state.
       // Render with empty metrics and wait until a clinic is chosen to fetch.
@@ -247,11 +261,12 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
     }
 
     try {
-      setState(prev => ({ ...prev, loading: true, error: null }))
+      if (!background) setState(prev => ({ ...prev, loading: true, error: null }))
 
       // Fetch all dashboard data in parallel
       // ALWAYS pass date range when available to ensure consistent filtering across all metrics
-      const range = from && to ? `&date_from=${from}&date_to=${to}` : ''
+      const detail = granularity.current
+      const chartRequest = ++lastChartRequest.current
       const previousRange = previousFrom && previousTo ? `&date_from=${previousFrom}&date_to=${previousTo}` : ''
 
       const baseEndpoints = [
@@ -261,7 +276,7 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
         { endpoint: `/api/dashboard/treatments?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/supplies?clinicId=${clinicId}` },
         { endpoint: `/api/dashboard/appointments?clinicId=${clinicId}` },
-        { endpoint: `/api/dashboard/charts/revenue?clinicId=${clinicId}&period=${period}&granularity=${chartGranularity}${range}` },
+        { endpoint: chartEndpoint(detail) },
         { endpoint: `/api/dashboard/charts/categories?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/charts/services?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/activities?clinicId=${clinicId}&limit=10` }
@@ -276,110 +291,11 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
       ] : []
 
       const results = await fetchAll([...baseEndpoints, ...comparisonEndpoints])
+      if (request !== lastRequest.current) return
 
       // Process metrics
       const metricsData = results.slice(0, 6)
       const metrics = DashboardAggregator.aggregateMetrics(metricsData)
-
-      // Fallbacks when backend endpoints are not available or return base shapes
-      try {
-        const needsTreatmentSnapshot = !metrics.treatments || metrics.treatments.total === 0
-        const needsRevenueFallback = !metrics.revenue || metrics.revenue.current === 0
-
-        if (needsTreatmentSnapshot || needsRevenueFallback) {
-          const tretRes = await fetch(`/api/treatments?clinicId=${clinicId}`, { credentials: 'include' })
-          if (tretRes.ok) {
-            const js = await tretRes.json()
-            const items = (js?.data || js || []) as any[]
-            const normaliseStatus = (status: string) => {
-              if (status === 'scheduled' || status === 'in_progress') return 'pending'
-              return status || 'pending'
-            }
-            const enriched = items.map((t) => ({
-              ...t,
-              status: normaliseStatus(t.status),
-              price_cents: t.price_cents ?? t.final_price_cents ?? 0,
-            }))
-
-            const nonCancelled = enriched.filter((t: any) => t.status !== 'cancelled')
-            const completed = nonCancelled.filter((t: any) => t.status === 'completed')
-            const pending = nonCancelled.filter((t: any) => t.status === 'pending')
-
-            if (needsTreatmentSnapshot) {
-              metrics.treatments = {
-                total: nonCancelled.length,
-                completed: completed.length,
-                pending: pending.length
-              } as any
-            }
-
-            if (needsRevenueFallback) {
-              const now = new Date()
-              const startOfDay = (date: Date) => {
-                const d = new Date(date)
-                d.setHours(0, 0, 0, 0)
-                return d
-              }
-              const endOfDay = (date: Date) => {
-                const d = new Date(date)
-                d.setHours(23, 59, 59, 999)
-                return d
-              }
-
-              let currentStart = startOfDay(now)
-              let currentEnd = endOfDay(now)
-
-              if (period === 'custom' && from && to) {
-                currentStart = startOfDay(parseLocalDate(from))
-                currentEnd = endOfDay(parseLocalDate(to))
-              } else if (period === 'day') {
-                currentStart = startOfDay(now)
-                currentEnd = endOfDay(now)
-              } else if (period === 'week') {
-                currentStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6))
-                currentEnd = endOfDay(now)
-              } else if (period === 'month') {
-                currentStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1))
-                currentEnd = endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-              } else if (period === 'year') {
-                currentStart = startOfDay(new Date(now.getFullYear(), 0, 1))
-                currentEnd = endOfDay(now)
-              }
-
-              const durationMs = currentEnd.getTime() - currentStart.getTime()
-              const previousEnd = new Date(currentStart.getTime() - 1)
-              const previousStart = new Date(previousEnd.getTime() - durationMs)
-
-              const inCurrent = completed.filter((t: any) => {
-                const sourceDate = t.treatment_date || t.completed_at || t.created_at
-                if (!sourceDate) return false
-                const dt = new Date(sourceDate)
-                if (Number.isNaN(dt.getTime())) return false
-                return dt >= currentStart && dt <= currentEnd
-              })
-
-              const inPrevious = completed.filter((t: any) => {
-                const sourceDate = t.treatment_date || t.completed_at || t.created_at
-                if (!sourceDate) return false
-                const dt = new Date(sourceDate)
-                if (Number.isNaN(dt.getTime())) return false
-                return dt >= previousStart && dt <= previousEnd
-              })
-
-              const currentSum = inCurrent.reduce((sum: number, t: any) => sum + collectedRevenueCents(t), 0)
-              const previousSum = inPrevious.reduce((sum: number, t: any) => sum + collectedRevenueCents(t), 0)
-
-              metrics.revenue = {
-                current: currentSum,
-                previous: previousSum,
-                change: null
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('[Dashboard] fallback metrics calc failed', e)
-      }
 
       // Process chart data
       const chartData = results.slice(6, 9)
@@ -438,21 +354,26 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
         }
       }
 
-      setState({
+      loadedGranularity.current = detail
+      setState(prev => ({
         metrics,
-        charts,
+        // The person may have changed the detail of the chart while this was loading
+        charts: chartRequest === lastChartRequest.current
+          ? charts
+          : { ...charts, revenue: prev.charts.revenue },
         activities,
         comparison,
         loading: false,
         error: null
-      })
+      }))
 
     } catch (err) {
+      if (request !== lastRequest.current) return
       const errorMsg = err instanceof Error ? err.message : 'Error loading dashboard'
       setState(prev => ({ ...prev, error: errorMsg, loading: false }))
       console.error('Dashboard error:', err)
     }
-  }, [clinicId, period, from, to, chartGranularity, previousFrom, previousTo, comparisonEnabled, fetchAll])
+  }, [clinicId, period, range, chartEndpoint, previousFrom, previousTo, comparisonEnabled, fetchAll])
 
   // Run once on mount and whenever clinicId changes.
   // Also set up auto-refresh only when a clinic is selected.
@@ -461,10 +382,21 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
     loadDashboardData()
 
     if (clinicId) {
-      const interval = setInterval(loadDashboardData, 5 * 60 * 1000)
+      const interval = setInterval(() => loadDashboardData({ background: true }), 5 * 60 * 1000)
       return () => clearInterval(interval)
     }
   }, [loadDashboardData, clinicId])
+
+  // Changing day, week or month only reloads the chart. The rest of the page stays.
+  useEffect(() => {
+    if (!clinicId || loadedGranularity.current === chartGranularity) return
+    loadedGranularity.current = chartGranularity
+    const request = ++lastChartRequest.current
+    fetchAll([{ endpoint: chartEndpoint(chartGranularity) }]).then(([data]) => {
+      if (request !== lastChartRequest.current) return
+      setState(prev => ({ ...prev, charts: { ...prev.charts, revenue: data?.revenue || [] } }))
+    })
+  }, [clinicId, chartGranularity, chartEndpoint, fetchAll])
 
   return state
 }
