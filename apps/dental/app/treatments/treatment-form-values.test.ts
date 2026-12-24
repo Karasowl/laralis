@@ -75,8 +75,8 @@ describe('cost, price and markup of a treatment', () => {
     expect(marginFromPrice(30050, 850.5)).toBe(183)
   })
 
-  it('shows no markup when the price does not cover the cost, and never throws', () => {
-    expect(marginFromPrice(30050, 100)).toBe(0)
+  it('shows the loss when the price does not cover the cost, and never throws', () => {
+    expect(marginFromPrice(50000, 400)).toBe(-20)
     expect(marginFromPrice(0, 100)).toBe(0)
     expect(priceFromMargin(30050, -5)).toBe(301)
   })
@@ -103,7 +103,7 @@ describe('getServiceDefaults', () => {
   })
 
   it('does not make up a price for a service that is free', () => {
-    expect(getServiceDefaults({ ...service, price_cents: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: 0 })
+    expect(getServiceDefaults({ ...service, price_cents: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: -100 })
   })
 
   it('uses half an hour when the service has no duration', () => {
@@ -258,6 +258,13 @@ describe('toCreatePayload', () => {
       pending_balance_cents: 0,
       amount_paid_cents: 85000,
     })
+  })
+
+  it('saves the lowest markup that the route takes when the treatment is sold at a loss', () => {
+    const atLoss = { ...validForm, margin_pct: -20 }
+    expect(errorsOf(atLoss)).toEqual({})
+    expect(toCreatePayload(atLoss).margin_pct).toBe(0)
+    expect(toUpdatePayload(atLoss, [validForm]).margin_pct).toBe(0)
   })
 })
 

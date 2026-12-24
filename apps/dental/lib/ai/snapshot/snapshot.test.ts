@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 
 import { breakEven } from './break-even'
+import { capacityIn } from './capacity'
 import { lastDays, monthRange, periodTotals, previousMonth, treatmentCost } from './period-totals'
-import { fixedCostPerMinute, serviceCosts } from './service-costs'
+import { fixedCostPerMinute, monthlyFixedCosts, serviceCosts } from './service-costs'
 
 const DECEMBER = { from: '2026-12-01', to: '2026-12-31' }
 const YEAR_END = '2026-12-31'
@@ -137,6 +138,14 @@ describe('service costs', () => {
     expect(fixedCostPerMinute(costs)).toBe(500)
   })
 
+  it('counts the equipment that has its price and its useful life under other names', () => {
+    const assets = [
+      { acquisition_cost_cents: 24_000_000, useful_life_years: 5 },
+      { purchase_price_cents: 24_000_000, depreciation_years: 5 },
+    ]
+    expect(monthlyFixedCosts({ fixedCosts: [], assets }).depreciation_cents).toBe(800_000)
+  })
+
   it('reads the productivity saved as a percentage or as a fraction', () => {
     expect(fixedCostPerMinute({ ...costs, timeSettings: { ...costs.timeSettings, real_pct: 75 } })).toBe(500)
   })
@@ -170,6 +179,16 @@ describe('service costs', () => {
       services: [{ id: 's', name: 'Consulta', est_minutes: 30, price_cents: 0 }],
     })
     expect(service).toMatchObject({ total_cost_cents: 0, markup_pct: null, margin_on_price_pct: null, has_price: false })
+  })
+})
+
+describe('capacityIn', () => {
+  const manual = { monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: true, sunday: false }
+  const old = { work_days: 18, hours_per_day: 8, real_pct: 0.8, working_days_config: { manual, detected: null, useHistorical: true } }
+
+  it('uses the days per month while nobody chose the week', () => {
+    expect(capacityIn(DECEMBER, [], old)?.available_minutes).toBe(18 * 480)
+    expect(capacityIn(DECEMBER, [], { ...old, working_days_per_month: 18 })?.available_minutes).toBe(27 * 480)
   })
 })
 

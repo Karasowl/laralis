@@ -12,6 +12,13 @@ describe('readWorkSchedule', () => {
       .toEqual({ workDaysPerMonth: 20, hoursPerDay: 7, productivity: 0.8, weekdays: null })
   })
 
+  it('leaves out the week that a migration put in the old rows, and keeps the one somebody chose', () => {
+    const manual = { monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: true, sunday: false }
+    const old = { work_days: 18, hours_per_day: 8, real_pct: 80, working_days_config: { manual, detected: null, useHistorical: true } }
+    expect(readWorkSchedule(old)).toMatchObject({ workDaysPerMonth: 18, weekdays: null })
+    expect(readWorkSchedule({ ...old, working_days_per_month: 18 })?.weekdays).toEqual(old.working_days_config)
+  })
+
   it('answers null without settings', () => {
     expect(readWorkSchedule(null)).toBeNull()
   })

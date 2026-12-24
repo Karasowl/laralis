@@ -183,7 +183,7 @@ export function priceFromMargin(costCents: number, marginPct: number): number {
   return Math.round(centsToPesos(calcularPrecioFinal(costCents, Math.max(0, marginPct))))
 }
 
-/** Markup over the cost with one decimal. Zero when the price does not cover the cost */
+/** Markup over the cost with one decimal. Negative when the price does not cover it, as in Services */
 export function marginFromPrice(costCents: number, pricePesos: number): number {
   if (costCents <= 0) return 0
   return Math.round(calculateRequiredMargin(costCents, pesosToCents(pricePesos)) * 1000) / 10

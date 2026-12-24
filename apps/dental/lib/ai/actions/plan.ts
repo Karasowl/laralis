@@ -4,6 +4,7 @@
  * The card shows `preview` and the confirmation saves `writes`. Both come from the same plan,
  * so what the person reads is what gets saved.
  */
+import { hasUnchosenWeek } from '@/app/api/settings/time/time-settings-record'
 import { calcularPrecioFinal, calculateRequiredMargin } from '@/lib/calc/tarifa'
 import { normalizeText } from '../data-tools/values'
 import { cents, isCalendarDay, round2, type Row } from '../snapshot/rows'
@@ -93,7 +94,8 @@ function assertPrice(price: number, names = '') {
 /** Percentage over the cost, the way the service form saves it */
 function savedMarkup(cost: number, price: number): Row {
   if (cost <= 0) return {}
-  return { margin_pct: Math.min(MAX_MARKUP_PCT, Math.round(calculateRequiredMargin(cost, price) * 1000) / 10) }
+  const markup = Math.round(calculateRequiredMargin(cost, price) * 1000) / 10
+  return { margin_pct: Math.min(MAX_MARKUP_PCT, Math.max(0, markup)) }
 }
 
 /** The person names the price the patient pays, so a promotion on top of it ends */
@@ -340,6 +342,8 @@ export function planTime(params: ActionParams['update_time_settings'], rows: Cos
     Object.assign(patch, { real_pct: real_productivity_pct / 100, real_hours_percentage: real_productivity_pct / 100 })
   }
   if (changes.length === 0) throw new ActionError('NO_CHANGES', 'The schedule already has those values.')
+  // The names saved above say that somebody chose the week, and a migration put this one there
+  if (hasUnchosenWeek(rows.timeSettings)) patch.working_days_config = null
 
   const nextRow = { ...rows.timeSettings, ...patch }
   const next = clinicSchedule(nextRow)!

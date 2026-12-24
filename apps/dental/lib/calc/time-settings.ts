@@ -3,6 +3,7 @@
  * productivity under a long name and a short one. Every screen has to read the same
  * one, or the cost per minute changes from one page to the next.
  */
+import { hasUnchosenWeek } from '@/app/api/settings/time/time-settings-record'
 import type { WorkingDaysConfig } from './dates'
 
 export interface TimeSettingsRow {
@@ -31,6 +32,6 @@ export function readWorkSchedule(row: TimeSettingsRow | null | undefined): WorkS
     hoursPerDay: Math.max(0, Number(row.hours_per_day) || 0),
     // Stored as 0.8 or as 80
     productivity: Math.min(1, Math.max(0, productivity > 1 ? productivity / 100 : productivity)),
-    weekdays: (row.working_days_config as WorkingDaysConfig | null) || null,
+    weekdays: hasUnchosenWeek(row) ? null : (row.working_days_config as WorkingDaysConfig | null) || null,
   }
 }

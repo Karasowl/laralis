@@ -149,8 +149,9 @@ describe('Tariff Calculations', () => {
       expect(calculateRequiredMargin(base, target)).toBe(0.5);
     });
 
-    it('should return 0 for target below cost', () => {
-      expect(calculateRequiredMargin(20_000, 15_000)).toBe(0);
+    it('should be negative for target below cost', () => {
+      // (400 - 500) / 500
+      expect(calculateRequiredMargin(50_000, 40_000)).toBe(-0.2);
     });
 
     it('should handle break-even target', () => {

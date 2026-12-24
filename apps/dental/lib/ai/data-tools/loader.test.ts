@@ -200,6 +200,16 @@ describe('numbers the screens calculate', () => {
     ])
   })
 
+  it('adds up the equipment that has its price and its useful life under other names', async () => {
+    tables.assets = [
+      { id: 'a1', clinic_id: A, name: 'Silla', acquisition_cost_cents: 24_000_000, useful_life_years: 5 },
+      { id: 'a2', clinic_id: A, name: 'Lámpara', purchase_price_cents: 1_200_000, depreciation_months: 12 },
+    ]
+    const sum = (field: string) => ({ op: 'sum', field })
+    const { results } = await query({ table: 'assets', metrics: [sum('purchase_price_cents'), sum('monthly_depreciation_cents')] })
+    expect(results).toEqual([expect.objectContaining({ sum_purchase_price_cents: 25_200_000, sum_monthly_depreciation_cents: 500_000 })])
+  })
+
   it('does not add up money for who cannot see the financial reports', async () => {
     const denied = ['financial_reports.view']
     expect((await query({ table: 'treatments', metrics: [{ op: 'sum', field: 'price_cents' }] }, denied)).error).toMatch(/permission/)

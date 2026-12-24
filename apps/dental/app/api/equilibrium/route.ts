@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import type { ApiResponse } from '@/lib/types';
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record';
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion';
 import { readWorkSchedule } from '@/lib/calc/time-settings';
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
@@ -67,7 +68,7 @@ async function getEquilibriumInputsFromConvex(clinicId: string): Promise<Equilib
   ]);
 
   const fixedCosts = (fixedCostsRows || []).map(normalizeConvexRecord);
-  const assets = (assetsRows || []).map(normalizeConvexRecord);
+  const assets = (assetsRows || []).map(normalizeAssetRecord);
 
   // settings_time is read with .single() on the supabase path; pick the latest row to mirror it
   const timeSettings = (timeRows || [])

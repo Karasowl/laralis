@@ -5,6 +5,7 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
 
@@ -76,10 +77,7 @@ async function getCostPerMinuteInputsFromConvex(clinicId: string): Promise<CostP
     amount_cents: row.amount_cents,
   }))
 
-  const assets = (assetRowsRaw || []).map(normalizeConvexRecord).map((row) => ({
-    purchase_price_cents: row.purchase_price_cents,
-    depreciation_months: row.depreciation_months,
-  }))
+  const assets = (assetRowsRaw || []).map(normalizeAssetRecord)
 
   return { time, fixedCosts, assets }
 }

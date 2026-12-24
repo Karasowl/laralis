@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeTimeSettingsRecord } from '@/app/api/settings/time/time-settings-record'
+import { buildBreakEven } from '@/components/dashboard/panel/break-even'
 import { ActionError, planBulkPrices, planExpense, planMargin, planPrice, planTime, sameChanges, type PriceRows } from './plan'
 
 const SERVICE = '11111111-1111-4111-8111-111111111111'
@@ -65,6 +67,12 @@ describe('planPrice', () => {
       { field: 'discount', before: { kind: 'discount', type: 'percentage', value: 10 }, after: { kind: 'discount', type: 'none', value: 0 } },
     ])
     expect(plan.writes[0].patch).toMatchObject({ price_cents: 350_000, original_price_cents: 350_000, discount_type: 'none' })
+  })
+
+  it('shows the loss of a price below the cost, and saves the lowest percentage that the form takes', () => {
+    const plan = planPrice({ service_id: SERVICE, new_price_cents: 16_000 }, rows)
+    expect(plan.preview.changes).toContainEqual(expect.objectContaining({ field: 'markup', after: { kind: 'percent', value: -20 } }))
+    expect(plan.writes[0].patch).toMatchObject({ price_cents: 16_000, margin_pct: 0 })
   })
 
   it('can undo the write with the values that were there', () => {
@@ -208,6 +216,31 @@ describe('planTime', () => {
         undo: { work_days: 20, working_days_per_month: null, real_pct: 0.75, real_hours_percentage: null },
       },
     ])
+  })
+
+  it('does not turn the week of an old migration into one that somebody chose', () => {
+    const manual = { monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: true, sunday: false }
+    const week = { manual, detected: null, useHistorical: true }
+    const old = { ...costs.timeSettings, working_days_config: week }
+    const [write] = planTime({ work_days: 18 }, { ...costs, timeSettings: old }).writes
+    expect(write.undo).toMatchObject({ work_days: 20, working_days_config: week })
+
+    const saved = normalizeTimeSettingsRecord({ ...old, ...write.patch })!
+    expect(saved).toMatchObject({ work_days: 18, working_days_config: null })
+    const goal = buildBreakEven({
+      fixedCosts: { data: [{ amount_cents: 6_500_000 }] },
+      assets: { data: { monthly_depreciation_cents: 0 } },
+      time: { data: saved },
+      variableCost: { data: { variableCostPercentage: 35, sampleSize: 9, period: { days: 90 } } },
+    }, { from: '2026-12-01', to: '2026-12-31' })
+    // 65,000 / 65% + 20% = 120,000 in 18 days. With Monday to Saturday they were 27 days of 4,444.44
+    expect(goal.workDays).toBe(18)
+    expect(Math.round(goal.suggestedTargetCents / goal.workDays)).toBe(666_667)
+  })
+
+  it('keeps the week that somebody chose', () => {
+    const chosen = { ...costs.timeSettings, working_days_per_month: 20, working_days_config: { manual: {}, detected: null, useHistorical: false } }
+    expect(planTime({ work_days: 18 }, { ...costs, timeSettings: chosen }).writes[0].patch).not.toHaveProperty('working_days_config')
   })
 
   it('asks for the whole schedule when there is none, instead of making it up', () => {

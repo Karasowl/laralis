@@ -3,7 +3,7 @@
  *
  * margin_pct in the database is MARKUP (profit over cost). Here each one has its own name.
  */
-import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { assetMonthlyDepreciation, normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateFixedCostPerMinute, calculateTotalMinutesPerMonth } from '@/lib/calc/tiempo'
 import { cents, round2, type Row } from './rows'
 
@@ -33,11 +33,7 @@ export interface ServiceCost {
   has_price: boolean
 }
 
-export const assetDepreciation = (asset: Row): number => {
-  const months = Number(asset.depreciation_months) || 0
-  const price = Number(asset.purchase_price_cents) || 0
-  return months > 0 && price > 0 ? calculateMonthlyDepreciation(price, months) : 0
-}
+export const assetDepreciation = (asset: Row): number => assetMonthlyDepreciation(normalizeAssetRecord(asset))
 
 export function monthlyFixedCosts({ fixedCosts, assets }: Pick<CostInputs, 'fixedCosts' | 'assets'>) {
   const manual_cents = fixedCosts.reduce((total, row) => total + cents(row.amount_cents), 0)

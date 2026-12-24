@@ -3,6 +3,7 @@
  * the screens. The export route checks who may ask for it.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { decodeConvexValue, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { ClinicDataLoader } from './data-tools'
@@ -177,7 +178,7 @@ export class ClinicSnapshotService {
         },
         assets: {
           total_count: costs.assets.length,
-          total_purchase_value_cents: costs.assets.reduce((total, row) => total + cents(row.purchase_price_cents), 0),
+          total_purchase_value_cents: costs.assets.reduce((total, row) => total + normalizeAssetRecord(row).purchase_price_cents, 0),
           monthly_depreciation_cents: fixed.depreciation_cents,
           items: costs.assets.map((row) => ({ name: row.name, monthly_depreciation_cents: assetDepreciation(row) })),
         },

@@ -1,3 +1,4 @@
+import { readFixedCostPerMinuteCents } from '@/app/api/services/clinic-costs'
 import { calculateVariableCost } from '@/lib/calc/variable'
 import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 
@@ -6,27 +7,6 @@ type ImportedRecord = Record<string, any>
 export interface TreatmentCosts {
   fixedPerMinuteCents: number
   variableCostCents: number
-}
-
-export function calculateFixedCostPerMinute(
-  timeSettings: ImportedRecord | null | undefined,
-  fixedCosts: ImportedRecord[],
-  assets: ImportedRecord[]
-) {
-  const fixedSum = fixedCosts.reduce((sum, row) => sum + (Number(row.amount_cents) || 0), 0)
-  // Without a useful life there is no part of the month to charge
-  const depreciation = assets.reduce((sum, asset) => {
-    const months = Number(asset.depreciation_months) || 0
-    return months > 0 ? sum + Math.round((Number(asset.purchase_price_cents) || 0) / months) : sum
-  }, 0)
-  // Both spellings are saved, and the time screen reads these first
-  const workDays = Number(timeSettings?.working_days_per_month ?? timeSettings?.work_days ?? 0)
-  const hoursPerDay = Number(timeSettings?.hours_per_day || 0)
-  const rawRealPct = Number(timeSettings?.real_hours_percentage ?? timeSettings?.real_pct ?? 0)
-  const realPct = rawRealPct > 1 ? rawRealPct / 100 : rawRealPct
-  const effectiveMinutes = Math.round(workDays * hoursPerDay * 60 * Math.max(0, Math.min(1, realPct)))
-  const totalFixed = fixedSum + depreciation
-  return effectiveMinutes > 0 && totalFixed > 0 ? Math.round(totalFixed / effectiveMinutes) : 0
 }
 
 /** Materials one treatment uses today, zero when it needs none. Same math the service catalog shows */
@@ -60,18 +40,15 @@ export function calculateRecipeCostCents(recipe: ImportedRecord[], supplies: Imp
  * where a tab left open since yesterday still holds yesterday's costs.
  */
 export async function loadTreatmentCosts(clinicId: string, serviceId: string): Promise<TreatmentCosts> {
-  const [timeRows, fixedCosts, assets, serviceSupplies, supplies] = (await Promise.all([
-    listConvexDocumentsByClinic('settings_time', clinicId),
-    listConvexDocumentsByClinic('fixed_costs', clinicId),
-    listConvexDocumentsByClinic('assets', clinicId),
-    listConvexTable('service_supplies'),
-    listConvexDocumentsByClinic('supplies', clinicId),
-  ])) as ImportedRecord[][]
+  const [fixedPerMinuteCents, serviceSupplies, supplies] = await Promise.all([
+    readFixedCostPerMinuteCents(clinicId),
+    listConvexTable('service_supplies') as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('supplies', clinicId) as Promise<ImportedRecord[]>,
+  ])
   const recipe = serviceSupplies.filter((row) => row.service_id === serviceId)
-  const [timeSettings] = [...timeRows].sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
 
   return {
-    fixedPerMinuteCents: calculateFixedCostPerMinute(timeSettings, fixedCosts, assets),
+    fixedPerMinuteCents,
     variableCostCents: calculateRecipeCostCents(recipe, supplies),
   }
 }

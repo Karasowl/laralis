@@ -2,6 +2,7 @@
  * Values the screens calculate from several columns. They are added to the rows so Lara reads
  * the same number a person sees, instead of working it out again.
  */
+import { missingFigures } from '@/app/api/assets/asset-record'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { firstVisitByPatient, treatmentCost, treatmentIncome, treatmentProfit } from '../snapshot/period-totals'
 import { dayOf } from '../snapshot/rows'
@@ -60,4 +61,9 @@ export function withServiceCosts(services: DataRow[], rows: Omit<Parameters<type
   })
 }
 
-export const withDepreciation = (row: DataRow): DataRow => ({ ...row, monthly_depreciation_cents: assetDepreciation(row) })
+/** Old equipment has its price and its useful life under other names, and Lara only knows these */
+export const withDepreciation = (row: DataRow): DataRow => ({
+  ...row,
+  ...missingFigures(row),
+  monthly_depreciation_cents: assetDepreciation(row),
+})

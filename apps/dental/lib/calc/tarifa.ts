@@ -104,7 +104,8 @@ export function calculateTariff(params: TariffParams): TariffResult {
 }
 
 /**
- * Calculates required margin percentage to achieve target price
+ * Calculates required margin percentage to achieve target price.
+ * Negative when the price does not cover the cost.
  */
 export function calculateRequiredMargin(
   baseCostCents: number,
@@ -113,10 +114,6 @@ export function calculateRequiredMargin(
   if (baseCostCents <= 0) {
     throw new Error('Base cost must be positive');
   }
-  if (targetPriceCents < baseCostCents) {
-    return 0; // Cannot achieve target price below cost
-  }
-  
   return (targetPriceCents - baseCostCents) / baseCostCents;
 }
 

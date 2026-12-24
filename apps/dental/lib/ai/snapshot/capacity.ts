@@ -1,4 +1,5 @@
 /** Share of the working time spent on completed treatments, as in the panel's advanced tab. Pure function. */
+import { hasUnchosenWeek } from '@/app/api/settings/time/time-settings-record'
 import {
   calculateWorkingDaysInRange,
   estimateConfiguredWorkingDaysInRange,
@@ -23,7 +24,7 @@ export function capacityIn(range: DateRange, treatments: Row[], settings: Row | 
   const from = parseLocalDate(range.from)
   const to = parseLocalDate(range.to)
   const config = settings?.working_days_config as WorkingDaysConfig | null | undefined
-  const { workingDays } = config
+  const { workingDays } = config && !hasUnchosenWeek(settings)
     ? calculateWorkingDaysInRange(from, to, getEffectivePattern(config))
     : estimateConfiguredWorkingDaysInRange(from, to, schedule.work_days)
   const available = Math.max(1, workingDays) * schedule.hours_per_day * 60

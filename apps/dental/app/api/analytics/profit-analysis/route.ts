@@ -21,6 +21,7 @@ import {
   completedBilledRevenueCents,
   prorateMonthlyAmountForRange,
 } from '@/lib/calc/metrics'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
@@ -67,7 +68,7 @@ async function getProfitRowsFromConvex(
     ),
     expenses: expenses.filter(row => isInRange(row.expense_date, startDate, endDate)),
     fixedCosts,
-    assets,
+    assets: assets.map(normalizeAssetRecord),
     firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }
 }

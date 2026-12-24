@@ -5,7 +5,8 @@ vi.mock('@/lib/convex/server', () => ({
   listConvexTable: vi.fn(),
 }))
 
-import { calculateFixedCostPerMinute, calculateRecipeCostCents } from './costs'
+import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
+import { calculateRecipeCostCents, loadTreatmentCosts } from './costs'
 
 describe('calculateRecipeCostCents', () => {
   const supplies = [
@@ -41,37 +42,45 @@ describe('calculateRecipeCostCents', () => {
   })
 })
 
-describe('calculateFixedCostPerMinute', () => {
-  const time = { work_days: 20, hours_per_day: 7, real_pct: 75 }
+describe('loadTreatmentCosts', () => {
+  const load = (assets: object[], time: object = { work_days: 20, hours_per_day: 7, real_pct: 75 }) => {
+    const tables: Record<string, object[]> = {
+      settings_time: [{ updated_at: '2025-01-01', work_days: 1, hours_per_day: 1, real_pct: 100 }, { updated_at: '2026-01-01', ...time }],
+      // $8,190 / (20 x 7 x 60 x 75%) = $1.30
+      fixed_costs: [{ amount_cents: 819000 }],
+      assets,
+      supplies: [{ id: 'gauze', price_cents: 10000, portions: 100 }],
+      service_supplies: [{ service_id: 's', supply_id: 'gauze', qty: 5 }, { service_id: 'other', supply_id: 'gauze', qty: 9 }],
+    }
+    vi.mocked(listConvexDocumentsByClinic).mockImplementation(async (table) => tables[table] as never)
+    vi.mocked(listConvexTable).mockImplementation(async (table) => tables[table] as never)
+    return loadTreatmentCosts('clinic', 's')
+  }
 
-  it('spreads fixed costs and depreciation over the minutes really worked', () => {
-    // ($18,000 + $36,000 / 36 months) / (20 x 7 x 60 x 75%)
-    expect(
-      calculateFixedCostPerMinute(
-        time,
-        [{ amount_cents: 1800000 }],
-        [{ purchase_price_cents: 3600000, depreciation_months: 36 }]
-      )
-    ).toBe(Math.round(1900000 / 6300))
+  it('reads the newest schedule and the recipe of the service', async () => {
+    expect(await load([])).toEqual({ fixedPerMinuteCents: 130, variableCostCents: 500 })
   })
 
-  it('charges nothing for equipment without a useful life, as the time screen does', () => {
-    expect(
-      calculateFixedCostPerMinute(
-        time,
-        [{ amount_cents: 1800000 }],
-        [{ purchase_price_cents: 3600000, depreciation_months: null }, { purchase_price_cents: 3600000, depreciation_months: 0 }]
-      )
-    ).toBe(Math.round(1800000 / 6300))
+  // $98,280 in 5 years are $1,638 a month: 26 cents more each minute
+  it.each([
+    ['as they are saved today', { purchase_price_cents: 9828000, depreciation_months: 60 }],
+    ['with the years only', { purchase_price_cents: 9828000, depreciation_years: 5 }],
+    ['bought from an old expense', { acquisition_cost_cents: 9828000, useful_life_years: 5 }],
+  ])('counts the assets %s', async (_name, asset) => {
+    expect((await load([asset])).fixedPerMinuteCents).toBe(156)
   })
 
-  it('reads the hours the way the time screen saves them', () => {
+  it('charges nothing for equipment without a useful life, as the time screen does', async () => {
+    const assets = [{ purchase_price_cents: 3600000, depreciation_months: null }, { purchase_price_cents: 3600000, depreciation_months: 0 }]
+    expect((await load(assets)).fixedPerMinuteCents).toBe(130)
+  })
+
+  it('reads the hours the way the time screen saves them', async () => {
     const fromTheScreen = { working_days_per_month: 20, hours_per_day: 7, real_hours_percentage: 0.75 }
-
-    expect(calculateFixedCostPerMinute(fromTheScreen, [{ amount_cents: 1800000 }], [])).toBe(Math.round(1800000 / 6300))
+    expect((await load([], fromTheScreen)).fixedPerMinuteCents).toBe(130)
   })
 
-  it('is zero while the clinic has not set its hours', () => {
-    expect(calculateFixedCostPerMinute(null, [{ amount_cents: 1800000 }], [])).toBe(0)
+  it('is zero while the clinic has not set its hours', async () => {
+    expect((await load([], { hours_per_day: 7 })).fixedPerMinuteCents).toBe(0)
   })
 })

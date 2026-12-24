@@ -10,6 +10,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { completedBilledRevenueCents } from '@/lib/calc/metrics'
 
@@ -72,7 +73,7 @@ async function getBreakEvenDataFromConvex(
     .map(normalizeConvexRecord)
     .map((row) => ({ amount_cents: row.amount_cents ?? null }))
 
-  return { treatments, fixedCosts, assets: (assetRows || []) as unknown as BreakEvenAssetRow[] }
+  return { treatments, fixedCosts, assets: (assetRows || []).map(normalizeAssetRecord) }
 }
 
 export const GET = withPermission('break_even.view', async (request, context) => {
