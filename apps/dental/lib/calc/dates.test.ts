@@ -306,7 +306,7 @@ describe('dates.ts - Working Days Calculations', () => {
     })
 
     it('should count worked days, not treatments', () => {
-      // 1 November 2025 is a Saturday. The clinic opened one Saturday out of nine
+      // 1 November 2025 is a Saturday. The clinic opened one Saturday in two months
       // and saw six patients that day.
       const mondays = ['2025-09-08', '2025-09-15', '2025-09-22', '2025-09-29', '2025-10-06', '2025-10-13', '2025-10-20', '2025-10-27']
       const treatments: TreatmentRecord[] = [
@@ -318,8 +318,21 @@ describe('dates.ts - Working Days Calculations', () => {
 
       expect(result!.sampleSize).toBe(14)
       expect(result!.pattern.monday).toBe(1)
-      expect(result!.pattern.saturday).toBeCloseTo(1 / 9, 5)
+      // Saturdays since the first treatment, from September 13 to November 1
+      expect(result!.pattern.saturday).toBeCloseTo(1 / 8, 5)
       expect(patternToBoolean(result!.pattern)).toMatchObject({ monday: true, saturday: false })
+    })
+
+    it('should not count the weeks before a new clinic opened as closed days', () => {
+      // Open from Monday 20 October 2025, Monday to Friday
+      const days = [20, 21, 22, 23, 24, 27, 28, 29, 30, 31]
+      const treatments: TreatmentRecord[] = days.map(day => ({ treatment_date: `2025-10-${day}` }))
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(patternToBoolean(result!.pattern)).toEqual({
+        monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: false, sunday: false,
+      })
     })
 
     it('should never report more than 100% frequency or confidence', () => {

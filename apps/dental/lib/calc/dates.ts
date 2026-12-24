@@ -338,11 +338,16 @@ export function detectWorkingDayPattern(
     saturday: 0
   }
 
-  // Count opportunities for each day
-  const startDate = new Date(cutoffDate)
+  // Count worked days: several treatments on the same date are one day of work
+  const workedDates = new Set(
+    recentTreatments.map(t => toCivilDateStart(new Date(t.treatment_date)).getTime())
+  )
+
+  // Count opportunities for each day. The weeks before the first treatment are not
+  // closed days, a new clinic had not opened yet.
   const endDate = new Date(referenceDate)
   endDate.setHours(0, 0, 0, 0)
-  let currentDate = new Date(startDate)
+  const currentDate = new Date(Math.min(...Array.from(workedDates)))
 
   while (currentDate <= endDate) {
     const dayName = getDayName(getCivilDayOfWeek(currentDate))
@@ -350,10 +355,6 @@ export function detectWorkingDayPattern(
     currentDate.setDate(currentDate.getDate() + 1)
   }
 
-  // Count worked days: several treatments on the same date are one day of work
-  const workedDates = new Set(
-    recentTreatments.map(t => toCivilDateStart(new Date(t.treatment_date)).getTime())
-  )
   workedDates.forEach(time => {
     dayCounts[getDayName(new Date(time).getDay())]++
   })
