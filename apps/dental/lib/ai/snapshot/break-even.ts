@@ -19,6 +19,7 @@ export interface BreakEven {
   variable_cost_pct: number
   contribution_margin_pct: number
   variable_cost_source: 'last_90_days' | 'assumed'
+  /** Completed ones, refunded included, like the panel */
   treatments_used: number
   /** null when the materials cost as much as the price: no income is enough */
   revenue_needed_cents: number | null
@@ -52,7 +53,7 @@ export function breakEven(
     variable_cost_pct: round2(share * 100),
     contribution_margin_pct: round2((1 - share) * 100),
     variable_cost_source: billed > 0 ? 'last_90_days' : 'assumed',
-    treatments_used: sold.length,
+    treatments_used: billed > 0 ? completed.length : 0,
     revenue_needed_cents: needed,
     average_treatment_cents: average,
     treatments_needed: needed !== null && average ? calculateRequiredServices(needed, average) : null,

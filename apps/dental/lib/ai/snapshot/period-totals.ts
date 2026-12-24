@@ -31,6 +31,10 @@ export interface PeriodTotals extends DateRange {
   /** Price of the completed treatments, paid or not */
   billed_cents: number
   uncollected_cents: number
+  /** Of every completed treatment: the refunded ones used theirs too */
+  materials_cents: number
+  /** Billed minus materials. The panel calls it Utilidad Bruta */
+  gross_profit_cents: number
   /** total leaves out the cancelled ones; completed includes the refunded ones */
   treatments: { total: number; completed: number; pending: number; cancelled: number; refunded: number }
   patients: { attended: number; new: number }
@@ -130,12 +134,15 @@ export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, rang
   const sold = completed.filter((row) => !row.is_refunded)
   const income = sum(sold, treatmentIncome)
   const billed = sum(sold, completedBilledRevenueCents)
+  const materials = sum(completed, (row) => cents(row.variable_cost_cents))
 
   const totals: PeriodTotals = {
     ...range,
     income_cents: income,
     billed_cents: billed,
     uncollected_cents: billed - income,
+    materials_cents: materials,
+    gross_profit_cents: billed - materials,
     treatments: {
       total: active.length,
       completed: completed.length,

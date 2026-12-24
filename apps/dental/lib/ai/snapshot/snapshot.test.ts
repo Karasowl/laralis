@@ -53,6 +53,11 @@ describe('periodTotals', () => {
     expect(totals.uncollected_cents).toBe(160_000)
   })
 
+  it('has the gross profit of the panel: billed minus the materials, refunded ones included', () => {
+    expect(totals.materials_cents).toBe(30_000)
+    expect(totals.gross_profit_cents).toBe(470_000)
+  })
+
   it('separates completed, pending, cancelled and refunded appointments', () => {
     expect(totals.treatments).toEqual({ total: 7, completed: 6, pending: 1, cancelled: 1, refunded: 1 })
   })
@@ -193,6 +198,7 @@ describe('breakEven', () => {
       revenue_needed_cents: 1_250_000,
       average_treatment_cents: 100_000,
       treatments_needed: 13,
+      treatments_used: 2,
     })
   })
 

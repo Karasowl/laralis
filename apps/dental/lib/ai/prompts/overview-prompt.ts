@@ -26,13 +26,15 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
     lines.push(
       row('Income (money received)', (totals) => amount(totals.income_cents)),
       row('Billed (price of completed treatments)', (totals) => amount(totals.billed_cents)),
-      row('Billed and not collected yet', (totals) => amount(totals.uncollected_cents))
+      row('Billed and not collected yet', (totals) => amount(totals.uncollected_cents)),
+      row('Materials of the completed treatments', (totals) => amount(totals.materials_cents)),
+      row('Gross profit, "Utilidad Bruta" (billed - materials)', (totals) => amount(totals.gross_profit_cents))
     )
   }
   if (sees.expenses) lines.push(row('Recorded expenses', (totals) => amount(totals.expenses_cents)))
   if (sees.finances && sees.expenses) {
     lines.push(
-      row('Profit (income - expenses)', (totals) => amount(totals.profit_cents)),
+      row('Profit, "Ganancia Real" (income - expenses)', (totals) => amount(totals.profit_cents)),
       row('Profit over income', (totals) => pct(totals.profit_margin_pct))
     )
   }
@@ -143,10 +145,10 @@ export function buildOverviewPrompt(overview: ClinicOverview): string {
           ? 'It cannot be reached: the materials cost as much as the prices.'
           : `Income needed: ${money(even.revenue_needed_cents)} = ${money(even.fixed_total_cents)} of fixed costs and depreciation / ${even.contribution_margin_pct}% that is left after materials.`,
         even.variable_cost_source === 'last_90_days'
-          ? `Materials were ${even.variable_cost_pct}% of the price in the ${even.treatments_used} completed treatments of the last 90 days.`
+          ? `Materials were ${even.variable_cost_pct}% of the price in the ${even.treatments_used} completed treatments of the last 90 days, refunded ones included.`
           : `There are no completed treatments in the last 90 days, so the app assumes that materials take ${even.variable_cost_pct}%. Say it is an assumption.`,
         even.treatments_needed && even.average_treatment_cents
-          ? `At the average price of those treatments (${money(even.average_treatment_cents)}) that is about ${even.treatments_needed} treatments a month.`
+          ? `At the average price of the ones that were not refunded (${money(even.average_treatment_cents)}) that is about ${even.treatments_needed} treatments a month.`
           : '',
         overview.periods?.this_month.income_cents !== undefined
           ? `Income so far this month: ${money(overview.periods.this_month.income_cents)}.`

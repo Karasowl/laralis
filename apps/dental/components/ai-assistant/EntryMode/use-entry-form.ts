@@ -32,11 +32,12 @@ interface Reading {
 let lastId = 0
 const message = (role: EntryMessage['role'], text: string): EntryMessage => ({ id: ++lastId, role, text })
 
-/** The endpoint of the schedule replaces the whole record, and the monthly goal lives in it */
-async function currentMonthlyGoal(url: string, clinicId: string): Promise<number | null> {
+/** Saving the schedule replaces the whole record, and it also holds the monthly goal and the weekdays */
+async function restOfSchedule(url: string, clinicId: string): Promise<Record<string, unknown>> {
   const response = await fetch(`${url}?clinicId=${clinicId}`)
   if (!response.ok) throw new Error(`The schedule answered ${response.status}`)
-  return (await response.json()).data?.monthly_goal_cents ?? null
+  const { monthly_goal_cents = null, working_days_config } = (await response.json()).data ?? {}
+  return { monthly_goal_cents, ...(working_days_config && { working_days_config }) }
 }
 
 /** Name of the message for each answer of the endpoints */
@@ -196,7 +197,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
       requestId: requestId.current,
     })
     try {
-      if (entity === 'timeSetting') body.monthly_goal_cents = await currentMonthlyGoal(url, clinic.id)
+      if (entity === 'timeSetting') Object.assign(body, await restOfSchedule(url, clinic.id))
     } catch (error) {
       console.error('[Lara entry] Could not read the schedule:', error)
       return fail('notSent')

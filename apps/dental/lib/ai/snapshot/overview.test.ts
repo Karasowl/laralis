@@ -51,7 +51,7 @@ describe('buildOverviewPrompt', () => {
     const prompt = await promptFor([])
     expect(prompt).toContain('| Income (money received) | $1,111.00 | $0.00 | $1,111.00 |')
     expect(prompt).toContain('| Recorded expenses | $222.00 |')
-    expect(prompt).toContain('| Profit (income - expenses) | $889.00 |')
+    expect(prompt).toContain('| Profit, "Ganancia Real" (income - expenses) | $889.00 |')
     // Fixed costs $3,333 + depreciation $444.40
     expect(prompt).toContain('Total $3,777.40')
     expect(prompt).toContain('Servicios / Luz: c2')
