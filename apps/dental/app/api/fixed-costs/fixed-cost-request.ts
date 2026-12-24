@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { clinicError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError } from '@/app/api/assets/clinic-error';
 import { toMonthlyCents } from '@/app/fixed-costs/monthly-amount';
 import { resolveClinicContext } from '@/lib/clinic';
 import { pesosToCents } from '@/lib/money';
@@ -31,7 +31,7 @@ export async function readFixedCostRequest(request: NextRequest, permission: Per
   if ('error' in context) return { response: await clinicError(context.error) };
   const { clinicId, userId } = context;
   const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission);
-  if (forbidden) return { response: forbidden };
+  if (forbidden) return { response: await permissionError() };
 
   if (typeof amount_pesos === 'number') body.amount_cents = pesosToCents(amount_pesos);
   // The screen already sends the monthly amount. The assistant sends each payment and its frequency.

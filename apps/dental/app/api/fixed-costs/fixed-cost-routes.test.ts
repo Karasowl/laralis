@@ -133,7 +133,7 @@ describe('create a fixed cost', () => {
 
   it('needs the permission', async () => {
     denied = 'fixed_costs.create'
-    expect((await create(RENT)).status).toBe(403)
+    expect(await create(RENT)).toMatchObject({ status: 403, json: { message: 't:description' } })
     expect(costs).toHaveLength(0)
   })
 
@@ -177,7 +177,7 @@ describe('edit and delete a fixed cost', () => {
 
   it('needs the permission', async () => {
     denied = 'fixed_costs.edit'
-    expect((await edit('mine', RENT)).status).toBe(403)
+    expect(await edit('mine', RENT)).toMatchObject({ status: 403, json: { message: 't:description' } })
     denied = 'fixed_costs.delete'
     expect((await remove('mine')).status).toBe(403)
     expect(costs).toHaveLength(2)

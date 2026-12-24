@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 let rows: Array<Record<string, unknown>> = []
 let signedIn = true
+let canEdit = true
 const insert = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { rows.push({ ...row }) })
 const patch = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { Object.assign(rows[0], row) })
 
@@ -15,7 +16,9 @@ vi.mock('@/lib/clinic', () => ({
   resolveClinicContext: async () =>
     signedIn ? { clinicId: CLINIC, userId: 'u' } : { error: { status: 401, message: 'Unauthorized' } },
 }))
-vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/permissions', () => ({
+  forbiddenIfMissingPermission: async () => (canEdit ? null : Response.json({ error: 'Forbidden' }, { status: 403 })),
+}))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
   shouldReturnConvexData: () => true,
@@ -61,12 +64,19 @@ beforeEach(() => {
   patch.mockClear()
   rows = [{ ...STORED }]
   signedIn = true
+  canEdit = true
 })
 
 describe('time settings route', () => {
   it('says in the language of the person that the session ended', async () => {
     signedIn = false
     expect(await save({ work_days: 20 })).toMatchObject({ status: 401, json: { error: 't:sessionError' } })
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('says in the language of the person that the role cannot change the time', async () => {
+    canEdit = false
+    expect(await save({ work_days: 20 })).toMatchObject({ status: 403, json: { error: 't:description' } })
     expect(patch).not.toHaveBeenCalled()
   })
 

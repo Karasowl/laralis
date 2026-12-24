@@ -7,6 +7,12 @@ export async function clinicError({ status, message }: { status: number; message
   return NextResponse.json({ error: text, message: text }, { status });
 }
 
+/** lib/permissions answers in English with the code of the permission */
+export async function permissionError() {
+  const text = (await getTranslations('permissions.denied'))('description');
+  return NextResponse.json({ error: text, message: text }, { status: 403 });
+}
+
 /** Something broke inside. The log keeps the reason, and the person reads what to do */
 export async function unexpectedError() {
   const text = (await getTranslations('supplies.errors'))('unexpected');

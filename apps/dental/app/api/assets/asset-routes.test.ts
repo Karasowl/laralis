@@ -191,7 +191,7 @@ describe('create an asset', () => {
 
   it('needs the permission', async () => {
     denied = 'assets.create'
-    expect((await create(CHAIR)).status).toBe(403)
+    expect(await create(CHAIR)).toMatchObject({ status: 403, json: { message: 't:description' } })
     expect(assets).toHaveLength(0)
   })
 
@@ -241,7 +241,7 @@ describe('edit and delete an asset', () => {
 
   it('needs the permission', async () => {
     denied = 'assets.edit'
-    expect((await edit('mine', CHAIR)).status).toBe(403)
+    expect(await edit('mine', CHAIR)).toMatchObject({ status: 403, json: { message: 't:description' } })
     denied = 'assets.delete'
     expect((await DELETE(send(`/mine?clinicId=${OPEN_CLINIC}`, 'DELETE'))).status).toBe(403)
     expect(assets).toHaveLength(2)

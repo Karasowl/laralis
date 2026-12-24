@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
-import { clinicError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { readJson } from '@/lib/validation';
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const ctx = await resolveClinicContext({ requestedClinicId: typeof body?.clinic_id === 'string' ? body.clinic_id : null, cookieStore });
       if ('error' in ctx) return await clinicError(ctx.error);
       const forbidden = await forbiddenIfMissingPermission(ctx.userId, ctx.clinicId, 'settings.edit');
-      if (forbidden) return forbidden;
+      if (forbidden) return await permissionError();
       clinicId = ctx.clinicId;
     } else {
       const cookieClinic = cookieStore.get('clinicId')?.value || null;
