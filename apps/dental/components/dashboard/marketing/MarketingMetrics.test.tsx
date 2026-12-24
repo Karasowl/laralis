@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
 import { MarketingMetrics } from './MarketingMetrics'
@@ -24,5 +24,15 @@ describe('MarketingMetrics', () => {
   ])('explains the cost of a patient when %s', (_, spend, patients, note) => {
     render(<MarketingMetrics data={answer(spend, patients)} roas={null} />)
     expect(screen.getByText(note)).toBeTruthy()
+  })
+
+  it.each([
+    ['only the period', {}, 'ltv_tooltip_period'],
+    ['the whole history of the clinic', { lifetimeRevenueCents: 9_000_000, lifetimePatients: 30 }, 'ltv_tooltip'],
+  ])('explains what a patient leaves when the server looks at %s', async (_, history, explanation) => {
+    const data = answer(660_000, 20)
+    render(<MarketingMetrics data={{ ...data, rawData: { ...data.rawData, ...history } }} roas={null} />)
+    fireEvent.click(screen.getByRole('button', { name: 'ltv' }))
+    expect(await screen.findByText(explanation)).toBeTruthy()
   })
 })

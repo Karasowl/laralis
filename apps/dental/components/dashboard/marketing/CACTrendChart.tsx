@@ -65,7 +65,7 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
           <ChartLegend
             items={[
               { name: t('cac'), color: CAC_COLOR },
-              ...(targetCents > 0 && hasSpend ? [{ name: t('target_cac'), color: TARGET_COLOR, dashed: true }] : []),
+              ...(targetCents > 0 && hasSpend ? [{ name: t('cac_target'), color: TARGET_COLOR, dashed: true }] : []),
             ]}
           />
           <div data-testid="cac-trend-chart" className="relative h-56 text-muted-foreground md:h-64">
@@ -144,8 +144,8 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
           </div>
           <div className="min-w-0">
             <dt className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-              {t('target_cac')}
-              <HelpTip label={t('target_cac')}>{t('target_cac_help')}</HelpTip>
+              {t('cac_target')}
+              <HelpTip label={t('cac_target')}>{t('cac_target_help')}</HelpTip>
             </dt>
             <dd className="break-words text-xl font-bold tabular-nums">
               {targetCents > 0 ? format(targetCents) : tCommon('notAvailable')}
