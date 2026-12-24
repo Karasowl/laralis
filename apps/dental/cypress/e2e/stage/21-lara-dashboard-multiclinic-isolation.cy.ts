@@ -239,11 +239,11 @@ describe('Stage Lara and dashboard multi-clinic isolation', () => {
         })
 
         cy.visit('/')
+        cy.openClinic(clinicB.name)
         cy.assertAppShell()
         cy.assertNoHorizontalScroll()
 
-        selectClinic(clinicA.id)
-        cy.visit('/')
+        cy.openClinic(clinicA.name)
         cy.assertAppShell()
         cy.assertNoHorizontalScroll()
       })

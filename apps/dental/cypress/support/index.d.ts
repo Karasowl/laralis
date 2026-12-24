@@ -6,5 +6,6 @@ declare namespace Cypress {
     assertAppShell(): Chainable<void>
     assertNoHorizontalScroll(): Chainable<void>
     switchLanguage(targetLocale: 'en' | 'es'): Chainable<void>
+    openClinic(name: string): Chainable<void>
   }
 }
