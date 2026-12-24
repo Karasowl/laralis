@@ -34,7 +34,7 @@ export function emptyPatientForm(today: string): ZPatientForm {
 }
 
 /** Whoever books online with a single name has none, and correcting their phone must not make one up */
-export const needsLastName = (patient?: Patient) => !patient || Boolean(patient.last_name)
+export const needsLastName = (patient?: Patient) => !patient || Boolean(patient.last_name?.trim())
 
 const withoutLastName = zPatientForm.extend({ last_name: z.string().trim() })
 
@@ -71,6 +71,14 @@ const text = (value: unknown) => String(value ?? '').trim()
 
 const isDifferent = (field: string, values: ZPatientForm, maybeSaved: ZPatientForm[]) =>
   maybeSaved.some((saved) => text(values[field as keyof ZPatientForm]) !== text(saved[field as keyof ZPatientForm]))
+
+/**
+ * The errors in what the person changed. An old record may break a rule of today, like a birth date
+ * that is still ahead, and that is no reason to refuse another phone.
+ */
+export function errorsOfChanges<T extends object>(errors: T, values: ZPatientForm, maybeSaved: ZPatientForm[]): T {
+  return Object.fromEntries(Object.entries(errors).filter(([field]) => isDifferent(field, values, maybeSaved))) as T
+}
 
 const originChanged = (values: ZPatientForm, maybeSaved: ZPatientForm[]) =>
   ORIGIN_FIELDS.some((field) => isDifferent(field, values, maybeSaved))

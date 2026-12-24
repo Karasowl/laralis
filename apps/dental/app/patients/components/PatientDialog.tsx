@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type FormEvent } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { ChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
@@ -16,6 +16,7 @@ import { getLocalDateISO } from '@/lib/utils'
 import type { ZPatientForm } from '@/lib/zod'
 import {
   emptyPatientForm,
+  errorsOfChanges,
   isMissingCampaign,
   patientFormSchema,
   patientToFormValues,
@@ -54,8 +55,15 @@ export function PatientDialog({
   const t = useTranslations()
   const origins = usePatientOrigins(target !== null, canCreateCampaigns)
   const patient = useLastShown(target)?.patient
+
+  const resolver: Resolver<ZPatientForm> = async (values, context, options) => {
+    const result = await zodResolver(patientFormSchema(patient))(values, context, options)
+    if (!patient) return result
+    const errors = errorsOfChanges(result.errors, values, maybeSaved.current)
+    return Object.keys(errors).length > 0 ? { values: {}, errors } : { values, errors: {} }
+  }
   const form = useForm<ZPatientForm>({
-    resolver: zodResolver(patientFormSchema(patient)),
+    resolver,
     defaultValues: emptyPatientForm(getLocalDateISO()),
     ...CALM_MESSAGES,
   })

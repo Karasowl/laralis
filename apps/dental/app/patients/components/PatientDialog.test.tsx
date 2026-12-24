@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PatientOrigins } from '@/hooks/use-patients'
 import type { Patient } from '@/lib/types'
 import { PatientDialog, type PatientDialogTarget } from './PatientDialog'
 
+let origins: Partial<PatientOrigins>
 vi.mock('@/hooks/use-patients', () => ({
-  usePatientOrigins: () => ({ campaigns: [], platforms: [], status: 'ready' }),
+  usePatientOrigins: () => ({ campaigns: [], platforms: [], status: 'ready', ...origins }),
 }))
 
 const onClose = vi.fn()
@@ -17,17 +19,21 @@ const write = (name: string, value: string) => fireEvent.change(field(name), { t
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
+const dialog = (target: PatientDialogTarget | null) => (
+  <PatientDialog
+    target={target} onClose={onClose} patients={[]} canCreateCampaigns={false} onCreate={onCreate} onUpdate={onUpdate}
+  />
+)
+
 async function open(target: PatientDialogTarget = { patient }) {
-  render(
-    <PatientDialog
-      target={target} onClose={onClose} patients={[]} canCreateCampaigns={false} onCreate={onCreate} onUpdate={onUpdate}
-    />
-  )
+  const view = render(dialog(target))
   await screen.findByRole('dialog')
+  return view
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  origins = {}
   Element.prototype.scrollIntoView = vi.fn()
 })
 
@@ -106,6 +112,29 @@ describe('the form of a patient', () => {
     save()
 
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('p2', { phone: '7221234567' }))
+  })
+
+  describe('of an old record that breaks the rules of today', () => {
+    const old = { ...patient, last_name: ' ', birth_date: '2085-03-10' } as Patient
+
+    it('corrects the phone, and sends only the phone', async () => {
+      onUpdate.mockResolvedValue({ ok: true })
+      await open({ patient: old })
+      write('phone', '7221234567')
+      save()
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+      expect(onUpdate.mock.calls).toEqual([['p1', { phone: '7221234567' }]])
+    })
+
+    it('still refuses what is written wrong now', async () => {
+      await open({ patient: old })
+      write('birth_date', '2086-03-10')
+      save()
+
+      expect(await screen.findByText('patients.errors.birth_date_invalid')).toBeDefined()
+      expect(onUpdate).not.toHaveBeenCalled()
+    })
   })
 
   it.each([

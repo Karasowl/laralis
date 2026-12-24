@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
 import type { Patient } from '@/lib/types'
 import { zPatientForm } from '@/lib/zod'
-import { emptyPatientForm, isMissingCampaign, patientToFormValues, toPatientChanges } from './patient-form-values'
+import {
+  emptyPatientForm,
+  errorsOfChanges,
+  isMissingCampaign,
+  needsLastName,
+  patientFormSchema,
+  patientToFormValues,
+  toPatientChanges,
+} from './patient-form-values'
 
 const patient = (extra: Partial<Patient> = {}) =>
   ({ id: 'p1', first_name: 'Ana', last_name: 'Luz', phone: '7225550101', notes: 'Prefiere la tarde', ...extra }) as Patient
@@ -85,6 +93,39 @@ describe('isMissingCampaign', () => {
 
   it('does not stop the edition of a patient that was already saved without it', () => {
     expect(isMissingCampaign({ ...withoutCampaign, phone: '' }, [withoutCampaign])).toBe(false)
+  })
+})
+
+describe('needsLastName', () => {
+  it('does not ask for the one that a saved patient never had', () => {
+    for (const last_name of [' ', '', null]) expect(needsLastName({ ...patient(), last_name } as Patient)).toBe(false)
+    expect(needsLastName(patient())).toBe(true)
+    expect(needsLastName()).toBe(true)
+  })
+})
+
+describe('errorsOfChanges', () => {
+  // Saved before these rules: born in the future, and with an email that is not one
+  const old = patientToFormValues(patient({ birth_date: '2085-03-10', email: 'ana@' }))
+  const errorsAfter = (changes: Partial<typeof old>, maybeSaved = [old]) => {
+    const values = { ...old, ...changes }
+    const errors = patientFormSchema(patient()).safeParse(values).error?.flatten().fieldErrors ?? {}
+    return Object.keys(errorsOfChanges(errors, values, maybeSaved))
+  }
+
+  it('does not refuse another phone for what was already wrong', () => {
+    expect(errorsAfter({ phone: '7225550102' })).toEqual([])
+    // Like the rest of the form, a space more is not a change
+    expect(errorsAfter({ email: 'ana@ ' })).toEqual([])
+  })
+
+  it('refuses what the person writes wrong, and only that', () => {
+    expect(errorsAfter({ birth_date: '2086-03-10' })).toEqual(['birth_date'])
+    expect(errorsAfter({ last_name: ' ' })).toEqual(['last_name'])
+  })
+
+  it('refuses what was wrong when it has to be sent again, because an answer got lost', () => {
+    expect(errorsAfter({}, [old, { ...old, birth_date: '1985-03-10' }])).toEqual(['birth_date'])
   })
 })
 
