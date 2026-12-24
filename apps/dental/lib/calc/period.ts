@@ -40,12 +40,25 @@ export function resolveAllTimeStart(from: string, { today, firstRecord }: Activi
   return from <= ALL_TIME_START ? firstRecord ?? today : from
 }
 
+/** The day before a date (YYYY-MM-DD). */
+export function dayBefore(date: string): string {
+  const day = parseLocalDate(date)
+  day.setDate(day.getDate() - 1)
+  return formatDateToISO(day)
+}
+
 /**
  * Days to divide an average by. The ones that have not come yet, and the ones before
- * the clinic had records, are not days without patients.
+ * the clinic had records, are not days without patients. Neither is today until the
+ * first treatment is done: every average would fall each morning.
  */
-export function elapsedDaysPeriod(period: Period, { today, firstRecord }: ActivityContext): Period {
-  const to = period.from <= today && period.to > today ? today : period.to
+export function elapsedDaysPeriod(
+  period: Period,
+  { today, firstRecord, workedToday = true }: ActivityContext & { workedToday?: boolean }
+): Period {
+  const isRunning = period.from <= today && period.to >= today
+  const lastDay = workedToday || period.from === today ? today : dayBefore(today)
+  const to = isRunning ? lastDay : period.to
   const from = firstRecord && firstRecord > period.from && firstRecord <= to ? firstRecord : period.from
   return { from, to }
 }

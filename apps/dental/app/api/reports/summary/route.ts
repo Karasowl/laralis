@@ -236,14 +236,15 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     // Averages per day only divide by days that already happened since the first record
     const todayISO = formatDateToISO(today)
+    const completedDates = (history ?? treatments)
+      .filter(row => row.status === 'completed')
+      .map(row => row.treatment_date.slice(0, 10))
     const elapsed = elapsedDaysPeriod(
       { from: startISO, to: endISO },
       {
         today: todayISO,
-        firstRecord: firstRecordDate(
-          (history ?? treatments).filter(row => row.status === 'completed').map(row => row.treatment_date),
-          todayISO
-        ),
+        firstRecord: firstRecordDate(completedDates, todayISO),
+        workedToday: completedDates.includes(todayISO),
       }
     )
     const elapsedStart = parseLocalDate(elapsed.from)

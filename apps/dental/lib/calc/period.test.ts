@@ -29,6 +29,15 @@ describe('elapsedDaysPeriod', () => {
     expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, context)).toEqual({ from: '2026-12-01', to: '2026-12-08' })
   })
 
+  it('does not count today until something is done, or every morning the average falls', () => {
+    const morning = { ...context, workedToday: false }
+    expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, morning)).toEqual({ from: '2026-12-01', to: '2026-12-07' })
+    expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, { ...context, workedToday: true }).to).toBe('2026-12-08')
+    // Today alone, the first day of a month and a finished month stay as they are
+    expect(elapsedDaysPeriod({ from: '2026-12-08', to: '2026-12-08' }, morning)).toEqual({ from: '2026-12-08', to: '2026-12-08' })
+    expect(elapsedDaysPeriod({ from: '2026-11-01', to: '2026-11-30' }, morning)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+  })
+
   it('starts with the first record of the clinic', () => {
     expect(elapsedDaysPeriod({ from: ALL_TIME_START, to: '2026-12-08' }, context)).toEqual({ from: '2026-10-15', to: '2026-12-08' })
   })

@@ -105,15 +105,17 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
       const count = completedPaid.length
-      const firstDateOf = (rows: ImportedRecord[]) => firstRecordDate(rows.map(row => row.treatment_date), todayISO)
+      const datesOf = (rows: ImportedRecord[]) => rows.map(row => String(row.treatment_date || '').slice(0, 10))
+      const completedDates = datesOf(convexTreatments.filter(row => row.status === 'completed'))
       // Days that have not come yet, or before the first patient, do not lower the average
       const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
-        firstRecord: firstDateOf(convexTreatments.filter(row => row.status === 'completed')),
+        firstRecord: firstRecordDate(completedDates, todayISO),
+        workedToday: completedDates.includes(todayISO),
       })
       const planned = plannedCostsPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
-        firstRecord: firstDateOf(convexTreatments),
+        firstRecord: firstRecordDate(datesOf(convexTreatments), todayISO),
       })
       const days = countDays(elapsed.from, elapsed.to)
 
@@ -124,8 +126,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
           range: { from: startISO, to: endISO },
           // From this day the clinic has fixed costs to pay
           active_from: planned.from,
-          // First day with patients of the range, to measure the pace
+          // Days of the range that already happened, to measure the pace
           elapsed_from: elapsed.from,
+          elapsed_to: elapsed.to,
           total_cents: totalCents,
           completed_count: count,
           average_daily_cents: Math.round(totalCents / days),

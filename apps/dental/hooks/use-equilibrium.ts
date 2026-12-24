@@ -89,29 +89,16 @@ function recalculate(
   return { ...prev, ...changes, ...targets, ...progress }
 }
 
-interface IEquilibriumOperations {
-  data: EquilibriumData
-  loading: boolean
-  error: string | null
-  simulate: (settings: Partial<SimulationSettings>) => void
-  resetSimulation: () => void
-  refreshData: () => Promise<void>
-}
-
-export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriumOperations {
-  const {
-    clinicId,
-    defaultWorkDays = 20,
-    defaultVariableCostPercentage = 35,
-    safetyMarginPercentage = 20,
-    startDate,
-    endDate
-  } = options
-
-  const [data, setData] = useState<EquilibriumData>({
+/** Before the first answer, and when the numbers of the clinic could not be loaded. */
+function emptyEquilibrium(
+  workDays: number,
+  variableCostPercentage: number,
+  safetyMarginPercentage: number
+): EquilibriumData {
+  return {
     fixedCostsCents: 0,
-    variableCostPercentage: defaultVariableCostPercentage,
-    autoVariableCostPercentage: defaultVariableCostPercentage,
+    variableCostPercentage,
+    autoVariableCostPercentage: variableCostPercentage,
     autoVariableCostSampleSize: 0,
     variableCostSource: 'fallback',
     contributionMargin: 65,
@@ -120,8 +107,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
     safetyMarginCents: 0,
     safetyMarginPercentage,
     customSafetyMarginPercentage: safetyMarginPercentage,
-    workDays: defaultWorkDays,
-    baseWorkDays: defaultWorkDays,
+    workDays,
+    baseWorkDays: workDays,
     baseSafetyMarginPercentage: safetyMarginPercentage,
     monthlyTargetCents: 0,
     manualMonthlyTargetCents: 0,
@@ -132,11 +119,40 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
     daysToBreakEven: 0,
     progressPercentage: 0,
     actualDaysWorked: 0,
-    totalWorkDaysInPeriod: defaultWorkDays,
+    totalWorkDaysInPeriod: workDays,
     elapsedDays: 0,
-    remainingWorkingDays: defaultWorkDays
-  })
+    remainingWorkingDays: workDays
+  }
+}
 
+interface IEquilibriumOperations<Data = EquilibriumData> {
+  data: Data
+  loading: boolean
+  error: string | null
+  simulate: (settings: Partial<SimulationSettings>) => void
+  resetSimulation: () => void
+  refreshData: () => Promise<void>
+}
+
+/** With dates (the dashboard) there is no data when they could not be loaded. */
+export function useEquilibrium(
+  options: UseEquilibriumOptions & { startDate: string }
+): IEquilibriumOperations<EquilibriumData | null>
+export function useEquilibrium(options?: UseEquilibriumOptions): IEquilibriumOperations
+export function useEquilibrium(
+  options: UseEquilibriumOptions = {}
+): IEquilibriumOperations<EquilibriumData | null> {
+  const {
+    clinicId,
+    defaultWorkDays = 20,
+    defaultVariableCostPercentage = 35,
+    safetyMarginPercentage = 20,
+    startDate,
+    endDate
+  } = options
+
+  const [data, setData] = useState(() =>
+    emptyEquilibrium(defaultWorkDays, defaultVariableCostPercentage, safetyMarginPercentage))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { fetchAll } = useParallelApi()
@@ -233,16 +249,17 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       const now = new Date()
       const rangeStart = activeFrom ? parseLocalDate(activeFrom) : new Date(now.getFullYear(), now.getMonth(), 1)
       const rangeEnd = endDate ? parseLocalDate(endDate) : new Date(now.getFullYear(), now.getMonth() + 1, 0)
-      const countWorkingDays = (from: Date) => workingDaysConfig
-        ? calculateWorkingDaysInRange(from, rangeEnd, getEffectivePattern(workingDaysConfig))
-        : estimateConfiguredWorkingDaysInRange(from, rangeEnd, workDays)
+      const countWorkingDays = (from: Date, to: Date) => workingDaysConfig
+        ? calculateWorkingDaysInRange(from, to, getEffectivePattern(workingDaysConfig))
+        : estimateConfiguredWorkingDaysInRange(from, to, workDays)
 
-      const workingDaysResult = countWorkingDays(rangeStart)
-      // A clinic that opened on the 17th did not work the days before, and its pace
-      // is measured only with the ones it did
-      const { elapsedWorkingDays, elapsedDays } = revenuePayload?.elapsed_from
-        ? countWorkingDays(parseLocalDate(revenuePayload.elapsed_from))
-        : workingDaysResult
+      const { workingDays } = countWorkingDays(rangeStart, rangeEnd)
+      // A clinic that opened on the 17th did not work the days before, and today still
+      // is a day to work until the first treatment is done
+      const elapsedFrom = revenuePayload?.elapsed_from ? parseLocalDate(revenuePayload.elapsed_from) : rangeStart
+      const elapsedTo = revenuePayload?.elapsed_to ? parseLocalDate(revenuePayload.elapsed_to) : rangeEnd
+      const { elapsedWorkingDays, elapsedDays } = countWorkingDays(elapsedFrom, elapsedTo)
+      const remainingWorkingDays = workingDays - countWorkingDays(rangeStart, elapsedTo).elapsedWorkingDays
 
       // API returns { data: { total_cents: ... } } - extract the correct field
       const currentRevenueCents = Number(
@@ -272,7 +289,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       const calculations = EquilibriumCalculator.calculate(
         totalFixedCents,
         autoVariableCostPercentage,
-        workingDaysResult.workingDays,
+        workingDays,
         safetyMarginPercentage,
         configuredGoalCents
       )
@@ -284,6 +301,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         elapsedWorkingDays
       )
 
+      setError(null)
       setData({
         fixedCostsCents: totalFixedCents,
         variableCostPercentage: autoVariableCostPercentage,
@@ -297,8 +315,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         safetyMarginCents: calculations.safetyMarginCents ?? 0,
         safetyMarginPercentage: calculations.safetyMarginPercentage ?? 0,
         customSafetyMarginPercentage: safetyMarginPercentage,
-        workDays: workingDaysResult.workingDays,
-        baseWorkDays: workingDaysResult.workingDays,
+        workDays: workingDays,
+        baseWorkDays: workingDays,
         baseSafetyMarginPercentage: safetyMarginPercentage,
         monthlyTargetCents: calculations.monthlyTargetCents ?? 0,
         manualMonthlyTargetCents: configuredGoalCents,
@@ -309,9 +327,9 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         daysToBreakEven: progress.daysToBreakEven,
         progressPercentage: progress.progressPercentage,
         actualDaysWorked: elapsedWorkingDays,
-        totalWorkDaysInPeriod: workingDaysResult.workingDays,
+        totalWorkDaysInPeriod: workingDays,
         elapsedDays,
-        remainingWorkingDays: workingDaysResult.remainingWorkingDays
+        remainingWorkingDays
       })
     } catch (err) {
       // When a refresh fails, what is on screen is still true
@@ -319,6 +337,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
       const errorMsg =
         err instanceof Error ? err.message : 'Error loading equilibrium data'
       setError(errorMsg)
+      // What was loaded belongs to other dates, or to another clinic
+      setData(emptyEquilibrium(defaultWorkDays, defaultVariableCostPercentage, safetyMarginPercentage))
       console.error('Error loading equilibrium:', err)
     } finally {
       if (request === lastRequest.current) setLoading(false)
@@ -364,7 +384,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
   useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate))
 
   return {
-    data,
+    // A zero would say that the goal was reached, so the dashboard hides its cards
+    data: error && startDate ? null : data,
     loading,
     error,
     simulate,

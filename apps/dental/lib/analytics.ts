@@ -1,6 +1,6 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
 import { completedBilledRevenueCents } from '@/lib/calc/metrics';
-import type { Period } from '@/lib/calc/period';
+import { dayBefore, type Period } from '@/lib/calc/period';
 import { buildForecastBase, calculateConfidence, monthlyDeviation } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
 import { treatmentCostCents } from '@/lib/calc/treatment-cost';
@@ -296,6 +296,7 @@ function calculateRevenuePredictions(
 
 function calculateServiceInsights(
   treatments: TreatmentData[],
+  today: string,
   period?: Period
 ): BusinessInsights['service_analysis'] {
   const byService = new Map<string, {
@@ -350,10 +351,12 @@ function calculateServiceInsights(
     .slice(0, 10);
 
   const dates = treatments.map(treatment => treatment.treatment_date.slice(0, 10)).sort();
-  const decliningServices: DecliningService[] = treatments.length === 0 ? [] : findDecliningServices(
-    treatments,
-    period ?? { from: dates[0], to: dates[dates.length - 1] }
-  ).slice(0, 10);
+  const { from, to } = period ?? { from: dates[0], to: dates[dates.length - 1] };
+  // Today is not over. Next to whole days it always looks like a fall
+  const lastWholeDay = to === today && from < today ? dayBefore(today) : to;
+  const decliningServices: DecliningService[] = treatments.length === 0
+    ? []
+    : findDecliningServices(treatments, { from, to: lastWholeDay }).slice(0, 10);
 
   return {
     most_profitable: mostProfitable,
@@ -481,10 +484,8 @@ export function generateBusinessInsights(
   patients: PatientData[],
   options: BusinessInsightOptions = {}
 ): BusinessInsights {
-  const revenuePredictions = calculateRevenuePredictions(
-    options.history ?? treatments,
-    options.today ?? toClinicDateISO()
-  );
+  const today = options.today ?? toClinicDateISO();
+  const revenuePredictions = calculateRevenuePredictions(options.history ?? treatments, today);
 
   if (!treatments.length) {
     return {
@@ -508,7 +509,7 @@ export function generateBusinessInsights(
 
   return {
     revenue_predictions: revenuePredictions,
-    service_analysis: calculateServiceInsights(completedTreatments, options.period),
+    service_analysis: calculateServiceInsights(completedTreatments, today, options.period),
     patient_insights: calculatePatientInsights(completedTreatments, patients),
     operational_metrics: calculateOperationalMetrics(completedTreatments, options),
   };
