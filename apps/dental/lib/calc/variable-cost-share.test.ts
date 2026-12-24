@@ -47,17 +47,17 @@ describe('variable cost share of the income', () => {
 
 describe('days used to measure the variable cost', () => {
   it('uses the last 90 days when no period is selected', () => {
-    expect(resolveVariableCostWindow({ today: '2026-12-23' })).toEqual({ from: '2026-09-24', to: '2026-12-23', days: 90 })
+    expect(resolveVariableCostWindow({ today: '2026-12-23' })).toEqual({ from: '2026-09-25', to: '2026-12-23', days: 90 })
   })
 
   it('ends with the selected period, so an old month keeps its own percentage', () => {
     expect(resolveVariableCostWindow({ today: '2026-12-23', from: '2026-05-01', to: '2026-05-31' }))
-      .toEqual({ from: '2026-03-02', to: '2026-05-31', days: 90 })
+      .toEqual({ from: '2026-03-03', to: '2026-05-31', days: 90 })
   })
 
   it('never goes past today: the month in progress uses the same days as the break-even page', () => {
     expect(resolveVariableCostWindow({ today: '2026-12-23', from: '2026-12-01', to: '2026-12-31' }))
-      .toEqual({ from: '2026-09-24', to: '2026-12-23', days: 90 })
+      .toEqual({ from: '2026-09-25', to: '2026-12-23', days: 90 })
   })
 
   it('covers the whole period when it is longer than 90 days', () => {
@@ -66,7 +66,7 @@ describe('days used to measure the variable cost', () => {
   })
 
   it('falls back to the last 90 days for a future or invalid period', () => {
-    const lastDays = { from: '2026-09-24', to: '2026-12-23', days: 90 }
+    const lastDays = { from: '2026-09-25', to: '2026-12-23', days: 90 }
     expect(resolveVariableCostWindow({ today: '2026-12-23', from: '2027-02-01', to: '2027-02-28' })).toEqual(lastDays)
     expect(resolveVariableCostWindow({ today: '2026-12-23', from: 'x', to: 'y' })).toEqual(lastDays)
   })

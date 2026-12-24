@@ -57,10 +57,10 @@ export function resolveVariableCostWindow(params: {
   const to = hasPeriod && params.to! < today ? params.to! : today
 
   const start = parseLocalDate(to)
-  start.setDate(start.getDate() - VARIABLE_COST_LOOKBACK_DAYS)
+  start.setDate(start.getDate() - (VARIABLE_COST_LOOKBACK_DAYS - 1))
   const lookbackFrom = formatDateToISO(start)
   const from = hasPeriod && params.from! < lookbackFrom ? params.from! : lookbackFrom
 
-  const days = Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86_400_000)
-  return { from, to, days: from === lookbackFrom ? VARIABLE_COST_LOOKBACK_DAYS : days + 1 }
+  const days = Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86_400_000) + 1
+  return { from, to, days }
 }
