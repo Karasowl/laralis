@@ -13,6 +13,8 @@ import { useProblemText } from './use-problem-text'
 interface PriceStepProps {
   service: QuickService
   figures: ServiceFigures
+  /** The id of the new service, the same one while nothing in it changes */
+  idFor: (service: object) => string | undefined
   onRoundTo: (pesos: number) => void
   onBack: () => void
   onCreated: (service: { id: string; name: string }) => void
@@ -20,7 +22,7 @@ interface PriceStepProps {
 }
 
 /** What the service costs, the price that comes out of it and the button that stores both. */
-export function PriceStep({ service, figures, onRoundTo, onBack, onCreated, onNameTaken }: PriceStepProps) {
+export function PriceStep({ service, figures, idFor, onRoundTo, onBack, onCreated, onNameTaken }: PriceStepProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const problemText = useProblemText()
@@ -33,7 +35,8 @@ export function PriceStep({ service, figures, onRoundTo, onBack, onCreated, onNa
   const create = async () => {
     setSaving(true)
     setProblem(null)
-    const result = await callApi<{ id: string; name: string }>('/api/services', 'POST', servicePayload(service, priceCents))
+    const payload = servicePayload(service, priceCents)
+    const result = await callApi<{ id: string; name: string }>('/api/services', 'POST', { id: idFor(payload), ...payload })
     // The button stays off until the wizard closes, or pressing it again would create another one
     if (result.ok) return onCreated(result.data)
     setSaving(false)

@@ -40,13 +40,20 @@ export function useRecipe() {
 
   /** Puts a new supply in the clinic and in the recipe. One with the same name is used as it is stored. */
   const createSupply = async (input: NewSupply): Promise<ApiResult<{ existed: boolean }>> => {
-    const existing = catalog?.ok && catalog.data.find(({ name }) => foldText(name) === foldText(input.name))
-    if (existing) {
-      addLine(existing.id)
+    const addStored = (read = catalog) => {
+      const existing = read?.ok && read.data.find(({ name }) => foldText(name) === foldText(input.name))
+      if (existing) addLine(existing.id)
+      return Boolean(existing)
+    }
+    if (addStored()) return { ok: true, data: { existed: true } }
+    const result = await callApi<CatalogSupply>('/api/supplies', 'POST', { ...input, category: 'insumo' })
+    if (!result.ok) {
+      // This list does not have the one that was stored when its answer got lost, or from another device
+      const now = result.status === 409 ? await callApi<CatalogSupply[]>('/api/supplies') : undefined
+      if (!now || !addStored(now)) return result
+      setCatalog(now)
       return { ok: true, data: { existed: true } }
     }
-    const result = await callApi<CatalogSupply>('/api/supplies', 'POST', { ...input, category: 'insumo' })
-    if (!result.ok) return result
     changeCatalog((supplies) => [result.data, ...supplies])
     addLine(result.data.id)
     return { ok: true, data: { existed: false } }

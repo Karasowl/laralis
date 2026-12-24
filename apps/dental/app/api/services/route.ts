@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { clinicError, isAnotherClinic, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { resolveSentId } from '@/app/api/assets/sent-id';
 import { resolveClinicContext } from '@/lib/clinic';
 import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
@@ -20,7 +21,7 @@ import {
   serviceInputSchema,
   type RecipeEntry,
 } from './service-input';
-import { addRecipeRows, costOfService, hasUnknownSupply, isServiceNameTaken, listServicesWithCost } from './service-store';
+import { costOfService, hasUnknownSupply, isServiceNameTaken, listServicesWithCost, normalizeConvexRecord, replaceRecipe } from './service-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -29,9 +30,8 @@ const newServiceSchema = serviceInputSchema
   .required({ name: true })
   .refine(({ est_minutes }) => est_minutes !== undefined, 'services.errors.minutes');
 
-async function createServiceInConvex(clinicId: string, service: Record<string, unknown>, recipe: RecipeEntry[]) {
+async function createServiceInConvex(id: string, clinicId: string, service: Record<string, unknown>, recipe: RecipeEntry[]) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const serviceDocument = {
     // Column defaults Postgres used to apply
     is_active: true,
@@ -43,8 +43,9 @@ async function createServiceInConvex(clinicId: string, service: Record<string, u
     created_at: now,
     updated_at: now,
   };
-  // The recipe goes first: if it fails there is no half made service and the person can try again
-  await addRecipeRows(clinicId, id, recipe);
+  // The recipe goes first: if it fails there is no half made service and the person can try again. What
+  // that first try left is not added twice
+  await replaceRecipe(clinicId, id, recipe);
   await upsertConvexDocumentByLegacyId('services', id, serviceDocument);
   return serviceDocument;
 }
@@ -221,6 +222,9 @@ export async function POST(request: NextRequest) {
       };
 
       if (shouldUseConvexOnlyWritePath('services')) {
+        const { id, stored } = await resolveSentId('services', rawBody.id, clinicId);
+        if (stored) return NextResponse.json({ data: normalizeConvexRecord(stored) });
+
         const [taken, unknownSupply] = await Promise.all([
           isServiceNameTaken(clinicId, name),
           hasUnknownSupply(clinicId, recipe),
@@ -229,6 +233,7 @@ export async function POST(request: NextRequest) {
         if (unknownSupply) return invalid(t('services.errors.supply_missing'));
 
         const data = await createServiceInConvex(
+          id,
           clinicId,
           { ...service, price_cents, final_price_with_discount_cents: price_cents },
           recipe

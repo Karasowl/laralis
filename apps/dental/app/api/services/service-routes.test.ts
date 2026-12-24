@@ -226,6 +226,23 @@ describe('POST /api/services', () => {
     expect(calls).toEqual([])
   })
 
+  it('does not create it twice when the answer of the first time got lost', async () => {
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    // The first try only reached half of its recipe
+    tables.service_supplies.push({ id: 'half', service_id: id, supply_id: 'alcohol', qty: 0.04 })
+    const body = { id, supplies: [{ supply_id: 'alcohol', qty: 0.04 }, { supply_id: 'guantes', qty: 1 }] }
+    expect((await (await create(body)).json()).data.id).toBe(id)
+    expect(calls).toEqual(['upsert service_supplies', 'upsert services'])
+    expect(upsert).toHaveBeenCalledWith('service_supplies', expect.any(String), expect.objectContaining({ service_id: id, supply_id: 'guantes' }))
+
+    calls.length = 0
+    tables.services.push({ id, clinic_id: CLINIC, name: 'Corona', est_minutes: 60 })
+    const response = await create(body)
+    expect(response.status).toBe(200)
+    expect((await response.json()).data).toMatchObject({ id, name: 'Corona' })
+    expect(calls).toEqual([])
+  })
+
   it('does not accept a repeated name', async () => {
     expect((await create({ name: 'resina SIMPLE' })).status).toBe(409)
     expect(calls).toEqual([])

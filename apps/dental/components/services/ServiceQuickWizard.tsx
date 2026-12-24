@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useNewId } from '@/app/assets/use-dialog-save'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { Loading } from '@/components/ui/loading'
@@ -43,6 +44,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   const [basics, setBasics] = useState(NEW_SERVICE)
   const [roundTo, setRoundTo] = useState(50)
   const [takenName, setTakenName] = useState<string>()
+  const { idFor } = useNewId()
 
   // The dialog keeps its scroll, so a step left at its end would open the next one without its first field
   const top = useRef<HTMLDivElement>(null)
@@ -94,6 +96,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
         <PriceStep
           service={service}
           figures={figures}
+          idFor={idFor}
           onRoundTo={setRoundTo}
           onBack={() => setStep('recipe')}
           onCreated={({ id, name }) => onDone({ value: id, label: name })}

@@ -154,6 +154,7 @@ describe('ServiceQuickWizard', () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ value: 'new-service', label: 'Pulpotomía' }))
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      id: expect.any(String),
       clinic_id: 'clinic-1',
       name: 'Pulpotomía',
       est_minutes: 30,
@@ -229,6 +230,25 @@ describe('ServiceQuickWizard', () => {
     api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
     press('Crear')
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+  })
+
+  it('tells the server that it is the same service when the answer got lost and it is created again', async () => {
+    api['POST /api/services'] = { offline: true }
+    setup()
+    await fillBasics()
+    press('Siguiente')
+    press('Crear')
+    expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
+
+    // Looking at the recipe in between changes nothing
+    press('Atrás')
+    press('Siguiente')
+    api['POST /api/services'] = { body: { data: { id: 'stored', name: 'Pulpotomía' } } }
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ value: 'stored', label: 'Pulpotomía' }))
+    const [first, second] = requests.filter(({ method }) => method === 'POST').map(({ body }) => (body as { id: string }).id)
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).toBe(first)
   })
 
   it('creates one service however many times it is pressed', async () => {

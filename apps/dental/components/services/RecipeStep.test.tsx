@@ -140,6 +140,22 @@ describe('RecipeStep', () => {
     expect(screen.getByText('$23.00')).toBeTruthy()
   })
 
+  it('uses the new supply when it was stored but its answer got lost', async () => {
+    api['POST /api/supplies'] = { offline: true }
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Agregar')
+    expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
+
+    api['POST /api/supplies'] = { status: 409, body: { message: 'Ya existe un insumo con ese nombre' } }
+    api['GET /api/supplies'] = { body: { data: [...SUPPLIES, { id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 }] } }
+    press('Agregar')
+    expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
+    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
+    expect(screen.getByText('$12.35')).toBeTruthy()
+  })
+
   it('does not go on without a supply that was written but not added', async () => {
     setup()
     await fillBasics()

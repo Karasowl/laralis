@@ -59,7 +59,7 @@ describe('ServiceEditorModal', () => {
     expect(field('price_before_discount').value).toBe('899.50')
     expect(screen.getByTestId('category').textContent).toBe('Otros')
     save()
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({}))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({}, expect.any(String)))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
@@ -92,7 +92,7 @@ describe('ServiceEditorModal', () => {
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 19080, supplies: [],
-    }))
+    }, expect.any(String)))
   })
 
   it('says what is wrong and saves nothing', async () => {
@@ -118,7 +118,7 @@ describe('ServiceEditorModal', () => {
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       name: 'Corona', category: 'otros', est_minutes: 30, description: null, original_price_cents: 30000, supplies: [],
-    }))
+    }, expect.any(String)))
   })
 
   it('stays open with what was typed when it could not be saved', async () => {
@@ -129,6 +129,20 @@ describe('ServiceEditorModal', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
     expect(onClose).not.toHaveBeenCalled()
     expect(field(/fields\.name/).value).toBe('Resina compuesta')
+  })
+
+  it('repeats its id when the same is saved again, so a lost answer does not end in a repeated name', async () => {
+    const onSave = vi.fn<(payload: object, newId?: string) => Promise<boolean>>(async () => false)
+    const { type, save } = open({ onSave })
+    type(/fields\.name/, 'Corona')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect((screen.getAllByRole('button', { name: 'save' })[0] as HTMLButtonElement).disabled).toBe(false))
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+    const [first, second] = onSave.mock.calls.map(([, id]) => id)
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).toBe(first)
   })
 })
 

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { FormProvider, useForm } from 'react-hook-form'
+import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { FormModal } from '@/components/ui/form-modal'
 import { FocusedContent } from './FocusedContent'
 import { EMPTY_LINE } from './RecipeLines'
@@ -35,7 +36,7 @@ interface ServiceEditorModalProps {
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
   onClose: () => void
-  onSave: (payload: Record<string, unknown>) => Promise<boolean>
+  onSave: (payload: Record<string, unknown>, newId?: string) => Promise<boolean>
 }
 
 const NEW_SERVICE_CATEGORY = 'otros'
@@ -60,6 +61,7 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
   const form = useForm<ServiceDraft>({ resolver: zodResolver(serviceDraftSchema), defaultValues: initialDraft })
   const { prices, options } = useRecipeSupplies(supplies, service as any)
   const several = useSeveralSupplies(form)
+  const save = useDialogSave(true, onSave, onClose)
 
   const draft = form.watch()
   const figures = serviceFigures(draft, costPerMinuteCents, prices)
@@ -70,7 +72,7 @@ export function ServiceEditorModal({ service, supplies, categories, costPerMinut
       form.setError('price', { message: 'services.errors.price_missing' }, { shouldFocus: true })
       return
     }
-    if (await onSave(servicePayload(draft, figures, service ?? undefined))) onClose()
+    await save(servicePayload(draft, figures, service ?? undefined))
   })
 
   return (

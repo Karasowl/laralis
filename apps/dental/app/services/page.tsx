@@ -76,8 +76,8 @@ export default function ServicesPage() {
     if (!setupDone) router.push('/setup')
   }
 
-  const save = async (payload: Record<string, unknown>) => {
-    const saved = selected ? await updateService(selected, payload) : await createService(payload)
+  const save = async (payload: Record<string, unknown>, newId?: string) => {
+    const saved = selected ? await updateService(selected, payload) : await createService({ ...payload, id: newId })
     if (saved) returnToSetup()
     return saved
   }

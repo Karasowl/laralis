@@ -97,7 +97,7 @@ export async function hasUnknownSupply(clinicId: string, recipe: RecipeEntry[]):
   return recipe.some((line) => !supplies.has(line.supply_id))
 }
 
-export async function addRecipeRows(clinicId: string, serviceId: string, recipe: RecipeEntry[]) {
+async function addRecipeRows(clinicId: string, serviceId: string, recipe: RecipeEntry[]) {
   const created_at = new Date().toISOString()
   await Promise.all(
     recipe.map(({ supply_id, qty }) => {
