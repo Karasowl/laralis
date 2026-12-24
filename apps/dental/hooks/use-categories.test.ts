@@ -1,4 +1,6 @@
+import { createElement, type ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -14,7 +16,9 @@ vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => workspace }
 import { useCategories } from './use-categories'
 
 const refused = { error: 'Ya existe la categoría Otros' }
+const lost = () => Promise.reject(new TypeError('Failed to fetch'))
 let answer: () => Promise<Response>
+let readList: () => Promise<Response>
 const requests: string[] = []
 
 beforeEach(() => {
@@ -24,18 +28,25 @@ beforeEach(() => {
   toast.success.mockClear()
   toast.error.mockClear()
   answer = async () => Response.json({ data: {} })
+  readList = async () => Response.json({ data: [{ id: 'c1', name: 'otros' }] })
   vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'
     requests.push(`${method} ${url}`)
-    return method === 'GET' ? Promise.resolve(Response.json({ data: [{ id: 'c1', name: 'otros' }] })) : answer()
+    return method === 'GET' ? readList() : answer()
   }))
 })
 
+// Each test starts with nothing remembered
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(SWRConfig, { value: { provider: () => new Map() } }, children)
+const open = () => renderHook(() => useCategories('supplies'), { wrapper })
+
 async function load() {
-  const { result } = renderHook(() => useCategories('supplies'))
+  const { result } = open()
   await waitFor(() => expect(result.current.categories).toHaveLength(1))
   requests.length = 0
   return {
+    names: () => result.current.categories.map((row) => row.name),
     create: () => act(() => result.current.createCategory('Resinas')),
     rename: () => act(() => result.current.updateCategory('c1', 'Resinas')),
     remove: () => act(() => result.current.deleteCategory('c1')),
@@ -65,7 +76,7 @@ describe('useCategories', () => {
 
   it('asks once for the list while the screen still finds out its clinic', async () => {
     workspace.currentClinic = null
-    const { result, rerender } = renderHook(() => useCategories('supplies'))
+    const { result, rerender } = open()
     workspace.currentClinic = { id: 'norte' }
     rerender()
     await waitFor(() => expect(result.current.categories).toHaveLength(1))
@@ -80,10 +91,33 @@ describe('useCategories', () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 
-  it('answers in the language of the person when there is no connection', async () => {
-    answer = () => Promise.reject(new TypeError('Failed to fetch'))
-    const { create } = await load()
+  it('answers in the language of the person when there is no connection, and keeps the list', async () => {
+    answer = lost
+    const { create, names } = await load()
+    readList = lost
     expect(await create()).toBe(false)
     expect(toast.error.mock.calls).toEqual([['services.categoryError']])
+    await waitFor(() => expect(requests).toHaveLength(2))
+    expect(names()).toEqual(['otros'])
+  })
+
+  it('shows a category that was stored although its answer got lost', async () => {
+    answer = lost
+    const { create, names } = await load()
+    readList = async () => Response.json({ data: [{ id: 'c1', name: 'otros' }, { id: 'c2', name: 'resinas' }] })
+    await create()
+    await waitFor(() => expect(names()).toEqual(['otros', 'resinas']))
+  })
+
+  it('reads the list by itself when the signal comes back', async () => {
+    readList = lost
+    const { result } = open()
+    await waitFor(() => expect(result.current.error).toBeTruthy())
+    expect(result.current.categories).toEqual([])
+    readList = async () => Response.json({ data: [{ id: 'c1', name: 'otros' }] })
+    await waitFor(() => {
+      window.dispatchEvent(new Event('online'))
+      expect(result.current.categories).toHaveLength(1)
+    }, { timeout: 5000 })
   })
 })

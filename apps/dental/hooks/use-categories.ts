@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useApi } from '@/hooks/use-api'
+import { useSwrApi } from '@/hooks/use-swr-api'
 
 export type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets'
 
@@ -22,8 +22,11 @@ export interface CategoryRow {
 }
 
 interface CategoriesResponse {
-  data: CategoryRow[]
+  /** Each row brings more fields than the ones that the screens use */
+  data: Array<CategoryRow & Record<string, unknown>>
 }
+
+const NONE: CategoriesResponse['data'] = []
 
 const clinicOfCookie = () =>
   typeof document === 'undefined' ? undefined : document.cookie.match(/(?:^|; )clinicId=([^;]+)/)?.[1]
@@ -35,15 +38,19 @@ export function useCategories(type: CategoryType) {
   const [firstClinicId] = useState(clinicOfCookie)
   const clinicId = currentClinic?.id ?? firstClinicId
   const query = `type=${type}${clinicId ? `&clinicId=${clinicId}` : ''}`
-  const categoriesApi = useApi<CategoriesResponse>(`/api/categories?${query}&active=true`, { autoFetch: true })
-
-  const refresh = () => categoriesApi.get()
+  // It keeps the list when the signal drops and reads it again when it comes back
+  const { data, loading, error, refresh } = useSwrApi<CategoriesResponse>(
+    `/api/categories?${query}&active=true`,
+    { keepPreviousData: false } // The ones of the previous clinic are not for this one
+  )
 
   /** When the server refuses the change it says why, for example that the name is already taken. */
   const send = async (path: string, init: RequestInit, noAnswer?: string): Promise<boolean> => {
     const response = await fetch(`/api/categories${path}?${query}`, { ...init, credentials: 'include' }).catch(() => null)
+    // Also when it failed, because the change may be stored and only its answer got lost
+    const reading = refresh()
     if (response?.ok) {
-      await categoriesApi.get()
+      await reading
       return true
     }
     const reason = (await response?.json().catch(() => null))?.error ?? noAnswer
@@ -72,15 +79,10 @@ export function useCategories(type: CategoryType) {
 
   const deleteCategory = (id: string) => send(`/${id}`, { method: 'DELETE' })
 
-  // Extract the array from the nested data structure
-  const categoriesArray = Array.isArray(categoriesApi.data)
-    ? categoriesApi.data
-    : (categoriesApi.data?.data || [])
-
   return {
-    categories: categoriesArray,
-    loading: categoriesApi.loading,
-    error: categoriesApi.error,
+    categories: data?.data ?? NONE,
+    loading,
+    error,
     refresh,
     createCategory,
     updateCategory,
