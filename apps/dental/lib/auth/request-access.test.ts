@@ -155,4 +155,10 @@ describe('isInvalidSessionError', () => {
     expect(isInvalidSessionError(new Error('{"code":"InvalidAuthHeader","message":"Could not parse JWT payload."}'))).toBe(true)
     expect(isInvalidSessionError(new TypeError('fetch failed'))).toBe(false)
   })
+
+  it('knows that nobody is signed in, whoever says it', async () => {
+    const { AuthSessionMissingError } = await import('@supabase/supabase-js')
+    expect(isInvalidSessionError(new Error('Auth session missing'))).toBe(true)
+    expect(isInvalidSessionError(new AuthSessionMissingError())).toBe(true)
+  })
 })

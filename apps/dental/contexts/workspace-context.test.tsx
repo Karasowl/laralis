@@ -244,6 +244,7 @@ describe('WorkspaceProvider', () => {
     let open: HTMLElement
     const start = async () => {
       assign = vi.fn()
+      mocks.place.pathname = '/patients'
       vi.stubGlobal('location', { origin: window.location.origin, assign })
       const { result } = renderHook(useEverything, { wrapper })
       await waitFor(() => expect(result.current.user).not.toBeNull())
@@ -264,7 +265,7 @@ describe('WorkspaceProvider', () => {
       open.remove()
       await act(async () => result.current.refreshUser())
       expect(result.current.user).toBeNull()
-      expect(assign).toHaveBeenCalledWith('/auth/login')
+      expect(assign).toHaveBeenCalledWith('/auth/login?redirectTo=%2Fpatients')
     })
 
     it('does not let the auth library load the screen anew when another tab signs in', async () => {

@@ -118,4 +118,17 @@ describe('resolveServerAuthUser', () => {
     })
     expect(getSupabaseUser).toHaveBeenCalledOnce()
   })
+
+  it('does not take a failure of Convex for a session that ended, in dual mode', async () => {
+    const unavailable = new Error('Convex unavailable')
+    getConvexIdentity.mockRejectedValue(unavailable)
+
+    await expect(resolve('dual')).resolves.toEqual({ user: null, error: unavailable, source: null })
+    getSupabaseUser.mockRejectedValue(new TypeError('fetch failed'))
+    await expect(resolve('dual')).resolves.toEqual({ user: null, error: unavailable, source: null })
+  })
+
+  it('says what Supabase answered when Convex has no session', async () => {
+    await expect(resolve('dual')).resolves.toMatchObject({ user: null, error: { message: 'No Supabase session' } })
+  })
 })

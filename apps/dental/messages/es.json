@@ -598,9 +598,9 @@
       "title": "Comienza Ahora",
       "description": "Crea tu cuenta de Laralis",
       "firstName": "Nombre",
-      "firstNamePlaceholder": "Ingresa tu nombre",
+      "firstNamePlaceholder": "Tu nombre",
       "lastName": "Apellido",
-      "lastNamePlaceholder": "Ingresa tu apellido",
+      "lastNamePlaceholder": "Tu apellido",
       "email": "Correo Electrónico",
       "emailPlaceholder": "Ingresa tu correo",
       "password": "Contraseña",
@@ -3435,7 +3435,7 @@
     "activity": {
       "visits": "Visitas",
       "treatments": "Trat.",
-      "spent": "Gastado"
+      "spent": "Facturado"
     },
     "whatsapp": {
       "label": "Escribir por WhatsApp",

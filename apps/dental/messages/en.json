@@ -3258,7 +3258,7 @@
     "activity": {
       "visits": "Visits",
       "treatments": "Treat.",
-      "spent": "Spent"
+      "spent": "Billed"
     },
     "whatsapp": {
       "label": "Write on WhatsApp",
@@ -3703,9 +3703,9 @@
       "title": "Get Started",
       "description": "Create your Laralis account",
       "firstName": "First Name",
-      "firstNamePlaceholder": "Enter your first name",
+      "firstNamePlaceholder": "Your first name",
       "lastName": "Last Name",
-      "lastNamePlaceholder": "Enter your last name",
+      "lastNamePlaceholder": "Your last name",
       "email": "Email",
       "emailPlaceholder": "Enter your email",
       "password": "Password",

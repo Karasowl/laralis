@@ -13,6 +13,9 @@ describe('authErrorKey', () => {
     ['signIn', server('TooManyFailedAttempts'), 'errors.tooManyAttempts'],
     ['signIn', server('Missing API key. Pass it to the constructor `new Resend("re_123")`'), 'errors.codeNotSent'],
     ['signIn', new Error('Failed to fetch'), 'errors.networkError'],
+    // What is thrown inside the app, already in the language of the person (lib/api/browser.ts)
+    ['signIn', new TypeError(es.connection.offline), 'errors.networkError'],
+    ['verify', new TypeError(es.connection.offline), 'errors.networkError'],
     ['signUp', server('Account ana@ejemplo.test already exists'), 'errors.emailExists'],
     ['signUp', server('{"statusCode":403,"message":"The domain is not verified"}'), 'errors.codeNotSent'],
     ['verify', server('Could not verify code'), 'errors.invalidCode'],

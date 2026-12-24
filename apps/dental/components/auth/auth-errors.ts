@@ -19,6 +19,9 @@ const WHEN_THE_REASON_IS_UNKNOWN: Record<AuthStep, string> = {
 export function authErrorKey(step: AuthStep, error: unknown): string {
   const text = error instanceof Error ? error.message : String(error ?? '')
 
+  // Every browser throws a TypeError when no answer arrives. Its text does not help: lib/api/browser.ts
+  // changes it for one in the language of the person.
+  if (error instanceof TypeError) return 'errors.networkError'
   if (/failed to fetch|networkerror|load failed|network request/i.test(text)) return 'errors.networkError'
   if (/TooManyFailedAttempts/i.test(text)) return 'errors.tooManyAttempts'
   if (/already (exists|registered)|user already/i.test(text)) return 'errors.emailExists'

@@ -11,6 +11,11 @@ import { SESSION_URL } from '@/lib/api/browser'
 
 let signedOut = false
 
+/** The person signed out themselves. What was on screen is not for who signs in next. */
+export function noticeSignedOut() {
+  signedOut = true
+}
+
 const hasOpenWindow = () => document.querySelector('[role="dialog"] input, [role="dialog"] textarea') !== null
 
 if (typeof window !== 'undefined') {
@@ -22,10 +27,13 @@ if (typeof window !== 'undefined') {
       return
     }
     // Signing out empties the whole storage, which is told without the name of a key.
-    signedOut = true
+    noticeSignedOut()
     void mutate(SESSION_URL)
   })
 }
+
+/** Whether the person signed out themselves, here or in another tab. */
+export const signedOutOnPurpose = () => signedOut
 
 /** Whether what is on screen has to stay although the server no longer knows the session. */
 export const keepsOpenWindow = () => !signedOut && hasOpenWindow()

@@ -14,8 +14,8 @@ describe('safeRedirect', () => {
     }
   )
 
-  it('does not send the person back to the sign-in page', () => {
-    expect(safeRedirect('/auth/login')).toBe('/')
+  it.each(['/auth/login', '/setup/cancel'])('does not send the person back to %s, that would sign them out again', (target) => {
+    expect(safeRedirect(target)).toBe('/')
   })
 })
 

@@ -5,6 +5,7 @@ import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { storedClinicId } from '@/contexts/active-clinic'
+import { noticeSignedOut } from '@/contexts/open-window'
 import {
   ApiError,
   RECENT_MS,
@@ -27,6 +28,7 @@ if (typeof window !== 'undefined') {
     onChanging: changeStarted,
     onChanged: changeFinished,
     onSignedOut: () => {
+      noticeSignedOut()
       expireAnswers()
       void mutate(SESSION_URL, null, { revalidate: false })
     },
