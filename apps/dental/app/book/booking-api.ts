@@ -41,10 +41,11 @@ export async function fetchClinic(
 
 /** Free times of a day, or null when they could not be loaded */
 export async function fetchTimes(
-  { clinicId, serviceId, date }: { clinicId: string; serviceId: string; date: string },
+  { clinicId, serviceId, date, requestId }: { clinicId: string; serviceId: string; date: string; requestId?: string },
   signal?: AbortSignal
 ): Promise<string[] | null> {
   const query = new URLSearchParams({ clinic_id: clinicId, date, service_id: serviceId })
+  if (requestId) query.set('request_id', requestId)
   const { data, code } = await ask<{ slots: BookingSlot[] }>(`/api/public/availability?${query}`, {
     signal,
     cache: 'no-store',

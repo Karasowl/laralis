@@ -14,17 +14,18 @@ import { TimeSlots } from './TimeSlots'
 interface DateTimeStepProps {
   clinic: PublicClinic
   service: PublicService
+  requestId?: string
   date: string | null
   time: string | null
   onDate: (date: string) => void
   onTime: (time: string) => void
 }
 
-export function DateTimeStep({ clinic, service, date, time, onDate, onTime }: DateTimeStepProps) {
+export function DateTimeStep({ clinic, service, requestId, date, time, onDate, onTime }: DateTimeStepProps) {
   const locale = useLocale()
   const [touched, setTouched] = useState(false)
   // Asked again every time this step opens, so a time that was just taken is not offered twice
-  const availability = useAvailability({ clinicId: clinic.id, serviceId: service.id, date })
+  const availability = useAvailability({ clinicId: clinic.id, serviceId: service.id, date, requestId })
 
   const selectDate = (next: string) => {
     setTouched(true)

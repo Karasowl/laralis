@@ -125,7 +125,15 @@ export function BookingFlow({ clinic }: { clinic: PublicClinic }) {
       {step === 'service' && <ServiceStep services={clinic.services} selectedId={service?.id} onSelect={selectService} />}
 
       {step === 'datetime' && service && (
-        <DateTimeStep clinic={clinic} service={service} date={date} time={time} onDate={selectDate} onTime={selectTime} />
+        <DateTimeStep
+          clinic={clinic}
+          service={service}
+          requestId={requestId}
+          date={date}
+          time={time}
+          onDate={selectDate}
+          onTime={selectTime}
+        />
       )}
 
       {step === 'info' && service && date && time && (

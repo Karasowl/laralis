@@ -38,6 +38,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { GET } from '../availability/route'
 import { POST } from './route'
 
 const CLINIC = '11111111-1111-4111-8111-111111111111'
@@ -60,6 +61,13 @@ const book = async (extra: Row = {}) => {
     }),
   }))
   return { status: response.status, ...(await response.json()) }
+}
+
+/** Free times that the page offers that day */
+const times = async (form = '') => {
+  const query = `clinic_id=${CLINIC}&service_id=${SERVICE}&date=2026-06-22&request_id=${form}`
+  const { data } = await (await GET(new NextRequest(`http://localhost/api/public/availability?${query}`))).json()
+  return data.slots.filter((slot: Row) => slot.available).map((slot: Row) => slot.time)
 }
 
 beforeEach(() => {
@@ -136,18 +144,37 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toHaveLength(1)
   })
 
-  it('takes another time as another request', async () => {
+  it('moves the request when another time is chosen, because nobody saw the first one saved', async () => {
+    tables.services[0].est_minutes = 60
     await book()
 
-    expect(await book({ requested_time: '11:00' })).toMatchObject({ status: 201, data: { requested_time: '11:00' } })
-    expect(tables.public_bookings).toHaveLength(2)
+    // The new hour overlaps the first one, which is their own
+    expect(await book({ requested_time: '10:30' })).toMatchObject({ status: 201, data: { requested_time: '10:30' } })
+    expect(tables.public_bookings).toMatchObject([{ requested_time: '10:30', status: 'pending' }])
+    expect(await book({ request_id: OTHER_FORM, requested_time: '09:30' })).toMatchObject({ status: 201 })
+  })
+
+  it('takes another time as another request when the clinic already answered the first one', async () => {
+    await book()
+    tables.public_bookings[0].status = 'confirmed'
+
+    expect(await book({ requested_time: '11:00' })).toMatchObject({ status: 201 })
+    expect(tables.public_bookings).toMatchObject([{ requested_time: '10:00' }, { requested_time: '11:00' }])
+  })
+
+  it('still offers their own time to whoever goes back to look, and to nobody else', async () => {
+    await book()
+
+    expect(await times(FORM)).toContain('10:00')
+    expect(await times(OTHER_FORM)).not.toContain('10:00')
+    expect(await times()).not.toContain('10:00')
   })
 
   it('links the request to the patient who has that phone, not to a relative who uses it', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 
     await book()
-    await book({ patient_name: 'Leo Sol', requested_time: '11:00' })
+    await book({ request_id: OTHER_FORM, patient_name: 'Leo Sol', requested_time: '11:00' })
 
     expect(tables.public_bookings.map((row) => row.patient_id)).toEqual(['eva', null])
   })

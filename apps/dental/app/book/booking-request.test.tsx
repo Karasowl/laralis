@@ -141,6 +141,24 @@ describe('sending the request', () => {
     // The first one may have arrived. With the same name the clinic keeps only one
     expect(server.sent[1].request_id).toBe(server.sent[0].request_id)
   })
+
+  it('asks for the times as the same form, so their own request does not hide the one they chose', async () => {
+    const forms: Array<string | null> = []
+    server.onTimes = (url) => {
+      forms.push(url.searchParams.get('request_id'))
+      return slots('09:00')
+    }
+    server.onBook = () => 'offline'
+    await openCalendar()
+    await pickTime()
+    fillForm()
+    submit()
+    await screen.findByRole('alert')
+
+    fireEvent.click(screen.getByRole('button', { name: 'booking.actions.back' }))
+    await waitFor(() => expect(forms).toHaveLength(2))
+    expect(forms).toEqual([server.sent[0].request_id, server.sent[0].request_id])
+  })
 })
 
 describe('going back', () => {

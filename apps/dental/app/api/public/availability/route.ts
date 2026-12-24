@@ -92,6 +92,7 @@ async function loadContextFromSupabase(
  * - clinic_id: UUID of the clinic
  * - date: Date in YYYY-MM-DD format
  * - service_id: (optional) UUID of the service to book
+ * - request_id: (optional) the form that asks. What it sent before does not take the time from it
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
@@ -99,6 +100,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const clinicId = searchParams.get('clinic_id')
     const date = searchParams.get('date')
     const serviceId = searchParams.get('service_id')
+    const requestId = searchParams.get('request_id') ?? undefined
 
     if (!clinicId || !date) {
       return NextResponse.json(
@@ -117,7 +119,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const loadContext = shouldReturnConvexData('clinics') ? loadContextFromConvex : loadContextFromSupabase
     const [context, busy] = await Promise.all([
       loadContext(clinicId, serviceId),
-      fetchBusyRanges({ clinicId, date }),
+      fetchBusyRanges({ clinicId, date, requestId }),
     ])
 
     if (!context) {

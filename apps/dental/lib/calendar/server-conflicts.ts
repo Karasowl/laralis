@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import type { BusyRange } from './booking-rules'
+import { cameFromForm } from './booking-request'
 import { timeToMinutes } from './clinic-time'
 import {
   checkConflicts,
@@ -25,6 +26,8 @@ type ExistingAppointmentParams = {
   date: string
   /** Skip the patients when nobody is going to read who the appointment is for */
   withPatients?: boolean
+  /** Skip what this same form of the public page sent before */
+  requestId?: string
 }
 
 type ConvexRow = Record<string, any>
@@ -97,6 +100,7 @@ async function fetchExistingScheduleAppointmentsFromConvex({
   clinicId,
   date,
   withPatients = true,
+  requestId,
 }: ExistingAppointmentParams): Promise<Appointment[]> {
   const [treatments, bookings, patients, services, publishedServices] = await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId) as Promise<ConvexRow[]>,
@@ -150,7 +154,8 @@ async function fetchExistingScheduleAppointmentsFromConvex({
       (b) =>
         b.requested_date === date &&
         ['pending', 'confirmed'].includes(String(b.status)) &&
-        (b.treatment_id === null || b.treatment_id === undefined)
+        (b.treatment_id === null || b.treatment_id === undefined) &&
+        !cameFromForm(b, requestId)
     )
     .map((b) => {
       const service = b.service_id ? servicesById.get(String(b.service_id)) : null
@@ -174,9 +179,10 @@ export async function fetchExistingScheduleAppointments({
   clinicId,
   date,
   withPatients,
+  requestId,
 }: ExistingAppointmentParams): Promise<Appointment[]> {
   if (shouldReturnConvexData('treatments')) {
-    return fetchExistingScheduleAppointmentsFromConvex({ clinicId, date, withPatients })
+    return fetchExistingScheduleAppointmentsFromConvex({ clinicId, date, withPatients, requestId })
   }
 
   const treatments = await fetchTreatmentsForConflicts({ clinicId, date })

@@ -21,11 +21,11 @@ import {
   overlaps,
   type BookingTimeProblem,
 } from '@/lib/calendar/booking-rules'
+import { bookingIdFor, cameFromForm } from '@/lib/calendar/booking-request'
 import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
-import { idFromRequest } from '@/lib/patients/request-id'
 import {
   buildEmailRetryMetadata,
   isRetryableNotificationError,
@@ -620,16 +620,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    // Only for the same time: whoever goes back and picks another one is asking for something else
-    const bookingId = idFromRequest(
-      data.clinic_id,
-      data.request_id,
-      data.service_id,
-      data.requested_date,
-      data.requested_time
-    )
+    const bookingId = bookingIdFor(data.clinic_id, data.request_id, data)
     if (useConvexOnly && data.request_id) {
-      const saved = (await getConvexDocumentByLegacyId('public_bookings', bookingId)) as Record<string, any> | null
+      const bookings = (await listConvexDocumentsByClinic('public_bookings', data.clinic_id)) as Array<Record<string, any>>
+      const sentBefore = bookings.filter((booking) => cameFromForm(booking, data.request_id))
+      const saved = sentBefore.find((booking) => booking.id === bookingId)
       // The answer got lost on the way. Without this, their own request would have taken the time
       if (saved) {
         if (saved.status === 'pending') {
@@ -643,6 +638,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
         return bookingSavedResponse(saved, service.name, clinic.name, [])
       }
+      // Now they ask for another time. They never saw the first one saved, so it would hold its hour for nobody
+      const abandoned = sentBefore.filter((booking) => booking.status === 'pending')
+      await Promise.all(abandoned.map((booking) => deleteConvexDocumentByLegacyId('public_bookings', booking.id)))
     }
 
     const serviceDurationMinutes =
