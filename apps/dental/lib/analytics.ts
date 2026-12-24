@@ -1,5 +1,5 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
-import { completedBilledRevenueCents } from '@/lib/calc/metrics';
+import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/metrics';
 import { dayBefore, type Period } from '@/lib/calc/period';
 import { buildForecastBase, calculateConfidence, monthlyDeviation, monthlyTrend } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
@@ -162,6 +162,7 @@ export interface DecliningService {
 }
 
 export interface PatientInsights {
+  /** What each patient seen in the period paid on average: times the patients, it is the income. */
   lifetime_value: number;
   retention_rate: number;
   acquisition_rate: number;
@@ -366,7 +367,7 @@ function calculatePatientInsights(treatments: TreatmentData[], patients: Patient
   const byPatient = new Map<string, { revenue: number; treatments: number; firstDate: Date }>();
   for (const treatment of treatments) {
     const entry = byPatient.get(treatment.patient_id) ?? { revenue: 0, treatments: 0, firstDate: normaliseDate(treatment.treatment_date) };
-    entry.revenue += completedBilledRevenueCents(treatment);
+    entry.revenue += collectedRevenueCents(treatment);
     entry.treatments += 1;
     const treatmentDate = normaliseDate(treatment.treatment_date);
     if (treatmentDate < entry.firstDate) entry.firstDate = treatmentDate;

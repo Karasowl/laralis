@@ -265,7 +265,7 @@ es la unica cuenta que debe usarse.
 | Rango esperado y confianza | Que tan distintos han sido los meses entre si | Desviacion de los meses completos | `lib/calc/predictions.ts` |
 | Servicios mas rentables | Los que dejan mas por cada peso de costo, solo si dejan algo | La misma ganancia de Rentabilidad | `lib/analytics.ts` |
 | Servicios en declive | Los que se hacen menos en la segunda mitad del periodo | Tratamientos por dia abierto. Una semana sin nadie son vacaciones. Pide 25% menos y el doble de lo que explica el azar | `lib/calc/service-trend.ts` |
-| Ingreso promedio por paciente | Lo facturado entre las personas atendidas en esas fechas | Facturado / pacientes | `lib/analytics.ts` |
+| Ingreso promedio por paciente | Lo que pago cada persona atendida en esas fechas, en promedio. Por el numero de pacientes atendidos da los Ingresos | Cobrado / pacientes | `lib/analytics.ts` |
 | Tasa de repeticion | Cuantos de los atendidos vinieron mas de una vez | Pacientes con dos o mas completados / pacientes | `lib/analytics.ts` |
 | Capacidad | Cuanto del horario se ocupo con tratamientos | Minutos por dia / horas por dia configuradas | `lib/analytics.ts` |
 

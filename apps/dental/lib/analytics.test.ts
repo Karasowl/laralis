@@ -151,8 +151,8 @@ describe('business analytics contracts', () => {
 
   it('treats a refund as lost cost, never as income', () => {
     const treatments = [
-      treatment({ id: 't-1', patient_id: 'p-1' }),
-      treatment({ id: 't-2', patient_id: 'p-2', is_refunded: true }),
+      treatment({ id: 't-1', patient_id: 'p-1', is_paid: true }),
+      treatment({ id: 't-2', patient_id: 'p-2', is_paid: true, is_refunded: true }),
     ]
     const kpis = calculateKPIs(treatments, [], { workingDaysInPeriod: 2 })
     const insights = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
@@ -180,13 +180,25 @@ describe('business analytics contracts', () => {
 
   it('measures returning patients in a period without new ones', () => {
     const treatments = [
-      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000 }),
-      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000 }),
-      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000 }),
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000, is_paid: true }),
+      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000, is_paid: true }),
+      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000, is_paid: true }),
     ]
     const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
 
     expect(insights).toEqual({ lifetime_value: 30000, retention_rate: 0.5, acquisition_rate: 0 })
+  })
+
+  it('splits what was collected among who came, so it matches the income of the period', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000, amount_paid_cents: 30000 }),
+      // Still owes 25,000
+      treatment({ id: 't-2', patient_id: 'p-2', price_cents: 65000, amount_paid_cents: 40000 }),
+      treatment({ id: 't-3', patient_id: 'p-3', price_cents: 20000, amount_paid_cents: 20000, status: 'scheduled' }),
+    ]
+    const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    expect(insights.lifetime_value).toBe(35000)
   })
 
   it('survives treatments without a service and periods with only appointments', () => {
