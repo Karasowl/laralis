@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
 
@@ -100,6 +101,25 @@ describe('SupplyMultiSelector', () => {
     rerender(window(false))
     await waitFor(() => expect(document.activeElement).toBe(opener))
     expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('adds them once when the button is tapped twice, because the window takes a moment to go away', () => {
+    function Editor() {
+      const [open, setOpen] = useState(true)
+      return picker({ open, onOpenChange: setOpen })
+    }
+    const styleOf = window.getComputedStyle.bind(window)
+    const styles = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      Object.assign(styleOf(element), { animationName: element.getAttribute('data-state') ?? 'none' })
+    )
+    render(<Editor />)
+    press('select_all')
+    const add = screen.getByRole('button', { name: /^add_selected/ })
+    fireEvent.click(add)
+    expect(add.isConnected).toBe(true)
+    fireEvent.click(add)
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    styles.mockRestore()
   })
 
   it('starts empty every time and closes with a button in the language of the person', () => {

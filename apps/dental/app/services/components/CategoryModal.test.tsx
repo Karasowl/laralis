@@ -179,6 +179,20 @@ describe('existing category', () => {
     expect(remove.mock.calls).toEqual([['c2']])
   })
 
+  it('is not deleted by the second tap of a double tap, because the question opens under the finger', async () => {
+    const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }), { detail: 1 })
+    render(modal())
+    tap('delete: Ortodoncia infantil')
+    tap('delete')
+    expect(remove).not.toHaveBeenCalled()
+    screen.getByRole('group', { name: 'category_delete_question Ortodoncia infantil' })
+
+    vi.setSystemTime(Date.now() + 1000)
+    tap('delete')
+    await waitFor(() => expect(remove.mock.calls).toEqual([['c2']]))
+    vi.useRealTimers()
+  })
+
   it('stays when it could not be deleted', async () => {
     remove.mockResolvedValue(false)
     render(modal())

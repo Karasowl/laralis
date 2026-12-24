@@ -70,6 +70,21 @@ describe('RecipeLines', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'add_single_supply' }))
   })
 
+  it('removes one supply with a double tap, although the next one takes its place under the finger', () => {
+    render(<Recipe lines={[line('guantes'), line('resina'), line()]} />)
+    const tapFirst = () => fireEvent.click(screen.getAllByRole('button', { name: /remove/ })[0], { detail: 1 })
+    const passOneSecond = () => void vi.setSystemTime(Date.now() + 1000)
+    passOneSecond()
+    tapFirst()
+    tapFirst()
+    expect(selectors()).toHaveLength(2)
+
+    passOneSecond()
+    tapFirst()
+    expect(selectors()).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
   it('says of which supply are each quantity and each button that removes it', () => {
     render(<Recipe lines={[line('guantes'), line('resina'), line()]} />)
     const names = () => [...screen.getAllByRole('spinbutton'), ...screen.getAllByRole('button', { name: /remove/ })].map(

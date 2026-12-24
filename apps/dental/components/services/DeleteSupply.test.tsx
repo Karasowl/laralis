@@ -9,6 +9,19 @@ Element.prototype.scrollIntoView = vi.fn()
 const supply = { id: 'guantes', name: 'Guantes' } as CatalogSupply
 
 describe('DeleteSupply', () => {
+  it('is not answered by the second tap of a double tap, because it opens under the finger', async () => {
+    const onDelete = vi.fn(async () => ({ ok: true, data: null }) as ApiResult<unknown>)
+    render(<DeleteSupply supply={supply} onDelete={onDelete} onClose={vi.fn()} />)
+    const tap = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: 'common.delete' }), { detail: 1 }))
+    await tap()
+    expect(onDelete).not.toHaveBeenCalled()
+
+    vi.setSystemTime(Date.now() + 1000)
+    await tap()
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it('keeps the keyboard on Delete when it could not delete, so Enter tries again', async () => {
     let answer = (_result: ApiResult<unknown>) => {}
     const onDelete = vi.fn(() => new Promise<ApiResult<unknown>>((resolve) => { answer = resolve }))

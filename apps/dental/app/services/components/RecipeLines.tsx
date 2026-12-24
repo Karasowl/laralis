@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { flushSync } from 'react-dom'
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
+import { useDoubleTapGuard } from '@/components/pricing/use-double-tap-guard'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +36,8 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
   const lines = useWatch({ control, name: 'supplies' })
   const box = React.useRef<HTMLDivElement>(null)
   const addOne = React.useRef<HTMLButtonElement>(null)
+  // When a line goes away the next one takes its place, with its own button to remove it
+  const leaveOutDoubleTap = useDoubleTapGuard(fields.length)
 
   /** Without that line, the closest control is the button that adds one. */
   const focusSupply = (index: number) => {
@@ -60,7 +63,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
         const labelClass = cn('mb-2 block', index > 0 && 'sr-only')
         const name = options.find(({ value }) => value === lines[index]?.supply_id)?.name
         return (
-          <div key={field.id} className="space-y-2">
+          <div key={field.id} className="space-y-2" onClickCapture={leaveOutDoubleTap}>
             <div role="group" aria-label={t('fields.supply')}>
               {index === 0 && <span className="text-sm font-medium mb-2 block">{t('fields.supply')}</span>}
               <Controller

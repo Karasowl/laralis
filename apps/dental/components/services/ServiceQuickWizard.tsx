@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useNewId } from '@/app/assets/use-dialog-save'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
+import { useDoubleTapGuard } from '@/components/pricing/use-double-tap-guard'
 import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
 import { BasicsStep } from './BasicsStep'
@@ -23,8 +24,6 @@ interface ServiceQuickWizardProps {
 }
 
 const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
-/** Nobody reads a step and answers it in less */
-const DOUBLE_TAP_MS = 500
 
 /** Creates a service without leaving the treatment that needs it. */
 export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
@@ -49,20 +48,12 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   const { idFor } = useNewId()
 
   const top = useRef<HTMLDivElement>(null)
-  const shownAt = useRef(0)
+  // On a phone the button of a step takes the place of the one before
+  const leaveOutDoubleTap = useDoubleTapGuard(step)
   useEffect(() => {
-    shownAt.current = Date.now()
     // The dialog keeps its scroll, so a step left at its end would open the next one without its first field
     top.current?.scrollIntoView({ block: 'nearest' })
   }, [step])
-
-  // On a phone the button of a step takes the place of the one before, and a double tap would press both.
-  // A key press has no detail, and it cannot reach the next button by accident.
-  const leaveOutDoubleTap = (event: MouseEvent) => {
-    if (event.detail === 0 || Date.now() - shownAt.current >= DOUBLE_TAP_MS) return
-    event.preventDefault()
-    event.stopPropagation()
-  }
 
   // When the role could not be read the API still decides
   if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>

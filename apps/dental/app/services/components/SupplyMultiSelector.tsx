@@ -74,6 +74,8 @@ export function SupplyMultiSelector({
   }
 
   const handleConfirm = () => {
+    // The window takes a moment to go away, and a second tap would add them again
+    if (!open) return
     onConfirm(Array.from(selected))
     onOpenChange(false)
   }

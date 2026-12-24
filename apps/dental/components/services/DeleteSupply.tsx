@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useDoubleTapGuard } from '@/components/pricing/use-double-tap-guard'
 import { Button } from '@/components/ui/button'
 import type { ApiResult } from './call-api'
 import type { CatalogSupply } from './quick-service'
@@ -20,6 +21,7 @@ export function DeleteSupply({ supply, onDelete, onClose }: DeleteSupplyProps) {
   const [deleting, setDeleting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const leaveOutDoubleTap = useDoubleTapGuard()
 
   // It may open below the visible part of the list
   useEffect(() => {
@@ -35,7 +37,7 @@ export function DeleteSupply({ supply, onDelete, onClose }: DeleteSupplyProps) {
   }
 
   return (
-    <div ref={box} className="space-y-3 rounded-md bg-muted/40 p-3">
+    <div ref={box} className="space-y-3 rounded-md bg-muted/40 p-3" onClickCapture={leaveOutDoubleTap}>
       <p role="alert" className="text-sm break-words">
         {problem ? <span className="text-destructive">{problem}</span> : t('services.wizard.delete_supply', { name: supply.name })}
       </p>

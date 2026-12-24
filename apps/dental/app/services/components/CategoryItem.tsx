@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { useDoubleTapGuard } from '@/components/pricing/use-double-tap-guard'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,8 @@ export function CategoryItem({ category, label, generalCategory, onRename, onDel
   const [problem, setProblem] = useState<string | undefined>()
   const [saving, setSaving] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  // The question and the name open with their buttons under the finger that asked for them
+  const leaveOutDoubleTap = useDoubleTapGuard(mode)
 
   const id = category.id
   const isShared = comesWithLaralis(category)
@@ -95,7 +98,13 @@ export function CategoryItem({ category, label, generalCategory, onRename, onDel
   if (mode === 'delete') {
     const question = t('category_delete_question', { name: label })
     return (
-      <div ref={box} role="group" aria-label={question} className="break-words rounded-lg border border-destructive/30 p-3 text-sm">
+      <div
+        ref={box}
+        role="group"
+        aria-label={question}
+        className="break-words rounded-lg border border-destructive/30 p-3 text-sm"
+        onClickCapture={leaveOutDoubleTap}
+      >
         <p className="font-medium">{question}</p>
         <p className="text-muted-foreground">{t('category_delete_moves', { category: generalCategory })}</p>
         {problemText}
@@ -113,7 +122,7 @@ export function CategoryItem({ category, label, generalCategory, onRename, onDel
 
   if (mode === 'rename') {
     return (
-      <div>
+      <div onClickCapture={leaveOutDoubleTap}>
         <div className="flex flex-wrap items-center justify-end sm:flex-nowrap">
           <Input
             aria-label={`${tCommon('edit')}: ${label}`}
