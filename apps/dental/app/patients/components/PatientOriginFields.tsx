@@ -163,7 +163,7 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
       {explanation && (
         <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-4 text-sm font-medium sm:col-span-2">
           {explanation.icon}
-          {t(needsList && origins.status === 'unavailable' ? 'patients.origins_unavailable' : explanation.text)}
+          <span>{t(needsList && origins.status === 'unavailable' ? 'patients.origins_unavailable' : explanation.text)}</span>
         </div>
       )}
     </>

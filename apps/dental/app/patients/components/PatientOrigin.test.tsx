@@ -1,11 +1,12 @@
 import React from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it, vi } from 'vitest'
 import type { PatientOrigins } from '@/hooks/use-patients'
 import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
+import { translatePage } from '@/lib/patients/translated-page'
 import type { Patient } from '@/lib/types'
 import { zPatientForm, type ZPatientForm } from '@/lib/zod'
 import en from '@/messages/en.json'
@@ -115,6 +116,20 @@ describe('patient origin form', () => {
   it('keeps the campaign when the same origin is clicked again', async () => {
     expect(await save(patient({ campaign_id: 'c1' }), ['Campañas Publicitarias'])).toMatchObject({ campaign_id: 'c1' })
   })
+})
+
+// The sign next to its explanation is another one for each origin, and the change took the whole screen away
+it('the origin changes with the page translated by the browser', async () => {
+  const stopTranslating = translatePage()
+  try {
+    render(wrap(<Form initial={patient({})} onSave={vi.fn()} />))
+    for (const name of ['Campañas Publicitarias', 'Referencias', 'Redes orgánicas', 'Directo']) {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
+    }
+    expect(screen.getByText('GUARDAR')).toBeTruthy()
+  } finally {
+    stopTranslating()
+  }
 })
 
 describe('what the origin offers', () => {
