@@ -20,12 +20,12 @@ const categories = {
 const onClose = vi.fn()
 const onSave = vi.fn()
 
-function openForm(supply: Supply | null) {
+function openForm(supply: Supply | null, canManageCategories = false) {
   const form = (props: { open: boolean; supply: Supply | null }) => (
     <SupplyFormModal
       {...props}
       categories={categories}
-      canManageCategories={false}
+      canManageCategories={canManageCategories}
       onClose={onClose}
       onSave={onSave}
       onCategoriesMoved={() => {}}
@@ -71,6 +71,19 @@ describe('SupplyFormModal', () => {
     const [first, second] = onSave.mock.calls.map(([, id]) => id)
     expect(first).toMatch(/^[0-9a-f-]{36}$/)
     expect(second).toBe(first)
+  })
+
+  it.each([[true, 'Endodoncia'], [false, 'insumo']])('chooses the category created from the form when it was stored: %s', async (stored, chosen) => {
+    vi.spyOn(categories, 'createCategory').mockResolvedValue(stored)
+    openForm(gloves, true)
+    fireEvent.click(screen.getByText('services.manage_categories'))
+    type('categoryName', ' Endodoncia ')
+    fireEvent.click(screen.getByRole('button', { name: 'addCategory' }))
+    await waitFor(() => expect(categories.createCategory).toHaveBeenCalledWith('Endodoncia'))
+    type('form.price', '200')
+    fireEvent.click(screen.getByRole('button', { name: 'supplies.form.save', hidden: true }))
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(onSave.mock.calls[0][0]).toEqual({ price_pesos: 200, ...(stored && { category: chosen }) })
   })
 
   it('does not close the next form when a slow save of the previous one ends', async () => {

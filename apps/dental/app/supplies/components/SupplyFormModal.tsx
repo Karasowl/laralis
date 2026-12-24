@@ -182,7 +182,11 @@ export function SupplyFormModal({
         open={managingCategories}
         onOpenChange={setManagingCategories}
         categories={categories.shownRows}
-        onCreateCategory={categories.createCategory}
+        onCreateCategory={async (name) => {
+          const created = await categories.createCategory(name);
+          if (created) form.setValue('category', name);
+          return created;
+        }}
         onUpdateCategory={(id, name) => changeCategory(id, name, () => categories.updateCategory(id, name))}
         onDeleteCategory={(id) => changeCategory(id, 'otros', () => categories.deleteCategory(id))}
       />
