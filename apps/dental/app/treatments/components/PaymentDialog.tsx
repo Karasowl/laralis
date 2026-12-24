@@ -169,7 +169,8 @@ export function PaymentDialog({
                       if (isSuggested.current) e.currentTarget.select()
                       isSuggested.current = false
                     }}
-                    className="pl-9"
+                    // It opens selected, and the selected text of the app is almost white in the light theme
+                    className="pl-9 selection:text-foreground"
                     placeholder={t('amountPlaceholder')}
                     aria-invalid={Boolean(problem)}
                     aria-describedby="payment-amount-error"
