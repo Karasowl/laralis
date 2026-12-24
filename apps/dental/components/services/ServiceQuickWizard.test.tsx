@@ -19,6 +19,9 @@ async function choose(label: string, option: string) {
   await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 }
 
+const price = () => screen.getByLabelText('Precio') as HTMLInputElement
+const created = () => requests.find(({ method }) => method === 'POST')?.body
+
 /** A clinic where no service has a cost, so the schedule and the monthly costs are read */
 const noCostYet = (changes: typeof api) =>
   Object.assign(api, {
@@ -62,9 +65,12 @@ describe('ServiceQuickWizard', () => {
     type('Días de Trabajo por Mes', '22')
     type('Horas por Día', '7.5')
     press('Guardar')
-    expect(await screen.findByText('El mínimo es 50%')).toBeTruthy()
+    expect(await screen.findByText('El mínimo es 10%')).toBeTruthy()
 
+    type('Porcentaje de Productividad', '40')
+    expect(screen.getByText(/lo usual va de 50% a 95%/)).toBeTruthy()
     type('Porcentaje de Productividad', '70')
+    expect(screen.queryByText(/lo usual va de 50% a 95%/)).toBeNull()
     press('Guardar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
     type('Porcentaje de Productividad', '80')
@@ -156,11 +162,11 @@ describe('ServiceQuickWizard', () => {
     // 30 x 4.24 = 127.20 and 2 x 23.00 = 46.00, 173.20 x 1.6 = 277.12, to the nearest 50 pesos
     expect(screen.getByText('$127.20')).toBeTruthy()
     expect(screen.getByText('$46.00')).toBeTruthy()
-    expect(screen.getByText('$300.00')).toBeTruthy()
+    expect(price().value).toBe('300.00')
     press('Crear')
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ value: 'new-service', label: 'Pulpotomía' }))
-    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+    expect(created()).toEqual({
       id: expect.any(String),
       clinic_id: 'clinic-1',
       name: 'Pulpotomía',
@@ -171,6 +177,65 @@ describe('ServiceQuickWizard', () => {
     })
   })
 
+  it('proposes 40% over the cost at the nearest 50 pesos, the same as the form of the services', async () => {
+    setup()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    expect((screen.getByLabelText('Recargo sobre costo (%)') as HTMLInputElement).value).toBe('40')
+    // 118 x 4.24 = 500.32, x 1.4 = 700.45
+    await fillBasics({ minutes: '118', markup: '40' })
+    press('Siguiente')
+    expect(price().value).toBe('700.00')
+  })
+
+  it('charges the price that the person types, until another markup or rounding is chosen', async () => {
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+    await fillBasics()
+    press('Siguiente')
+    type('Precio', '249.90')
+
+    // Looking at the recipe does not lose it, another markup does
+    press('Atrás')
+    press('Siguiente')
+    expect(price().value).toBe('249.90')
+    press('Atrás')
+    press('Atrás')
+    await fillBasics({ markup: '40' })
+    press('Siguiente')
+    // 127.20 x 1.4 = 178.08
+    expect(price().value).toBe('200.00')
+
+    type('Precio', '249.90')
+    await choose('Redondear a', '$10.00')
+    expect(price().value).toBe('180.00')
+    type('Precio', '249.90')
+    expect(screen.getByText('96.5')).toBeTruthy()
+    fireEvent.submit(price().closest('form') as HTMLFormElement)
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(created()).toMatchObject({ original_price_cents: 24990, margin_pct: 96.46 })
+  })
+
+  it('shows the proposed price to somebody who cannot set prices, and leaves it to the API', async () => {
+    role.can = (permission) => permission !== 'services.set_prices'
+    api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
+    setup()
+    await screen.findByRole('button', { name: 'Siguiente' })
+    type('Nombre del Servicio', 'Pulpotomía')
+    expect(screen.queryByLabelText('Recargo sobre costo (%)')).toBeNull()
+    press('Siguiente')
+    await screen.findByRole('button', { name: 'Atrás' })
+    press('Siguiente')
+
+    // 30 x 4.24 = 127.20, x 1.4 = 178.08
+    expect(price().value).toBe('200.00')
+    expect(price().readOnly).toBe(true)
+    expect(screen.getByText(/Tu cuenta no puede cambiar precios ni descuentos/)).toBeTruthy()
+    expect(screen.queryByLabelText('Redondear a')).toBeNull()
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(created()).toEqual({ id: expect.any(String), clinic_id: 'clinic-1', name: 'Pulpotomía', est_minutes: 30, supplies: [] })
+  })
+
   it('rounds to what the person chooses and stores that price', async () => {
     api['POST /api/services'] = { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }
     setup()
@@ -178,12 +243,12 @@ describe('ServiceQuickWizard', () => {
     press('Siguiente')
 
     // 30 x 4.24 = 127.20, x 1.6 = 203.52
-    expect(await screen.findByText('$200.00')).toBeTruthy()
+    expect(price().value).toBe('200.00')
     await choose('Redondear a', '$1.00')
-    expect(screen.getByText('$204.00')).toBeTruthy()
+    expect(price().value).toBe('204.00')
     press('Crear')
     await waitFor(() => expect(onDone).toHaveBeenCalled())
-    expect(requests.find(({ method }) => method === 'POST')?.body).toMatchObject({ original_price_cents: 20400 })
+    expect(created()).toMatchObject({ original_price_cents: 20400 })
   })
 
   it('does not create a service for free and warns when the price is below the cost', async () => {
@@ -283,6 +348,7 @@ describe('ServiceQuickWizard', () => {
     // Nothing can be corrected any more in what is already on its way
     expect((screen.getByRole('button', { name: 'Atrás' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('combobox', { name: 'Redondear a' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(price().readOnly).toBe(true)
 
     unmount()
     arrive()
@@ -302,7 +368,7 @@ describe('ServiceQuickWizard', () => {
     passOneSecond()
     tap('Siguiente')
     tap('Crear')
-    expect(await screen.findByText('$200.00')).toBeTruthy()
+    expect(price().value).toBe('200.00')
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
 
     passOneSecond()

@@ -35,8 +35,20 @@ describe('GET /api/expenses/stats', () => {
     add('2026-12-01', 3100000)
     expect((await stats('?start_date=2026-12-01&end_date=2026-12-31')).vs_fixed_costs)
       .toEqual({ configured: true, planned: 3000000, actual: 3100000, variance: 100000, variance_percentage: 3.3 })
-    // 15 of the 30 days of November
-    expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 1500000, actual: 3000000 })
+    // The rent of the 1st is not an excess in the first half of November
+    expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 3000000, variance: 0 })
+    expect((await stats('?start_date=2026-11-16&end_date=2026-12-10')).vs_fixed_costs).toMatchObject({ planned: 6000000, actual: 3100000 })
+  })
+
+  it('keeps the plan of November when the rent goes up in December', async () => {
+    db.tables.fixed_costs = [{
+      clinic_id: 'a', concept: 'Renta', amount_cents: 1200000, effective_from: '2026-12', previous_amounts: [{ from: null, amount_cents: 1000000 }],
+    }]
+    add('2026-11-01', 1000000)
+    const planOf = async (from: string, to: string) => (await stats(`?start_date=${from}&end_date=${to}`)).vs_fixed_costs.planned
+    expect(await planOf('2026-11-01', '2026-11-30')).toBe(1000000)
+    expect(await planOf('2026-12-01', '2026-12-31')).toBe(1200000)
+    expect(await planOf('2026-11-01', '2026-12-31')).toBe(2200000)
   })
 
   it('compares all the expenses with the plan of all their months, not of one', async () => {
@@ -88,6 +100,14 @@ describe('GET /api/expenses/stats', () => {
     add('2026-12-01', 100000, { is_variable: undefined })
     add('2026-12-02', 500000, { is_variable: true })
     expect((await stats('?start_date=2026-12-01&end_date=2026-12-31')).vs_fixed_costs.actual).toBe(100000)
+  })
+
+  it('adds the equipment that was bought to what was spent, and does not compare it with the plan', async () => {
+    add('2026-12-01', 1850000)
+    add('2026-12-10', 4500000, { category: 'Equipos', related_asset_id: 'autoclave' })
+    const data = await stats('?start_date=2026-12-01&end_date=2026-12-31')
+    expect(data.total_amount).toBe(6350000)
+    expect(data.vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 1850000 })
   })
 
   it('shows in the charts the same expenses as the list, without changing the comparison with the plan', async () => {

@@ -53,6 +53,8 @@ export interface Supply {
   cost_per_unit_cents?: number;
   // Inventory fields
   stock_quantity?: number;
+  /** Somebody wrote how much there is. Without it, a zero may only mean that nobody counted */
+  stock_counted?: boolean;
   min_stock_alert?: number;
   last_purchase_price_cents?: number;
   last_purchase_date?: string;

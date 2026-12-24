@@ -39,11 +39,21 @@ describe('RecipeLines', () => {
   it.each([
     ['they are on their way', { loading: true }, 'loading'],
     ['they could not be read', { loadFailed: true }, 'wizard.supplies_error'],
-    ['there are none', {}, 'no_supplies_found'],
   ])('says in the list of supplies that %s', (_case, state, text) => {
     render(<Recipe lines={[line()]} options={[]} clinicSupplies={ofClinic(state)} />)
     fireEvent.click(selectors()[0])
     expect(screen.getByRole('listbox').textContent).toBe(text)
+  })
+
+  it('only reminds of them when the clinic has none, because the service may use no material', () => {
+    const { rerender } = render(<Recipe lines={[line()]} options={[]} />)
+    screen.getByText('no_supplies_yet')
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    // They were added from another device while this window was open
+    rerender(<Recipe lines={[line()]} />)
+    expect(screen.queryByText('no_supplies_yet')).toBeNull()
+    expect(selectors()).toHaveLength(1)
   })
 
   it('lets the person ask again for the supplies that could not be read', () => {

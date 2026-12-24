@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
+import { ProductivityNotice } from '@/app/time/components/ScheduleNotice'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Button } from '@/components/ui/button'
 import { zSettingsTimeForm } from '@/lib/zod'
@@ -31,7 +32,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
   const problemText = useProblemText()
   const callApi = useClinicApi()
   const [problem, setProblem] = useState<string | null>(null)
-  const { register, handleSubmit, formState } = useForm<TypedSchedule, unknown, Schedule>({
+  const { register, handleSubmit, formState, watch } = useForm<TypedSchedule, unknown, Schedule>({
     // The schema turns what was typed into numbers
     resolver: zodResolver(scheduleSchema) as unknown as Resolver<TypedSchedule, unknown, Schedule>,
     defaultValues: { work_days: '', hours_per_day: '', real_pct: '' },
@@ -51,7 +52,10 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
       <div className="grid gap-4">
         <WizardField label={t('time.work_days_per_month')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />
         <WizardField label={t('time.hours_per_day')} type="number" inputMode="decimal" step="any" placeholder="7" error={fieldError(errors.hours_per_day?.message)} {...register('hours_per_day')} />
-        <WizardField label={t('time.productivity_percentage')} type="number" inputMode="decimal" step="any" placeholder="70" error={fieldError(errors.real_pct?.message)} {...register('real_pct')} />
+        <div>
+          <WizardField label={t('time.productivity_percentage')} type="number" inputMode="decimal" step="any" placeholder="70" error={fieldError(errors.real_pct?.message)} {...register('real_pct')} />
+          <ProductivityNotice percent={watch('real_pct')} />
+        </div>
       </div>
       {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
       <div className="flex justify-end gap-2">

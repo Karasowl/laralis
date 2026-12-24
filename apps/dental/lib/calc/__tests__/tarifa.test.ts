@@ -10,6 +10,7 @@ import {
   calculateDiscountAmount,
   calcularPrecioConDescuento,
   calculateEffectiveDiscountPercentage,
+  proposedPriceCents,
 } from '../tarifa';
 
 describe('Tariff Calculations', () => {
@@ -138,6 +139,30 @@ describe('Tariff Calculations', () => {
       expect(result.baseCostCents).toBe(15_738);
       expect(result.finalPriceCents).toBe(21_246);
       expect(result.roundedPriceCents).toBe(21_000);
+    });
+  });
+
+  describe('proposedPriceCents', () => {
+    it('adds 40% to the cost and goes to the nearest multiple of 50 pesos', () => {
+      expect(proposedPriceCents(50_000)).toBe(70_000);
+      // 343.20 x 1.4 = 480.48
+      expect(proposedPriceCents(34_320)).toBe(50_000);
+    });
+
+    it('takes the markup and the rounding that the person chooses', () => {
+      // 343.20 x 1.6 = 549.12
+      expect(proposedPriceCents(34_320, 60)).toBe(55_000);
+      expect(proposedPriceCents(34_320, 40, 1_000)).toBe(48_000);
+      expect(proposedPriceCents(34_320, 40, 100)).toBe(48_000);
+    });
+
+    it('goes to the nearest one, not always up, so a small markup may end below the cost', () => {
+      // 113.00 x 1.1 = 124.30
+      expect(proposedPriceCents(11_300, 10)).toBe(10_000);
+    });
+
+    it('proposes nothing without a cost', () => {
+      expect(proposedPriceCents(0)).toBe(0);
     });
   });
 

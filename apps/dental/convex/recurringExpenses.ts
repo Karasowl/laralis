@@ -114,6 +114,8 @@ export const processDue = mutation({
         related_asset_id: null,
         related_fixed_cost_id: tpl.related_fixed_cost_id ?? null,
         auto_processed: false,
+        // Its boxes enter the stock when somebody says that they arrived
+        arrival_pending: Boolean(tpl.related_supply_id && tpl.quantity),
         recurrence_interval: null,
         recurrence_day: null,
         next_recurrence_date: null,

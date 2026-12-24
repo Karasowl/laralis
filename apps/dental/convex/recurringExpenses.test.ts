@@ -91,6 +91,16 @@ describe('processDue', () => {
     expect(rows.find((row) => row.parent_expense_id)).toMatchObject(links)
   })
 
+  it('leaves a repeated purchase waiting for somebody to say that it arrived', async () => {
+    rows = [
+      template({ related_supply_id: 's1', quantity: 2, auto_processed: true }),
+      template({ _id: 'u', id: 'u1', related_supply_id: null, quantity: null }),
+    ]
+    await run('2026-02-28')
+    const copies = rows.filter((row) => row.parent_expense_id)
+    expect(copies.map((row) => [row.auto_processed, row.arrival_pending])).toEqual([[false, true], [false, false]])
+  })
+
   it('only touches the clinic that asked', async () => {
     rows = [template(), template({ _id: 'u', id: 'u1', clinic_id: 'b' })]
     await run('2026-03-01', 'b')

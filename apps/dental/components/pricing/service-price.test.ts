@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { markupPercent, priceAfterDiscount, priceBeforeDiscount, recipeCostCents } from './service-price'
+import { isDiscountOverPrice, markupPercent, priceAfterDiscount, priceBeforeDiscount, recipeCostCents } from './service-price'
 
 describe('priceAfterDiscount', () => {
   it('leaves the price alone without a discount', () => {
@@ -17,6 +17,18 @@ describe('priceAfterDiscount', () => {
     expect(priceAfterDiscount(120000, 'fixed', 150.5)).toBe(104950)
     expect(priceAfterDiscount(10000, 'fixed', 150)).toBe(0)
     expect(priceAfterDiscount(10000, 'percentage', 100)).toBe(0)
+  })
+})
+
+describe('isDiscountOverPrice', () => {
+  it.each([
+    ['fixed', 150, 10000, true],
+    ['fixed', 150, 15000, false],
+    ['fixed', 150.01, 15000, true],
+    ['percentage', 100, 0, false],
+    ['none', 150, 10000, false],
+  ])('%s of %d over %i cents is %s', (type, value, price, over) => {
+    expect(isDiscountOverPrice(price as number, type as string, value as number)).toBe(over)
   })
 })
 

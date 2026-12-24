@@ -4,8 +4,6 @@ import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import type { z } from 'zod'
-import { changedValues } from '@/app/assets/changed-values'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
@@ -14,21 +12,15 @@ import { CategorySelect } from '@/components/ui/category-select'
 import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
 import type { FixedCost, FixedCostChanges } from '@/hooks/use-fixed-costs'
-import { centsToPesos } from '@/lib/money'
+import { toClinicDateISO } from '@/lib/date-utils'
 import type { FixedCostFrequency } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { zFixedCostForm } from '@/lib/zod'
-import { toMonthlyCents } from '../monthly-amount'
+import {
+  changesToSend, fixedCostFormSchema, monthlyPlan, toFormValues, type FixedCostFormData, type FixedCostFormValues,
+} from '../fixed-cost-form'
+import { EffectiveFromField } from './EffectiveFromField'
 
 const FREQUENCIES: FixedCostFrequency[] = ['monthly', 'weekly', 'biweekly', 'quarterly', 'yearly']
-
-/** The amount stays as the person typed it. The schema converts it to cents when saving. */
-interface FixedCostFormValues {
-  category: string
-  concept: string
-  frequency: FixedCostFrequency
-  amount_pesos: string | number
-}
 
 interface FixedCostFormModalProps {
   open: boolean
@@ -41,19 +33,11 @@ interface FixedCostFormModalProps {
   onSave: (changes: Partial<FixedCostChanges>, newId?: string) => Promise<boolean>
 }
 
-// A stored cost is already the amount of one month, so it always opens as monthly
-const toFormValues = (cost: FixedCost | null): FixedCostFormValues => ({
-  category: cost?.category ?? '',
-  concept: cost?.concept ?? '',
-  frequency: 'monthly',
-  amount_pesos: cost ? centsToPesos(cost.amount_cents) : '',
-})
-
 export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: FixedCostFormModalProps) {
   const t = useTranslations()
   const fieldError = useFieldError()
-  const form = useForm<FixedCostFormValues, unknown, z.output<typeof zFixedCostForm>>({
-    resolver: zodResolver(zFixedCostForm) as any,
+  const form = useForm<FixedCostFormValues, unknown, FixedCostFormData>({
+    resolver: zodResolver(fixedCostFormSchema) as any,
     defaultValues: toFormValues(cost),
   })
 
@@ -63,16 +47,10 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  const thisMonth = toClinicDateISO().slice(0, 7)
+  const plan = monthlyPlan(form.watch(), cost, thisMonth)
   const save = useDialogSave(open, onSave, onClose)
-  const handleSave = (data: z.output<typeof zFixedCostForm>) => {
-    const changes: FixedCostChanges = {
-      category: data.category,
-      concept: data.concept,
-      // The schema already turned the pesos into cents
-      amount_cents: toMonthlyCents(data.amount_pesos, data.frequency),
-    }
-    return save(cost ? changedValues(changes, cost) : changes)
-  }
+  const handleSave = (data: FixedCostFormData) => save(changesToSend(data, cost, thisMonth))
 
   return (
     <FormModal
@@ -171,6 +149,14 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
                   required
                 />
               )}
+            />
+
+            <EffectiveFromField
+              cost={cost}
+              amountCents={plan.amountCents}
+              value={plan.effectiveFrom}
+              thisMonth={thisMonth}
+              onChange={(month) => form.setValue('effective_from', month)}
             />
           </FormGrid>
         </FormSection>

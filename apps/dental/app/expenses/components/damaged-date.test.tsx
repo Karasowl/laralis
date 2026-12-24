@@ -9,7 +9,7 @@ vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLo
 /** Lara and other programs could store any text as the date, and one of them closed the whole screen */
 describe('an expense with a date that is not in the calendar', () => {
   it.each(['2026-13-45', '24/12/2026', 'ayer', '2026-02-31'])('shows %s as it is stored', (stored) => {
-    const { result } = renderHook(() => useExpenseColumns({ onEdit: vi.fn(), onDelete: vi.fn() }))
+    const { result } = renderHook(() => useExpenseColumns({ onEdit: vi.fn(), onDelete: vi.fn(), onArrived: vi.fn() }))
     for (const columns of [result.current.columns, result.current.mobileColumns]) {
       const date = columns.find(({ key }) => key === 'expense_date')!
       const { unmount } = render(<>{date.render!(stored, { expense_date: stored } as ExpenseWithRelations, 0)}</>)

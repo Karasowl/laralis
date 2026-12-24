@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 type Row = Record<string, any>
@@ -35,9 +35,12 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { DELETE as DELETE_ASSET } from '@/app/api/assets/[id]/route'
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { countsAgainstPlan } from '@/lib/calc/planned-vs-actual'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
+import { POST as ARRIVED } from './[id]/arrival/route'
 
 const url = 'http://localhost/api/expenses'
 const send = async (handler: any, method: string, path = '', body?: Row) => {
@@ -49,6 +52,7 @@ const list = (query = '') => send(GET, 'GET', query)
 const create = (body: Row) => send(POST, 'POST', '', { expense_date: '2026-12-10', category: 'Otros', amount_cents: 10000, ...body })
 const update = (id: string, body: Row) => send(PUT, 'PUT', `/${id}`, body)
 const remove = (id: string) => send(DELETE, 'DELETE', `/${id}`)
+const confirmArrival = (id: string) => send(ARRIVED, 'POST', `/${id}/arrival`)
 const row = (name: string, id: string) => table(name).find((item) => item.id === id)!
 
 beforeEach(() => {
@@ -58,6 +62,8 @@ beforeEach(() => {
     })),
   }
 })
+
+afterEach(() => vi.useRealTimers())
 
 describe('expense routes', () => {
   it('creates, lists, edits and deletes an expense of the clinic', async () => {
@@ -156,11 +162,24 @@ describe('recurring expenses', () => {
     expect((await update(data.id, { ...form, expense_date: '2026-07-10', recurrence_day: 10 })).data.next_recurrence_date).toBe('2026-08-10')
   })
 
-  it('stops when the repetition is cancelled and continues where it was when it comes back', async () => {
+  it('stops when the repetition is cancelled and continues on the next date when it comes back', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z'), toFake: ['Date'] })
+    const stop = { is_recurring: false, recurrence_interval: null, recurrence_day: null }
+    const again = { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 }
+
     const id = await generatedUntilDecember()
-    const cancelled = await update(id, { ...form, is_recurring: false, recurrence_interval: undefined, recurrence_day: undefined })
-    expect(cancelled.data).toMatchObject({ is_recurring: false, next_recurrence_date: null })
-    expect((await update(id, form)).data.next_recurrence_date).toBe('2027-01-15')
+    expect((await update(id, stop)).data).toMatchObject({ is_recurring: false, next_recurrence_date: null })
+    expect((await update(id, again)).data.next_recurrence_date).toBe('2027-01-15')
+
+    // Cancelled before it created a month: the ones of September to December were not paid
+    const { data: paid } = await create({ ...monthly, amount_cents: 50000 })
+    await update(paid.id, stop)
+    expect((await update(paid.id, again)).data).toMatchObject({ next_recurrence_date: '2027-01-15', amount_cents: 50000 })
+  })
+
+  it('creates the past months of a new expense with a past date', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T18:00:00Z'), toFake: ['Date'] })
+    expect((await create(monthly)).data.next_recurrence_date).toBe('2026-09-15')
   })
 })
 
@@ -267,15 +286,6 @@ describe('stock of the supply that an expense buys', () => {
     expect(stock('gloves')).toBe(25)
   })
 
-  it('adds the whole purchase when the expense had not touched the stock', async () => {
-    table('expenses').push({ id: 'child', clinic_id: 'a', amount_cents: 100, expense_date: '2026-12-01', related_supply_id: 'gloves', quantity: 2, auto_processed: false, parent_expense_id: 't' })
-    await update('child', { related_supply_id: 'gloves', quantity: 2, description: 'Guantes' })
-    expect(stock('gloves')).toBe(5)
-    await update('child', { quantity: 3 })
-    expect(stock('gloves')).toBe(35)
-    await remove('child')
-    expect(stock('gloves')).toBe(5)
-  })
 
   it('keeps the price and the date of the newest purchase', async () => {
     const last = () => [row('supplies', 'gloves').last_purchase_price_cents, row('supplies', 'gloves').last_purchase_date]
@@ -295,9 +305,95 @@ describe('stock of the supply that an expense buys', () => {
   })
 })
 
+describe('a purchase that repeats every month', () => {
+  // What the daily job leaves in December for 2 boxes of 10 gloves
+  const december = {
+    id: 'december', clinic_id: 'a', amount_cents: 40000, expense_date: '2026-12-01', related_supply_id: 'gloves', quantity: 2,
+    is_recurring: false, auto_processed: false, arrival_pending: true, parent_expense_id: 'november',
+  }
+  beforeEach(() => {
+    db.tables.supplies = [{ id: 'gloves', clinic_id: 'a', portions: 10, stock_quantity: 5 }, { id: 'resin', clinic_id: 'a', portions: 20, stock_quantity: 40 }]
+    db.tables.expenses = [{ ...december, id: 'november', expense_date: '2026-11-01', is_recurring: true, auto_processed: true, arrival_pending: undefined, parent_expense_id: null }, { ...december }]
+  })
+  const stock = (id = 'gloves') => row('supplies', id).stock_quantity
+
+  it('adds its boxes once, when somebody confirms that they arrived', async () => {
+    const { data } = await confirmArrival('december')
+    expect(data).toMatchObject({ id: 'december', auto_processed: true, arrival_pending: false, portions_per_presentation: 10 })
+    expect(stock()).toBe(25)
+    expect(row('supplies', 'gloves')).toMatchObject({ last_purchase_date: '2026-12-01', last_purchase_price_cents: 20000 })
+    await confirmArrival('december')
+    expect(stock()).toBe(25)
+    // From then on it is like any other purchase
+    await update('december', { quantity: 3 })
+    expect(stock()).toBe(35)
+    await remove('december')
+    expect(stock()).toBe(5)
+  })
+
+  it('does not add them twice when the answer of the first attempt got lost before it was stored', async () => {
+    Object.assign(row('supplies', 'gloves'), { stock_quantity: 25, last_stock_expense_id: 'december' })
+    expect((await confirmArrival('december')).data).toMatchObject({ auto_processed: true, portions_per_presentation: 10 })
+    expect(stock()).toBe(25)
+  })
+
+  it('does not move the stock while it waits, whatever is corrected in it', async () => {
+    await update('december', { quantity: 3 })
+    await update('december', { related_supply_id: 'resin', quantity: 1 })
+    expect([stock(), stock('resin')]).toEqual([5, 40])
+    expect(row('expenses', 'december')).toMatchObject({ arrival_pending: true, auto_processed: false })
+    await confirmArrival('december')
+    expect([stock(), stock('resin')]).toEqual([5, 60])
+  })
+
+  it('takes nothing out of the stock when it is deleted before it arrived', async () => {
+    await remove('december')
+    expect(stock()).toBe(5)
+  })
+
+  it('stops waiting when the supply is removed from it', async () => {
+    expect((await update('december', { related_supply_id: null, quantity: null })).data).toMatchObject({ arrival_pending: false })
+    await confirmArrival('december')
+    expect(stock()).toBe(5)
+  })
+
+  it('leaves an old one as it was, and waits from the day that somebody corrects it', async () => {
+    delete row('expenses', 'december').arrival_pending
+    await update('december', { description: 'Guantes de nitrilo' })
+    expect(row('expenses', 'december')).not.toHaveProperty('arrival_pending')
+    await update('december', { quantity: 3 })
+    expect(row('expenses', 'december')).toMatchObject({ arrival_pending: true })
+    expect(stock()).toBe(5)
+    await confirmArrival('december')
+    expect(stock()).toBe(35)
+  })
+
+  it('still waits when it takes the place of the expense that was repeating it', async () => {
+    await remove('november')
+    await update('december', { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 1 })
+    expect(row('expenses', 'december')).toMatchObject({ parent_expense_id: null, arrival_pending: true })
+    const before = stock()
+    await confirmArrival('december')
+    expect(stock()).toBe(before + 20)
+    await remove('december')
+    expect(stock()).toBe(before)
+  })
+
+  it('says it when the supply or the expense are not there any more', async () => {
+    db.tables.supplies = []
+    expect(await confirmArrival('december')).toMatchObject({ status: 400, error: 'expenses.validation.supplyNotFound' })
+    expect(row('expenses', 'december').arrival_pending).toBe(true)
+    row('expenses', 'december').clinic_id = 'b'
+    expect(await confirmArrival('december')).toMatchObject({ status: 404, error: 'expenses.validation.expenseNotFound' })
+  })
+})
+
 describe('asset created from an expense', () => {
+  const buy = (asset_name: string) =>
+    create({ category: 'Equipos', amount_cents: 1200000, create_asset: true, asset_name, asset_useful_life_years: 5 })
+
   it('stores what the assets screen and the depreciation read', async () => {
-    const { data } = await create({ category: 'Equipos', amount_cents: 1200000, create_asset: true, asset_name: 'Lámpara', asset_useful_life_years: 5 })
+    const { data } = await buy('Lámpara')
     const asset = table('assets')[0]
 
     expect(data).toMatchObject({ related_asset_id: asset.id, auto_processed: true })
@@ -308,6 +404,30 @@ describe('asset created from an expense', () => {
     })
     // 12,000.00 over 60 months
     expect(calculateMonthlyDepreciation(asset.purchase_price_cents, asset.depreciation_months)).toBe(20000)
+  })
+
+  it('leaves the money that was spent when it is deleted, without a link to what is gone', async () => {
+    const lamp = (await buy('Lámpara')).data
+    const compressor = (await buy('Compresor')).data
+    const foreign = { id: 'x', clinic_id: 'b', related_asset_id: lamp.related_asset_id }
+    table('expenses').push({ ...foreign })
+
+    expect((await send(DELETE_ASSET, 'DELETE', `/${lamp.related_asset_id}`)).status).toBe(200)
+    expect(table('assets').map((asset) => asset.name)).toEqual(['Compresor'])
+    expect((await list()).data.find((expense: Row) => expense.id === lamp.id))
+      .toMatchObject({ amount_cents: 1200000, category: 'Equipos', related_asset_id: null, bought_asset: true, asset: null })
+    expect(row('expenses', compressor.id)).toEqual(compressor)
+    expect(row('expenses', 'x')).toEqual(foreign)
+    // Its whole price does not enter the plan of its month either
+    expect([lamp.id, compressor.id].map((id) => countsAgainstPlan(row('expenses', id) as Row))).toEqual([false, false])
+  })
+
+  it('stays when its expense is corrected or deleted', async () => {
+    const { data } = await buy('Lámpara')
+    await update(data.id, { amount_pesos: 10000 })
+    expect(table('assets')[0]).toMatchObject({ purchase_price_cents: 1200000 })
+    expect((await remove(data.id)).status).toBe(200)
+    expect(table('assets')).toHaveLength(1)
   })
 })
 

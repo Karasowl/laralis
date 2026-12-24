@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FixedCostFormModal } from './FixedCostFormModal'
 
 vi.mock('next-intl', () => {
-  const t = Object.assign((key: string) => key, { has: () => true })
+  const t = Object.assign((key: string, values?: object) => (values ? `${key} ${JSON.stringify(values)}` : key), { has: () => true })
   return { useTranslations: () => t, useLocale: () => 'es' }
 })
 
@@ -45,6 +45,34 @@ describe('FixedCostFormModal', () => {
       { category: 'Limpieza' },
       expect.any(String)
     )
+  })
+
+  it('says since when the amount applies and what the months before keep', async () => {
+    const onSave = vi.fn(async () => true)
+    render(<FixedCostFormModal open cost={RENT} nameOf={(category) => category} onClose={vi.fn()} onSave={onSave} />)
+    const month = () => screen.getByRole('combobox', { name: 'label' }).textContent
+    const amount = (value: string) => fireEvent.change(screen.getByLabelText(/amount/), { target: { value } })
+    expect(month()).toBe('always')
+    screen.getByText('everyMonth')
+
+    amount('20000')
+    expect(month()).toMatch(/ de 20\d\d$/)
+    screen.getByText('keepsBefore {"amount":"$18,500.50"}')
+    amount('18500.50')
+    expect(month()).toBe('always')
+
+    amount('20000')
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'label' }), { key: 'Enter' })
+    const options = await screen.findAllByRole('option')
+    // This month and the two years before, none to come
+    expect(options).toHaveLength(26)
+    fireEvent.keyDown(options[0], { key: 'Enter' })
+    await waitFor(() => screen.getByText('everyMonth'))
+
+    fireEvent.click(screen.getByRole('button', { name: /save/ }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
+      { amount_cents: 2000000, frequency: 'monthly', effective_from: null }, expect.any(String)
+    ))
   })
 
   // The keyboard of a phone leaves room for one field, and the message of this one stayed above it

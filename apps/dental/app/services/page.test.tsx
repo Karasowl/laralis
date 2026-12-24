@@ -1,18 +1,16 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { toast, guard, access } = vi.hoisted(() => ({
+const { toast, access } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
-  guard: { ensureReady: vi.fn(async () => ({ allowed: false })), checking: false },
   access: { can: (_permission: string): boolean => true, loading: false, error: null },
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => access }))
-vi.mock('@/lib/requirements/useGuard', () => ({ useRequirementsGuard: () => guard }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('./components/ServicesTable', () => ({ ServicesTable: () => null }))
 vi.mock('./components/ServiceEditorModal', () => ({ ServiceEditorModal: () => <div role="dialog" aria-label="editor" /> }))
@@ -28,7 +26,6 @@ let replies: Record<string, Reply>
 beforeEach(() => {
   vi.clearAllMocks()
   access.can = () => true
-  guard.checking = false
   replies = {
     '/api/services': () => Response.json([]),
     '/api/supplies': found([]),
@@ -56,30 +53,23 @@ describe('ServicesPage', () => {
   it.each([
     ['are still arriving', pending],
     ['could not be read', failed],
-  ])('opens a new service when the supplies %s, instead of asking for the first ones', async (_case, reply) => {
+    ['are none, because a consultation may use no material', found([])],
+  ])('opens a new service when the supplies %s', async (_case, reply) => {
     replies['/api/supplies'] = reply
     await open()
     press('add_service')
-    await waitFor(() => expect(screen.getByRole('dialog', { name: 'editor' })).toBeTruthy())
-    expect(toast.info).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'editor' })).toBeTruthy()
   })
 
-  it('asks for the first supplies when the clinic has none', async () => {
+  it('offers the discount for every service only to who can set prices', async () => {
+    replies['/api/services'] = () => Response.json([service('limpieza', 12720)])
     await open()
-    press('add_service')
-    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('supplies_first'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('keeps the keyboard on the button while it looks for the first supplies', async () => {
-    guard.checking = true
+    expect(screen.getByRole('button', { name: 'apply_bulk_discount' })).toBeTruthy()
+    cleanup()
+    access.can = (permission) => permission !== 'services.set_prices'
     await open()
-    const button = screen.getByRole('button', { name: 'add_service' }) as HTMLButtonElement
-    // The browser takes the keyboard away from a button that gets disabled
-    expect(button.disabled).toBe(false)
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-    fireEvent.click(button)
-    expect(guard.ensureReady).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'apply_bulk_discount' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'manage_categories' })).toBeTruthy()
   })
 
   it('says that the categories could not be read, and reads them again when the person asks', async () => {

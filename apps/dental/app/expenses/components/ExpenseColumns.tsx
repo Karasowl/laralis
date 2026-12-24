@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
+import { PackageCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { type Column } from '@/components/ui/DataTable'
@@ -9,11 +10,13 @@ import { type ExpenseWithRelations } from '@/lib/types/expenses'
 import { formatCurrency } from '@/lib/money'
 import { formatDate } from '@/lib/format'
 import { isRealDay } from '@/lib/zod'
+import { isArrivalPending } from './useArrival'
 import { useExpenseLabels } from './useExpenseLabels'
 
 interface UseExpenseColumnsProps {
   onEdit: (expense: ExpenseWithRelations) => void
   onDelete: (expense: ExpenseWithRelations) => void
+  onArrived: (expense: ExpenseWithRelations) => void
   canEdit?: boolean
   canDelete?: boolean
 }
@@ -21,6 +24,7 @@ interface UseExpenseColumnsProps {
 export function useExpenseColumns({
   onEdit,
   onDelete,
+  onArrived,
   canEdit = true,
   canDelete = true
 }: UseExpenseColumnsProps) {
@@ -40,6 +44,9 @@ export function useExpenseColumns({
         {t('table.recurringYes')}
       </Badge>
     )
+    const arrivalNote = (expense: ExpenseWithRelations) => isArrivalPending(expense) && (
+      <p className="text-xs text-amber-700 dark:text-amber-400">{t('table.arrivalPending')}</p>
+    )
 
     const actionsColumn: Column<ExpenseWithRelations> = {
       key: 'actions',
@@ -50,6 +57,9 @@ export function useExpenseColumns({
       render: (_value, expense) => {
         const actions = [
           ...(canEdit ? [createEditAction(() => onEdit(expense), tCommon('edit'))] : []),
+          ...(canEdit && isArrivalPending(expense)
+            ? [{ label: t('table.confirmArrival'), icon: <PackageCheck className="h-4 w-4" />, onClick: () => onArrived(expense) }]
+            : []),
           ...(canDelete ? [createDeleteAction(() => onDelete(expense), tCommon('delete'))] : []),
         ]
         return (
@@ -106,6 +116,7 @@ export function useExpenseColumns({
             )}
             <p className="text-xs text-muted-foreground xl:hidden">{categoryLine(expense)}</p>
             {expense.is_recurring && recurringBadge('xl:hidden')}
+            {arrivalNote(expense)}
           </div>
         ),
       },
@@ -139,6 +150,7 @@ export function useExpenseColumns({
             {expense.vendor && <p className="text-xs text-muted-foreground">{expense.vendor}</p>}
             <p className="text-xs text-muted-foreground">{categoryLine(expense)}</p>
             {expense.is_recurring && recurringBadge('mt-1')}
+            {arrivalNote(expense)}
           </div>
         ),
       },
@@ -158,7 +170,7 @@ export function useExpenseColumns({
     ]
 
     return { columns, mobileColumns }
-  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, getExpenseName, onEdit, onDelete, canEdit, canDelete])
+  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, getExpenseName, onEdit, onDelete, onArrived, canEdit, canDelete])
 
   return { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName }
 }

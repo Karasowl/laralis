@@ -36,6 +36,7 @@ import {
   ExpenseSummary,
   ExpenseAlertsCard,
   ExpenseCharts,
+  useArrival,
   useExpenseColumns,
   useExpenseOptions,
   getDefaultFormValues,
@@ -118,10 +119,13 @@ export default function ExpensesPage() {
     showEdit(expense)
   }, [editForm, canEdit, showEdit])
 
+  const confirmArrival = useArrival(clinicId, refresh)
+
   // Use columns hook
   const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName } = useExpenseColumns({
     onEdit: openEditModal,
     onDelete: deleteDialog.show,
+    onArrived: confirmArrival,
     canEdit,
     canDelete,
   })
@@ -145,6 +149,7 @@ export default function ExpensesPage() {
     t('modals.delete.description', { description: getExpenseName(expense) }),
     expense.is_recurring && t('modals.delete.recurringNote'),
     isInStock(expense) && t('modals.delete.stockNote'),
+    expense.asset && t('modals.delete.assetNote', { name: expense.asset.name }),
   ].filter(Boolean).join(' ')
 
   const saveNew = useDialogSave(createOpen, createExpense, () => setCreateOpen(false))

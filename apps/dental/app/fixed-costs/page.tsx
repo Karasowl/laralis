@@ -5,6 +5,7 @@ import { Calculator, Plus, Receipt, TrendingUp } from 'lucide-react'
 import { toast } from 'sonner'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { useSetupStep } from '@/app/assets/use-setup-step'
+import { ManageCategories } from '@/app/services/components/ManageCategories'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
@@ -134,13 +135,18 @@ export default function FixedCostsPage() {
           title={t('fixedCosts.title')}
           subtitle={t('fixedCosts.subtitle')}
           actions={
-            // The button keeps its place while the permissions are read, so the page does not jump
-            permissionsLoading || canCreate ? (
-              <Button onClick={() => formDialog.show(null)} disabled={!canCreate}>
-                <Plus className="h-4 w-4 mr-2" />
-                {t('fixedCosts.addCost')}
-              </Button>
-            ) : undefined
+            // The buttons keep their place while the permissions are read, so the page does not jump
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
+              {(permissionsLoading || canEdit) && (
+                <ManageCategories type="fixed_costs" disabled={!canEdit} onMoved={retry} />
+              )}
+              {(permissionsLoading || canCreate) && (
+                <Button onClick={() => formDialog.show(null)} disabled={!canCreate} className="w-full sm:w-auto">
+                  <Plus className="h-4 w-4 mr-2" />
+                  {t('fixedCosts.addCost')}
+                </Button>
+              )}
+            </div>
           }
         />
 

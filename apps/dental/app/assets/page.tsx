@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
+import { ManageCategories } from '@/app/services/components/ManageCategories';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { AppLayout } from '@/components/layouts/AppLayout';
 import { LoadFailed } from '@/components/pricing/LoadFailed';
@@ -22,6 +23,7 @@ import { formatNumber } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import type { Asset } from '@/lib/types';
 import { AssetFormModal, type AssetChanges } from './components/AssetFormModal';
+import { AssetStageNote } from './components/AssetStageNote';
 import { reloadOnFailure } from './use-dialog-save';
 import { useItemDialog } from './use-item-dialog';
 import { useSetupStep } from './use-setup-step';
@@ -97,7 +99,10 @@ export default function AssetsPage() {
       label: t('assets.table.name'),
       render: (_value: unknown, asset: Asset) => (
         // It fills its column but asks for little width, so a long name does not push the actions away
-        <span className="block w-20 min-w-full xl:w-60 break-words">{asset.name}</span>
+        <div className="w-20 min-w-full xl:w-60 break-words">
+          {asset.name}
+          <AssetStageNote asset={asset} />
+        </div>
       ),
     },
     {
@@ -124,7 +129,10 @@ export default function AssetsPage() {
       key: 'name',
       label: t('assets.table.asset'),
       render: (_value: unknown, asset: Asset) => (
-        <span className="font-medium text-foreground break-words">{asset.name}</span>
+        <div className="font-medium text-foreground break-words">
+          {asset.name}
+          <AssetStageNote asset={asset} />
+        </div>
       ),
     },
     {
@@ -228,6 +236,12 @@ export default function AssetsPage() {
     <CrudPageLayout
       title={t('assets.pageTitle')}
       subtitle={t('assets.pageSubtitle')}
+      headerActions={
+        // It keeps its place while the permissions are read, so the page does not jump
+        (permissionsLoading || canEdit) && (
+          <ManageCategories type="assets" disabled={!canEdit} onMoved={crud.refresh} />
+        )
+      }
       items={assets}
       loading={firstLoad}
       columns={columns}

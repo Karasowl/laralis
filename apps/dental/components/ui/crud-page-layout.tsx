@@ -18,6 +18,7 @@ interface CrudPageLayoutProps<T extends { id: string; name?: string }> {
   // Page header
   title: string;
   subtitle?: string;
+  headerActions?: React.ReactNode;
   
   // Data
   items: T[];
@@ -65,6 +66,7 @@ interface CrudPageLayoutProps<T extends { id: string; name?: string }> {
 export function CrudPageLayout<T extends { id: string; name?: string }>({
   title,
   subtitle,
+  headerActions,
   items,
   loading,
   columns,
@@ -130,7 +132,7 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
         className={cn('p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6', containerClassName)}
         data-testid={testId}
       >
-        <PageHeader title={title} subtitle={subtitle} />
+        <PageHeader title={title} subtitle={subtitle} actions={headerActions} />
         
         {/* Summary Cards */}
         {summaryCards}

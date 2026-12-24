@@ -102,14 +102,35 @@ describe.each([
 })
 
 describe.each([
-  ['es', ['1 servicio', 'Volverá a su precio normal'], ['2 servicios', 'Volverán a su precio normal']],
-  ['en', ['1 service ', 'It will go back to its regular price'], ['2 services', 'They will go back to their regular price']],
-] as const)('taking the discount off all in %s', (locale, one, several) => {
-  it.each([[one], [several]])('says %s', (sentences) => {
+  [
+    'es',
+    ['1 servicio', 'Volverá a su precio normal'],
+    ['2 servicios', 'Volverán a su precio normal'],
+    ['Cambiará el precio de 2 servicios', '1 ya tiene el descuento general. El nuevo lo reemplaza.', '1 servicio tiene su propio descuento y lo conserva.'],
+  ],
+  [
+    'en',
+    ['1 service ', 'It will go back to its regular price'],
+    ['2 services', 'They will go back to their regular price'],
+    ['The price of 2 services will change', '1 already has the general discount. The new one replaces it.', '1 service has its own discount and keeps it.'],
+  ],
+] as const)('the discount for all the services in %s', (locale, one, several, applied) => {
+  const own = (row: typeof check) => ({ ...row, discount_type: 'percentage', discount_value: 10 })
+  const show = (services: React.ComponentProps<typeof BulkDiscountModal>['services']) => {
     // The browser of the tests does not have it
     Element.prototype.scrollIntoView = vi.fn()
-    const discounted = [check, filling].slice(0, sentences === one ? 1 : 2).map((row) => ({ ...row, discount_type: 'percentage', discount_value: 10 }))
-    renderIn(locale, <BulkDiscountModal open services={discounted} onOpenChange={vi.fn()} onApply={vi.fn()} />)
-    for (const sentence of sentences) expect(screen.getByRole('dialog').textContent).toContain(sentence)
+    renderIn(locale, <BulkDiscountModal open services={services} onOpenChange={vi.fn()} onApply={vi.fn()} />)
+    return screen.getByRole('dialog')
+  }
+
+  it.each([[one], [several]])('says when it takes them off %s', (sentences) => {
+    const dialog = show([check, filling].slice(0, sentences === one ? 1 : 2).map(own))
+    fireEvent.change(dialog.querySelector('select')!, { target: { value: 'none' } })
+    for (const sentence of sentences) expect(dialog.textContent).toContain(sentence)
+  })
+
+  it('says which ones change and which ones keep theirs', () => {
+    const dialog = show([check, { ...own(filling), discount_is_general: true }, own({ ...check, id: 'own' })])
+    for (const sentence of applied) expect(dialog.textContent).toContain(sentence)
   })
 })

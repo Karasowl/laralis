@@ -55,6 +55,7 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
     className: `${TWO_LINES} md:pr-8 lg:pr-2`,
     render: (_value, supply) => {
       const status = supply.stock_status;
+      if (status === 'uncounted') return <span className="text-muted-foreground">{t('supplies.inventory.notCounted')}</span>;
       return (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:justify-end">
           <span

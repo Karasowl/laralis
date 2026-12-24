@@ -395,6 +395,11 @@
       "validated": "Validated",
       "inProgress": "In progress"
     },
+    "withoutEquipment": {
+      "hint": "Do you rent your equipment, or does the place where you see patients already have it? Go on without adding assets. When you buy one, add it in Assets.",
+      "action": "I have no equipment of my own"
+    },
+    "withoutSupplies": "If your services use no materials, go to the next step. You can add supplies whenever you need them.",
     "primaryPanel": {
       "title": "Primary action",
       "description": "Focus on the main action and refresh when you finish to mark this step as complete.",
@@ -1404,6 +1409,10 @@
       "noClinic": "Choose a clinic to save your settings",
       "noConnection": "It could not be saved. Check your internet connection and try again"
     },
+    "notices": {
+      "days_differ": "Your weekdays add up to about {marked} a month and you wrote {written}. The cost per minute uses {written}. Check which one is right.",
+      "unusual_productivity": "This number is unusual: it normally goes from 50% to 95%. If it is yours, save it as it is."
+    },
     "validation": {
       "must_be_number": "Enter a number",
       "whole_days": "Enter whole days, with no decimals",
@@ -1411,8 +1420,8 @@
       "max_days": "It cannot be more than 31 days",
       "min_hours": "Enter at least 1 hour",
       "max_hours": "It cannot be more than 16 hours",
-      "min_pct": "The minimum is 50%",
-      "max_pct": "The maximum is 95%",
+      "min_pct": "The minimum is 10%",
+      "max_pct": "The maximum is 100%",
       "missing": "First save your days, hours and productivity in Time Settings",
       "days_range": "Work days must be between 1 and 31",
       "hours_range": "Hours per day must be between 1 and 24",
@@ -1430,6 +1439,7 @@
     "fixed_costs_missing": "Your fixed costs are missing. Add them to know what each minute costs you"
   },
   "fixedCosts": {
+    "categoryExample": "e.g., Security",
     "title": "Fixed Costs",
     "subtitle": "Recurring monthly expenses of your clinic",
     "addCost": "Add Fixed Cost",
@@ -1444,8 +1454,8 @@
       "monthlyHint": "You pay this amount every month.",
       "weekly": "Weekly",
       "weeklyHint": "You pay this amount every week.",
-      "biweekly": "Bi-weekly",
-      "biweeklyHint": "You pay this amount every two weeks.",
+      "biweekly": "Twice a month",
+      "biweeklyHint": "You pay this amount twice a month.",
       "quarterly": "Quarterly",
       "quarterlyHint": "You pay this amount every three months.",
       "yearly": "Yearly",
@@ -1487,6 +1497,13 @@
       "amount": "Monthly Amount",
       "actions": "Actions"
     },
+    "effectiveFrom": {
+      "label": "Applies from",
+      "always": "Always",
+      "everyMonth": "It counts in every month, the past ones too.",
+      "keepsBefore": "The months before stay at {amount} a month.",
+      "nothingBefore": "The months before do not count it."
+    },
     "summary": {
       "totalMonthly": "Total Monthly Fixed Costs",
       "breakdown": "Breakdown by category",
@@ -1517,6 +1534,7 @@
       "concept": "Type what you are paying for, for example Rent",
       "amount": "Type how much you pay, for example 8500",
       "amount_max": "The amount is too large",
+      "effective_from": "Choose this month or an earlier one",
       "concept_long": "The concept can have up to 200 characters"
     },
     "messages": {
@@ -1602,6 +1620,7 @@
       "minAlertHelp": "We let you know when this many portions or fewer are left",
       "lowStock": "Low stock",
       "outOfStock": "Out of stock",
+      "notCounted": "Not counted",
       "inStock": "In stock",
       "stockStatus": "Stock status",
       "lastPurchase": "Last purchase",
@@ -1849,7 +1868,7 @@
       "discount_amount": "Discount Amount",
       "discount_reason": "Reason (optional)"
     },
-    "margin_pct_helper": "Percentage added to base cost. Example: cost 100 plus 30% gives a price of 130.",
+    "margin_pct_helper": "Percentage added to base cost. The resulting price goes to the nearest multiple of {step}. Example: cost 500 plus 40% gives a price of 700.",
     "target_price": "Target Price",
     "target_price_helper": "Type the price and the markup adjusts by itself.",
     "discount_section": "Discounts (Optional)",
@@ -1899,8 +1918,11 @@
     "additional_details": "Additional details",
     "supplies_section_hint": "Add the supplies you consume in this service to calculate its real cost.",
     "bulk_discount_title": "Apply Bulk Discount",
-    "bulk_discount_warning": "Warning: This will apply the discount to all services",
-    "bulk_discount_warning_description": "{count, plural, one {# service will be modified} other {# services will be modified}}. This action cannot be undone.",
+    "bulk_discount_changes": "{count, plural, one {The price of # service will change} other {The price of # services will change}}",
+    "bulk_discount_keeps": "{count, plural, one {# service has its own discount and keeps it} other {# services have their own discount and keep it}}.",
+    "bulk_discount_no_undo": "This action cannot be undone.",
+    "bulk_discount_all_own": "Every service already has its own discount",
+    "bulk_discount_all_own_description": "None of them will change. To give them all the same one, first take them off with \"No discount\".",
     "apply_bulk_discount": "Apply Discount",
     "discount_configuration": "Discount Configuration",
     "bulk_discount_preview": "Impact Preview",
@@ -1932,6 +1954,7 @@
       "quantity": "Enter a quantity greater than zero",
       "supply": "Choose a supply or remove that line",
       "supply_missing": "A supply in the recipe no longer exists. Remove that line or choose another one",
+      "recipe_changed": "The recipe changed while you were editing it. Check the new one and save again",
       "duplicate_name": "There is already a service with that name. Use a different one",
       "in_use": "You cannot delete this service. It has {count, plural, one {# recorded treatment} other {# recorded treatments}}.",
       "in_use_patients": "Patients: {names}.",
@@ -1940,8 +1963,11 @@
       "not_found": "That service no longer exists. Reload the page",
       "load": "The services could not be loaded",
       "price_missing": "Enter the price of the service",
+      "price_permission": "Your account cannot change prices or discounts. Ask the owner of the clinic.",
+      "price_unknown": "With the costs of the clinic, the price comes to zero. Ask the owner to check them or to create the service.",
       "discount_some": "The discount could not be applied to {count, plural, one {# service} other {# services}}: {names}. Try again.",
       "discount_type": "Choose the type of discount",
+      "discount_all_own": "There are no services to change: all of them have their own discount",
       "discount_amount": "Enter a discount greater than zero",
       "discount_over_price": "The discount cannot be larger than the price of the service",
       "name_long": "The name can have up to 200 characters",
@@ -1950,6 +1976,13 @@
     },
     "discount_applied": "Discount updated in {count, plural, one {# service} other {# services}}",
     "remove_supply": "Remove supply",
+    "recipe_changed": {
+      "title": "The recipe changed while you were editing it",
+      "added": "{name}: added, quantity {now}",
+      "changed": "{name}: now {now}, was {before}",
+      "removed": "{name}: removed",
+      "review": "The new recipe is below, with the changes that you made. Check it and save again."
+    },
     "final_price_after_discount": "With the discount of {discount}, the patient pays {price}.",
     "please_import_supplies": "Add your supplies first. They make up the cost of each service.",
     "wizard": {
@@ -1977,15 +2010,15 @@
       "supply_existed": "“{name}” was already in your supplies. It was added to the recipe with its stored cost.",
       "supply_not_added": "This supply is not in the recipe yet. Press Add or clear what you wrote.",
       "round_to": "Round to",
-      "price_zero": "The price comes to {price}. Choose a smaller rounding or increase the minutes, the supplies or the markup.",
-      "price_below_cost": "The price is below the cost, which is {cost}. Choose a smaller rounding or raise the markup.",
+      "price_zero": "The price comes to {price}. Type another one, choose a smaller rounding or increase the minutes, the supplies or the markup.",
+      "price_below_cost": "The price is below the cost, which is {cost}. Type another one, choose a smaller rounding or raise the markup.",
       "no_permission": "Your account cannot create services. Ask whoever manages the clinic to add it and then choose it from the list.",
       "created_after_closing": "“{name}” was created in your list of services. The treatment stayed as it was. To choose it, open Treatments again.",
       "not_created_after_closing": "“{name}” was not created. {reason}"
     },
     "no_results_hint": "Change the search or remove a filter",
-    "bulk_discount_description": "Change the discount of all the services at once",
-    "bulk_discount_replaces": "{count, plural, one {# service already has a discount} other {# services already have a discount}}. The new one replaces it.",
+    "bulk_discount_description": "Give the same discount to every service that does not have its own",
+    "bulk_discount_replaces": "{count, plural, one {# already has the general discount. The new one replaces it} other {# already have the general discount. The new one replaces it}}.",
     "bulk_discount_removes": "{count, plural, one {The discount of # service will be removed} other {The discount of # services will be removed}}",
     "bulk_discount_removes_description": "{count, plural, one {It will go back to its regular price} other {They will go back to their regular price}}. This action cannot be undone.",
     "bulk_discount_free": "{count, plural, one {# service will cost {price}} other {# services will cost {price}}}",
@@ -2002,14 +2035,16 @@
     "category_delete_question": "Delete the category {name}?",
     "category_delete_moves": "Whatever is in it will move to {category}.",
     "suggested_price_before_discount": "Price before the discount that leaves you a {margin}% markup",
-    "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now. You can type the price and save.",
+    "cost_unknown": "Your cost per minute could not be known, so the cost and the markup cannot be worked out now.",
+    "cost_unknown_price": "You can type the price and save.",
     "categories_error": "The categories could not be loaded",
     "time_settings_warning_view_only": "The fixed cost per minute of the clinic is zero, so a part of these costs is missing. Ask whoever manages the clinic to check it.",
     "countLabel": "{count, plural, one {service} other {services}}",
     "minutesCount": "{count, plural, one {# minute} other {# minutes}}",
-    "supplies_first": "Add your supplies first. They make up the cost of each service."
+    "no_supplies_yet": "You have no supplies yet. If this service uses any, add it in Supplies so it counts in its cost. If it uses none, there is no need to."
   },
   "assets": {
+    "categoryExample": "e.g., Sterilization",
     "entity": "Asset",
     "title": "Assets",
     "subtitle": "Equipment and investments with depreciation",
@@ -2065,6 +2100,10 @@
     "monthsCount": "{count, plural, one {# month} other {# months}}",
     "deleteTitle": "Delete asset",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
+    "stage": {
+      "coming": "Adds {amount} a month from {month}.",
+      "worn_out": "It reached the end of its useful life. Check if you still use it."
+    },
     "loadFailed": "We could not show your assets",
     "averageLife": "Average useful life",
     "categories": {

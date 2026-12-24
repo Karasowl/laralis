@@ -14,12 +14,14 @@ interface BasicsStepProps {
   basics: ServiceBasics
   /** The name that another service already has */
   takenName?: string
+  /** Without it the markup is the one that the app proposes */
+  canSetPrices: boolean
   onNext: (basics: ServiceBasics) => void
   onCancel: () => void
 }
 
 /** Name, minutes and markup of the new service. */
-export function BasicsStep({ basics, takenName, onNext, onCancel }: BasicsStepProps) {
+export function BasicsStep({ basics, takenName, canSetPrices, onNext, onCancel }: BasicsStepProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const fieldError = useFieldError()
@@ -51,14 +53,16 @@ export function BasicsStep({ basics, takenName, onNext, onCancel }: BasicsStepPr
         error={fieldError(errors.minutes?.message)}
         {...register('minutes')}
       />
-      <WizardField
-        label={t('fields.margin_pct')}
-        type="number"
-        inputMode="decimal"
-        step="any"
-        error={fieldError(errors.markup?.message)}
-        {...register('markup')}
-      />
+      {canSetPrices && (
+        <WizardField
+          label={t('fields.margin_pct')}
+          type="number"
+          inputMode="decimal"
+          step="any"
+          error={fieldError(errors.markup?.message)}
+          {...register('markup')}
+        />
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>{tCommon('cancel')}</Button>
         <Button type="submit">{tCommon('next')}</Button>

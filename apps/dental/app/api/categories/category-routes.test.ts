@@ -14,7 +14,9 @@ const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) =>
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 // The names of the categories in English, and the key of any other text with the name that it mentions
-const ENGLISH: Record<string, string> = { 'supplies.categories.laboratorio': 'Laboratory', 'fixedCosts.categories.rent': 'Rent' }
+const ENGLISH: Record<string, string> = {
+  'supplies.categories.laboratorio': 'Laboratory', 'fixedCosts.categories.rent': 'Rent', 'assets.categories.furniture': 'Furniture',
+}
 vi.mock('next-intl/server', () => ({
   getLocale: async () => locale,
   getTranslations: async (scope?: string) =>
@@ -196,6 +198,8 @@ describe('name of a category', () => {
       expect(await response.json()).toMatchObject({ error: 'categories.errors.duplicate Laboratory' })
     }
     expect((await rename('orto', 'Laboratory')).status).toBe(409)
+    tables.categories.push(system('furniture', 'asset', 'furniture', 'Mobiliario'))
+    expect(await (await create('assets', 'Furniture')).json()).toMatchObject({ error: 'categories.errors.duplicate Furniture' })
     expect((await rename('sys-lab', 'Laboratory')).status).toBe(200)
     // In Spanish nobody reads this name, so it is free
     locale = 'es'
@@ -232,6 +236,40 @@ describe('a deleted category', () => {
     await rename('sys-lab', 'Laboratorio externo')
     await remove(tables.categories.at(-1)!.id)
     expect(await names('type=supplies')).toEqual(['Insumo Médico', 'Laboratorio', 'Ortodoncia'])
+  })
+})
+
+describe.each([['assets', 'asset'], ['fixed_costs', 'fixed_cost']])('a category of %s', (table, entity_type) => {
+  const stored = () => tables[table].map((row) => row.category)
+
+  beforeEach(() => {
+    tables.categories.push(own('mine', 'a', 'Moviliario', { entity_type }), system('general', entity_type, 'otros', 'Otros'))
+    // The same name in the other list is another category
+    tables.assets = tables.fixed_costs = []
+    tables[table] = [['a', 'Moviliario'], ['a', 'mine'], ['a', 'Otros'], ['b', 'Moviliario']].map(([clinic_id, category], index) => ({
+      id: `r${index}`, clinic_id, category, amount_cents: 100,
+    }))
+    tables.supplies = [{ id: 's1', clinic_id: 'a', category: 'Moviliario' }]
+  })
+
+  it('that is renamed takes with it what is in it, and nothing else', async () => {
+    expect((await rename('mine', 'Mobiliario', `type=${table}`)).status).toBe(200)
+    expect(stored()).toEqual(['Mobiliario', 'Mobiliario', 'Otros', 'Moviliario'])
+    expect(tables[table].map((row) => row.amount_cents)).toEqual([100, 100, 100, 100])
+    expect(tables.supplies[0].category).toBe('Moviliario')
+  })
+
+  it('that is deleted leaves what was in it in the general one, with the name that its form saves', async () => {
+    expect((await remove('mine', `type=${table}`)).status).toBe(200)
+    expect(stored()).toEqual(['Otros', 'Otros', 'Otros', 'Moviliario'])
+    expect(await names(`type=${table}`)).not.toContain('Moviliario')
+  })
+
+  it('cannot be changed by somebody who only sees them', async () => {
+    allowed = (permission) => permission === `${table}.view`
+    const answers = [await rename('mine', 'Mobiliario', `type=${table}`), await remove('mine', `type=${table}`)]
+    expect(answers.map(({ status }) => status)).toEqual([403, 403])
+    expect(stored()).toEqual(['Moviliario', 'mine', 'Otros', 'Moviliario'])
   })
 })
 

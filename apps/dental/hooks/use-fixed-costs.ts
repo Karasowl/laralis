@@ -4,6 +4,8 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { AssetsSummary } from '@/app/api/assets/asset-record'
 import { reloadOnFailure } from '@/app/assets/use-dialog-save'
+import type { PreviousAmount } from '@/lib/calc/fixed-costs'
+import type { FixedCostFrequency } from '@/lib/types'
 import { useSwrApi } from './use-swr-api'
 import { useSwrCrud } from './use-swr-crud'
 
@@ -12,13 +14,26 @@ export interface FixedCost {
   clinic_id: string
   category: string
   concept: string
+  /** What the cost represents in a month, whatever the way it is paid */
   amount_cents: number
+  /** How it is paid, as the person wrote it. What was saved before does not have it */
+  frequency?: FixedCostFrequency | null
+  payment_cents?: number | null
+  /** YYYY-MM since when it costs that. Without it, since always */
+  effective_from?: string | null
+  previous_amounts?: PreviousAmount[] | null
   created_at: string
   updated_at: string
 }
 
-/** The amount is what the cost represents in a month, whatever the way it is paid */
-export type FixedCostChanges = Pick<FixedCost, 'category' | 'concept' | 'amount_cents'>
+/** What the window sends. The amount is the one of each payment, and the API works out the month. */
+export interface FixedCostChanges {
+  category: string
+  concept: string
+  amount_cents: number
+  frequency: FixedCostFrequency
+  effective_from: string | null
+}
 
 interface UseFixedCostsOptions {
   clinicId?: string

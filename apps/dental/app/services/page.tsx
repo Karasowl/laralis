@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Percent, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import { useSetupStep } from '@/app/assets/use-setup-step'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -15,7 +14,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useCategories } from '@/hooks/use-categories'
 import { useServices, type Service } from '@/hooks/use-services'
-import { useRequirementsGuard } from '@/lib/requirements/useGuard'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
 import { CategoryModal } from './components/CategoryModal'
 import { RecipeModal } from './components/RecipeModal'
@@ -37,6 +35,7 @@ export default function ServicesPage() {
   const { allowed, loading: loadingPermissions } = useAccess()
   const canCreate = allowed('services.create')
   const canEdit = allowed('services.edit')
+  const canSetPrices = allowed('services.set_prices')
   // While the permissions are read the buttons keep their place, so the list does not jump
   const showCreate = loadingPermissions || canCreate
   const showEdit = loadingPermissions || canEdit
@@ -51,21 +50,12 @@ export default function ServicesPage() {
     categories, error: categoriesError, refresh: readCategories, createCategory, updateCategory, deleteCategory,
   } = useCategories('services')
   const costPerMinuteCents = useCostPerMinute({ services, loading, clinicId, enabled: canCreate })
-  const { ensureReady, checking } = useRequirementsGuard(() => ({ clinicId: clinicId as string }))
 
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [deleting, setDeleting] = useState(false)
   // A slow save may end when another window is already open, and that one stays
   const close = () => setDialog((open) => (open === dialog ? null : open))
   const selected = dialog && 'service' in dialog ? dialog.service : null
-
-  const openCreate = async () => {
-    if (checking) return
-    // A service is made of supplies, so the first ones have to exist. While that is not known, the window opens and says why
-    const unknown = clinicSupplies.loading || clinicSupplies.loadFailed
-    if (unknown || clinicSupplies.supplies.length > 0 || (await ensureReady('create_service')).allowed) setDialog({ kind: 'create' })
-    else toast.info(t('supplies_first'))
-  }
 
   const save = async (payload: Record<string, unknown>, newId?: string) => {
     const saved = selected ? await updateService(selected, payload) : await createService({ ...payload, id: newId })
@@ -129,24 +119,24 @@ export default function ServicesPage() {
                   >
                     {t('manage_categories')}
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDialog({ kind: 'discount-all' })}
-                    className="w-full sm:w-auto h-11"
-                    disabled={!canEdit || services.length === 0}
-                  >
-                    <Percent className="h-4 w-4 mr-2" />
-                    {t('apply_bulk_discount')}
-                  </Button>
+                  {(loadingPermissions || canSetPrices) && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setDialog({ kind: 'discount-all' })}
+                      className="w-full sm:w-auto h-11"
+                      disabled={!canEdit || services.length === 0}
+                    >
+                      <Percent className="h-4 w-4 mr-2" />
+                      {t('apply_bulk_discount')}
+                    </Button>
+                  )}
                 </>
               )}
               {showCreate && (
                 <Button
-                  onClick={openCreate}
+                  onClick={() => setDialog({ kind: 'create' })}
                   disabled={!canCreate}
-                  // Not disabled while it checks, because it would lose the keyboard
-                  aria-disabled={checking}
-                  className="w-full sm:w-auto h-11 aria-disabled:opacity-50"
+                  className="w-full sm:w-auto h-11"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   {t('add_service')}
@@ -170,6 +160,7 @@ export default function ServicesPage() {
             loading={loading}
             categories={categories as any}
             canEdit={canEdit}
+            canSetPrices={canSetPrices}
             canDelete={allowed('services.delete')}
             onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
             onEdit={(service) => setDialog({ kind: 'edit', service })}
@@ -184,6 +175,7 @@ export default function ServicesPage() {
             clinicSupplies={clinicSupplies}
             categories={categories as any}
             costPerMinuteCents={costPerMinuteCents}
+            canSetPrices={canSetPrices}
             onClose={close}
             onSave={save}
           />

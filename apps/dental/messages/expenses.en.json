@@ -19,7 +19,7 @@
       "recurringTitle": "Recurring",
       "recurringSubtitle": "Marked as recurring",
       "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses, without the ones that depend on treatments, such as materials, laboratory or specialist payments."
+      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance compares fixed expenses with the plan of the whole month, even when the month is half way. It leaves out the ones that depend on treatments, such as materials, laboratory or specialist payments, and the equipment you bought as an asset, which counts every month through its wear."
     },
     "filters": {
       "title": "Filters",
@@ -53,6 +53,8 @@
       "recurring": "Recurring",
       "recurringYes": "Recurring",
       "recurringNo": "No",
+      "arrivalPending": "Not in the inventory yet: confirm that it arrived",
+      "confirmArrival": "Confirm that it arrived",
       "searchPlaceholder": "Search by concept, vendor or category",
       "emptyTitle": "No expenses yet",
       "emptyDescription": "Start by registering your first expense to see it here.",
@@ -61,6 +63,7 @@
       "noMatchDescription": "Change the search or the filters to see more expenses."
     },
     "form": {
+      "boughtAsset": "This expense added “{name}” to Assets. What you change here does not change the asset. If you need to, correct it there too.",
       "createTitle": "Register expense",
       "editTitle": "Edit expense",
       "sections": {
@@ -90,6 +93,7 @@
         "recurrenceIntervalYearly": "Yearly",
         "recurrenceDay": "Repeat day",
         "recurrenceDayHelp": "From 1 to 31. In shorter months it is added on the last day.",
+        "repeatedAmountNotice": "The new amount also corrects the expense of {date}. The ones already created after it stay the same, and the next ones will come with this amount.",
         "relatedSupply": "Update inventory for",
         "relatedSupplyNone": "Do not update inventory",
         "relatedFixedCost": "Link to fixed cost",
@@ -106,6 +110,8 @@
         "yearlyHelp": "It is added every year on the same date.",
         "generatedHelp": "This expense was added automatically by a recurring expense. To change or stop the repetition, edit the expense marked as recurring.",
         "quantityHelp": "The stock grows with all the portions of each one.",
+        "quantityHelpRepeated": "The stock grows with all the portions of each one. The repeated purchases add to it when you confirm that they arrived.",
+        "quantityHelpArrival": "The stock grows when you confirm that it arrived, from the menu of this expense in the list.",
         "categoryPlaceholder": "Choose a category",
         "subcategoryNone": "No subcategory",
         "keptLink": "Keeps the one it had"
@@ -136,7 +142,6 @@
         "low": "Low"
       },
       "budgetOver": "This month you are {percentage}% over budget",
-      "budgetUnder": "This month you are {percentage}% under budget",
       "more": "and {count} more in Supplies"
     },
     "charts": {
@@ -156,7 +161,8 @@
         "title": "Delete expense",
         "description": "This will permanently delete \"{description}\".",
         "recurringNote": "It will not repeat any more. The expenses it already created stay.",
-        "stockNote": "What it added to the inventory will be taken out too."
+        "stockNote": "What it added to the inventory will be taken out too.",
+        "assetNote": "The asset “{name}” will stay in Assets and in your costs. If you no longer have it, delete it there too."
       }
     },
     "messages": {
@@ -167,6 +173,7 @@
       "updateError": "Could not update the expense.",
       "deleteSuccess": "Expense deleted.",
       "deleteError": "Could not delete the expense.",
+      "arrived": "{portions, plural, one {# portion} other {# portions}} of {supply} added to the inventory.",
       "hiddenByFilters": "It is not in the list because the filters you chose leave it out.",
       "loadError": "The expenses could not be loaded",
       "chartsLoadError": "The charts and the alerts could not be loaded",

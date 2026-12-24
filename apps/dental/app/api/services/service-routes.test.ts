@@ -9,6 +9,7 @@ let tables: Record<string, Row[]> = {}
 let failing: string | null = null
 let signedIn = true
 let allowed = true
+let setsPrices = true
 const calls: string[] = []
 const upsert = vi.fn()
 const patch = vi.fn()
@@ -34,7 +35,8 @@ vi.mock('@/lib/clinic', () => ({
       : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions', () => ({
-  forbiddenIfMissingPermission: async () => (allowed ? null : Response.json({ error: 'Forbidden' }, { status: 403 })),
+  forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
+    allowed && (setsPrices || permission !== 'services.set_prices') ? null : Response.json({ error: 'Forbidden' }, { status: 403 }),
 }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
@@ -68,6 +70,7 @@ beforeEach(() => {
   failing = null
   signedIn = true
   allowed = true
+  setsPrices = true
   calls.length = 0
   for (const mock of [upsert, patch, remove]) mock.mockClear()
   tables = {
@@ -124,6 +127,32 @@ describe('PUT /api/services/[id]', () => {
     expect(saved()).toMatchObject({ price_cents: 74950, original_price_cents: 89950, discount_value: 150 })
   })
 
+  it('does not touch with the discount for all the one that somebody put by hand', async () => {
+    const general = { discount_type: 'percentage', discount_value: 5, discount_reason: null, discount_is_general: true }
+    const response = await update(general)
+    expect(response.status).toBe(200)
+    expect((await response.json()).data).toMatchObject({ price_cents: 80955, discount_value: 10, discount_reason: 'Verano' })
+    expect(calls).toEqual([])
+
+    await update(general, 'limpieza')
+    expect(saved()).toMatchObject({ price_cents: 61750, original_price_cents: 65000, discount_value: 5, discount_is_general: true })
+  })
+
+  it('remembers which discounts came from the one for all, until somebody puts another by hand', async () => {
+    Object.assign(tables.services[0], { discount_is_general: true })
+    await update({ discount_type: 'percentage', discount_value: 15, discount_is_general: true })
+    expect(saved()).toMatchObject({ price_cents: 76458, discount_is_general: true })
+    patch.mockClear()
+    await update({ original_price_cents: 100000 })
+    expect(saved()).not.toHaveProperty('discount_is_general')
+    patch.mockClear()
+    await update({ discount_value: 20 })
+    expect(saved()).toMatchObject({ discount_value: 20, discount_is_general: false })
+    patch.mockClear()
+    await update({ discount_type: 'none' })
+    expect(saved()).toMatchObject({ discount_type: 'none', discount_is_general: false })
+  })
+
   it('starts from the price patients pay when its original is out of date', async () => {
     Object.assign(tables.services[1], { price_cents: 70000 })
     await update({ discount_type: 'percentage', discount_value: 10 }, 'limpieza')
@@ -161,6 +190,31 @@ describe('PUT /api/services/[id]', () => {
     expect(calls).toEqual([])
   })
 
+  describe('when somebody else changed the recipe while the window was open', () => {
+    const opened = [{ supply_id: 'guantes', qty: 2 }, { supply_id: 'anestesia', qty: 1 }, { supply_id: 'algodon', qty: 10 }]
+    const threeGloves = [{ supply_id: 'guantes', qty: 3 }, opened[1], opened[2]]
+
+    it('saves nothing, so what the other person added is not lost', async () => {
+      tables.service_supplies.push({ id: 'r5', service_id: 'resina', supply_id: 'alcohol', qty: 1 })
+      const response = await update({ name: 'Resina compuesta', supplies: threeGloves, recipe_before: opened })
+      expect(response.status).toBe(409)
+      expect(await response.json()).toEqual({ error: 'recipe_changed', message: 'services.errors.recipe_changed' })
+      expect(calls).toEqual([])
+    })
+
+    it('saves when the recipe is still the one that was opened, in any order', async () => {
+      expect((await update({ supplies: threeGloves, recipe_before: [...opened].reverse() })).status).toBe(200)
+      expect(patch).toHaveBeenCalledWith('service_supplies', 'r1', expect.objectContaining({ qty: 3 }))
+      expect(saved()).not.toHaveProperty('recipe_before')
+    })
+
+    it('accepts again the same recipe when the answer of the first time got lost', async () => {
+      tables.service_supplies[0].qty = 3
+      expect((await update({ supplies: threeGloves, recipe_before: opened })).status).toBe(200)
+      expect(calls).toEqual(['patch services'])
+    })
+  })
+
   it('does not accept the name of another service', async () => {
     const response = await update({ name: ' limpieza DENTAL ' })
     expect(response.status).toBe(409)
@@ -192,6 +246,34 @@ describe('PUT /api/services/[id]', () => {
     expect(calls).toEqual([])
   })
 
+  describe('with $150 off', () => {
+    beforeEach(() => {
+      Object.assign(tables.services[0], { original_price_cents: 120000, price_cents: 105000, discount_type: 'fixed', discount_value: 150 })
+    })
+
+    it('does not accept a price below that discount, which would charge nothing', async () => {
+      const response = await update({ original_price_cents: 10000 })
+      expect(response.status).toBe(400)
+      expect((await response.json()).message).toBe('services.errors.discount_over_price')
+      expect((await update({ discount_value: 1200.01 })).status).toBe(400)
+      expect(calls).toEqual([])
+      expect((await update({ original_price_cents: 15000 })).status).toBe(200)
+      expect(saved()).toMatchObject({ original_price_cents: 15000, price_cents: 0 })
+    })
+
+    it('still edits a service that was stored like that', async () => {
+      Object.assign(tables.services[0], { original_price_cents: 10000, price_cents: 0 })
+      expect((await update({ name: 'Extracción simple' })).status).toBe(200)
+      expect((await update({ name: 'Extracción', original_price_cents: 10000, discount_type: 'fixed', discount_value: 150 })).status).toBe(200)
+      expect((await update({ original_price_cents: 12000 })).status).toBe(400)
+    })
+
+    it('leaves the discount for all as it is, because its window says how many end up free', async () => {
+      expect((await update({ discount_type: 'fixed', discount_value: 700, discount_is_general: true }, 'limpieza')).status).toBe(200)
+      expect(saved()).toMatchObject({ original_price_cents: 65000, price_cents: 0 })
+    })
+  })
+
   it('does not reach the services of another clinic', async () => {
     expect((await update({ name: 'X' }, 'ajena')).status).toBe(404)
     expect((await update({ name: 'X' }, 'nadie')).status).toBe(404)
@@ -200,6 +282,13 @@ describe('PUT /api/services/[id]', () => {
 })
 
 describe('POST /api/services', () => {
+  it('does not create a service whose discount in pesos is bigger than its price', async () => {
+    const response = await create({ original_price_cents: 10000, discount_type: 'fixed', discount_value: 150 })
+    expect(response.status).toBe(400)
+    expect((await response.json()).message).toBe('services.errors.discount_over_price')
+    expect(calls).toEqual([])
+  })
+
   it('saves the price before the discount, the markup and a recipe with decimals', async () => {
     const response = await create({
       original_price_cents: 89950, margin_pct: 80, discount_type: 'percentage', discount_value: 10,
@@ -219,7 +308,9 @@ describe('POST /api/services', () => {
 
   it('keeps accepting a target price in pesos, and the cost with its markup', async () => {
     expect((await (await create({ target_price: 2500 })).json()).data.price_cents).toBe(250000)
-    expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(13000)
+    // 100.00 x 1.3 = 130.00, to the nearest 50 pesos like the form
+    expect((await (await create({ target_price: 0, base_price_cents: 10000, margin_pct: 30 })).json()).data.price_cents).toBe(15000)
+    expect((await (await create({ base_price_cents: 50000 })).json()).data).toMatchObject({ price_cents: 70000, margin_pct: 40 })
   })
 
   it('does not accept a service without its minutes, because it would have no cost and no price', async () => {
@@ -332,6 +423,91 @@ describe('GET /api/services', () => {
     const { data } = await (await GET_COST(request('GET'), { params: { id: 'resina' } })).json()
     expect(data).toMatchObject({ fixed_cost_cents: 25080, variable_cost_cents: 2904, total_cost_cents: 27984 })
   })
+})
+
+describe('somebody who cannot set prices', () => {
+  const created = () => upsert.mock.calls.find(([table]) => table === 'services')?.[2] as Row
+  const refusal = { error: 'price_permission', message: 'price_permission' }
+
+  beforeEach(() => {
+    setsPrices = false
+  })
+
+  it('edits the rest of the service, and its price stays although the cost changes', async () => {
+    const response = await update({
+      name: 'Resina de una cara', category: 'Estética', est_minutes: 90, description: null, supplies: [{ supply_id: 'guantes', qty: 4 }],
+    })
+    expect(response.status).toBe(200)
+    expect(Object.keys(saved()).sort()).toEqual(['category', 'description', 'est_minutes', 'name', 'updated_at'])
+    expect((await response.json()).data).toMatchObject({ price_cents: 80955, margin_pct: 80, discount_value: 10 })
+  })
+
+  it.each([
+    ['the price', { original_price_cents: 1000 }],
+    ['the price in pesos', { target_price: 1200 }],
+    ['the markup', { margin_pct: 5 }],
+    ['the discount', { discount_value: 50 }],
+    ['the type of discount', { discount_type: 'fixed' }],
+    ['the reason of the discount', { discount_reason: 'Navidad' }],
+    ['the discount by taking it off', { discount_type: 'none' }],
+  ])('does not move %s, and nothing else of that request is saved', async (_what, body) => {
+    const response = await update({ name: 'Otra', supplies: [], ...body })
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual(refusal)
+    expect(calls).toEqual([])
+  })
+
+  it('does not put a discount on a service that had none', async () => {
+    expect((await update({ discount_type: 'percentage', discount_value: 100 }, 'limpieza')).status).toBe(403)
+    expect((await update({ price_cents: 1 }, 'limpieza')).status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  it('can send back the price that was already there', async () => {
+    const same = { original_price_cents: 89950, margin_pct: 80, discount_type: 'percentage', discount_value: 10, discount_reason: 'Verano' }
+    expect((await update({ name: 'Resina de una cara', ...same })).status).toBe(200)
+    expect((await update({ name: 'Limpieza', price_cents: 65000, discount_type: 'none', discount_value: 0 }, 'limpieza')).status).toBe(200)
+  })
+
+  it('does not take a service out of the discount for all by sending back the same one', async () => {
+    Object.assign(tables.services[0], { discount_is_general: true })
+    const response = await update({ discount_type: 'percentage', discount_value: 10, discount_reason: 'Verano' })
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual(refusal)
+    expect(calls).toEqual([])
+  })
+
+  it('creates a service with the price that its cost proposes', async () => {
+    // 60 minutes at $4.18 and two pairs of gloves at $1.90: $254.60, that with 40% goes to $350
+    const response = await create({ supplies: [{ supply_id: 'guantes', qty: 2 }] })
+    expect(response.status).toBe(201)
+    expect(created()).toMatchObject({ original_price_cents: 35000, price_cents: 35000, margin_pct: 40, discount_type: 'none' })
+  })
+
+  it.each([
+    ['a price', { original_price_cents: 100 }],
+    ['a cost', { base_price_cents: 100 }],
+    ['a markup', { margin_pct: 0 }],
+    ['a discount', { discount_type: 'percentage', discount_value: 90 }],
+  ])('does not create it with %s of their own', async (_what, body) => {
+    const response = await create(body)
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual(refusal)
+    expect(calls).toEqual([])
+  })
+
+  it('does not create a free service when the costs of the clinic are missing', async () => {
+    tables.settings_time = []
+    const response = await create({})
+    expect(response.status).toBe(400)
+    expect((await response.json()).message).toBe('services.errors.price_unknown')
+    expect(calls).toEqual([])
+  })
+})
+
+it('proposes the price of a new service that comes without one', async () => {
+  await create({})
+  expect(upsert.mock.calls.find(([table]) => table === 'services')?.[2]).toMatchObject({ price_cents: 35000, margin_pct: 40 })
 })
 
 it('says in the language of the person that the session ended', async () => {
