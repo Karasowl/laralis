@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/auth/current-user'
-import { resolveClinicContext } from '@/lib/clinic'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { clinicActor } from '@/lib/security/clinic-actor'
 import { resetClinic } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
 
@@ -22,8 +21,7 @@ const INITIAL_SETUP_RESET_DISABLED_MESSAGE =
 /** Empties the clinic the person is looking at. Other clinics and workspaces are not touched. */
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = cookies()
-    const { user } = await getCurrentUser(cookieStore)
+    const { user } = await getCurrentUser(cookies())
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const body = await readJson(request)
@@ -40,16 +38,8 @@ export async function POST(request: NextRequest) {
     }
     if (!clinicId) return NextResponse.json({ error: 'No clinic found for reset' }, { status: 400 })
 
-    const context = await resolveClinicContext({ requestedClinicId: clinicId, cookieStore })
-    if ('error' in context) {
-      return NextResponse.json({ error: context.error.message }, { status: context.error.status })
-    }
-    // resolveClinicContext falls back to another clinic of the person when this one is not theirs.
-    if (context.clinicId !== clinicId) {
-      return NextResponse.json({ error: 'Clinic access denied' }, { status: 403 })
-    }
-    const forbidden = await forbiddenIfMissingPermission(context.userId, clinicId, 'export_import.import')
-    if (forbidden) return forbidden
+    const actor = await clinicActor('export_import.import', clinicId)
+    if ('error' in actor) return actor.error
 
     return NextResponse.json({ success: true, deleted: await resetClinic(clinicId) })
   } catch (error) {

@@ -3,11 +3,10 @@
  * every route that reads or changes memberships has to go through here.
  */
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { resolveClinicContext } from '@/lib/clinic'
 import { getConvexDocumentByLegacyId, listConvexDocumentsByWorkspace } from '@/lib/convex/server'
-import { forbiddenIfMissingPermission, userHasPermission, type Permission } from '@/lib/permissions'
+import { userHasPermission, type Permission } from '@/lib/permissions'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
+import { clinicActor } from './clinic-actor'
 import { listVisibleClinics } from './visible-clinics'
 
 type Row = Record<string, unknown>
@@ -40,18 +39,10 @@ export async function teamActor(
   permission: Permission,
   requested: { clinicId?: string | null; workspaceId?: string | null } = {}
 ): Promise<TeamActor | Failure> {
-  const context = await resolveClinicContext({ requestedClinicId: requested.clinicId ?? null, cookieStore: cookies() })
-  if ('error' in context) {
-    return { error: NextResponse.json({ error: context.error.message }, { status: context.error.status }) }
-  }
-
-  const { userId, clinicId } = context
+  const asked = await clinicActor(permission, requested.clinicId)
+  if ('error' in asked) return asked
+  const { userId, clinicId } = asked
   const denied = () => ({ error: teamError(403, 'ACCESS_DENIED', 'Access denied') })
-  // resolveClinicContext falls back to another clinic of the person when this one is not theirs.
-  if (requested.clinicId && requested.clinicId !== clinicId) return denied()
-
-  const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission)
-  if (forbidden) return { error: forbidden }
 
   const clinic = (await getConvexDocumentByLegacyId('clinics', clinicId)) as Row | null
   const workspaceId = clinic?.workspace_id ? String(clinic.workspace_id) : null

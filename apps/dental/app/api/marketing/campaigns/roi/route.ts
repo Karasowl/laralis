@@ -62,8 +62,8 @@ async function getCampaignROIFromConvex(
   const campaigns = campaignRows
     .map(normalizeConvexRecord)
     .filter((campaign) => {
-      // Mirror Supabase `.eq('is_archived', false)` (excludes NULL too).
-      if (!includeArchived && campaign.is_archived !== false) return false;
+      // Convex has no defaults: a campaign without the field was never archived.
+      if (!includeArchived && campaign.is_archived === true) return false;
       if (platformId && campaign.platform_id !== platformId) return false;
       return true;
     });
@@ -87,6 +87,7 @@ async function getCampaignROIFromConvex(
   const categoryRows = await listConvexTable('categories', 10000) as ImportedRecord[];
   const platformById = new Map<string, ImportedRecord>();
   for (const row of categoryRows) {
+    if (row.clinic_id && row.clinic_id !== clinicId) continue;
     const ids = [row.id, row.legacyId].filter(Boolean).map((id) => String(id));
     for (const id of ids) platformById.set(id, row);
   }
@@ -183,7 +184,8 @@ async function getCampaignROIFromConvex(
       id: campaign.id,
       name: campaign.name,
       platform_id: campaign.platform_id,
-      platform_name: platform?.display_name || platform?.name || 'Unknown',
+      // Without a platform the screen shows nothing here: this text is never translated.
+      platform_name: platform?.display_name || platform?.name || '',
       investmentCents,
       revenueCents,
       patientsCount,

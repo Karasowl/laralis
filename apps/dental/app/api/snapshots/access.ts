@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { resolveClinicContext } from '@/lib/clinic'
 import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
-import { forbiddenIfMissingPermission, type Permission } from '@/lib/permissions'
+import type { Permission } from '@/lib/permissions'
+import { clinicActor } from '@/lib/security/clinic-actor'
 import { SnapshotError, toStoredRow, type StoredRow } from '@/lib/snapshots'
 
 type Row = Record<string, unknown>
@@ -29,19 +28,9 @@ export async function backupAccess(
   permission: Permission,
   options: { requestedClinicId?: string | null; ownerOnly?: boolean } = {}
 ): Promise<(BackupActor & { isOwner: boolean }) | { error: NextResponse }> {
-  const requestedClinicId = options.requestedClinicId ?? null
-  const context = await resolveClinicContext({ requestedClinicId, cookieStore: cookies() })
-  if ('error' in context) {
-    return { error: NextResponse.json({ error: context.error.message }, { status: context.error.status }) }
-  }
-
-  const { clinicId, userId } = context
-  // resolveClinicContext falls back to another clinic of the person when this one is not theirs.
-  if (requestedClinicId && requestedClinicId !== clinicId) {
-    return { error: NextResponse.json({ error: 'Clinic access denied' }, { status: 403 }) }
-  }
-  const forbidden = await forbiddenIfMissingPermission(userId, clinicId, permission)
-  if (forbidden) return { error: forbidden }
+  const actor = await clinicActor(permission, options.requestedClinicId)
+  if ('error' in actor) return actor
+  const { clinicId, userId } = actor
 
   const isOwner = await ownsClinic(userId, clinicId)
   if (options.ownerOnly && !isOwner) {
