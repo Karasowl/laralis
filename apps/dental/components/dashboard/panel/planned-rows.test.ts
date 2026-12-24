@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlannedRows } from './planned-rows'
+import { normalizeCostCategory } from '@/lib/calc/metrics'
+import { EXPENSE_CATEGORIES, EXPENSE_SUBCATEGORIES } from '@/lib/types/expenses'
+import en from '@/messages/en.json'
+import enExpenses from '@/messages/expenses.en.json'
+import es from '@/messages/es.json'
+import esExpenses from '@/messages/expenses.es.json'
+import { buildPlannedRows, categoryMessage } from './planned-rows'
 
 const category = (name: string, planned: number, actual: number) => ({
   category: name,
@@ -27,5 +33,25 @@ describe('buildPlannedRows', () => {
 
   it('has no rows without categories', () => {
     expect(buildPlannedRows([])).toEqual([])
+  })
+})
+
+describe('categoryMessage', () => {
+  const read = (messages: object, path: string) =>
+    path.split('.').reduce<unknown>((part, key) => (part as Record<string, unknown> | undefined)?.[key], messages)
+
+  it('translates everything that the expense form offers, as the route names it', () => {
+    const offered = [...Object.values(EXPENSE_CATEGORIES), ...Object.values(EXPENSE_SUBCATEGORIES)]
+    for (const name of offered.map(normalizeCostCategory)) {
+      const message = categoryMessage(name)
+      expect(message, name).not.toBeNull()
+      expect(read({ ...es, ...esExpenses }, message!), name).toBeTypeOf('string')
+      expect(read({ ...en, ...enExpenses }, message!), name).toBeTypeOf('string')
+    }
+  })
+
+  it('leaves the names that the clinic typed as they are', () => {
+    expect(categoryMessage('Café para la sala')).toBeNull()
+    expect(categoryMessage('unknown')).toBeNull()
   })
 })

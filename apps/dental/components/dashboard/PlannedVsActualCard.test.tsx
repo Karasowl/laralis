@@ -48,4 +48,11 @@ describe('PlannedVsActualCard', () => {
     expect(screen.queryByText('periodOpenHint')).toBeNull()
     expect(screen.queryByText('-100.0%')).toBeNull()
   })
+
+  it('uses the names of the app for its own categories, and what the clinic typed for the rest', () => {
+    render(<PlannedVsActualCard data={answer([row('Renta', 0, 100), row('Equipos', 0, 200), row('Fotocopias', 0, 300)])} isFinished />)
+    expect(screen.getByText('dashboard.plannedVsActual.categories.rent')).toBeTruthy()
+    expect(screen.getByText('expenses.categories.equipos')).toBeTruthy()
+    expect(screen.getByText('Fotocopias')).toBeTruthy()
+  })
 })

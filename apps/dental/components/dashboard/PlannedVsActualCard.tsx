@@ -9,7 +9,7 @@ import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, Clock, Info, Min
 import { cn } from '@/lib/utils'
 import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
 import { usePanelCurrency } from './panel/PanelCurrency'
-import { buildPlannedRows, type PlannedRow } from './panel/planned-rows'
+import { buildPlannedRows, categoryMessage, type PlannedRow } from './panel/planned-rows'
 import { BADGE_TONES } from './panel/tones'
 
 interface PlannedVsActualCardProps {
@@ -20,22 +20,9 @@ interface PlannedVsActualCardProps {
   isUpcoming?: boolean
 }
 
-// The route groups the costs with these Spanish names, any other one was typed by the clinic
-const CATEGORY_KEYS: Record<string, string> = {
-  'Nómina': 'payroll',
-  'Renta': 'rent',
-  'Marketing': 'marketing',
-  'Servicios': 'utilities',
-  'Mantenimiento': 'maintenance',
-  'Limpieza': 'cleaning',
-  'Insumos': 'supplies',
-  'Seguros': 'insurance',
-  'Software': 'software',
-  'Sin categoría': 'uncategorized',
-}
-
 export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: PlannedVsActualCardProps) {
   const t = useTranslations('dashboard.plannedVsActual')
+  const tAll = useTranslations()
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format, formatPercent } = usePanelCurrency()
 
@@ -61,8 +48,8 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
 
   const rowName = (row: PlannedRow) => {
     if (!row.category) return t('otherCategories', { count: row.categories })
-    const key = CATEGORY_KEYS[row.category]
-    return key ? t(`categories.${key}`) : row.category
+    const message = categoryMessage(row.category)
+    return message ? tAll(message) : row.category
   }
 
   return (
