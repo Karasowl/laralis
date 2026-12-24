@@ -7,7 +7,7 @@ import { DeniedPanel } from '@/components/dashboard/panel/DeniedPanel'
 import { lazyPiece } from '@/components/dashboard/panel/LazyPiece'
 import { OverviewTab } from '@/components/dashboard/panel/OverviewTab'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
-import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
+import { NoClinics, PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
 import { TabSkeleton } from '@/components/dashboard/panel/PanelSkeletons'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
@@ -43,7 +43,7 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard')
   const tReports = useTranslations('reports')
   const [tab, setTab] = useState('overview')
-  const { clinic, access, loading, failed } = usePanelAccess()
+  const { clinic, access, loading, failed, noClinics } = usePanelAccess()
   const { range, comparison, granularity, setGranularity, filters, values, onChange } = usePanelFilters({
     periodOnly: tab !== 'overview',
   })
@@ -60,7 +60,7 @@ export default function DashboardPage() {
     setTab(next)
   }
 
-  const isDenied = !loading && !failed && !access.panel
+  const isDenied = !loading && !failed && !noClinics && !access.panel
   const clinicId = loading || failed ? undefined : clinic?.id
   const panelTab = {
     dataKey: clinicId ? `${clinicId}|${range.from}|${range.to}` : null,
@@ -75,9 +75,10 @@ export default function DashboardPage() {
           <PageHeader title={t('title')} subtitle={clinic ? t('subtitle', { clinic: clinic.name }) : '\u00A0'} />
 
           {failed && <PanelError onRetry={() => window.location.reload()} />}
+          {noClinics && <NoClinics />}
           {isDenied && <DeniedPanel />}
 
-          {!failed && !isDenied && (
+          {!failed && !noClinics && !isDenied && (
             <>
               <div
                 ref={filterBar}

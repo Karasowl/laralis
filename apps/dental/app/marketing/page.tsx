@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 import { useTranslations } from 'next-intl';
-import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices';
+import { NoClinics, PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices';
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access';
 import { usePanelQuery } from '@/components/dashboard/panel/use-panel-query';
 import { AppLayout } from '@/components/layouts/AppLayout';
@@ -15,18 +15,18 @@ import MarketingSettingsClient from '@/app/settings/marketing/MarketingSettingsC
  * routes of the campaigns do not. Before closing the door it asks with the rule of the routes.
  */
 function useCampaignsAccess() {
-  const { clinic, access, loading, failed } = usePanelAccess();
+  const { clinic, access, loading, failed, noClinics } = usePanelAccess();
   const asks = clinic !== null && !loading && !failed && !access.marketing;
   const answer = usePanelQuery<{ allowed: boolean }>(
     asks ? `/api/permissions/check?permission=campaigns.view&clinicId=${clinic.id}` : null
   );
 
-  return { failed, loading: loading || answer.loading, denied: answer.data?.allowed === false };
+  return { failed, noClinics, loading: loading || answer.loading, denied: answer.data?.allowed === false };
 }
 
 export default function MarketingPage() {
   const t = useTranslations('settings.marketing');
-  const { loading, failed, denied } = useCampaignsAccess();
+  const { loading, failed, noClinics, denied } = useCampaignsAccess();
   const skeleton = <Skeleton className="h-64 w-full" />;
 
   return (
@@ -35,9 +35,10 @@ export default function MarketingPage() {
         <PageHeader title={t('title')} subtitle={t('subtitle')} />
         {/* It waits for the clinic, so its lists are asked for once and never look empty meanwhile */}
         {failed && <PanelError onRetry={() => window.location.reload()} />}
+        {noClinics && <NoClinics />}
         {loading && skeleton}
-        {!failed && !loading && denied && <PanelDenied />}
-        {!failed && !loading && !denied && (
+        {denied && <PanelDenied />}
+        {!failed && !noClinics && !loading && !denied && (
           <Suspense fallback={skeleton}>
             <MarketingSettingsClient />
           </Suspense>

@@ -4421,7 +4421,10 @@
     "panel": {
       "loadError": "These numbers could not be loaded",
       "loadErrorHelp": "Check your internet connection and try again",
-      "periodUpcoming": "The period has not started yet"
+      "periodUpcoming": "The period has not started yet",
+      "noClinics": "This workspace has no clinics",
+      "noClinicsHelp": "Create a clinic or choose another workspace to get started.",
+      "goToClinics": "Go to my clinics"
     },
     "lowStock": {
       "title": "Alerts",

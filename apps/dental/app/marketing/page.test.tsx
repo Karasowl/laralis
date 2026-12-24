@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MarketingPage from './page'
 
-const state = vi.hoisted(() => ({ clinic: { id: 'clinic' }, loading: false, failed: false, access: { marketing: true } }))
+const state = vi.hoisted(() => ({
+  clinic: { id: 'clinic' }, loading: false, failed: false, noClinics: false, access: { marketing: true },
+}))
 
 vi.mock('@/components/dashboard/panel/use-panel-access', () => ({ usePanelAccess: () => state }))
 vi.mock('@/components/layouts/AppLayout', () => ({
@@ -21,7 +23,9 @@ let test = 0
 
 beforeEach(() => {
   test += 1
-  Object.assign(state, { clinic: { id: `clinic-${test}` }, loading: false, failed: false, access: { marketing: true } })
+  Object.assign(state, {
+    clinic: { id: `clinic-${test}` }, loading: false, failed: false, noClinics: false, access: { marketing: true },
+  })
   serverSays({ allowed: false })
 })
 afterEach(() => { vi.unstubAllGlobals() })
@@ -68,5 +72,12 @@ describe('MarketingPage', () => {
     render(<MarketingPage />)
     expect(screen.getByRole('button', { name: 'retry' })).toBeTruthy()
     expect(screen.queryByText('description')).toBeNull()
+  })
+
+  it('takes who has no clinic to the page where they are created', () => {
+    Object.assign(state, { clinic: null, noClinics: true })
+    render(<MarketingPage />)
+    expect(screen.getByRole('link', { name: 'goToClinics' }).getAttribute('href')).toBe('/settings/workspaces#clinics-section')
+    expect(screen.queryByText('campaigns')).toBeNull()
   })
 })

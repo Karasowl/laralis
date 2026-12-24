@@ -4689,7 +4689,10 @@
     "panel": {
       "loadError": "No se pudieron cargar estos datos",
       "loadErrorHelp": "Revisa tu conexión a internet y vuelve a intentarlo",
-      "periodUpcoming": "El período todavía no empieza"
+      "periodUpcoming": "El período todavía no empieza",
+      "noClinics": "Este espacio de trabajo no tiene clínicas",
+      "noClinicsHelp": "Crea una clínica o elige otro espacio de trabajo para empezar.",
+      "goToClinics": "Ir a mis clínicas"
     },
     "lowStock": {
       "title": "Alertas",

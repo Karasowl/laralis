@@ -2,9 +2,11 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Package, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Building, Package, RefreshCw } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/utils'
 import { NOTE_TONES, TEXT_TONES } from './tones'
 import { TOUCH_BUTTON } from './touch'
@@ -38,6 +40,27 @@ export function PanelDenied() {
       <AlertTitle>{t('title')}</AlertTitle>
       <AlertDescription>{t('description')}</AlertDescription>
     </Alert>
+  )
+}
+
+/** The workspace has no clinic, so there is nothing to wait for. */
+export function NoClinics() {
+  const t = useTranslations('dashboardComponents.panel')
+
+  return (
+    <Card>
+      <EmptyState
+        className="px-4 py-12"
+        icon={<Building aria-hidden="true" />}
+        title={t('noClinics')}
+        description={t('noClinicsHelp')}
+        action={
+          <Button asChild>
+            <Link href="/settings/workspaces#clinics-section">{t('goToClinics')}</Link>
+          </Button>
+        }
+      />
+    </Card>
   )
 }
 

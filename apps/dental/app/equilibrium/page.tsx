@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { currentMonthRange } from '@/components/dashboard/panel/panel-period'
 import { PanelCurrencyProvider, usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
-import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
+import { NoClinics, PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
 import { TOUCH_BUTTON } from '@/components/dashboard/panel/touch'
 import { useBreakEven, useBreakEvenNumbers } from '@/components/dashboard/panel/use-break-even'
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
@@ -220,7 +220,7 @@ function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: Equilibr
 }
 
 export default function EquilibriumPage() {
-  const { clinic, loading, failed, access } = usePanelAccess()
+  const { clinic, loading, failed, noClinics, access } = usePanelAccess()
 
   return (
     <AppLayout>
@@ -235,9 +235,10 @@ export default function EquilibriumPage() {
         </PanelCurrencyProvider>
       ) : (
         <EquilibriumFrame>
-          {failed
-            ? <PanelError onRetry={() => window.location.reload()} />
-            : loading ? <EquilibriumSkeleton /> : <PanelDenied />}
+          {failed && <PanelError onRetry={() => window.location.reload()} />}
+          {noClinics && <NoClinics />}
+          {loading && <EquilibriumSkeleton />}
+          {!failed && !noClinics && !loading && <PanelDenied />}
         </EquilibriumFrame>
       )}
     </AppLayout>

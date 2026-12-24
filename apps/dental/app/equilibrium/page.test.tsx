@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   clinic: { id: 'clinic', name: 'Centro' },
   loading: false,
   failed: false,
+  noClinics: false,
   access: { breakEven: true, reports: true, settings: true },
 }))
 
@@ -27,7 +28,11 @@ const ANSWERS: Record<string, unknown> = {
 const asked = () => vi.mocked(fetch).mock.calls.map(([address]) => String(address).split('?')[0])
 
 beforeEach(() => {
-  state.access = { breakEven: true, reports: true, settings: true }
+  Object.assign(state, {
+    clinic: { id: 'clinic', name: 'Centro' },
+    noClinics: false,
+    access: { breakEven: true, reports: true, settings: true },
+  })
   vi.stubGlobal('fetch', vi.fn(async (address: string) => new Response(JSON.stringify(ANSWERS[address.split('?')[0]] ?? {}))))
 })
 afterEach(() => { vi.unstubAllGlobals() })
@@ -52,5 +57,13 @@ describe('EquilibriumPage', () => {
     render(<EquilibriumPage />)
     expect(fetch).not.toHaveBeenCalled()
     expect(screen.getByText('description')).toBeTruthy()
+  })
+
+  it('says that there are no clinics instead of closing the door', () => {
+    Object.assign(state, { clinic: null, noClinics: true })
+    render(<EquilibriumPage />)
+    expect(screen.getByRole('link', { name: 'goToClinics' })).toBeTruthy()
+    expect(screen.queryByText('description')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
