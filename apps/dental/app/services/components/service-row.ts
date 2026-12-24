@@ -115,7 +115,10 @@ export function categoryLabeler(categories: CategoryOption[], translate?: (code:
   return (stored?: string | null): string | null => {
     const text = stored?.trim()
     if (!text) return null
-    return labels.get(normalizeText(text)) ?? (LOOKS_LIKE_ID.test(text) ? null : text)
+    const key = normalizeText(text)
+    // When the list could not be read, the ones that come with Laralis still have their name among the texts
+    const name = labels.get(key) ?? (categories.length === 0 ? translate?.(key) : undefined)
+    return name ?? (LOOKS_LIKE_ID.test(text) ? null : text)
   }
 }
 

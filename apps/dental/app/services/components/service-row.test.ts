@@ -146,4 +146,10 @@ describe('categoryLabeler', () => {
     expect(nameOf('laser')).toBe('Láser')
     expect(nameOf('otros')).toBe('Otros')
   })
+
+  it('names the ones that come with Laralis also when the list could not be read', () => {
+    const texts: Record<string, string> = { cirugia: 'Cirugía', otros: 'Otros' }
+    const nameOf = categoryLabeler([], (code) => texts[code])
+    expect(['otros', 'cirugia', 'Coronas'].map(nameOf)).toEqual(['Otros', 'Cirugía', 'Coronas'])
+  })
 })

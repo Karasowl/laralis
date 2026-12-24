@@ -19,6 +19,7 @@ import {
 } from './service-draft'
 import { ServiceForm } from './ServiceForm'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
+import { useCategoryLabeler } from './use-category-labeler'
 import { useRecipeSupplies, useSeveralSupplies, type ClinicSupplies } from './use-recipe-supplies'
 
 interface CategoryOption {
@@ -42,12 +43,12 @@ interface ServiceEditorModalProps {
 const NEW_SERVICE_CATEGORY = 'otros'
 
 /** Services keep the code or the name of their category. The selector only knows the name. */
-function categoryName(categories: CategoryOption[], stored: string): string {
+function categoryName(categories: CategoryOption[], stored: string): string | undefined {
   const wanted = stored.trim().toLowerCase()
   const match = categories.find((category) =>
     [category.display_name, category.name, category.code, category.id].some((key) => key?.toLowerCase() === wanted)
   )
-  return match?.display_name || match?.name || stored
+  return match?.display_name || match?.name || undefined
 }
 
 /** It is mounted when it opens, so each service starts with its own data. */
@@ -60,6 +61,7 @@ export function ServiceEditorModal({ service, clinicSupplies, categories, costPe
   }, [service])
   const form = useForm<ServiceDraft>({ resolver: zodResolver(serviceDraftSchema), defaultValues: initialDraft })
   const { prices, options } = useRecipeSupplies(clinicSupplies.supplies, service as any)
+  const labelOf = useCategoryLabeler(categories)
   const several = useSeveralSupplies(form)
   const save = useDialogSave(true, onSave, onClose)
 
@@ -93,7 +95,7 @@ export function ServiceEditorModal({ service, clinicSupplies, categories, costPe
           <FormProvider {...form}>
             <ServiceForm
               service={service}
-              categoryLabel={categoryName(categories, draft.category)}
+              categoryLabel={categoryName(categories, draft.category) ?? labelOf(draft.category) ?? draft.category}
               clinicSupplies={clinicSupplies}
               supplyOptions={options}
               onAddSeveral={() => several.setOpen(true)}
