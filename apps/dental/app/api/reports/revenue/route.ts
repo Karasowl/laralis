@@ -64,19 +64,22 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       rangeStart = parseLocalDate(from)
       rangeEnd = parseLocalDate(to)
     } else {
+      // Whole, like the filters of the dashboard: the same treatments in both screens
       switch (period) {
         case 'quarter':
           rangeStart = startOfQuarter(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 3, 0)
           break
         case 'year':
           rangeStart = startOfYear(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), 11, 31)
           break
         case 'month':
         default:
           rangeStart = startOfMonth(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 1, 0)
           break
       }
-      rangeEnd = now
     }
 
     if (Number.isNaN(rangeStart.getTime()) || Number.isNaN(rangeEnd.getTime())) {
