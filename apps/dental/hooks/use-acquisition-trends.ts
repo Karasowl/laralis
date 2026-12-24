@@ -8,6 +8,8 @@ interface MonthlyData {
 }
 
 interface AcquisitionTrendsResponse {
+  /** Size of each point of the chart. The name `month` in the data does not mean a month. */
+  granularity: 'day' | 'week' | 'month'
   data: MonthlyData[]
 }
 
@@ -46,6 +48,7 @@ export function useAcquisitionTrends(options: UseAcquisitionTrendsOptions = {}) 
 
   return {
     data: data?.data || [],
+    granularity: data?.granularity,
     loading,
     error,
     refetch: get
