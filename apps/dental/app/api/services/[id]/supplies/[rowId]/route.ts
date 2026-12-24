@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import type { ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
-import { clinicError } from '@/app/api/assets/clinic-error';
+import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
@@ -114,10 +114,7 @@ export async function DELETE(
 
   } catch (error) {
     console.error('Unexpected error in DELETE /api/services/[id]/supplies/[rowId]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }
 
@@ -228,9 +225,6 @@ export async function PUT(
 
   } catch (error) {
     console.error('Unexpected error in PUT /api/services/[id]/supplies/[rowId]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { readJson } from '@/lib/validation'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { clinicError } from '@/app/api/assets/clinic-error'
+import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import {
@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Tariffs saved successfully' })
   } catch (error) {
     console.error('Unexpected error in POST /api/tariffs:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return unexpectedError()
   }
 }
 
@@ -290,6 +290,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data: data || [] })
   } catch (error) {
     console.error('Unexpected error in GET /api/tariffs:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return unexpectedError()
   }
 }

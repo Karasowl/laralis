@@ -211,3 +211,11 @@ it('says in the language of the person that the session ended', async () => {
     expect([answer.status, (await answer.json()).error]).toEqual([401, 'auth.errors.sessionError'])
   }
 })
+
+it('explains in the language of the person that something broke inside', async () => {
+  tables = null as never
+  const answers = [await GET(send('GET', '?type=supplies')), await create('supplies', 'Resinas'), await rename('orto', 'Otra'), await remove('orto')]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).error]).toEqual([500, 'supplies.errors.unexpected'])
+  }
+})

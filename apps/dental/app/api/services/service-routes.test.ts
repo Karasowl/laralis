@@ -311,3 +311,19 @@ it('says in the language of the person that the session ended', async () => {
     expect([answer.status, (await answer.json()).error]).toEqual([401, 'sessionError'])
   }
 })
+
+it('explains in the language of the person that something broke inside', async () => {
+  const resina = { params: { id: 'resina' } }
+  failing = 'services'
+  const answers = [
+    await GET(request('GET')),
+    await create({}),
+    await update({ name: 'Otra' }),
+    await DELETE(request('DELETE'), resina),
+    await GET_COST(request('GET'), resina),
+    await SAVE_LINE(request('POST', { supply_id: 'guantes', qty: 1 }), resina),
+  ]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).message]).toEqual([500, 'unexpected'])
+  }
+})

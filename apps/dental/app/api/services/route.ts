@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
-import { clinicError } from '@/app/api/assets/clinic-error';
+import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
@@ -164,10 +164,7 @@ export async function GET(request: NextRequest) {
       logger.error('services.get.unexpected_error', {
         error: error instanceof Error ? error.message : String(error),
       });
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+      return unexpectedError();
     }
   });
 }
@@ -298,10 +295,7 @@ export async function POST(request: NextRequest) {
       logger.error('services.post.unexpected_error', {
         error: error instanceof Error ? error.message : String(error),
       });
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+      return unexpectedError();
     }
   });
 }

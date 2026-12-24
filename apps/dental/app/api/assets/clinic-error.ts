@@ -6,3 +6,9 @@ export async function clinicError({ status, message }: { status: number; message
   const text = status === 401 ? (await getTranslations('auth.errors'))('sessionError') : message;
   return NextResponse.json({ error: text, message: text }, { status });
 }
+
+/** Something broke inside. The log keeps the reason, and the person reads what to do */
+export async function unexpectedError() {
+  const text = (await getTranslations('supplies.errors'))('unexpected');
+  return NextResponse.json({ error: text, message: text }, { status: 500 });
+}

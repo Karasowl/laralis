@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
-import { clinicError } from '@/app/api/assets/clinic-error';
+import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { readJson } from '@/lib/validation';
@@ -115,10 +115,7 @@ export async function GET(
     return NextResponse.json({ data: transformedData });
   } catch (error) {
     console.error('Unexpected error in GET /api/services/[id]/supplies:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }
 
@@ -250,10 +247,7 @@ export async function POST(
 
   } catch (error) {
     console.error('Unexpected error in POST /api/services/[id]/supplies:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }
 
@@ -338,9 +332,6 @@ export async function DELETE(
 
   } catch (error) {
     console.error('Unexpected error in DELETE /api/services/[id]/supplies:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }
