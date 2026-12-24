@@ -195,6 +195,35 @@ describe('the money of a treatment that is owed', () => {
   })
 })
 
+describe('the warning that somebody else has that hour', () => {
+  it('does not ask about the appointment that is being saved', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let finish = (_result: { ok: boolean }) => {}
+    const onCreate = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve }))
+    try {
+      render(
+        <TreatmentDialog
+          target={{ kind: 'create', values: { patient_id: 'p1', service_id: 's1', sale_price: 500 } }}
+          onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+          loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={onCreate} onUpdate={vi.fn()}
+        />
+      )
+      fireEvent.change(document.getElementById('treatment-treatment_time')!, { target: { value: '10:00' } })
+      fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+      await waitFor(() => expect(onCreate).toHaveBeenCalled())
+      await act(() => vi.advanceTimersByTimeAsync(3000))
+      expect(fetchMock).not.toHaveBeenCalled()
+
+      // It was not saved, so the hour matters again
+      await act(async () => finish({ ok: false }))
+      await act(() => vi.advanceTimersByTimeAsync(600))
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('a treatment saved before the rules of today', () => {
   const old = { ...treatment, treatment_date: '2099-01-15', treatment_time: null } as unknown as Treatment
 

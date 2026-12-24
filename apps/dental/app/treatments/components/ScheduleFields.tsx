@@ -44,6 +44,7 @@ export function ScheduleFields({
     time: status === 'pending' && !readOnly ? time : undefined,
     minutes,
     treatmentId,
+    isSaving: form.formState.isSubmitting,
   })
 
   return (
@@ -143,10 +144,11 @@ interface Schedule {
   time?: string
   minutes?: number
   treatmentId?: string
+  isSaving: boolean
 }
 
 /** Asks who already has that time, half a second after the person stops typing */
-function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
+function useScheduleConflicts({ date, time, minutes, treatmentId, isSaving }: Schedule) {
   const clinicId = useClinicId()
   const [state, setState] = useState<{ checking: boolean; conflicts: ConflictDetail[] }>({
     checking: false,
@@ -154,6 +156,11 @@ function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
   })
 
   useEffect(() => {
+    // A new one would clash with itself. If it is not saved, this asks again
+    if (isSaving) {
+      setState((current) => ({ ...current, checking: false }))
+      return
+    }
     if (!date || !time) {
       setState({ checking: false, conflicts: [] })
       return
@@ -190,7 +197,7 @@ function useScheduleConflicts({ date, time, minutes, treatmentId }: Schedule) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [clinicId, date, time, minutes, treatmentId])
+  }, [clinicId, date, time, minutes, treatmentId, isSaving])
 
   return state
 }
