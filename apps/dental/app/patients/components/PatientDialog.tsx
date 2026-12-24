@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { DiscardDialog } from '@/app/treatments/components/DiscardDialog'
+import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { focusField } from '@/app/treatments/components/PickerField'
-import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
+import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
 import { usePatientOrigins, type PatientSaveResult } from '@/hooks/use-patients'
 import type { Patient } from '@/lib/types'
@@ -47,13 +47,18 @@ export function PatientDialog({
   const form = useForm<ZPatientForm>({
     resolver: zodResolver(zPatientForm),
     defaultValues: emptyPatientForm(getLocalDateISO()),
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
   /** The values as they were when the form was opened */
   const opened = useRef<ZPatientForm>(form.getValues())
   /** The same until it is saved, so trying again after losing the connection is the same patient */
   const requestId = useRef<string>()
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const { isSubmitting } = form.formState
+  const { requestClose, question } = useCarefulClose({
+    isSaving: isSubmitting,
+    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
+    onClose,
+  })
   const patient = useLastShown(target)?.patient
   useWindowFocus(target !== null)
 
@@ -86,12 +91,6 @@ export function PatientDialog({
     else if (result.fieldError) showError(result.fieldError.field, result.fieldError.message)
   }, (errors) => focusField(`patient-${FIELD_ORDER.find((field) => errors[field])}`))
 
-  const requestClose = () => {
-    const hasChanges = JSON.stringify(form.getValues()) !== JSON.stringify(opened.current)
-    if (hasChanges) setConfirmingDiscard(true)
-    else onClose()
-  }
-
   return (
     <>
       <FormModal
@@ -100,6 +99,7 @@ export function PatientDialog({
         title={t(patient ? 'patients.edit_patient' : 'patients.create_patient')}
         description={patient ? undefined : t('patients.formDescription')}
         onSubmit={(event: FormEvent) => submit(event)}
+        isSubmitting={isSubmitting}
         cancelLabel={t('common.cancel')}
         submitLabel={t('common.save')}
         maxWidth="2xl"
@@ -108,14 +108,7 @@ export function PatientDialog({
         <PatientFormUnified form={form} patients={patients} origins={origins} patient={patient} />
       </FormModal>
 
-      <DiscardDialog
-        open={confirmingDiscard}
-        onKeepEditing={() => setConfirmingDiscard(false)}
-        onDiscard={() => {
-          setConfirmingDiscard(false)
-          onClose()
-        }}
-      />
+      {question}
     </>
   )
 }

@@ -32,10 +32,10 @@ import {
   type TreatmentChanges,
   type TreatmentFormData,
 } from '../treatment-form-values'
-import { DiscardDialog } from './DiscardDialog'
+import { useCarefulClose } from './DiscardDialog'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
-import { FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
+import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
 
 export type TreatmentDialogTarget =
   | { kind: 'create'; values: Partial<TreatmentFormData> }
@@ -91,14 +91,19 @@ export function TreatmentDialog({
   const form = useForm<TreatmentFormData>({
     resolver,
     defaultValues: emptyTreatmentForm(getLocalDateISO()),
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
   /** The values as they were when the form was opened */
   const opened = useRef<TreatmentFormData>(form.getValues())
   /** The same until it is saved, so trying again after losing the connection does not add another one */
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const { isSubmitting } = form.formState
+  const { requestClose, question } = useCarefulClose({
+    isSaving: isSubmitting,
+    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
+    onClose,
+  })
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
   useWindowFocus(target !== null)
@@ -253,12 +258,6 @@ export function TreatmentDialog({
     if (event.target === event.currentTarget) return submit(event)
   }
 
-  const requestClose = () => {
-    const hasChanges = JSON.stringify(form.getValues()) !== JSON.stringify(opened.current)
-    if (hasChanges) setConfirmingDiscard(true)
-    else onClose()
-  }
-
   return (
     <>
       <FormModal
@@ -269,7 +268,7 @@ export function TreatmentDialog({
         )}
         showFooter={!readOnly}
         onSubmit={handleSubmit}
-        isSubmitting={form.formState.isSubmitting}
+        isSubmitting={isSubmitting}
         cancelLabel={t('common.cancel')}
         submitLabel={t('common.save')}
         maxWidth="2xl"
@@ -295,14 +294,7 @@ export function TreatmentDialog({
         />
       </FormModal>
 
-      <DiscardDialog
-        open={confirmingDiscard}
-        onKeepEditing={() => setConfirmingDiscard(false)}
-        onDiscard={() => {
-          setConfirmingDiscard(false)
-          onClose()
-        }}
-      />
+      {question}
     </>
   )
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FormModal } from '@/components/ui/form-modal'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { DeleteDialog } from './DeleteDialog'
-import { DiscardDialog } from './DiscardDialog'
+import { DiscardDialog, useCarefulClose } from './DiscardDialog'
 import { PaymentDialog } from './PaymentDialog'
-import { useLastShown } from './window-helpers'
+import { useLastShown, useWindowFocus } from './window-helpers'
 
 const treatment = { id: 'treatment-1', price_cents: 10000, amount_paid_cents: 0, pending_balance_cents: 10000 }
 const saved = vi.fn(async () => ({ ok: true }))
@@ -31,6 +32,19 @@ function Page({ Window }: { Window: (props: OpenProps) => JSX.Element }) {
   )
 }
 
+/** What the browser of the phone gives to hear the Back button. jsdom does not have it */
+class FakeCloseWatcher {
+  static waiting: FakeCloseWatcher[] = []
+  onclose: (() => void) | null = null
+  constructor() {
+    FakeCloseWatcher.waiting.push(this)
+  }
+  destroy() {
+    FakeCloseWatcher.waiting = FakeCloseWatcher.waiting.filter((watcher) => watcher !== this)
+  }
+}
+const goBack = () => act(() => FakeCloseWatcher.waiting.pop()?.onclose?.())
+
 describe('the windows of the zone', () => {
   it.each(Object.keys(windows))('%s takes the keyboard in and gives it back', async (name) => {
     render(<Page Window={windows[name]} />)
@@ -43,6 +57,44 @@ describe('the windows of the zone', () => {
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
+  describe('with the Back button of the phone', () => {
+    beforeEach(() => vi.stubGlobal('CloseWatcher', FakeCloseWatcher))
+    afterEach(() => vi.unstubAllGlobals())
+
+    it.each(Object.keys(windows))('%s closes, and the next touch is of the page again', async (name) => {
+      render(<Page Window={windows[name]} />)
+      fireEvent.click(screen.getByText('opener'))
+      const role = /refund|delete/.test(name) ? 'alertdialog' : 'dialog'
+      await screen.findByRole(role)
+
+      goBack()
+      await waitFor(() => expect(screen.queryByRole(role)).toBeNull())
+      expect(FakeCloseWatcher.waiting).toHaveLength(0)
+    })
+
+    it('a form with something written asks first, and Back again keeps writing', async () => {
+      const onClose = vi.fn()
+      function Form() {
+        const { requestClose, question } = useCarefulClose({ isSaving: false, hasChanges: () => true, onClose })
+        useWindowFocus(true)
+        return (
+          <>
+            <FormModal open onOpenChange={(open) => !open && requestClose()} title="form"><input /></FormModal>
+            {question}
+          </>
+        )
+      }
+      render(<Form />)
+      await screen.findByRole('dialog', { name: 'form' })
+
+      goBack()
+      expect(await screen.findByRole('button', { name: 'confirm' })).toBeDefined()
+      goBack()
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'confirm' })).toBeNull())
+      expect(onClose).not.toHaveBeenCalled()
+    })
   })
 
   it('still knows what it was showing while it slides out', () => {

@@ -6,6 +6,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
  */
 export const FIT_SCREEN = 'grid-rows-[auto_auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]'
 
+/**
+ * When a form tells the person that a field is wrong. A message that comes or goes at the moment of
+ * passing to the next field moves it from under the finger, and the window takes the cursor back. It
+ * comes a bit later, and goes while the field is being corrected.
+ */
+export const CALM_MESSAGES = { mode: 'onTouched', delayError: 300 } as const
+
 /** The last value that was there. A window still shows it while it slides out, when it is already null */
 export function useLastShown<T>(value: T | null): T | null {
   const [last, setLast] = useState(value)
@@ -18,6 +25,7 @@ export function useLastShown<T>(value: T | null): T | null {
  * This takes it there, and back to the button that opened it when it closes.
  */
 export function useWindowFocus(isOpen: boolean) {
+  useBackButton(isOpen)
   useEffect(() => {
     if (!isOpen) return
     // After the window before this one, if there was one, has given the focus back
@@ -39,6 +47,7 @@ export function useWindowFocus(isOpen: boolean) {
 
 /** For the windows that take the focus by themselves and do not give it back */
 export function useReturnFocus(isOpen: boolean) {
+  useBackButton(isOpen)
   const opener = useRef<HTMLElement | null>(null)
   // Before the window has it
   useLayoutEffect(() => {
@@ -47,6 +56,32 @@ export function useReturnFocus(isOpen: boolean) {
   // Once the window has let it go, or it would take it back
   useEffect(() => {
     if (isOpen) return () => opener.current?.focus({ preventScroll: true })
+  }, [isOpen])
+}
+
+type CloseWatcherClass = new () => { onclose: (() => void) | null; destroy: () => void }
+
+/**
+ * On Android people close a window with the Back button, which without this leaves the page and
+ * throws away what was written. It does the same as Escape, so a list open over the window closes
+ * first. A browser that cannot tell keeps going back in the page.
+ */
+export function useBackButton(isOpen: boolean) {
+  useEffect(() => {
+    const { CloseWatcher } = window as { CloseWatcher?: CloseWatcherClass }
+    if (!isOpen || !CloseWatcher) return
+
+    const watch = () => {
+      const watcher = new CloseWatcher()
+      watcher.onclose = () => {
+        // Each one hears a single touch, and the window may stay open to ask something
+        current = watch()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      }
+      return watcher
+    }
+    let current = watch()
+    return () => current.destroy()
   }, [isOpen])
 }
 

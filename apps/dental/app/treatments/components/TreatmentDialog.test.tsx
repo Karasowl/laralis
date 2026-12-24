@@ -88,6 +88,30 @@ describe('an appointment opened from the calendar', () => {
   })
 })
 
+describe('a form that is being saved', () => {
+  it('neither closes nor asks until the answer comes', async () => {
+    let finish = (_result: { ok: boolean }) => {}
+    const onUpdate = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve }))
+    const onClose = vi.fn()
+    render(
+      <TreatmentDialog
+        target={{ kind: 'edit', treatment }} onClose={onClose} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={onUpdate}
+      />
+    )
+    fireEvent.change(await screen.findByDisplayValue('Alérgica al látex'), { target: { value: 'Alérgica a la penicilina' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText('confirm')).toBeNull()
+
+    await act(async () => finish({ ok: true }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the money of a treatment that is owed', () => {
   // 800.00, of which 300.00 are paid
   const owed = { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 }

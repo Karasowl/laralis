@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { DiscardDialog } from '@/app/treatments/components/DiscardDialog'
+import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { withCurrentOption } from '@/app/treatments/components/PickerField'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
@@ -48,7 +48,11 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
   /** The same one if the form is sent again, so it is not saved twice */
   const requestId = useRef<string>()
   const fields = useRef<HTMLDivElement>(null)
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const { requestClose, question } = useCarefulClose({
+    isSaving: isSubmitting,
+    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
+    onClose,
+  })
   const shown = useLastShown(target)
   const editing = shown?.kind === 'edit' ? shown.prescription : null
   useWindowFocus(target !== null)
@@ -83,13 +87,6 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : true
   }
 
-  const requestClose = () => {
-    if (isSubmitting) return
-    const hasChanges = JSON.stringify(form.getValues()) !== JSON.stringify(opened.current)
-    if (hasChanges) setConfirmingDiscard(true)
-    else onClose()
-  }
-
   return (
     <>
       <FormModal
@@ -114,14 +111,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
         </div>
       </FormModal>
 
-      <DiscardDialog
-        open={confirmingDiscard}
-        onKeepEditing={() => setConfirmingDiscard(false)}
-        onDiscard={() => {
-          setConfirmingDiscard(false)
-          onClose()
-        }}
-      />
+      {question}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { cn } from '@/lib/utils'
 import type { CalendarDay } from '../appointments'
 import { formatDay } from '../calendar-dates'
+import { useBackButton } from '../../components/window-helpers'
 import { AddAppointment } from './AddAppointment'
 import { AppointmentRow } from './CalendarEvent'
 import { LoadingRows } from './CalendarNotices'
@@ -21,6 +22,7 @@ interface DayPanelProps {
 export function DayPanel({ day, open, side, onOpenChange, onCloseAutoFocus }: DayPanelProps) {
   const t = useTranslations()
   const locale = useLocale()
+  useBackButton(open)
   if (!day) return null
 
   const { date, appointments } = day

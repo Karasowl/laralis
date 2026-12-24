@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FileText, Plus, Wallet } from 'lucide-react'
-import { toast } from 'sonner'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/DataTable'
@@ -14,7 +13,7 @@ import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
 import { useAllowed } from '@/lib/patients/use-allowed'
-import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
+import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
 import { DeleteDialog } from './components/DeleteDialog'
 import { KeepPlace } from './components/KeepPlace'
@@ -24,6 +23,7 @@ import { PaymentDialog } from './components/PaymentDialog'
 import { useTreatmentColumns } from './components/treatment-columns'
 import { TreatmentDialog, type TreatmentDialogTarget } from './components/TreatmentDialog'
 import { TreatmentSummary } from './components/TreatmentSummary'
+import { useDialogFromAddress } from './components/use-dialog-from-address'
 import { toServerQuery, useTreatmentListState, writeListState } from './list-query'
 
 const PAGE_SIZE = 50
@@ -286,40 +286,4 @@ export default function TreatmentsPage() {
       </div>
     </AppLayout>
   )
-}
-
-/** The calendar opens the form through the address: a new appointment at a time, or one to edit */
-function useDialogFromAddress(clinicId: string | undefined, open: (target: TreatmentDialogTarget) => void) {
-  const t = useTranslations()
-  const searchParams = useSearchParams()
-
-  useEffect(() => {
-    // From the address itself: once it is cleaned below there is nothing left to open
-    const params = new URLSearchParams(window.location.search)
-    const editId = params.get('edit')
-    const isCreate = params.get('create') === 'true'
-    if (!editId && !isCreate) return
-
-    if (isCreate) {
-      open({
-        kind: 'create',
-        values: {
-          patient_id: params.get('patient_id') ?? '',
-          treatment_date: params.get('date') || getLocalDateISO(),
-          treatment_time: params.get('time') ?? '',
-        },
-      })
-    } else {
-      fetch(withClinic(`/api/treatments/${editId}`, clinicId))
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`Treatment answered ${response.status}`)
-          open({ kind: 'edit', treatment: (await response.json()).data })
-        })
-        .catch(() => toast.error(t('treatments.openFailed')))
-    }
-
-    for (const key of ['create', 'date', 'time', 'edit']) params.delete(key)
-    const query = params.toString()
-    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
-  }, [clinicId, open, searchParams, t])
 }
