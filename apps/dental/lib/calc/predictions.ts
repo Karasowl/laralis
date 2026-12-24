@@ -196,6 +196,27 @@ export function projectToYearEnd(
   return total
 }
 
+/** Days of a month (YYYY-MM) that are not Sunday: 24 in February, up to 27 in October. */
+function openDaysOfMonth(month: string): number {
+  const [year, number] = month.split('-').map(Number)
+  const days = new Date(year, number, 0).getDate()
+  return Array.from({ length: days }, (_, index) => new Date(year, number - 1, index + 1).getDay())
+    .filter(weekday => weekday !== 0).length
+}
+
+const MIN_TREND_CHANGE = 0.1
+
+/**
+ * Whether the last month earned more or less than the one before, for each day it could
+ * open. The months with more days are not a rise.
+ */
+export function monthlyTrend(data: MonthlyRevenue[]): 'increasing' | 'decreasing' | 'stable' {
+  if (data.length < 2) return 'stable'
+  const [previous, latest] = data.slice(-2).map(item => item.revenue / openDaysOfMonth(item.month))
+  if (latest > previous * (1 + MIN_TREND_CHANGE)) return 'increasing'
+  return latest < previous * (1 - MIN_TREND_CHANGE) ? 'decreasing' : 'stable'
+}
+
 /** How far a usual month is from the average one, in cents. */
 export function monthlyDeviation(data: MonthlyRevenue[]): number {
   if (data.length < 2) return 0

@@ -105,8 +105,20 @@ describe('business analytics contracts', () => {
     }).revenue_predictions.next_month.trend
 
     expect(trendOf(5000000)).toBe('stable')
-    expect(trendOf(4000000)).toBe('decreasing')
-    expect(trendOf(7000000)).toBe('increasing')
+    // 12% less for each working day is a fall
+    expect(trendOf(4400000)).toBe('decreasing')
+    expect(trendOf(6000000)).toBe('increasing')
+  })
+
+  it('divides the new patients by their own days', () => {
+    // Nobody marks the appointments as completed: 30 people in 10 working days
+    const { avgNewPatientsPerDay, avgPatientsPerDay } = calculateKPIs([], [], {
+      workingDaysInPeriod: 1,
+      totalPatients: 30,
+      newPatientsDays: 10,
+    })
+    expect(avgNewPatientsPerDay).toBe(3)
+    expect(avgPatientsPerDay).toBe(0)
   })
 
   it('never forecasts a quarter below one of its months', () => {

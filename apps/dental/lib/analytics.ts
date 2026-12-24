@@ -1,7 +1,7 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
 import { completedBilledRevenueCents } from '@/lib/calc/metrics';
 import { dayBefore, type Period } from '@/lib/calc/period';
-import { buildForecastBase, calculateConfidence, monthlyDeviation } from '@/lib/calc/predictions';
+import { buildForecastBase, calculateConfidence, monthlyDeviation, monthlyTrend } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
 import { treatmentCostCents } from '@/lib/calc/treatment-cost';
 
@@ -239,15 +239,8 @@ function calculateRevenuePredictions(
     return { next_month: unavailable, next_quarter: unavailable, year_end: unavailable };
   }
 
-  const latestRevenue = completeMonths[completeMonths.length - 1].revenue;
-  const previousRevenue = completeMonths[completeMonths.length - 2].revenue;
   const avgRevenue = completeMonths.reduce((sum, row) => sum + row.revenue, 0) / completeMonths.length;
-  // February has 24 working days and October 27: less than 15% is the calendar
-  const trend: RevenuePrediction['trend'] = latestRevenue > previousRevenue * 1.15
-    ? 'increasing'
-    : latestRevenue < previousRevenue * 0.85
-      ? 'decreasing'
-      : 'stable';
+  const trend = monthlyTrend(completeMonths);
   const confidence = calculateConfidence(completeMonths) / 100;
   const deviation = monthlyDeviation(completeMonths);
 
@@ -429,7 +422,13 @@ function calculateOperationalMetrics(
 export function calculateKPIs(
   treatments: TreatmentData[],
   patients: PatientData[],
-  options?: { daysInPeriod?: number; workingDaysInPeriod?: number; totalPatients?: number }
+  options?: {
+    daysInPeriod?: number;
+    workingDaysInPeriod?: number;
+    totalPatients?: number;
+    /** Working days since the first appointment, when they are not the ones since the first treatment. */
+    newPatientsDays?: number;
+  }
 ): {
   avgTreatmentValue: number;
   avgMargin: number;
@@ -459,7 +458,7 @@ export function calculateKPIs(
   if (divisorDays && divisorDays > 0) {
     avgPatientsPerDay = uniqueSeenPatients.size / divisorDays;
     const newPatientsInPeriod = options.totalPatients ?? patients.length;
-    avgNewPatientsPerDay = newPatientsInPeriod / divisorDays;
+    avgNewPatientsPerDay = newPatientsInPeriod / (options.newPatientsDays || divisorDays);
   } else {
     const activeDays = new Set<string>();
     for (const treatment of completed) {
