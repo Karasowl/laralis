@@ -119,7 +119,8 @@ export function CategoryItem({ category, label, generalCategory, onRename, onDel
             aria-label={`${tCommon('edit')}: ${label}`}
             aria-invalid={!!problem}
             autoFocus
-            className="basis-full border-border read-only:opacity-50 sm:basis-auto"
+            // On a phone the buttons go below it, and this margin brings them into view together
+            className="basis-full scroll-mb-14 border-border read-only:opacity-50 sm:basis-auto"
             value={name}
             readOnly={saving}
             onChange={(event) => setName(event.target.value)}
