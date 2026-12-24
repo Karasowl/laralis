@@ -7,11 +7,10 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
-import { idFromRequest } from '@/lib/patients/request-id'
 import { listClinicMedications } from '../medications/catalog'
 import {
-  inOrder,
-  isListReplacedLater,
+  currentItems,
+  isListed,
   isNumberTakenFirst,
   nextPrescriptionNumber,
   patientContact,
@@ -32,7 +31,13 @@ export interface PrescriptionFilters {
 
 export type NewPrescription = PrescriptionFields & { id: string; clinic_id: string; created_by: string }
 
+/** The dates come only when the same form is sent again */
+type SavedChanges = PrescriptionChanges & { created_at?: string; updated_at?: string }
+
 const NUMBER_ATTEMPTS = 20
+
+/** No request takes this long, so nobody is still saving what is older */
+const LONGEST_SAVE_MS = 10 * 60 * 1000
 
 /** Convex does not know about clinics: a row of another one counts as not found */
 export async function findClinicRow(table: string, id: string, clinicId: string): Promise<Row | null> {
@@ -42,9 +47,6 @@ export async function findClinicRow(table: string, id: string, clinicId: string)
 
 // The medicines have no clinic of their own, they belong to the prescription they point to
 const listAllItems = () => listConvexTable('prescription_items', 10000) as Promise<Row[]>
-
-const itemsOf = (items: Row[], prescriptionId: string) =>
-  inOrder(items.filter((item) => String(item.prescription_id) === prescriptionId))
 
 export async function listPrescriptions(clinicId: string, filters: PrescriptionFilters): Promise<Row[]> {
   const [prescriptions, patients, allItems] = await Promise.all([
@@ -79,7 +81,7 @@ export async function listPrescriptions(clinicId: string, filters: PrescriptionF
     .map((row) => ({
       ...withoutMetadata(row),
       patient: patientContact(patientsById.get(String(row.patient_id))),
-      items: inOrder(itemsByPrescription.get(rowId(row)) ?? []),
+      items: currentItems(row, itemsByPrescription.get(rowId(row)) ?? []),
     }))
 }
 
@@ -101,21 +103,18 @@ export async function getPrescription(id: string, clinicId: string): Promise<Row
     ...withoutMetadata(prescription),
     patient: patient && { ...patientContact(patient), ...pick(patient, ['birth_date', 'address']) },
     treatment: treatment && { ...pick(treatment, ['id', 'treatment_date']), service: pick(service, ['id', 'name']) },
-    items: itemsOf(allItems, id).map((item) => ({
+    items: currentItems(prescription, allItems).map((item) => ({
       ...withoutMetadata(item),
       medication: medicationsById.get(String(item.medication_id)) ?? null,
     })),
   }
 }
 
-async function insertItems(
-  prescriptionId: string,
-  items: PrescriptionItemFields[],
-  idFor: (index: number) => string = () => crypto.randomUUID()
-): Promise<Row[]> {
+/** Every save writes medicines of its own, so taking them back never touches the ones of another */
+async function insertItems(prescriptionId: string, items: PrescriptionItemFields[]): Promise<Row[]> {
   const createdAt = new Date().toISOString()
   const rows = items.map((item, index) => ({
-    id: idFor(index),
+    id: crypto.randomUUID(),
     prescription_id: prescriptionId,
     ...item,
     sort_order: index,
@@ -123,8 +122,7 @@ async function insertItems(
   }))
 
   try {
-    // One by one and in order, isListReplacedLater counts on it
-    for (const row of rows) await upsertConvexDocumentByLegacyId('prescription_items', row.id, row)
+    await Promise.all(rows.map((row) => upsertConvexDocumentByLegacyId('prescription_items', row.id, row)))
   } catch (error) {
     await deleteItems(rows)
     throw error
@@ -132,7 +130,7 @@ async function insertItems(
   return rows
 }
 
-/** Takes back what was saved before something broke. The error to report is the first one */
+/** What can not be removed is in no list, so nobody sees it */
 async function deleteItems(rows: Row[]) {
   await Promise.allSettled(rows.map((row) => deleteConvexDocumentByLegacyId('prescription_items', rowId(row))))
 }
@@ -167,33 +165,52 @@ export async function createPrescription(fields: NewPrescription, items: Prescri
     updated_at: now,
   }
 
-  // The medicines go first: a prescription that can be seen always has them. Their ids come from the
-  // one of the prescription, so the same form sent twice at once does not write them twice
-  const savedItems = await insertItems(prescription.id, items, (index) => idFromRequest(fields.clinic_id, fields.id, index))
+  // The medicines go first: a prescription that can be seen always has them
+  const savedItems = await insertItems(prescription.id, items)
   try {
-    return { ...(await insertWithNextNumber(prescription)), items: savedItems }
+    return { ...(await insertWithNextNumber({ ...prescription, item_ids: savedItems.map(rowId) })), items: savedItems }
   } catch (error) {
-    await Promise.allSettled([deleteConvexDocumentByLegacyId('prescriptions', prescription.id), deleteItems(savedItems)])
+    await takeBack(prescription, savedItems)
     throw error
   }
 }
 
-/** Saves the new medicines before removing the old ones, so the prescription is never left without them */
-export async function updatePrescription(id: string, changes: PrescriptionChanges, items?: PrescriptionItemFields[]) {
-  const savedItems = items ? await insertItems(id, items) : []
+/** Another try of the same form may have saved the prescription meanwhile, and that one stays */
+async function takeBack({ id, clinic_id: clinicId }: NewPrescription, savedItems: Row[]) {
   try {
-    await patchConvexDocumentByLegacyId('prescriptions', id, { ...changes, updated_at: new Date().toISOString() })
+    const saved = await findClinicRow('prescriptions', id, clinicId)
+    if (saved && isListed(saved, savedItems[0])) await deleteConvexDocumentByLegacyId('prescriptions', id)
+    await deleteItems(savedItems)
+  } catch (error) {
+    // It stays whole, and sending the form again finds it
+    console.error('[Prescriptions] Could not take back what was saved:', error)
+  }
+}
+
+/** The new list starts to count with the rest of the change, all in one write */
+export async function updatePrescription(id: string, changes: SavedChanges, items?: PrescriptionItemFields[]) {
+  const patch = { updated_at: new Date().toISOString(), ...changes }
+  if (!items) {
+    await patchConvexDocumentByLegacyId('prescriptions', id, patch)
+    return
+  }
+
+  const [before, itemsBefore] = await Promise.all([
+    getConvexDocumentByLegacyId('prescriptions', id) as Promise<Row | null>,
+    listAllItems(),
+  ])
+  const savedItems = await insertItems(id, items)
+  try {
+    await patchConvexDocumentByLegacyId('prescriptions', id, { ...patch, item_ids: savedItems.map(rowId) })
   } catch (error) {
     await deleteItems(savedItems)
     throw error
   }
-  if (savedItems.length === 0) return
 
-  const rows = itemsOf(await listAllItems(), id)
-  const own = new Set(savedItems.map(rowId))
-  const isOwn = (row: Row) => own.has(rowId(row))
-  const leftOver = isListReplacedLater(rows, rowId(savedItems[0])) ? rows.filter(isOwn) : rows.filter((row) => !isOwn(row))
-  for (const row of leftOver) await deleteConvexDocumentByLegacyId('prescription_items', rowId(row))
+  // Somebody else may be saving a list of their own right now, and that one is not touched
+  const isLeftOver = (item: Row) =>
+    isListed(before ?? {}, item) || Date.now() - Date.parse(item.created_at) > LONGEST_SAVE_MS
+  await deleteItems(itemsBefore.filter((item) => String(item.prescription_id) === id && isLeftOver(item)))
 }
 
 export const getClinic = (clinicId: string) =>

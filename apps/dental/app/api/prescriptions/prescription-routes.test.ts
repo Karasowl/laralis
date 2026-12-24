@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { database, findRow, resetDatabase, seed } from './memory-database'
-import type { Row } from './prescription-rules'
+import { currentItems, type Row } from './prescription-rules'
 
 let denied: string[] = []
 
@@ -20,7 +20,7 @@ vi.mock('@/lib/data-backend', () => ({
 vi.mock('@/lib/convex/server', async () => (await import('./memory-database')).convexServer)
 
 import { POST } from './route'
-import { DELETE, PUT } from './[id]/route'
+import { DELETE, GET, PUT } from './[id]/route'
 
 const uuid = (last: number) => `00000000-0000-4000-8000-${String(last).padStart(12, '0')}`
 const ANA = uuid(1)
@@ -42,11 +42,9 @@ const prescription = (extra: Row = {}) => ({
   patient_id: ANA, prescription_date: '2026-12-23', prescriber_name: 'Dra. Uno', items: [item('Ibuprofeno')], ...extra,
 })
 const saved = (id = RX) => findRow('prescriptions', id) as Row
+/** The ones the prescription has, whatever else was left in the table */
 const medicines = (id = RX) =>
-  (database.tables.prescription_items ?? [])
-    .filter((row) => row.prescription_id === id)
-    .sort((a, b) => a.sort_order - b.sort_order)
-    .map((row) => row.medication_name)
+  currentItems(saved(id), database.tables.prescription_items ?? []).map((row) => row.medication_name)
 
 /** Runs the same thing with many different timings. The seed makes each one repeatable */
 async function withManyTimings(run: () => Promise<void>) {
@@ -194,6 +192,51 @@ describe('a form sent again after losing the connection', () => {
     })
   })
 
+  it('does not mix the medicines of a try that broke with the ones of now', async () => {
+    let writes = 0
+    // Nothing of what was saved could be taken back
+    database.fails = (kind) => kind === 'delete' || (kind === 'save' && (writes += 1) === 3)
+    expect((await resend({ items: [item('Uno'), item('Dos'), item('Tres')] })).status).toBe(500)
+    database.fails = () => false
+
+    const { id } = (await answer(await resend({ items: [item('Uno')] }))).data
+    expect(medicines(id)).toEqual(['Uno'])
+  })
+
+  it('never leaves without medicines the one that was saved, when another try breaks', async () => {
+    const statuses = new Set<string>()
+    await withManyTimings(async () => {
+      let writes = 0
+      database.fails = (kind, table) => kind === 'save' && table === 'prescriptions' && (writes += 1) === 2
+      const answers = await Promise.all([1, 2].map(async () =>
+        answer(await resend({ items: [item('Uno'), item('Dos')] }))))
+      statuses.add(answers.map(({ status }) => status).sort().join(' '))
+      const id = answers.find(({ status }) => status === 201)?.data.id
+      if (id) expect(medicines(id)).toEqual(['Uno', 'Dos'])
+    })
+    expect(statuses).toContain('201 500')
+  })
+
+  it('does not undo what somebody corrected after it was saved', async () => {
+    const { id } = (await answer(await resend({ items: [item('Amoxicilina')] }))).data
+    // The person may correct it in the same form as many times as it takes
+    expect((await resend({ items: [item('Amoxicilina', { dosage: '2 tabletas' })] })).status).toBe(201)
+    expect((await resend({ items: [item('Amoxicilina')] })).status).toBe(201)
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 })
+    await update({ notes: 'Alérgica a la penicilina', items: [item('Clindamicina')] }, id)
+
+    expect(await answer(await resend({ items: [item('Amoxicilina')] }))).toMatchObject({ status: 409, code: 'already_saved' })
+    expect(saved(id).notes).toBe('Alérgica a la penicilina')
+    expect(medicines(id)).toEqual(['Clindamicina'])
+  })
+
+  it('does not change one that was printed', async () => {
+    const { id } = (await answer(await resend())).data
+    saved(id).pdf_generated_at = '2026-12-23T20:00:00.000Z'
+    expect(await answer(await resend({ diagnosis: 'Caries' }))).toMatchObject({ status: 409, code: 'already_saved' })
+  })
+
   it('does not bring back one that was cancelled in the meantime', async () => {
     const { id } = (await answer(await resend())).data
     await cancel(id)
@@ -225,13 +268,15 @@ describe('editing a prescription', () => {
       expect(saved().diagnosis).toBe('Dolor')
     })
 
-  it('finishes the change on the next try when the old medicines could not be removed', async () => {
+  it('never shows the old medicines again, not even when they could not be removed', async () => {
     database.fails = (write) => write === 'delete'
-    expect((await update({ items: [item('Uno')] })).status).toBe(500)
-    expect(medicines()).toHaveLength(3)
-    database.fails = () => false
     expect((await update({ items: [item('Uno')] })).status).toBe(200)
-    expect(medicines()).toEqual(['Uno'])
+    const { data } = await answer(await GET(request('GET'), { params: Promise.resolve({ id: RX }) }))
+    expect(data.items.map((row: Row) => row.medication_name)).toEqual(['Uno'])
+
+    database.fails = () => false
+    await update({ items: [item('Dos')] })
+    expect(database.tables.prescription_items.map((row) => row.medication_name)).toEqual(['Dos'])
   })
 
   it('leaves one whole list when two people save it at the same moment', async () => {

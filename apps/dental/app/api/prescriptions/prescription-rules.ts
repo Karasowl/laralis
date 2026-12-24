@@ -47,18 +47,22 @@ export function isNumberTakenFirst(rows: Row[], id: string): boolean {
   )
 }
 
-/**
- * Two people can save the medicines of the same prescription at once. The list that started
- * last is the one that stays, and each list saves its first medicine before the others.
- */
-export function isListReplacedLater(rows: Row[], firstItemId: string): boolean {
-  const own = rows.find((row) => rowId(row) === firstItemId)
-  return !own || rows.some((row) => row.sort_order === 0 && wasSavedBefore(own, row))
-}
-
 /** In the order they were written. Old prescriptions have every medicine in position 0 */
 export function inOrder(items: Row[]): Row[] {
   return [...items].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
+}
+
+export const isListed = (prescription: Row, item: Row): boolean => Boolean(prescription.item_ids?.includes(rowId(item)))
+
+/**
+ * The medicines of a prescription are the ones in its list. A change that broke halfway, or two
+ * at once, leave others in the table, and printing those would be another prescription. The ones
+ * saved before there was a list, and the ones restored from a copy with other ids, show them all.
+ */
+export function currentItems(prescription: Row, items: Row[]): Row[] {
+  const own = items.filter((item) => String(item.prescription_id) === rowId(prescription))
+  const listed = own.filter((item) => isListed(prescription, item))
+  return inOrder(listed.length > 0 ? listed : own)
 }
 
 export function endsBeforeItStarts(dates: { prescription_date?: string | null; valid_until?: string | null }): boolean {

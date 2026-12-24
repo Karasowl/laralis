@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  currentItems,
   endsBeforeItStarts,
   inOrder,
-  isListReplacedLater,
   isNumberTakenFirst,
   nextPrescriptionNumber,
+  type Row,
 } from './prescription-rules'
 
 const numbered = (...numbers: unknown[]) => numbers.map((prescription_number) => ({ prescription_number }))
@@ -38,22 +39,22 @@ describe('isNumberTakenFirst', () => {
   })
 })
 
-describe('isListReplacedLater', () => {
-  const rows = [
-    { id: 'saved', sort_order: 0, _creationTime: 1 },
-    { id: 'mine', sort_order: 0, _creationTime: 2 },
-    { id: 'mine too', sort_order: 1, _creationTime: 5 },
+describe('currentItems', () => {
+  const items = [
+    { id: 'two', prescription_id: 'rx', sort_order: 1 },
+    { id: 'one', prescription_id: 'rx', sort_order: 0 },
+    { id: 'removed', prescription_id: 'rx', sort_order: 0 },
+    { id: 'foreign', prescription_id: 'another', sort_order: 0 },
   ]
+  const idsOf = (prescription: Row) => currentItems(prescription, items).map((item) => item.id)
 
-  it('keeps the list that started last', () => {
-    expect(isListReplacedLater(rows, 'mine')).toBe(false)
-    const withAnother = [...rows, { id: 'theirs', sort_order: 0, _creationTime: 3 }]
-    expect(isListReplacedLater(withAnother, 'mine')).toBe(true)
-    expect(isListReplacedLater(withAnother, 'theirs')).toBe(false)
+  it('are the ones the prescription says, in order', () => {
+    expect(idsOf({ id: 'rx', item_ids: ['one', 'two'] })).toEqual(['one', 'two'])
   })
 
-  it('counts as replaced when somebody already removed it', () => {
-    expect(isListReplacedLater(rows.slice(0, 1), 'mine')).toBe(true)
+  it('are all of them when it does not say, or when it came from a copy with other ids', () => {
+    expect(idsOf({ id: 'rx' })).toEqual(['one', 'removed', 'two'])
+    expect(idsOf({ id: 'rx', item_ids: ['from the original'] })).toEqual(['one', 'removed', 'two'])
   })
 })
 

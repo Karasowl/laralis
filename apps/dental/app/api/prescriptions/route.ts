@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { resolveClinicContext } from '@/lib/clinic'
-import { idFromRequest } from '@/lib/patients/request-id'
+import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { readJson } from '@/lib/validation'
-import { prescriptionClosed } from './errors'
+import { prescriptionClosed, prescriptionError } from './errors'
 import { patientContact } from './prescription-rules'
 import { readPrescription } from './request-body'
 import { findPatientOf, readStore, writeStore } from './store'
@@ -90,9 +90,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // The same form sent again is the same prescription, with what it says now
     const id = idFromRequest(clinicId, body?.request_id)
     const sentBefore = await store.findClinicRow('prescriptions', id, clinicId)
-    if (sentBefore?.status === 'cancelled') return prescriptionClosed()
     if (sentBefore) {
-      await store.updatePrescription(id, fields, items)
+      if (sentBefore.status === 'cancelled') return prescriptionClosed()
+      if (sentBefore.pdf_generated_at || wasChangedSinceSaved(sentBefore)) {
+        return prescriptionError(409, 'already_saved', 'This form was saved before, and the prescription was changed or printed since')
+      }
+      // With both dates the same, a third try still finds it the way this form left it
+      const now = new Date().toISOString()
+      await store.updatePrescription(id, { ...fields, created_at: now, updated_at: now }, items)
       return NextResponse.json({ data: await store.getPrescription(id, clinicId) }, { status: 201 })
     }
 
