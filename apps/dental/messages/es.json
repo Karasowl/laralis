@@ -1862,12 +1862,12 @@
     "discount_free": "El precio final será {price}. El servicio quedará gratis.",
     "price_sum_before": "Suma de precios antes",
     "price_sum_after": "Suma de precios después",
-    "manage_categories_description": "Agrega, cambia de nombre o elimina categorías",
+    "manage_categories_description": "Agrega, edita o elimina categorías",
     "category_default": "(predeterminada)",
     "category_renamed": "Categoría actualizada exitosamente",
     "category_deleted": "Categoría eliminada exitosamente",
-    "category_not_renamed": "No se pudo guardar el nombre. Inténtalo de nuevo.",
-    "category_not_deleted": "No se pudo eliminar la categoría. Inténtalo de nuevo.",
+    "category_not_renamed": "No se guardó el nombre nuevo",
+    "category_not_deleted": "No se eliminó la categoría",
     "category_delete_question": "¿Eliminar la categoría {name}?",
     "category_delete_moves": "Lo que esté en ella pasará a {category}."
   },
@@ -1946,7 +1946,8 @@
       "concepts": "conceptos",
       "depreciation": "Depreciación de Activos",
       "autoAddedNote": "Agregado automáticamente desde activos",
-      "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}"
+      "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}",
+      "unavailable": "No se pudo cargar. Recarga la página"
     },
     "categories": {
       "rent": "Renta",

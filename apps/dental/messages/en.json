@@ -1353,7 +1353,8 @@
       "provisions": "Provisions",
       "depreciation": "Asset Depreciation",
       "autoAddedNote": "Automatically added from assets",
-      "conceptsCount": "{count, plural, one {# concept} other {# concepts}}"
+      "conceptsCount": "{count, plural, one {# concept} other {# concepts}}",
+      "unavailable": "It could not be loaded. Reload the page"
     },
     "dialogTitle": "Add Fixed Cost",
     "empty": {
@@ -1845,12 +1846,12 @@
     "discount_free": "The final price will be {price}. The service will be free.",
     "price_sum_before": "Sum of prices before",
     "price_sum_after": "Sum of prices after",
-    "manage_categories_description": "Add, rename or delete categories",
+    "manage_categories_description": "Add, edit or delete categories",
     "category_default": "(default)",
     "category_renamed": "Category updated successfully",
     "category_deleted": "Category deleted successfully",
-    "category_not_renamed": "The name could not be saved. Try again.",
-    "category_not_deleted": "The category could not be deleted. Try again.",
+    "category_not_renamed": "The new name was not saved",
+    "category_not_deleted": "The category was not deleted",
     "category_delete_question": "Delete the category {name}?",
     "category_delete_moves": "Whatever is in it will move to {category}."
   },
