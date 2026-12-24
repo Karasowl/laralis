@@ -24,10 +24,10 @@ export async function POST(request: NextRequest) {
     if ('error' in parsed) return parsed.error
 
     const { currentPassword, newPassword } = parsed.data
-    const problem = passwordProblem(await checkPassword(user.email, currentPassword))
+    const problem = passwordProblem(await checkPassword(request, user.email, currentPassword))
     if (problem) return problem
-    await changePassword(user.email, newPassword, await currentSessionId())
-    return NextResponse.json({ success: true })
+    const allClosed = await changePassword(user.email, newPassword, await currentSessionId())
+    return NextResponse.json({ success: true, allClosed })
   } catch (error) {
     console.error('[account/password]', error)
     return NextResponse.json({ error: 'Failed to change the password' }, { status: 500 })

@@ -27,8 +27,12 @@ const ANSWERS: Record<string, 'NONE' | 'WRONG' | 'TOO_MANY'> = {
 }
 
 async function findAccount(ctx: ActionCtx, email: string, password?: string) {
+  const retrieve = (secret?: string) => retrieveAccount(ctx, { provider: PROVIDER, account: { id: email, secret } })
   try {
-    const { user } = await retrieveAccount(ctx, { provider: PROVIDER, account: { id: email, secret: password } })
+    const { account, user } = await retrieve()
+    // Anybody can start signing up with an e-mail. Until its code is confirmed it opens nothing.
+    if (!account.emailVerified) return { answer: 'NONE' as const, userId: null }
+    if (password !== undefined) await retrieve(password)
     return { answer: 'OK' as const, userId: user._id }
   } catch (error) {
     const answer = error instanceof Error ? ANSWERS[error.message] : undefined

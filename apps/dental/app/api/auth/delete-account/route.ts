@@ -34,7 +34,7 @@ export async function DELETE(request: NextRequest) {
     if ('error' in body) return body.error
     const parsed = validateSchema(requestSchema, body.data)
     if ('error' in parsed) return parsed.error
-    const problem = passwordProblem(await checkPassword(user.email, parsed.data.password))
+    const problem = passwordProblem(await checkPassword(request, user.email, parsed.data.password))
     if (problem) return problem
 
     await deleteAccount(user.id)

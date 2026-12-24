@@ -1,15 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getFunctionName } from 'convex/server'
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
 
 import { fakeConvex, fakeConvexServer } from '@/tests/helpers/fake-convex'
 import { hashPasswordForBridge } from '@/lib/auth/password-bridge'
-import { accountContents, changePassword, checkPassword, deleteAccount, saveProfile } from './account'
+import {
+  accountContents,
+  changePassword,
+  checkPassword as checkPasswordFrom,
+  closeOtherSessions,
+  deleteAccount,
+  saveProfile,
+} from './account'
 import { clearSessionCookies } from './session-cookies'
 
 const EMAIL = 'dra@laralis.test'
+const checkPassword = (email: string, password: string) =>
+  checkPasswordFrom(new NextRequest('http://localhost/'), email, password)
 const rowBatch = fakeConvexServer.getConvexHttpClient()
 
 /** Convex with the accounts of the test and, when it exists, the password of the previous system. */
@@ -45,6 +54,23 @@ describe('the account of the signed-in person', () => {
     const calls = connect({ 'account:checkPassword': 'TOO_MANY', 'authBridge:credentialByEmail': previous })
     expect(await checkPassword(EMAIL, 'vieja')).toBe('TOO_MANY')
     expect(calls).toHaveLength(1)
+  })
+
+  it('does not let anybody guess the password of the previous system without end', async () => {
+    const previous = { supabaseUserId: 'u', ...(await hashPasswordForBridge('vieja')) }
+    connect({ 'account:checkPassword': 'NONE', 'authBridge:credentialByEmail': previous })
+    const answers = []
+    for (let attempt = 0; attempt < 21; attempt += 1) answers.push(await checkPassword('otra@laralis.test', 'mala'))
+    expect(new Set(answers.slice(0, 20))).toEqual(new Set(['WRONG']))
+    expect(answers[20]).toBe('TOO_MANY')
+    expect(await checkPassword(EMAIL, 'vieja')).toBe('OK')
+  })
+
+  it('says whether all the other sessions were closed', async () => {
+    connect({ 'account:closeSessions': true, 'authBridge:credentialByEmail': null })
+    expect(await closeOtherSessions(EMAIL)).toBe(true)
+    connect({ 'account:closeSessions': false, 'authBridge:credentialByEmail': { supabaseUserId: 'u' } })
+    expect(await closeOtherSessions(EMAIL)).toBe(false)
   })
 
   it('changes the password in both systems, so the old one opens no door', async () => {

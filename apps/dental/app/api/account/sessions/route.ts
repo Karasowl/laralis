@@ -10,8 +10,8 @@ export async function DELETE() {
   try {
     const { user } = await getCurrentUser(cookies())
     if (!user?.email) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    await closeOtherSessions(user.email, await currentSessionId())
-    return NextResponse.json({ success: true })
+    const allClosed = await closeOtherSessions(user.email, await currentSessionId())
+    return NextResponse.json({ success: true, allClosed })
   } catch (error) {
     console.error('[account/sessions]', error)
     return NextResponse.json({ error: 'Failed to close the sessions' }, { status: 500 })

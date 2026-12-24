@@ -4,6 +4,7 @@
  * also have one in auth_password_credentials, and both open the door: a change goes to both.
  */
 import type { cookies } from 'next/headers'
+import type { NextRequest } from 'next/server'
 import { makeFunctionReference } from 'convex/server'
 import {
   CONVEX_SESSION_COOKIE_NAME,
@@ -18,6 +19,7 @@ import {
   listConvexTable,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { rateLimit } from '@/lib/rate-limit'
 import { countWorkspaceCriticalRows, deleteWorkspaceTrees } from '@/lib/workspace-lifecycle'
 
 type Row = Record<string, unknown>
@@ -58,24 +60,40 @@ async function savePreviousCredential(email: string, credential: PreviousCredent
   })
 }
 
-/** Convex Auth stops whoever fails too many times. */
-export async function checkPassword(email: string, password: string): Promise<PasswordAnswer> {
+// Convex Auth stops whoever fails too many times. This does it for the passwords of the previous system.
+const attempts = rateLimit({ uniqueTokenPerInterval: 20, interval: 60_000 })
+
+export async function canTryPreviousPassword(request: NextRequest, email: string): Promise<boolean> {
+  return (await attempts.check(request, undefined, `previous-password:${email.toLowerCase()}`)).success
+}
+
+export async function checkPassword(request: NextRequest, email: string, password: string): Promise<PasswordAnswer> {
   const answer = (await getConvexHttpClient().action(checkPasswordRef, { secret: secret(), email, password })) as PasswordAnswer
   if (answer === 'OK' || answer === 'TOO_MANY') return answer
   const previous = await previousCredential(email)
   if (!previous) return answer
+  if (!(await canTryPreviousPassword(request, email))) return 'TOO_MANY'
   return (await verifyBridgePassword(password, previous.passwordHash, previous.passwordSalt)) ? 'OK' : 'WRONG'
 }
 
-/** Changes the password and signs out everywhere else. If it fails, repeating it finishes the work. */
-export async function changePassword(email: string, newPassword: string, keepSessionId?: string): Promise<void> {
+/**
+ * Changes the password and signs out everywhere else. If it fails, repeating it finishes the work.
+ * Says whether all the other sessions were closed.
+ */
+export async function changePassword(email: string, newPassword: string, keepSessionId?: string): Promise<boolean> {
   const previous = await previousCredential(email)
   if (previous) await savePreviousCredential(email, previous, await hashPasswordForBridge(newPassword))
   await getConvexHttpClient().action(closeSessionsRef, { secret: secret(), email, newPassword, keepSessionId })
+  return !previous
 }
 
-export async function closeOtherSessions(email: string, keepSessionId?: string): Promise<void> {
-  await getConvexHttpClient().action(closeSessionsRef, { secret: secret(), email, keepSessionId })
+/** Says whether all of them were closed. */
+export async function closeOtherSessions(email: string, keepSessionId?: string): Promise<boolean> {
+  const [, previous] = await Promise.all([
+    getConvexHttpClient().action(closeSessionsRef, { secret: secret(), email, keepSessionId }),
+    previousCredential(email),
+  ])
+  return !previous
 }
 
 /** Id of the Convex Auth session of this browser, from its token. */
