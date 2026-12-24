@@ -469,7 +469,11 @@
   "entities": {
     "patient": "Patient",
     "service": "Service",
-    "treatment": "Treatment"
+    "treatment": "Treatment",
+    "supply": "Supply",
+    "fixedCost": "Fixed cost",
+    "medication": "Medication",
+    "prescription": "Prescription"
   },
   "connection": {
     "offline": "There is no connection with the server. Check your internet and try again.",

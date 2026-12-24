@@ -644,7 +644,11 @@
   "entities": {
     "patient": "Paciente",
     "service": "Servicio",
-    "treatment": "Tratamiento"
+    "treatment": "Tratamiento",
+    "supply": "Insumo",
+    "fixedCost": "Costo fijo",
+    "medication": "Medicamento",
+    "prescription": "Receta"
   },
   "connection": {
     "offline": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
