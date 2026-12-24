@@ -27,6 +27,8 @@ export interface ConfirmDialogProps {
   variant?: 'default' | 'destructive' | 'warning'
   icon?: ReactNode
   loading?: boolean
+  /** Keeps the confirm button off, for example until the person types a word. */
+  confirmDisabled?: boolean
 }
 
 const variantConfig = {
@@ -59,6 +61,7 @@ export function ConfirmDialog({
   variant = 'default',
   icon,
   loading = false,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   const t = useTranslations('common')
   const config = variantConfig[variant]
@@ -67,7 +70,7 @@ export function ConfirmDialog({
   const confirming = useRef(false)
 
   const handleConfirm = async () => {
-    if (confirming.current) return
+    if (confirming.current || confirmDisabled) return
     confirming.current = true
     try {
       await onConfirm()
@@ -119,7 +122,7 @@ export function ConfirmDialog({
           <AlertDialogAction
             onClick={handleConfirm}
             className={cn(config.buttonClass)}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
             {loading ? (
               <span className="flex items-center gap-2">
