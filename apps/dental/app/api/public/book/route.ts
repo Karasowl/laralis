@@ -661,7 +661,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (!isAvailable) return slotTakenResponse()
 
-    // Check for existing patient by email or phone
+    // Check for existing patient by name and email or phone
     let patientId: string | null = null
     if (data.patient_email || data.patient_phone) {
       if (useConvexOnly) {
@@ -669,6 +669,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           Record<string, any>
         >
         patientId = findPatientByContact(patients, {
+          name: data.patient_name,
           email: data.patient_email,
           phone: data.patient_phone,
         })?.id ?? null

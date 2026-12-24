@@ -103,6 +103,15 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toHaveLength(2)
   })
 
+  it('links the request to the patient who has that phone, not to a relative who uses it', async () => {
+    tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
+
+    await book()
+    await book({ patient_name: 'Leo Sol', requested_time: '11:00' })
+
+    expect(tables.public_bookings.map((row) => row.patient_id)).toEqual(['eva', null])
+  })
+
   it('keeps only one of two people who book the same time at once', async () => {
     const answers = await Promise.all([book(), book({ request_id: OTHER_FORM })])
 

@@ -9,7 +9,8 @@ import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/cost
 import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
-import { findPatientByContact } from '@/lib/patients/contact-match'
+import { findPatientByContact, normalizeEmail } from '@/lib/patients/contact-match'
+import { idFromRequest } from '@/lib/patients/request-id'
 import { sendAllTreatmentCreatedNotifications } from '@/lib/sms/service'
 import {
   getConvexDocumentByLegacyId,
@@ -279,30 +280,34 @@ async function rejectBooking(params: {
 }
 
 /**
- * Convex port of resolveBookingPatient: reuse the booking's linked patient,
- * else match an existing patient by email (preferred) or phone, else insert a
- * new patients row replicating the exact Supabase insert payload.
+ * The patient of the request: the one it is linked to, else the one with that contact and
+ * name, else a new one. The id of a new one comes from the request, so confirming it twice
+ * does not make two.
  */
 async function resolveBookingPatientInConvex(booking: any, clinicId: string, now: string) {
-  if (booking.patient_id) return booking.patient_id as string
+  const patients = (await listConvexDocumentsByClinic('patients', clinicId)) as ImportedRecord[]
+  const idOf = (patient: ImportedRecord) => String(patient.id ?? patient.legacyId)
 
-  if (booking.patient_email || booking.patient_phone) {
-    const patients = (await listConvexDocumentsByClinic('patients', clinicId)) as ImportedRecord[]
-    const existing = findPatientByContact(patients, {
+  const known =
+    patients.find((patient) => booking.patient_id && idOf(patient) === booking.patient_id) ??
+    findPatientByContact(patients, {
+      name: booking.patient_name,
       email: booking.patient_email,
       phone: booking.patient_phone,
     })
-    if (existing?.id || existing?.legacyId) return String(existing.id ?? existing.legacyId)
-  }
+  if (known) return idOf(known)
 
   const { firstName, lastName } = splitPatientName(booking.patient_name)
-  const patientId = crypto.randomUUID()
+  const patientId = idFromRequest(clinicId, booking.id, 'patient')
+  const email = normalizeEmail(booking.patient_email)
+  // Two patients of a clinic can not have the same email. The request still has it
+  const isEmailTaken = patients.some((patient) => normalizeEmail(patient.email) === email)
   await upsertConvexDocumentByLegacyId('patients', patientId, {
     id: patientId,
     clinic_id: clinicId,
     first_name: firstName,
     last_name: lastName,
-    email: booking.patient_email || null,
+    email: email && !isEmailTaken ? booking.patient_email : null,
     phone: booking.patient_phone || null,
     notes: booking.patient_notes || null,
     first_visit_date: booking.requested_date,
@@ -345,20 +350,24 @@ async function confirmBookingInConvex(params: {
   const durationMinutes = Number(published?.custom_duration_minutes || service.est_minutes || 30)
   const priceCents = Number(service.price_cents || 0)
   const marginPct = Number(service.margin_pct ?? 0)
-  const conflictResult = await checkScheduleConflicts({
+  // The appointment takes its id from the request: two people confirming it at once, or one
+  // trying again after it was left halfway, write the same one
+  const treatmentId = idFromRequest(clinicId, booking.id, 'treatment')
+  const schedule = await checkScheduleConflicts({
     clinicId,
     date: booking.requested_date,
     time: normalizeTime(booking.requested_time) || '12:00',
     durationMinutes,
     excludeId: onlineRequestId(booking.id),
   })
+  const conflicts = schedule.conflicts.filter(({ appointmentId }) => appointmentId !== treatmentId)
 
-  if (conflictResult.hasConflict) {
+  if (conflicts.length > 0) {
     return NextResponse.json(
       {
         error: 'appointment_conflict',
         message: 'This booking request conflicts with an existing appointment or booking request.',
-        conflicts: conflictResult.conflicts,
+        conflicts,
       },
       { status: 409 }
     )
@@ -370,7 +379,6 @@ async function confirmBookingInConvex(params: {
     loadTreatmentCosts(clinicId, serviceId),
   ])
 
-  const treatmentId = crypto.randomUUID()
   // is_paid follows the calculate_treatment_is_paid trigger: pending == priceCents
   // (>0 when priced) and status 'scheduled' => not paid.
   const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
@@ -486,10 +494,10 @@ export async function PATCH(
       }
 
       if (parsed.data.action === 'confirm') {
-        return confirmBookingInConvex({ booking: convexBooking, clinicId, userId })
+        return await confirmBookingInConvex({ booking: convexBooking, clinicId, userId })
       }
 
-      return rejectBookingInConvex({
+      return await rejectBookingInConvex({
         booking: convexBooking,
         clinicId,
         rejectionReason: parsed.data.rejection_reason,
@@ -511,10 +519,10 @@ export async function PATCH(
     }
 
     if (parsed.data.action === 'confirm') {
-      return confirmBooking({ booking, clinicId, userId })
+      return await confirmBooking({ booking, clinicId, userId })
     }
 
-    return rejectBooking({
+    return await rejectBooking({
       booking,
       clinicId,
       rejectionReason: parsed.data.rejection_reason,
