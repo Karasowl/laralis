@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { SWRConfig } from 'swr'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PrescriptionsPage from './page'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() } }))
@@ -59,6 +59,7 @@ beforeEach(() => {
     return changeAnswer()
   }))
 })
+afterEach(() => { vi.useRealTimers() })
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}>{children}</SWRConfig>
@@ -167,6 +168,40 @@ describe('the list of prescriptions', () => {
   })
 })
 
+describe('more prescriptions than fit in a page', () => {
+  /** The most recent one comes first */
+  const many = Array.from({ length: 60 }, (_, index) => (
+    { ...active, id: `rx-${index}`, prescription_number: `2026-${String(60 - index).padStart(5, '0')}` }
+  ))
+  const goToSecondPage = async () => {
+    listAnswer = () => new Response(JSON.stringify({ data: many }))
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00060')
+    press('Next page')
+    expect(screen.queryByText('2026-00060')).toBeNull()
+  }
+  const search = () => fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'ana' } })
+  const filter = () => fireEvent.change(screen.getByLabelText('filters.dateFrom'), { target: { value: '2026-12-01' } })
+
+  it.each([['search', search], ['filter', filter]])('shows the most recent ones after a %s from the second page', async (_name, change) => {
+    await goToSecondPage()
+    change()
+
+    expect(await screen.findByText('2026-00060')).toBeTruthy()
+    expect(screen.getByText('1 / 2')).toBeTruthy()
+  })
+
+  it('keeps the order that was chosen after a search', async () => {
+    await goToSecondPage()
+    fireEvent.click(screen.getByText('fields.number'))
+    press('Next page')
+    search()
+
+    expect(await screen.findByText('2026-00001')).toBeTruthy()
+    expect(screen.queryByText('2026-00060')).toBeNull()
+  })
+})
+
 describe('what each person can do', () => {
   const EVERYTHING = ['actions.view', 'edit', 'actions.download_pdf', 'actions.cancel']
 
@@ -227,6 +262,23 @@ describe('the menu of a prescription', () => {
     press('common.edit')
     expect(await screen.findByText('prescriptions.modal.edit_title')).toBeTruthy()
     await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+  })
+
+  it('shows the dose that somebody else corrects while it is open, and goes on from that one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await openMenu('2026-00001')
+    choose('actions.view')
+    expect((await screen.findByRole('dialog')).textContent).toContain('1 cápsula')
+
+    const items = active.items.map((item) => ({ ...item, dosage: '2 cápsulas' }))
+    listAnswer = () => new Response(JSON.stringify({ data: [{ ...active, items }, cancelled] }))
+    // The person comes back to the app a minute later
+    act(() => { vi.advanceTimersByTime(60_000) })
+    fireEvent.focus(window)
+    await waitFor(() => expect(screen.getByRole('dialog').textContent).toContain('2 cápsulas'))
+
+    press('common.edit')
+    expect(await screen.findAllByDisplayValue('2 cápsulas')).toHaveLength(2)
   })
 
   it('takes the keyboard into each window and back to the menu when it closes', async () => {

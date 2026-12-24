@@ -3323,6 +3323,7 @@
     },
     "savedAddAnother": "Treatment saved. Add another!",
     "showingTreatmentsFor": "Showing treatments for",
+    "showingOnePatient": "Showing the treatments of a single patient",
     "patientNotHere": "This patient is not in this clinic",
     "viewPatient": "View Patient",
     "removeFilter": "Remove filter",

@@ -34,6 +34,15 @@ export function useIsOpen() {
 }
 
 /**
+ * Whether what a picker gives was being added in a quick window that the person closed, to go on with the
+ * one that was chosen. The button of the picker is gone while its quick window is open, and says that its
+ * list is open while somebody chooses in it.
+ */
+export function comesLate(pickerId: string) {
+  return document.querySelector(`#${pickerId} [role="combobox"]`)?.getAttribute('aria-expanded') === 'false'
+}
+
+/**
  * The shared form window opens without taking the focus, and the keyboard would go on behind it.
  * This takes it there, and back to the button that opened it when it closes.
  */

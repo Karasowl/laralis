@@ -60,26 +60,29 @@ export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
 }
 
 interface PatientBannerProps {
-  /** Missing when it is of another clinic, or somebody deleted it */
+  /** Missing until it is known who it is */
   patient: Patient | undefined
+  /** It is of another clinic, or somebody deleted it */
+  isNotHere: boolean
   /** Missing until it arrives */
   count: number | undefined
 }
 
 /** Whose treatments these are, when the list was opened from a patient */
-export function PatientBanner({ patient, count }: PatientBannerProps) {
+export function PatientBanner({ patient, isNotHere, count }: PatientBannerProps) {
   const t = useTranslations()
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
         {patient ? (
-          <>
-            {t('treatments.showingTreatmentsFor')}{' '}
+          // In one piece: on a page translated by the browser, taking a loose text out makes the whole screen go away
+          <span>
+            <span>{t('treatments.showingTreatmentsFor')}</span>{' '}
             <span className="font-semibold">{`${patient.first_name} ${patient.last_name ?? ''}`.trim()}</span>{' '}
-            {count !== undefined && <span className="text-muted-foreground">({count})</span>}
-          </>
-        ) : t('treatments.patientNotHere')}
+            {count !== undefined && <span className="text-muted-foreground">{`(${count})`}</span>}
+          </span>
+        ) : t(isNotHere ? 'treatments.patientNotHere' : 'treatments.showingOnePatient')}
       </p>
       <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
         {patient && (

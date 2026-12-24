@@ -312,8 +312,9 @@ async function createTreatmentsInConvex(
     }),
     minutes: minutesVal,
     fixed_per_minute_cents: costs.fixedPerMinuteCents,
-    created_at: now,
-    updated_at: now,
+    // Of the first try, to know below what that one moved. Both are the same until somebody changes it
+    created_at: savedBefore?.created_at ?? now,
+    updated_at: savedBefore?.created_at ?? now,
   };
 
   const createdRows = [];
@@ -354,8 +355,12 @@ async function createTreatmentsInConvex(
         updated_at: now,
       });
     }
-    // The first try of this form may have left it in a day, or in a patient, that was wrong
-    if (savedBefore) await followFirstVisit(clinicId, savedBefore, createdRows[0]);
+    // The first try of this form may have left it in a day, or in a patient, that was wrong. If that
+    // patient has not been saved since, the first visit was there from before and it stays
+    const owner = savedBefore && await read('patients', savedBefore.patient_id);
+    if (savedBefore && owner && owner.updated_at >= savedBefore.created_at) {
+      await followFirstVisit(clinicId, savedBefore, createdRows[0]);
+    }
   } catch (error) {
     console.warn('[treatments POST] Failed to adjust Convex patient first_visit_date:', error);
   }

@@ -1,7 +1,7 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, fireEvent, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { SWRConfig } from 'swr'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChoices } from './use-choices'
 
 let clinicId = 'centro'
@@ -15,6 +15,7 @@ beforeEach(() => {
   fetchMock.mockClear()
   vi.stubGlobal('fetch', fetchMock)
 })
+afterEach(() => { vi.useRealTimers() })
 
 // The app keeps the answer before on screen while another one arrives
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -36,6 +37,24 @@ describe('what a form offers to choose from', () => {
 
     arrive(new Response(JSON.stringify({ data: [{ id: 'paciente-de-norte' }] })))
     await waitFor(() => expect(result.current.rows).toEqual([{ id: 'paciente-de-norte' }]))
+  })
+
+  it('has whoever was registered meanwhile when the person comes back, and the others until then', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    answer = async () => new Response(JSON.stringify({ data: [{ id: 'ana' }] }))
+    const { result } = renderHook(() => useChoices<{ id: string }>('/api/patients'), { wrapper })
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ id: 'ana' }], isReading: false }))
+
+    let arrive: (response: Response) => void = () => {}
+    answer = () => new Promise((resolve) => { arrive = resolve })
+    // Coming back is heard once every five seconds, and registering somebody in another tab takes longer
+    act(() => { vi.advanceTimersByTime(60_000) })
+    fireEvent.focus(window)
+    await waitFor(() => expect(result.current.isReading).toBe(true))
+    expect(result.current).toMatchObject({ rows: [{ id: 'ana' }], loading: false })
+
+    arrive(new Response(JSON.stringify({ data: [{ id: 'ana' }, { id: 'eva' }] })))
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ id: 'ana' }, { id: 'eva' }], isReading: false }))
   })
 
   it('is not asked for when nobody needs it', () => {

@@ -3518,6 +3518,7 @@
     },
     "savedAddAnother": "Tratamiento guardado. ¡Agrega otro!",
     "showingTreatmentsFor": "Mostrando tratamientos de",
+    "showingOnePatient": "Mostrando los tratamientos de un solo paciente",
     "patientNotHere": "Este paciente no está en esta clínica",
     "viewPatient": "Ver Paciente",
     "removeFilter": "Quitar filtro",

@@ -109,6 +109,18 @@ describe('getServiceDefaults', () => {
   it('uses half an hour when the service has no duration', () => {
     expect(getServiceDefaults({ price_cents: 50000 })).toEqual({ minutes: 30, sale_price: 500, margin_pct: 0 })
   })
+
+  // The cost of the service is 170 pesos in 30 minutes, and 230 in 45
+  it('leaves the price and the duration that were already written, with their markup', () => {
+    expect(getServiceDefaults(service, { sale_price: 340 })).toEqual({ minutes: 30, sale_price: 340, margin_pct: 100 })
+    expect(getServiceDefaults(service, { minutes: 45 })).toEqual({ minutes: 45, sale_price: 850.5, margin_pct: 269.8 })
+    expect(getServiceDefaults(service, { sale_price: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: 0 })
+    expect(getServiceDefaults({ ...service, price_cents: null }, { minutes: 45, sale_price: 460 })).toEqual({
+      minutes: 45,
+      sale_price: 460,
+      margin_pct: 100,
+    })
+  })
 })
 
 describe('treatmentToFormValues', () => {

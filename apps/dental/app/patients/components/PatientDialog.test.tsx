@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PatientOrigins } from '@/hooks/use-patients'
 import type { Patient } from '@/lib/types'
 import { PatientDialog, type PatientDialogTarget } from './PatientDialog'
@@ -169,7 +169,9 @@ describe('the form of a patient', () => {
         platforms: [{ id: 'fb', name: 'facebook' }],
         createCampaign: () => new Promise((resolve) => { arrive = resolve }),
       }
+      vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     })
+    afterEach(() => vi.unstubAllGlobals())
 
     it('chooses it for the patient it was created from', async () => {
       await open({ patient: cameFrom('c1', 'p1') })
@@ -192,6 +194,26 @@ describe('the form of a patient', () => {
 
       await waitFor(() => expect(onUpdate).toHaveBeenCalled())
       expect(onUpdate.mock.calls).toEqual([['p2', { phone: '7221234567' }]])
+    })
+
+    it.each([
+      ['another campaign', async () => {
+        fireEvent.click(within(document.getElementById('patient-campaign_id')!).getByRole('combobox'))
+        fireEvent.click(await screen.findByRole('option', { name: 'Febrero' }))
+      }, { campaign_id: 'c2' }],
+      ['that it is not known', async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'patients.acquisition.not_recorded' }))
+      }, { acquisition_type: null }],
+    ])('does not take the place of %s, when that is what was chosen meanwhile', async (_name, choose, expected) => {
+      await open({ patient: cameFrom('c1', 'p1') })
+      addCampaign()
+      await choose()
+      await act(async () => arrive({ id: 'c3', name: 'Marzo' }))
+      save()
+
+      await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('p1', expect.objectContaining(expected)))
+      // It was added, and one more touch would add it again
+      expect(document.getElementById('new-campaign-name')).toBeNull()
     })
   })
 })

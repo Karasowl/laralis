@@ -94,7 +94,10 @@ describe('the list', () => {
       await waitFor(() => expect(result.current.prescriptions).toHaveLength(1))
 
       let sendList = (_response: Response) => {}
-      server = () => new Promise((resolve) => { sendList = resolve })
+      // The patients of the form are read again too
+      server = (_method, url) => (url.pathname === '/api/prescriptions'
+        ? new Promise((resolve) => { sendList = resolve })
+        : reply(200, { data: [] }))
       await act(async () => {
         vi.advanceTimersByTime(10_000)
         window.dispatchEvent(new Event('focus'))

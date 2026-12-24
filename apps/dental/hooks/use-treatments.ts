@@ -359,6 +359,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     patients,
     services,
     loadingOptions: patientChoices.loading || serviceChoices.loading,
+    readingPatients: patientChoices.isReading,
     optionsFailed: patientChoices.failed || serviceChoices.failed,
     loadRelatedData,
 

@@ -18,7 +18,7 @@ import { PrescriptionFilters } from './components/PrescriptionFilters'
 import { PrescriptionTable } from './components/PrescriptionTable'
 import { PrescriptionView } from './components/PrescriptionView'
 import { usePrescriptionListState } from './list-query'
-import { hasFilters, toListQuery } from './prescription-list'
+import { toListQuery } from './prescription-list'
 
 export default function PrescriptionsPage() {
   const t = useTranslations('prescriptions')
@@ -53,6 +53,9 @@ export default function PrescriptionsPage() {
     failed: patientsFailed,
     reload: () => void loadPatients(),
   }), [loadPatients, loadingPatients, patients, patientsFailed])
+
+  // As the list has it now. Somebody else can correct it while it is open, and it would show the dose of before
+  const viewed = viewTarget && (prescriptions.find(({ id }) => id === viewTarget.id) ?? viewTarget)
 
   const openEditor = (prescription: Prescription) => {
     setViewTarget(null)
@@ -94,7 +97,7 @@ export default function PrescriptionsPage() {
             <PrescriptionTable
               prescriptions={prescriptions}
               loading={loading}
-              isFiltered={hasFilters(filters)}
+              filters={filters}
               search={search}
               onSearch={(changed) => updateList({ search: changed })}
               onView={setViewTarget}
@@ -115,7 +118,7 @@ export default function PrescriptionsPage() {
         />
 
         <PrescriptionView
-          prescription={viewTarget}
+          prescription={viewed}
           onClose={() => setViewTarget(null)}
           onEdit={canEdit ? openEditor : undefined}
         />

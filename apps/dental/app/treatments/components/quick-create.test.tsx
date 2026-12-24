@@ -8,13 +8,15 @@ vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentC
 
 /** What the wizard of the services says when it ends. It has screens of its own, which are not under test here */
 let wizard: { onValueChange: (value: string) => void; onCreatedOption: (option: SelectOption) => void }
+let isWizardOpen: boolean
 vi.mock('@/components/ui/select-with-create', async (importOriginal) => {
   const { SelectWithCreate } = await importOriginal<typeof import('@/components/ui/select-with-create')>()
   return {
     SelectWithCreate: (props: any) => {
       if (props.createMode !== 'serviceWizard') return <SelectWithCreate {...props} />
       wizard = props
-      return <p data-testid="service">{props.value}</p>
+      // As in the real one, the button is not there while the wizard is open
+      return <p data-testid="service" role={isWizardOpen ? undefined : 'combobox'} aria-expanded={false}>{props.value}</p>
     },
   }
 })
@@ -43,6 +45,7 @@ const dialog = (target: TreatmentDialogTarget | null) => (
 
 beforeEach(() => {
   sent = []
+  isWizardOpen = false
   vi.stubGlobal('fetch', (_path: string, { body }: { body: string }) => new Promise<Response>((resolve, reject) => {
     sent.push({
       body: JSON.parse(body),
@@ -63,7 +66,17 @@ const openQuickWindow = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'patients.addPatient' }))
   await screen.findByRole('dialog', { name: 'patients.create_title' })
 }
-const closeQuickWindow = () => fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
+/** With Escape, that closes it also while it is saving. The button to cancel waits then */
+const closeQuickWindow = () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'patients.create_title' }), { key: 'Escape' })
+const choose = async (name: string) => {
+  fireEvent.click(patientPicker())
+  fireEvent.click(await screen.findByRole('option', { name }))
+}
+/** What the wizard says when the service is saved */
+const finishWizard = () => act(async () => {
+  wizard.onValueChange('s9')
+  wizard.onCreatedOption({ value: 's9', label: 'Corona' })
+})
 /** What was sent when Create was pressed, and how to answer it */
 const create = async (firstName: string, lastName: string) => {
   write('first_name', firstName)
@@ -131,10 +144,7 @@ describe('what was added from the form of a treatment', () => {
     await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
     expect(patientPicker().textContent).toBe('Eva Prueba')
 
-    await act(async () => {
-      wizard.onValueChange('s9')
-      wizard.onCreatedOption({ value: 's9', label: 'Corona' })
-    })
+    await finishWizard()
     expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(['s9', '90', '4500'])
   })
 
@@ -175,15 +185,67 @@ describe('what was added from the form of a treatment', () => {
     await screen.findByRole('dialog')
     let arrive = () => {}
     loadRelatedData.mockReturnValueOnce(new Promise((resolve) => { arrive = () => resolve({ services: [crown] }) }))
-    await act(async () => {
-      wizard.onValueChange('s9')
-      wizard.onCreatedOption({ value: 's9', label: 'Corona' })
-    })
+    await finishWizard()
     rerender(dialog(null))
     rerender(dialog(editOf(crown)))
     await waitFor(() => expect(onScreen()).toEqual({ ...asItWas, service: 's9' }))
 
     await act(async () => arrive())
     expect(onScreen()).toEqual({ ...asItWas, service: 's9' })
+  })
+
+  // Whoever got tired of waiting closed the quick window, and the treatment was charged to somebody else
+  it.each([
+    ['in a new treatment, somebody chosen meanwhile', newOne, 'Luis Prueba'],
+    ['in a saved one, who it was already for', editOf(cleaning), undefined],
+  ])('leaves %s when a patient arrives with its quick window closed', async (_name, target, chosenMeanwhile) => {
+    render(dialog(target))
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    closeQuickWindow()
+    if (chosenMeanwhile) await choose(chosenMeanwhile)
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+
+    expect(patientPicker().textContent).toBe('Luis Prueba')
+  })
+
+  it('takes the place of who was chosen before when its quick window is still open', async () => {
+    render(dialog(newOne))
+    await screen.findByRole('dialog')
+    await choose('Luis Prueba')
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+
+    expect(patientPicker().textContent).toBe('Eva Prueba')
+  })
+
+  const withCleaning: TreatmentDialogTarget = { kind: 'create', values: { service_id: 's1', minutes: 30, sale_price: 600 } }
+  it.each([['closed', false, ['s1', '30', '600']], ['still open', true, ['s9', '90', '4500']]])(
+    'chooses a service over the one there was only with its wizard open: %s',
+    async (_name, isOpen, expected) => {
+      isWizardOpen = isOpen
+      render(dialog(withCleaning))
+      await screen.findByRole('dialog')
+      await finishWizard()
+
+      expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
+    }
+  )
+
+  // It was charged at the price of the catalog, which is zero when the wizard has just created it
+  it.each([
+    ['price', 'treatment-sale_price', '3800', ['90', '3800']],
+    ['duration', 'treatment-minutes', '45', ['45', '4500']],
+  ])('leaves the %s that is written while the list with the new service arrives', async (_name, field, value, expected) => {
+    render(dialog(newOne))
+    await screen.findByRole('dialog')
+    let arrive = () => {}
+    loadRelatedData.mockReturnValueOnce(new Promise((resolve) => { arrive = () => resolve({ services: [crown] }) }))
+    await finishWizard()
+    write(field, value)
+    await act(async () => arrive())
+
+    expect([box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
   })
 })

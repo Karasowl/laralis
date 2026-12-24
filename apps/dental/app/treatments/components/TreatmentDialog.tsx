@@ -162,19 +162,20 @@ export function TreatmentDialog({
   /** What the service chosen put in the form */
   const applied = useRef<ReturnType<typeof getServiceDefaults>>()
 
-  const applyService = (service: Service | undefined) => {
+  const applyService = (service: Service | undefined, written?: Parameters<typeof getServiceDefaults>[1]) => {
     if (!service) return
-    const defaults = getServiceDefaults(service)
-    applied.current = defaults
-    form.setValue('minutes', defaults.minutes, { shouldDirty: true, shouldValidate: true })
-    form.setValue('sale_price', defaults.sale_price, { shouldDirty: true, shouldValidate: true })
-    form.setValue('margin_pct', defaults.margin_pct, { shouldDirty: true })
+    applied.current = getServiceDefaults(service)
+    const values = getServiceDefaults(service, written)
+    form.setValue('minutes', values.minutes, { shouldDirty: true, shouldValidate: true })
+    form.setValue('sale_price', values.sale_price, { shouldDirty: true, shouldValidate: true })
+    form.setValue('margin_pct', values.margin_pct, { shouldDirty: true })
   }
 
-  // The list of now arrives a moment after the form opens. If the service was chosen before that, and
-  // nobody touched what it put, its price of now goes in
+  // The list of now arrives a moment after the form opens, or when the person comes back to the app. If
+  // nobody touched what the service put, its price of now goes in. Not once it is written how much is
+  // owed, or what the price went up by itself would count as paid
   useEffect(() => {
-    if (editing || !applied.current) return
+    if (editing || !applied.current || form.getValues('pending_balance') !== undefined) return
     const isUntouched = (Object.keys(applied.current) as (keyof typeof applied.current)[])
       .every((name) => form.getValues(name) === applied.current?.[name])
     if (isUntouched) applyService(services.find((service) => service.id === form.getValues('service_id')))
@@ -188,11 +189,16 @@ export function TreatmentDialog({
 
   const handleServiceCreated = async (option: SelectOption) => {
     const openForm = requestId.current
+    const before = form.getValues()
     const latest = await loadRelatedData()
+    const now = form.getValues()
     // The list can take long too, and then the treatment that is open may be another one with that service
-    if (requestId.current === openForm && form.getValues('service_id') === option.value) {
-      applyService(latest.services.find((service) => service.id === option.value))
-    }
+    if (requestId.current !== openForm || now.service_id !== option.value) return
+    // Or the person did not wait for it, and what they wrote is what they are going to charge
+    applyService(latest.services.find((service) => service.id === option.value), {
+      minutes: now.minutes === before.minutes ? undefined : now.minutes,
+      sale_price: now.sale_price === before.sale_price ? undefined : now.sale_price,
+    })
   }
 
   // A longer visit costs more, but the price agreed with the patient stays

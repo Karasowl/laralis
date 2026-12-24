@@ -128,8 +128,11 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
             const created = await createCampaign(campaign)
             // Every patient uses the same form, and by now it may be the one of somebody else
             if (!created || !isOpen.current) return
-            setDetail('campaign_id')(created.id)
             setIsAddingCampaign(false)
+            // Or another origin was chosen while it was on its way
+            const now = form.getValues()
+            if (now.acquisition_type !== acquisition_type || now.campaign_id !== campaign_id) return
+            setDetail('campaign_id')(created.id)
           }}
           onCancel={hasNoCampaigns ? undefined : () => setIsAddingCampaign(false)}
         />

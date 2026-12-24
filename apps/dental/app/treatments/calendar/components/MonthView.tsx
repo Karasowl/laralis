@@ -126,7 +126,7 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
                 <span key={id} className={cn('h-1.5 w-1.5 shrink-0 rounded-full', STATUS_STYLES[status].dot)} />
               ))}
               {appointments.length > MAX_DOTS && (
-                <span className="text-[10px] leading-none text-muted-foreground">+{appointments.length - MAX_DOTS}</span>
+                <span className="text-[10px] leading-none text-muted-foreground">{`+${appointments.length - MAX_DOTS}`}</span>
               )}
             </div>
 

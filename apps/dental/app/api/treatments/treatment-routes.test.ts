@@ -68,6 +68,7 @@ import { PATCH as REFUND } from './[id]/refund/route'
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 const OTHER_CLINIC = '22222222-2222-4222-8222-222222222222'
 const PATIENT = '33333333-3333-4333-8333-333333333333'
+const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
 const FOREIGN_PATIENT = '44444444-4444-4444-8444-444444444444'
 const THIRD_CLINIC = '66666666-6666-4666-8666-666666666666'
 const FORM = '55555555-5555-4555-8555-555555555555'
@@ -261,12 +262,13 @@ describe('creating a treatment', () => {
   })
 
   it('moves the first visit with the day that was corrected before the form was sent again', async () => {
-    const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
     tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
     const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
     const done = { request_id: FORM, treatment_date: '2026-06-09', treatment_time: '', status: 'completed' }
 
-    // The month typed wrong
+    // The month typed wrong, and sent twice like that
+    await create({ ...done, treatment_date: '2026-05-09' })
+    vi.setSystemTime(new Date('2026-06-10T18:01:00Z'))
     await create({ ...done, treatment_date: '2026-05-09' })
     expect(firstVisits()).toEqual(['2026-05-09', null])
 
@@ -278,6 +280,23 @@ describe('creating a treatment', () => {
 
     await create({ ...done, patient_id: OTHER_PATIENT, status: 'pending' })
     expect(firstVisits()).toEqual([null, null])
+  })
+
+  it.each([
+    ['another patient', { patient_id: OTHER_PATIENT }],
+    ['another day', { treatment_date: '2026-06-10' }],
+    ['the treatment not done yet', { status: 'pending' }],
+  ])('keeps the first visit that somebody wrote when the form is sent again with %s', async (_name, corrected) => {
+    const [ana] = tables.patients
+    // She asked for an appointment on the public page the week before
+    Object.assign(ana, { acquisition_date: '2026-06-02', first_visit_date: '2026-06-09', updated_at: '2026-06-09T20:00:00.000Z' })
+    tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
+    const done = { request_id: FORM, treatment_date: '2026-06-09', treatment_time: '', status: 'completed' }
+    await create(done)
+    vi.setSystemTime(new Date('2026-06-10T18:01:00Z'))
+
+    expect((await create({ ...done, ...corrected })).status).toBe(200)
+    expect(ana.first_visit_date).toBe('2026-06-09')
   })
 
   it('says that it failed when the database does not answer', async () => {
@@ -358,7 +377,6 @@ describe('editing a treatment', () => {
   })
 
   it('keeps the first visit of each patient where their treatments say', async () => {
-    const OTHER_PATIENT = '77777777-7777-4777-8777-777777777777'
     tables.patients.push({ id: OTHER_PATIENT, clinic_id: CLINIC, first_name: 'Eva', last_name: 'Mora' })
     const firstVisits = () => [PATIENT, OTHER_PATIENT].map((id) => tables.patients.find((row) => row.id === id)!.first_visit_date ?? null)
 

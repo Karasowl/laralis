@@ -96,7 +96,7 @@ function WeekDayList({ day, weekDay }: { day: CalendarDay; weekDay: string }) {
         <div className="flex-1">
           <h3 aria-current={isToday ? 'date' : undefined} className={cn('text-sm font-medium', isToday && 'text-primary')}>
             <span className="sr-only">{weekDay} </span>
-            {formatDay(date, locale, { day: 'numeric', month: 'long' })}
+            <span>{formatDay(date, locale, { day: 'numeric', month: 'long' })}</span>
           </h3>
           {appointments && appointments.length > 0 && (
             <p className="text-xs text-muted-foreground">

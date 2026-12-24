@@ -16,6 +16,10 @@ interface PrescriptionViewProps {
   onEdit?: (prescription: Prescription) => void
 }
 
+/**
+ * Somebody else can correct it while it is being read. Each text is in one piece or in its own element,
+ * or on a page translated by the browser the one of before would stay.
+ */
 export function PrescriptionView({ prescription, onClose, onEdit }: PrescriptionViewProps) {
   const t = useTranslations()
   const locale = useLocale()
@@ -45,13 +49,13 @@ export function PrescriptionView({ prescription, onClose, onEdit }: Prescription
           </Detail>
           <Detail label={t('prescriptions.fields.date')}>{day(shown.prescription_date)}</Detail>
           <Detail label={t('prescriptions.fields.prescriber')}>
-            {shown.prescriber_name}
+            <span>{shown.prescriber_name}</span>
             {shown.prescriber_specialty && (
               <span className="block text-xs font-normal text-muted-foreground">{shown.prescriber_specialty}</span>
             )}
             {shown.prescriber_license && (
               <span className="block text-xs font-normal text-muted-foreground">
-                {t('prescriptions.fields.license')}: {shown.prescriber_license}
+                {`${t('prescriptions.fields.license')}: ${shown.prescriber_license}`}
               </span>
             )}
           </Detail>
@@ -67,14 +71,10 @@ export function PrescriptionView({ prescription, onClose, onEdit }: Prescription
             {sortedMedications(shown).map((item, index) => (
               <div key={item.id} className="rounded-lg bg-muted p-3">
                 <p className="font-medium">
-                  {index + 1}. {[item.medication_name, item.medication_strength, item.medication_form].filter(Boolean).join(' ')}
+                  {`${index + 1}. ${[item.medication_name, item.medication_strength, item.medication_form].filter(Boolean).join(' ')}`}
                 </p>
                 <p className="text-sm">{[item.dosage, item.frequency, item.duration].filter(Boolean).join(' - ')}</p>
-                {item.quantity && (
-                  <p className="text-sm">
-                    {t('prescriptions.fields.quantity')}: {item.quantity}
-                  </p>
-                )}
+                {item.quantity && <p className="text-sm">{`${t('prescriptions.fields.quantity')}: ${item.quantity}`}</p>}
                 {item.instructions && <p className="mt-1 text-sm italic text-muted-foreground">{item.instructions}</p>}
               </div>
             ))}

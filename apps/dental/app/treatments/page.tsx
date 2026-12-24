@@ -70,6 +70,7 @@ export default function TreatmentsPage() {
     patients,
     services,
     loadingOptions,
+    readingPatients,
     optionsFailed,
     loadRelatedData,
     summary,
@@ -95,9 +96,11 @@ export default function TreatmentsPage() {
   const [shownTotals, setShownTotals] = useState(totalsOf)
   if (!loading && !loadFailed && shownTotals !== totalsOf) setShownTotals(totalsOf)
 
-  const filteredPatient = patients.find((patient) => patient.id === patientFilter)
-  // Until they are all here, not finding it says nothing
-  const knowsPatient = filteredPatient !== undefined || (patientFilter !== '' && !loadingOptions && !optionsFailed)
+  // The rows also bring the name, for when the patients could not be read or do not have a new one yet
+  const filteredPatient = patients.find(({ id }) => id === patientFilter)
+    ?? treatments.find((row) => row.patient?.id === patientFilter)?.patient
+  // Until everything is here, not finding it says nothing
+  const isNotHere = !filteredPatient && !loading && !loadingOptions && !readingPatients && !optionsFailed
   const hasFilters = writeListState('', { ...listState, pageIndex: 0 }) !== ''
   const isFiltered = patientFilter !== '' || hasFilters
 
@@ -117,7 +120,8 @@ export default function TreatmentsPage() {
   const inList = (target: Treatment | null) => treatments.find(({ id }) => id === target?.id) ?? target
   const shownRefund = inList(useLastShown(refundTarget))
   const refundCents = shownRefund ? getPaidCents(shownRefund) : 0
-  useDialogFromAddress(clinicId, setDialogTarget)
+  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget].some((target) => target !== null)
+  useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
 
   const isAllowed = useAllowed()
   const canEdit = isAllowed('treatments.edit')
@@ -165,7 +169,7 @@ export default function TreatmentsPage() {
       key: 'patient_id',
       label: t('treatments.filters.patient'),
       type: 'multi-select',
-      options: toPatientOptions(patients),
+      options: toPatientOptions(patients).sort((a, b) => a.label.localeCompare(b.label, 'es')),
     },
     { key: 'price_cents', label: t('treatments.fields.price'), type: 'number-range' },
     { key: 'has_balance', label: t('treatments.filters.hasBalance'), type: 'boolean' },
@@ -191,8 +195,13 @@ export default function TreatmentsPage() {
 
         <TreatmentTabs type={listState.type} onTypeChange={(type) => updateList({ type })} />
 
-        {knowsPatient && (
-          <PatientBanner patient={filteredPatient} count={paginationReady && !loadFailed ? pagination.total : undefined} />
+        {/* Always, or what one patient paid would read as the income of the whole clinic */}
+        {patientFilter !== '' && (
+          <PatientBanner
+            patient={filteredPatient}
+            isNotHere={isNotHere}
+            count={paginationReady && !loadFailed ? pagination.total : undefined}
+          />
         )}
 
         {!loadFailed && (
@@ -221,7 +230,8 @@ export default function TreatmentsPage() {
               onClick={() => updateList({ filters: { ...filters, has_balance: !filters.has_balance } })}
             >
               <Wallet className="mr-2 h-4 w-4" />
-              {t('treatments.payment.pendingPayments', { count: summary.treatmentsWithBalance })}
+              {/* In its own element, or the page translated by the browser would keep the count of before */}
+              <span>{t('treatments.payment.pendingPayments', { count: summary.treatmentsWithBalance })}</span>
             </Button>
           </div>
         )}
