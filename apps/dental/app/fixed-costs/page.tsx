@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
+import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { useAccess } from '@/components/pricing/use-access'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +45,7 @@ export default function FixedCostsPage() {
     createFixedCost,
     updateFixedCost,
     deleteFixedCost,
+    retry,
   } = useFixedCosts({ clinicId: currentClinic?.id, withAssets: true })
 
   const formDialog = useItemDialog<FixedCost>()
@@ -184,29 +186,31 @@ export default function FixedCostsPage() {
           columns={3}
         />
 
-        <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
-          <div className="lg:col-span-2 order-2 lg:order-1">
-            <DataTable
-              columns={columns}
-              mobileColumns={mobileColumns}
-              data={fixedCosts}
-              loading={loading}
-              showCount={!failed}
-              countLabel={t('fixedCosts.countLabel', { count: fixedCosts.length })}
-              emptyState={{
-                icon: Calculator,
-                title: failed ? t('fixedCosts.loadFailed') : t('fixedCosts.noFixedCosts'),
-                description: failed
-                  ? t('fixedCosts.messages.loadError')
-                  : t('fixedCosts.noFixedCostsDescription')
-              }}
-            />
-          </div>
+        {failed ? (
+          <LoadFailed title={t('fixedCosts.loadFailed')} onRetry={retry} />
+        ) : (
+          <div className="flex flex-col lg:grid lg:grid-cols-3 gap-4 lg:gap-6">
+            <div className="lg:col-span-2 order-2 lg:order-1">
+              <DataTable
+                columns={columns}
+                mobileColumns={mobileColumns}
+                data={fixedCosts}
+                loading={loading}
+                showCount
+                countLabel={t('fixedCosts.countLabel', { count: fixedCosts.length })}
+                emptyState={{
+                  icon: Calculator,
+                  title: t('fixedCosts.noFixedCosts'),
+                  description: t('fixedCosts.noFixedCostsDescription')
+                }}
+              />
+            </div>
 
-          <div className="order-1 lg:order-2">
-            <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} />
+            <div className="order-1 lg:order-2">
+              <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} />
+            </div>
           </div>
-        </div>
+        )}
 
         <FixedCostFormModal
           open={formDialog.open}

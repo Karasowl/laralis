@@ -8,11 +8,13 @@ import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { AppLayout } from '@/components/layouts/AppLayout';
+import { LoadFailed } from '@/components/pricing/LoadFailed';
 import { useAccess } from '@/components/pricing/use-access';
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CrudPageLayout } from '@/components/ui/crud-page-layout';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { SummaryCards } from '@/components/ui/summary-cards';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
@@ -56,8 +58,6 @@ export default function AssetsPage() {
   );
   const firstLoad = crud.loading && assets.length === 0;
   const failed = !crud.loading && crud.response === undefined;
-  // Zero would be a wrong number while the assets are not known
-  const amountsUnknown = firstLoad || failed;
   const summary = useMemo(() => summarizeAssets(assets), [assets]);
   const averageYears = Math.round((summary.average_depreciation_months / 12) * 10) / 10;
 
@@ -158,35 +158,36 @@ export default function AssetsPage() {
     ...withActions,
   ];
 
+  // Zero would be a wrong number while the assets are not known
   const summaryCards = (
     <SummaryCards
       cards={[
         {
           label: t('businessSetup.assets.totalInvestment'),
-          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.total_investment_cents),
-          subtitle: amountsUnknown ? undefined : t('assets.count', { count: summary.asset_count }),
+          value: firstLoad ? NO_VALUE : formatCurrency(summary.total_investment_cents),
+          subtitle: firstLoad ? undefined : t('assets.count', { count: summary.asset_count }),
           icon: DollarSign,
           color: 'primary'
         },
         {
           label: t('assets.averageLife'),
-          value: amountsUnknown
+          value: firstLoad
             ? NO_VALUE
             : t('assets.yearsCount', { count: averageYears, years: formatNumber(averageYears, locale) }),
-          subtitle: amountsUnknown ? undefined : t('assets.monthsCount', { count: summary.average_depreciation_months }),
+          subtitle: firstLoad ? undefined : t('assets.monthsCount', { count: summary.average_depreciation_months }),
           icon: Calendar,
           color: 'info'
         },
         {
           label: t('assets.monthlyDepreciationTotal'),
-          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents),
+          value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents),
           subtitle: t('businessSetup.assets.perMonth'),
           icon: TrendingDown,
           color: 'success'
         },
         {
           label: t('businessSetup.assets.yearlyDepreciation'),
-          value: amountsUnknown ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents * 12),
+          value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents * 12),
           subtitle: t('businessSetup.assets.perYear'),
           icon: TrendingDown,
           color: 'warning'
@@ -259,6 +260,17 @@ export default function AssetsPage() {
     );
   }
 
+  if (failed) {
+    return (
+      <AppLayout>
+        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+          <PageHeader title={t('assets.pageTitle')} subtitle={t('assets.pageSubtitle')} />
+          <LoadFailed title={t('assets.loadFailed')} onRetry={crud.refresh} />
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <CrudPageLayout
       title={t('assets.pageTitle')}
@@ -270,8 +282,8 @@ export default function AssetsPage() {
       onAdd={canCreate ? () => formDialog.show(null) : undefined}
       addButtonLabel={t('assets.addAssetButton')}
       emptyIcon={<Package className="h-8 w-8" />}
-      emptyTitle={failed ? t('assets.loadFailed') : t('assets.emptyTitle')}
-      emptyDescription={failed ? t('assets.messages.loadError') : t('assets.emptyDescription')}
+      emptyTitle={t('assets.emptyTitle')}
+      emptyDescription={t('assets.emptyDescription')}
       summaryCards={summaryCards}
       additionalContent={additionalContent}
     >

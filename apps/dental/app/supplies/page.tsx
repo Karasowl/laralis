@@ -7,9 +7,11 @@ import { Package } from 'lucide-react';
 import { useItemDialog } from '@/app/assets/use-item-dialog';
 import { matchesSearch } from '@/app/services/components/matches-search';
 import { PermissionGate } from '@/components/auth/PermissionGate';
-import { useAccess } from '@/components/pricing/use-access';
 import { AppLayout } from '@/components/layouts/AppLayout';
+import { LoadFailed } from '@/components/pricing/LoadFailed';
+import { useAccess } from '@/components/pricing/use-access';
 import { CrudPageLayout } from '@/components/ui/crud-page-layout';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
@@ -86,11 +88,9 @@ export default function SuppliesPage() {
   const shown = useMemo(() => filtered.filter((supply) => matchesSearch(search, supply.name)), [filtered, search]);
 
   const failed = !crud.loading && crud.response === undefined;
-  const emptyTexts = failed
-    ? [t('supplies.loadFailed'), t('supplies.loadFailedHelp')]
-    : supplies.length > 0
-      ? [t('supplies.noSearchResults'), t('supplies.tryDifferentSearch')]
-      : [t('supplies.emptyTitle'), canCreate ? t('supplies.emptyDescription') : ''];
+  const emptyTexts = supplies.length > 0
+    ? [t('supplies.noSearchResults'), t('supplies.tryDifferentSearch')]
+    : [t('supplies.emptyTitle'), canCreate ? t('supplies.emptyDescription') : ''];
 
   const { wide, phone } = useSupplyColumns({
     onEdit: canEdit ? openForm : undefined,
@@ -148,6 +148,17 @@ export default function SuppliesPage() {
     );
   }
 
+  if (failed) {
+    return (
+      <AppLayout>
+        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+          <PageHeader title={t('supplies.title')} subtitle={t('supplies.subtitle')} />
+          <LoadFailed title={t('supplies.loadFailed')} onRetry={crud.refresh} />
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <CrudPageLayout
       testId="supplies-page"
@@ -157,7 +168,7 @@ export default function SuppliesPage() {
       loading={crud.loading && supplies.length === 0}
       columns={wide}
       mobileColumns={phone}
-      onAdd={canCreate && !failed ? () => openForm(null) : undefined}
+      onAdd={canCreate ? () => openForm(null) : undefined}
       addButtonLabel={t('supplies.addSupply')}
       searchable
       searchValue={search}

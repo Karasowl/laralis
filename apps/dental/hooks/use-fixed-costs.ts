@@ -77,5 +77,10 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     updateFixedCost: (cost: FixedCost, changes: FixedCostChanges) =>
       crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }),
     deleteFixedCost: crud.handleDelete,
+    /** Reads again the list, and the depreciation when it could not be read */
+    retry: () => {
+      void crud.refresh()
+      if (assetsUrl && assetsApi.error) void readAssets({ showErrorToast: false })
+    },
   }
 }
