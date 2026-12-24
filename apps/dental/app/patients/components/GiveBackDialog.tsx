@@ -29,6 +29,8 @@ export function GiveBackDialog({ open, onClose, balanceCents, onGiveBack }: Give
   const requestId = useRef<string>()
   /** The one that got no answer, and what the patient would have if it was saved */
   const lost = useRef<{ amountCents: number; leftCents: number }>()
+  /** It was given back, and a second click still finds the window on its way out */
+  const isDone = useRef(false)
   useWindowFocus(open)
 
   useEffect(() => {
@@ -37,12 +39,14 @@ export function GiveBackDialog({ open, onClose, balanceCents, onGiveBack }: Give
     setWasTried(false)
     requestId.current = crypto.randomUUID?.()
     lost.current = undefined
+    isDone.current = false
     // What they typed stays when the credit changes with the window open
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const finish = useCallback((cents: number) => {
     lost.current = undefined
+    isDone.current = true
     toast.success(t('givenBack', { amount: formatCurrency(cents) }))
     onClose()
   }, [onClose, t])
@@ -59,6 +63,7 @@ export function GiveBackDialog({ open, onClose, balanceCents, onGiveBack }: Give
   }
 
   const submit = async () => {
+    if (isDone.current) return
     setWasTried(true)
     if (amountCents <= 0 || findProblem()) return
     const { ok, isLost } = await onGiveBack(amountCents, balanceCents, requestId.current)
