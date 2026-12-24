@@ -15,6 +15,32 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_9_0": {
+        "date": "2026-12-24",
+        "title": "Cuentas correctas, más rápida y sin tropiezos en el teléfono",
+        "fixed": [
+          "Los equipos guardados con el formato anterior ya cuentan en el costo de los tratamientos nuevos, los reportes y Lara.",
+          "El valor del inventario del panel ya no sale en $0.",
+          "Desde el paciente 501, los nuevos ya aparecen en la lista y en el buscador.",
+          "Las citas y los cobros ya no quedan en el día siguiente cuando se registran de noche.",
+          "Un doble toque ya no borra ni guarda dos veces.",
+          "Si algo no se puede cargar, la app lo dice y deja reintentar. Antes mostraba ceros o listas vacías.",
+          "La sesión ya no deja la pantalla en blanco cuando se vence."
+        ],
+        "improved": [
+          "Los formularios conservan lo escrito si falla la conexión.",
+          "Lara muestra lo que va a cambiar antes de hacerlo y usa los mismos números que las pantallas."
+        ],
+        "ui": [
+          "Todas las pantallas se acomodan al teléfono, con botones más fáciles de tocar y textos legibles en modo claro y oscuro."
+        ],
+        "performance": [
+          "Abrir una pantalla y volver a una ya vista tarda menos, sobre todo en teléfonos lentos."
+        ],
+        "security": [
+          "Cada persona ve y cambia solo lo de su clínica y lo que su permiso le deja."
+        ]
+      },
       "v0_8_1": {
         "date": "2026-11-23",
         "title": "El origen del paciente se guarda completo",

@@ -17,8 +17,20 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-12-24
+
+- **[2026-12-24-debug-union.md](2026-12-24-debug-union.md)** - Unión de la depuración general en ocho zonas: una sola cuenta del costo por minuto, permisos en las rutas nuevas, piezas compartidas y orden de publicación (Convex antes que la app). Esquema v8. Bump 0.9.0.
+
 ### 2026-12-23
 
+- **[2026-12-23-debug-calculo.md](2026-12-23-debug-calculo.md)** - Depuración general. Cálculos, reportes y fechas.
+- **[2026-12-23-debug-lara.md](2026-12-23-debug-lara.md)** - Depuración general. Lara, sus acciones y sus conversaciones.
+- **[2026-12-23-debug-base-visual.md](2026-12-23-debug-base-visual.md)** - Depuración general. Tema, ventanas, tablas, primer arranque y páginas legales.
+- **[2026-12-23-debug-configuracion.md](2026-12-23-debug-configuracion.md)** - Depuración general. Ajustes, equipo, seguridad, bandeja y mercadotecnia.
+- **[2026-12-23-debug-costos.md](2026-12-23-debug-costos.md)** - Depuración general. Insumos, servicios, precios, gastos, activos y costos fijos.
+- **[2026-12-23-debug-velocidad.md](2026-12-23-debug-velocidad.md)** - Depuración general. Rapidez, sesión y cambio de clínica.
+- **[2026-12-23-debug-pacientes.md](2026-12-23-debug-pacientes.md)** - Depuración general. Pacientes, tratamientos, calendario, recetas y reservas.
+- **[2026-12-23-debug-panel.md](2026-12-23-debug-panel.md)** - Depuración general. Panel, reportes y punto de equilibrio.
 - **[2026-12-23-cloud-environment.md](2026-12-23-cloud-environment.md)** - Laralis se puede desarrollar en sesiones de Claude Code en la nube: `npm run dev:cloud` levanta un Convex local con la clínica ficticia de QA, sin llaves ni datos reales.
 
 ### 2026-11-23

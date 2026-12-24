@@ -1,15 +1,21 @@
 # Current Database Schema
 
-**Current Version:** v7
-**Date:** 2026-11-23
-**File:** [SCHEMA-v7-2026-11-23.md](schemas/SCHEMA-v7-2026-11-23.md)
-**Previous Version:** [v6 (2026-04-25)](schemas/SCHEMA-v6-2026-04-25.md)
+**Current Version:** v8
+**Date:** 2026-12-24
+**File:** [SCHEMA-v8-2026-12-24.md](schemas/SCHEMA-v8-2026-12-24.md)
+**Previous Version:** [v7 (2026-11-23)](schemas/SCHEMA-v7-2026-11-23.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v7
+## What's New in v8
+
+**Optional fields that let a repeated or corrected operation end well** (Convex only, no migration):
+- `categories.replaces_id`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.paid_before_lower_price_cents` and `public_bookings.request_attempt`.
+- Indexes by owner, person and role on the tables that authorize each request.
+
+## What was New in v7
 
 **Patient origin** (Convex only, no migration):
 - `patients.acquisition_type` stores campaign, referral, organic or direct. Missing means not recorded.
@@ -52,10 +58,10 @@ This file always points to the most recent schema version. When the schema chang
 
 ## Quick Links
 
-- 📄 [Current Schema (v7)](schemas/SCHEMA-v7-2026-11-23.md)
+- 📄 [Current Schema (v8)](schemas/SCHEMA-v8-2026-12-24.md)
 - 📋 [Schema Changelog](SCHEMA-CHANGELOG.md)
 - 🔄 [All Schema Versions](schemas/)
-- 📜 [Previous Version (v6)](schemas/SCHEMA-v6-2026-04-25.md)
+- 📜 [Previous Version (v7)](schemas/SCHEMA-v7-2026-11-23.md)
 
 ## How to Update Schema
 

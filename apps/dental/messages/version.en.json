@@ -15,6 +15,32 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_9_0": {
+        "date": "2026-12-24",
+        "title": "Correct numbers, faster, and smooth on the phone",
+        "fixed": [
+          "Equipment saved in the previous format now counts in the cost of new treatments, the reports and Lara.",
+          "The inventory value of the dashboard no longer shows $0.",
+          "From patient 501 on, new ones now appear in the list and in the search.",
+          "Appointments and payments recorded at night no longer land on the next day.",
+          "A double tap no longer deletes or saves twice.",
+          "When something cannot be loaded, the app says so and lets you try again. It used to show zeros or empty lists.",
+          "An expired session no longer leaves a blank screen."
+        ],
+        "improved": [
+          "Forms keep what you wrote when the connection fails.",
+          "Lara shows what it is about to change before doing it, and uses the same numbers as the screens."
+        ],
+        "ui": [
+          "Every screen fits the phone, with buttons that are easier to tap and text you can read in light and dark mode."
+        ],
+        "performance": [
+          "Opening a screen and going back to one you already saw takes less time, above all on slow phones."
+        ],
+        "security": [
+          "Each person sees and changes only what belongs to their clinic and what their permission allows."
+        ]
+      },
       "v0_8_1": {
         "date": "2026-11-23",
         "title": "Patient origin is fully saved",
