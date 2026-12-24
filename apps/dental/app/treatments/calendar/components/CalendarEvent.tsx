@@ -131,13 +131,13 @@ export function AppointmentRow({ appointment, detailed, onOpen }: {
       </span>
 
       <div className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <AppointmentSigns appointment={appointment} tinted className={detailed ? 'h-4 w-4' : 'h-3 w-3'} />
-          <span className={cn('truncate', detailed ? 'font-semibold' : 'text-sm font-medium')}>
+        <span className="flex items-start gap-2">
+          <AppointmentSigns appointment={appointment} tinted className={cn('mt-1', detailed ? 'h-4 w-4' : 'h-3 w-3')} />
+          <span className={cn('min-w-0 [overflow-wrap:anywhere]', detailed ? 'font-semibold' : 'text-sm font-medium')}>
             {patientName || t('common.unknown')}
           </span>
         </span>
-        <span className={cn('block truncate text-muted-foreground', detailed ? 'text-sm' : 'text-xs')}>
+        <span className={cn('line-clamp-2 text-muted-foreground', detailed ? 'text-sm' : 'text-xs')}>
           {serviceName || t('common.unknown')}
         </span>
         {detailed && <StatusBadge status={status} className="mt-2" />}

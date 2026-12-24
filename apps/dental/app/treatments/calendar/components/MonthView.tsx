@@ -139,10 +139,10 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
                 >
                   <span className="flex flex-wrap items-center gap-x-0.5 xl:gap-x-1">
                     <AppointmentSigns appointment={appointment} className="h-3 w-3" />
-                    <span className={cn('font-medium', !appointment.time && 'xl:hidden')}>
+                    <span className={cn('font-medium', !appointment.time && '2xl:hidden')}>
                       {appointment.time || t('treatments.calendar.noTime')}
                     </span>
-                    <span className="grow basis-full truncate xl:basis-9">
+                    <span className="grow basis-full truncate 2xl:basis-9">
                       {appointment.shortName || t('common.unknown')}
                     </span>
                   </span>
