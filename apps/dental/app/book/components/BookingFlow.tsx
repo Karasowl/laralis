@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ChevronLeft } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
@@ -12,16 +11,21 @@ import { createBookingFormSchema, type BookingFormValues } from '../booking-form
 import { getContact, saveReceipt } from '../booking-receipt'
 import type { PublicClinic, PublicService } from '../types'
 import { useBookingStep } from '../use-booking-step'
+import type { SentBooking } from '../use-sent-booking'
 import { BookingProgress, STEP_TITLES } from './BookingProgress'
 import { DateTimeStep } from './DateTimeStep'
 import { DetailsStep } from './DetailsStep'
 import { Notice } from './Notice'
 import { ServiceStep } from './ServiceStep'
 
+interface BookingFlowProps {
+  clinic: PublicClinic
+  onSent: (booking: SentBooking) => void
+}
+
 /** Everything that was chosen and written lives here, so no step can lose it */
-export function BookingFlow({ clinic }: { clinic: PublicClinic }) {
+export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
   const t = useTranslations()
-  const router = useRouter()
   const config = clinic.booking_config
 
   const [service, setService] = useState<PublicService | null>(null)
@@ -83,22 +87,24 @@ export function BookingFlow({ clinic }: { clinic: PublicClinic }) {
       requested_time: time,
     })
 
+    inFlight.current = false
+    setSending(false)
     if ('id' in result) {
-      saveReceipt(result.id, {
+      const receipt = {
         service: service.name,
         date,
         time,
         contact: getContact(values),
+        clinicName: clinic.name,
+        clinicAddress: clinic.address,
         clinicPhone: clinic.phone,
         clinicMessage: config.confirmation_message ?? null,
-      })
-      // It stays off while the confirmation opens. The form is replaced, so going back does not send it again
-      router.replace(`/book/${clinic.slug}/confirmation?id=${result.id}`)
+      }
+      saveReceipt(result.id, receipt)
+      onSent({ id: result.id, receipt })
       return
     }
 
-    inFlight.current = false
-    setSending(false)
     setError(result.error)
     if (result.error.needsAnotherTime) {
       setTime(null)

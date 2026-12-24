@@ -3,15 +3,18 @@
 import { Loader2 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { BookingConfirmation } from '../components/BookingConfirmation'
 import { BookingFlow } from '../components/BookingFlow'
 import { BookingUnavailable } from '../components/BookingUnavailable'
 import { NoServices } from '../components/NoServices'
 import { usePublicClinic } from '../use-public-clinic'
+import { useSentBooking } from '../use-sent-booking'
 
 export default function PublicBookingPage() {
   const t = useTranslations()
   const { slug } = useParams<{ slug: string }>()
   const { clinic, problem, reload } = usePublicClinic(slug)
+  const { sent, open, startAnother } = useSentBooking()
 
   if (problem) return <BookingUnavailable problem={problem} onRetry={reload} />
 
@@ -28,6 +31,19 @@ export default function PublicBookingPage() {
     )
   }
 
+  const address = `/book/${clinic.slug}`
+
+  if (sent) {
+    return (
+      <BookingConfirmation
+        slug={clinic.slug}
+        bookingId={sent.id}
+        receipt={sent.receipt}
+        onBookAnother={() => startAnother(address)}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground" data-testid="public-booking-page">
       <header className="sticky top-0 z-20 border-b bg-card">
@@ -39,7 +55,11 @@ export default function PublicBookingPage() {
             {clinic.booking_config.welcome_message}
           </p>
         )}
-        {clinic.services.length > 0 ? <BookingFlow clinic={clinic} /> : <NoServices phone={clinic.phone} />}
+        {clinic.services.length > 0 ? (
+          <BookingFlow clinic={clinic} onSent={(booking) => open(booking, `${address}/confirmation?id=${booking.id}`)} />
+        ) : (
+          <NoServices phone={clinic.phone} />
+        )}
       </main>
     </div>
   )

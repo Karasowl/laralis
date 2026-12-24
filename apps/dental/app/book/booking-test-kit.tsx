@@ -4,13 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import PublicBookingPage from './[slug]/page'
 
-export const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() }
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => router,
-  useParams: () => ({ slug: 'clinica-demo' }),
-  useSearchParams: () => new URLSearchParams(),
-}))
+vi.mock('next/navigation', () => ({ useParams: () => ({ slug: 'clinica-demo' }) }))
 
 const open = { start: '09:00', end: '17:00' }
 export const clinic = {
@@ -63,8 +57,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T16:15:00Z'))
   vi.stubGlobal('scrollTo', vi.fn())
   Element.prototype.scrollIntoView = vi.fn()
-  router.push.mockClear()
-  router.replace.mockClear()
+  window.history.replaceState(null, '', '/book/clinica-demo')
   Object.assign(server, usualServer())
 
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {

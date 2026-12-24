@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Calendar, CheckCircle, MessageCircle, Phone, type LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { getTelHref } from '@/lib/patients/phone-links'
 import { formatCalendarDate } from '../booking-calendar'
-import { parseReceipt, readReceiptText, type BookingContact } from '../booking-receipt'
+import { parseReceipt, readReceiptText, type BookingContact, type BookingReceipt } from '../booking-receipt'
 import { SOLID_BLUE } from '../styles'
 
 const CONTACT_TEXTS: Record<BookingContact | 'unknown', string> = {
@@ -21,13 +21,30 @@ const CONTACT_TEXTS: Record<BookingContact | 'unknown', string> = {
 
 const neverChanges = () => () => {}
 
-export function BookingConfirmation({ slug, bookingId }: { slug: string; bookingId: string }) {
+interface BookingConfirmationProps {
+  slug: string
+  bookingId: string
+  /** What was just sent. After a reload it is what this tab kept */
+  receipt?: BookingReceipt
+  /** Without it another appointment opens the booking page again */
+  onBookAnother?: () => void
+}
+
+export function BookingConfirmation({ slug, bookingId, receipt: justSent, onBookAnother }: BookingConfirmationProps) {
   const t = useTranslations()
   const locale = useLocale()
   // The server does not have what this tab kept, so the details appear right after the first paint
   const text = useSyncExternalStore(neverChanges, () => readReceiptText(bookingId), () => null)
-  const receipt = useMemo(() => parseReceipt(text), [text])
+  const kept = useMemo(() => parseReceipt(text), [text])
+  const receipt = justSent ?? kept
   const telHref = getTelHref(receipt?.clinicPhone)
+
+  // It takes the place of the form, also for whoever goes by keyboard or listens to the page
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    title.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <main
@@ -40,7 +57,9 @@ export function BookingConfirmation({ slug, bookingId }: { slug: string; booking
             <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
               <CheckCircle className="h-10 w-10 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             </span>
-            <h1 className="mb-2 text-2xl font-semibold">{t('booking.confirmation.title')}</h1>
+            <h1 ref={title} tabIndex={-1} className="mb-2 text-2xl font-semibold outline-none">
+              {t('booking.confirmation.title')}
+            </h1>
             <p className="text-muted-foreground">{t('booking.confirmation.subtitle')}</p>
           </div>
 
@@ -51,6 +70,10 @@ export function BookingConfirmation({ slug, bookingId }: { slug: string; booking
                 {formatCalendarDate(receipt.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
               </span>
               <span className="block text-sm text-muted-foreground">{receipt.time}</span>
+              <span className="mt-3 block font-medium [overflow-wrap:anywhere]">{receipt.clinicName}</span>
+              {receipt.clinicAddress && (
+                <span className="mt-1 block text-sm text-muted-foreground [overflow-wrap:anywhere]">{receipt.clinicAddress}</span>
+              )}
             </p>
           )}
 
@@ -84,9 +107,15 @@ export function BookingConfirmation({ slug, bookingId }: { slug: string; booking
                 </a>
               </Button>
             )}
-            <Button asChild className={`w-full ${SOLID_BLUE}`}>
-              <Link href={`/book/${slug}`}>{t('booking.confirmation.bookAnother')}</Link>
-            </Button>
+            {onBookAnother ? (
+              <Button type="button" className={`w-full ${SOLID_BLUE}`} onClick={onBookAnother}>
+                {t('booking.confirmation.bookAnother')}
+              </Button>
+            ) : (
+              <Button asChild className={`w-full ${SOLID_BLUE}`}>
+                <Link href={`/book/${slug}`}>{t('booking.confirmation.bookAnother')}</Link>
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

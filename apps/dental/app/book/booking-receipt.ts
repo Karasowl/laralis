@@ -12,6 +12,8 @@ export interface BookingReceipt {
   /** HH:MM */
   time: string
   contact: BookingContact
+  clinicName: string
+  clinicAddress: string | null
   clinicPhone: string | null
   clinicMessage: string | null
 }

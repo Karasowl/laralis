@@ -12,6 +12,8 @@ const receipt: BookingReceipt = {
   date: '2026-12-28',
   time: '09:00',
   contact: 'phone',
+  clinicName: 'Clínica Demo',
+  clinicAddress: 'Av. Juárez 10',
   clinicPhone: '55 0000 0000',
   clinicMessage: 'Llega diez minutos antes',
 }
@@ -30,6 +32,8 @@ describe('booking confirmation', () => {
 
     expect(screen.getByText('Limpieza')).toBeTruthy()
     expect(screen.getByText('lunes, 28 de diciembre')).toBeTruthy()
+    expect(screen.getByText('Clínica Demo')).toBeTruthy()
+    expect(screen.getByText('Av. Juárez 10')).toBeTruthy()
     expect(screen.getByText('Llega diez minutos antes')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'booking.actions.callClinic' }).getAttribute('href')).toBe('tel:5500000000')
     expect(screen.getByText('0A1B2C3D')).toBeTruthy()

@@ -21,6 +21,7 @@ export interface PublicClinic {
   name: string
   slug: string
   phone: string | null
+  address: string | null
   booking_config: PublicBookingConfig
   services: PublicService[]
 }

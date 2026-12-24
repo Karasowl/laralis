@@ -6,6 +6,8 @@ const receipt: BookingReceipt = {
   date: '2026-12-28',
   time: '09:00',
   contact: 'phone',
+  clinicName: 'Clínica Demo',
+  clinicAddress: null,
   clinicPhone: null,
   clinicMessage: null,
 }

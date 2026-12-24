@@ -8,7 +8,6 @@ import {
   fillForm,
   openCalendar,
   pickTime,
-  router,
   saved,
   server,
   slots,
@@ -19,6 +18,8 @@ import {
 } from './booking-test-kit'
 
 const submit = () => fireEvent.click(screen.getByTestId('public-booking-submit'))
+const confirmation = () => screen.findByTestId('public-booking-confirmation')
+const address = () => window.location.pathname + window.location.search
 
 describe('sending the request', () => {
   it('sends the chosen time and moves on to the confirmation', async () => {
@@ -28,7 +29,10 @@ describe('sending the request', () => {
     type('email', ' ana@laralis.test ')
     submit()
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/book/clinica-demo/confirmation?id=booking-1'))
+    // It is already on the phone, so it opens even if the connection is lost right after sending
+    expect((await confirmation()).textContent).toMatch(/Limpieza.*09:00.*Clínica Demo/)
+    expect(address()).toBe('/book/clinica-demo/confirmation?id=booking-1')
+    expect(document.activeElement?.textContent).toBe('booking.confirmation.title')
     expect(server.sent).toEqual([{
       request_id: expect.any(String),
       clinic_id: 'clinic-1',
@@ -62,8 +66,9 @@ describe('sending the request', () => {
       fillForm()
       submit()
       await screen.findByRole('alert')
+      server.onBook = () => saved('booking-1')
       submit()
-      await waitFor(() => expect(server.sent).toHaveLength(2))
+      await confirmation()
     } finally {
       stopTranslating()
     }
@@ -82,10 +87,8 @@ describe('sending the request', () => {
     expect(screen.getByTestId<HTMLButtonElement>('public-booking-submit').disabled).toBe(true)
 
     await act(async () => finish(saved('booking-1')))
-    // The confirmation takes a moment to open and the button is still on the screen
-    fireEvent.submit(field('name').form!)
-    await act(async () => {})
-    expect(screen.getByTestId<HTMLButtonElement>('public-booking-submit').disabled).toBe(true)
+    await confirmation()
+    expect(screen.queryByTestId('public-booking-submit')).toBeNull()
     expect(server.sent).toHaveLength(1)
   })
 
@@ -133,7 +136,8 @@ describe('sending the request', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect([field('name').value, field('phone').value, field('notes').value]).toEqual(['Ana Prueba', '55 0000 0001', 'Me duele una muela'])
     submit()
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/book/clinica-demo/confirmation?id=booking-2'))
+    await confirmation()
+    expect(address()).toBe('/book/clinica-demo/confirmation?id=booking-2')
     expect(server.sent[1].requested_time).toBe('09:30')
   })
 
@@ -165,7 +169,7 @@ describe('sending the request', () => {
 
     server.onBook = () => saved('booking-1')
     submit()
-    await waitFor(() => expect(router.replace).toHaveBeenCalled())
+    await confirmation()
     // The first one may have arrived. With the same name the clinic keeps only one
     expect(server.sent[1].request_id).toBe(server.sent[0].request_id)
   })
@@ -186,6 +190,41 @@ describe('sending the request', () => {
     fireEvent.click(screen.getByRole('button', { name: 'booking.actions.back' }))
     await waitFor(() => expect(forms).toHaveLength(2))
     expect(forms).toEqual([server.sent[0].request_id, server.sent[0].request_id])
+  })
+})
+
+describe('after sending it', () => {
+  const send = async () => {
+    await openCalendar()
+    await pickTime()
+    fillForm()
+    submit()
+    await confirmation()
+  }
+
+  it('going back does not send it again: it starts another one, and going forward returns to it', async () => {
+    await send()
+
+    act(() => window.history.back())
+    const cards = await screen.findAllByTestId('public-booking-service-card')
+    expect(cards.map((card) => card.getAttribute('aria-pressed'))).toEqual(['false', 'false'])
+
+    act(() => window.history.forward())
+    await confirmation()
+  })
+
+  it('asks for another appointment with an empty form', async () => {
+    await send()
+
+    fireEvent.click(screen.getByRole('button', { name: 'booking.confirmation.bookAnother' }))
+    fireEvent.click((await screen.findAllByTestId('public-booking-service-card'))[1])
+    expect(address()).toBe('/book/clinica-demo')
+    await pickTime()
+    expect(field('name').value).toBe('')
+    fillForm()
+    submit()
+    await waitFor(() => expect(server.sent).toHaveLength(2))
+    expect(server.sent[1].request_id).not.toBe(server.sent[0].request_id)
   })
 })
 
