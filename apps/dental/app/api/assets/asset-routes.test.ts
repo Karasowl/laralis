@@ -143,6 +143,19 @@ describe('assets saved from an expense', () => {
     expect((await list())[0]).toMatchObject({ purchase_price_cents: 1200000, depreciation_months: 24, purchase_date: null })
     expect((await summary()).monthly_depreciation_cents).toBe(50000)
   })
+
+  it('get the names that every screen reads when only one of their figures is corrected', async () => {
+    await edit('old', { purchase_price_pesos: 30000 })
+    expect(assets[0]).toMatchObject({ purchase_price_cents: 3000000, depreciation_months: 60 })
+
+    assets = [{ ...FROM_EXPENSE }]
+    await edit('old', { depreciation_months: 48 })
+    expect(assets[0]).toMatchObject({ purchase_price_cents: 2400000, depreciation_months: 48 })
+
+    assets = [{ id: 'old', clinic_id: OPEN_CLINIC, name: 'Autoclave' }]
+    await edit('old', { purchase_price_pesos: 30000 })
+    expect(assets[0]).not.toHaveProperty('depreciation_months')
+  })
 })
 
 describe('two devices with the same asset', () => {

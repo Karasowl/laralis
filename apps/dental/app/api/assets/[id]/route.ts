@@ -4,7 +4,7 @@ import { withPermission } from '@/lib/middleware/with-permission';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { zAsset } from '@/lib/zod';
-import { normalizeAssetRecord, type ImportedRecord } from '../asset-record';
+import { missingFigures, normalizeAssetRecord, type ImportedRecord } from '../asset-record';
 import { assetError, readAssetRequest } from '../asset-request';
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +29,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       const current = await getAssetFromConvex(assetId, clinicId);
       if (!current) return assetError('assets.messages.notFound', 404);
 
-      const patch = { ...changes, updated_at: new Date().toISOString() };
+      const patch = { ...missingFigures(current), ...changes, updated_at: new Date().toISOString() };
       await patchConvexDocumentByLegacyId('assets', assetId, patch);
       return NextResponse.json({
         data: normalizeAssetRecord({ ...current, ...patch }),

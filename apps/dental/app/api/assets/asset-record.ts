@@ -33,6 +33,19 @@ export function normalizeAssetRecord(row: ImportedRecord): ImportedRecord & Asse
   };
 }
 
+/**
+ * Figures that an old row only has under other names. An edit stores them, because the treatments and
+ * the reports read these names and would count the whole price as the cost of one month.
+ */
+export function missingFigures(row: ImportedRecord): Partial<AssetFigures> {
+  const known = normalizeAssetRecord(row);
+  return Object.fromEntries(
+    (['purchase_price_cents', 'depreciation_months'] as const)
+      .filter((name) => row[name] == null && known[name] > 0)
+      .map((name) => [name, known[name]])
+  );
+}
+
 /** What an asset adds to the fixed costs of the month. Nothing while its price or months are unknown */
 export function assetMonthlyDepreciation({ purchase_price_cents, depreciation_months }: AssetFigures): number {
   if (purchase_price_cents <= 0 || depreciation_months <= 0) return 0;
