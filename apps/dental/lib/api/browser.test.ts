@@ -168,13 +168,15 @@ describe('watchApiRequests', () => {
   const onChanging = vi.fn()
   const onChanged = vi.fn()
   const onSignedOut = vi.fn()
+  let clinicId: string
   let stop: () => void
 
   beforeEach(() => {
     onChanging.mockReset()
     onChanged.mockReset()
     onSignedOut.mockReset()
-    stop = watchApiRequests({ onChanging, onChanged, onSignedOut })
+    clinicId = 'north'
+    stop = watchApiRequests({ onChanging, onChanged, onSignedOut, activeClinicId: () => clinicId })
   })
 
   afterEach(() => {
@@ -221,6 +223,19 @@ describe('watchApiRequests', () => {
     ])
     expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'POST', body: '{"first_name":"Ana"}' })
     expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not save in another clinic what was waiting for the session', async () => {
+    setSignedIn(true)
+    const expired = json({ error: 'Unauthorized' }, 401)
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== '/api/permissions/session') return expired.clone()
+      clinicId = 'south'
+      return json({ user: { id: 'u' } })
+    })
+
+    expect((await fetch('/api/fixed-costs', { method: 'POST', body: '{}' })).status).toBe(401)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/fixed-costs', '/api/permissions/session'])
   })
 
   it('renews once for all the requests that found the session expired', async () => {

@@ -134,6 +134,25 @@ describe('WorkspaceProvider', () => {
     expect(result.current.currentClinic?.id).toBe('north')
   })
 
+  it('tells the server about two changes in a row one after another, so the last one stays', async () => {
+    const steps: string[] = []
+    api.on('POST /api/clinics', async ({ body, clinicId }) => {
+      steps.push(`${body.clinicId} with ${clinicId}`)
+      await new Promise((resolve) => setTimeout(resolve, body.clinicId === 'south' ? 30 : 1))
+      steps.push(`${body.clinicId} done`)
+      return { body: {} }
+    })
+    document.cookie = 'clinicId=north; path=/'
+    const { result } = renderHook(useEverything, { wrapper })
+    await waitFor(() => expect(result.current.currentClinic?.id).toBe('north'))
+
+    await act(async () => result.current.setCurrentClinic(CLINICS[1]))
+    await act(async () => result.current.setCurrentClinic(CLINICS[0]))
+    await waitFor(() => expect(steps).toHaveLength(4))
+    expect(steps).toEqual(['south with south', 'south done', 'north with north', 'north done'])
+    expect([activeCookie(), result.current.currentClinic?.id]).toEqual(['north', 'north'])
+  })
+
   it('does not take a failure for a person without a workspace', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     session = () => ({ status: 503, body: { error: 'Service unavailable' } })

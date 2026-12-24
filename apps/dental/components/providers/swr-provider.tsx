@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useMemo } from 'react'
 import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { storedClinicId } from '@/contexts/active-clinic'
 import {
   ApiError,
   RECENT_MS,
@@ -29,6 +30,7 @@ if (typeof window !== 'undefined') {
       expireAnswers()
       void mutate(SESSION_URL, null, { revalidate: false })
     },
+    activeClinicId: storedClinicId,
   })
 }
 

@@ -4,7 +4,7 @@ import { createClient } from './supabase/server';
 import { getConvexSessionFromCookieStore, isConvexAuthEnabled, getAuthBackend } from './auth/convex-session';
 import { convexUserHasClinicAccess } from './convex/server';
 import { getSignedInAccess, getUserAccess, isInvalidSessionError } from './auth/request-access';
-import { canEnterClinic, defaultClinicId, type AccessSnapshot } from '@/convex/lib/accessRules';
+import { canEnterClinic, defaultClinicId, findClinic, type AccessSnapshot } from '@/convex/lib/accessRules';
 import { shouldReturnConvexData } from './data-backend';
 
 const CLINIC_COOKIE_NAME = 'clinicId';
@@ -25,11 +25,16 @@ export function getClinicIdFromCookies(cookieStore: ReturnType<typeof cookies>):
   return cookie?.value || null;
 }
 
+/**
+ * Does nothing when the request already brings that clinic. The browser changes the cookie before
+ * asking, and by the time this answer arrives the person may have chosen another one.
+ */
 export function setClinicIdCookie(
   clinicId: string,
   store: ReturnType<typeof cookies> | null = null
 ) {
   const cookieStore = store ?? cookies();
+  if (getClinicIdFromCookies(cookieStore) === clinicId) return;
   cookieStore.set(CLINIC_COOKIE_NAME, clinicId, {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
@@ -226,18 +231,18 @@ async function hasClinicAccess(
  *
  * The clinicId cookie is the clinic the person chose on screen. A request that names another clinic
  * works on that one and leaves the cookie alone: a second tab, or a clinic without access, must not
- * change what the rest of the app is showing.
+ * change what the rest of the app is showing. When that clinic was taken from the person, what they
+ * save cannot end up in another one either, so only a request that `canMove` answers with it.
  */
 function resolveConvexClinicContext({
   access,
   sessionClinicId,
   requestedClinicId,
   cookieStore,
-}: {
+  canMove,
+}: ClinicContextRequest & {
   access: AccessSnapshot;
   sessionClinicId?: string | null;
-  requestedClinicId?: string | null;
-  cookieStore: ReturnType<typeof cookies>;
 }): ClinicContextSuccess | { error: ClinicContextError } {
   const cookieClinicId = getClinicIdFromCookies(cookieStore);
   const canUse = (clinicId: string | null | undefined): clinicId is string =>
@@ -258,17 +263,24 @@ function resolveConvexClinicContext({
     if (cookieClinicId) clearClinicIdCookie(cookieStore);
     return denied;
   }
-  if (cookieClinicId !== clinicId) setClinicIdCookie(clinicId, cookieStore);
+  const wasTaken = cookieClinicId !== clinicId && cookieClinicId !== null && findClinic(access, cookieClinicId) !== null;
+  if (wasTaken && !canMove) return denied;
+  setClinicIdCookie(clinicId, cookieStore);
   return { clinicId, userId: access.userId };
+}
+
+interface ClinicContextRequest {
+  requestedClinicId?: string | null;
+  cookieStore: ReturnType<typeof cookies>;
+  /** For the answer that tells the screen which clinic is active: it can be another than in the cookie. */
+  canMove?: boolean;
 }
 
 export async function resolveClinicContext({
   requestedClinicId,
   cookieStore,
-}: {
-  requestedClinicId?: string | null;
-  cookieStore: ReturnType<typeof cookies>;
-}): Promise<ClinicContextSuccess | { error: ClinicContextError }> {
+  canMove,
+}: ClinicContextRequest): Promise<ClinicContextSuccess | { error: ClinicContextError }> {
   const authBackend = getAuthBackend();
 
   // Both Convex session forms are verified identities: the signed cookie and the
@@ -284,6 +296,7 @@ export async function resolveClinicContext({
           sessionClinicId: session?.clinicId,
           requestedClinicId,
           cookieStore,
+          canMove,
         });
       }
     } catch (error) {

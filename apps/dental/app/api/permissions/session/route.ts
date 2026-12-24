@@ -28,7 +28,7 @@ export async function GET() {
     }
 
     const access = await getUserAccess(user.id)
-    const context = await resolveClinicContext({ cookieStore })
+    const context = await resolveClinicContext({ cookieStore, canMove: true })
     if ('error' in context && context.error.status !== 403) {
       return NextResponse.json({ error: context.error.message }, { status: context.error.status })
     }

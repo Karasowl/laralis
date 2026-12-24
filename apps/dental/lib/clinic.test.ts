@@ -52,7 +52,7 @@ vi.mock('@/lib/supabaseAdmin', () => ({
   },
 }))
 
-import { resolveClinicContext } from '@/lib/clinic'
+import { resolveClinicContext, setClinicIdCookie } from '@/lib/clinic'
 
 const USER_ID = '11111111-1111-4111-8111-111111111111'
 const CLINIC_ID = '22222222-2222-4222-8222-222222222222'
@@ -253,6 +253,29 @@ describe('resolveClinicContext active clinic', () => {
       expect(await resolveClinicContext({ cookieStore })).toEqual({ clinicId: CLINIC_ID, userId: USER_ID })
       expect(cookieStore.set).toHaveBeenCalledWith('clinicId', CLINIC_ID, expect.anything())
     }
+  })
+
+  it('refuses to work on another clinic when the one on screen was taken from the person', async () => {
+    mocks.getSignedInAccess.mockResolvedValue(accessFor({ allowed_clinics: [OTHER_CLINIC_ID] }))
+    const cookieStore = createCookieStore(CLINIC_ID)
+    expect(await resolveClinicContext({ cookieStore })).toEqual(denied)
+    expect(cookieStore.set).not.toHaveBeenCalled()
+
+    // Only the answer that tells the screen which clinic it is may move it.
+    expect(await resolveClinicContext({ cookieStore, canMove: true })).toEqual({
+      clinicId: OTHER_CLINIC_ID,
+      userId: USER_ID,
+    })
+    expect(cookieStore.set).toHaveBeenCalledWith('clinicId', OTHER_CLINIC_ID, expect.anything())
+  })
+
+  it('does not repeat the cookie that the browser already changed, because it could undo a newer choice', () => {
+    const chosen = createCookieStore(CLINIC_ID)
+    setClinicIdCookie(CLINIC_ID, chosen)
+    expect(chosen.set).not.toHaveBeenCalled()
+
+    setClinicIdCookie(OTHER_CLINIC_ID, chosen)
+    expect(chosen.set).toHaveBeenCalledWith('clinicId', OTHER_CLINIC_ID, expect.objectContaining({ httpOnly: false }))
   })
 
   it('says that the session expired, and does not confuse it with Convex being down', async () => {

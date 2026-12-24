@@ -31,7 +31,7 @@ export function useActiveClinic({
   const activate = useCallback((id: string) => {
     if (last.current === id) return
     last.current = id
-    void changeClinic(id, storeClinicId(id))
+    void changeClinic(id, () => last.current === id)
   }, [])
 
   // The first clinic, and the ones that change because of an answer of the server.
@@ -42,7 +42,7 @@ export function useActiveClinic({
       return
     }
     last.current = clinicId
-    if (!storeClinicId(clinicId)) void chooseInServer(clinicId)
+    storeClinicId(clinicId)
   }, [activate, clinicId, serverClinicId])
 
   // Two tabs can show two clinics and share the cookie. The one in use decides.
@@ -62,20 +62,26 @@ export function useActiveClinic({
   return activate
 }
 
-async function changeClinic(clinicId: string, stored: boolean) {
+async function changeClinic(clinicId: string, isStillActive: () => boolean) {
+  const isStored = storeClinicId(clinicId)
   expireAnswers()
   const chosen = chooseInServer(clinicId)
-  if (!stored) {
+  if (!isStored) {
     await chosen
+    if (!isStillActive()) return
     expireAnswers()
   }
   clearScreen(SESSION_URL)
 }
 
+let choosing: Promise<unknown> = Promise.resolve()
+
 /**
- * The server keeps the workspace in a cookie of its own. After the initial setup it keeps the clinic
- * that way too, and then the browser cannot change it until this request leaves it open.
+ * The server keeps the workspace in a cookie of its own. Someone who has just finished the initial setup
+ * may also have the one of the clinic closed to the browser, and this request is what changes it.
+ * The changes go one after another, so the last one made is also the last to arrive.
  */
 function chooseInServer(clinicId: string) {
-  return sendJson('/api/clinics', { body: { clinicId } }).catch(() => undefined)
+  choosing = choosing.then(() => sendJson('/api/clinics', { body: { clinicId } })).catch(() => undefined)
+  return choosing
 }

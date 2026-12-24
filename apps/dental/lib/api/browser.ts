@@ -264,6 +264,7 @@ export interface ApiWatcher {
   onChanging: () => void
   onChanged: () => void
   onSignedOut: () => void
+  activeClinicId: () => string | undefined
 }
 
 /**
@@ -272,13 +273,14 @@ export interface ApiWatcher {
  * - onChanging and onChanged surround each request that changes data, whether it works or not.
  * - onSignedOut is called when the person signs out from any of the menus.
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
- *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done.
+ *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
+ *   change is not sent again if the clinic is another one by then, because it would be saved there.
  * - Without connection, the error carries a text that can be shown as it is.
  *
  * It also takes care of the requests with which Next.js opens a screen. When one fails, Next.js loads
  * the address again from the start, and without connection that takes the person out of the app.
  */
-export function watchApiRequests({ onChanging, onChanged, onSignedOut }: ApiWatcher) {
+export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeClinicId }: ApiWatcher) {
   const send = window.fetch.bind(window)
   let renewal: Promise<boolean> | null = null
   const renewSession = () => {
@@ -299,10 +301,12 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut }: ApiWatc
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     const changes = !READING_METHODS.includes(method) && !NOT_A_CHANGE.test(path)
     if (changes) onChanging()
+    const clinicId = activeClinicId()
     try {
       const response = await send(input, init)
       const canRenew = signedIn && !path.startsWith('/api/auth') && path !== SESSION_URL && !(input instanceof Request)
       if (response.status !== 401 || !canRenew || !(await renewSession())) return response
+      if (changes && activeClinicId() !== clinicId) return response
       return await send(input, init)
     } catch (error) {
       // The screens show the message of the error. The one of the browser is always in English.
