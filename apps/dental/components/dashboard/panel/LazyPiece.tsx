@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { PanelError } from './PanelNotices'
 
+const serverAnswers = () =>
+  fetch(window.location.href, { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false)
+
 /**
  * A piece of the panel whose code downloads when it is first drawn. When the download
  * fails it offers to try again, where `next/dynamic` would take the whole app down.
@@ -18,19 +21,21 @@ export function lazyPiece<Props extends object>(
     const [Piece, setPiece] = useState<ComponentType<Props> | null>(() => downloaded)
     const [failed, setFailed] = useState(false)
 
-    const load = useCallback(() => {
+    const load = useCallback(async (isRetry: boolean) => {
       setFailed(false)
-      download().then(
-        (piece) => {
-          downloaded = piece
-          setPiece(() => piece)
-        },
-        () => setFailed(true)
-      )
+      try {
+        const piece = await download()
+        downloaded = piece
+        setPiece(() => piece)
+      } catch {
+        // A new version of the app takes away the code of the one on screen, and only a reload brings the new one
+        if (isRetry && await serverAnswers()) window.location.reload()
+        else setFailed(true)
+      }
     }, [])
-    useEffect(() => { if (!Piece) load() }, [Piece, load])
+    useEffect(() => { if (!Piece) void load(false) }, [Piece, load])
 
     if (Piece) return <Piece {...props} />
-    return failed ? <PanelError onRetry={load} /> : <>{skeleton}</>
+    return failed ? <PanelError onRetry={() => load(true)} /> : <>{skeleton}</>
   }
 }
