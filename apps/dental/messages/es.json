@@ -570,6 +570,7 @@
       "description": "Optimiza tu clínica dental con nuestra plataforma integral de gestión. Control de pacientes, tratamientos, finanzas y más.",
       "mobileTagline": "Tu clínica dental en la palma de tu mano",
       "allRightsReserved": "Todos los derechos reservados",
+      "needHelp": "¿Necesitas ayuda? Escríbenos a",
       "stats": {
         "patients": "Pacientes gestionados",
         "clinics": "Clínicas activas",
@@ -690,10 +691,8 @@
       "issue2": "Verifica que el correo esté escrito correctamente",
       "issue3": "Algunos proveedores de correo pueden bloquear correos automáticos",
       "issue4": "Asegúrate de hacer clic en el enlace, no busques un código",
-      "contactSupport": "Si sigues teniendo problemas, contáctanos en",
-      "supportEmail": "soporte@laralis.com",
       "codeLabel": "Código",
-      "notReceived": "Puede tardar unos minutos y llegar al correo no deseado. Si no llega, vuelve a iniciar sesión con tu correo y tu contraseña para que te enviemos otro. Si tampoco llega, escribe a soporte@laralis.com."
+      "notReceived": "Puede tardar unos minutos y llegar al correo no deseado. Si no llega, revisa que el correo esté bien escrito y vuelve a iniciar sesión para que te enviemos otro."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
@@ -722,7 +721,7 @@
       "codeLabel": "Código",
       "missingEmail": "Para cambiar tu contraseña, primero pide el código con tu correo.",
       "askForCode": "Pedir el código",
-      "notReceived": "El código puede tardar unos minutos y llegar al correo no deseado. Si no llega, pide otro. Si tampoco llega, escribe a soporte@laralis.com.",
+      "notReceived": "El código puede tardar unos minutos y llegar al correo no deseado. Si no llega, revisa que sea el correo de tu cuenta y pide otro.",
       "askForAnother": "Pedir otro código"
     },
     "errors": {
@@ -730,7 +729,7 @@
       "weakPassword": "La contraseña debe tener al menos 6 caracteres",
       "emailExists": "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.",
       "passwordMismatch": "Las contraseñas no coinciden",
-      "signUpError": "No pudimos terminar tu registro. Si ya tenías una cuenta con este correo, inicia sesión. Si es nueva, el correo con tu código no salió: inténtalo más tarde o escribe a soporte@laralis.com.",
+      "signUpError": "No pudimos terminar tu registro. Si ya tenías una cuenta con este correo, inicia sesión. Si es nueva, el correo con tu código no salió: inténtalo más tarde.",
       "signInError": "No pudimos iniciar tu sesión. Revisa el correo y la contraseña. Si acabas de crear tu cuenta, falta confirmar el código que se envía por correo.",
       "signOutError": "No pudimos cerrar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
       "sessionError": "Sesión expirada. Por favor inicia sesión nuevamente",
@@ -738,9 +737,9 @@
       "requiredField": "Este campo es requerido",
       "invalidEmail": "Por favor ingresa un correo válido",
       "tooManyAttempts": "Hubo varios intentos fallidos seguidos. Espera unos minutos y vuelve a intentarlo.",
-      "codeNotSent": "No pudimos enviarte el correo con el código, y sin él todavía no puedes entrar. Inténtalo más tarde o escribe a soporte@laralis.com.",
+      "codeNotSent": "No pudimos enviarte el correo con el código, y sin él todavía no puedes entrar. Inténtalo más tarde.",
       "invalidCode": "El código no es correcto o ya venció. Usa el del último correo que te llegó.",
-      "resetError": "No pudimos enviarte el código. Revisa que sea el correo de tu cuenta. Si lo es, inténtalo más tarde o escribe a soporte@laralis.com.",
+      "resetError": "No pudimos enviarte el código. Revisa que sea el correo de tu cuenta. Si lo es, inténtalo más tarde.",
       "newPasswordError": "No pudimos cambiar tu contraseña. El código puede ser incorrecto o haber vencido. Pide otro y vuelve a intentarlo."
     },
     "success": {
@@ -2595,7 +2594,7 @@
       },
       "push_errors": {
         "denied": "El navegador tiene bloqueadas las alertas de Laralis. Permítelas en sus ajustes e intenta de nuevo.",
-        "unavailable": "Las alertas todavía no están listas en Laralis. Avisa a soporte.",
+        "unavailable": "Las alertas todavía no están listas en Laralis.",
         "failed": "No se pudieron activar las alertas. Intenta de nuevo."
       }
     },
@@ -2871,7 +2870,7 @@
         "calendars": "No se pudieron leer tus calendarios. Intenta de nuevo o vuelve a conectar tu cuenta.",
         "save": "No se guardó. Intenta de nuevo.",
         "disconnect": "No se pudo desconectar. Intenta de nuevo.",
-        "notConfigured": "La conexión con Google todavía no está lista en Laralis. Avisa a soporte.",
+        "notConfigured": "La conexión con Google todavía no está lista en Laralis.",
         "denied": "No diste permiso en Google, así que no se conectó.",
         "expired": "La conexión tardó demasiado o empezó en otro navegador. Intenta de nuevo.",
         "not_allowed": "No tienes permiso para cambiar esto.",
@@ -4390,7 +4389,7 @@
       },
       "modifications": {
         "title": "8. Modificaciones a los Términos",
-        "content": "Nos reservamos el derecho de modificar estos Términos de Servicio en cualquier momento. Notificaremos a los usuarios sobre cambios significativos a través de la plataforma o por correo electrónico. El uso continuo del servicio después de las modificaciones constituye la aceptación de los nuevos términos."
+        "content": "Nos reservamos el derecho de modificar estos Términos de Servicio en cualquier momento. La versión nueva se publica en esta página, y la fecha del inicio es la del último cambio. El uso continuo del servicio después de las modificaciones constituye la aceptación de los nuevos términos."
       },
       "termination": {
         "title": "9. Terminación",
@@ -4398,7 +4397,7 @@
       },
       "contact": {
         "title": "10. Contacto",
-        "content": "Si tienes preguntas sobre estos Términos de Servicio, contáctanos en support@laralis.com"
+        "content": "Si tienes preguntas sobre estos Términos de Servicio, escríbenos a {email}."
       }
     }
   },
@@ -4417,11 +4416,11 @@
       },
       "dataUse": {
         "title": "3. Cómo Usamos tu Información",
-        "content": "Utilizamos la información recopilada para:\n• Proporcionar y mantener nuestro servicio\n• Mejorar y personalizar tu experiencia\n• Comunicarnos contigo sobre actualizaciones y soporte\n• Garantizar la seguridad y prevenir fraudes\n• Cumplir con obligaciones legales"
+        "content": "Utilizamos la información recopilada para:\n• Proporcionar y mantener nuestro servicio\n• Mejorar y personalizar tu experiencia\n• Comunicarnos contigo sobre tu cuenta\n• Garantizar la seguridad y prevenir fraudes\n• Cumplir con obligaciones legales"
       },
       "dataStorage": {
         "title": "4. Almacenamiento y Seguridad de Datos",
-        "content": "Tus datos se almacenan de forma segura utilizando prácticas de cifrado y seguridad estándar de la industria. Utilizamos Supabase como proveedor de base de datos, que implementa medidas de seguridad de nivel empresarial. Implementamos controles de acceso para garantizar que solo los usuarios autorizados puedan acceder a tus datos."
+        "content": "Utilizamos Convex como proveedor de base de datos. Tus datos viajan cifrados y se guardan cifrados. Implementamos controles de acceso para que solo los usuarios autorizados puedan acceder a tus datos."
       },
       "dataSharing": {
         "title": "5. Compartir Información",
@@ -4429,7 +4428,7 @@
       },
       "userRights": {
         "title": "6. Tus Derechos",
-        "content": "Tienes derecho a:\n• Acceder a tus datos personales\n• Corregir datos inexactos\n• Solicitar la eliminación de tus datos\n• Exportar tus datos\n• Oponerte al procesamiento de tus datos\n• Retirar el consentimiento en cualquier momento"
+        "content": "Tienes derecho a:\n• Acceder a tus datos personales\n• Corregir datos inexactos\n• Eliminar tus datos\n• Exportar tus datos\n• Oponerte al procesamiento de tus datos\n• Retirar el consentimiento en cualquier momento\n\nEn Laralis puedes corregir tus datos en la pantalla donde aparecen, y eliminar tu cuenta con los espacios que son tuyos en Configuración > Vaciar o eliminar. Quien administra la clínica puede descargar sus datos en Configuración > Exportar e importar."
       },
       "cookies": {
         "title": "7. Cookies y Seguimiento",
@@ -4441,11 +4440,11 @@
       },
       "changes": {
         "title": "9. Cambios a esta Política",
-        "content": "Podemos actualizar esta Política de Privacidad de vez en cuando. Te notificaremos sobre cambios significativos por correo electrónico o mediante un aviso destacado en nuestra plataforma. Te recomendamos que revises esta política periódicamente."
+        "content": "Podemos actualizar esta Política de Privacidad de vez en cuando. La versión nueva se publica en esta página, y la fecha del inicio es la del último cambio. Te recomendamos que revises esta política periódicamente."
       },
       "contact": {
         "title": "10. Contáctanos",
-        "content": "Si tienes preguntas o inquietudes sobre esta Política de Privacidad o nuestras prácticas de datos, contáctanos en:\n\nCorreo electrónico: privacy@laralis.com\n\nResponderemos a tu consulta en un plazo de 30 días."
+        "content": "Si tienes preguntas o inquietudes sobre esta Política de Privacidad o nuestras prácticas de datos, escríbenos a {email}."
       }
     }
   },
@@ -6117,7 +6116,7 @@
         },
         "step2": {
           "title": "Configura tu Primera Clínica",
-          "content": "Dentro del espacio de trabajo, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparecerá en tus documentos y reportes."
+          "content": "Dentro del espacio de trabajo, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparece en tus recetas y en los correos de cita que reciben tus pacientes."
         },
         "step3": {
           "title": "Configura tus Horarios",
@@ -6129,7 +6128,7 @@
         },
         "step5": {
           "title": "Registra tu Primer Paciente",
-          "content": "Ve a Pacientes y agrega tu primer paciente. Solo necesitas nombre y un dato de contacto. El historial se irá llenando conforme registres tratamientos."
+          "content": "Ve a Pacientes y agrega tu primer paciente. Solo necesitas nombre y apellido. El historial se irá llenando conforme registres tratamientos."
         },
         "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando.",
         "completed": "¡Listo! Ya puedes empezar a usar Laralis."
@@ -6244,7 +6243,7 @@
       },
       "isMyDataSecure": {
         "question": "¿Mis datos están seguros?",
-        "answer": "Sí. Usamos encriptación en tránsito y en reposo. Tus datos están en servidores seguros y cumplimos con estándares de privacidad."
+        "answer": "Sí. Tus datos viajan cifrados y se guardan cifrados. A tu clínica solo entran las personas que invitas, y cada una ve lo que su rol le permite."
       },
       "canIExportData": {
         "question": "¿Puedo exportar mis datos?",
@@ -6256,13 +6255,13 @@
       },
       "whatIfINeedHelp": {
         "question": "¿Qué hago si necesito más ayuda?",
-        "answer": "Puedes escribirnos a soporte@laralis.com. Respondemos en 24 a 48 horas."
+        "answer": "Busca en esta página lo que quieres hacer. Si la duda es sobre tus números, pregúntale a Lara con el botón flotante (esquina inferior derecha)."
       }
     },
     "contact": {
       "email": {
-        "title": "Email de Soporte",
-        "description": "Respuesta en 24-48 horas"
+        "title": "Escríbenos",
+        "description": "Para dudas sobre Laralis"
       },
       "chat": {
         "title": "Chat en Vivo",

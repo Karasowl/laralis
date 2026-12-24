@@ -4,6 +4,7 @@ import { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { CONTACT_EMAIL } from '@/lib/contact'
 
 interface AuthLayoutProps {
   children: ReactNode
@@ -110,6 +111,14 @@ export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
 
           {/* Footer - refined */}
           <div className="mt-4 sm:mt-6 text-center">
+            {CONTACT_EMAIL && (
+              <p className="mb-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {t('needHelp')}{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
+            )}
             <p className="text-[10px] sm:text-xs text-muted-foreground font-medium">
               © {new Date().getFullYear()} Laralis. {t('allRightsReserved')}
             </p>
