@@ -206,7 +206,8 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
 
   const nextExpense = { ...currentExpense, ...updateData }
   // The recurring expense that created it was deleted, and from now on it repeats by itself
-  const formerParent = !currentExpense.is_recurring && nextExpense.is_recurring ? currentExpense.parent_expense_id : null
+  const parentId = !currentExpense.is_recurring && nextExpense.is_recurring ? currentExpense.parent_expense_id : null
+  const formerParent = parentId && !(await getExpenseFromConvex(parentId, clinicId)) ? parentId : null
   if (formerParent) {
     updateData.parent_expense_id = null
     if (!isInStock(currentExpense)) updateData.portions_per_presentation = 0

@@ -128,6 +128,12 @@ describe('the months that a deleted recurring expense left', () => {
     expect((await list()).some(({ parent_deleted }) => parent_deleted)).toBe(false)
   })
 
+  it('do not repeat twice while the recurring expense is still there', async () => {
+    table('expenses').push({ ...month('template', '2026-10-15'), parent_expense_id: null, is_recurring: true })
+    await correct('november', { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 })
+    expect(table('expenses').find(({ id }) => id === 'november')?.parent_expense_id).toBe('template')
+  })
+
   it('can repeat by themselves, after the months there already are, and never touch the stock', async () => {
     await correct('november', { is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 15 })
     expect(table('expenses').find(({ id }) => id === 'november')).toMatchObject({
