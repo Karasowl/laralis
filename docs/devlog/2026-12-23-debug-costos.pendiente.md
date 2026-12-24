@@ -20,11 +20,11 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 
 ## Falta por comprobar
 
-- [ ] Termina el grupo de activos, costos fijos y tiempo. Ver sus últimos commits.
+- [x] Los tres grupos de arreglos (insumos, gastos, activos con costos fijos y tiempo) terminaron.
 - [x] Revisión de servicios y de insumos con categorías. Salieron tres errores, corregidos en `d79a134` y `766a47d`.
 - [ ] Revisión de gastos y de activos con costos fijos y tiempo.
 - [ ] Que el revisor mire solo las correcciones que volvieron a tocar datos: `d79a134`, `766a47d` y las que salgan de la segunda mitad.
-- [ ] Dos pasadas completas de búsqueda sobre la versión de producción, con nueve formas de mirar: cadena de costos, precios, insumos, gastos, roles, tamaños de pantalla, idioma y teclado, rapidez, y fallas de red.
+- [ ] Dos pasadas completas de búsqueda sobre la versión de producción (la primera empezó el 24 de diciembre a las 02:23 UTC), con nueve formas de mirar: cadena de costos, precios, insumos, gastos, roles, tamaños de pantalla, idioma y teclado, rapidez, y fallas de red.
 - [ ] Dos pestañas con clínicas distintas en Servicios y Costos fijos, sobre la versión de producción. En desarrollo la recarga automática ensucia la prueba.
 - [ ] Pruebas completas una sola vez al final: `npm run test:dental` (ya venían 10 rotas en `tests/api/multitenancy.test.ts` y `tests/api/integration/complete-flow.test.ts`), `npm run typecheck:dental` (ya venían 187 errores) y `npm run i18n:check:dental`.
 - [ ] Que todos los archivos cambiados sean de la zona.
