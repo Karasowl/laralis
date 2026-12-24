@@ -105,11 +105,21 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                     {sorted.map((campaign) => (
                       <Cell key={campaign.id} fill={BAR_COLORS[roiTone(campaign.roi)]} />
                     ))}
+                    {/* A loss is written on the free side of the zero, on the other one it covers the names */}
                     <LabelList
                       dataKey="roi"
-                      position="right"
-                      formatter={(value: number | null) => (value === null ? '' : formatPercent(value))}
-                      className="fill-foreground text-xs"
+                      content={({ x, y, width, height, value }) => (
+                        typeof value !== 'number' ? null : (
+                          <text
+                            x={Number(x) + Math.max(0, Number(width)) + 6}
+                            y={Number(y) + Number(height) / 2}
+                            dominantBaseline="central"
+                            className="fill-foreground text-xs"
+                          >
+                            {formatPercent(value)}
+                          </text>
+                        )
+                      )}
                     />
                   </Bar>
                 </BarChart>
