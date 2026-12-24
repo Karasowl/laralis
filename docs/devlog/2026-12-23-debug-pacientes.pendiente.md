@@ -6,42 +6,25 @@ Lo ya corregido está en `2026-12-23-debug-pacientes.md`, en esta misma carpeta.
 ## Cómo está
 
 - Primera búsqueda completa: ocho recorridos por la app con la clínica inventada, 461 hallazgos confirmados y 5 descartados sobre
-  el código original. Los de esta zona están corregidos, salvo los de "Límites" y "Decisiones".
-- Segunda búsqueda, sobre el código ya corregido: encontró errores nuevos, varios metidos por los propios arreglos. Los graves y
-  los de datos y cobros ya están corregidos. Los demás están en "Qué falta".
-- Los cinco usos reales obligatorios pasaron en la app compilada, antes de los arreglos de la segunda búsqueda. Hay que repetirlos.
+  el código original.
+- Segunda búsqueda, sobre el código ya corregido: encontró errores nuevos, varios metidos por los propios arreglos.
+- Los de las dos búsquedas que caen en esta zona y tienen un arreglo claro ya están corregidos y subidos. Lo que queda abierto está
+  en "Límites" y en "Decisiones".
+- Los cinco usos reales obligatorios pasaron en la app compilada antes de los arreglos de la segunda búsqueda. Hay que repetirlos.
 - Tipos: 173 errores, ninguno en esta zona (`main` trae 187).
 
 ## Qué falta
 
-- [ ] Los errores de "Segunda búsqueda, por arreglar".
-- [ ] Volver a usar en la app compilada todo lo corregido desde `2176583`. Solo tiene pruebas automáticas.
+- [ ] Volver a usar en la app compilada todo lo corregido desde `2176583`. Hecho: recetas, ficha del paciente, tabla de
+      tratamientos, paciente sin apellido, quitar el origen y editar un reembolsado.
 - [ ] Repetir los cinco usos reales.
-- [ ] Repetir la búsqueda hasta dos pasadas seguidas sin errores nuevos.
-- [ ] Revisión única de otro agente, solo de los commits de la lista de abajo.
+- [ ] Tercera búsqueda, y las que hagan falta hasta dos seguidas sin errores nuevos.
+- [ ] Revisión de otro agente de los commits de "Commits que llevan revisión" que están después de `56e76e1`. Los anteriores ya los
+      miró, y los ocho cambios que pidió están hechos.
 - [ ] Pruebas de Cypress de la zona: 01 a 06, 09, 14, 16, 17, 20, 22, 26 a 30, 33, 36 y 37.
 - [ ] Completar `2026-12-23-debug-pacientes.md` con lo de la segunda búsqueda.
 - [ ] Pruebas completas una sola vez: `npm run test:dental`, `npm run typecheck:dental`, `npm run i18n:check:dental`.
 - [ ] Borrar este archivo, dejar el árbol limpio y mandar el informe final.
-
-### Segunda búsqueda, por arreglar
-
-- **Reserva pública con la página traducida por el navegador.** Se cae al cambiar de día y al enviar. Va en un `<span>` el texto
-  suelto que está junto a cada indicador que aparece y desaparece: `DetailsStep`, `TimeSlots`, `CalendarNotices`, `DayView`,
-  `ListControls`, `PaymentDialog`, `StatusMenu` y `RefundDialog`.
-- **El buscador pierde letras en un teléfono lento,** `app/treatments/components/ListSearch.tsx`.
-- Reserva pública: límite de espera en `booking-api.ts`, confirmación en la misma página, teléfono incompleto que se acepta, clínica
-  sin teléfono, y el teléfono nuevo de quien ya era paciente se pierde al confirmar.
-- Ventanas: reembolsar y borrar no dicen de qué paciente es, botones pegados en reembolsar, el estado abre con el cursor en
-  Pendiente, y cobrar o reembolsar no se cierra cuando el motivo ya no cambia.
-- Un reembolsado se abre en el formulario como Completado.
-- Dos números o una extensión en el teléfono de un paciente: Llamar va a un número que no existe y la reserva crea otra ficha.
-- Buscar por teléfono con +52, y apellidos con apóstrofo curvo.
-- Ficha del paciente: ingresos cortados a 1024, "null" en quien refirió, apellido obligatorio al editar a quien no lo tiene, borde
-  de Teléfono y Género, nota de cancelados, y quitar un origen ya elegido.
-- Calendario: abierto de un día para otro sigue en ayer, nombres cortados, y "27:00" con una duración larga.
-- Recetas: filtros y página en la dirección, cursor al quitar un medicamento, año mal escrito, límite al descargar, símbolos del PDF.
-- Aviso de quién es la lista de Tratamientos cuando el paciente no es de esta clínica.
 
 ## Límites que quedan
 
@@ -50,14 +33,17 @@ Lo ya corregido está en `2026-12-23-debug-pacientes.md`, en esta misma carpeta.
 - El número de receta no se repite porque `convex/migration.ts:111` lee la tabla entera y eso obliga a guardar una después de la
   otra. Quien quite esa lectura tiene que mover el número de receta a un solo paso de Convex en el mismo cambio.
 - Google Calendar y los avisos de reservas no funcionan sobre Convex. Los avisos quedaron fuera por orden de Ismael.
+- La lista de Recetas recuerda filtros y búsqueda, y no la página. `components/ui/DataTable.tsx` apaga el orden por columna cuando se
+  le lleva la página desde fuera, y en Recetas ese orden sirve.
 
 ## Commits que llevan revisión
 
 Datos, cobros o permisos: `7d0de91`, `4de00c6`, `fa6cc9b`, `3d46413`, `a380ea8`, `2b7c544`, `d955d68`, `bfb8311`, `9c15dab`,
 `5d1b8ee`, `7b60d20`, `024f3ba`, `f3b0fb6`, `ed1a47e`, `861ec8a`, `50c2ce4`, `0522318`, `4304761`, `2372624`, `4972f99`,
 `267edca`, `999712d`, `3817a62`, `41ddbc7`, `933e57d`, `ebd89bb`, `18d014f`, `043ce0e`, `937de3f`, `ddfafff`, `56e76e1`,
-`95d0242`, `3384b5e`, `0515eec`, `10d17ce`, `f8250f2`, `f928b72`, `1d33bc7`, `33cb2f8`, `2163c12`, `87289db`, `53d63b7` y
-`00265d6`. El `493e9e0` solo esconde botones.
+`95d0242`, `3384b5e`, `0515eec`, `10d17ce`, `f8250f2`, `f928b72`, `69e70b1`, `1d33bc7`, `33cb2f8`, `2163c12`, `87289db`,
+`53d63b7`, `00265d6`, `8e44a70`, `ea22d41`, `4a580e3`, `7ebd5cb`, `39b23f0`, `c2323ad` y `c5bf705`. El `493e9e0` solo esconde
+botones.
 
 ## Hay que desplegar Convex
 
@@ -65,15 +51,16 @@ Es opcional. `convex/treatmentList.ts` cambió y funciona con la versión public
 
 ## Decisiones para Ismael
 
-1. **Solicitudes de la página pública.** No hay pantalla para atenderlas. La hora queda apartada, el calendario la enseña libre y
-   el servidor la rechaza al agendar ahí. Además, quien puede confirmar no puede rechazar. Recomiendo enseñarlas en el
-   calendario con Confirmar y Rechazar.
+1. **Solicitudes de la página pública.** No hay pantalla para atenderlas. La hora queda apartada para otras reservas, el calendario
+   la enseña libre, y al agendar ahí sale un aviso y el equipo decide. Además, quien puede confirmar no puede rechazar.
+   Recomiendo enseñarlas en el calendario con Confirmar y Rechazar.
 2. **Cita a futuro sin saldo marcado.** Hoy nace pagada completa. Ejemplo: se agenda para marzo una resina de $2,500, nadie marca
    saldo y queda como cobrada. La misma cita nace debiendo $2,500 si viene de una reserva. Recomiendo que las dos nazcan debiendo.
 3. **Lo pagado cuando se cancela.** Un tratamiento de $1,000 ya cobrado se cancela sin preguntar nada y el dinero sale de los
    ingresos. Recomiendo preguntar si se devolvió.
 4. **Reembolsar algo que nadie pagó.** Hoy se permite si está completado. Recomiendo pedir que haya algo cobrado.
-5. **Subir el precio de algo pagado.** De $1,000 a $1,200, hoy lo pagado sube solo a $1,200. Recomiendo que quede debiendo $200.
+5. **Subir el precio de algo pagado completo.** De $1,000 a $1,200, hoy lo pagado sube solo a $1,200. Recomiendo que quede debiendo
+   $200, que es lo que ya pasa cuando quien edita no puede cobrar.
 6. **La deuda del paciente** incluye el saldo de citas que todavía no se hacen. Recomiendo separar "por hacer" de "vencido".
 7. **La asistente** no puede cambiar el estado ni cobrar, pero puede crear un tratamiento ya pagado. Recomiendo decidir si cobra.
 8. **Dos pacientes con el mismo nombre.** Hoy se prohíbe. Recomiendo avisar y dejar guardar.
@@ -185,3 +172,10 @@ informe final de esta sesión.
   app en inglés.
 - `app/api/marketing/campaigns/route.ts:262-275`: se puede crear dos veces la misma campaña.
 - `app/api/services/[id]/route.ts:500-503`: borrar un servicio con solicitudes pendientes no avisa.
+- `app/services/page.tsx:105`: lo que se teclea en Duración después de corregir el nombre se pierde (`mode: 'onBlur'`), y el aviso en
+  inglés sale de `lib/schemas.ts:110`.
+- `app/auth/login/page.tsx:130`: Recordarme no está conectado a nada. Al cerrar el navegador hay que entrar otra vez.
+- `hooks/use-auth.ts:90` y `app/page.tsx`: al entrar, doctora, asistente, recepción y consulta caen en un Dashboard que les dice
+  Acceso Denegado. Propuesta: abrirles la primera pantalla de su menú.
+- `components/ui/select-with-create.tsx`: buscar por teléfono dentro del selector de paciente dice Sin resultados cuando el nombre no
+  se repite, porque solo mira la etiqueta.
