@@ -62,6 +62,7 @@ export default function ServicesPage() {
   const selected = dialog && 'service' in dialog ? dialog.service : null
 
   const openCreate = async () => {
+    if (checking) return
     // A service is made of supplies, so the first ones have to exist. While that is not known, the window opens and says why
     const unknown = clinicSupplies.loading || clinicSupplies.loadFailed
     if (unknown || clinicSupplies.supplies.length > 0 || (await ensureReady('create_service')).allowed) setDialog({ kind: 'create' })
@@ -154,7 +155,13 @@ export default function ServicesPage() {
                 </>
               )}
               {showCreate && (
-                <Button onClick={openCreate} disabled={!canCreate || checking} className="w-full sm:w-auto h-11">
+                <Button
+                  onClick={openCreate}
+                  disabled={!canCreate}
+                  // Not disabled while it checks, because it would lose the keyboard
+                  aria-disabled={checking}
+                  className="w-full sm:w-auto h-11 aria-disabled:opacity-50"
+                >
                   <Plus className="h-4 w-4 mr-2" />
                   {t('add_service')}
                 </Button>

@@ -3,16 +3,16 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { toast, ensureReady, access } = vi.hoisted(() => ({
+const { toast, guard, access } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
-  ensureReady: vi.fn(async () => ({ allowed: false })),
+  guard: { ensureReady: vi.fn(async () => ({ allowed: false })), checking: false },
   access: { can: (_permission: string): boolean => true, loading: false, error: null },
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => access }))
-vi.mock('@/lib/requirements/useGuard', () => ({ useRequirementsGuard: () => ({ ensureReady, checking: false }) }))
+vi.mock('@/lib/requirements/useGuard', () => ({ useRequirementsGuard: () => guard }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('./components/ServicesTable', () => ({ ServicesTable: () => null }))
 vi.mock('./components/ServiceEditorModal', () => ({ ServiceEditorModal: () => <div role="dialog" aria-label="editor" /> }))
@@ -28,6 +28,7 @@ let replies: Record<string, Reply>
 beforeEach(() => {
   vi.clearAllMocks()
   access.can = () => true
+  guard.checking = false
   replies = {
     '/api/services': () => Response.json([]),
     '/api/supplies': found([]),
@@ -68,6 +69,17 @@ describe('ServicesPage', () => {
     press('add_service')
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('please_import_supplies'))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the keyboard on the button while it looks for the first supplies', async () => {
+    guard.checking = true
+    await open()
+    const button = screen.getByRole('button', { name: 'add_service' }) as HTMLButtonElement
+    // The browser takes the keyboard away from a button that gets disabled
+    expect(button.disabled).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(button)
+    expect(guard.ensureReady).not.toHaveBeenCalled()
   })
 
   it('says that the categories could not be read, and reads them again when the person asks', async () => {
