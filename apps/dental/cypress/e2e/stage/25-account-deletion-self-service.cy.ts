@@ -2,7 +2,6 @@ describe('Stage self-service account deletion', () => {
   const password = Cypress.env('QA_STAGE_DEFAULT_PASSWORD') || 'LaralisQA!2026'
   const stamp = `qa-delete-account-${Date.now()}-${Cypress._.random(1000, 9999)}`
   const email = `${stamp}@laralis.test`
-  const otherEmail = `${stamp}-other@laralis.test`
   const workspaceName = `QA Delete Account Workspace ${stamp}`
   const workspaceSlug = `qa-delete-account-${stamp}`.replace(/[^a-z0-9-]/gi, '-').toLowerCase()
   const clinicName = `QA Delete Account Clinic ${stamp}`
@@ -20,17 +19,14 @@ describe('Stage self-service account deletion', () => {
 
   before(() => {
     cy.task('qaDeleteUserByEmail', email)
-    cy.task('qaDeleteUserByEmail', otherEmail)
     cy.task('qaCreateConfirmedUser', { email, password })
-    cy.task('qaCreateConfirmedUser', { email: otherEmail, password })
   })
 
   after(() => {
     cy.task('qaDeleteUserByEmail', email)
-    cy.task('qaDeleteUserByEmail', otherEmail)
   })
 
-  it('requires OTP for the current user and deletes the owned workspace tree', () => {
+  it('requires the password of the account and deletes the owned workspace tree', () => {
     cy.loginAsStageUser(email, password, { allowSetup: true })
 
     cy.request('POST', '/api/workspaces', {
@@ -68,20 +64,28 @@ describe('Stage self-service account deletion', () => {
       patientCount: 0,
     })
 
-    cy.task('qaGenerateAccountDeletionOtp', otherEmail).then((result: any) => {
+    cy.request({
+      url: '/api/auth/delete-account',
+    }).then((response) => {
+      expect(response.status, 'says what would be lost').to.eq(200)
+      expect(response.body.workspaces.map((workspace: any) => workspace.name)).to.deep.eq([workspaceName])
+    })
+
+    const refused = [
+      { label: 'without a password', body: {}, code: undefined },
+      { label: 'with another password', body: { password: `${password}-wrong` }, code: 'WRONG_PASSWORD' },
+    ]
+    for (const { label, body, code } of refused) {
       cy.request({
         method: 'DELETE',
         url: '/api/auth/delete-account',
-        body: {
-          email: otherEmail,
-          code: result.otp,
-        },
+        body,
         failOnStatusCode: false,
       }).then((response) => {
-        expect(response.status, 'OTP email must match current user').to.eq(403)
-        expect(response.body.error).to.eq('Email does not match current user')
+        expect(response.status, `not deleted ${label}`).to.eq(400)
+        expect(response.body.code).to.eq(code)
       })
-    })
+    }
 
     expectDeletionState({
       authUserExists: true,
@@ -90,18 +94,13 @@ describe('Stage self-service account deletion', () => {
       patientCount: 0,
     })
 
-    cy.task('qaGenerateAccountDeletionOtp', email).then((result: any) => {
-      cy.request({
-        method: 'DELETE',
-        url: '/api/auth/delete-account',
-        body: {
-          email,
-          code: result.otp,
-        },
-      }).then((response) => {
-        expect(response.status).to.eq(200)
-        expect(response.body.message).to.eq('Account successfully deleted')
-      })
+    cy.request({
+      method: 'DELETE',
+      url: '/api/auth/delete-account',
+      body: { password },
+    }).then((response) => {
+      expect(response.status).to.eq(200)
+      expect(response.body.message).to.eq('Account successfully deleted')
     })
 
     expectDeletionState({

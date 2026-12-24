@@ -233,7 +233,8 @@ describe('Stage prescriptions, medications, and PDF coverage', () => {
       cy.assertNotInSetupFlow()
       cy.location('pathname', { timeout: 30000 }).should('eq', '/prescriptions')
       cy.get('main', { timeout: 30000 }).should('be.visible')
-      cy.contains(/Recetas Medicas|Recetas Médicas|Prescriptions/i, { timeout: 30000 }).should('be.visible')
+      // The menu, hidden on a phone, has the same words.
+      cy.contains('main h1', /Recetas|Prescriptions/i, { timeout: 30000 }).should('be.visible')
       cy.contains(/Filtros|Filters/i, { timeout: 30000 }).should('be.visible')
       cy.contains(/Application error|Internal Server Error|Unhandled Runtime Error|Something went wrong/i)
         .should('not.exist')

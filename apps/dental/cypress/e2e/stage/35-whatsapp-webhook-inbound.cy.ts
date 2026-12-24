@@ -136,7 +136,12 @@ describe('Stage WhatsApp inbound webhook coverage', () => {
     cleanupStamps.length = 0
   })
 
-  it('rejects unsigned provider requests in the production preview runtime', () => {
+  it('rejects unsigned provider requests in the production preview runtime', function () {
+    // "next dev" accepts them on purpose, to try the webhook by hand. Only a build can prove this.
+    cy.request({ url: '/_next/static/development/_buildManifest.js', failOnStatusCode: false }).then((manifest) => {
+      if (manifest.status === 200) this.skip()
+    })
+
     const stamp = `qa-webhook-unsigned-${Date.now()}-${Cypress._.random(1000, 9999)}`
 
     getWebhookContext().then((context) => {
