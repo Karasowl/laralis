@@ -71,6 +71,22 @@ describe('marketing summary of a period', () => {
     expect(summary).toMatchObject({ totalLeads: 3, convertedLeads: 1 })
   })
 
+  it('does not count as a contact the patient who writes to confirm', () => {
+    const summary = summarizeMarketing({
+      ...base,
+      patients: [{ id: 'p-1', phone: '5512345678' }, { id: 'p-2', phone: '5522223333' }],
+      treatments: [treatment('p-1', '2026-10-10', 100000), treatment('p-2', '2026-11-05', 100000)],
+      leads: [
+        // Patient since October
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'new', phone: '+525512345678' },
+        // Wrote and came the same day
+        { created_at: '2026-11-05T14:00:00.000Z', status: 'new', phone: '+525522223333' },
+        { created_at: '2026-11-06T12:00:00.000Z', status: 'new', phone: '+525599998888' },
+      ],
+    })
+    expect(summary).toMatchObject({ totalLeads: 2, convertedLeads: 1, conversionRate: 50 })
+  })
+
   it('keeps the leads of the last evening of the period', () => {
     const summary = summarizeMarketing({
       ...base,

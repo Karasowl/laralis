@@ -83,15 +83,25 @@ export function summarizeMarketing(input: MarketingSummaryInput): MarketingSumma
   const treatedPatients = new Set(completed.map(treatment => String(treatment.patient_id)))
 
   // Timestamps are in UTC: the evening of the last day belongs to that day at the clinic
-  const leads = input.leads.filter(lead => lead.created_at && inPeriod(toClinicDateISO(lead.created_at)))
-  // Someone who wrote and came is a converted lead, also when nobody marked it
-  const treatedPhones = new Set(
-    input.patients.filter(patient => treatedPatients.has(String(patient.id))).map(patient => phoneKey(patient.phone))
-  )
-  const convertedLeads = leads.filter(lead =>
-    lead.status === 'converted' || lead.converted_patient_id
-    || (phoneKey(lead.phone) && treatedPhones.has(phoneKey(lead.phone)))
-  ).length
+  const contacts = input.leads
+    .map(lead => ({ ...lead, day: lead.created_at ? toClinicDateISO(lead.created_at) : '' }))
+    .filter(lead => lead.day && inPeriod(lead.day))
+  const firstDateByPatient = firstTreatmentDateByPatient(completed)
+  const firstDateByPhone = new Map<string, string>()
+  for (const patient of input.patients) {
+    const phone = phoneKey(patient.phone)
+    const first = firstDateByPatient.get(String(patient.id))
+    if (phone && first && first < (firstDateByPhone.get(phone) ?? '9999')) firstDateByPhone.set(phone, first)
+  }
+  // Every number that writes is saved as a lead, also the patient who confirms a date
+  const cameOn = (lead: MarketingLead) => firstDateByPhone.get(phoneKey(lead.phone) ?? '')
+  const isMarked = (lead: MarketingLead) => lead.status === 'converted' || Boolean(lead.converted_patient_id)
+  const leads = contacts.filter(lead => {
+    const firstVisit = cameOn(lead)
+    return isMarked(lead) || !firstVisit || firstVisit >= lead.day
+  })
+  // Someone who wrote and then came is a converted lead, also when nobody marked it
+  const convertedLeads = leads.filter(lead => isMarked(lead) || cameOn(lead)).length
   const registered = input.patients.filter(patient => {
     const date = day(patient.acquisition_date) || (patient.created_at ? toClinicDateISO(patient.created_at) : '')
     return inPeriod(date)
