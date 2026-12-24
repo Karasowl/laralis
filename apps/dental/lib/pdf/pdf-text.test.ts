@@ -27,8 +27,17 @@ describe('toPdfText', () => {
 
   it('takes out what is not seen and marks what cannot be printed', () => {
     expect(toPdfText('Con agua 😀\u200b\ufe0f')).toBe('Con agua')
+    expect(toPdfText('⏰ Cada 12 horas ⌛')).toBe('Cada 12 horas')
+    expect(toPdfText('1\ufe0f\u20e3 Con alimentos\n2\ufe0f\u20e3 Solo 3 días')).toBe('1 Con alimentos\n2 Solo 3 días')
     expect(toPdfText('Uno\tdos\u00a0tres\r\ncuatro')).toBe('Uno dos tres\ncuatro')
     expect(toPdfText('李 Ana')).toBe('? Ana')
+  })
+
+  it('starts each line of a list with the same sign, whatever it had where it was copied from', () => {
+    for (const sign of '●■▪◦○□▫►▶▸◆◇‣⁃✓') expect(toPdfText(`${sign} Reposo`)).toBe('• Reposo')
+    expect(toPdfText('Lunes ⇨ viernes, mañana ↔ noche')).toBe('Lunes -> viernes, mañana <-> noche')
+    // These may mean more or less of something, so they are not hidden
+    expect(toPdfText('▲ dosis')).toBe('? dosis')
   })
 
   it('is empty when there is nothing to say', () => {

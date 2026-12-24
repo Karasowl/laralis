@@ -9,8 +9,8 @@ const REPLACEMENTS: Record<string, string> = {
   '\u03bc': '\u00b5', // the Greek letter and the micro sign look the same
   '\u2010': '-', '\u2011': '-', '\u2012': '-', '\u2212': '-', '\u2015': '—', // hyphens and minus
   '\u2044': '/', '\u2215': '/', // the bar of a fraction
-  '≈': '~', '→': '->', '←': '<-', '⇒': '=>',
-  '′': "'", '″': '"', '●': '•', '▪': '•', '■': '•', '◦': '•', '✓': '•', '✔': '•',
+  '≈': '~', '→': '->', '←': '<-', '⇒': '=>', '⇨': '->', '↔': '<->',
+  '′': "'", '″': '"', '✓': '•', '✔': '•', '‣': '•', '⁃': '•',
   '✗': 'NO', '✘': 'NO', '❌': 'NO', '🚫': 'NO', '⛔': 'NO',
   'α': 'alfa', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta',
   'Ł': 'L', 'ł': 'l', 'Đ': 'D', 'đ': 'd', 'ı': 'i',
@@ -22,12 +22,18 @@ const ACCENTS = /[\u0300-\u036f]/g
 const INVISIBLE = /[\x00-\x08\x0e-\x1f\x7f-\x9f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/
 const FIRST_EMOJI = 0x1f000
 
+/** Squares, circles and triangles begin the lines of a list, but one that points up or down may mean more or less */
+const BULLET = /[\u25a0-\u25b1\u25b6-\u25bb\u25c0-\u25ff]/
+
+/** Emojis, also the clocks and the square around the number in 1️⃣ */
 const isDecoration = (char: string) =>
-  INVISIBLE.test(char) || /[\u2600-\u27bf\u2b00-\u2bff]/.test(char) || (char.codePointAt(0) ?? 0) >= FIRST_EMOJI
+  INVISIBLE.test(char) || /[\u20e3\u231a\u231b\u23e9-\u23fa\u2600-\u27bf\u2b00-\u2bff]/.test(char) ||
+  (char.codePointAt(0) ?? 0) >= FIRST_EMOJI
 
 function toPrintable(char: string): string {
   if (PRINTABLE.test(char)) return char
   if (char in REPLACEMENTS) return REPLACEMENTS[char]
+  if (BULLET.test(char)) return '•'
   if (isDecoration(char)) return ''
   if (/\s/.test(char)) return ' '
   const plain = char.normalize('NFKD').replace(ACCENTS, '')
