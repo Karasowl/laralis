@@ -77,8 +77,10 @@ const nextConfig = {
       },
     ];
   },
-  // Improve HMR reliability on WSL/Windows-mounted drives by enabling polling
   webpack: (config, { dev }) => {
+    // With AUTH_BACKEND=convex nobody calls it, and this lets the bundle leave it out.
+    config.module.rules.push({ test: /lib[\\/]supabase[\\/]browser-client\.ts$/, sideEffects: false });
+    // Improve HMR reliability on WSL/Windows-mounted drives by enabling polling
     if (dev) {
       config.watchOptions = {
         // Check for changes every 1s; helps when file watchers are unreliable

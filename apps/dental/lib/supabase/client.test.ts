@@ -70,4 +70,44 @@ describe('browser auth resolution', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(mocks.getUser).toHaveBeenCalledOnce()
   })
+
+  describe('in Convex mode', () => {
+    const answer = (body: unknown, status = 200) =>
+      vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(body), { status }))
+
+    beforeEach(() => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_BACKEND', 'convex')
+    })
+
+    it('knows who is signed in without Supabase', async () => {
+      answer({ user: USER })
+      expect((await createClient().auth.getUser()).data.user).toEqual(USER)
+
+      answer({ user: USER })
+      expect((await createClient().auth.getSession()).data.session?.user).toEqual(USER)
+
+      answer({ user: null }, 401)
+      expect((await createClient().auth.getUser()).data.user).toBeNull()
+      expect(mocks.createBrowserClient).not.toHaveBeenCalled()
+    })
+
+    it('closes the session of this device, and says that it cannot close the others', async () => {
+      answer({ ok: true })
+      expect((await createClient().auth.signOut()).error).toBeNull()
+      expect(fetch).toHaveBeenCalledWith('/api/auth/convex-logout', { method: 'POST' })
+
+      vi.mocked(fetch).mockClear()
+      expect((await createClient().auth.signOut({ scope: 'others' })).error).toBeInstanceOf(Error)
+      expect(fetch).not.toHaveBeenCalled()
+    })
+
+    it('answers a query with an error, so the screen can go on without it', async () => {
+      const answer = await createClient().from('workspaces').select('id').eq('owner_id', USER.id).limit(1)
+      expect(answer).toEqual({ data: null, error: expect.any(Error) })
+    })
+
+    it('does not say that the profile was saved when nothing saves it', async () => {
+      expect((await createClient().auth.updateUser({ data: { first_name: 'Ana' } })).error).toBeInstanceOf(Error)
+    })
+  })
 })

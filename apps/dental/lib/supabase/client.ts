@@ -1,4 +1,4 @@
-import { createBrowserClient } from '@supabase/ssr'
+import { createBrowserClient } from '@/lib/supabase/browser-client'
 
 const AUTH_SYNC_METHODS = new Set([
   'exchangeCodeForSession',
@@ -11,14 +11,17 @@ const AUTH_SYNC_METHODS = new Set([
 ])
 
 export function createClient() {
+  // Written like this, the build knows that the other branch is never taken and leaves its code out.
+  if (process.env.NEXT_PUBLIC_AUTH_BACKEND === 'convex') {
+    return createConvexOnlyBrowserClient() as any
+  } else {
+    return createSupabaseClient()
+  }
+}
+
+function createSupabaseClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const authBackend = getClientAuthBackend()
-
-  if ((!supabaseUrl || !supabaseAnonKey) && authBackend === 'convex') {
-    return createConvexOnlyBrowserClient() as any
-  }
-
   if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error('Missing Supabase environment variables')
   }
@@ -28,30 +31,57 @@ export function createClient() {
     supabaseAnonKey
   )
 
-  return createBrowserAuthSyncClient(client as any, authBackend)
+  return createBrowserAuthSyncClient(client as any, getClientAuthBackend())
 }
 
+/** Answers what Convex knows. The rest fails with an error, so no screen says that it was done. */
 function createConvexOnlyBrowserClient() {
   const missing = async () => ({ data: null, error: new Error('Supabase auth is disabled in Convex auth mode') })
 
   return {
+    from: disabledQuery,
     auth: {
       signInWithPassword: missing,
       signInWithOtp: missing,
       signUp: missing,
-      signOut: async () => ({ error: null }),
+      // Only this session can be closed from here. The ones of other devices cannot.
+      signOut: async (options?: { scope?: string }) => {
+        if (options?.scope === 'others') return missing()
+        await fetch('/api/auth/convex-logout', { method: 'POST' })
+        return { error: null }
+      },
       resetPasswordForEmail: missing,
       exchangeCodeForSession: missing,
       setSession: missing,
-      updateUser: async () => ({ data: null, error: null }),
-      getUser: async () => ({ data: { user: null }, error: null }),
+      updateUser: missing,
+      getUser: async () => {
+        const { user, error } = await getCurrentUserFromServer()
+        return { data: { user }, error }
+      },
+      getSession: async () => {
+        const { user, error } = await getCurrentUserFromServer()
+        return { data: { session: user ? sessionFor(user) : null }, error }
+      },
       resend: missing,
       verifyOtp: missing,
     },
   }
 }
 
-function createBrowserAuthSyncClient(client: any, authBackend: 'supabase' | 'dual' | 'convex') {
+/** A query that fails with an error instead of breaking the screen, whatever is chained to it. */
+function disabledQuery(): any {
+  const answer = Promise.resolve({ data: null, error: new Error('Supabase is disabled in Convex mode') })
+  return new Proxy({}, {
+    get: (_, prop) => (prop === 'then' ? answer.then.bind(answer) : disabledQuery),
+  })
+}
+
+/** The shape that the screens expect. The tokens stay in cookies that the browser cannot read. */
+function sessionFor(user: any) {
+  return { access_token: '', refresh_token: '', expires_in: 0, token_type: 'bearer', user }
+}
+
+function createBrowserAuthSyncClient(client: any, authBackend: 'supabase' | 'dual') {
   return new Proxy(client, {
     get(target, prop, receiver) {
       if (prop === 'auth') {
@@ -64,7 +94,7 @@ function createBrowserAuthSyncClient(client: any, authBackend: 'supabase' | 'dua
   })
 }
 
-function wrapBrowserAuth(auth: any, authBackend: 'supabase' | 'dual' | 'convex') {
+function wrapBrowserAuth(auth: any, authBackend: 'supabase' | 'dual') {
   if (!auth || typeof auth !== 'object') return auth
 
   return new Proxy(auth, {
@@ -81,24 +111,7 @@ function wrapBrowserAuth(auth: any, authBackend: 'supabase' | 'dual' | 'convex')
             if (prop === 'getUser') {
               return { data: { user: currentUser.user }, error: null }
             }
-            return {
-              data: {
-                session: {
-                  access_token: '',
-                  refresh_token: '',
-                  expires_in: 0,
-                  token_type: 'bearer',
-                  user: currentUser.user,
-                },
-              },
-              error: null,
-            }
-          }
-
-          if (authBackend === 'convex') {
-            return prop === 'getUser'
-              ? { data: { user: null }, error: currentUser.error }
-              : { data: { session: null }, error: currentUser.error }
+            return { data: { session: sessionFor(currentUser.user) }, error: null }
           }
 
           return value.apply(target, args)
@@ -121,8 +134,7 @@ function wrapBrowserAuth(auth: any, authBackend: 'supabase' | 'dual' | 'convex')
 }
 
 function getClientAuthBackend() {
-  const value = process.env.NEXT_PUBLIC_AUTH_BACKEND || 'supabase'
-  return value === 'convex' || value === 'dual' ? value : 'supabase'
+  return process.env.NEXT_PUBLIC_AUTH_BACKEND === 'dual' ? 'dual' : 'supabase'
 }
 
 async function getCurrentUserFromServer(): Promise<{ user: any; error: Error | null }> {
