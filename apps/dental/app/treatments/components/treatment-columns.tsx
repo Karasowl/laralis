@@ -182,7 +182,8 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-11 whitespace-nowrap px-3 md:h-9"
+                // Lower only for who has a mouse: a tablet shows the same table, and is used with the finger
+                className="h-11 min-w-[44px] whitespace-nowrap px-3 [@media(pointer:fine)]:h-9"
                 aria-label={payLabel}
                 title={payLabel}
                 onClick={pay}

@@ -8,7 +8,8 @@ import type { Patient } from '@/hooks/use-treatments'
 import { cn } from '@/lib/utils'
 import type { TreatmentTypeFilter } from '../list-query'
 
-const TAB = 'flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-sm transition-colors sm:min-h-[36px]'
+/** Lower only for who has a mouse: a tablet is as wide as a laptop, and is used with the finger */
+const TAB = 'flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-sm transition-colors [@media(pointer:fine)]:min-h-[36px]'
 const TAB_ON = 'bg-background font-medium text-foreground shadow-sm'
 const TAB_OFF = 'text-muted-foreground hover:bg-background/50 hover:text-foreground'
 

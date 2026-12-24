@@ -32,7 +32,7 @@ export function CalendarToolbar({ view, dates, onStep, onToday, onViewChange }: 
           <Button
             variant="outline"
             size="icon"
-            className="md:h-10 md:w-10"
+            className="[@media(pointer:fine)]:h-10 [@media(pointer:fine)]:w-10"
             aria-label={t(`treatments.calendar.previous.${view}`)}
             onClick={() => onStep(-1)}
           >
@@ -41,13 +41,13 @@ export function CalendarToolbar({ view, dates, onStep, onToday, onViewChange }: 
           <Button
             variant="outline"
             size="icon"
-            className="md:h-10 md:w-10"
+            className="[@media(pointer:fine)]:h-10 [@media(pointer:fine)]:w-10"
             aria-label={t(`treatments.calendar.next.${view}`)}
             onClick={() => onStep(1)}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <Button variant="outline" className="px-3 md:h-10" onClick={onToday}>
+          <Button variant="outline" className="px-3 [@media(pointer:fine)]:h-10" onClick={onToday}>
             {t('common.today')}
           </Button>
         </div>
@@ -67,7 +67,7 @@ export function CalendarToolbar({ view, dates, onStep, onToday, onViewChange }: 
             key={mode}
             variant={view === mode ? 'default' : 'ghost'}
             aria-pressed={view === mode}
-            className="flex-1 rounded-none px-4 text-xs md:h-10 md:flex-none md:text-sm"
+            className="flex-1 rounded-none px-4 text-xs md:flex-none md:text-sm [@media(pointer:fine)]:h-10"
             onClick={() => onViewChange(mode)}
           >
             {t(`settings.calendar.${VIEW_LABELS[mode]}`)}

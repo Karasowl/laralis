@@ -14,7 +14,8 @@ import { TreatmentsCalendar } from './components/TreatmentsCalendar'
  */
 const VISIT_MEMORY = { provider: () => new Map(), keepPreviousData: false }
 
-const TAB = 'flex min-h-[44px] items-center gap-1.5 rounded-md px-4 text-sm transition-colors sm:min-h-[36px]'
+/** Lower only for who has a mouse, like the ones of the list */
+const TAB = 'flex min-h-[44px] items-center gap-1.5 rounded-md px-4 text-sm transition-colors [@media(pointer:fine)]:min-h-[36px]'
 
 export default function TreatmentsCalendarPage() {
   const t = useTranslations('treatments')
