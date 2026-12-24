@@ -6,6 +6,8 @@ type Row = Record<string, any>
 
 const tables: Record<string, Row[]> = {}
 let clock = 0
+/** Something that keeps a request from being written yet */
+let beforeUpsert: (row: Row) => Promise<void> = async () => {}
 
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/email/service', () => ({ isConfirmationEnabled: () => false }))
@@ -26,6 +28,7 @@ vi.mock('@/lib/convex/server', () => ({
   getConvexDocumentByLegacyId: async (table: string, id: string) =>
     (tables[table] ?? []).find((row) => row.id === id) ?? null,
   upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
+    await beforeUpsert(row)
     const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
     if (existing) Object.assign(existing, row)
     else tables[table].push({ ...row, _creationTime: ++clock })
@@ -74,6 +77,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-06-19T18:00:00Z'))
   push.mockClear()
+  beforeUpsert = async () => {}
   for (const table of Object.keys(tables)) delete tables[table]
   tables.clinics = [{
     id: CLINIC,
@@ -250,6 +254,27 @@ describe('booking from the public page', () => {
         await Promise.all(tries.map((one) => book(one)))
         expect(tables.public_bookings).toMatchObject([{ requested_time: '10:00', patient_phone: '7229876543' }])
       }
+    })
+
+    it('keeps the corrected phone when the first try is written after the second one ended', async () => {
+      tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7229876543' }]
+      let write = () => {}
+      const isWriting = new Promise<void>((begin) => {
+        beforeUpsert = async (row) => {
+          if (row.request_attempt === 1) await new Promise<void>((resolve) => { write = resolve; begin() })
+        }
+      })
+
+      const first = book(late)
+      await isWriting
+      const second = await book({ attempt: 2, patient_phone: '7229876543' })
+      write()
+
+      expect(await first).toMatchObject({ status: 201, data: { id: second.data.id } })
+      expect(tables.public_bookings).toMatchObject([
+        { requested_time: '10:00', status: 'pending', patient_phone: '7229876543', patient_id: 'eva', request_attempt: 2 },
+      ])
+      expect(push).toHaveBeenCalledTimes(1)
     })
   })
 

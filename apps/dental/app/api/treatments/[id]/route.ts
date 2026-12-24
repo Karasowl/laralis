@@ -17,6 +17,7 @@ import { findBlockingAppointments } from '@/lib/calendar/server-conflicts';
 import { normalizeTreatmentForList } from '@/convex/treatmentList';
 import { centsSchema } from '../cents';
 import { appointmentConflict, treatmentError } from '../errors';
+import { releaseDeletedTreatment } from '../treatment-links';
 import { withoutConvexFields, type TreatmentRow } from '../treatment-row';
 
 export const dynamic = 'force-dynamic'
@@ -536,6 +537,11 @@ export async function DELETE(
         await followFirstVisit(clinicId, treatment, null)
       } catch (e) {
         console.warn('[treatments DELETE] Failed to adjust Convex patient first_visit_date:', e)
+      }
+      try {
+        await releaseDeletedTreatment(clinicId, params.id)
+      } catch (e) {
+        console.warn('[treatments DELETE] Failed to release the prescription or the booking request:', e)
       }
 
       return NextResponse.json({ data: null, message: 'Treatment deleted successfully' })

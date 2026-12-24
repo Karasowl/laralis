@@ -135,7 +135,11 @@ describe('creating a prescription', () => {
   })
 
   it('refuses a request without anything in it', async () => {
-    expect(await answer(await create(null))).toMatchObject({ status: 400, code: 'invalid_data' })
+    const before = saved()
+    // Reading the request already refuses what has no fields at all
+    expect(await answer(await create(null))).toMatchObject({ status: 400, error: 'Invalid JSON payload' })
+    expect(await answer(await create({}))).toMatchObject({ status: 400, code: 'invalid_data' })
+    expect(saved()).toEqual(before)
   })
 
   it('refuses a prescription without medicines', async () => {

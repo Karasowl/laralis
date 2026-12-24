@@ -32,7 +32,7 @@ import {
   isRetryableNotificationError,
   queueNotificationRetry,
 } from '@/lib/notifications/retry-queue'
-import { deletePending, findLaterTry, findSentByForm, keepLastTry } from './form-tries'
+import { deletePending, findLaterTry, findSentByForm, keepLastTry, withRetry } from './form-tries'
 
 // QA route contract: @qa-public-route public booking request intake.
 export const dynamic = 'force-dynamic'
@@ -636,14 +636,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // The answer got lost on the way. Without this, their own request would have taken the time
       if (saved && !wasRejected) {
         if (saved.status === 'pending') {
-          await patchConvexDocumentByLegacyId('public_bookings', bookingId, {
+          await patchConvexDocumentByLegacyId('public_bookings', bookingId, withRetry({
             patient_name: data.patient_name,
             patient_email: data.patient_email || null,
             patient_phone: data.patient_phone || null,
             patient_notes: data.patient_notes || null,
             patient_id: await findPatientInConvex(data),
             request_attempt: data.attempt,
-          })
+          }))
         }
         return bookingSavedResponse(saved, service.name, clinic.name, [])
       }
@@ -758,7 +758,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       try {
         // On top of the rejected one it would keep its place in the queue, ahead of whoever asked since
         if (wasRejected) await deleteConvexDocumentByLegacyId('public_bookings', id)
-        await upsertConvexDocumentByLegacyId('public_bookings', id, bookingRow)
+        await upsertConvexDocumentByLegacyId('public_bookings', id, withRetry(bookingRow))
 
         const later = data.request_id && await keepLastTry(bookingRow, data.request_id)
         if (later) return bookingSavedResponse(later, service.name, clinic.name, [])

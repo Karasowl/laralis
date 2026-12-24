@@ -587,6 +587,51 @@ describe('editing a treatment', () => {
   })
 })
 
+describe('deleting a treatment', () => {
+  const requested = {
+    clinic_id: CLINIC, service_id: 'cleaning', patient_id: PATIENT, patient_name: 'Ana Ruiz',
+    requested_date: '2026-06-20', requested_time: '10:00', status: 'confirmed',
+  }
+  beforeEach(() => {
+    tables.prescriptions = [
+      { id: 'hers', clinic_id: CLINIC, patient_id: PATIENT, treatment_id: 'booked', status: 'active' },
+      { id: 'of-another', clinic_id: CLINIC, patient_id: PATIENT, treatment_id: 'later', status: 'active' },
+      { id: 'abroad', clinic_id: OTHER_CLINIC, treatment_id: 'booked', status: 'active' },
+    ]
+    tables.public_bookings = [
+      { ...requested, id: 'asked', treatment_id: 'booked' },
+      { ...requested, id: 'asked-later', requested_time: '15:00', treatment_id: 'later' },
+    ]
+  })
+
+  it('leaves its prescription and its online request without it, and only those', async () => {
+    expect((await DELETE(request('DELETE'), on('booked'))).status).toBe(200)
+
+    expect(tables.prescriptions).toMatchObject([
+      { id: 'hers', treatment_id: null, status: 'active' }, { treatment_id: 'later' }, { treatment_id: 'booked' },
+    ])
+    expect(tables.public_bookings).toMatchObject([
+      { id: 'asked', treatment_id: null, status: 'cancelled', patient_id: PATIENT }, { treatment_id: 'later', status: 'confirmed' },
+    ])
+  })
+
+  it('leaves its hour free for somebody else', async () => {
+    await DELETE(request('DELETE'), on('booked'))
+
+    expect(await (await ASK(request('POST', { date: '2026-06-20', time: '10:00', duration_minutes: 30 }))).json())
+      .toMatchObject({ hasConflict: false })
+    expect((await create({ treatment_time: '10:00' })).status).toBe(200)
+  })
+
+  it('is deleted all the same when what pointed to it could not be changed', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    beforePatch = async () => { throw new Error('connection lost') }
+
+    expect((await DELETE(request('DELETE'), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toBeUndefined()
+  })
+})
+
 describe('charging and refunding', () => {
   it('takes a payment, and then the rest', async () => {
     await PAY(request('POST', { amount_cents: 25000 }), on('booked'))

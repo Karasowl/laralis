@@ -227,6 +227,18 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients.map((row) => row.first_name)).toEqual(['Ana', 'Luz', 'Leo'])
   })
 
+  it('still knows her when the appointment of that first request was deleted', async () => {
+    const [first] = tables.public_bookings
+    const daughter = { patient_name: 'Luz López', patient_email: 'ana@example.com', patient_phone: null }
+    tables.public_bookings.push({ ...first, ...daughter, id: 'second', requested_time: '12:00' })
+    askedBy(daughter)
+    const { patient_id } = await confirm()
+    tables.treatments = []
+    askedBy({ status: 'cancelled', treatment_id: null })
+
+    expect((await confirm('second')).patient_id).toBe(patient_id)
+  })
+
   it('takes neither the father nor the son when it could be both, even if one asked before', async () => {
     const [first] = tables.public_bookings
     tables.patients = ['García', 'López'].map((last_name) => (

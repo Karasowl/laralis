@@ -308,9 +308,10 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
   const newPatientId = idFromRequest(clinicId, booking.id, 'patient')
 
   // A daughter who asks with the email of her mother has a record without it, because the email of
-  // two patients can not be the same. The request that made that record still has it
+  // two patients can not be the same. The request that made that record still has it, also when its
+  // appointment was deleted since, which is the only way a request ends as cancelled
   const askedBefore = requests
-    .filter((request) => request.status === 'confirmed' && sharesContact(contactOf(request), contact))
+    .filter((request) => ['confirmed', 'cancelled'].includes(request.status) && sharesContact(contactOf(request), contact))
     .map((request) => request.patient_id)
   // The link of the request is one more way to get to a record, because it was made without seeing the others
   const reachable = patients.filter((patient) =>

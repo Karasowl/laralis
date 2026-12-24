@@ -2,6 +2,7 @@ import { cameFromForm } from '@/lib/calendar/booking-request'
 import {
   deleteConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
+  patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
 
@@ -9,6 +10,18 @@ type Booking = Record<string, any>
 
 /** The ones from before the page counted them are the first */
 const tryOf = (booking: Booking) => Number(booking.request_attempt ?? 1)
+
+/** What the person can correct before sending it again */
+const CORRECTED_FIELDS = ['patient_name', 'patient_email', 'patient_phone', 'patient_notes', 'patient_id', 'request_attempt']
+
+/**
+ * The first try can be written on top of the second one after the second one looked. What the second one
+ * corrected stays apart in the same row: the first try does not bring this field, and so it does not erase it.
+ */
+export function withRetry(booking: Booking): Booking {
+  if (tryOf(booking) === 1) return booking
+  return { ...booking, last_retry: Object.fromEntries(CORRECTED_FIELDS.map((field) => [field, booking[field] ?? null])) }
+}
 
 /** What this form already saved, for whatever time */
 export async function findSentByForm(clinicId: string, requestId: string): Promise<Booking[]> {
@@ -40,9 +53,15 @@ export async function keepLastTry(saved: Booking, requestId: string): Promise<Bo
     return later
   }
 
+  const own = sent.find((booking) => booking.id === saved.id)
+  if (own?.last_retry && tryOf(own.last_retry) > tryOf(saved)) {
+    await patchConvexDocumentByLegacyId('public_bookings', saved.id, own.last_retry)
+    return { ...own, ...own.last_retry }
+  }
+
   await deletePending(others)
   // For the same time both are the same row, and the first one may have been written on top
-  if (sent.some((booking) => booking.id === saved.id && tryOf(booking) < tryOf(saved))) {
+  if (own && tryOf(own) < tryOf(saved)) {
     await upsertConvexDocumentByLegacyId('public_bookings', saved.id, saved)
   }
   return undefined
