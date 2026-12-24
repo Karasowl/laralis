@@ -62,6 +62,19 @@ describe('business analytics contracts', () => {
     expect(forecast.year_end.predictedValue).toBe(440000)
   })
 
+  it('widens the range and lowers the confidence when the months are very different', () => {
+    const monthly = (prices: number[]) => prices.map((price_cents, index) =>
+      treatment({ id: `${index}`, treatment_date: `2026-${String(index + 1).padStart(2, '0')}-10`, price_cents }))
+    const steady = generateBusinessInsights([], [], { history: monthly([100000, 102000, 98000, 101000, 99000, 100000]), today: '2026-07-15' })
+    const uneven = generateBusinessInsights([], [], { history: monthly([10000, 250000, 20000, 240000, 30000, 50000]), today: '2026-07-15' })
+
+    expect(steady.revenue_predictions.next_month).toMatchObject({ predictedValue: 100000, confidence: 0.9, confidence_interval: [85000, 115000] })
+    expect(uneven.revenue_predictions.next_month).toMatchObject({ predictedValue: 100000, confidence: 0.4 })
+    const [low, high] = uneven.revenue_predictions.next_month.confidence_interval
+    expect(low).toBe(0)
+    expect(high).toBeGreaterThan(200000)
+  })
+
   it('does not forecast a year below what it already earned', () => {
     const history = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(month =>
       treatment({ id: month, treatment_date: `2026-${month}-10`, price_cents: 400000 }))

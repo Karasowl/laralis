@@ -1,7 +1,7 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
 import { completedBilledRevenueCents } from '@/lib/calc/metrics';
 import type { Period } from '@/lib/calc/period';
-import { buildForecastBase } from '@/lib/calc/predictions';
+import { buildForecastBase, calculateConfidence, monthlyDeviation } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
 import { treatmentCostCents } from '@/lib/calc/treatment-cost';
 
@@ -247,21 +247,29 @@ function calculateRevenuePredictions(
     : latestRevenue < previousRevenue * 0.95
       ? 'decreasing'
       : 'stable';
-  const confidence = clampPercentage(0.4 + Math.min(incomeTreatments.length, 50) / 100);
+  const confidence = calculateConfidence(completeMonths) / 100;
+  const deviation = monthlyDeviation(completeMonths);
 
+  /** The money already earned is certain. The rest moves as much as the months did. */
   const forecast = (
     value: number,
-    spread: number,
-    confidenceLoss: number,
-    alreadyEarned = 0
+    { spread, months, confidenceLoss, alreadyEarned = 0 }: {
+      spread: number;
+      months: number;
+      confidenceLoss: number;
+      alreadyEarned?: number;
+    }
   ): RevenuePrediction => {
     const predictedValue = Math.round(value);
-    const interval = Math.round((predictedValue - alreadyEarned) * spread);
+    const interval = Math.round(Math.max(
+      (predictedValue - alreadyEarned) * spread,
+      deviation * Math.sqrt(months)
+    ));
     return {
       predictedValue,
       trend,
       confidence: clampPercentage(confidence - confidenceLoss),
-      confidence_interval: [Math.max(0, predictedValue - interval), predictedValue + interval],
+      confidence_interval: [Math.max(alreadyEarned, predictedValue - interval), predictedValue + interval],
       available: true,
       monthsOfData: monthsWithIncome,
     };
@@ -275,9 +283,14 @@ function calculateRevenuePredictions(
 
   return {
     // Same base for both: a quarter can not be less than one of its months
-    next_month: forecast(avgRevenue, 0.15, 0),
-    next_quarter: forecast(avgRevenue * 3, 0.2, 0.05),
-    year_end: forecast(yearEndRevenue, 0.2, 0.1, currentYearRevenue + runningMonthRevenue),
+    next_month: forecast(avgRevenue, { spread: 0.15, months: 1, confidenceLoss: 0 }),
+    next_quarter: forecast(avgRevenue * 3, { spread: 0.2, months: 3, confidenceLoss: 0.05 }),
+    year_end: forecast(yearEndRevenue, {
+      spread: 0.2,
+      months: monthsAfterThisOne + 1,
+      confidenceLoss: 0.1,
+      alreadyEarned: currentYearRevenue + runningMonthRevenue,
+    }),
   };
 }
 

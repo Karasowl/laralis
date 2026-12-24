@@ -193,6 +193,14 @@ export function projectToYearEnd(
   return total
 }
 
+/** How far a usual month is from the average one, in cents. */
+export function monthlyDeviation(data: MonthlyRevenue[]): number {
+  if (data.length < 2) return 0
+  const avg = data.reduce((sum, d) => sum + d.revenue, 0) / data.length
+  const variance = data.reduce((sum, d) => sum + Math.pow(d.revenue - avg, 2), 0) / (data.length - 1)
+  return Math.sqrt(variance)
+}
+
 /**
  * Calculate confidence score based on data variance
  * Lower variance = higher confidence
