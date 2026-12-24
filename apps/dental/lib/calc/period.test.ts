@@ -5,6 +5,7 @@ import {
   chargedCostsPeriod,
   elapsedDaysPeriod,
   firstRecordDate,
+  monthsCoverage,
   plannedCostsPeriod,
   resolveAllTimeStart,
 } from './period'
@@ -99,6 +100,25 @@ describe('plannedCostsPeriod', () => {
       const planned = plannedCostsPeriod(period, context)
       expect(planned.from > planned.to).toBe(true)
     }
+  })
+})
+
+describe('monthsCoverage', () => {
+  it.each([
+    ['whole', 'a month that is over', '2026-11-01', '2026-11-30'],
+    ['whole', 'several months', '2026-02-01', '2026-11-30'],
+    ['open', 'the current month', '2026-12-01', '2026-12-31'],
+    ['open', 'the current month until today', '2026-12-01', '2026-12-08'],
+    ['open', 'all the months until this one', '2026-10-01', '2026-12-31'],
+    ['partial', 'a week', '2026-12-07', '2026-12-13'],
+    ['partial', 'the first days of a month', '2026-12-01', '2026-12-05'],
+    ['partial', 'the last 30 days', '2026-11-09', '2026-12-08'],
+  ])('is %s for %s', (coverage, _name, from, to) => {
+    expect(monthsCoverage({ from, to }, '2026-12-08')).toBe(coverage)
+  })
+
+  it('counts the last day of the month as the end, like the rest of the panel', () => {
+    expect(monthsCoverage({ from: '2026-12-01', to: '2026-12-31' }, '2026-12-31')).toBe('whole')
   })
 })
 

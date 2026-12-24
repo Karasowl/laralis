@@ -194,7 +194,7 @@ export function PeriodOverview({
         {profit.loading && <Skeleton className="h-[620px]" />}
         {profit.data && <ProfitBreakdownCard data={profit.data} isFinished={isFinished} isUpcoming={isUpcoming} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
-          {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} isUpcoming={isUpcoming} />}
+          {(data) => <PlannedVsActualCard data={data} isUpcoming={isUpcoming} />}
         </PanelBlock>
       </div>
 

@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { comparePlannedVsActual, plannedCostCategory } from './planned-vs-actual'
+import { comparePlannedVsActual, monthsOf, plannedCostCategory, plannedCostsOf } from './planned-vs-actual'
+
+describe('plannedCostsOf', () => {
+  const rent = { id: 'rent', concept: 'Local', amount_cents: 1850000 }
+  const planOf = (from: string, to: string) => plannedCostsOf([rent], { from, to })[0].amount_cents
+
+  it('takes every month whole, also when the dates only have a part of it', () => {
+    expect(planOf('2026-12-01', '2026-12-31')).toBe(1850000)
+    expect(planOf('2026-12-01', '2026-12-23')).toBe(1850000)
+    expect(planOf('2026-12-15', '2026-12-15')).toBe(1850000)
+    expect(planOf('2026-11-30', '2026-12-06')).toBe(3700000)
+    expect(planOf('2026-01-01', '2026-12-31')).toBe(22200000)
+  })
+
+  it('plans nothing when none of the months counts', () => {
+    expect(planOf('2026-12-01', '2026-05-31')).toBe(0)
+    expect(planOf('2026-12-20', '2026-12-10')).toBe(0)
+    expect(monthsOf({ from: 'ayer', to: '2026-12-10' })).toEqual([])
+  })
+
+  it('says the months by their name, also from one year to the next', () => {
+    expect(monthsOf({ from: '2026-11-30', to: '2027-02-01' })).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
+  })
+
+  it('keeps the rest of the fixed cost, because the comparison goes by category', () => {
+    expect(plannedCostsOf([rent, { concept: 'Sin monto' }], { from: '2026-12-01', to: '2026-12-31' }))
+      .toEqual([rent, { concept: 'Sin monto', amount_cents: 0 }])
+  })
+})
 
 describe('comparePlannedVsActual', () => {
   it('meets a fixed cost with the expenses of the same kind, whatever its name', () => {
@@ -78,6 +106,18 @@ describe('comparePlannedVsActual', () => {
       expect.objectContaining({ category: 'Insumos', actual_cents: 30000 }),
       expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
     ])
+  })
+
+  it('leaves out the equipment that was bought and what depends on the treatments', () => {
+    const plan = [{ concept: 'Local', category: 'rent', amount_cents: 3375050 }]
+    const rent = { category: 'Servicios', subcategory: 'Renta', amount_cents: 1850000 }
+    const autoclave = { category: 'Equipos', subcategory: 'Dental', related_asset_id: 'autoclave', amount_cents: 4500000 }
+    const gloves = { category: 'Insumos', is_variable: true, amount_cents: 80000 }
+    const imported = { category: 'Servicios', subcategory: 'Luz', is_variable: 'false', amount_cents: 70000 }
+
+    const result = comparePlannedVsActual(plan, [rent, autoclave, gloves, imported])
+    expect(result.total_actual_cents).toBe(1920000)
+    expect(result.category_breakdown.map(row => row.category).sort()).toEqual(['Renta', 'Servicios'])
   })
 
   it('believes the concept before the category, and keeps the words of the person', () => {

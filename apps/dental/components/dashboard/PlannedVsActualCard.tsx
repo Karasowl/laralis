@@ -14,31 +14,38 @@ import { BADGE_TONES } from './panel/tones'
 
 interface PlannedVsActualCardProps {
   data: PlannedVsActualData
-  /** While it is open, spending less than planned is not a saving yet. */
-  isFinished: boolean
   /** The period begins after today. */
   isUpcoming?: boolean
 }
 
-export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: PlannedVsActualCardProps) {
+const OUTCOMES = {
+  over: { icon: AlertTriangle, tone: 'text-amber-600', badge: 'bad', title: 'overBudget', hint: 'overBudgetHint' },
+  under: { icon: CheckCircle2, tone: 'text-emerald-600', badge: 'info', title: 'underBudget', hint: 'underBudgetHint' },
+  onTrack: { icon: CheckCircle2, tone: 'text-muted-foreground', badge: 'info', title: 'onTrack', hint: null },
+  open: { icon: Clock, tone: 'text-muted-foreground', badge: 'neutral', title: 'periodOpen', hint: 'periodOpenHint' },
+  partial: { icon: Clock, tone: 'text-muted-foreground', badge: 'neutral', title: 'partialMonth', hint: 'partialMonthHint' },
+} as const
+
+export function PlannedVsActualCard({ data, isUpcoming = false }: PlannedVsActualCardProps) {
   const t = useTranslations('dashboard.plannedVsActual')
   const tAll = useTranslations()
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format, formatPercent } = usePanelCurrency()
 
   const variance = data.total_variance_cents
-  const isOverBudget = variance > 0
-  const isUnderBudget = variance < 0 && isFinished
-  const isStillOpen = variance < 0 && !isFinished
+  const isWhole = data.coverage === 'whole'
+  // Any day over the plan of the month is an excess, but less is only a saving with all its days
+  const result = variance > 0 ? 'over' : variance === 0 ? 'onTrack' : isWhole ? 'under' : data.coverage as 'open' | 'partial'
+  const { icon: StatusIcon, ...outcome } = OUTCOMES[result]
   // Before it begins nothing is spent, and "-100%" would read as a result
-  const hasNoResult = isStillOpen && isUpcoming
-  const StatusIcon = isOverBudget ? AlertTriangle : isStillOpen ? Clock : CheckCircle2
+  const hasNoResult = isUpcoming && variance < 0
 
   const varianceColor = (cents: number) => {
     if (cents > 0) return 'text-red-700 dark:text-red-400'
-    if (cents < 0 && isFinished) return 'text-emerald-700 dark:text-emerald-400'
+    if (cents < 0 && isWhole) return 'text-emerald-700 dark:text-emerald-400'
     return cents === 0 ? 'text-muted-foreground' : 'text-foreground'
   }
+  const planOf = t('planned', { months: data.planned_months })
   const signed = (cents: number) => `${cents > 0 ? '+' : ''}${format(cents)}`
   const rows = buildPlannedRows(data.category_breakdown)
 
@@ -58,13 +65,7 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <StatusIcon
-                className={cn(
-                  'h-4 w-4 shrink-0 sm:h-5 sm:w-5',
-                  isOverBudget ? 'text-amber-600' : isUnderBudget ? 'text-emerald-600' : 'text-muted-foreground'
-                )}
-                aria-hidden="true"
-              />
+              <StatusIcon className={cn('h-4 w-4 shrink-0 sm:h-5 sm:w-5', outcome.tone)} aria-hidden="true" />
               {t('title')}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">{t('subtitle')}</CardDescription>
@@ -72,7 +73,7 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
           {!hasNoResult && (
             <Badge
               variant="outline"
-              className={cn('gap-1 self-start tabular-nums sm:self-auto', BADGE_TONES[isOverBudget ? 'bad' : isStillOpen ? 'neutral' : 'info'])}
+              className={cn('gap-1 self-start tabular-nums sm:self-auto', BADGE_TONES[outcome.badge])}
             >
               {data.total_variance_pct === null
                 ? t('noReference')
@@ -89,7 +90,7 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
           <>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span className="text-muted-foreground">{t('planned')}</span>
+                <span className="text-muted-foreground">{planOf}</span>
                 <span className="font-medium tabular-nums">{format(data.total_planned_cents)}</span>
               </div>
 
@@ -97,8 +98,8 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
                 value={actualPercentage}
                 className={cn(
                   'h-2',
-                  isOverBudget && '[&>div]:bg-red-600',
-                  isUnderBudget && '[&>div]:bg-emerald-600'
+                  result === 'over' && '[&>div]:bg-red-600',
+                  result === 'under' && '[&>div]:bg-emerald-600'
                 )}
                 aria-hidden="true"
               />
@@ -118,20 +119,14 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
               </div>
             </div>
 
-            <Alert variant={isOverBudget ? 'destructive' : 'default'}>
+            <Alert variant={result === 'over' ? 'destructive' : 'default'}>
               <Info className="h-4 w-4" aria-hidden="true" />
               <AlertTitle className="text-xs font-medium sm:text-sm">
-                {hasNoResult
-                  ? tPanel('periodUpcoming')
-                  : isOverBudget
-                    ? t('overBudget')
-                    : isUnderBudget ? t('underBudget') : isStillOpen ? t('periodOpen') : t('onTrack')}
+                {hasNoResult ? tPanel('periodUpcoming') : t(outcome.title)}
               </AlertTitle>
-              {variance !== 0 && !hasNoResult && (
+              {outcome.hint && !hasNoResult && (
                 <AlertDescription className="text-xs">
-                  {isOverBudget
-                    ? t('overBudgetHint', { amount: format(variance) })
-                    : t(isStillOpen ? 'periodOpenHint' : 'underBudgetHint', { amount: format(-variance) })}
+                  {t(outcome.hint, { amount: format(Math.abs(variance)) })}
                 </AlertDescription>
               )}
             </Alert>
@@ -159,7 +154,7 @@ export function PlannedVsActualCard({ data, isFinished, isUpcoming = false }: Pl
                         </span>
                       </div>
                       <p className="pl-5 text-xs tabular-nums text-muted-foreground">
-                        <span className="sr-only">{t('planned')}</span>{' '}
+                        <span className="sr-only">{planOf}</span>{' '}
                         <span>{format(row.plannedCents)}</span>{' '}
                         <span aria-hidden="true">→</span>{' '}
                         <span className="sr-only">{t('actual')}</span>{' '}

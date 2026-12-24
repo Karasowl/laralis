@@ -1184,8 +1184,8 @@
     "insufficient_data": "Datos insuficientes para comparar",
     "plannedVsActual": {
       "title": "Planeado vs Real",
-      "subtitle": "Costos fijos sin depreciación: presupuesto vs gastos reales",
-      "planned": "Planeado para todo el período",
+      "subtitle": "Costos fijos sin depreciación ni compra de equipo: presupuesto vs gastos reales",
+      "planned": "{months, plural, =0 {Plan de estas fechas} one {Plan de todo el mes} other {Plan de los # meses completos}}",
       "actual": "Costos fijos registrados",
       "variance": "Varianza",
       "overBudget": "Costos fijos por encima de lo planeado",
@@ -1194,12 +1194,6 @@
       "varianceByCategory": "Varianza por categoría",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
       "noReference": "Sin presupuesto",
-      "insight": {
-        "over": "En costos fijos gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
-        "under": "En costos fijos gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
-        "onTrack": "Tus costos fijos van de acuerdo con lo planeado.",
-        "partial": "La renta y los sueldos se pagan por mes. Elige el mes completo para saber si gastaste más o menos de lo planeado."
-      },
       "categories": {
         "payroll": "Nómina",
         "rent": "Renta",
@@ -1216,7 +1210,9 @@
       "overBudgetHint": "Registraste {amount} más de lo planeado en costos fijos. Revisa si tus precios los cubren.",
       "underBudgetHint": "Registraste {amount} menos de lo planeado en costos fijos. Si falta capturar algún gasto, la ganancia real se ve más alta de lo que es.",
       "periodOpen": "El período sigue en curso",
-      "periodOpenHint": "Quedan {amount} de lo planeado para todo el período",
+      "periodOpenHint": "Quedan {amount} de lo planeado",
+      "partialMonth": "Estas fechas no cubren meses completos",
+      "partialMonthHint": "La renta y los sueldos se pagan por mes. Elige el mes completo para saber si gastaste más o menos de lo planeado.",
       "otherCategories": "{count, plural, one {Otra categoría} other {Otras # categorías}}"
     },
     "metricTooltips": {

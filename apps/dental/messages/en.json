@@ -1013,8 +1013,8 @@
     "insufficient_data": "Insufficient data to compare",
     "plannedVsActual": {
       "title": "Planned vs Actual",
-      "subtitle": "Fixed costs without depreciation: budget vs actual expenses",
-      "planned": "Planned for the whole period",
+      "subtitle": "Fixed costs without depreciation or equipment purchases: budget vs actual expenses",
+      "planned": "{months, plural, =0 {Plan for these dates} one {Plan of the whole month} other {Plan of the # whole months}}",
       "actual": "Fixed costs recorded",
       "variance": "Variance",
       "overBudget": "Fixed costs above the plan",
@@ -1023,12 +1023,6 @@
       "varianceByCategory": "Variance by category",
       "noData": "No planned costs or actual expenses data to compare",
       "noReference": "No budget",
-      "insight": {
-        "over": "You spent more than planned on fixed costs. Consider adjusting prices or reducing costs.",
-        "under": "You spent less than planned on fixed costs. Check that every expense of the period is registered.",
-        "onTrack": "Your fixed costs match the plan.",
-        "partial": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned."
-      },
       "categories": {
         "payroll": "Payroll",
         "rent": "Rent",
@@ -1045,7 +1039,9 @@
       "overBudgetHint": "You recorded {amount} more than planned in fixed costs. Check that your prices cover them.",
       "underBudgetHint": "You recorded {amount} less than planned in fixed costs. If an expense is missing, the real profit looks higher than it is.",
       "periodOpen": "The period is still open",
-      "periodOpenHint": "{amount} left from what was planned for the whole period",
+      "periodOpenHint": "{amount} left from the plan",
+      "partialMonth": "These dates do not cover whole months",
+      "partialMonthHint": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned.",
       "otherCategories": "{count, plural, one {Another category} other {# other categories}}"
     },
     "metricTooltips": {
