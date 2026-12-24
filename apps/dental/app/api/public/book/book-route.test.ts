@@ -133,6 +133,14 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toBeUndefined()
   })
 
+  it('takes a service added in the app, which does not say whether it is active', async () => {
+    delete tables.services[0].is_active
+    expect((await book()).status).toBe(201)
+
+    tables.services[0].is_active = false
+    expect((await book({ request_id: OTHER_FORM, requested_time: '11:00' })).status).toBe(400)
+  })
+
   it('does not take spaces for the notes that the clinic requires', async () => {
     tables.clinics[0].booking_config.require_notes = true
 

@@ -616,7 +616,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    if (!service.is_active) {
+    // One added in the app does not say it, and the page offers it
+    if (service.is_active === false) {
       return NextResponse.json(
         { error: 'This service is not available for booking' },
         { status: 400 }
