@@ -33,16 +33,19 @@ vi.mock('@/lib/convex/server', () => ({
   }),
 }))
 
+import { DELETE, PUT } from './[id]/route'
 import { POST } from './route'
 
 const chair = { create_asset: true, asset_name: 'Sillón', asset_useful_life_years: 5 }
 const box = { related_supply_id: 'gloves', quantity: 1 }
+const PURCHASE = '11111111-1111-4111-8111-111111111111'
 const save = (purchase: Row) => POST(new NextRequest('http://localhost/api/expenses', {
   method: 'POST',
-  body: JSON.stringify({
-    id: '11111111-1111-4111-8111-111111111111', expense_date: '2026-12-10', category: 'Otros', amount_cents: 500000, ...purchase,
-  }),
+  body: JSON.stringify({ id: PURCHASE, expense_date: '2026-12-10', category: 'Otros', amount_cents: 500000, ...purchase }),
 }))
+const correct = (id: string, changes: Row) =>
+  PUT(new NextRequest(`http://localhost/api/expenses/${id}`, { method: 'PUT', body: JSON.stringify(changes) }))
+const erase = (id: string) => DELETE(new NextRequest(`http://localhost/api/expenses/${id}`, { method: 'DELETE' }))
 const reset = (failAt = -1) => {
   Object.assign(db, { writes: 0, failAt, tables: {
     categories: [{ id: '00000000-0000-4000-8000-000000000000', entity_type: 'expense', name: 'otros', display_name: 'Otros', is_system: true, is_active: true }],
@@ -80,4 +83,14 @@ describe('a purchase that the server left halfway and the person saves again', (
     await Promise.all([save({ ...box, ...chair }), save({ ...box, ...chair })])
     expect(stored()).toEqual({ expenses: [[true, true]], assets: 1, stock: 140 })
   })
+})
+
+it('takes back the portions that a purchase added, although the supply comes in another box since', async () => {
+  await save({ ...box, quantity: 3 })
+  expect(stored().stock).toBe(340)
+  table('supplies')[0].portions = 200
+  await correct(PURCHASE, { quantity: 2 })
+  expect(stored().stock).toBe(240)
+  await erase(PURCHASE)
+  expect(stored().stock).toBe(40)
 })

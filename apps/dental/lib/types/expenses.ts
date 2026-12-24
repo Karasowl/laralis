@@ -49,6 +49,7 @@ export interface Expense {
   related_asset_id?: string
   related_supply_id?: string
   quantity?: number
+  portions_per_presentation?: number | null  // Portions of each box when it was bought
   auto_processed: boolean
   // Recurring expense configuration
   recurrence_interval?: RecurrenceInterval | null  // weekly, monthly, yearly (null from DB)
