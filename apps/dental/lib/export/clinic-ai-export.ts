@@ -32,7 +32,7 @@ const CLINIC_TABLES = [
 ]
 
 // What a phone needs to receive notifications. Whoever has it can send them.
-const DEVICE_KEY = /^(p256dh|auth|auth_key|keys|subscription|endpoint)$/
+const DEVICE_KEY = /^((keys_)?(p256dh|auth)|auth_key|keys|subscription|endpoint)$/
 
 /** The file is meant to be handed to someone else's AI: no credential leaves in it, at any depth. */
 function withoutSecrets(table: string, row: ExportRow): ExportRow {

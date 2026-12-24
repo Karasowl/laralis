@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
+/** Clinics where the person cannot export, although they can enter. */
+const cannotExport = vi.hoisted(() => new Set<string>())
 
-import { fakeConvex } from '@/tests/helpers/fake-convex'
+vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
+vi.mock('@/lib/permissions', () => ({
+  userHasPermission: async (userId: string, clinicId: string) =>
+    !cannotExport.has(clinicId) && fakeConvexServer.convexUserHasClinicAccess(userId, clinicId),
+}))
+
+import { fakeConvex, fakeConvexServer } from '@/tests/helpers/fake-convex'
 import { bundleKey, checksumOf, findProblem, type ExportBundle } from './bundle'
 import { exportWorkspace } from './exporter'
 import { importWorkspace } from './importer'
@@ -152,10 +159,18 @@ describe('exporting a workspace and importing it', () => {
     expect(fakeConvex.rows('workspaces').find((row) => row.id === workspaceId)?.owner_id).toBe('owner')
   })
 
-  it('exports only the clinics that the person can open, without any key', async () => {
-    const bundle = await exportWorkspace('ws', { userId: 'admin', userEmail: 'admin@laralis.test' })
-    expect(bundle.data.clinics.map(({ clinic }) => clinic.name)).toEqual(['Norte'])
-    expect(bundle.metadata.skippedClinics).toBe(1)
+  it('exports only the clinics where the person can do it, without any key', async () => {
+    const names = async (userId: string) => {
+      const { data, metadata } = await exportWorkspace('ws', { userId, userEmail: `${userId}@laralis.test` })
+      return [...data.clinics.map(({ clinic }) => clinic.name), metadata.skippedClinics]
+    }
+    expect(await names('admin')).toEqual(['Norte', 1])
+    cannotExport.add('a')
+    expect(await names('owner')).toEqual(['Norte', 1])
+    cannotExport.clear()
+    // A clinic that is turned off also has data
+    fakeConvex.seed('clinics', [{ id: 'b', workspace_id: 'ws', name: 'Norte', is_active: false }])
+    expect(await names('owner')).toEqual(['Centro', 'Norte', 0])
     const text = JSON.stringify(await exportWorkspace('ws', owner))
     for (const secret of ['KEY', 'INVITE', 'GOOGLE', 'https://push', 'Ajena']) expect(text).not.toContain(secret)
   })

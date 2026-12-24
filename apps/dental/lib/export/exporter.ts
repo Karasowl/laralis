@@ -7,7 +7,7 @@ import {
   listConvexDocumentsByWorkspace,
   listConvexTable,
 } from '@/lib/convex/server'
-import { listVisibleClinics } from '@/lib/security/visible-clinics'
+import { userHasPermission } from '@/lib/permissions'
 import { BACKUP_TABLES, readClinicRows, toStoredRow, withoutCredentials, type StoredRow } from '@/lib/snapshots'
 import { BUNDLE_VERSION, bundleKey, checksumOf, countRows, mentionedIn, type ClinicBundle, type ExportBundle } from './bundle'
 
@@ -56,11 +56,10 @@ export async function exportWorkspace(
 ): Promise<ExportBundle> {
   const byWorkspace = async (table: string) =>
     ((await listConvexDocumentsByWorkspace(table, workspaceId, 10_000)) as Document[]).map(toStoredRow)
-  const [document, clinicRows, visible, shared, workspaceUsers, workspaceMembers, customRoleTemplates] =
+  const [document, clinicRows, shared, workspaceUsers, workspaceMembers, customRoleTemplates] =
     await Promise.all([
       getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<Document | null>,
       byWorkspace('clinics'),
-      listVisibleClinics(actor.userId, [workspaceId]),
       readSharedRows(),
       byWorkspace('workspace_users'),
       byWorkspace('workspace_members'),
@@ -68,7 +67,14 @@ export async function exportWorkspace(
     ])
   if (!document) throw new Error('Workspace not found')
 
-  const clinics = await Promise.all(visible.map((clinic) => readClinic(clinic.id, shared)))
+  // Being able to export in one clinic says nothing about the others.
+  const canExport = await Promise.all(
+    clinicRows.map((clinic) => userHasPermission(actor.userId, clinic.id, 'export_import.export'))
+  )
+  const exported = clinicRows
+    .filter((_, index) => canExport[index])
+    .sort((left, right) => String(left.name ?? '').localeCompare(String(right.name ?? '')))
+  const clinics = await Promise.all(exported.map((clinic) => readClinic(clinic.id, shared)))
   const workspace = toStoredRow(document)
   const data: ExportBundle['data'] = {
     workspace: withoutCredentials(workspace),
@@ -85,7 +91,7 @@ export async function exportWorkspace(
       workspaceId,
       workspaceName: String(workspace.name ?? ''),
       clinicCount: clinics.length,
-      skippedClinics: clinicRows.filter((clinic) => clinic.is_active !== false).length - clinics.length,
+      skippedClinics: clinicRows.length - clinics.length,
       recordCounts: countRows(clinics),
       checksum: checksumOf(data),
     },

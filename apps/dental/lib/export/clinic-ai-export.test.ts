@@ -27,7 +27,7 @@ beforeEach(() => {
     custom_role_templates: [{ id: 'k1', workspace_id: 'w1' }, { id: 'k9', workspace_id: 'w9' }],
     clinic_google_calendar: [{ id: 'gc', clinic_id: A, access_token: 'T0K', refresh_token: 'R3F', calendar_id: 'cal' }],
     invitations: [{ id: 'i1', clinic_id: A, email: 'x@example.com', token: 'INV' }],
-    push_subscriptions: [{ id: 'u1', clinic_id: A, endpoint: 'https://push', p256dh: 'PPP', auth: 'AAA' }],
+    push_subscriptions: [{ id: 'u1', clinic_id: A, endpoint: 'https://push', keys_p256dh: 'PPP', keys_auth: 'AAA' }],
   }
   Object.entries(rows).forEach(([table, list]) => fakeConvex.seed(table, list))
 })
