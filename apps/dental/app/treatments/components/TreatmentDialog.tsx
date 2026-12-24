@@ -144,12 +144,15 @@ export function TreatmentDialog({
   }
 
   const createPatient = async (data: any) => {
-    const patient = await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (status, error) => {
-      const reason = describePatientError(t, status, error, '')
-      if (reason) toast.error(reason)
-    })
-    await loadRelatedData()
-    return toPatientOption(patient)
+    try {
+      return toPatientOption(await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (status, error) => {
+        const reason = describePatientError(t, status, error, '')
+        if (reason) toast.error(reason)
+      }))
+    } finally {
+      // Also when it was refused: the patient may exist already, and has to be there to choose
+      await loadRelatedData()
+    }
   }
 
   const createService = async (data: any) => {

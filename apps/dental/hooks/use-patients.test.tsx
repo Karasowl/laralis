@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ZPatientForm } from '@/lib/zod'
 
 const refresh = vi.fn(async () => undefined)
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -42,6 +43,14 @@ describe('saving a patient', () => {
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/patients/p1?clinicId=clinic-1')
     expect(JSON.parse(options.body)).toEqual({ phone: '', clinic_id: 'clinic-1' })
+  })
+
+  it('names the form it comes from, so sending it again is the same patient', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+
+    await saving((patients) => patients.createPatient({ first_name: 'Eva', last_name: 'Sol' } as ZPatientForm, 'form-1'))
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ first_name: 'Eva', request_id: 'form-1' })
   })
 
   it('brings the list again when the connection is lost, because it may have been saved', async () => {

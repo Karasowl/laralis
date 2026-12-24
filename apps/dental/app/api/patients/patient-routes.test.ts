@@ -29,7 +29,11 @@ vi.mock('@/lib/convex/server', () => ({
     (tables[table] ?? []).filter((row) => row.clinic_id === clinicId).slice(0, limit),
   listConvexTable: async (table: string) => tables[table] ?? [],
   getConvexDocumentByLegacyId: async (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id) ?? null,
-  upsertConvexDocumentByLegacyId: async (table: string, _id: string, row: Row) => { (tables[table] ??= []).push(row) },
+  upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
+    const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
+    if (existing) Object.assign(existing, row)
+    else tables[table].push(row)
+  },
   patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
     Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
   },
@@ -55,6 +59,28 @@ beforeEach(() => {
   denied = []
   for (const table of Object.keys(tables)) delete tables[table]
   tables.patients = [patient('p1', { phone: '7221234567', notes: 'Alergia', email: 'ana@demo.test' })]
+})
+
+describe('registering a patient', () => {
+  const form = { first_name: 'Eva', last_name: 'Sol', request_id: '55555555-5555-4555-8555-555555555555' }
+
+  it('saves one patient when the same form is sent again', async () => {
+    expect((await create(form)).status).toBe(200)
+    const again = await create({ ...form, phone: '7221234567' })
+
+    expect(again.status).toBe(200)
+    expect(tables.patients).toHaveLength(2)
+    expect(saved((await again.json()).data.id)).toMatchObject({ first_name: 'Eva', phone: '7221234567' })
+    expect(tables.patients[1]).not.toHaveProperty('request_id')
+  })
+
+  it('still says that the patient exists when it is another form', async () => {
+    await create(form)
+    const other = await create({ ...form, request_id: '66666666-6666-4666-8666-666666666666' })
+
+    expect(other.status).toBe(409)
+    expect(tables.patients).toHaveLength(2)
+  })
 })
 
 describe('editing a patient', () => {

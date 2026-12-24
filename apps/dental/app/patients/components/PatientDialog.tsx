@@ -25,7 +25,7 @@ interface PatientDialogProps {
   onClose: () => void
   /** Everyone in the clinic, to say who referred this patient */
   patients: Patient[]
-  onCreate: (patient: ZPatientForm) => Promise<PatientSaveResult>
+  onCreate: (patient: ZPatientForm, requestId?: string) => Promise<PatientSaveResult>
   onUpdate: (id: string, changes: Partial<ZPatientForm>) => Promise<PatientSaveResult>
 }
 
@@ -42,12 +42,15 @@ export function PatientDialog({ target, onClose, patients, onCreate, onUpdate }:
   })
   /** The values as they were when the form was opened */
   const opened = useRef<ZPatientForm>(form.getValues())
+  /** The same until it is saved, so trying again after losing the connection is the same patient */
+  const requestId = useRef<string>()
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const patient = target?.patient
 
   useEffect(() => {
     if (!target) return
     opened.current = target.patient ? patientToFormValues(target.patient) : emptyPatientForm(getLocalDateISO())
+    requestId.current = crypto.randomUUID?.()
     form.reset(opened.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
@@ -58,7 +61,7 @@ export function PatientDialog({ target, onClose, patients, onCreate, onUpdate }:
   }
 
   const save = async (values: ZPatientForm): Promise<PatientSaveResult> => {
-    if (!patient) return onCreate(values)
+    if (!patient) return onCreate(values, requestId.current)
     const changes = toPatientChanges(values, opened.current)
     return Object.keys(changes).length > 0 ? onUpdate(patient.id, changes) : { ok: true }
   }

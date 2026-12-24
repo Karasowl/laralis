@@ -86,8 +86,9 @@ export function usePatients() {
     return { ok: true }
   }, [clinicId, refresh, t])
 
-  const createPatient = useCallback((patient: ZPatientForm) =>
-    save('', 'POST', patient, {
+  /** `requestId` names the form that is open: sent twice, it is saved once */
+  const createPatient = useCallback((patient: ZPatientForm, requestId?: string) =>
+    save('', 'POST', { ...patient, request_id: requestId }, {
       failed: t('common.createError', { entity }),
       saved: t('common.createSuccess', { entity }),
     }), [entity, save, t])

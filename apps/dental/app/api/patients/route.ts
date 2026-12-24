@@ -8,6 +8,7 @@ import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { summarizePatientActivity } from '@/lib/patients/patient-activity';
 import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patient-lookup';
+import { idFromRequest } from '@/lib/patients/request-id';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { duplicatePatient } from './errors';
@@ -177,11 +178,11 @@ async function comparePatientsWithConvex(
 }
 
 async function createPatientInConvex(
+  id: string,
   clinicId: string,
   patientData: Record<string, unknown>
 ) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const row = {
     active: true,
     ...patientData,
@@ -248,11 +249,13 @@ export async function POST(request: NextRequest) {
       };
 
       if (shouldUseConvexOnlyWritePath('patients')) {
+        // The same form sent again is the same patient, not another one with their name
+        const id = idFromRequest(clinicId, body.request_id);
         const patients = await listConvexDocumentsByClinic('patients', clinicId) as ImportedRecord[];
-        const duplicate = findDuplicatePatient(patients, patientData);
+        const duplicate = findDuplicatePatient(patients, patientData, id);
         if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
 
-        const data = await createPatientInConvex(clinicId, patientData);
+        const data = await createPatientInConvex(id, clinicId, patientData);
         return NextResponse.json({
           data,
           message: 'Patient created successfully',

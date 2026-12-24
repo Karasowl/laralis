@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
@@ -25,6 +24,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConve
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
 import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
+import { idFromRequest } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
 import { appointmentConflict, treatmentError } from './errors';
 
@@ -216,19 +216,6 @@ async function scheduleConvexTreatmentReminders(
   }
 }
 
-/**
- * Ids for the rows of one form. Sent again after losing the connection, the same form gives the
- * same ids and writes over what it already saved. The clinic is part of them, so they never
- * reach a treatment of another one.
- */
-function getTreatmentIds(clinicId: string, requestId: string | undefined, count: number): string[] {
-  return Array.from({ length: count }, (_, index) => {
-    if (!requestId) return crypto.randomUUID();
-    const hash = createHash('sha256').update(`${clinicId}:${requestId}:${index}`).digest('hex');
-    return [hash.slice(0, 8), hash.slice(8, 12), `4${hash.slice(13, 16)}`, `8${hash.slice(17, 20)}`, hash.slice(20, 32)].join('-');
-  });
-}
-
 async function createTreatmentsInConvex(
   clinicId: string,
   payloadBody: z.infer<typeof treatmentSchema>,
@@ -267,7 +254,7 @@ async function createTreatmentsInConvex(
     return treatmentError(412, 'recipe_missing', 'Service has no recipe. Define supplies for the service.');
   }
 
-  const ids = getTreatmentIds(clinicId, payloadBody.request_id, treatmentCount);
+  const ids = Array.from({ length: treatmentCount }, (_, index) => idFromRequest(clinicId, payloadBody.request_id, index));
 
   if (takesTime) {
     if (treatmentCount > 1) {
