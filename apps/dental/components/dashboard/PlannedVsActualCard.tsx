@@ -46,6 +46,7 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
     if (cents < 0 && isFinished) return 'text-emerald-700 dark:text-emerald-400'
     return cents === 0 ? 'text-muted-foreground' : 'text-foreground'
   }
+  const signed = (cents: number) => `${cents > 0 ? '+' : ''}${format(cents)}`
   const rows = buildPlannedRows(data.category_breakdown)
 
   const actualPercentage = data.total_planned_cents > 0
@@ -117,7 +118,7 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
               <div className="flex items-center justify-between gap-2 border-t pt-2">
                 <span className="text-xs font-medium sm:text-sm">{t('variance')}</span>
                 <span className={cn('text-sm font-bold tabular-nums sm:text-base', varianceColor(variance))}>
-                  {isOverBudget ? '+' : ''}{format(variance)}
+                  {signed(variance)}
                 </span>
               </div>
             </div>
@@ -146,22 +147,27 @@ export function PlannedVsActualCard({ data, isFinished }: PlannedVsActualCardPro
                   return (
                     <li
                       key={row.category || 'rest'}
-                      className="flex flex-wrap items-center justify-between gap-x-2 rounded-lg bg-muted/50 p-2 transition-colors hover:bg-muted"
+                      className="rounded-lg bg-muted/50 p-2 transition-colors hover:bg-muted"
                     >
-                      <span className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
-                        <VarianceIcon
-                          className={cn('h-3 w-3 shrink-0', varianceColor(row.varianceCents))}
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 break-words">{rowName(row)}</span>
-                      </span>
-                      <span className="ml-auto whitespace-nowrap text-xs tabular-nums sm:text-sm">
-                        <span className="text-muted-foreground">{format(row.plannedCents)}</span>
-                        <span className="mx-1 text-muted-foreground" aria-hidden="true">→</span>
-                        <span className={cn('font-medium', varianceColor(row.varianceCents))}>
-                          {format(row.actualCents)}
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs sm:text-sm">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <VarianceIcon
+                            className={cn('h-3 w-3 shrink-0', varianceColor(row.varianceCents))}
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0 break-words">{rowName(row)}</span>
                         </span>
-                      </span>
+                        <span className={cn('ml-auto whitespace-nowrap font-medium tabular-nums', varianceColor(row.varianceCents))}>
+                          {signed(row.varianceCents)}
+                        </span>
+                      </div>
+                      <p className="pl-5 text-xs tabular-nums text-muted-foreground">
+                        <span className="sr-only">{t('planned')}</span>{' '}
+                        <span>{format(row.plannedCents)}</span>{' '}
+                        <span aria-hidden="true">→</span>{' '}
+                        <span className="sr-only">{t('actual')}</span>{' '}
+                        <span>{format(row.actualCents)}</span>
+                      </p>
                     </li>
                   )
                 })}

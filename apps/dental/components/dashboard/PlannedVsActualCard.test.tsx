@@ -1,0 +1,38 @@
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { CategoryVariance, PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
+import { PlannedVsActualCard } from './PlannedVsActualCard'
+
+const row = (category: string, planned: number, actual: number) => ({
+  category,
+  planned_cents: planned,
+  actual_cents: actual,
+  variance_cents: actual - planned,
+  variance_pct: null,
+}) as CategoryVariance
+
+const answer = (rows: CategoryVariance[]) => ({
+  total_planned_cents: rows.reduce((sum, item) => sum + item.planned_cents, 0),
+  total_actual_cents: rows.reduce((sum, item) => sum + item.actual_cents, 0),
+  total_variance_cents: rows.reduce((sum, item) => sum + item.variance_cents, 0),
+  total_variance_pct: null,
+  category_breakdown: rows,
+}) as PlannedVsActualData
+
+describe('PlannedVsActualCard', () => {
+  it('writes the difference of each category, with its sign, next to the two amounts', () => {
+    render(
+      <PlannedVsActualCard
+        data={answer([row('Renta', 1_500_000, 1_620_000), row('Laboratorio', 500_000, 320_000), row('Seguros', 90_000, 90_000)])}
+        isFinished
+      />
+    )
+    const [rent, lab, insurance] = screen.getAllByRole('listitem').map((item) => within(item))
+
+    expect(rent.getByText('+$1,200.00')).toBeTruthy()
+    expect(rent.getByText('$15,000.00')).toBeTruthy()
+    expect(rent.getByText('$16,200.00')).toBeTruthy()
+    expect(lab.getByText('-$1,800.00')).toBeTruthy()
+    expect(insurance.getByText('$0.00')).toBeTruthy()
+  })
+})
