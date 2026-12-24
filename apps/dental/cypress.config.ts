@@ -806,6 +806,24 @@ export default defineConfig({
               );
             }
 
+            // The picture is of the finished page. A grey block, a spinner or half a chart would become the reference.
+            // The charts draw themselves little by little, so they have to look the same twice in a row
+            await page
+              .waitForFunction(
+                () => {
+                  const page = window as unknown as { chartsBefore?: string };
+                  const charts = Array.from(document.querySelectorAll('.recharts-surface'), (chart) => chart.outerHTML).join('');
+                  const drawn = charts === page.chartsBefore;
+                  page.chartsBefore = charts;
+                  return drawn && !document.querySelector('div.animate-pulse, .animate-spin');
+                },
+                undefined,
+                { polling: 500, timeout: 30_000 }
+              )
+              .catch(() => {
+                throw new Error(`${baselineName} was still loading`);
+              });
+
             await page.addStyleTag({
               content: `
                 *, *::before, *::after {
