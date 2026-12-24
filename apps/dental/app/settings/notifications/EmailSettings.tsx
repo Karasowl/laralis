@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { SwitchRow } from './SwitchRow'
+import { SwitchRow } from '@/components/settings/SwitchRow'
 import type { NotificationSettings } from './settings'
 
 const HOURS = [1, 2, 4, 12, 24, 48]

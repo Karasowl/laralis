@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { SMSConfig } from '@/lib/sms/types'
 import { SecretInput } from './SecretInput'
-import { SwitchRow } from './SwitchRow'
+import { SwitchRow } from '@/components/settings/SwitchRow'
 
 const EVENTS = ['on_treatment_created', 'on_treatment_updated', 'reminder_24h', 'reminder_2h'] as const
 

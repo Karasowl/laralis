@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { WhatsAppProvider } from '@/lib/whatsapp/types'
 import { SecretInput } from './SecretInput'
-import { SwitchRow } from './SwitchRow'
+import { SwitchRow } from '@/components/settings/SwitchRow'
 
 export interface WhatsAppSettings {
   enabled: boolean
