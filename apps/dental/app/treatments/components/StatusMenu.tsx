@@ -24,6 +24,9 @@ interface StatusMenuProps {
   onChange?: (status: Status) => Promise<unknown>
 }
 
+/** The menu would take the keyboard to the first state, and one more Enter would save that one */
+const takeFocus = (option: HTMLElement | null) => option?.focus({ preventScroll: true })
+
 /** Changes the status from the list, without opening the form */
 export function StatusMenu({ value, onChange }: StatusMenuProps) {
   const t = useTranslations('treatments')
@@ -55,7 +58,12 @@ export function StatusMenu({ value, onChange }: StatusMenuProps) {
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={change}>
           {STATUSES.map((status) => (
-            <DropdownMenuRadioItem key={status} value={status} className="min-h-[44px]">
+            <DropdownMenuRadioItem
+              key={status}
+              ref={status === value ? takeFocus : undefined}
+              value={status}
+              className="min-h-[44px]"
+            >
               {t(`states.${status}`)}
             </DropdownMenuRadioItem>
           ))}
