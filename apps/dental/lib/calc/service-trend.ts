@@ -1,7 +1,7 @@
 /**
  * Services that lost pace inside a period. Both halves have the same number of days,
- * and each one counts by the days the clinic worked, so a weekend at the end of the
- * period does not look like a fall.
+ * and each one counts by the days the clinic worked, so a weekend or the holidays at
+ * the end of the period do not look like a fall.
  */
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import type { Period } from './period'
@@ -30,7 +30,7 @@ export function findDecliningServices(
       date: String(treatment.treatment_date || '').slice(0, 10),
     }))
     .filter(treatment => treatment.date >= period.from && treatment.date <= period.to)
-  const workedWeekdays = new Set(done.map(treatment => parseLocalDate(treatment.date).getDay()))
+  const workedDates = new Set(done.map(treatment => treatment.date))
 
   const days: string[] = []
   for (const day = parseLocalDate(period.from); formatDateToISO(day) <= period.to; day.setDate(day.getDate() + 1)) {
@@ -42,8 +42,7 @@ export function findDecliningServices(
   const firstEnd = days[half - 1]
   const secondStart = days[days.length - half]
 
-  const workedDays = (dates: string[]) =>
-    dates.filter(date => workedWeekdays.has(parseLocalDate(date).getDay())).length
+  const workedDays = (dates: string[]) => dates.filter(date => workedDates.has(date)).length
   const firstDays = workedDays(days.slice(0, half))
   const secondDays = workedDays(days.slice(-half))
   if (firstDays === 0 || secondDays === 0) return []

@@ -23,6 +23,12 @@ describe('findDecliningServices', () => {
     expect(findDecliningServices(treat('resina', days('2026-05', 4, 8)), { from: '2026-05-04', to: '2026-05-10' })).toEqual([])
   })
 
+  it('does not blame the holidays', () => {
+    // Every day the same, closed since the 19th
+    const treatments = [...treat('resina', days('2026-12', 1, 18)), ...treat('resina', days('2026-12', 1, 18))]
+    expect(findDecliningServices(treatments, { from: '2026-12-01', to: '2026-12-30' })).toEqual([])
+  })
+
   it('measures the change of pace between the two halves', () => {
     // 31 days: 1 to 15 against 17 to 31. Every day is a working day.
     const treatments = [
