@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type WheelEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent, type WheelEvent } from 'react'
 
 /**
  * The middle of the shared window shrinks to what the screen leaves. Without this a short screen,
@@ -33,13 +33,25 @@ export function useIsOpen() {
   return isOpen
 }
 
+/** For each picker, the window that opened from it where the person was last: its list or its quick window */
+const lastWindows = new WeakMap<Element, Element>()
+
+/** React also tells a picker what happens in the windows that open from it */
+export function rememberWindow({ currentTarget, target }: SyntheticEvent) {
+  const opened = (target as Element).closest('[role="dialog"]')
+  if (opened && !opened.contains(currentTarget)) lastWindows.set(currentTarget, opened)
+}
+
 /**
  * Whether what a picker gives was being added in a quick window that the person closed, to go on with the
- * one that was chosen. The button of the picker is gone while its quick window is open, and says that its
- * list is open while somebody chooses in it.
+ * one that was chosen. The button of the picker may be gone while its quick window is open, and says that
+ * its list is open while somebody chooses in it.
  */
 export function comesLate(pickerId: string) {
-  return document.querySelector(`#${pickerId} [role="combobox"]`)?.getAttribute('aria-expanded') === 'false'
+  const picker = document.getElementById(pickerId)
+  if (picker?.querySelector('[role="combobox"]')?.getAttribute('aria-expanded') !== 'false') return false
+  const opened = lastWindows.get(picker)
+  return !opened?.isConnected || opened.getAttribute('data-state') !== 'open'
 }
 
 /**

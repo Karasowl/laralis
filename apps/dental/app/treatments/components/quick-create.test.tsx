@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react'
+import { createPortal } from 'react-dom'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SelectOption } from '@/components/ui/select-with-create'
@@ -9,14 +11,21 @@ vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentC
 /** What the wizard of the services says when it ends. It has screens of its own, which are not under test here */
 let wizard: { onValueChange: (value: string) => void; onCreatedOption: (option: SelectOption) => void }
 let isWizardOpen: boolean
+/** Whether the button of the picker is there while its quick window is open. Either way is fine for the form */
+let keepsButton: boolean
 vi.mock('@/components/ui/select-with-create', async (importOriginal) => {
   const { SelectWithCreate } = await importOriginal<typeof import('@/components/ui/select-with-create')>()
   return {
-    SelectWithCreate: (props: any) => {
+    SelectWithCreate: (props: ComponentProps<typeof SelectWithCreate>) => {
       if (props.createMode !== 'serviceWizard') return <SelectWithCreate {...props} />
-      wizard = props
-      // As in the real one, the button is not there while the wizard is open
-      return <p data-testid="service" role={isWizardOpen ? undefined : 'combobox'} aria-expanded={false}>{props.value}</p>
+      wizard = props as typeof wizard
+      const hasButton = keepsButton || !isWizardOpen
+      return (
+        <>
+          <p data-testid="service" role={hasButton ? 'combobox' : undefined} aria-expanded={false}>{props.value}</p>
+          {isWizardOpen && createPortal(<div role="dialog" data-state="open"><button>save the service</button></div>, document.body)}
+        </>
+      )
     },
   }
 })
@@ -46,6 +55,7 @@ const dialog = (target: TreatmentDialogTarget | null) => (
 beforeEach(() => {
   sent = []
   isWizardOpen = false
+  keepsButton = false
   vi.stubGlobal('fetch', (_path: string, { body }: { body: string }) => new Promise<Response>((resolve, reject) => {
     sent.push({
       body: JSON.parse(body),
@@ -63,11 +73,15 @@ const box = (name: string) => (document.getElementById(name) as HTMLInputElement
 const write = (name: string, value: string) => fireEvent.change(document.getElementById(name)!, { target: { value } })
 const openQuickWindow = async () => {
   fireEvent.click(patientPicker())
-  fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'patients.addPatient' }), { key: 'Enter' })
+  const add = (await screen.findByText('patients.addPatient')).closest('button')!
+  // As the browser does: Enter also presses the button, unless the key was already taken
+  if (fireEvent.keyDown(add, { key: 'Enter' })) fireEvent.click(add)
   await screen.findByRole('dialog', { name: 'patients.create_title' })
 }
-/** With Escape, that closes it also while it is saving. The button to cancel waits then */
-const closeQuickWindow = () => fireEvent.keyDown(screen.getByRole('dialog', { name: 'patients.create_title' }), { key: 'Escape' })
+const quickWindow = () => screen.getByRole('dialog', { name: 'patients.create_title' })
+const cancelQuickWindow = () => fireEvent.click(within(quickWindow()).getByRole('button', { name: 'cancel' }))
+/** While it is saving. The button to cancel waits then */
+const closeQuickWindow = () => fireEvent.keyDown(quickWindow(), { key: 'Escape' })
 const choose = async (name: string) => {
   fireEvent.click(patientPicker())
   fireEvent.click(await screen.findByRole('option', { name }))
@@ -79,8 +93,8 @@ const finishWizard = () => act(async () => {
 })
 /** What was sent when Create was pressed, and how to answer it */
 const create = async (firstName: string, lastName: string) => {
-  write('first_name', firstName)
-  write('last_name', lastName)
+  fireEvent.change(within(quickWindow()).getByLabelText(/fields\.first_name/), { target: { value: firstName } })
+  fireEvent.change(within(quickWindow()).getByLabelText(/fields\.last_name/), { target: { value: lastName } })
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'create' })) })
   return sent[sent.length - 1]
 }
@@ -104,14 +118,14 @@ describe('a patient added from the form of a treatment, whose answer got lost', 
     await openQuickWindow()
     const rosita = await create('Rosita', 'Mal')
     await loseAnswer(rosita)
-    closeQuickWindow()
+    cancelQuickWindow()
     await openQuickWindow()
     const beto = await create('Beto', 'Sol')
     expect(beto.body.request_id).toEqual(expect.any(String))
     expect(beto.body.request_id).not.toBe(rosita.body.request_id)
 
     await loseAnswer(beto)
-    closeQuickWindow()
+    cancelQuickWindow()
     await openQuickWindow()
     expect((await create('Beto', 'Sol')).body.request_id).toBe(beto.body.request_id)
   })
@@ -221,17 +235,20 @@ describe('what was added from the form of a treatment', () => {
   })
 
   const withCleaning: TreatmentDialogTarget = { kind: 'create', values: { service_id: 's1', minutes: 30, sale_price: 600 } }
-  it.each([['closed', false, ['s1', '30', '600']], ['still open', true, ['s9', '90', '4500']]])(
-    'chooses a service over the one there was only with its wizard open: %s',
-    async (_name, isOpen, expected) => {
-      isWizardOpen = isOpen
-      render(dialog(withCleaning))
-      await screen.findByRole('dialog')
-      await finishWizard()
+  it.each([
+    ['closed', { isOpen: false, staysThere: true }, ['s1', '30', '600']],
+    ['still open', { isOpen: true, staysThere: false }, ['s9', '90', '4500']],
+    ['still open in front of the button', { isOpen: true, staysThere: true }, ['s9', '90', '4500']],
+  ])('chooses a service over the one there was only with its wizard open: %s', async (_name, { isOpen, staysThere }, expected) => {
+    isWizardOpen = isOpen
+    keepsButton = staysThere
+    render(dialog(withCleaning))
+    await screen.findAllByRole('dialog')
+    if (isOpen) fireEvent.click(screen.getByText('save the service'))
+    await finishWizard()
 
-      expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
-    }
-  )
+    expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
+  })
 
   // It was charged at the price of the catalog, which is zero when the wizard has just created it
   it.each([
