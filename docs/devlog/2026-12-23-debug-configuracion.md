@@ -50,7 +50,7 @@ dirección de reservas de la clínica original, para que no haya dos clínicas e
 
 Solo entran las clínicas donde la persona puede exportar, incluidas las que estén apagadas, y dice cuántas faltan.
 
-**Cómo se comprobó.** Exportando, importando en un espacio nuevo y comparando los 96 registros de las dos clínicas. Son
+**Cómo se comprobó.** Exportando, importando en un espacio nuevo y comparando los 105 registros de las dos clínicas. Son
 iguales, salvo la referencia a los respaldos que guarda el historial, porque los respaldos no viajan en el archivo. La
 original no cambia. 11 pruebas en `lib/export`.
 
@@ -64,12 +64,12 @@ original no cambia. 11 pruebas en `lib/export`.
 | Cambiar o quitar a alguien no siempre dejaba los permisos que decía la pantalla | Cada tabla se guardaba por su lado | Las rutas de la zona usan una sola comprobación de quién es, en qué clínica está y qué puede hacer |
 
 La regla del equipo es una: nadie da más de lo que tiene. Cuenta lo escrito a mano y lo que trae cada rol, en cada clínica
-por separado, y una invitación vale lo que su autor puede dar el día en que se acepta. La única excepción es que una
-persona administradora puede contratar doctores.
+por separado. Una invitación vale lo que su autor puede dar el día en que se acepta, y a quien ya está en el equipo no le
+cambia nada. La única excepción es que una persona administradora puede contratar doctores.
 
 **Cómo se comprobó.** Invitar, aceptar, cambiar de rol, quitar y volver a invitar, con cada rol, por la pantalla y por la
 dirección directa. La regla se comparó con la del servidor en 25 tipos de personas y 1,700 respuestas, sin ninguna
-diferencia. 49 pruebas en `lib/security`.
+diferencia. 53 pruebas en `lib/security`.
 
 ### Cuenta y seguridad
 
@@ -180,7 +180,7 @@ npm run dev:cloud -- --cypress
 npx vitest run --coverage.enabled=false lib/export lib/security lib/snapshots lib/notifications lib/push app/api/inbox app/inbox app/api/settings app/api/marketing
 ```
 
-Las 147 pruebas de la zona pasan, también con las ocho ramas juntas en una copia aparte. No hay errores de tipos nuevos y
+Las 151 pruebas de la zona pasan. También se probaron con las ocho ramas juntas, en una copia aparte. No hay errores de tipos nuevos y
 los dos idiomas tienen los mismos textos.
 
 ## Riesgos y cómo volver atrás
