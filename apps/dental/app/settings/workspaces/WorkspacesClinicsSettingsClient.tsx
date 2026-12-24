@@ -60,6 +60,7 @@ export default function WorkspacesClinicsSettingsClient() {
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const selected = workspaces?.find((workspace) => workspace.id === selectedId) ?? null
+  const isOwner = (workspace: Workspace | null) => Boolean(user) && workspace?.owner_id === user?.id
 
   const notifyFailure = useCallback(
     (error: unknown, fallback: string) => {
@@ -208,7 +209,7 @@ export default function WorkspacesClinicsSettingsClient() {
                   <div className="break-words font-medium">{workspace.name}</div>
                   <div className="break-all text-xs text-muted-foreground">{workspace.slug}</div>
                 </button>
-                {workspace.owner_id === user?.id && (
+                {isOwner(workspace) && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -275,27 +276,27 @@ export default function WorkspacesClinicsSettingsClient() {
                       </Button>
                     )}
                     {canEdit && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setForm({ open: true, clinic })}
-                          aria-label={t('editNamed', { name: clinic.name })}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          onClick={() => {
-                            setDeleting({ kind: 'clinic', target: clinic })
-                            setDeleteOpen(true)
-                          }}
-                          aria-label={t('deleteNamed', { name: clinic.name })}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </Button>
-                      </>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setForm({ open: true, clinic })}
+                        aria-label={t('editNamed', { name: clinic.name })}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {isOwner(selected) && (
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => {
+                          setDeleting({ kind: 'clinic', target: clinic })
+                          setDeleteOpen(true)
+                        }}
+                        aria-label={t('deleteNamed', { name: clinic.name })}
+                      >
+                        <Trash className="h-4 w-4" />
+                      </Button>
                     )}
                   </div>
                 </li>
