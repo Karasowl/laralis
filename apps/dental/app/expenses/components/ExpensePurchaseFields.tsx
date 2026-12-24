@@ -49,8 +49,7 @@ export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }
                 label={t('form.fields.quantity')}
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                min={1}
-                step={1}
+                step="any"
                 disabled={selectedSupply === 'none'}
                 required={selectedSupply !== 'none'}
                 helperText={t('form.fields.quantityHelp')}
@@ -106,8 +105,7 @@ export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }
                     label={t('form.fields.assetLife')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
-                    min={1}
-                    step={1}
+                    step="any"
                     error={fieldError(fieldState.error?.message)}
                     required
                   />

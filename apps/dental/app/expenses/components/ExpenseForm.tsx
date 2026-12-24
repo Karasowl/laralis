@@ -80,8 +80,8 @@ export function ExpenseForm({
                   field.onChange(event)
                   if (follows) form.setValue('recurrence_day', getDefaultRecurrenceDay(form.getValues('expense_date'), 'monthly'))
                 }}
-                min="2000-01-01"
-                max="2099-12-31"
+                // Only keeps the year in four digits. The schema says what is wrong with a date.
+                max="9999-12-31"
                 error={fieldError(fieldState.error?.message)}
                 required
               />
@@ -97,8 +97,8 @@ export function ExpenseForm({
                 label={t('form.fields.amount')}
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                min={0}
-                step={0.01}
+                // Without limits, so the browser does not answer first in its own words
+                step="any"
                 error={fieldError(fieldState.error?.message)}
                 required
               />

@@ -28,7 +28,7 @@ function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expen
   const save = form.handleSubmit((values) =>
     saved(expense ? changedValues(values, mapExpenseToFormValues(expense), form.getValues()) : values))
   return (
-    <form onSubmit={save} noValidate>
+    <form onSubmit={save}>
       <ExpenseForm
         form={form}
         t={(key) => key}
@@ -71,6 +71,29 @@ describe('ExpenseForm', () => {
     save()
     await waitFor(() => expect(saved).toHaveBeenCalled())
     expect(saved.mock.lastCall?.[0].amount_pesos).toBe(0.5)
+  })
+
+  it.each([
+    ['amount', 'amountPositive', ['-5', '0']],
+    ['recurrenceDay', 'recurrenceDayInvalid', ['0', '-1', '1.5', '32']],
+    ['quantity', 'wholeNumber', ['0', '-1', '1.5']],
+    ['assetLife', 'wholeNumber', ['0', '-1', '1.5']],
+    ['date', 'dateInvalid', ['1999-12-31', '2100-01-01', '0026-12-10']],
+  ])('says next to the field what is wrong, before the browser says it in its own words: %s', async (name, message, wrong) => {
+    render(<Fixture values={{
+      amount_pesos: 100, is_recurring: true, recurrence_interval: 'monthly', recurrence_day: 10,
+      related_supply_id: 'gloves', quantity: 1, create_asset: true, asset_name: 'Autoclave', asset_useful_life_years: 5,
+    }} />)
+    saved.mockClear()
+    const right = field(`form.fields.${name}`).value
+    for (const value of wrong) {
+      type(`form.fields.${name}`, value)
+      save()
+      expect(await screen.findByText(`expenses.validation.${message}`)).toBeTruthy()
+      type(`form.fields.${name}`, right)
+      await waitFor(() => expect(screen.queryByText(`expenses.validation.${message}`)).toBeNull())
+    }
+    expect(saved).not.toHaveBeenCalled()
   })
 
   it('edits only what the person changed, and the whole repetition when it starts or stops', async () => {

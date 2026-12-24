@@ -77,9 +77,7 @@ export function ExpenseRecurrenceFields({ form, t, isGenerated }: ExpenseRecurre
                   label={t('form.fields.recurrenceDay')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
-                  min={1}
-                  max={31}
-                  step={1}
+                  step="any"
                   helperText={t('form.fields.recurrenceDayHelp')}
                   error={fieldError(fieldState.error?.message)}
                 />
