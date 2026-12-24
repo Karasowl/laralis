@@ -27,7 +27,7 @@ const EXPENSES_COLOR = 'hsl(0, 84%, 60%)'
 export function RevenueChart({ data, granularity, onGranularityChange, refreshing = false }: RevenueChartProps) {
   const t = useTranslations('dashboard')
   const tChart = useTranslations('dashboardComponents.revenueChart')
-  const { format, formatCompact } = usePanelCurrency()
+  const { format, formatCompact, axisWidth } = usePanelCurrency()
 
   const series = [
     { key: 'revenue', name: t('chart_revenue'), color: REVENUE_COLOR, fill: 'url(#colorRevenue)' },
@@ -87,7 +87,7 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="month" tick={AXIS_TICK} tickFormatter={unbrokenLabel} minTickGap={16} />
-                <YAxis tick={AXIS_TICK} tickFormatter={formatCompact} width={64} />
+                <YAxis tick={AXIS_TICK} tickFormatter={formatCompact} width={axisWidth} />
                 <Tooltip
                   content={({ active, payload, label }) => (
                     active && payload?.length ? (

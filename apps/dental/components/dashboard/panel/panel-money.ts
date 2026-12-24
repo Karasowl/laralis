@@ -18,13 +18,16 @@ export function formatPanelPercent(value: number, digits: number, { locale }: Mo
   return `${new Intl.NumberFormat(locale, options).format(rounded)}%`
 }
 
-function currencySymbol({ currency, locale }: MoneyFormat): string {
+/** Symbol of the currency, apart from the amount when it takes several letters. */
+function axisPrefix({ currency, locale }: MoneyFormat): string {
+  let symbol = '$'
   try {
     const parts = new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0)
-    return parts.find((part) => part.type === 'currency')?.value || '$'
+    symbol = parts.find((part) => part.type === 'currency')?.value || symbol
   } catch {
-    return '$'
+    // An unknown currency keeps the usual symbol
   }
+  return symbol.length > 1 ? `${symbol} ` : symbol
 }
 
 /** Short amount for chart axes, in the language of the screen: "-$47 mil", "$1.35M". */
@@ -36,8 +39,12 @@ export function formatPanelAxis(cents: number, uiLocale: string, format: MoneyFo
   const [value, unit] = amount >= 1_000_000
     ? [amount / 1_000_000, 'M']
     : amount >= 1_000 ? [amount / 1_000, uiLocale.startsWith('es') ? ' mil' : 'K'] : [amount, '']
-  const symbol = currencySymbol(format)
-  const prefix = symbol.length > 1 ? `${symbol} ` : symbol
+  const number = new Intl.NumberFormat(format.locale, { maximumFractionDigits: 2 }).format(value)
   // The chart would break the label at a normal space
-  return `${cents < 0 ? '-' : ''}${prefix}${Number(value.toFixed(2))}${unit}`.replace(/ /g, '\u00a0')
+  return `${cents < 0 ? '-' : ''}${axisPrefix(format)}${number}${unit}`.replace(/ /g, '\u00a0')
+}
+
+/** Width in pixels of an axis with amounts. "USD 25.5 mil" needs more than "$25.5 mil". */
+export function panelAxisWidth(format: MoneyFormat): number {
+  return 57 + 7 * axisPrefix(format).length
 }

@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
 import { useWorkspace } from '@/contexts/workspace-context'
 import type { Clinic } from '@/lib/types'
-import { formatPanelAxis, formatPanelMoney, formatPanelPercent, type MoneyFormat } from './panel-money'
+import { formatPanelAxis, formatPanelMoney, formatPanelPercent, panelAxisWidth, type MoneyFormat } from './panel-money'
 import { usePanelQuery } from './use-panel-query'
 
 const DEFAULT_FORMAT: MoneyFormat = { currency: 'MXN', locale: 'es-MX' }
@@ -36,5 +36,6 @@ export function usePanelCurrency() {
     format: (cents: number) => formatPanelMoney(cents, format),
     formatCompact: (cents: number) => formatPanelAxis(cents, uiLocale, format),
     formatPercent: (value: number, digits = 0) => formatPanelPercent(value, digits, format),
+    axisWidth: panelAxisWidth(format),
   }), [format, uiLocale])
 }

@@ -28,7 +28,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
   const gradientId = useId()
-  const { format, formatCompact, formatPercent } = usePanelCurrency()
+  const { format, formatCompact, formatPercent, axisWidth } = usePanelCurrency()
 
   const hasSpend = view.spendCents > 0
   const canCompare = hasSpend && view.cacCents !== null && targetCents > 0
@@ -82,7 +82,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickFormatter={unbrokenLabel} minTickGap={16} />
-                <YAxis tick={AXIS_TICK} tickFormatter={formatCompact} width={64} />
+                <YAxis tick={AXIS_TICK} tickFormatter={formatCompact} width={axisWidth} />
                 <Tooltip
                   filterNull={false}
                   content={({ active, payload, label }) => {

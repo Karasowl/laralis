@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPanelAxis, formatPanelMoney, formatPanelPercent } from './panel-money'
+import { formatPanelAxis, formatPanelMoney, formatPanelPercent, panelAxisWidth } from './panel-money'
 
 const mxn = { currency: 'MXN', locale: 'es-MX' }
 
@@ -60,5 +60,17 @@ describe('formatPanelAxis', () => {
   it('keeps the minus sign first and separates long symbols', () => {
     expect(formatPanelAxis(-500_000, 'es', mxn)).toBe(oneLine('-$5 mil'))
     expect(formatPanelAxis(500_000, 'es', { currency: 'USD', locale: 'es-MX' })).toBe(oneLine('USD 5 mil'))
+  })
+
+  it('separates the decimals like the cards do', () => {
+    expect(formatPanelAxis(850_000, 'es', { currency: 'COP', locale: 'es-CO' })).toBe(oneLine('$8,5 mil'))
+  })
+})
+
+describe('panelAxisWidth', () => {
+  it('leaves more room for the symbols that take several letters', () => {
+    expect(panelAxisWidth(mxn)).toBe(64)
+    expect(panelAxisWidth({ currency: 'BRL', locale: 'pt-BR' })).toBe(78)
+    expect(panelAxisWidth({ currency: 'USD', locale: 'es-MX' })).toBe(85)
   })
 })
