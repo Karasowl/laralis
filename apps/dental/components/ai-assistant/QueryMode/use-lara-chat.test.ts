@@ -12,6 +12,8 @@ vi.mock('./chat-api', async (original) => ({
   addMessage: vi.fn(async () => 'saved'),
   nameSession: vi.fn(async () => ({ id: 'new', title: 'Nueva', created_at: '', updated_at: '' })),
   askLara: vi.fn(),
+  confirmAction: vi.fn(),
+  closeSuggestion: vi.fn(async () => ({})),
 }))
 
 const mocked = vi.mocked(api)
@@ -22,6 +24,12 @@ const old = {
     { id: 'm2', role: 'assistant' as const, content: '$500.00' },
   ],
 }
+const suggestion = { id: 's1', action: 'update_service_price' as const, params: {}, preview: { changes: [] } }
+const withCard = {
+  session: old.session,
+  messages: [{ id: 'm3', role: 'assistant' as const, content: 'Te propongo esto', metadata: { suggestedAction: suggestion } }],
+}
+const saved = vi.fn()
 const texts = (chat: { messages: Array<{ text: string }> }) => chat.messages.map((message) => message.text)
 
 describe('useLaraChat', () => {
@@ -33,7 +41,7 @@ describe('useLaraChat', () => {
   it('keeps a question asked before the last conversation arrives, and asks it with what was said', async () => {
     let arrive = (_value: typeof old) => {}
     mocked.loadConversation.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
-    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking'))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
 
     act(() => void result.current.ask('¿Y hoy?'))
     expect(texts(result.current)).toEqual(['¿Y hoy?'])
@@ -54,7 +62,7 @@ describe('useLaraChat', () => {
   it('asks again without repeating the question', async () => {
     mocked.loadConversation.mockResolvedValue({ session: null, messages: [] })
     mocked.askLara.mockRejectedValueOnce(new api.ChatError('cut'))
-    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking'))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     await act(async () => void result.current.ask('¿Cómo va el mes?'))
@@ -69,7 +77,7 @@ describe('useLaraChat', () => {
     mocked.loadConversation.mockResolvedValue({ session: null, messages: [] })
     let answer = (_value: { text: string; metadata: object }) => {}
     mocked.askLara.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking'))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     await act(async () => void result.current.ask('Pregunta larga'))
@@ -79,5 +87,53 @@ describe('useLaraChat', () => {
     expect(texts(result.current)).toEqual([])
     await waitFor(() => expect(mocked.addMessage).toHaveBeenCalledTimes(2))
     expect(mocked.addMessage.mock.calls[1][2]).toBe('Tardó, pero llegó')
+  })
+
+  it('writes the result of a card in its conversation, also when the person already left it', async () => {
+    mocked.loadConversation.mockResolvedValue(withCard)
+    let finish = (_note: string) => {}
+    mocked.confirmAction.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+    const { id } = result.current.messages[0]
+
+    // Two quick taps confirm it once
+    act(() => {
+      void result.current.confirmCard(id)
+      void result.current.confirmCard(id)
+    })
+    expect(result.current.messages[0].card?.saving).toBe(true)
+    act(() => result.current.startNew())
+    await act(async () => finish('Listo'))
+
+    expect(texts(result.current)).toEqual([])
+    expect(mocked.confirmAction).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mocked.addMessage).toHaveBeenCalledTimes(1))
+    expect(mocked.addMessage.mock.calls[0].slice(0, 3)).toEqual(['old', 'assistant', 'Listo'])
+    expect(mocked.closeSuggestion).toHaveBeenCalledWith('old', 'm3')
+    expect(saved).toHaveBeenCalled()
+  })
+
+  it('does not say that nothing changed when the answer of the save was lost', async () => {
+    mocked.loadConversation.mockResolvedValue(withCard)
+    mocked.confirmAction.mockRejectedValueOnce(new api.ActionFailure('OFFLINE', true)).mockRejectedValueOnce(new api.ActionFailure('DATA_CHANGED', false))
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+    const { id } = result.current.messages[0]
+
+    await act(async () => void (await result.current.confirmCard(id)))
+    expect(result.current.messages[0].card).toMatchObject({ saving: false, problem: 'OFFLINE' })
+    await act(async () => void (await result.current.confirmCard(id)))
+    act(() => result.current.rejectCard(id))
+    expect(texts(result.current)).toEqual(['Te propongo esto', 'results.unsure'])
+  })
+
+  it('says that nothing changed when the person rejects a card without confirming it', async () => {
+    mocked.loadConversation.mockResolvedValue(withCard)
+    const { result } = renderHook(() => useLaraChat('clinic', 'kimi-k2-thinking', saved))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+    act(() => result.current.rejectCard(result.current.messages[0].id))
+    expect(texts(result.current)).toEqual(['Te propongo esto', 'results.cancelled'])
+    expect(mocked.confirmAction).not.toHaveBeenCalled()
   })
 })

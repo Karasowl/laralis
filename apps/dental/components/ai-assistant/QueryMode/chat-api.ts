@@ -78,6 +78,44 @@ export const renameSession = (sessionId: string, title: string) => send('PATCH',
 
 export const deleteSession = (sessionId: string) => request(`${HISTORY}?sessionId=${sessionId}`, { method: 'DELETE' })
 
+/** Why a card was not carried out. unsure: it may be saved, and only the answer got lost */
+export class ActionFailure extends Error {
+  constructor(
+    public code: string,
+    public unsure: boolean
+  ) {
+    super(code)
+    this.name = 'ActionFailure'
+  }
+}
+
+/** Does what the card says. Returns the text that tells what was done */
+export async function confirmAction(suggestion: ActionSuggestion, clinicId: string): Promise<string> {
+  let response: Response
+  let body: { success?: boolean; data?: { result: { message: string } }; error?: { code?: string } }
+  try {
+    response = await fetch(`/api/actions/${suggestion.action.replace(/_/g, '-')}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...suggestion.params,
+        clinic_id: clinicId,
+        suggestion_id: suggestion.id,
+        shown: suggestion.preview.changes,
+      }),
+    })
+    if (response.status === 401) throw new ActionFailure('SIGNED_OUT', false)
+    if (response.status === 403) throw new ActionFailure('FORBIDDEN', false)
+    body = await response.json()
+  } catch (error) {
+    throw error instanceof ActionFailure ? error : new ActionFailure('OFFLINE', true)
+  }
+  if (response.ok && body.success && body.data) return body.data.result.message
+  const code = body.error?.code
+  // Only the server knows that nothing was saved. Any other answer leaves the doubt
+  throw code ? new ActionFailure(code, code === 'PARTIALLY_SAVED') : new ActionFailure('OFFLINE', true)
+}
+
 function problemOf(response: Response): ChatProblem {
   if (response.status === 429) return 'overloaded'
   if (response.status === 401) return 'signedOut'

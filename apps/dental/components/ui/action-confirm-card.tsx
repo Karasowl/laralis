@@ -4,7 +4,7 @@
  * Card of something Lara proposes. It lists exactly what will be saved, and nothing is saved until
  * the person confirms. The server does nothing if the data changed in the meantime.
  */
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, CheckCircle, Loader2, XCircle } from 'lucide-react'
 import type { ActionChange } from '@/lib/ai/actions/changes'
@@ -18,8 +18,10 @@ import { Card } from './card'
 interface ActionConfirmCardProps {
   suggestion: ActionSuggestion
   clinic: { id: string; currency?: string; locale?: string }
-  /** Gets the text that tells what was done */
-  onDone: (message: string) => void
+  saving: boolean
+  /** Code of what went wrong in the last try */
+  problem: string | null
+  onConfirm: () => void
   onReject: () => void
 }
 
@@ -31,29 +33,6 @@ const RETRYABLE = ['SAVE_FAILED', 'OFFLINE']
 const CHANGES_DATA = [
   'update_service_price', 'adjust_service_margin', 'bulk_update_prices', 'create_expense', 'update_time_settings',
 ]
-
-async function confirmAction(suggestion: ActionSuggestion, clinicId: string): Promise<string> {
-  let response: Response
-  try {
-    response = await fetch(`/api/actions/${suggestion.action.replace(/_/g, '-')}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...suggestion.params,
-        clinic_id: clinicId,
-        suggestion_id: suggestion.id,
-        shown: suggestion.preview.changes,
-      }),
-    })
-  } catch {
-    throw new Error('OFFLINE')
-  }
-  if (response.status === 401) throw new Error('SIGNED_OUT')
-  if (response.status === 403) throw new Error('FORBIDDEN')
-  const body = await response.json().catch(() => null)
-  if (!response.ok || !body?.success) throw new Error(body?.error?.code ?? 'SAVE_FAILED')
-  return body.data.result.message
-}
 
 function ChangeRow({ change, text }: { change: ActionChange; text: ActionText }) {
   const percent = changePercent(change)
@@ -90,15 +69,11 @@ function ChangeRow({ change, text }: { change: ActionChange; text: ActionText })
   )
 }
 
-export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: ActionConfirmCardProps) {
+export function ActionConfirmCard({ suggestion, clinic, saving, problem, onConfirm, onReject }: ActionConfirmCardProps) {
   const translate = useTranslations('aiAssistant')
   const t = translate as unknown as ActionText['t']
   const locale = numberLocale(useLocale())
   const titleId = useId()
-  const [saving, setSaving] = useState(false)
-  // Two quick taps arrive before the button is disabled
-  const busy = useRef(false)
-  const [problem, setProblem] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
 
   const { action, preview } = suggestion
@@ -111,21 +86,6 @@ export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: Acti
   const effects = preview.changes.filter((change) => change.effect)
   const shown = showAll ? changes : changes.slice(0, FIRST_CHANGES)
   const savesData = CHANGES_DATA.includes(action)
-
-  const confirm = async () => {
-    if (busy.current) return
-    busy.current = true
-    setSaving(true)
-    setProblem(null)
-    try {
-      onDone(await confirmAction(suggestion, clinic.id))
-    } catch (error) {
-      console.error('[Lara] The action failed:', error)
-      setProblem((error as Error).message)
-      busy.current = false
-      setSaving(false)
-    }
-  }
 
   return (
     <Card
@@ -186,7 +146,7 @@ export function ActionConfirmCard({ suggestion, clinic, onDone, onReject }: Acti
         <div className="flex gap-3">
           {(!problem || RETRYABLE.includes(problem)) && (
             <Button
-              onClick={confirm}
+              onClick={onConfirm}
               disabled={saving}
               className="h-11 min-w-0 flex-1 px-3"
               data-testid="lara-action-confirm"

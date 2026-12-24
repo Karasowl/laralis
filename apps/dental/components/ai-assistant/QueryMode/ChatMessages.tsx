@@ -14,7 +14,8 @@ interface ChatMessagesProps {
   examples: string[]
   /** Name of the way of answering that is on */
   mode: string
-  onActionClosed: (messageId: string, note: string, saved: boolean) => void
+  onConfirm: (messageId: string) => void
+  onReject: (messageId: string) => void
 }
 
 /** Closer than this to the end counts as being at the end */
@@ -76,7 +77,7 @@ function useFollowMessages({ messages, busy, sessionId }: LaraChat) {
   return { container, away, onScroll, onUserScroll, toEnd }
 }
 
-export function ChatMessages({ chat, clinic, examples, mode, onActionClosed }: ChatMessagesProps) {
+export function ChatMessages({ chat, clinic, examples, mode, onConfirm, onReject }: ChatMessagesProps) {
   const t = useTranslations('aiAssistant')
   const { container, away, onScroll, onUserScroll, toEnd } = useFollowMessages(chat)
   const { messages, busy, loading, loadFailed, problem, saveFailed } = chat
@@ -130,13 +131,14 @@ export function ChatMessages({ chat, clinic, examples, mode, onActionClosed }: C
               message={{ id: GREETING_ID, role: 'assistant', text: t('messages.greeting') }}
               index={0}
               clinic={clinic}
-              onActionClosed={onActionClosed}
+              onConfirm={onConfirm}
+              onReject={onReject}
             />
           </>
         )}
 
         {messages.map((message, index) => (
-          <ChatMessage key={message.id} message={message} index={index} clinic={clinic} onActionClosed={onActionClosed} />
+          <ChatMessage key={message.id} message={message} index={index} clinic={clinic} onConfirm={onConfirm} onReject={onReject} />
         ))}
 
         {busy && (

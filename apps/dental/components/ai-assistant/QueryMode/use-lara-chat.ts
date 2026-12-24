@@ -11,7 +11,19 @@ import { useLocale, useTranslations } from 'next-intl'
 import { readableReasoning } from '@/lib/ai/reasoning'
 import type { ActionSuggestion } from '@/lib/ai/types'
 import * as api from './chat-api'
-import { ChatError, type AnswerMode, type ChatProblem, type ChatSession, type MessageMetadata } from './chat-api'
+import { ActionFailure, ChatError, type AnswerMode, type ChatProblem, type ChatSession, type MessageMetadata } from './chat-api'
+
+/** A proposal that waits for a yes or a no */
+export interface ChatCard {
+  suggestion: ActionSuggestion
+  saving: boolean
+  /** Code of what went wrong, under aiAssistant.actions.errors */
+  problem: string | null
+  /** A try lost its answer, so nobody knows if it was saved */
+  unsure: boolean
+}
+
+const waiting = (suggestion: ActionSuggestion): ChatCard => ({ suggestion, saving: false, problem: null, unsure: false })
 
 export interface ChatMessage {
   /** Only for this screen */
@@ -20,8 +32,7 @@ export interface ChatMessage {
   text: string
   thinking?: string
   responseTimeMs?: number
-  /** Card that still waits for a yes or a no */
-  action?: ActionSuggestion
+  card?: ChatCard
 }
 
 interface Conversation {
@@ -70,11 +81,12 @@ const shorten = (text: string) =>
 
 const newestFirst = (sessions: ChatSession[]) => [...sessions].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 
-export function useLaraChat(clinicId: string, model: AnswerMode) {
+/** onSaved: something of the clinic changed, or may have changed */
+export function useLaraChat(clinicId: string, model: AnswerMode, onSaved: () => void) {
   const locale = useLocale()
-  const t = useTranslations('aiAssistant.query')
+  const t = useTranslations('aiAssistant')
   const current = useRef(newConversation())
-  /** Conversations that still wait for an answer or a save */
+  /** Conversations that still wait for an answer, a card or a save */
   const running = useRef(new Set<Conversation>())
   const [view, setView] = useState(() => viewOf(current.current))
   const [sessions, setSessions] = useState<ChatSession[] | null>(null)
@@ -114,7 +126,7 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
               thinking: readableReasoning(metadata?.thinking, locale),
               responseTimeMs: metadata?.responseTimeMs,
               // Cards from before they listed their changes cannot be confirmed safely
-              action: metadata?.suggestedAction?.preview ? metadata.suggestedAction : undefined,
+              card: metadata?.suggestedAction?.preview ? waiting(metadata.suggestedAction) : undefined,
             }
             chat.savedIds.set(message.id, Promise.resolve(savedId))
             return message
@@ -193,6 +205,12 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
     [change, sessionOf]
   )
 
+  /** Nothing is left to wait for: the next time it opens, it comes from the server */
+  const settle = useCallback(async (chat: Conversation) => {
+    await chat.saves
+    if (!chat.answering && !chat.messages.some(({ card }) => card?.saving)) running.current.delete(chat)
+  }, [])
+
   /** The first question stays as the title until this one arrives */
   const nameAfter = useCallback(async (chat: Conversation, exchange: string) => {
     await chat.saves
@@ -233,7 +251,8 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
         const { thinking, suggestedAction } = metadata
         const responseTimeMs = Date.now() - startedAt
         // Lara may propose a change without a word
-        const complete = { text: text.trim() ? text : t('actionReady'), thinking, responseTimeMs, action: suggestedAction }
+        const card = suggestedAction && waiting(suggestedAction)
+        const complete = { text: text.trim() ? text : t('query.actionReady'), thinking, responseTimeMs, card }
         change(chat, { ...write(complete), answering: null })
         void save(chat, { ...reply, ...complete }, { thinking, suggestedAction, responseTimeMs })
         if (previous.length === 0) void nameAfter(chat, `${question.slice(0, 500)}\n${text.slice(0, 200)}`)
@@ -242,10 +261,9 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
         if (problem !== 'stopped') console.error('[Lara] No answer:', error)
         change(chat, { answering: null, problem })
       }
-      await chat.saves
-      if (!chat.answering) running.current.delete(chat)
+      await settle(chat)
     },
-    [change, clinicId, locale, model, nameAfter, save, t]
+    [change, clinicId, locale, model, nameAfter, save, settle, t]
   )
 
   const ask = useCallback(
@@ -276,16 +294,12 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
 
   const startNew = useCallback(() => enter(newConversation()), [enter])
 
-  /** The person said yes or no to a card: it closes for good and the note stays in its place */
-  const closeAction = useCallback(
-    (messageId: string, note: string) => {
-      const chat = current.current
+  /** The card goes away for good and the note stays in its place, in the conversation where it was */
+  const closeCard = useCallback(
+    (chat: Conversation, messageId: string, note: string) => {
       const message: ChatMessage = { id: newId(), role: 'assistant', text: note }
       change(chat, {
-        messages: [
-          ...chat.messages.map((item) => (item.id === messageId ? { ...item, action: undefined } : item)),
-          message,
-        ],
+        messages: [...chat.messages.map((item) => (item.id === messageId ? { ...item, card: undefined } : item)), message],
       })
       chat.saves = chat.saves.then(async () => {
         const savedId = await chat.savedIds.get(messageId)
@@ -299,6 +313,40 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
     [change, save]
   )
 
+  const confirmCard = useCallback(
+    async (messageId: string) => {
+      const chat = current.current
+      const card = chat.messages.find(({ id }) => id === messageId)?.card
+      if (!card || card.saving) return
+      const update = (values: Partial<ChatCard>) =>
+        change(chat, {
+          messages: chat.messages.map((item) => (item.id === messageId && item.card ? { ...item, card: { ...item.card, ...values } } : item)),
+        })
+      running.current.add(chat)
+      update({ saving: true, problem: null })
+      try {
+        closeCard(chat, messageId, await api.confirmAction(card.suggestion, clinicId))
+        onSaved()
+      } catch (error) {
+        console.error('[Lara] The action failed:', error)
+        const { code, unsure } = error instanceof ActionFailure ? error : new ActionFailure('OFFLINE', true)
+        update({ saving: false, problem: code, unsure: card.unsure || unsure })
+        if (unsure) onSaved()
+      }
+      await settle(chat)
+    },
+    [change, clinicId, closeCard, onSaved, settle]
+  )
+
+  const rejectCard = useCallback(
+    (messageId: string) => {
+      const chat = current.current
+      const card = chat.messages.find(({ id }) => id === messageId)?.card
+      if (card && !card.saving) closeCard(chat, messageId, t(card.unsure ? 'results.unsure' : 'results.cancelled'))
+    },
+    [closeCard, t]
+  )
+
   const rename = useCallback(async (id: string, title: string) => {
     await api.renameSession(id, title)
     setSessions((list) => list && list.map((session) => (session.id === id ? { ...session, title } : session)))
@@ -306,7 +354,10 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
 
   const remove = useCallback(
     async (id: string) => {
-      running.current.forEach((chat) => chat.sessionId === id && chat.answering?.abort())
+      const alive = [current.current, ...Array.from(running.current)].filter((chat) => chat.sessionId === id)
+      alive.forEach((chat) => chat.answering?.abort())
+      // A message saved after the conversation is gone would stay there forever
+      await Promise.all(alive.map((chat) => chat.saves))
       await api.deleteSession(id)
       setSessions((list) => list && list.filter((session) => session.id !== id))
       if (current.current.sessionId === id) startNew()
@@ -326,7 +377,8 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
     stop,
     open,
     startNew,
-    closeAction,
+    confirmCard,
+    rejectCard,
     loadSessions,
     rename,
     remove,

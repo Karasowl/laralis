@@ -6,6 +6,7 @@
 import { createHash } from 'crypto'
 import {
   decodeConvexValue,
+  deleteConvexDocumentByLegacyId,
   getConvexDocumentByLegacyId,
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
@@ -45,15 +46,28 @@ async function patchRow(table: string, id: string, clinicId: string, patch: Row)
   if (error) throw new Error(`Failed to save ${table}: ${error.message}`)
 }
 
-/** Saves the whole plan or nothing: when one record fails, the others go back to how they were */
+async function deleteRow(table: string, id: string, clinicId: string) {
+  if (shouldUseConvexOnlyWritePath(table)) {
+    await deleteConvexDocumentByLegacyId(table, id)
+    return
+  }
+  const { error } = await database().from(table).delete().eq('id', id).eq('clinic_id', clinicId)
+  if (error) throw new Error(`Failed to delete from ${table}: ${error.message}`)
+}
+
+/**
+ * Saves the whole plan or nothing: when one record fails, all go back to how they were. The one that
+ * failed too, because it may be saved and only its answer got lost.
+ */
 export async function saveWrites(writes: PlannedWrite[], clinicId: string, suggestionId: string): Promise<void> {
   const now = new Date().toISOString()
+  const newId = (table: string) => idFor(table, clinicId, suggestionId)
   const results = await Promise.allSettled(
     writes.map((write) =>
       write.insert
         ? insertRow(write.table, {
             ...write.insert,
-            id: idFor(write.table, clinicId, suggestionId),
+            id: newId(write.table),
             clinic_id: clinicId,
             created_at: now,
             updated_at: now,
@@ -65,10 +79,15 @@ export async function saveWrites(writes: PlannedWrite[], clinicId: string, sugge
   if (!failed) return
 
   console.error('[Lara actions] Could not save:', failed.reason)
-  const saved = writes.filter((write, index) => results[index].status === 'fulfilled' && write.patch)
-  const undone = await Promise.allSettled(saved.map((write) => patchRow(write.table, write.id!, clinicId, write.undo!)))
+  const undone = await Promise.allSettled(
+    writes.map((write) =>
+      write.insert
+        ? deleteRow(write.table, newId(write.table), clinicId)
+        : patchRow(write.table, write.id, clinicId, write.undo)
+    )
+  )
   if (undone.some((result) => result.status === 'rejected')) {
-    throw new ActionError('PARTIALLY_SAVED', 'Some records were saved and could not be restored.')
+    throw new ActionError('PARTIALLY_SAVED', 'Some records may be saved and could not be restored.')
   }
   throw new ActionError('SAVE_FAILED', 'Nothing was saved.')
 }

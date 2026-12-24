@@ -16,7 +16,8 @@ interface ChatMessageProps {
   message: Message
   index: number
   clinic: LaraClinic
-  onActionClosed: (messageId: string, note: string, saved: boolean) => void
+  onConfirm: (messageId: string) => void
+  onReject: (messageId: string) => void
 }
 
 function ResponseTime({ ms }: { ms: number }) {
@@ -30,10 +31,10 @@ function ResponseTime({ ms }: { ms: number }) {
   return <p className="mt-2 text-xs text-muted-foreground">{seconds}</p>
 }
 
-export const ChatMessage = memo(function ChatMessage({ message, index, clinic, onActionClosed }: ChatMessageProps) {
+export const ChatMessage = memo(function ChatMessage({ message, index, clinic, onConfirm, onReject }: ChatMessageProps) {
   const t = useTranslations('aiAssistant')
   const [showThinking, setShowThinking] = useState(false)
-  const { id, role, text, thinking, responseTimeMs, action } = message
+  const { id, role, text, thinking, responseTimeMs, card } = message
   const isLara = role === 'assistant'
 
   return (
@@ -82,12 +83,14 @@ export const ChatMessage = memo(function ChatMessage({ message, index, clinic, o
         {isLara && responseTimeMs !== undefined && <ResponseTime ms={responseTimeMs} />}
       </div>
 
-      {action && (
+      {card && (
         <ActionConfirmCard
-          suggestion={action}
+          suggestion={card.suggestion}
           clinic={clinic}
-          onDone={(note) => onActionClosed(id, note, true)}
-          onReject={() => onActionClosed(id, t('results.cancelled'), false)}
+          saving={card.saving}
+          problem={card.problem}
+          onConfirm={() => onConfirm(id)}
+          onReject={() => onReject(id)}
         />
       )}
     </div>

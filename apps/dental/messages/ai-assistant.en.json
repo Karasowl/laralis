@@ -387,9 +387,9 @@
         "INVALID_PARAMETERS": "Some details are missing. Ask for it again with more detail.",
         "DATA_CHANGED": "The data changed since Lara prepared this. Nothing was saved. Ask her again.",
         "SAVE_FAILED": "Nothing was saved. Try again.",
-        "PARTIALLY_SAVED": "Some changes were saved and others were not. Check the prices in Services before you repeat it.",
+        "PARTIALLY_SAVED": "Something failed and we do not know what was saved. Check it on its screen before you repeat it.",
         "FORBIDDEN": "You do not have permission to make this change.",
-        "OFFLINE": "There is no connection. Check your internet and try again. If it was already saved, it will not be repeated.",
+        "OFFLINE": "The connection dropped and we do not know if it was saved. You can try again: it will not be repeated.",
         "SIGNED_OUT": "Your session ended. Sign in again to confirm it."
       },
       "notes": {
@@ -444,7 +444,8 @@
         "treatments": "Completed treatments",
         "patients_attended": "Patients attended",
         "patients_new": "New patients"
-      }
+      },
+      "unsure": "You closed this proposal without knowing if it was saved. Look for it on its screen before you repeat it."
     }
   }
 }

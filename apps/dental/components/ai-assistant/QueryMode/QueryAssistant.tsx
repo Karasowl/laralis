@@ -4,7 +4,7 @@
  * Window to ask Lara. It stays mounted while it is closed, so an answer that is on its way is there
  * when the person opens it again.
  */
-import { useCallback, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { mutate } from 'swr'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -43,6 +43,9 @@ const EXAMPLES: Array<[key: string, permission: Permission]> = [
   ['example5', 'financial_reports.view'],
 ]
 
+/** The page behind shows the new values */
+const refreshScreens = () => void mutate(() => true)
+
 export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: QueryAssistantProps) {
   const t = useTranslations('aiAssistant.query')
   const sessionTitle = useSessionTitle()
@@ -50,7 +53,7 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
   const { short } = useVisibleArea()
   const hasSidebar = useMediaQuery('(min-width: 1024px)')
   const [mode, setMode] = useAnswerMode()
-  const chat = useLaraChat(clinic.id, mode)
+  const chat = useLaraChat(clinic.id, mode, refreshScreens)
   const usage = useTokenUsage(chat.messages, mode)
   const { exporting, exportFailed, exportClinic } = useClinicExport(clinic)
   const [draft, setDraft] = useState('')
@@ -67,17 +70,11 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
     if (chat.ask(draft)) setDraft('')
   }
 
-  const { closeAction } = chat
-  const handleActionClosed = useCallback(
-    (messageId: string, note: string, saved: boolean) => {
-      closeAction(messageId, note)
-      // The page behind shows the new values
-      if (saved) void mutate(() => true)
-      // The buttons of the card are gone, and the focus must not be lost with them
-      if (window.matchMedia('(pointer: fine)').matches) input.current?.focus()
-    },
-    [closeAction]
-  )
+  // The buttons of the card go away with it, and the focus must not be lost with them
+  const cards = chat.messages.filter(({ card }) => card).length
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body && window.matchMedia('(pointer: fine)').matches) input.current?.focus()
+  }, [cards])
 
   const drawer = historyOpen && !hasSidebar
   const history = (
@@ -141,7 +138,8 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
           clinic={clinic}
           examples={EXAMPLES.filter(([, permission]) => can(permission)).map(([key]) => t(key))}
           mode={t(mode === 'kimi-k2-thinking' ? 'modelDeep' : 'modelFast')}
-          onActionClosed={handleActionClosed}
+          onConfirm={chat.confirmCard}
+          onReject={chat.rejectCard}
         />
         <ChatComposer
           ref={input}

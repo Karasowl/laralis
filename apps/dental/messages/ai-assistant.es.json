@@ -387,9 +387,9 @@
         "INVALID_PARAMETERS": "Faltan datos para hacerlo. Pídelo otra vez con más detalle.",
         "DATA_CHANGED": "Los datos cambiaron desde que Lara preparó esto. No se guardó nada. Pídeselo otra vez.",
         "SAVE_FAILED": "No se guardó nada. Inténtalo de nuevo.",
-        "PARTIALLY_SAVED": "Algunos cambios se guardaron y otros no. Revisa los precios en Servicios antes de repetirlo.",
+        "PARTIALLY_SAVED": "Algo falló y no sabemos qué se guardó. Revísalo en su pantalla antes de repetirlo.",
         "FORBIDDEN": "No tienes permiso para hacer este cambio.",
-        "OFFLINE": "No hay conexión. Revisa tu internet e inténtalo de nuevo. Si ya se había guardado, no se repetirá.",
+        "OFFLINE": "Se perdió la conexión y no sabemos si se guardó. Puedes intentarlo de nuevo: no se repetirá.",
         "SIGNED_OUT": "Tu sesión terminó. Vuelve a entrar para confirmarlo."
       },
       "notes": {
@@ -444,7 +444,8 @@
         "treatments": "Tratamientos completados",
         "patients_attended": "Pacientes atendidos",
         "patients_new": "Pacientes nuevos"
-      }
+      },
+      "unsure": "Cerraste esta propuesta sin saber si se guardó. Búscala en su pantalla antes de repetirla."
     }
   }
 }

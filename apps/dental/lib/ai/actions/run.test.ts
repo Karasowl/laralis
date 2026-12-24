@@ -3,16 +3,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 type Row = Record<string, unknown>
 const tables: Record<string, Row[]> = {}
 const failing = new Set<string>()
+/** These are saved, and the answer gets lost on the way back */
+const losing = new Set<string>()
+let down = false
 
 const find = (table: string, id: string) => (tables[table] ??= []).find((row) => row.id === id)
 const upsert = vi.fn(async (table: string, id: string, row: Row) => {
   const known = find(table, id)
   if (known) Object.assign(known, row)
   else tables[table].push({ ...row })
+  if (losing.delete(table)) throw new Error('the answer was lost')
 })
 const patch = vi.fn(async (table: string, id: string, values: Row) => {
-  if (failing.delete(id)) throw new Error('the connection dropped')
+  if (down || failing.delete(id)) throw new Error('the connection dropped')
   Object.assign(find(table, id)!, values)
+  if (losing.delete(id)) throw new Error('the answer was lost')
+})
+const remove = vi.fn(async (table: string, id: string) => {
+  if (down) throw new Error('the connection dropped')
+  tables[table] = tables[table].filter((row) => row.id !== id)
 })
 
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
@@ -26,6 +35,7 @@ vi.mock('@/lib/convex/server', () => ({
     (tables[table] ?? []).filter((row) => row.clinic_id === clinicId),
   upsertConvexDocumentByLegacyId: (table: string, id: string, row: Row) => upsert(table, id, row),
   patchConvexDocumentByLegacyId: (table: string, id: string, values: Row) => patch(table, id, values),
+  deleteConvexDocumentByLegacyId: (table: string, id: string) => remove(table, id),
 }))
 
 import { ClinicDataLoader } from '../data-tools'
@@ -50,6 +60,8 @@ beforeEach(() => {
   upsert.mockClear()
   patch.mockClear()
   failing.clear()
+  losing.clear()
+  down = false
   Object.assign(tables, {
     services: [
       { id: LIMPIEZA, clinic_id: A, name: 'Limpieza', price_cents: 100_000, original_price_cents: 100_000, est_minutes: 0 },
@@ -121,6 +133,23 @@ describe('confirming a card', () => {
     expect(service(LIMPIEZA)).toMatchObject({ price_cents: 100_000, original_price_cents: 100_000 })
     expect(service(CORONA)).toMatchObject({ price_cents: 270_000, discount_value: 10 })
     expect(tables.action_logs).toHaveLength(0)
+  })
+
+  it('undoes also what was saved and never answered, so "nothing was saved" is true', async () => {
+    losing.add(CORONA)
+    const bulk = { change_type: 'percentage', change_value: 10 }
+    await expect(runAction('bulk_update_prices', bulk, context(), { suggestionId: CARD })).rejects.toMatchObject({ code: 'SAVE_FAILED' })
+    expect([service(LIMPIEZA).price_cents, service(CORONA).price_cents]).toEqual([100_000, 270_000])
+
+    losing.add('expenses')
+    const expense = { amount_cents: 50_000, category_id: LUZ, description: 'recibo de luz', expense_date: '2026-12-22' }
+    await expect(runAction('create_expense', expense, context(), { suggestionId: CARD })).rejects.toMatchObject({ code: 'SAVE_FAILED' })
+    expect(tables.expenses).toHaveLength(0)
+  })
+
+  it('does not claim that nothing was saved when it could not undo it', async () => {
+    down = true
+    await expect(runAction('update_service_price', change, context(), { suggestionId: CARD })).rejects.toMatchObject({ code: 'PARTIALLY_SAVED' })
   })
 })
 
