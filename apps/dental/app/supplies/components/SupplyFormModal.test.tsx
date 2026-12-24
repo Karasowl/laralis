@@ -8,6 +8,9 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => t, useLocale: () => 'es' }
 })
 
+// The browser of the tests does not have it
+Element.prototype.scrollIntoView = vi.fn()
+
 const gloves = {
   id: 'gloves', clinic_id: 'norte', name: 'Guantes', category: 'insumo', presentation: 'caja 100',
   price_cents: 18990, portions: 100, stock_quantity: 40, min_stock_alert: 5,

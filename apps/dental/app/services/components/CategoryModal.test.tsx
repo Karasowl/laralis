@@ -15,6 +15,9 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => t }
 })
 
+// The browser of the tests does not have it
+Element.prototype.scrollIntoView = vi.fn()
+
 const others = { id: 'c1', code: 'otros', name: 'otros', display_name: 'Otros', is_system: true, clinic_id: null }
 const braces = { id: 'c2', name: 'ortodoncia_infantil', display_name: 'Ortodoncia infantil', is_system: false, clinic_id: 'k1' }
 
