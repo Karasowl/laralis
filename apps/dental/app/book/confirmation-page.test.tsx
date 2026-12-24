@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import BookingConfirmationPage from './[slug]/confirmation/page'
 import { saveReceipt, type BookingReceipt } from './booking-receipt'
@@ -20,8 +20,18 @@ const receipt: BookingReceipt = {
 
 const open = (id?: string) => render(BookingConfirmationPage({ params: { slug: 'clinica-demo' }, searchParams: { id } }))
 
-beforeEach(() => window.sessionStorage.clear())
-afterEach(cleanup)
+const clinic = { id: 'clinic-1', name: 'Clínica Demo', address: 'Av. Juárez 10', phone: '55 0000 0000', services: [] }
+const fetchMock = vi.fn(async () => new Response(JSON.stringify({ data: clinic })))
+
+beforeEach(() => {
+  window.sessionStorage.clear()
+  fetchMock.mockClear()
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('booking confirmation', () => {
   it('shows the request and what the clinic wrote, also after a reload', () => {
@@ -52,11 +62,22 @@ describe('booking confirmation', () => {
     expect(screen.getByText('booking.confirmation.contactNone')).toBeTruthy()
   })
 
-  it('still makes sense where the details were not kept', () => {
+  it('says which clinic to ask where the details were not kept', async () => {
     open('booking-1')
     expect(screen.getByText('booking.confirmation.pendingDesc')).toBeTruthy()
     expect(screen.getByText('booking.confirmation.contactUnknown')).toBeTruthy()
     expect(screen.queryByText('Limpieza')).toBeNull()
+
+    expect(await screen.findByText('Clínica Demo')).toBeTruthy()
+    expect(screen.getByText('Av. Juárez 10')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'booking.actions.callClinic' }).getAttribute('href')).toBe('tel:5500000000')
+  })
+
+  it('still opens where the clinic could not be asked', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    open('booking-1')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(screen.getByText('booking.confirmation.contactUnknown')).toBeTruthy()
   })
 
   it('does not celebrate a request that was never sent', () => {

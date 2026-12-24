@@ -10,6 +10,7 @@ import { getTelHref } from '@/lib/patients/phone-links'
 import { formatCalendarDate } from '../booking-calendar'
 import { parseReceipt, readReceiptText, type BookingContact, type BookingReceipt } from '../booking-receipt'
 import { SOLID_BLUE } from '../styles'
+import { usePublicClinic } from '../use-public-clinic'
 
 const CONTACT_TEXTS: Record<BookingContact | 'unknown', string> = {
   phone: 'booking.confirmation.contactPhone',
@@ -37,7 +38,12 @@ export function BookingConfirmation({ slug, bookingId, receipt: justSent, onBook
   const text = useSyncExternalStore(neverChanges, () => readReceiptText(bookingId), () => null)
   const kept = useMemo(() => parseReceipt(text), [text])
   const receipt = justSent ?? kept
-  const telHref = getTelHref(receipt?.clinicPhone)
+  // Opened another day, or in another tab. It still has to say which clinic to ask
+  const { clinic } = usePublicClinic(receipt ? null : slug)
+  const place = receipt
+    ? { name: receipt.clinicName, address: receipt.clinicAddress, phone: receipt.clinicPhone }
+    : clinic
+  const telHref = getTelHref(place?.phone)
 
   // It takes the place of the form, also for whoever goes by keyboard or listens to the page
   const title = useRef<HTMLHeadingElement>(null)
@@ -63,18 +69,24 @@ export function BookingConfirmation({ slug, bookingId, receipt: justSent, onBook
             <p className="text-muted-foreground">{t('booking.confirmation.subtitle')}</p>
           </div>
 
-          {receipt && (
-            <p className="rounded-lg border border-border p-4">
-              <span className="block font-medium [overflow-wrap:anywhere]">{receipt.service}</span>
-              <span className="mt-1 block text-sm text-muted-foreground first-letter:uppercase">
-                {formatCalendarDate(receipt.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-              </span>
-              <span className="block text-sm text-muted-foreground">{receipt.time}</span>
-              <span className="mt-3 block font-medium [overflow-wrap:anywhere]">{receipt.clinicName}</span>
-              {receipt.clinicAddress && (
-                <span className="mt-1 block text-sm text-muted-foreground [overflow-wrap:anywhere]">{receipt.clinicAddress}</span>
+          {place && (
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              {receipt && (
+                <p>
+                  <span className="block font-medium [overflow-wrap:anywhere]">{receipt.service}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground first-letter:uppercase">
+                    {formatCalendarDate(receipt.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">{receipt.time}</span>
+                </p>
               )}
-            </p>
+              <p>
+                <span className="block font-medium [overflow-wrap:anywhere]">{place.name}</span>
+                {place.address && (
+                  <span className="mt-1 block text-sm text-muted-foreground [overflow-wrap:anywhere]">{place.address}</span>
+                )}
+              </p>
+            </div>
           )}
 
           <div className="space-y-3 text-left">
@@ -103,7 +115,7 @@ export function BookingConfirmation({ slug, bookingId, receipt: justSent, onBook
               <Button asChild variant="outline" className="w-full border-border px-4">
                 <a href={telHref}>
                   <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {t('booking.actions.callClinic', { phone: receipt?.clinicPhone ?? '' })}
+                  {t('booking.actions.callClinic', { phone: place?.phone ?? '' })}
                 </a>
               </Button>
             )}
