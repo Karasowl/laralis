@@ -441,7 +441,7 @@ export class PushNotificationService {
         title: 'Recordatorio de Cita',
         body: `${appointmentDetails.patientName} - ${appointmentDetails.serviceName} a las ${appointmentDetails.dateTime}`,
         icon: '/icons/icon-192x192.png',
-        url: '/appointments',
+        url: '/treatments',
         tag: 'appointment-reminder',
         requireInteraction: true,
       },

@@ -3,6 +3,7 @@
 /** Window of the assistant: the whole screen on phones, centered on larger ones, always above the keyboard. */
 import { useRef, type ReactNode, type RefObject } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import { CloseOnBack } from '@/components/ui/close-on-back'
 import { cn } from '@/lib/utils'
 import { useVisibleArea } from './use-visible-area'
 
@@ -62,6 +63,7 @@ export function AssistantDialog({
           }}
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
+          <CloseOnBack />
           {children}
         </Dialog.Content>
       </Dialog.Portal>

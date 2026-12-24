@@ -3,20 +3,14 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-
-/** The first language of the browser that the app speaks. Null when one was already chosen. */
-export function firstLanguage(cookies: string, preferred: readonly string[]): 'es' | 'en' | null {
-  if (/(?:^|;\s*)locale=/.test(cookies)) return null
-  const known = preferred.map((language) => language.slice(0, 2).toLowerCase()).find((code) => code === 'es' || code === 'en')
-  return known === 'es' ? 'es' : 'en'
-}
+import { firstLanguage } from '@/lib/first-language'
 
 function isWriting() {
   const fields = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=hidden]):not([type=checkbox]), textarea'))
   return fields.some((field) => field === document.activeElement || field.value !== '')
 }
 
-/** Without a chosen language the server opens in English, also for a clinic or a patient whose phone is in Spanish. */
+/** Remembers the language of the first visit. The server already opened in it, unless the browser did not say which one. */
 export function FirstLanguage() {
   const locale = useLocale()
   const router = useRouter()

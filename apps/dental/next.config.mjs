@@ -10,6 +10,8 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
+  // Lara plays its voice from a blob.
+  "media-src 'self' blob:",
   "font-src 'self' data: https:",
   "connect-src 'self' https: ws: wss:",
   "frame-src 'self' https:",
