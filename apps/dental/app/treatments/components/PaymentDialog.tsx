@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import type { SaveResult } from '@/hooks/use-treatments'
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
+import { getPaidCents } from '@/app/api/treatments/treatment-row'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { hasWholeCents } from '../treatment-form-values'
 import { keepNumber, useReturnFocus } from './window-helpers'
@@ -141,7 +142,7 @@ export function PaymentDialog({
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
                 <span>{t('total')}: {formatCurrency(treatment.price_cents)}</span>
-                <span>{t('paid')}: {formatCurrency(Math.max(0, treatment.price_cents - balanceCents))}</span>
+                <span>{t('paid')}: {formatCurrency(getPaidCents(treatment))}</span>
               </div>
             </div>
 

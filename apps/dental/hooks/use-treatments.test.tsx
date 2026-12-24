@@ -198,6 +198,20 @@ describe('saving a treatment', () => {
     expect(await pay()).toMatchObject({ ok: false, isFinal: false })
   })
 
+  it('sends with a refund what the window says that is given back, and brings what was paid since', async () => {
+    answers(409, { code: 'paid_changed', price_cents: 60000, balance_cents: 10000 })
+
+    const result = await saving((treatments) => treatments.refundTreatment('t1', 'No quedó conforme', 30000))
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/treatments/t1/refund?clinicId=clinic-1')
+    expect(JSON.parse(options.body)).toEqual({
+      clinic_id: 'clinic-1', refund_reason: 'No quedó conforme', expected_paid_cents: 30000,
+    })
+    expect(result).toMatchObject({ ok: false, isFinal: false, current: { priceCents: 60000, balanceCents: 10000 } })
+    expect(toast.error).toHaveBeenCalledWith('treatments.errors.paidChanged')
+  })
+
   it('takes as deleted what is not there anymore', async () => {
     answers(404, { error: 'Treatment not found' })
 

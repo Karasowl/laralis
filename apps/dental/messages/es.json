@@ -3097,6 +3097,7 @@
       "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
       "tooManyDecimals": "Escribe el monto con dos decimales como máximo",
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
+      "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
       "alreadySaved": "Esto ya se había guardado. Cierra esta ventana y revísalo en la lista.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
       "anotherPatient": "otro paciente",

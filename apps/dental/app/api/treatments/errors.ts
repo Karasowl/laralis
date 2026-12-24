@@ -10,6 +10,7 @@ export type TreatmentErrorCode =
   | 'balance_exceeds_price'
   | 'cost_per_minute_missing'
   | 'minutes_required'
+  | 'paid_changed'
   | 'patient_not_found'
   | 'payment_exceeds_balance'
   | 'payment_not_allowed'

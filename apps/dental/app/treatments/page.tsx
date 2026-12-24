@@ -11,8 +11,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
-import { useTreatments, type Treatment } from '@/hooks/use-treatments'
-import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { getPaidCents } from '@/app/api/treatments/treatment-row'
+import { useTreatments, type SaveResult, type Treatment } from '@/hooks/use-treatments'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { formatDate } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
@@ -44,8 +44,14 @@ function nameTreatment(treatment: Treatment | null, locale: string): string {
   ].filter(Boolean).join(', ')
 }
 
-const getPaidCents = (treatment: Treatment | null) =>
-  treatment ? treatment.price_cents - getTreatmentOutstandingBalanceCents(treatment) : 0
+/** With what the answer says of its money. One that is not in the list anymore has no other way to know it */
+const withMoneyOfNow = (treatment: Treatment | null, { priceCents, balanceCents }: NonNullable<SaveResult['current']>) =>
+  treatment && {
+    ...treatment,
+    price_cents: priceCents,
+    pending_balance_cents: balanceCents,
+    amount_paid_cents: priceCents - balanceCents,
+  }
 
 export default function TreatmentsPage() {
   const t = useTranslations()
@@ -107,7 +113,10 @@ export default function TreatmentsPage() {
   const [refundTarget, setRefundTarget] = useState<Treatment | null>(null)
   const [paymentTarget, setPaymentTarget] = useState<Treatment | null>(null)
   const shownDelete = useLastShown(deleteTarget)
-  const shownRefund = useLastShown(refundTarget)
+  // From the list, so a payment made in another tab shows up in the window
+  const inList = (target: Treatment | null) => treatments.find(({ id }) => id === target?.id) ?? target
+  const shownRefund = inList(useLastShown(refundTarget))
+  const refundCents = shownRefund ? getPaidCents(shownRefund) : 0
   useDialogFromAddress(clinicId, setDialogTarget)
 
   const isAllowed = useAllowed()
@@ -120,17 +129,15 @@ export default function TreatmentsPage() {
   )
   const charge = async (id: string, amountCents: number, balanceCents: number) => {
     const result = await registerPayment(id, amountCents, balanceCents)
-    // Paid in full meanwhile, it leaves the list that only has debts, and this copy is what the window shows
-    if (result.current) {
-      const { priceCents, balanceCents: nowOwed } = result.current
-      setPaymentTarget((target) => target && {
-        ...target,
-        price_cents: priceCents,
-        pending_balance_cents: nowOwed,
-        amount_paid_cents: priceCents - nowOwed,
-      })
-    }
+    const { current } = result
+    if (current) setPaymentTarget((target) => withMoneyOfNow(target, current))
     return result
+  }
+  const refund = async (reason: string) => {
+    if (!refundTarget) return true
+    const { ok, isFinal, current } = await refundTreatment(refundTarget.id, reason, refundCents)
+    if (current) setRefundTarget((target) => withMoneyOfNow(target, current))
+    return ok || isFinal === true
   }
   const { columns, mobileColumns } = useTreatmentColumns({
     onEdit: canEdit ? openEdit : undefined,
@@ -295,21 +302,16 @@ export default function TreatmentsPage() {
           title={t('treatments.refund.title')}
           description={[
             `${nameTreatment(shownRefund, locale)}.`,
-            t('treatments.refund.returned', { amount: formatCurrency(getPaidCents(shownRefund)) }),
+            t('treatments.refund.returned', { amount: formatCurrency(refundCents) }),
             t('treatments.refund.confirmDescription'),
           ].join(' ')}
-          onConfirm={async (reason) => {
-            if (!refundTarget) return true
-            const { ok, isFinal } = await refundTreatment(refundTarget.id, reason)
-            return ok || isFinal === true
-          }}
+          onConfirm={refund}
         />
 
         <PaymentDialog
           open={paymentTarget !== null}
           onOpenChange={(open) => !open && setPaymentTarget(null)}
-          // From the list, so a payment made in another tab shows up here
-          treatment={treatments.find((treatment) => treatment.id === paymentTarget?.id) ?? paymentTarget}
+          treatment={inList(paymentTarget)}
           onSubmit={charge}
         />
       </div>

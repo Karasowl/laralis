@@ -28,6 +28,12 @@ describe('describeTreatmentError', () => {
     )
   })
 
+  it('says how much is given back now when what was paid is something else', () => {
+    const body = { code: 'paid_changed', price_cents: 60000, balance_cents: 10000 }
+
+    expect(describeTreatmentError(t, 409, body, 'general')).toBe('treatments.errors.paidChanged {"amount":"$500.00"}')
+  })
+
   it('never shows the raw code of the server', () => {
     expect(describeTreatmentError(t, 500, { code: 'something_new' }, 'general')).toBe('general')
     expect(describeTreatmentError(t, 500, {}, 'general')).toBe('general')

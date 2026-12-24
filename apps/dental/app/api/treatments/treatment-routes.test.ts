@@ -608,6 +608,23 @@ describe('charging and refunding', () => {
     expect(saved('booked')?.is_refunded).toBeFalsy()
   })
 
+  it.each([
+    ['one of today', { amount_paid_cents: 40000 }],
+    ['an old one that does not say what was paid', { amount_paid_cents: undefined }],
+  ])('does not give back another amount than the one on screen, with %s', async (_name, old) => {
+    Object.assign(saved('booked')!, { status: 'completed', ...old })
+    const refund = (expected_paid_cents: number) =>
+      REFUND(request('PATCH', { refund_reason: 'No quedó conforme', expected_paid_cents }), on('booked'))
+
+    // Somebody charged 100.00 with the window open
+    const response = await refund(30000)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'paid_changed', price_cents: 100000, balance_cents: 60000 })
+    expect(saved('booked')?.is_refunded).toBeFalsy()
+
+    expect((await refund(40000)).status).toBe(200)
+  })
+
   it('refunds only once', async () => {
     Object.assign(saved('booked')!, { status: 'completed' })
     const refund = () => REFUND(request('PATCH', { refund_reason: 'No quedó conforme' }), on('booked'))

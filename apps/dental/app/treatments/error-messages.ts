@@ -15,6 +15,7 @@ const MESSAGE_KEYS: Record<ErrorCode, string> = {
   balance_exceeds_price: 'treatments.errors.balanceExceedsPrice',
   cost_per_minute_missing: 'treatments.errors.costPerMinuteMissing',
   minutes_required: 'treatments.errors.minutesInvalid',
+  paid_changed: 'treatments.errors.paidChanged',
   patient_not_found: 'treatments.errors.patientNotFound',
   payment_exceeds_balance: 'treatments.payment.amountExceedsBalance',
   payment_not_allowed: 'treatments.errors.paymentNotAllowed',
@@ -33,6 +34,7 @@ export function isMissingSetup(code: TreatmentErrorCode | undefined): boolean {
 interface ErrorBody {
   code?: string
   balance_cents?: number
+  price_cents?: number
   conflicts?: Array<{ startTime?: string; patientName?: string }>
 }
 
@@ -44,7 +46,9 @@ export function describeTreatmentError(t: Translate, status: number, body: Error
   const code = body.code as ErrorCode | undefined
   if (!code || !(code in MESSAGE_KEYS)) return fallback
 
-  if (code === 'balance_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(body.balance_cents ?? 0) })
+  const { price_cents: priceCents = 0, balance_cents: owedCents = 0 } = body
+  if (code === 'balance_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(owedCents) })
+  if (code === 'paid_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(priceCents - owedCents) })
 
   const conflict = body.conflicts?.[0]
   if (code === 'appointment_conflict' && conflict?.startTime) {

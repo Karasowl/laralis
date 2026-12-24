@@ -110,6 +110,9 @@ export interface SaveResult {
 
 const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
 
+/** These answers bring the money of now */
+const MONEY_CHANGED = ['balance_changed', 'paid_changed']
+
 interface UseTreatmentsOptions {
   /** Also bring the patients and services the form offers */
   autoLoad?: boolean
@@ -275,7 +278,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
           ok: false,
           code,
           isFinal: isGone || FINAL_REASONS.includes(code),
-          ...(code === 'balance_changed' && { current: { priceCents, balanceCents } }),
+          ...(MONEY_CHANGED.includes(code) && { current: { priceCents, balanceCents } }),
         }
       }
 
@@ -335,8 +338,9 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
         isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
     }), [save, t])
 
-  const refundTreatment = useCallback((id: string, reason: string) =>
-    save(`/${id}/refund`, 'PATCH', { refund_reason: reason }, {
+  /** With what the window says that is given back, in case somebody charged meanwhile */
+  const refundTreatment = useCallback((id: string, reason: string, paidCents: number) =>
+    save(`/${id}/refund`, 'PATCH', { refund_reason: reason, expected_paid_cents: paidCents }, {
       failed: t('treatments.refund.error'),
       saved: () => t('treatments.refund.success'),
     }), [save, t])

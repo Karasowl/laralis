@@ -2887,6 +2887,7 @@
       "balanceExceedsPrice": "The balance cannot be higher than the sale price",
       "tooManyDecimals": "Enter the amount with two decimals at most",
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
+      "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
       "alreadySaved": "This was already saved. Close this window and check it in the list.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
       "anotherPatient": "another patient",

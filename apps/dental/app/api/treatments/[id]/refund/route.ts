@@ -4,18 +4,21 @@ import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { deleteTreatmentFromCalendar } from '@/lib/google-calendar';
+import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { treatmentError } from '../../errors';
-import { withoutConvexFields } from '../../treatment-row';
+import { getPaidCents, withoutConvexFields } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic'
 
 const refundSchema = z.object({
   clinic_id: z.string().uuid().optional(),
   refund_reason: z.string().trim().min(1),
+  /** What the window says that is given back */
+  expected_paid_cents: z.number().int().optional(),
 });
 
 interface RouteParams {
@@ -59,7 +62,7 @@ export async function PATCH(
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid');
     if (forbidden) return forbidden;
 
-    const { refund_reason } = body;
+    const { refund_reason, expected_paid_cents } = body;
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
       const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
@@ -88,6 +91,13 @@ export async function PATCH(
       // lost, and an appointment that has not happened has not spent them
       if (treatment.status !== 'completed') {
         return treatmentError(409, 'refund_not_allowed', 'Only completed treatments can be refunded.')
+      }
+      // Somebody charged with the window open, and the patient would be given back less than they paid
+      if (expected_paid_cents !== undefined && expected_paid_cents !== getPaidCents(treatment)) {
+        return treatmentError(409, 'paid_changed', 'What was paid is not what is on screen anymore.', {
+          balance_cents: getTreatmentOutstandingBalanceCents(treatment),
+          price_cents: Number(treatment.price_cents ?? 0),
+        })
       }
 
       const refundedAt = new Date().toISOString()

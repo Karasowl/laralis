@@ -9,7 +9,7 @@ import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/li
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { treatmentError } from '../../errors';
-import { withoutConvexFields } from '../../treatment-row';
+import { getPaidCents, withoutConvexFields } from '../../treatment-row';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,9 +93,7 @@ export async function POST(
         )
       }
 
-      // Read from the balance, because some old ones do not say how much was paid
-      const currentPaid = Math.max(0, Number(treatment.price_cents ?? 0) - currentBalance)
-      const newPaid = currentPaid + amount_cents
+      const newPaid = getPaidCents(treatment) + amount_cents
       const newBalance = currentBalance - amount_cents
       const patch = {
         amount_paid_cents: newPaid,
