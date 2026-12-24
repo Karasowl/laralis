@@ -38,27 +38,23 @@ describe('buildChannelRoi', () => {
     expect(result.summary.bestChannel).toMatchObject({ name: 'Facebook' })
   })
 
-  it('shares only the marketing money without a campaign', () => {
+  it('does not charge anyone the marketing money without a campaign, so a free one stays free', () => {
     const result = buildChannelRoi({
       ...base,
       expenses: [...base.expenses, { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
     })
 
-    // Facebook has its own expenses, so all the money without a campaign is of the flyers
     expect(byId(result, 'fb').investmentCents).toBe(100000)
-    expect(byId(result, 'vol').investmentCents).toBe(40000)
-    const invested = result.channels.reduce((sum, channel) => sum + channel.investmentCents, 0)
-    expect(invested).toBe(result.summary.totalMarketingExpensesCents)
+    expect(byId(result, 'vol')).toMatchObject({ investmentCents: 0, roi: { value: null } })
   })
 
-  it('shares it by the patients that each campaign brought', () => {
+  it('counts who was new in the period and what they paid in it, not who came back', () => {
     const result = buildChannelRoi({
       ...base,
-      expenses: [{ amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
+      firstVisitDates: new Map(base.firstVisitDates).set('p1', '2026-05-02'),
     })
 
-    expect(byId(result, 'fb').investmentCents).toBe(30000)
-    expect(byId(result, 'vol').investmentCents).toBe(10000)
+    expect(byId(result, 'fb')).toMatchObject({ patients: 2, revenueCents: 100000, investmentCents: 100000 })
   })
 
   it('stops charging a campaign for an expense that is no longer marketing', () => {

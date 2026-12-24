@@ -110,6 +110,24 @@ describe('queries over joined data', () => {
     ])
   })
 
+  it('measures a campaign like the panel, with the patients who were new in the period', async () => {
+    const inPeriod = async (from: string, to: string) => (await query({
+      table: 'treatments',
+      filters: ['treatment_date', 'patient_first_completed_date'].flatMap((field) => [
+        { field, op: 'gte', value: from }, { field, op: 'lte', value: to },
+      ]),
+      group_by: ['patient_campaign_name'],
+      metrics: [{ op: 'count_distinct', field: 'patient_id' }],
+    })).results
+
+    expect(await inPeriod('2026-10-01', '2026-10-31')).toEqual([
+      { patient_campaign_name: 'Meta Octubre', count_distinct_patient_id: 1 },
+    ])
+    // The same person came back in November, and that is not a result of the campaign
+    expect(await inPeriod('2026-11-01', '2026-11-30')).toEqual([])
+    expect(buildDataToolsPrompt('2026-12-24')).toContain('patient_first_completed_date')
+  })
+
   it('resolves sources and referrals, and hides internal columns', async () => {
     const { results } = await query({ table: 'patients', filters: [{ field: 'id', op: 'eq', value: 'p2' }] })
     expect(results[0]).toMatchObject({ source_name: 'Referido', referred_by_name: 'Ana Luz' })

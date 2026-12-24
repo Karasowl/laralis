@@ -962,7 +962,6 @@
       "cac_no_spend": "No marketing spending in the period",
       "ratio_no_data": "Calculated once there is marketing spending, new patients and billed treatments",
       "roas_no_spend": "No spending linked to campaigns in the period",
-      "patients_count": "{count, plural, one {# patient} other {# patients}}",
       "new_patients_count": "{count, plural, one {# new patient} other {# new patients}}",
       "acquisition_by_day": "New patients per day",
       "acquisition_by_week": "New patients per week",
@@ -4846,7 +4845,7 @@
         "period": "Period",
         "investment": "Investment",
         "revenue": "Revenue",
-        "patients": "Patients",
+        "patients": "New patients",
         "roi": "ROI",
         "status": "Status"
       },
@@ -4855,7 +4854,7 @@
         "description": "Calculates ROI based on registered marketing expenses and revenue/patients from the same period. Make sure to categorize your marketing expenses correctly."
       },
       "campaign_roi_analysis": "Campaign ROI Analysis",
-      "individual_campaign_performance": "Performance of each marketing campaign",
+      "individual_campaign_performance": "What each campaign spent and what the new patients it brought paid in the period",
       "error_loading_campaigns": "Error loading campaign data",
       "status": {
         "active": "Active",

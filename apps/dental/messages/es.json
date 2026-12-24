@@ -1120,7 +1120,6 @@
       "cac_no_spend": "Sin gasto de marketing en el período",
       "ratio_no_data": "Se calcula cuando hay gasto de marketing, pacientes nuevos y tratamientos facturados",
       "roas_no_spend": "Sin gasto ligado a campañas en el período",
-      "patients_count": "{count, plural, one {# paciente} other {# pacientes}}",
       "new_patients_count": "{count, plural, one {# paciente nuevo} other {# pacientes nuevos}}",
       "acquisition_by_day": "Pacientes nuevos por día",
       "acquisition_by_week": "Pacientes nuevos por semana",
@@ -4857,7 +4856,7 @@
         "period": "Período",
         "investment": "Inversión",
         "revenue": "Ingresos",
-        "patients": "Pacientes",
+        "patients": "Pacientes nuevos",
         "roi": "ROI",
         "status": "Estado"
       },
@@ -4869,7 +4868,7 @@
         "tip": "Categoriza tus gastos como 'Marketing' o 'Publicidad' para incluirlos en el análisis"
       },
       "campaign_roi_analysis": "Análisis de ROI por Campaña",
-      "individual_campaign_performance": "Rendimiento de cada campaña de marketing",
+      "individual_campaign_performance": "Lo que gastó cada campaña y lo que pagaron en el período los pacientes nuevos que trajo",
       "error_loading_campaigns": "Error al cargar datos de campañas",
       "status": {
         "active": "Activa",

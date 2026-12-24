@@ -94,7 +94,7 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
       'Treatments and appointments (past and future). income_cents = money received, already 0 for the ones that were refunded or not completed: sum it for the income of any period. pending_balance_cents = what the patient still owes. price_cents = price agreed. cost_cents and profit_cents use the cost saved the day it was done, and a refunded one has its cost as a loss. To count patients who actually came, use count_distinct patient_id with status=completed.',
     fields: [
       'id', 'patient_id', 'patient_name', 'patient_acquisition_type', 'patient_campaign_name', 'patient_platform_name',
-      'patient_referred_by_name', 'patient_source_name', 'service_id',
+      'patient_referred_by_name', 'patient_source_name', 'patient_first_completed_date', 'service_id',
       'service_name', 'treatment_date', 'treatment_time', 'minutes', 'status', 'price_cents', 'income_cents',
       'pending_balance_cents', 'cost_cents', 'profit_cents', 'is_paid', 'is_refunded', 'lead_id',
       'tooth_number', 'notes', 'created_at',
@@ -110,6 +110,7 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
           patient_platform_name: 'platform_name',
           patient_referred_by_name: 'referred_by_name',
           patient_source_name: 'source_name',
+          patient_first_completed_date: 'first_completed_date',
         },
       },
       serviceNameJoin,
