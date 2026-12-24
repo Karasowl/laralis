@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { usePermissions } from '@/hooks/use-permissions'
+import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { findProblems, hasProblems, toForm, toRequest, type BookingForm, type FormProblems } from './booking-form'
 import { BookingHoursCard } from './BookingHoursCard'
 import { BookingLinkCard } from './BookingLinkCard'
@@ -29,6 +30,9 @@ export function BookingSettingsClient() {
   const [saving, setSaving] = useState(false)
   const [problems, setProblems] = useState(NO_PROBLEMS)
   const [slugError, setSlugError] = useState<string>()
+
+  const hasChanges = stored !== null && JSON.stringify(form) !== JSON.stringify(stored.form)
+  useUnsavedWork(hasChanges)
 
   const load = useCallback(async () => {
     setFailure(null)
@@ -58,7 +62,6 @@ export function BookingSettingsClient() {
     )
   }
 
-  const hasChanges = JSON.stringify(form) !== JSON.stringify(stored.form)
   const change = (next: Partial<BookingForm>) => {
     const changed = { ...form, ...next }
     setForm(changed)
