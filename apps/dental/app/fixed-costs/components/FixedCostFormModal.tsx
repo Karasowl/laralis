@@ -16,6 +16,7 @@ import { FormModal } from '@/components/ui/form-modal'
 import type { FixedCost, FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { centsToPesos } from '@/lib/money'
 import type { FixedCostFrequency } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { zFixedCostForm } from '@/lib/zod'
 import { toMonthlyCents } from '../monthly-amount'
 
@@ -111,7 +112,8 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
                     onValueChange={field.onChange}
                     // A category that is not in the list is still the one of this cost
                     placeholder={field.value ? nameOf(field.value) : t('categories.selectCategory')}
-                    className={fieldState.error && 'border-destructive'}
+                    // A long name takes more lines instead of leaving the field
+                    className={cn('h-auto min-h-11 py-2 text-left [overflow-wrap:anywhere]', fieldState.error && 'border-destructive')}
                   />
                   {fieldState.error && (
                     <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>
