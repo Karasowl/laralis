@@ -10,7 +10,7 @@ import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
 import { getClinicToday } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
-import { findPatientByContact, normalizeEmail } from '@/lib/patients/contact-match'
+import { answersTo, findPatientByContact, normalizeEmail } from '@/lib/patients/contact-match'
 import { idFromRequest } from '@/lib/patients/request-id'
 import { sendAllTreatmentCreatedNotifications } from '@/lib/sms/service'
 import {
@@ -290,7 +290,9 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
   const idOf = (patient: ImportedRecord) => String(patient.id ?? patient.legacyId)
 
   const known =
-    patients.find((patient) => booking.patient_id && idOf(patient) === booking.patient_id) ??
+    patients.find((patient) =>
+      booking.patient_id && idOf(patient) === booking.patient_id && answersTo(patient, booking.patient_name)
+    ) ??
     findPatientByContact(patients, {
       name: booking.patient_name,
       email: booking.patient_email,

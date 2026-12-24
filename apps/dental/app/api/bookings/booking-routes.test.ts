@@ -133,6 +133,11 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients[1]).toMatchObject({ id: patient_id, first_name: 'Luis', phone: '7221234567', email: null })
   })
 
+  it('looks again when the request points to a relative', async () => {
+    askedBy({ patient_id: 'ana', patient_name: 'Luis López', patient_phone: '7221234567' })
+    expect((await confirm()).patient_id).not.toBe('ana')
+  })
+
   it('leaves the first visit for when it happens, and knows the patient since they asked', async () => {
     // 20:30 on the 5th in Mexico
     askedBy({ created_at: '2026-06-06T02:30:00.000Z' })

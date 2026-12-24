@@ -36,4 +36,41 @@ describe('findPatientByContact', () => {
     expect(find('Rosa', {})).toBeNull()
     expect(find('', { email: ' ', phone: '' })).toBeNull()
   })
+
+  describe('in a family that shares a phone', () => {
+    const phone = '722 555 0199'
+    const among = (names: Array<[string, string]>, asking: string) => findPatientByContact(
+      names.map(([first_name, last_name]) => ({ first_name, last_name, phone })), { name: asking, phone }
+    )
+    const isKnown = (first: string, last: string, asking: string) => among([[first, last]], asking) !== null
+
+    it('does not mix two who only have some words in common', () => {
+      expect(isKnown('Ana', 'López Ruiz', 'Ana Martínez López')).toBe(false)
+      expect(isKnown('María Elena', 'Ruiz Soto', 'María José Torres Ruiz')).toBe(false)
+      expect(isKnown('José Luis', 'Pérez', 'José Antonio Pérez')).toBe(false)
+      expect(isKnown('María', 'Santiago', 'Santiago López')).toBe(false)
+      expect(isKnown('Marta', 'Ramírez', 'Ramírez Hugo')).toBe(false)
+    })
+
+    it('does not take a last name for a first one', () => {
+      expect(isKnown('María', 'Santiago', 'Santiago')).toBe(false)
+      expect(isKnown('Marta', 'Ramírez', 'Ramírez')).toBe(false)
+    })
+
+    it('knows who writes their name short, long or the other way around', () => {
+      expect(isKnown('Ana', 'López Ruiz', 'Ana López')).toBe(true)
+      expect(isKnown('Ana', 'López', 'Ana María López Ruiz')).toBe(true)
+      expect(isKnown('Hugo', 'Ramírez', 'Ramírez Hugo')).toBe(true)
+      expect(isKnown('Pedro', 'Sáenz', 'Dr. Pedro Sáenz')).toBe(true)
+    })
+
+    it('takes the one with that whole name before one who looks like it', () => {
+      const family: Array<[string, string]> = [['Ana', 'López Ruiz'], ['Ana', 'López']]
+      expect(among(family, 'Ana López')).toMatchObject({ last_name: 'López' })
+    })
+
+    it('takes nobody when it could be two of them', () => {
+      expect(among([['Ana', 'López Ruiz'], ['Ana', 'Ruiz Mora']], 'Ana')).toBeNull()
+    })
+  })
 })

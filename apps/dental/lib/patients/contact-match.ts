@@ -32,16 +32,31 @@ function nameWords(...names: Array<string | null | undefined>): string[] {
 }
 
 /**
- * The patient with that email or phone who also answers to that first name. A family shares a
- * phone: without the name, the appointment of a son would end up in the record of his mother.
+ * Whether that name is the one of the patient, maybe with fewer words: "Ana López" is Ana López
+ * Ruiz, and Ana Martínez López is not. A last name alone says nobody in the family.
+ */
+export function answersTo(patient: PatientRecord, name: string): boolean {
+  const asked = nameWords(name)
+  const known = nameWords(patient.first_name, patient.last_name)
+  const [shorter, longer] = asked.length < known.length ? [asked, known] : [known, asked]
+  return shorter.every((word) => longer.includes(word)) &&
+    nameWords(patient.first_name).some((word) => asked.includes(word))
+}
+
+/**
+ * The patient with that email or phone who also answers to that name. A family shares a phone:
+ * without the name, the appointment of a daughter would end up in the record of her mother, and
+ * what she owes too. When it could be more than one, it is nobody.
  */
 export function findPatientByContact<T extends PatientRecord>(patients: T[], contact: PatientContact): T | null {
   const email = normalizeEmail(contact.email)
   const phone = normalizePhone(contact.phone)
-  const [firstName] = nameWords(contact.name)
 
-  return patients.find((patient) =>
+  const candidates = patients.filter((patient) =>
     ((email && normalizeEmail(patient.email) === email) || (phone && normalizePhone(patient.phone) === phone)) &&
-    nameWords(patient.first_name, patient.last_name).includes(firstName)
-  ) ?? null
+    answersTo(patient, contact.name)
+  )
+  const wordCount = nameWords(contact.name).length
+  const sameName = candidates.find((patient) => nameWords(patient.first_name, patient.last_name).length === wordCount)
+  return sameName ?? (candidates.length === 1 ? candidates[0] : null)
 }
