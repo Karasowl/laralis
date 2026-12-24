@@ -4123,11 +4123,12 @@
             "formula": "(Profit ÷ Total Cost) × 100",
             "explanation": "Average return on investment for your services. A 100% ROI means you double your investment."
           }
-        }
+        },
+        "totalTreatments": "Total Treatments"
       },
       "tabs": {
         "total": "Total Profit",
-        "unit": "Per Sale",
+        "unit": "Per Treatment",
         "matrix": "Matrix",
         "opportunities": "Opportunities"
       },
@@ -4138,20 +4139,21 @@
         "avgPerSale": "{amount}/sale"
       },
       "profitPerUnit": {
-        "title": "Services by Profit per Sale",
-        "description": "Identify hidden gems: high profit but low sales",
+        "title": "Services by Profit per Treatment",
+        "description": "Identify hidden gems: high profit but few treatments",
         "lowVolume": "Low volume",
         "sold": "{count} sold",
-        "perSale": "per sale"
+        "perSale": "per sale",
+        "perTreatment": "per treatment"
       },
       "matrix": {
-        "stars": "⭐ Stars",
+        "stars": "Stars",
         "starsDesc": "High profit, high frequency - Keep it up!",
-        "gems": "💎 Hidden Gems",
+        "gems": "Hidden Gems",
         "gemsDesc": "High profit, low frequency - Promote more!",
-        "volume": "🔄 Volume",
+        "volume": "Volume",
         "volumeDesc": "Low profit, high frequency - Optimize pricing",
-        "review": "⚠️ Review",
+        "review": "Review",
         "reviewDesc": "Low profit, low frequency - Evaluate if worth keeping",
         "sales": "sales",
         "perSale": "sale"
@@ -4159,8 +4161,8 @@
       "opportunities": {
         "title": "Growth Opportunities",
         "description": "Money you're leaving on the table",
-        "hiddenGems": "💎 Hidden Gems - Untapped Potential",
-        "needsAction": "⚠️ Services Needing Action",
+        "hiddenGems": "Hidden Gems: Untapped Potential",
+        "needsAction": "Services Needing Action",
         "current": "Current profit",
         "ifDouble": "If you double sales",
         "potential": "Annual potential",
@@ -4170,8 +4172,22 @@
         "reviewPricing": "Review pricing or reduce costs",
         "sales": "sales",
         "month": "month",
-        "year": "year"
-      }
+        "year": "year",
+        "empty": "No services to promote or review in this period",
+        "ifDoubled": "If you double the treatments: +{amount}",
+        "yearAtThisPace": "At this pace, in a year: +{amount}",
+        "profitPerTreatment": "Profit per treatment: {amount}"
+      },
+      "category": {
+        "star": "Star",
+        "gem": "Hidden gem",
+        "volume": "Volume",
+        "review": "Review"
+      },
+      "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}",
+      "perTreatment": "{amount}/treatment",
+      "perHour": "{amount}/hour",
+      "roiValue": "ROI: {value}"
     },
     "profitSimulator": {
       "title": "Monthly Profit Simulator",

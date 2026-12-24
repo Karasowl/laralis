@@ -4391,11 +4391,12 @@
             "formula": "(Ganancia ÷ Costo Total) × 100",
             "explanation": "Retorno sobre la inversión promedio de tus servicios. Un ROI del 100% significa que duplicas tu inversión."
           }
-        }
+        },
+        "totalTreatments": "Tratamientos Totales"
       },
       "tabs": {
         "total": "Ganancia Total",
-        "unit": "Por Venta",
+        "unit": "Por Tratamiento",
         "matrix": "Matriz",
         "opportunities": "Oportunidades"
       },
@@ -4406,20 +4407,21 @@
         "avgPerSale": "{amount}/venta"
       },
       "profitPerUnit": {
-        "title": "Servicios por Ganancia por Venta",
-        "description": "Identifica joyas ocultas: alta ganancia pero pocas ventas",
+        "title": "Servicios por Ganancia por Tratamiento",
+        "description": "Identifica joyas ocultas: alta ganancia pero pocos tratamientos",
         "lowVolume": "Bajo volumen",
         "sold": "{count} vendidos",
-        "perSale": "por venta"
+        "perSale": "por venta",
+        "perTreatment": "por tratamiento"
       },
       "matrix": {
-        "stars": "⭐ Estrellas",
+        "stars": "Estrellas",
         "starsDesc": "Alta ganancia, alta frecuencia - ¡Mantener!",
-        "gems": "💎 Joyas Ocultas",
+        "gems": "Joyas Ocultas",
         "gemsDesc": "Alta ganancia, baja frecuencia - ¡Promocionar!",
-        "volume": "🔄 Volumen",
+        "volume": "Volumen",
         "volumeDesc": "Baja ganancia, alta frecuencia - Optimizar precio",
-        "review": "⚠️ Revisar",
+        "review": "Revisar",
         "reviewDesc": "Baja ganancia, baja frecuencia - Evaluar si mantener",
         "sales": "ventas",
         "perSale": "venta"
@@ -4427,8 +4429,8 @@
       "opportunities": {
         "title": "Oportunidades de Crecimiento",
         "description": "Dinero que estás dejando sobre la mesa",
-        "hiddenGems": "💎 Joyas Ocultas - Potencial sin explotar",
-        "needsAction": "⚠️ Servicios que Necesitan Acción",
+        "hiddenGems": "Joyas Ocultas: potencial sin explotar",
+        "needsAction": "Servicios que Necesitan Acción",
         "current": "Ganancia actual",
         "ifDouble": "Si duplicas ventas",
         "potential": "Potencial anual",
@@ -4438,8 +4440,22 @@
         "reviewPricing": "Revisar precio o reducir costos",
         "sales": "ventas",
         "month": "mes",
-        "year": "año"
-      }
+        "year": "año",
+        "empty": "En este período no hay servicios que convenga promover ni revisar",
+        "ifDoubled": "Si duplicas los tratamientos: +{amount}",
+        "yearAtThisPace": "A este ritmo, en un año: +{amount}",
+        "profitPerTreatment": "Ganancia por tratamiento: {amount}"
+      },
+      "category": {
+        "star": "Estrella",
+        "gem": "Joya oculta",
+        "volume": "Volumen",
+        "review": "Revisar"
+      },
+      "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}",
+      "perTreatment": "{amount}/tratamiento",
+      "perHour": "{amount}/hora",
+      "roiValue": "ROI: {value}"
     },
     "profitSimulator": {
       "title": "Simulador de Ganancia Mensual",

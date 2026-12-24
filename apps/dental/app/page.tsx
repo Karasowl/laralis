@@ -16,14 +16,14 @@ import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
 import { SmartFilters, detectPreset } from '@/components/ui/smart-filters'
 import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
 import { MarketingROISimple } from '@/components/dashboard/MarketingROISimple'
-import { ServiceROIAnalysis } from '@/components/dashboard/ServiceROIAnalysis'
-// ProfitabilitySummary removed (Bug #24) - ServiceROIAnalysis already includes summary cards
 import { MarketingMetrics } from '@/components/dashboard/marketing/MarketingMetrics'
 import { AcquisitionTrendsChart } from '@/components/dashboard/marketing/AcquisitionTrendsChart'
 import { ChannelROIChart } from '@/components/dashboard/marketing/ChannelROIChart'
 import { CACTrendChart } from '@/components/dashboard/marketing/CACTrendChart'
 import { CampaignROISection } from '@/components/dashboard/CampaignROISection'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
+import { PanelTab } from '@/components/dashboard/panel/PanelTab'
+import { ProfitabilityTab } from '@/components/dashboard/panel/ProfitabilityTab'
 import { isCurrentCalendarMonth, periodLabelFor } from '@/components/dashboard/panel/panel-period'
 import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
 import { MonthlyProfitSimulator } from '@/components/dashboard/MonthlyProfitSimulator'
@@ -36,7 +36,6 @@ import { useDashboard } from '@/hooks/use-dashboard'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useReports } from '@/hooks/use-reports'
 import { useEquilibrium } from '@/hooks/use-equilibrium'
-import { useServiceROI } from '@/hooks/use-service-roi'
 import { useMarketingMetrics } from '@/hooks/use-marketing-metrics'
 import { useCACTrend } from '@/hooks/use-cac-trend'
 import { useChannelROI } from '@/hooks/use-channel-roi'
@@ -190,15 +189,6 @@ export default function InsightsPage() {
     endDate: range.to
   })
 
-  const {
-    data: roiData,
-    loading: roiLoading
-  } = useServiceROI({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
   // Marketing hooks
   const {
     data: marketingMetrics,
@@ -270,10 +260,6 @@ export default function InsightsPage() {
   })
 
   useEffect(() => {
-    console.log('[Dashboard] useServiceROI - clinicId:', currentClinic?.id, 'data:', roiData, 'loading:', roiLoading)
-  }, [currentClinic?.id, roiData, roiLoading])
-
-  useEffect(() => {
     setMounted(true)
   }, [])
 
@@ -320,6 +306,11 @@ export default function InsightsPage() {
   }, [periodLabel, t])
 
   const isLoading = dashboardLoading || reportsLoading || equilibriumLoading || profitAnalysisLoading || plannedVsActualLoading
+  const panelTab = {
+    dataKey: dashboardClinicId ? `${dashboardClinicId}|${range.from}|${range.to}` : null,
+    skeleton: <DashboardSkeleton />,
+  }
+
   if (permissionsLoading) {
     return (
       <AppLayout>
@@ -646,10 +637,9 @@ export default function InsightsPage() {
             )}
           </TabsContent>
 
-          <TabsContent value="profitability" className="space-y-6">
-            {/* Full ROI Analysis (includes summary cards - Bug #24 fix: removed duplicate ProfitabilitySummary) */}
-            <ServiceROIAnalysis data={roiData} loading={roiLoading} />
-          </TabsContent>
+          <PanelTab {...panelTab} value="profitability" active={tab === 'profitability'}>
+            {dashboardClinicId && <ProfitabilityTab clinicId={dashboardClinicId} range={range} />}
+          </PanelTab>
 
           <TabsContent value="advanced">
             <ReportsAdvanced
