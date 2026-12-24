@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { canRefundTreatment } from '@/lib/calc/treatment-payment';
 import { storeMoney } from '@/lib/patients/patient-credit';
 import { treatmentError } from '../../errors';
 import { moneyOfNow, toRefundFields, withLatest } from '../../treatment-money';
@@ -46,6 +47,9 @@ async function refundTreatment(
   // lost, and an appointment that has not happened has not spent them
   if (treatment.status !== 'completed') {
     return treatmentError(409, 'refund_not_allowed', 'Only completed treatments can be refunded.');
+  }
+  if (!canRefundTreatment(treatment)) {
+    return treatmentError(409, 'nothing_to_refund', 'Nothing was paid. Cancel it instead.');
   }
   // Somebody charged with the window open, and the patient would be given back less than they paid
   if (expected_paid_cents !== undefined && expected_paid_cents !== getPaidCents(treatment)) {

@@ -684,6 +684,15 @@ describe('charging and refunding', () => {
     expect(saved('booked')?.is_refunded).toBeFalsy()
   })
 
+  it('has nothing to give back when nobody has paid', async () => {
+    Object.assign(saved('booked')!, { status: 'completed', amount_paid_cents: 0, pending_balance_cents: 100000 })
+    const response = await REFUND(request('PATCH', { refund_reason: 'x', expected_paid_cents: 40000 }), on('booked'))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'nothing_to_refund' })
+    expect(saved('booked')?.is_refunded).toBeFalsy()
+  })
+
   it.each([
     ['one of today', { amount_paid_cents: 40000 }],
     ['an old one that does not say what was paid', { amount_paid_cents: undefined }],

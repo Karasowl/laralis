@@ -3765,6 +3765,7 @@
       "patientNotFound": "Ese paciente ya no existe en esta clínica",
       "paymentNotAllowed": "No se puede cobrar un tratamiento cancelado o reembolsado",
       "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
+      "nothingToRefund": "Este tratamiento no tiene nada cobrado. Para quitarlo, cámbialo a Cancelado.",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
       "serviceNotFound": "Ese servicio ya no existe en esta clínica",
       "treatmentNotFound": "Este tratamiento ya no existe en esta clínica",

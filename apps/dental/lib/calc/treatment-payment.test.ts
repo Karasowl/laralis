@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  canRefundTreatment,
   canRegisterTreatmentPayment,
   deriveTreatmentPaymentState,
   getTreatmentOutstandingBalanceCents,
@@ -75,5 +76,21 @@ describe('treatment payment availability', () => {
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 500, status: 'cancelled' })).toBe(false)
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 500, is_refunded: true })).toBe(false)
     expect(canRegisterTreatmentPayment({ pending_balance_cents: 0, status: 'completed' })).toBe(false)
+  })
+})
+
+describe('canRefundTreatment', () => {
+  const done = { status: 'completed', price_cents: 100000 }
+
+  it.each([
+    ['paid', { ...done, pending_balance_cents: 0 }, true],
+    ['paid in part', { ...done, pending_balance_cents: 99999 }, true],
+    ['an old one without a balance', { ...done, amount_paid_cents: 40000 }, true],
+    ['owing everything', { ...done, pending_balance_cents: 100000 }, false],
+    ['free', { ...done, price_cents: 0, pending_balance_cents: 0 }, false],
+    ['already refunded', { ...done, pending_balance_cents: 0, is_refunded: true }, false],
+    ['an appointment with its deposit', { ...done, status: 'scheduled', pending_balance_cents: 50000 }, false],
+  ])('%s: %#', (_name, treatment, expected) => {
+    expect(canRefundTreatment(treatment)).toBe(expected)
   })
 })

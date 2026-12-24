@@ -57,3 +57,9 @@ export function canRegisterTreatmentPayment(
   if (treatment.is_refunded || isCancelledStatus(treatment.status)) return false
   return getTreatmentOutstandingBalanceCents(treatment) > 0
 }
+
+/** Only what is done and has something paid. For the rest there is nothing to give back, and it is cancelled */
+export function canRefundTreatment(treatment: TreatmentPaymentSnapshot): boolean {
+  if (treatment.is_refunded || treatment.status !== 'completed') return false
+  return Math.round(treatment.price_cents ?? 0) > getTreatmentOutstandingBalanceCents(treatment)
+}

@@ -91,7 +91,9 @@ export interface Charge {
   balanceCents: number
 }
 
-const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
+const FINAL_REASONS = [
+  'ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'nothing_to_refund', 'payment_not_allowed', 'refund_not_allowed',
+]
 
 /** These ones have a window that asks the person, so they need no message */
 const ASKED_IN_A_WINDOW = ['money_answer_required', 'credit_used']

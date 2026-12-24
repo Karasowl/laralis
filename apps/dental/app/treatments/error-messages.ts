@@ -19,6 +19,7 @@ const MESSAGE_KEYS: Record<TreatmentErrorCode, string> = {
   minutes_required: 'treatments.errors.minutesInvalid',
   money_answer_required: 'treatments.errors.moneyAnswerRequired',
   not_enough_credit: 'treatments.errors.notEnoughCredit',
+  nothing_to_refund: 'treatments.errors.nothingToRefund',
   paid_changed: 'treatments.errors.paidChanged',
   paid_with_credit: 'treatments.errors.paidWithCredit',
   patient_not_found: 'treatments.errors.patientNotFound',

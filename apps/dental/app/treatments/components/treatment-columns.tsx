@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import type { Column } from '@/components/ui/DataTable'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Treatment } from '@/hooks/use-treatments'
-import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { canRefundTreatment, canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
 import { formatCurrency } from '@/lib/money'
@@ -168,11 +168,10 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       render: (_value, treatment) => {
         const pay = onPay && canRegisterTreatmentPayment(treatment) ? () => onPay(treatment) : undefined
         const payLabel = t('treatments.payment.registerPayment')
-        const canRefund = treatment.status === 'completed' && !treatment.is_refunded
         const menu = [
           ...(onEdit ? [createEditAction(() => onEdit(treatment), t('common.edit'))] : []),
           ...(pay ? [{ icon: <CreditCard className="h-4 w-4" />, label: payLabel, onClick: pay }] : []),
-          ...(onRefund && canRefund ? [createRefundAction(() => onRefund(treatment), t('treatments.refund.button'))] : []),
+          ...(onRefund && canRefundTreatment(treatment) ? [createRefundAction(() => onRefund(treatment), t('treatments.refund.button'))] : []),
           ...(onDelete ? [createDeleteAction(() => onDelete(treatment), t('common.delete'))] : []),
         ]
 

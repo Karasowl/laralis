@@ -17,6 +17,7 @@ export type TreatmentErrorCode =
   | 'minutes_required'
   | 'money_answer_required'
   | 'not_enough_credit'
+  | 'nothing_to_refund'
   | 'paid_changed'
   | 'paid_with_credit'
   | 'patient_not_found'

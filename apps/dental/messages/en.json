@@ -3543,6 +3543,7 @@
       "patientNotFound": "That patient no longer exists in this clinic",
       "paymentNotAllowed": "A cancelled or refunded treatment cannot be charged",
       "refundNotAllowed": "Only a completed treatment can be refunded",
+      "nothingToRefund": "Nothing was paid for this treatment. To remove it, change it to Cancelled.",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
       "serviceNotFound": "That service no longer exists in this clinic",
       "treatmentNotFound": "This treatment no longer exists in this clinic",
