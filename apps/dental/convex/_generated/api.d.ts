@@ -19,6 +19,7 @@ import type * as lib_recurringDates from "../lib/recurringDates.js";
 import type * as migration from "../migration.js";
 import type * as mirroredTables from "../mirroredTables.js";
 import type * as recurringExpenses from "../recurringExpenses.js";
+import type * as rowBatch from "../rowBatch.js";
 import type * as testHelpers from "../testHelpers.js";
 import type * as treatmentList from "../treatmentList.js";
 
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   migration: typeof migration;
   mirroredTables: typeof mirroredTables;
   recurringExpenses: typeof recurringExpenses;
+  rowBatch: typeof rowBatch;
   testHelpers: typeof testHelpers;
   treatmentList: typeof treatmentList;
 }>;

@@ -79,7 +79,7 @@ function sameRow(left: unknown, right: unknown): boolean {
     return left.length === right.length && left.every((item, index) => sameRow(item, right[index]))
   }
   if (!isObject(left) || !isObject(right)) return false
-  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => sameRow(left[key], right[key]))
+  return Object.keys({ ...left, ...right }).every((key) => sameRow(left[key], right[key]))
 }
 
 /** Reminders already sent, cancelled or late must never go out because of a restore. */
@@ -142,7 +142,7 @@ export function planRestore(params: {
 
     const trusted = format >= 2 || !INCOMPLETE_IN_FORMAT_1.has(table)
     if (onlyAdds || !trusted) continue
-    const extra = [...today.keys()].filter((id) => !saved.has(id))
+    const extra = Array.from(today.keys()).filter((id) => !saved.has(id))
     extra.forEach((id) => removals.push({ op: 'delete', table, id }))
     if (extra.length > 0) plan.removed[table] = extra.length
   }
@@ -151,13 +151,12 @@ export function planRestore(params: {
   return plan
 }
 
-/** The clinic as it has to be stored to recover its settings, or null if nothing changes. */
+/**
+ * The clinic as it has to be stored to recover its settings, or null if nothing changes.
+ * A setting that did not exist yet when the backup was made goes back to not existing.
+ */
 export function restoredClinic(clinic: StoredRow, settings: Json): StoredRow | null {
-  const next = { ...clinic, ...(withCurrentCredentials(settings, clinic) as Json), id: clinic.id }
-  for (const key of CLINIC_IDENTITY) next[key as keyof typeof next] = clinic[key] as never
-  // A setting that did not exist yet when the backup was made goes back to not existing.
-  for (const key of Object.keys(clinic)) {
-    if (!(key in settings) && !CLINIC_IDENTITY.includes(key) && !SECRET_FIELD.test(key)) delete next[key as keyof typeof next]
-  }
+  const identity = Object.fromEntries(Object.entries(clinic).filter(([key]) => CLINIC_IDENTITY.includes(key)))
+  const next = { ...(withCurrentCredentials(settings, clinic) as Json), ...identity, id: clinic.id }
   return sameRow(next, clinic) ? null : next
 }

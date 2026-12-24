@@ -1,0 +1,164 @@
+import { createHash } from 'crypto'
+import { gzip, ungzip } from 'pako'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
+
+import { fakeConvex, fakeConvexServer } from '@/tests/helpers/fake-convex'
+import { createBackup, deleteExpiredBackups, openBackup, restoreBackup } from './convex-backup'
+
+const actor = { userId: 'owner', userEmail: 'owner@laralis.test' }
+const manual = { type: 'manual' as const, ...actor }
+const replace = { mode: 'replace' as const, createBackupFirst: true }
+
+const fileOf = (id: string) => fakeConvex.files.get(`clinic-snapshots/a/snapshots/${id}.json.gz`)!
+
+/** Everything except the backups themselves. */
+function state() {
+  const everything = fakeConvex.dump()
+  delete everything.clinic_snapshots
+  return everything
+}
+
+function seed() {
+  fakeConvex.seed('clinics', [
+    {
+      id: 'a',
+      workspace_id: 'ws',
+      name: 'Centro',
+      booking_config: { enabled: true },
+      notification_settings: { sms: { twilio_auth_token: 'secret-token' } },
+    },
+    { id: 'b', workspace_id: 'ws', name: 'Norte' },
+  ])
+  fakeConvex.seed('patients', [
+    { id: 'p1', clinic_id: 'a', first_name: 'Ana', phone: '555' },
+    { id: 'p2', clinic_id: 'a', first_name: 'Beto' },
+    { id: 'pb', clinic_id: 'b', first_name: 'Otra' },
+  ])
+  fakeConvex.seed('services', [{ id: 's1', clinic_id: 'a', price_cents: 50000 }])
+  fakeConvex.seed('service_supplies', [{ id: 'r1', service_id: 's1', supply_id: 'x', qty: 2 }])
+  fakeConvex.seed('treatments', [{ id: 't1', clinic_id: 'a', patient_id: 'p1', snapshot_costs: { 'a.b': 1 } }])
+  fakeConvex.seed('categories', [{ id: 'shared', clinic_id: null, name: 'Shared' }])
+  fakeConvex.seed('clinic_users', [{ id: 'm1', clinic_id: 'a', user_id: 'assistant', is_active: true }])
+}
+
+describe('backups on Convex', () => {
+  beforeEach(() => {
+    vi.stubEnv('CONVEX_AUTH_BRIDGE_SECRET', 'secret')
+    fakeConvex.reset()
+    seed()
+  })
+
+  it('goes back exactly to the day of the backup, and the restore can be undone', async () => {
+    const original = state()
+    const { snapshotId } = await createBackup('a', manual)
+
+    await fakeConvexServer.patchConvexDocumentByLegacyId('patients', 'p1', { first_name: 'Changed', email: 'new@laralis.test' })
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('patients', 'p2')
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('service_supplies', 'r1')
+    fakeConvex.seed('patients', [{ id: 'p3', clinic_id: 'a', first_name: 'Later' }])
+    fakeConvex.seed('prescriptions', [{ id: 'rx', clinic_id: 'a', patient_id: 'p3' }])
+    fakeConvex.seed('prescription_items', [{ id: 'rx-item', prescription_id: 'rx' }])
+    await fakeConvexServer.patchConvexDocumentByLegacyId('clinics', 'a', { booking_config: { enabled: false } })
+    const changed = state()
+
+    const restored = await restoreBackup('a', fileOf(snapshotId), replace, actor)
+    expect(restored.success).toBe(true)
+    expect(state()).toEqual(original)
+
+    await restoreBackup('a', fileOf(restored.preRestoreSnapshotId!), replace, actor)
+    expect(state()).toEqual(changed)
+  })
+
+  it('does not give back access to someone removed after the backup', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    await fakeConvexServer.patchConvexDocumentByLegacyId('clinic_users', 'm1', { is_active: false })
+
+    await restoreBackup('a', fileOf(snapshotId), replace, actor)
+    expect(fakeConvex.rows('clinic_users')[0].is_active).toBe(false)
+  })
+
+  it('keeps credentials out of the file and in the clinic', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    expect(ungzip(fileOf(snapshotId), { to: 'string' })).not.toContain('secret-token')
+
+    await fakeConvexServer.patchConvexDocumentByLegacyId('clinics', 'a', { name: 'Other' })
+    await restoreBackup('a', fileOf(snapshotId), replace, actor)
+    expect(fakeConvex.rows('clinics')[0]).toMatchObject({
+      name: 'Centro',
+      notification_settings: { sms: { twilio_auth_token: 'secret-token' } },
+    })
+  })
+
+  it('changes nothing when the restore fails', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('patients', 'p1')
+    const before = state()
+    fakeConvex.failOnBatch(1)
+
+    await expect(restoreBackup('a', fileOf(snapshotId), replace, actor)).rejects.toThrow('connection lost')
+    expect(state()).toEqual(before)
+  })
+
+  it('changes nothing when the safety copy cannot be saved', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('patients', 'p1')
+    const before = state()
+    const upload = vi.spyOn(fakeConvexServer, 'uploadConvexStorageObject').mockRejectedValueOnce(new Error('no space'))
+
+    await expect(restoreBackup('a', fileOf(snapshotId), replace, actor)).rejects.toThrow('no space')
+    expect(state()).toEqual(before)
+    upload.mockRestore()
+  })
+
+  it('does not list a backup whose file could not be stored', async () => {
+    const upload = vi.spyOn(fakeConvexServer, 'uploadConvexStorageObject').mockRejectedValueOnce(new Error('no space'))
+    await expect(createBackup('a', manual)).rejects.toThrow('no space')
+    expect(fakeConvex.rows('clinic_snapshots')).toEqual([])
+    upload.mockRestore()
+  })
+
+  it('detects one changed value and a file of another clinic', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    const file = fileOf(snapshotId)
+    const tampered = gzip(ungzip(file, { to: 'string' }).replace('50000', '10000'))
+
+    expect(() => openBackup(tampered, 'a')).toThrow(/checksum/i)
+    expect(() => openBackup(file.slice(0, 40), 'a')).toThrow(/damaged/i)
+    expect(() => openBackup(file, 'b')).toThrow(/another clinic/i)
+  })
+
+  it('restores a backup made before this format without touching the recipes it never had', async () => {
+    const data = { patients: [{ id: 'p1', clinic_id: 'a', first_name: 'Ana', phone: '555' }], service_supplies: [], services: [] }
+    const bundle = createHash('sha256').update(JSON.stringify(data, Object.keys(data).sort())).digest('hex')
+    const old = gzip(JSON.stringify({ metadata: { clinicId: 'a', checksums: { bundle } }, manifest: {}, data }))
+
+    const result = await restoreBackup('a', old, replace, actor)
+    expect(result.warnings).toEqual(['RECIPES_NOT_IN_BACKUP'])
+    expect(fakeConvex.rows('patients').map((row) => row.id)).toEqual(['p1', 'pb'])
+    expect(fakeConvex.rows('service_supplies')).toHaveLength(1)
+    // A table that the old backup does not mention stays as it is.
+    expect(fakeConvex.rows('treatments')).toHaveLength(1)
+  })
+
+  it('only counts in a trial run', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('patients', 'p1')
+    const before = fakeConvex.dump()
+
+    const result = await restoreBackup('a', fileOf(snapshotId), { ...replace, dryRun: true }, actor)
+    expect(result.restoredRecords.patients).toBe(2)
+    expect(fakeConvex.dump()).toEqual(before)
+  })
+
+  it('deletes the backups older than 30 days with their files', async () => {
+    const { snapshotId } = await createBackup('a', manual)
+    const inDays = (days: number) => Date.now() + days * 24 * 60 * 60 * 1000
+
+    expect(await deleteExpiredBackups('a', inDays(29))).toBe(0)
+    expect(await deleteExpiredBackups('a', inDays(31))).toBe(1)
+    expect(fakeConvex.rows('clinic_snapshots')).toEqual([])
+    expect(fileOf(snapshotId)).toBeUndefined()
+  })
+})

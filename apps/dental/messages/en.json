@@ -2161,20 +2161,20 @@
     },
     "reset": {
       "title": "Reset & Delete",
-      "subtitle": "Delete clinic data or close your account permanently",
+      "subtitle": "Delete the data of a clinic, or your account",
       "description": "Delete clinic data or permanently close your account",
       "warning": "Warning",
-      "warning_description": "These actions cannot be undone. All data will be permanently deleted.",
-      "delete_all_data_title": "Delete All Clinic Data",
-      "delete_all_data_description": "Remove all data from the current clinic and start fresh.",
-      "delete_all_data_button": "Delete All Clinic Data",
-      "data_will_be_deleted": "The following data will be permanently deleted",
+      "warning_description": "What you delete here cannot be recovered with an undo button.",
+      "delete_all_data_title": "Empty this clinic",
+      "delete_all_data_description": "Deletes all the data of {clinic} and leaves it as new. Your other clinics do not change.",
+      "delete_all_data_button": "Empty this clinic",
+      "data_will_be_deleted": "Deleted from this clinic",
       "data_item_patients": "All patients and their history",
       "data_item_treatments": "All treatments and procedures",
       "data_item_expenses": "All expenses and financial records",
       "data_item_services": "All services and their configurations",
       "data_item_supplies": "All supplies and inventory",
-      "data_item_all_config": "All clinic settings and configurations",
+      "data_item_all_config": "All settings: hours, online booking, notices and discounts",
       "delete_account_title": "Delete Account Permanently",
       "delete_account_description": "Close your account and delete all associated data.",
       "delete_account_button": "Delete My Account",
@@ -2183,19 +2183,21 @@
       "account_item_workspaces": "All workspaces you own",
       "account_item_clinics": "All clinic configurations",
       "account_item_no_recovery": "This action cannot be recovered",
-      "confirm_delete_all_data": "Confirm Data Deletion",
-      "confirm_delete_all_data_description": "This will permanently delete all data from your current clinic. This action cannot be undone.",
+      "confirm_delete_all_data": "Empty {clinic}?",
+      "confirm_delete_all_data_description": "The patients, treatments, expenses, services, supplies, assets and settings of {clinic} will be deleted.",
       "confirm_delete_account": "Confirm Account Deletion",
       "confirm_delete_account_description": "This will permanently delete your account and all associated data. You will not be able to recover this information.",
       "type_delete_to_confirm": "Type DELETE to confirm",
-      "yes_delete": "Yes, Delete Data",
+      "yes_delete": "Yes, empty it",
       "yes_delete_account": "Yes, Delete My Account",
       "deleting": "Deleting...",
-      "data_deleted_success": "All clinic data has been deleted successfully",
+      "data_deleted_success": "The clinic is now empty",
       "account_deleted_success": "Your account has been deleted. Redirecting...",
-      "delete_error": "An error occurred while deleting. Please try again.",
+      "delete_error": "The clinic could not be emptied. Nothing was deleted. Try again.",
       "no_clinic": "No clinic selected",
-      "delete_placeholder": "DELETE"
+      "delete_placeholder": "DELETE",
+      "data_kept": "Your team and its permissions, the name and contact details of the clinic, and the backups that already exist, for their 30 days, are kept.",
+      "not_allowed": "You are not allowed to empty this clinic."
     },
     "backup": "Backup & Restore",
     "fixedCostsDesc": "Recurring monthly expenses",
@@ -2514,6 +2516,10 @@
       "settings_time": "Working time settings",
       "marketing_campaigns": "Marketing campaigns",
       "marketing_campaign_status_history": "Campaign status history"
+    },
+    "confirm": {
+      "typeToConfirm": "Type {phrase} to confirm",
+      "working": "Working..."
     }
   },
   "patients": {
@@ -4663,17 +4669,17 @@
     }
   },
   "snapshots": {
-    "pageTitle": "Snapshots",
-    "pageDescription": "Create and restore clinic backup snapshots",
-    "title": "Clinic Snapshots",
-    "description": "Create point-in-time backups of your clinic data. Snapshots capture all your patients, treatments, services, expenses, and configurations.",
+    "pageTitle": "Backups",
+    "pageDescription": "Save a copy of the clinic and go back to it if something goes wrong",
+    "title": "Clinic backups",
+    "description": "Each backup keeps the patients, treatments, services, expenses and settings of the clinic as they were at that moment.",
     "records": "{count, plural, one {# record} other {# records}}",
-    "tablesIncluded": "Tables included",
-    "ownerOnly": "Only clinic owners can create, delete, and restore snapshots. Contact your administrator if you need access.",
+    "tablesIncluded": "What it contains",
+    "ownerOnly": "Only the owner of the clinic can create, delete and restore backups.",
     "types": {
       "manual": "Manual",
-      "scheduled": "Scheduled",
-      "preRestore": "Pre-restore"
+      "scheduled": "Automatic",
+      "preRestore": "Before restoring"
     },
     "time": {
       "today": "Today",
@@ -4681,51 +4687,78 @@
       "daysAgo": "{days} days ago"
     },
     "actions": {
-      "create": "Create Snapshot",
+      "create": "Create backup",
       "creating": "Creating...",
-      "createFirst": "Create First Snapshot",
+      "createFirst": "Create the first backup",
       "download": "Download",
       "delete": "Delete",
       "restore": "Restore",
       "expand": "Show details",
       "collapse": "Hide details",
       "cancel": "Cancel",
-      "confirmDelete": "Delete Snapshot",
-      "confirmRestore": "Restore Snapshot"
+      "confirmDelete": "Delete backup",
+      "confirmRestore": "Restore",
+      "retry": "Try again"
     },
     "info": {
-      "title": "About Snapshots",
-      "point1": "Snapshots capture all clinic data at a specific point in time",
-      "point2": "A backup is automatically created before any restore operation",
-      "point3": "Snapshots are retained for 30 days and then automatically deleted"
+      "title": "How they work",
+      "point1": "One is saved automatically every night. You can also create one whenever you want.",
+      "point2": "Before restoring, another one is saved with today's data so you can undo it.",
+      "point3": "They are kept for 30 days and then deleted."
     },
     "empty": {
-      "title": "No Snapshots Yet",
-      "description": "Create your first snapshot to have a backup of your clinic data. Snapshots help you recover from accidental data loss."
+      "title": "No backups yet",
+      "description": "Create the first one to be able to recover your clinic's data if something is deleted by mistake."
     },
     "dialogs": {
       "delete": {
-        "title": "Delete Snapshot?",
-        "description": "This action cannot be undone. The snapshot will be permanently deleted from storage."
+        "title": "Delete this backup?",
+        "description": "You will no longer be able to go back to how {clinic} was at that moment ({date}). Today's data does not change."
       },
       "restore": {
-        "title": "Restore Snapshot?",
-        "description": "This will replace all current clinic data with the data from this snapshot.",
-        "warning": "A backup of your current data will be created automatically before restoring."
+        "title": "Go back to this backup?",
+        "description": "{clinic} will go back to how it was at that moment ({date}). What you added or changed afterwards is lost: patients, treatments, expenses, appointments and settings.",
+        "warning": "A backup of today is saved first. It will be on the list as \"Before restoring\", and you can undo with it.",
+        "keeps": "Your team and its permissions, and the connected accounts such as Google Calendar and WhatsApp, do not change."
       }
     },
-    "createSuccess": "Snapshot Created",
-    "createSuccessDesc": "Successfully captured {records} records from your clinic.",
-    "deleteSuccess": "Snapshot Deleted",
-    "downloadSuccess": "Download Started",
-    "restoreSuccess": "Restore Complete",
-    "restoreSuccessDesc": "Successfully restored {records} records to your clinic.",
+    "createSuccess": "Backup created",
+    "createSuccessDesc": "It keeps {records, plural, one {# record} other {# records}} of your clinic.",
+    "deleteSuccess": "Backup deleted",
+    "downloadSuccess": "Backup downloaded",
+    "restoreSuccess": "Clinic restored",
+    "restoreSuccessDesc": "{records, plural, one {# record} other {# records}} came back from the backup{removed, plural, =0 {} one { and # later one was removed} other { and # later ones were removed}}. To undo, restore the one that says \"Before restoring\".",
     "errors": {
-      "fetchFailed": "Failed to Load Snapshots",
-      "createFailed": "Failed to Create Snapshot",
-      "deleteFailed": "Failed to Delete Snapshot",
-      "downloadFailed": "Failed to Download Snapshot",
-      "restoreFailed": "Failed to Restore Snapshot"
+      "fetchFailed": "The backups could not be loaded",
+      "createFailed": "The backup could not be created",
+      "deleteFailed": "The backup could not be deleted",
+      "downloadFailed": "The backup could not be downloaded",
+      "restoreFailed": "It was not restored. Your data did not change",
+      "reasons": {
+        "OWNER_ONLY": "Only the owner of the clinic can do this.",
+        "FILE_MISSING": "The file of this backup no longer exists.",
+        "CHECKSUM_MISMATCH": "The file of this backup is damaged.",
+        "INVALID_SNAPSHOT": "The file of this backup is damaged.",
+        "FAILED": "Try again in a moment."
+      }
+    },
+    "recipesNotInBackup": "This backup is from an earlier version that did not keep which supplies each service uses. Today's were left as they are. Please check them.",
+    "tables": {
+      "patients": "Patients",
+      "treatments": "Treatments",
+      "services": "Services",
+      "supplies": "Supplies",
+      "expenses": "Expenses",
+      "fixed_costs": "Fixed costs",
+      "assets": "Assets",
+      "patient_sources": "Acquisition sources",
+      "marketing_campaigns": "Campaigns",
+      "medications": "Medications",
+      "prescriptions": "Prescriptions",
+      "quotes": "Quotes",
+      "leads": "Leads",
+      "public_bookings": "Online bookings",
+      "others": "Other data"
     }
   },
   "team": {

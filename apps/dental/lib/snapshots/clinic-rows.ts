@@ -92,7 +92,7 @@ export async function readClinicRows(
 
   const rows: ClinicRows = {}
   await Promise.all(
-    [...needed].map(async (table) => {
+    Array.from(needed).map(async (table) => {
       const documents = (await listConvexDocumentsByClinic(table, clinicId, READ_LIMIT)) as Row[]
       assertComplete(table, documents)
       rows[table] = documents.map(toStoredRow)

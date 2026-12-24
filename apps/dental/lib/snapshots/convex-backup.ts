@@ -1,0 +1,232 @@
+/**
+ * Backups of a clinic on Convex: create, restore and expire.
+ *
+ * A backup is complete or it is not saved, and a restore is complete or changes nothing.
+ */
+import { createHash } from 'crypto'
+import { gzip, ungzip } from 'pako'
+import {
+  deleteConvexDocumentByLegacyId,
+  deleteConvexStorageObject,
+  getConvexDocumentByLegacyId,
+  listConvexDocumentsByClinic,
+  uploadConvexStorageObject,
+  upsertConvexDocumentByLegacyId,
+} from '@/lib/convex/server'
+import { CHILD_TABLES, readClinicRows, rowFinder, toStoredRow, type ClinicRows, type StoredRow } from './clinic-rows'
+import { BACKUP_FORMAT, BACKUP_TABLES, clinicSettings, planRestore, restoredClinic } from './restore-plan'
+import { applyAllOrNothing } from './row-batch'
+import {
+  DEFAULT_STORAGE_CONFIG,
+  SnapshotError,
+  type ClinicSnapshot,
+  type ExportOptions,
+  type ExportResult,
+  type RestoreOptions,
+  type RestoreResult,
+  type TableManifestEntry,
+} from './types'
+
+const { bucketName, retentionDays } = DEFAULT_STORAGE_CONFIG
+const DAY_MS = 24 * 60 * 60 * 1000
+const APP_VERSION = '1.0.0'
+const SCHEMA_VERSION = 69
+
+type Actor = Pick<ExportOptions, 'userId' | 'userEmail'>
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+export const backupPath = (clinicId: string, snapshotId: string) => `${clinicId}/snapshots/${snapshotId}.json.gz`
+
+async function readClinic(clinicId: string): Promise<StoredRow> {
+  const clinic = await getConvexDocumentByLegacyId('clinics', clinicId)
+  if (!clinic) throw new SnapshotError('Clinic not found', 'EXPORT_FAILED')
+  return toStoredRow(clinic)
+}
+
+function manifestOf(rows: ClinicRows): TableManifestEntry[] {
+  return Object.entries(rows).map(([name, list]) => {
+    const parent = CHILD_TABLES.find((child) => child.table === name)?.parents[0]
+    return {
+      name,
+      category: parent ? 'indirect' : 'direct',
+      ...(parent ? { parentTable: parent.table, parentColumn: parent.column } : {}),
+      recordCount: list.length,
+      checksum: sha256(JSON.stringify(list)),
+      columns: Array.from(new Set(list.flatMap((row) => Object.keys(row)))).sort(),
+    }
+  })
+}
+
+export async function createBackup(clinicId: string, options: ExportOptions): Promise<ExportResult> {
+  const startedAt = Date.now()
+  const [clinic, data] = await Promise.all([readClinic(clinicId), readClinicRows(clinicId, BACKUP_TABLES)])
+  const settings = clinicSettings(clinic)
+  const tables = manifestOf(data)
+  const createdAt = new Date(startedAt)
+  const snapshotId = crypto.randomUUID()
+  const recordsByTable = Object.fromEntries(tables.map((table) => [table.name, table.recordCount]))
+  const content = JSON.stringify({ data, clinic: settings })
+
+  const snapshot: ClinicSnapshot = {
+    metadata: {
+      id: snapshotId,
+      format: BACKUP_FORMAT,
+      clinicId,
+      clinicName: String(clinic.name ?? ''),
+      workspaceId: String(clinic.workspace_id ?? ''),
+      createdAt: createdAt.toISOString(),
+      createdBy: { userId: options.userId, email: options.userEmail },
+      type: options.type,
+      schemaVersion: SCHEMA_VERSION,
+      appVersion: APP_VERSION,
+      checksums: {
+        bundle: sha256(content),
+        perTable: Object.fromEntries(tables.map((table) => [table.name, table.checksum])),
+      },
+      stats: {
+        totalRecords: tables.reduce((sum, table) => sum + table.recordCount, 0),
+        recordsByTable,
+        compressedSizeBytes: 0,
+        uncompressedSizeBytes: Buffer.byteLength(content),
+        exportDurationMs: 0,
+      },
+    },
+    manifest: { tables, foreignKeyOrder: [...BACKUP_TABLES], discoveredAt: createdAt.toISOString(), discoveryMethod: 'dynamic' },
+    data,
+    clinic: settings,
+  }
+  const file = gzip(JSON.stringify(snapshot), { level: 9 })
+  const { metadata } = snapshot
+  metadata.stats.compressedSizeBytes = file.length
+
+  const storagePath = backupPath(clinicId, snapshotId)
+  await uploadConvexStorageObject({
+    bucket: bucketName,
+    path: storagePath,
+    data: file,
+    contentType: 'application/gzip',
+    source: 'snapshot-upload',
+  })
+  try {
+    await upsertConvexDocumentByLegacyId('clinic_snapshots', snapshotId, {
+      id: snapshotId,
+      clinic_id: clinicId,
+      created_by: options.userId,
+      created_at: metadata.createdAt,
+      type: options.type,
+      status: 'completed',
+      storage_path: storagePath,
+      checksum: metadata.checksums.bundle,
+      compressed_size_bytes: file.length,
+      uncompressed_size_bytes: metadata.stats.uncompressedSizeBytes,
+      record_counts: recordsByTable,
+      table_manifest: tables.map(({ name, category, recordCount }) => ({ name, category, recordCount })),
+      schema_version: SCHEMA_VERSION,
+      app_version: APP_VERSION,
+      retention_days: retentionDays,
+      expires_at: new Date(startedAt + retentionDays * DAY_MS).toISOString(),
+      metadata: { clinicName: metadata.clinicName, workspaceId: metadata.workspaceId },
+    })
+  } catch (error) {
+    // Without its row nobody could find the file again.
+    await deleteConvexStorageObject(bucketName, storagePath).catch(() => null)
+    throw error
+  }
+
+  metadata.stats.exportDurationMs = Date.now() - startedAt
+  return { snapshotId, storagePath, stats: metadata.stats }
+}
+
+/** Opens a backup file and checks that it is whole and belongs to this clinic. */
+export function openBackup(file: Uint8Array, clinicId: string): ClinicSnapshot {
+  let snapshot: ClinicSnapshot
+  try {
+    snapshot = JSON.parse(new TextDecoder().decode(ungzip(file)))
+  } catch (error) {
+    throw new SnapshotError('The backup file is damaged', 'INVALID_SNAPSHOT', error)
+  }
+
+  const { metadata, data } = snapshot
+  if (!metadata?.checksums?.bundle || typeof data !== 'object' || data === null) {
+    throw new SnapshotError('The backup file is damaged', 'INVALID_SNAPSHOT')
+  }
+  const content =
+    (metadata.format ?? 1) >= 2
+      ? JSON.stringify({ data, clinic: snapshot.clinic })
+      : // Format 1 only hashed the table names, so this is all that can be checked.
+        JSON.stringify(data, Object.keys(data).sort())
+  if (sha256(content) !== metadata.checksums.bundle) {
+    throw new SnapshotError('Snapshot checksum mismatch', 'CHECKSUM_MISMATCH')
+  }
+  if (metadata.clinicId !== clinicId) {
+    throw new SnapshotError('The backup belongs to another clinic', 'INVALID_SNAPSHOT')
+  }
+  return snapshot
+}
+
+export async function restoreBackup(
+  clinicId: string,
+  file: Uint8Array,
+  options: RestoreOptions,
+  actor: Actor
+): Promise<RestoreResult> {
+  const startedAt = Date.now()
+  const snapshot = openBackup(file, clinicId)
+  const format = snapshot.metadata.format ?? 1
+  const wanted = options.tables?.length ? new Set(options.tables) : null
+  const data = Object.fromEntries(
+    Object.entries(snapshot.data).filter(([table]) => !wanted || wanted.has(table))
+  ) as Record<string, StoredRow[]>
+
+  const [clinic, current] = await Promise.all([readClinic(clinicId), readClinicRows(clinicId, BACKUP_TABLES)])
+  const plan = planRestore({
+    clinicId,
+    data,
+    current,
+    format,
+    mode: options.mode,
+    now: new Date(startedAt).toISOString(),
+  })
+  const nextClinic =
+    snapshot.clinic && options.mode === 'replace' && !wanted ? restoredClinic(clinic, snapshot.clinic) : null
+  const result = (preRestoreSnapshotId?: string): RestoreResult => ({
+    success: true,
+    preRestoreSnapshotId,
+    restoredRecords: plan.restored,
+    removedRecords: plan.removed,
+    skippedRecords: {},
+    errors: [],
+    // Backups of format 1 never saved the supplies of each service.
+    ...(format < 2 ? { warnings: ['RECIPES_NOT_IN_BACKUP'] } : {}),
+    durationMs: Date.now() - startedAt,
+  })
+  if (options.dryRun) return result()
+
+  const safetyCopy = options.createBackupFirst
+    ? await createBackup(clinicId, { type: 'pre-restore', ...actor })
+    : undefined
+
+  await applyAllOrNothing(
+    [...plan.operations, ...(nextClinic ? [{ op: 'put' as const, table: 'clinics', row: nextClinic }] : [])],
+    rowFinder({ ...current, clinics: [clinic] })
+  )
+  return result(safetyCopy?.snapshotId)
+}
+
+/** Deletes a backup and its file. The row goes first: what is listed must be restorable. */
+export async function deleteBackup(snapshot: StoredRow) {
+  const clinicId = String(snapshot.clinic_id)
+  await deleteConvexDocumentByLegacyId('clinic_snapshots', snapshot.id)
+  await deleteConvexStorageObject(bucketName, backupPath(clinicId, snapshot.id))
+}
+
+/** Deletes the backups past their 30 days. Returns how many. */
+export async function deleteExpiredBackups(clinicId: string, now = Date.now()): Promise<number> {
+  const snapshots = (await listConvexDocumentsByClinic('clinic_snapshots', clinicId)) as Array<Record<string, unknown>>
+  const expired = snapshots.map(toStoredRow).filter((snapshot) => {
+    const createdAt = Date.parse(String(snapshot.created_at))
+    return Number.isFinite(createdAt) && now - createdAt > retentionDays * DAY_MS
+  })
+  for (const snapshot of expired) await deleteBackup(snapshot)
+  return expired.length
+}

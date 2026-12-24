@@ -2108,20 +2108,20 @@
     },
     "reset": {
       "title": "Reiniciar y Eliminar",
-      "subtitle": "Elimina datos de la clínica o cierra tu cuenta permanentemente",
+      "subtitle": "Borra los datos de una clínica o tu cuenta",
       "description": "Elimina los datos de la clínica o cierra tu cuenta permanentemente",
       "warning": "Advertencia",
-      "warning_description": "Estas acciones no se pueden deshacer. Todos los datos serán eliminados permanentemente.",
-      "delete_all_data_title": "Eliminar Todos los Datos de la Clínica",
-      "delete_all_data_description": "Elimina todos los datos de la clínica actual y comienza de nuevo.",
-      "delete_all_data_button": "Eliminar Todos los Datos",
-      "data_will_be_deleted": "Los siguientes datos serán eliminados permanentemente",
+      "warning_description": "Lo que se borra aquí no se puede recuperar con un botón de deshacer.",
+      "delete_all_data_title": "Vaciar esta clínica",
+      "delete_all_data_description": "Borra todos los datos de {clinic} y la deja como recién creada. Tus otras clínicas no cambian.",
+      "delete_all_data_button": "Vaciar esta clínica",
+      "data_will_be_deleted": "Se borra de esta clínica",
       "data_item_patients": "Todos los pacientes y su historial",
       "data_item_treatments": "Todos los tratamientos y procedimientos",
       "data_item_expenses": "Todos los gastos y registros financieros",
       "data_item_services": "Todos los servicios y sus configuraciones",
       "data_item_supplies": "Todos los insumos e inventario",
-      "data_item_all_config": "Todas las configuraciones de la clínica",
+      "data_item_all_config": "Todos los ajustes: horarios, reservas en línea, avisos y descuentos",
       "delete_account_title": "Eliminar Cuenta Permanentemente",
       "delete_account_description": "Cierra tu cuenta y elimina todos los datos asociados.",
       "delete_account_button": "Eliminar Mi Cuenta",
@@ -2130,19 +2130,21 @@
       "account_item_workspaces": "Todos los espacios de trabajo que posees",
       "account_item_clinics": "Todas las configuraciones de clínicas",
       "account_item_no_recovery": "Esta acción no se puede recuperar",
-      "confirm_delete_all_data": "Confirmar Eliminación de Datos",
-      "confirm_delete_all_data_description": "Esto eliminará permanentemente todos los datos de tu clínica actual. Esta acción no se puede deshacer.",
+      "confirm_delete_all_data": "¿Vaciar {clinic}?",
+      "confirm_delete_all_data_description": "Se borrarán los pacientes, tratamientos, gastos, servicios, insumos, activos y ajustes de {clinic}.",
       "confirm_delete_account": "Confirmar Eliminación de Cuenta",
       "confirm_delete_account_description": "Esto eliminará permanentemente tu cuenta y todos los datos asociados. No podrás recuperar esta información.",
       "type_delete_to_confirm": "Escribe DELETE para confirmar",
-      "yes_delete": "Sí, Eliminar Datos",
+      "yes_delete": "Sí, vaciar",
       "yes_delete_account": "Sí, Eliminar Mi Cuenta",
       "deleting": "Eliminando...",
-      "data_deleted_success": "Todos los datos de la clínica han sido eliminados exitosamente",
+      "data_deleted_success": "La clínica quedó vacía",
       "account_deleted_success": "Tu cuenta ha sido eliminada. Redirigiendo...",
-      "delete_error": "Ocurrió un error al eliminar. Por favor intenta de nuevo.",
+      "delete_error": "No se pudo vaciar la clínica. No se borró nada. Intenta de nuevo.",
       "no_clinic": "No hay clínica seleccionada",
-      "delete_placeholder": "ELIMINAR"
+      "delete_placeholder": "ELIMINAR",
+      "data_kept": "Se conservan tu equipo y sus permisos, el nombre y los datos de contacto de la clínica, y los respaldos que ya existan durante sus 30 días.",
+      "not_allowed": "No tienes permiso para vaciar esta clínica."
     },
     "backup": {
       "title": "Respaldo y Restauración",
@@ -2606,6 +2608,10 @@
       "settings_time": "Configuración de tiempo",
       "marketing_campaigns": "Campañas de marketing",
       "marketing_campaign_status_history": "Historial de campañas"
+    },
+    "confirm": {
+      "typeToConfirm": "Escribe {phrase} para confirmar",
+      "working": "Procesando..."
     }
   },
   "validation": {
@@ -4931,17 +4937,17 @@
     }
   },
   "snapshots": {
-    "pageTitle": "Snapshots",
-    "pageDescription": "Crea y restaura snapshots de respaldo de la clínica",
-    "title": "Snapshots de Clínica",
-    "description": "Crea respaldos puntuales de los datos de tu clínica. Los snapshots capturan todos tus pacientes, tratamientos, servicios, gastos y configuraciones.",
+    "pageTitle": "Respaldos",
+    "pageDescription": "Guarda una copia de la clínica y vuelve a ella si algo sale mal",
+    "title": "Respaldos de la clínica",
+    "description": "Cada respaldo guarda los pacientes, tratamientos, servicios, gastos y ajustes de la clínica como estaban en ese momento.",
     "records": "{count, plural, one {# registro} other {# registros}}",
-    "tablesIncluded": "Tablas incluidas",
-    "ownerOnly": "Solo los propietarios de la clínica pueden crear, eliminar y restaurar snapshots. Contacta a tu administrador si necesitas acceso.",
+    "tablesIncluded": "Qué contiene",
+    "ownerOnly": "Solo la persona dueña de la clínica puede crear, eliminar y restaurar respaldos.",
     "types": {
       "manual": "Manual",
-      "scheduled": "Programado",
-      "preRestore": "Pre-restauración"
+      "scheduled": "Automático",
+      "preRestore": "Antes de restaurar"
     },
     "time": {
       "today": "Hoy",
@@ -4949,51 +4955,78 @@
       "daysAgo": "Hace {days} días"
     },
     "actions": {
-      "create": "Crear Snapshot",
+      "create": "Crear respaldo",
       "creating": "Creando...",
-      "createFirst": "Crear Primer Snapshot",
+      "createFirst": "Crear el primer respaldo",
       "download": "Descargar",
       "delete": "Eliminar",
       "restore": "Restaurar",
       "expand": "Ver detalles",
       "collapse": "Ocultar detalles",
       "cancel": "Cancelar",
-      "confirmDelete": "Eliminar Snapshot",
-      "confirmRestore": "Restaurar Snapshot"
+      "confirmDelete": "Eliminar respaldo",
+      "confirmRestore": "Restaurar",
+      "retry": "Reintentar"
     },
     "info": {
-      "title": "Acerca de los Snapshots",
-      "point1": "Los snapshots capturan todos los datos de la clínica en un punto específico en el tiempo",
-      "point2": "Se crea automáticamente un respaldo antes de cualquier operación de restauración",
-      "point3": "Los snapshots se conservan por 30 días y luego se eliminan automáticamente"
+      "title": "Cómo funcionan",
+      "point1": "Cada noche se guarda uno de forma automática. También puedes crear uno cuando quieras.",
+      "point2": "Antes de restaurar se guarda otro con los datos de hoy, para que puedas deshacerlo.",
+      "point3": "Se conservan 30 días y luego se eliminan."
     },
     "empty": {
-      "title": "Sin Snapshots",
-      "description": "Crea tu primer snapshot para tener un respaldo de los datos de tu clínica. Los snapshots te ayudan a recuperarte de pérdidas accidentales de datos."
+      "title": "Aún no hay respaldos",
+      "description": "Crea el primero para poder recuperar los datos de tu clínica si algo se borra por error."
     },
     "dialogs": {
       "delete": {
-        "title": "¿Eliminar Snapshot?",
-        "description": "Esta acción no se puede deshacer. El snapshot se eliminará permanentemente del almacenamiento."
+        "title": "¿Eliminar este respaldo?",
+        "description": "Ya no podrás volver a como estaba {clinic} en ese momento ({date}). Los datos de hoy no cambian."
       },
       "restore": {
-        "title": "¿Restaurar Snapshot?",
-        "description": "Esto reemplazará todos los datos actuales de la clínica con los datos de este snapshot.",
-        "warning": "Se creará automáticamente un respaldo de tus datos actuales antes de restaurar."
+        "title": "¿Volver a este respaldo?",
+        "description": "{clinic} volverá a como estaba en ese momento ({date}). Lo que registraste o cambiaste después se pierde: pacientes, tratamientos, gastos, citas y ajustes.",
+        "warning": "Antes se guarda un respaldo de hoy. Aparecerá en la lista como «Antes de restaurar» y con él puedes deshacer.",
+        "keeps": "No cambian tu equipo y sus permisos, ni las cuentas conectadas, como Google Calendar y WhatsApp."
       }
     },
-    "createSuccess": "Snapshot Creado",
-    "createSuccessDesc": "Se capturaron exitosamente {records} registros de tu clínica.",
-    "deleteSuccess": "Snapshot Eliminado",
-    "downloadSuccess": "Descarga Iniciada",
-    "restoreSuccess": "Restauración Completa",
-    "restoreSuccessDesc": "Se restauraron exitosamente {records} registros a tu clínica.",
+    "createSuccess": "Respaldo creado",
+    "createSuccessDesc": "{records, plural, one {Guarda # registro} other {Guarda # registros}} de tu clínica.",
+    "deleteSuccess": "Respaldo eliminado",
+    "downloadSuccess": "Respaldo descargado",
+    "restoreSuccess": "Clínica restaurada",
+    "restoreSuccessDesc": "{records, plural, one {Volvió # registro} other {Volvieron # registros}} del respaldo{removed, plural, =0 {} one { y se quitó # posterior} other { y se quitaron # posteriores}}. Para deshacer, restaura el que dice «Antes de restaurar».",
     "errors": {
-      "fetchFailed": "Error al Cargar Snapshots",
-      "createFailed": "Error al Crear Snapshot",
-      "deleteFailed": "Error al Eliminar Snapshot",
-      "downloadFailed": "Error al Descargar Snapshot",
-      "restoreFailed": "Error al Restaurar Snapshot"
+      "fetchFailed": "No se pudieron cargar los respaldos",
+      "createFailed": "No se pudo crear el respaldo",
+      "deleteFailed": "No se pudo eliminar el respaldo",
+      "downloadFailed": "No se pudo descargar el respaldo",
+      "restoreFailed": "No se restauró. Tus datos no cambiaron",
+      "reasons": {
+        "OWNER_ONLY": "Solo la persona dueña de la clínica puede hacerlo.",
+        "FILE_MISSING": "El archivo de este respaldo ya no existe.",
+        "CHECKSUM_MISMATCH": "El archivo de este respaldo está dañado.",
+        "INVALID_SNAPSHOT": "El archivo de este respaldo está dañado.",
+        "FAILED": "Intenta de nuevo en un momento."
+      }
+    },
+    "recipesNotInBackup": "Este respaldo es de una versión anterior que no guardaba qué insumos usa cada servicio. Se dejaron los de hoy. Revísalos.",
+    "tables": {
+      "patients": "Pacientes",
+      "treatments": "Tratamientos",
+      "services": "Servicios",
+      "supplies": "Insumos",
+      "expenses": "Gastos",
+      "fixed_costs": "Costos fijos",
+      "assets": "Activos",
+      "patient_sources": "Vías de llegada",
+      "marketing_campaigns": "Campañas",
+      "medications": "Medicamentos",
+      "prescriptions": "Recetas",
+      "quotes": "Presupuestos",
+      "leads": "Contactos",
+      "public_bookings": "Reservas en línea",
+      "others": "Otros datos"
     }
   },
   "team": {
