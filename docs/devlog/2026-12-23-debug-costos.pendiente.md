@@ -16,42 +16,33 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 
 ## Falta por arreglar
 
-Llegaron siete de los nueve informes de la primera pasada. Lo de gastos, insumos, precios y roles ya está corregido. Lo de tamaños de pantalla, idioma con teclado y cadena de costos se corrige en cuatro grupos de archivos:
+Todo lo que encontró la primera pasada está corregido, también las fallas de red. Queda:
 
-- **Lista de servicios:** terminado.
-- **Activos, costos fijos y tiempo:** terminado.
-- **Ventanas de servicios:** casi terminado. Queda el teclado al agregar o quitar insumos de la receta.
-- **Gastos e insumos:** quedan la categoría que no se pudo leer y sale vacía, los avisos del navegador en inglés en lugar de los nuestros y las listas que no cargan en el formulario.
-
-Falta también:
-
-- El signo de pesos en los filtros de precio de Insumos y Gastos. Con las piezas nuevas de base-visual sale solo si el filtro lleva `multiplier: 1`. En Servicios ya quedó.
-- Lo que traigan los informes de fallas de red y de rapidez. El de rapidez se corre solo, sobre la versión de producción nueva.
-- Lo que encuentre la revisión de datos que está en curso.
+- El informe de rapidez. Se corre solo, sobre la versión de producción, para que nadie más use la máquina y los tiempos valgan.
+- Lo que encuentren las dos revisiones que están en curso (ver abajo).
 
 ## Falta por comprobar
 
 - [x] Los tres grupos de arreglos (insumos, gastos, activos con costos fijos y tiempo) terminaron.
-- [x] Revisión de servicios y de insumos con categorías. Salieron tres errores, corregidos en `d79a134` y `766a47d`.
-- [x] Revisión de gastos y de activos con costos fijos y tiempo. Salieron once puntos: ocho corregidos (`3a27dbb`, `9a5d5b0`, `5a5afa6`, `c974585`, `2587bcb`, `73f5d6e`), dos son de archivos de otra zona y uno queda como límite conocido.
+- [x] Dos vueltas del revisor de datos. La primera dejó 18 puntos en total entre los cuatro grupos de archivos. La segunda miró lo que cambió después, y sus nueve puntos quedaron en `b36c1f00`, `e5a6603d`, `47f415b8`, `cfb7230d`, `5eea0f6e` y `dbbe5cb1`, más uno resuelto en otra rama y uno como límite conocido.
+- [ ] En curso desde las 04:51 UTC del 24 de diciembre: el último vistazo del revisor, solo a `65239c23`, `b36c1f00`, `e5a6603d`, `47f415b8`, `cfb7230d`, `45a9c9dd`, `5eea0f6e` y `dbbe5cb1`. Se corrige únicamente lo que pierda datos, calcule o cobre mal, o deje un hueco de acceso.
 - [x] La lista que publicó la zona de cálculo (`docs/devlog/2026-12-23-debug-calculo.md` de su rama). Los ocho puntos de esta zona se repitieron en la aplicación. Siete ya salían bien, la quincena es decisión de Ismael. Salió uno pequeño, corregido en `bed3c42`.
-- [x] Un solo revisor miró las correcciones que volvieron a tocar datos: `d79a134`, `766a47d`, `3a27dbb`, `9a5d5b0`, `5a5afa6`, `c974585`, `2587bcb`, `73f5d6e` y `bed3c42`. Salieron siete puntos: tres corregidos (`fc09b01`, `9652e7e`, `120a4a0`), dos en archivos de otra zona, dos como límites conocidos o ya resueltos.
-- [ ] En curso desde las 04:05 UTC: el mismo tipo de revisión mira solo lo que cambió después: `7d9bca6`, `b7b222d`, `fc09b01`, `9652e7e`, `120a4a0`, `b91a4a3`, `67542de`, `a42c634`, `0b0024c`, `6acb6e9`, `fe0f36c6`, `e0f5d874`, `d8d16f17` y `eb8b296a`.
-- [ ] Un vistazo del revisor a `65239c23` y a las correcciones que vuelvan a tocar datos.
 - [x] Las 122 notas para otras zonas se compararon con las otras siete ramas: 86 ya están corregidas ahí y 36 siguen abiertas del todo o en parte.
+- [ ] En curso desde las 05:02 UTC: cuatro agentes repiten en la versión de producción de `831eaa03` los 68 pasos de los arreglos de la primera pasada que solo se habían visto con pruebas.
+- [x] Repetidos ya en esa versión: renombrar una categoría en el teléfono, el tipo de gasto que enciende "Gasto variable", existencias al corregir y deshacer una compra con otra caja, meses de un recurrente borrado, búsqueda en Gastos, columnas y avisos a 1280 y 1366, dos aparatos con el mismo gasto, Tiempo cuando no carga, respuesta perdida, precio sin recargo inventado, recuadro de "Acceso Denegado", fecha imposible guardada y textos larguísimos.
 - [ ] Repetir la unión de prueba con las otras siete ramas. A las 04:20 UTC no había errores de tipos nuevos y las pruebas de servicios, tiempo y descuentos pasan en las dos versiones.
-- [ ] Repetir en la aplicación, con la versión de producción nueva, los arreglos de la primera pasada: dos aparatos con el mismo gasto, precio sugerido con descuento, Tiempo cuando no carga, subcategorías, colores, total de Costos fijos al volver, primer servicio sin costo por minuto, respuesta perdida en el asistente, compra con caja distinta, meses de un recurrente borrado, búsqueda en Gastos, fecha imposible guardada, textos larguísimos y el recuadro de "Acceso Denegado".
-- [ ] Dos pasadas completas de búsqueda sobre la versión de producción (la primera empezó el 24 de diciembre a las 02:23 UTC), con nueve formas de mirar: cadena de costos, precios, insumos, gastos, roles, tamaños de pantalla, idioma y teclado, rapidez, y fallas de red.
+- [ ] Pasadas de búsqueda sobre la versión de producción, con nueve formas de mirar: cadena de costos, precios, insumos, gastos, roles, tamaños de pantalla, idioma y teclado, rapidez, y fallas de red. La primera ya terminó, menos rapidez. Faltan las que hagan falta hasta que dos seguidas no encuentren nada nuevo.
 - [x] Dos pestañas con clínicas distintas, sobre la versión de producción. Cada una pide y guarda solo en la suya.
 - [x] Los cinco usos reales sobre la versión de producción, el 24 de diciembre a las 02:25 UTC. Falta repetirlos con el código final.
 - [ ] Pruebas completas una sola vez al final: `npm run test:dental` (ya venían 10 rotas en `tests/api/multitenancy.test.ts` y `tests/api/integration/complete-flow.test.ts`), `npm run typecheck:dental` (ya venían 187 errores) y `npm run i18n:check:dental`.
 - [ ] Que todos los archivos cambiados sean de la zona.
+- [ ] Terminar el devlog: faltan las entradas de los arreglos de la primera pasada (de `eb8b296a` a `831eaa03`, están en los mensajes de los commits), tres decisiones nuevas para Ismael (crear un servicio sin insumos dados de alta, dos personas cambiando la misma receta, montos con más de dos decimales) y las notas nuevas para base-visual y velocidad.
 
 ## Commits que tocan datos, acceso o permisos
 
-- **Servicios:** `abb3de9`, `d05b58d`, `7070eac`, `f6c4a31`, `bf38f92`, `cd7b7aa`, `e42cb48`, `de8e53a`, `717ea9c`, `68aed7e`, `45044c4`, `0614aac`, `d679bfd`, `95ab462`, `0f69ce0`, `0f88db1`, `081628f`, `38597ba`, `2a673c2`, `768b81d`, `43e0b0e`, `dab2750`, `2e5bbd4`, `b1e3647`, `d79a134`, `b7b222d` (toca también el identificador de activos, costos fijos, insumos y gastos), `eb8b296a`
-- **Insumos, categorías, activos, costos fijos y tiempo:** `a3268a1`, `5a575f1`, `cce975e`, `c1c5741`, `7ca137d`, `99266cd`, `3c1978b`, `1aad26f`, `11f02e6`, `71294f6`, `43a06a5`, `5439d85`, `a52d143`, `459ec34`, `7ab9aee`, `e438ca2`, `72c8d4d`, `50a8666`, `2699472`, `c9f22e4`, `532169f`, `cd60356`, `caa30cd`, `fd27214`, `d2d35bc`, `c7a4883`, `120c053`, `766a47d`, `2587bcb` (toca todas las rutas de la zona), `73f5d6e`, `7d9bca6` (toca también gastos y servicios), `fc09b01`, `65239c23`
-- **Gastos:** `0ab302e`, `9125a5a`, `3820cdb`, `87f7683`, `ef87b13`, `425d401`, `944cb40`, `03d362c`, `4e541dc`, `6009aa5`, `239ecca`, `da8b524`, `f469735`, `93d21df`, `be1512b`, `77376bc`, `06a8048`, `8548dc8`, `38384fd`, `907f976`, `61d963e`, `3a27dbb`, `9a5d5b0`, `5a5afa6`, `c974585`, `9652e7e`, `120a4a0`, `b91a4a3`, `67542de`, `a42c634`, `6acb6e9`, `0b0024c`, `fe0f36c6`, `e0f5d874`, `d8d16f17` (toca también las otras rutas de la zona)
+- **Servicios:** `abb3de9`, `d05b58d`, `7070eac`, `f6c4a31`, `bf38f92`, `cd7b7aa`, `e42cb48`, `de8e53a`, `717ea9c`, `68aed7e`, `45044c4`, `0614aac`, `d679bfd`, `95ab462`, `0f69ce0`, `0f88db1`, `081628f`, `38597ba`, `2a673c2`, `768b81d`, `43e0b0e`, `dab2750`, `2e5bbd4`, `b1e3647`, `d79a134`, `b7b222d` (toca también el identificador de activos, costos fijos, insumos y gastos), `eb8b296a`, `b36c1f00`
+- **Insumos, categorías, activos, costos fijos y tiempo:** `a3268a1`, `5a575f1`, `cce975e`, `c1c5741`, `7ca137d`, `99266cd`, `3c1978b`, `1aad26f`, `11f02e6`, `71294f6`, `43a06a5`, `5439d85`, `a52d143`, `459ec34`, `7ab9aee`, `e438ca2`, `72c8d4d`, `50a8666`, `2699472`, `c9f22e4`, `532169f`, `cd60356`, `caa30cd`, `fd27214`, `d2d35bc`, `c7a4883`, `120c053`, `766a47d`, `2587bcb` (toca todas las rutas de la zona), `73f5d6e`, `7d9bca6` (toca también gastos y servicios), `fc09b01`, `65239c23`, `e5a6603d`, `dbbe5cb1`
+- **Gastos:** `0ab302e`, `9125a5a`, `3820cdb`, `87f7683`, `ef87b13`, `425d401`, `944cb40`, `03d362c`, `4e541dc`, `6009aa5`, `239ecca`, `da8b524`, `f469735`, `93d21df`, `be1512b`, `77376bc`, `06a8048`, `8548dc8`, `38384fd`, `907f976`, `61d963e`, `3a27dbb`, `9a5d5b0`, `5a5afa6`, `c974585`, `9652e7e`, `120a4a0`, `b91a4a3`, `67542de`, `a42c634`, `6acb6e9`, `0b0024c`, `fe0f36c6`, `e0f5d874`, `d8d16f17` (toca también las otras rutas de la zona), `47f415b8`, `cfb7230d`, `45a9c9dd`, `5eea0f6e`
 - **Solo el texto con que se contesta que no hay sesión o permiso:** `08b49d2`, `eaa92c2`, `f855838`, `27b8cf1`, `a120204`, `2d17be67`
 
 ## Convex
@@ -60,7 +51,7 @@ Hay que desplegar `apps/dental/convex/recurringExpenses.ts` (commits 0ab302e, 93
 
 ## Esquema
 
-`categories.replaces_id` es un campo nuevo y opcional. Lo lleva la copia propia que una clínica hace al renombrar una categoría que viene con Laralis, y apunta a la original. No necesita migración ni despliegue. `supplies.last_stock_expense_id` también es nuevo y opcional: la última compra que se sumó a las existencias de ese insumo. `expenses.portions_per_presentation` y `expenses.unreturned_portions`, igual: cuántas porciones traía la caja al comprarla, y lo que una corrección no pudo restar. Falta anotar los cuatro en `docs/database`, que comparten las 8 ramas.
+`categories.replaces_id` es un campo nuevo y opcional. Lo lleva la copia propia que una clínica hace al renombrar una categoría que viene con Laralis, y apunta a la original. No necesita migración ni despliegue. `supplies.last_stock_expense_id` también es nuevo y opcional: la última compra que se sumó a las existencias de ese insumo. `expenses.portions_per_presentation` y `expenses.returned_boxes`, igual: cuántas porciones traía la caja al comprarla, y por cada insumo que se quitó de la compra, cuántas porciones regresaron y cuántas no se pudieron restar. `returned_boxes` reemplaza a `unreturned_portions`, que solo existió en commits intermedios de esta rama. Falta anotar los cuatro en `docs/database`, que comparten las 8 ramas.
 
 ## Unir esta rama con las otras siete
 
