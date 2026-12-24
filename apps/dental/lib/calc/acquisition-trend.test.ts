@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAcquisitionTrend } from './acquisition-trend'
+import { buildAcquisitionTrend, newPatientGrowth } from './acquisition-trend'
 import { buildBuckets } from './buckets'
 
 const day = (iso: string) => {
@@ -99,5 +99,40 @@ describe('buildAcquisitionTrend', () => {
 
     // June would be 3, July 1 and August less than zero
     expect(points.filter(point => point.projection !== undefined).map(point => point.projection)).toEqual([1])
+  })
+})
+
+describe('newPatientGrowth', () => {
+  const december = { from: '2026-12-01', to: '2026-12-31' }
+  const november = [...repeat('2026-11-10', 3), '2026-11-24', ...repeat('2026-11-25', 4)]
+
+  it('compares a month that goes halfway with the same days of the month before', () => {
+    // 4 people until November 24 and 6 until December 24. The 4 of the last week of November do not count
+    expect(newPatientGrowth([...november, ...repeat('2026-12-03', 6)], december, '2026-12-24')).toEqual({
+      current: { from: '2026-12-01', to: '2026-12-24' },
+      previous: { from: '2026-11-01', to: '2026-11-24' },
+      change: 50,
+    })
+  })
+
+  it('compares a month that is over with the whole month before', () => {
+    expect(newPatientGrowth([...november, ...repeat('2026-12-03', 6)], december, '2027-01-05')).toEqual({
+      current: december,
+      previous: { from: '2026-11-01', to: '2026-11-30' },
+      change: -25,
+    })
+  })
+
+  it('gives no growth when one person more or less changes it all, or without a base', () => {
+    const between = (before: number, now: number) =>
+      newPatientGrowth([...repeat('2026-11-10', before), ...repeat('2026-12-03', now)], december, '2026-12-24')
+
+    expect(between(1, 3)).toMatchObject({ change: null, previous: { to: '2026-11-24' } })
+    expect(between(3, 2)?.change).toBe(-33.3)
+    expect(between(0, 8)?.change).toBeNull()
+  })
+
+  it('has nothing to compare in a period that has not started', () => {
+    expect(newPatientGrowth(november, december, '2026-11-30')).toBeNull()
   })
 })

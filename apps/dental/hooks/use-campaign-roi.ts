@@ -17,9 +17,13 @@ export interface CampaignROI {
 }
 
 export interface CampaignROISummary {
+  /** Everything spent on marketing, with and without a campaign. */
   totalInvestmentCents: number;
+  /** Part of it that was not linked to any campaign. */
+  withoutCampaignCents: number;
   totalRevenueCents: number;
   totalPatientsCount: number;
+  /** Return of the campaigns that cost something, together. Null when none did. */
   averageROI: number | null;
   totalCampaigns: number;
 }
@@ -39,6 +43,7 @@ export interface UseCampaignROIOptions {
 
 const EMPTY_SUMMARY: CampaignROISummary = {
   totalInvestmentCents: 0,
+  withoutCampaignCents: 0,
   totalRevenueCents: 0,
   totalPatientsCount: 0,
   averageROI: null,

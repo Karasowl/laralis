@@ -9,7 +9,10 @@ interface ComparisonIndicatorProps {
   /** Null when the other period has nothing to compare with. */
   change: number | null
   trend: 'up' | 'down' | 'flat' | null
-  comparisonType: 'previous' | 'last-year'
+  /** Days of the other period, already written in the language of the screen. */
+  dates: string
+  /** The period goes by, so the change is not of the whole number next to it. */
+  untilToday?: boolean
   lowerIsBetter?: boolean
   className?: string
 }
@@ -17,19 +20,18 @@ interface ComparisonIndicatorProps {
 export function ComparisonIndicator({
   change,
   trend,
-  comparisonType,
+  dates,
+  untilToday = false,
   lowerIsBetter = false,
   className
 }: ComparisonIndicatorProps) {
-  const t = useTranslations('dashboard')
-  const tMetrics = useTranslations('dashboardComponents.periodMetrics')
+  const t = useTranslations('dashboardComponents.periodMetrics')
   const { formatPercent } = usePanelCurrency()
-  const isLastYear = comparisonType === 'last-year'
 
   if (change === null || trend === null) {
     return (
       <p className={cn('text-xs text-muted-foreground', className)}>
-        {isLastYear ? tMetrics('noLastYearData') : tMetrics('noPreviousData')}
+        {t('nothingToCompare', { dates })}
       </p>
     )
   }
@@ -50,7 +52,7 @@ export function ComparisonIndicator({
         {change > 0 ? '+' : ''}{formatPercent(change, 1)}
       </span>
       <span className="text-xs text-muted-foreground">
-        {isLastYear ? t('vs_previous_year') : t('vs_previous_period')}
+        {t(untilToday ? 'comparedUntilToday' : 'comparedWith', { dates })}
       </span>
     </p>
   )

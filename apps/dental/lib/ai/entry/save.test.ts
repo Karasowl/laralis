@@ -31,14 +31,18 @@ describe('entryRequest', () => {
     expect(entryRequest('treatment', { ...treatment, minutes: { value: 60 } }, clinic).body.minutes).toBe(60)
   })
 
-  it('saves a fixed cost by the month, whatever its frequency', () => {
-    const cost = (frequency: string) =>
-      entryRequest('fixedCost', data({ category: 'Seguros', concept: 'Seguro', frequency, amount_pesos: 12_000 }), clinic).body
-    expect(cost('yearly')).toEqual({ category: 'Seguros', concept: 'Seguro', amount_cents: 100_000, clinic_id: 'c1' })
-    expect(cost('monthly').amount_cents).toBe(1_200_000)
+  it('sends a fixed cost with what is paid each time and how often, so it opens again as the person said it', () => {
+    const insurance = data({ category: 'Seguros', concept: 'Seguro', frequency: 'yearly', amount_pesos: 12_000 })
+    expect(entryRequest('fixedCost', insurance, clinic).body)
+      .toEqual({ category: 'Seguros', concept: 'Seguro', frequency: 'yearly', amount_pesos: 12_000, clinic_id: 'c1' })
+  })
+
+  it('shows what a payment takes in a month, with 24 fortnights in a year', () => {
+    expect(monthlyCents(20_000, 'monthly')).toBe(2_000_000)
     expect(monthlyCents(100, 'weekly')).toBe(43_333)
-    expect(monthlyCents(100, 'biweekly')).toBe(21_667)
+    expect(monthlyCents(5_000, 'biweekly')).toBe(1_000_000)
     expect(monthlyCents(300, 'quarterly')).toBe(10_000)
+    expect(monthlyCents(12_000, 'yearly')).toBe(100_000)
   })
 
   it('saves an expense with its category and subcategory apart', () => {

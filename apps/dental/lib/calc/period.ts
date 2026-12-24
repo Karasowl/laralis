@@ -98,3 +98,26 @@ export function plannedCostsPeriod(period: Period, { today, firstRecord }: Activ
     to: isAllTime || period.to > currentMonthEnd ? currentMonthEnd : period.to,
   }
 }
+
+/** How much of their months some dates take: all of them, all until today, or only a part. */
+export type MonthsCoverage = 'whole' | 'open' | 'partial'
+
+/**
+ * Whether some dates can say how the plan of their months went. The rent is paid once, so
+ * spending less than the plan means nothing when a part of a month was left out.
+ */
+export function monthsCoverage({ from, to }: Period, today: string): MonthsCoverage {
+  const end = parseLocalDate(to)
+  const lastDay = formatDateToISO(new Date(end.getFullYear(), end.getMonth() + 1, 0))
+  if (!from.endsWith('-01') || to < (lastDay < today ? lastDay : today)) return 'partial'
+  return lastDay <= today ? 'whole' : 'open'
+}
+
+/**
+ * Days that a profit pays the planned costs of. The ones to come have not earned anything
+ * yet, so half a month does not carry the rent of the whole one.
+ */
+export function chargedCostsPeriod(period: Period, context: ActivityContext): Period {
+  const { from, to } = plannedCostsPeriod(period, context)
+  return { from, to: to > context.today ? context.today : to }
+}

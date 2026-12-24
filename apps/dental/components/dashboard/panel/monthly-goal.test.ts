@@ -173,7 +173,7 @@ describe('planPatients', () => {
     })
     expect(may.perDay).toBeCloseTo(1.097, 3)
     expect(may.isCovered).toBe(true)
-    expect(comparePatientPace({ patientsSeen: 30, workedDays: 26, neededPerDay: may.perDay })).toMatchObject({
+    expect(comparePatientPace({ visits: 30, workedDays: 26, neededPerDay: may.perDay })).toMatchObject({
       status: 'ontrack',
       differencePercent: 5,
     })
@@ -216,13 +216,13 @@ describe('planPatients', () => {
 describe('comparePatientPace', () => {
   it('compares patients per worked day with patients per working day', () => {
     // 60 patients in 17 worked days are 3.5 a day, more than the 3 needed
-    expect(comparePatientPace({ patientsSeen: 60, workedDays: 17, neededPerDay: 3 }).status).toBe('ontrack')
-    const behind = comparePatientPace({ patientsSeen: 20, workedDays: 10, neededPerDay: 4 })
+    expect(comparePatientPace({ visits: 60, workedDays: 17, neededPerDay: 3 }).status).toBe('ontrack')
+    const behind = comparePatientPace({ visits: 20, workedDays: 10, neededPerDay: 4 })
     expect(behind).toMatchObject({ status: 'behind', perWorkedDay: 2, difference: -2, differencePercent: -50 })
   })
 
   it('takes a difference that rounds to 0% as an equal pace', () => {
-    expect(comparePatientPace({ patientsSeen: 299, workedDays: 100, neededPerDay: 3 })).toMatchObject({
+    expect(comparePatientPace({ visits: 299, workedDays: 100, neededPerDay: 3 })).toMatchObject({
       status: 'ontrack',
       differencePercent: 0,
     })
@@ -230,14 +230,14 @@ describe('comparePatientPace', () => {
 
   it('measures what is missing with the numbers on the two cards', () => {
     // 1.1765 against 1.5275: the cards say 1.2 and 1.5, and the exact difference would read 0.4
-    const behind = comparePatientPace({ patientsSeen: 20, workedDays: 17, neededPerDay: 3_620_192 / 9 / 263_333 })
+    const behind = comparePatientPace({ visits: 20, workedDays: 17, neededPerDay: 3_620_192 / 9 / 263_333 })
     expect(behind).toMatchObject({ status: 'behind', differencePercent: -23 })
     expect(perDayText(-behind.difference)).toBe('0.3')
   })
 
   it('does not miss patients when both cards show the same number', () => {
     // 1.1765 against 1.24, both 1.2
-    expect(comparePatientPace({ patientsSeen: 20, workedDays: 17, neededPerDay: 1.24 })).toMatchObject({
+    expect(comparePatientPace({ visits: 20, workedDays: 17, neededPerDay: 1.24 })).toMatchObject({
       status: 'ontrack',
       differencePercent: 0,
     })
@@ -245,20 +245,20 @@ describe('comparePatientPace', () => {
 
   it('still sees a slow pace in numbers so small that one decimal hides it', () => {
     // 0.11 against 0.14, both 0.1
-    const slow = comparePatientPace({ patientsSeen: 11, workedDays: 100, neededPerDay: 0.14 })
+    const slow = comparePatientPace({ visits: 11, workedDays: 100, neededPerDay: 0.14 })
     expect(slow).toMatchObject({ status: 'behind', differencePercent: -21 })
     expect(perDayText(-slow.difference)).toBe('0.03')
   })
 
   it('does not miss patients in a period whose income already paid its costs', () => {
     // Several treatments for each patient cover the costs with fewer people
-    const pace = { patientsSeen: 20, workedDays: 20, neededPerDay: 3 }
+    const pace = { visits: 20, workedDays: 20, neededPerDay: 3 }
     expect(comparePatientPace(pace)).toMatchObject({ status: 'behind', differencePercent: -67 })
     expect(comparePatientPace({ ...pace, isCovered: true })).toMatchObject({ status: 'ontrack', differencePercent: 0 })
   })
 
   it('counts a day that the schedule does not work when somebody came', () => {
-    expect(comparePatientPace({ patientsSeen: 1, workedDays: 0, neededPerDay: 1 })).toMatchObject({
+    expect(comparePatientPace({ visits: 1, workedDays: 0, neededPerDay: 1 })).toMatchObject({
       perWorkedDay: 1,
       workedDays: 1,
       status: 'ontrack',
@@ -266,10 +266,10 @@ describe('comparePatientPace', () => {
   })
 
   it('does not divide by zero nor judge without a target', () => {
-    expect(comparePatientPace({ patientsSeen: 0, workedDays: 0, neededPerDay: 3 }).perWorkedDay).toBe(0)
-    expect(comparePatientPace({ patientsSeen: 5, workedDays: 2 }).status).toBe('unknown')
+    expect(comparePatientPace({ visits: 0, workedDays: 0, neededPerDay: 3 }).perWorkedDay).toBe(0)
+    expect(comparePatientPace({ visits: 5, workedDays: 2 }).status).toBe('unknown')
     expect(comparePatientPace({ workedDays: 2, neededPerDay: 3 })).toMatchObject({ status: 'unknown', perWorkedDay: null })
-    expect(comparePatientPace({ patientsSeen: 5, workedDays: 2, neededPerDay: 0 })).toMatchObject({
+    expect(comparePatientPace({ visits: 5, workedDays: 2, neededPerDay: 0 })).toMatchObject({
       status: 'ontrack',
       differencePercent: 0,
     })

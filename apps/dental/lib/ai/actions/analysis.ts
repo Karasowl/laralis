@@ -2,10 +2,14 @@
  * The read-only analyses Lara can run. Pure functions: they get the rows and return data.
  * Sales are the completed, non refunded treatments, with the panel's definition of income.
  */
+import { DEFAULT_MIN_STOCK, stockStatus, type StockStatus } from '@/app/supplies/components/supply-row'
+import { sameDays } from '@/lib/calc/comparison'
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
+import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { parseLocalDate } from '@/lib/date-utils'
-import { firstVisitByPatient, inRange, lastDays, periodTotals, treatmentIncome, type DateRange } from '../snapshot/period-totals'
+import type { Supply } from '@/lib/types'
+import { inRange, lastDays, periodTotals, treatmentIncome, type DateRange } from '../snapshot/period-totals'
 import { dayOf, round2, type Row } from '../snapshot/rows'
 import { serviceCosts, type CostInputs } from '../snapshot/service-costs'
 import type { ActionParams } from '../types'
@@ -140,7 +144,7 @@ export function patientRetention(
     const patient = String(treatment.patient_id)
     visits.set(patient, (visits.get(patient) ?? new Set()).add(day))
   }
-  const first = firstVisitByPatient(rows.treatments, today)
+  const first = firstTreatmentDateByPatient(rows.treatments, today)
   const counts = Array.from(visits.values(), (days) => days.size)
   const isNew = (patient: string) => inRange(first.get(patient) ?? '', range)
   const newPatients = Array.from(visits.keys()).filter(isNew).length
@@ -158,9 +162,6 @@ export function patientRetention(
     four_or_more: counts.filter((count) => count >= 4).length,
   }
 }
-
-// What the Supplies screen assumes when a supply has no minimum
-const DEFAULT_MIN_STOCK = 10
 
 export function suppliesToBuy(
   params: { days_ahead?: number },
@@ -186,14 +187,16 @@ export function suppliesToBuy(
     const usage = used.get(String(supply.id)) ?? 0
     const daysLeft = usage > 0 ? Math.floor(stock / (usage / 30)) : null
     const needed = Math.ceil((usage / 30) * daysAhead)
-    const status =
-      stock <= 0 ? 'out' : stock <= minimum ? 'low' : daysLeft !== null && daysLeft < daysAhead ? 'running_out' : 'ok'
+    // The same warning as the Supplies screen. A zero without one is a supply that nobody counted
+    const warning = stockStatus(supply as Partial<Supply>)
+    const isRunningOut = stock > 0 && daysLeft !== null && daysLeft < daysAhead
+    const status: StockStatus | 'running_out' = warning === 'ok' && isRunningOut ? 'running_out' : warning
     return {
       name: String(supply.name ?? ''),
       stock,
       used: usage,
       days_left: stock <= 0 ? null : daysLeft,
-      status: status as 'out' | 'low' | 'running_out' | 'ok',
+      status,
       to_buy: Math.max(0, Math.max(needed, minimum) - stock),
     }
   })
@@ -221,8 +224,12 @@ export function comparePeriods(
   rows: { treatments: Row[]; expenses: Row[] },
   today: string
 ) {
-  const first = { from: params.period1_start, to: params.period1_end }
-  const second = { from: params.period2_start, to: params.period2_end }
+  const older = { from: params.period1_start, to: params.period1_end }
+  const newer = { from: params.period2_start, to: params.period2_end }
+  // Same days as the panel: the one that goes by decides where the other one is cut
+  const isNewerOver = newer.to < today
+  const { current, previous } = isNewerOver ? sameDays(older, newer, today) : sameDays(newer, older, today)
+  const [first, second] = isNewerOver ? [current, previous] : [previous, current]
   const wanted = params.metrics?.length ? params.metrics.flatMap((metric) => METRICS[metric] ?? []) : null
   const values = (range: DateRange): Record<ComparedMetric, number> => {
     const totals = periodTotals(rows, range, today)

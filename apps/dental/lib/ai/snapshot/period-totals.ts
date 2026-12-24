@@ -5,7 +5,7 @@
  */
 import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { patientsAcquiredInRange } from '@/lib/calc/patient-acquisition'
-import { countUniqueCompletedPatientsInRange } from '@/lib/calc/patient-metrics'
+import { countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { cents, dayOf, round2, type Row } from './rows'
 
@@ -67,22 +67,6 @@ export function lastDays(today: string, days: number): DateRange {
 }
 
 export const inRange = (day: string, { from, to }: DateRange) => day !== '' && day >= from && day <= to
-
-/**
- * First appointment of each patient that was not cancelled: the day every screen counts them as new.
- * Someone whose appointment has not come yet is not in the map.
- */
-export function firstVisitByPatient(treatments: Row[], today: string): Map<string, string> {
-  const first = new Map<string, string>()
-  for (const treatment of treatments) {
-    const day = dayOf(treatment.treatment_date)
-    if (!treatment.patient_id || !day || day > today || treatment.status === 'cancelled') continue
-    const patient = String(treatment.patient_id)
-    const known = first.get(patient)
-    if (!known || day < known) first.set(patient, day)
-  }
-  return first
-}
 
 /** Money received for one treatment, as the panel adds it up */
 export const treatmentIncome = (treatment: Row) => (treatment.is_refunded ? 0 : collectedRevenueCents(treatment))
@@ -152,7 +136,7 @@ export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, rang
     },
     patients: {
       attended: countUniqueCompletedPatientsInRange(rows.treatments, range.from, range.to),
-      new: patientsAcquiredInRange(firstVisitByPatient(rows.treatments, today), range.from, range.to).size,
+      new: patientsAcquiredInRange(firstTreatmentDateByPatient(rows.treatments, today), range.from, range.to).size,
     },
     services: serviceTotals(completed),
   }

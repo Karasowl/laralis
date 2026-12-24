@@ -4,6 +4,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
+import { createLeadConversion } from '@/lib/calc/lead-conversion'
+import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { decodeConvexValue, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { ClinicDataLoader } from './data-tools'
@@ -40,13 +42,12 @@ const pick = (row: Row, fields: string[]): Row => Object.fromEntries(fields.map(
 
 const createdIn = (range: DateRange) => (row: Row) => inRange(toDay(row.created_at) ?? '', range)
 
-function leadsSummary(leads: Row[], range: DateRange) {
-  const converted = (lead: Row) => lead.status === 'converted' || Boolean(lead.converted_patient_id)
-  const recent = leads.filter(createdIn(range))
-  const convertedNow = recent.filter(converted).length
+function leadsSummary(leads: Row[], range: DateRange, { isLead, isConverted }: ReturnType<typeof createLeadConversion>) {
+  const recent = leads.filter(createdIn(range)).filter((lead) => isLead(lead, toDay(lead.created_at)!))
+  const convertedNow = recent.filter(isConverted).length
   return {
     total: leads.length,
-    converted_total: leads.filter(converted).length,
+    converted_total: leads.filter(isConverted).length,
     new_in_period: recent.length,
     converted_in_period: convertedNow,
     conversion_rate_pct: recent.length > 0 ? round2((convertedNow / recent.length) * 100) : 0,
@@ -129,11 +130,11 @@ export class ClinicSnapshotService {
     const priced = serviceCosts({ ...costs, services, recipes, supplies })
     const capacity = capacityIn(range, treatments, costs.timeSettings, today)
     const inPeriod = treatments.filter((row) => inRange(dayOf(row.treatment_date), range))
-    const newPatients = patients.filter((row) => inRange(String(row.first_appointment_date ?? ''), range))
+    const newPatients = patients.filter((row) => inRange(String(row.first_completed_date ?? ''), range))
     const best = (value: (service: (typeof totals.services)[number]) => number) =>
       [...totals.services].sort((a, b) => value(b) - value(a))[0]?.service_name ?? null
     const completed = totals.treatments.completed - totals.treatments.refunded
-    const leadTotals = leadsSummary(leads, range)
+    const leadTotals = leadsSummary(leads, range, createLeadConversion(patients, firstTreatmentDateByPatient(treatments, today)))
     const { recent: _recentLeads, converted_total: _convertedTotal, ...leadAnalytics } = leadTotals
 
     return {
@@ -198,7 +199,7 @@ export class ClinicSnapshotService {
         inbox_conversations: conversationsSummary(conversations),
         inbox_messages: messages,
         full_patients: newest(patients, 'created_at', patients.length).map((row) =>
-          pick(row, ['id', 'first_name', 'last_name', 'phone', 'email', 'notes', 'created_at', 'first_appointment_date'])
+          pick(row, ['id', 'first_name', 'last_name', 'phone', 'email', 'notes', 'created_at', 'first_completed_date'])
         ),
         full_treatments: newest(inPeriod, 'treatment_date', inPeriod.length).map((row) => ({
           id: row.id,

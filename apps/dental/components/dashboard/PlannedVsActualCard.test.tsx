@@ -11,12 +11,14 @@ const row = (category: string, planned: number, actual: number) => ({
   variance_pct: null,
 }) as CategoryVariance
 
-const answer = (rows: CategoryVariance[]) => ({
+const answer = (rows: CategoryVariance[], coverage: PlannedVsActualData['coverage'] = 'whole') => ({
   total_planned_cents: rows.reduce((sum, item) => sum + item.planned_cents, 0),
   total_actual_cents: rows.reduce((sum, item) => sum + item.actual_cents, 0),
   total_variance_cents: rows.reduce((sum, item) => sum + item.variance_cents, 0),
   total_variance_pct: null,
   category_breakdown: rows,
+  planned_months: 1,
+  coverage,
 }) as PlannedVsActualData
 
 describe('PlannedVsActualCard', () => {
@@ -24,7 +26,6 @@ describe('PlannedVsActualCard', () => {
     render(
       <PlannedVsActualCard
         data={answer([row('Renta', 1_500_000, 1_620_000), row('Laboratorio', 500_000, 320_000), row('Seguros', 90_000, 90_000)])}
-        isFinished
       />
     )
     const [rent, lab, insurance] = screen.getAllByRole('listitem').map((item) => within(item))
@@ -37,20 +38,34 @@ describe('PlannedVsActualCard', () => {
   })
 
   it('does not read a period that has not started as one in progress', () => {
-    const data = { ...answer([row('Renta', 1_500_000, 0)]), total_variance_pct: -100 }
-    const { rerender } = render(<PlannedVsActualCard data={data} isFinished={false} />)
+    const data = { ...answer([row('Renta', 1_500_000, 0)], 'open'), total_variance_pct: -100 }
+    const { rerender } = render(<PlannedVsActualCard data={data} />)
     expect(screen.getByText('periodOpen')).toBeTruthy()
     expect(screen.getByText('-100.0%')).toBeTruthy()
 
-    rerender(<PlannedVsActualCard data={data} isFinished={false} isUpcoming />)
+    rerender(<PlannedVsActualCard data={data} isUpcoming />)
     expect(screen.getByText('periodUpcoming')).toBeTruthy()
     expect(screen.queryByText('periodOpen')).toBeNull()
     expect(screen.queryByText('periodOpenHint')).toBeNull()
     expect(screen.queryByText('-100.0%')).toBeNull()
   })
 
+  it('does not call a saving what a few days left of the plan of the month', () => {
+    const rows = [row('Renta', 1_500_000, 0)]
+    const { rerender } = render(<PlannedVsActualCard data={answer(rows, 'partial')} />)
+    expect(screen.getByText('partialMonth')).toBeTruthy()
+    expect(screen.getByText('partialMonthHint')).toBeTruthy()
+    expect(screen.queryByText('underBudget')).toBeNull()
+
+    rerender(<PlannedVsActualCard data={answer(rows, 'whole')} />)
+    expect(screen.getByText('underBudget')).toBeTruthy()
+    // What a few days spent over the plan of the whole month is an excess
+    rerender(<PlannedVsActualCard data={answer([row('Renta', 1_500_000, 1_600_000)], 'partial')} />)
+    expect(screen.getByText('overBudget')).toBeTruthy()
+  })
+
   it('uses the names of the app for its own categories, and what the clinic typed for the rest', () => {
-    render(<PlannedVsActualCard data={answer([row('Renta', 0, 100), row('Equipos', 0, 200), row('Fotocopias', 0, 300)])} isFinished />)
+    render(<PlannedVsActualCard data={answer([row('Renta', 0, 100), row('Equipos', 0, 200), row('Fotocopias', 0, 300)])} />)
     expect(screen.getByText('dashboard.plannedVsActual.categories.rent')).toBeTruthy()
     expect(screen.getByText('expenses.categories.equipos')).toBeTruthy()
     expect(screen.getByText('Fotocopias')).toBeTruthy()

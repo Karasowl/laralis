@@ -71,6 +71,34 @@ describe('marketing summary of a period', () => {
     expect(summary).toMatchObject({ totalLeads: 3, convertedLeads: 1 })
   })
 
+  it('counts neither as new nor as converted who booked and never came', () => {
+    const contact = { created_at: '2026-11-05T12:00:00.000Z', status: 'converted' }
+    const summary = summarizeMarketing({
+      ...base,
+      expenses: [{ expense_date: '2026-11-01', amount_cents: 300000, category_id: 'cat-mkt' }],
+      patients: [{ id: 'came' }, { id: 'missed-1' }, { id: 'missed-2' }],
+      treatments: [
+        treatment('came', '2026-11-10', 100000),
+        treatment('missed-1', '2026-11-11', 100000, { status: 'scheduled', amount_paid_cents: 0 }),
+        treatment('missed-2', '2026-11-12', 100000, { status: 'cancelled', amount_paid_cents: 0 }),
+      ],
+      leads: ['came', 'missed-1', 'missed-2'].map(converted_patient_id => ({ ...contact, converted_patient_id })),
+    })
+    // $3,000 of advertising brought one patient, not three
+    expect(summary).toMatchObject({ newPatientsCount: 1, totalLeads: 3, convertedLeads: 1 })
+  })
+
+  it('keeps an old contact as it was marked when nobody wrote which patient it is', () => {
+    const summary = summarizeMarketing({
+      ...base,
+      leads: [
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'converted' },
+        { created_at: '2026-11-05T12:00:00.000Z', status: 'new' },
+      ],
+    })
+    expect(summary).toMatchObject({ totalLeads: 2, convertedLeads: 1 })
+  })
+
   it('does not count as a contact the patient who writes to confirm', () => {
     const summary = summarizeMarketing({
       ...base,

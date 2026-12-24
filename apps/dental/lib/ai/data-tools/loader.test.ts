@@ -10,6 +10,8 @@ vi.mock('@/lib/convex/server', () => ({
 }))
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true }))
 
+import { supplyRow } from '@/app/supplies/components/supply-row'
+import type { Supply } from '@/lib/types'
 import { ClinicDataLoader, buildDataToolsPrompt, executeDataFunction } from './index'
 
 const A = 'clinic-a'
@@ -110,6 +112,24 @@ describe('queries over joined data', () => {
     ])
   })
 
+  it('measures a campaign like the panel, with the patients who were new in the period', async () => {
+    const inPeriod = async (from: string, to: string) => (await query({
+      table: 'treatments',
+      filters: ['treatment_date', 'patient_first_completed_date'].flatMap((field) => [
+        { field, op: 'gte', value: from }, { field, op: 'lte', value: to },
+      ]),
+      group_by: ['patient_campaign_name'],
+      metrics: [{ op: 'count_distinct', field: 'patient_id' }],
+    })).results
+
+    expect(await inPeriod('2026-10-01', '2026-10-31')).toEqual([
+      { patient_campaign_name: 'Meta Octubre', count_distinct_patient_id: 1 },
+    ])
+    // The same person came back in November, and that is not a result of the campaign
+    expect(await inPeriod('2026-11-01', '2026-11-30')).toEqual([])
+    expect(buildDataToolsPrompt('2026-12-24')).toContain('patient_first_completed_date')
+  })
+
   it('resolves sources and referrals, and hides internal columns', async () => {
     const { results } = await query({ table: 'patients', filters: [{ field: 'id', op: 'eq', value: 'p2' }] })
     expect(results[0]).toMatchObject({ source_name: 'Referido', referred_by_name: 'Ana Luz' })
@@ -192,12 +212,27 @@ describe('numbers the screens calculate', () => {
     expect(results[0]).toMatchObject({ cost_cents: 10000, profit_cents: 50000 })
   })
 
-  it('counts a patient as new on their first appointment, not when they were captured', async () => {
-    const { results } = await query({ table: 'patients', fields: ['id', 'first_appointment_date', 'last_completed_date'], order_by: { field: 'id' } })
+  it('counts a patient as new on their first completed treatment, not when they were captured or booked', async () => {
+    const { results } = await query({ table: 'patients', fields: ['id', 'first_completed_date', 'last_completed_date'], order_by: { field: 'id' } })
     expect(results.slice(0, 2)).toEqual([
-      { id: 'p1', first_appointment_date: '2026-10-05', last_completed_date: '2026-10-07' },
-      { id: 'p2', first_appointment_date: '2026-09-30', last_completed_date: null },
+      { id: 'p1', first_completed_date: '2026-10-05', last_completed_date: '2026-10-07' },
+      { id: 'p2', first_completed_date: null, last_completed_date: null },
     ])
+  })
+
+  it('converts a lead when they come, not when someone registers them', async () => {
+    const lead = { clinic_id: A, status: 'converted', created_at: '2026-10-01T15:00:00.000Z' }
+    tables.leads = [
+      { ...lead, id: 'l1', converted_patient_id: 'p1' },
+      { ...lead, id: 'l2', converted_patient_id: 'p2' },
+    ]
+    const asked = { table: 'leads', fields: ['id', 'first_completed_date'], order_by: { field: 'id' } }
+    expect((await query(asked)).results).toEqual([
+      { id: 'l1', first_completed_date: '2026-10-05' },
+      { id: 'l2', first_completed_date: null },
+    ])
+    // Who may not see the treatments does not learn from the leads who came
+    expect(JSON.stringify(await query(asked, ['treatments.view']))).not.toContain('2026-10-05')
   })
 
   it('adds up the equipment that has its price and its useful life under other names', async () => {
@@ -208,6 +243,20 @@ describe('numbers the screens calculate', () => {
     const sum = (field: string) => ({ op: 'sum', field })
     const { results } = await query({ table: 'assets', metrics: [sum('purchase_price_cents'), sum('monthly_depreciation_cents')] })
     expect(results).toEqual([expect.objectContaining({ sum_purchase_price_cents: 25_200_000, sum_monthly_depreciation_cents: 500_000 })])
+  })
+
+  it('says how a supply is with the status of its screen, where a zero may be one that nobody counted', async () => {
+    const cotton = { id: 'm4', clinic_id: A, name: 'Algodón', stock_quantity: 0, price_cents: 5000 }
+    tables.supplies = [
+      { id: 'm1', clinic_id: A, name: 'Guantes', stock_quantity: 0, min_stock_alert: 5, stock_counted: true },
+      { id: 'm2', clinic_id: A, name: 'Cemento', stock_quantity: 4, min_stock_alert: 5 },
+      { id: 'm3', clinic_id: A, name: 'Sutura', stock_quantity: 500, min_stock_alert: 5 },
+      cotton,
+    ]
+    const { results } = await query({ table: 'supplies', fields: ['name', 'stock_status'] })
+    expect(results.map((row: Record<string, unknown>) => row.stock_status)).toEqual([
+      'out', 'low', 'ok', supplyRow(cotton as unknown as Supply, '').stock_status,
+    ])
   })
 
   it('does not add up money for who cannot see the financial reports', async () => {

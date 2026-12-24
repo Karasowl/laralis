@@ -18,15 +18,20 @@
 
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
-import { isFixedExpense } from '@/app/api/expenses/expense-filters'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
-import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
-import { comparePlannedVsActual, type ActualCost, type PlannedCost } from '@/lib/calc/planned-vs-actual'
+import { ALL_TIME_START, firstActivityDate, monthsCoverage, plannedCostsPeriod } from '@/lib/calc/period'
+import {
+  comparePlannedVsActual,
+  countsAgainstPlan,
+  monthsOf,
+  plannedCostsOf,
+  type ActualCost,
+  type PlannedCost,
+} from '@/lib/calc/planned-vs-actual'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
-import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
+import { toClinicDateISO } from '@/lib/date-utils'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -36,7 +41,7 @@ type ImportedRecord = Record<string, any>
 interface PlanRows {
   /** Monthly fixed costs, used for pricing. */
   fixedCosts: PlannedCost[]
-  /** Fixed expenses of the period. */
+  /** Expenses of the period that the plan covers. */
   expenses: ActualCost[]
   /** Day of the first treatment or expense of the clinic. */
   firstRecord: string | null
@@ -57,7 +62,7 @@ async function getPlanRowsFromConvex(
     fixedCosts,
     expenses: expenses.filter(row => {
       const date = String(row.expense_date || '')
-      return isFixedExpense(row) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
+      return countsAgainstPlan(row) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
     }),
     firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }
@@ -73,6 +78,7 @@ async function getPlanRowsFromSupabase(
     .select('category, amount_cents, subcategory, expense_category, related_fixed_cost_id')
     .eq('clinic_id', clinicId)
     .eq('is_variable', false)
+    .is('related_asset_id', null)
   if (startDate) expensesQuery = expensesQuery.gte('expense_date', startDate)
   if (endDate) expensesQuery = expensesQuery.lte('expense_date', endDate)
 
@@ -116,23 +122,15 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       : await getPlanRowsFromSupabase(clinicId, startDate, endDate)
 
     // "All time" does not plan the rent of the years before the clinic had records
-    const planned = startDate && endDate
-      ? plannedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
-      : null
-    const plannedCosts = fixedCosts.map(cost => ({
-      ...cost,
-      amount_cents: planned
-        ? prorateMonthlyAmountForRange(cost.amount_cents || 0, planned.from, planned.to)
-        : cost.amount_cents || 0,
-    }))
+    const today = toClinicDateISO()
+    const planned = plannedCostsPeriod(
+      { from: startDate || ALL_TIME_START, to: endDate || today },
+      { today, firstRecord }
+    )
+    const plannedCosts = plannedCostsOf(fixedCosts, planned)
 
     const t = await getTranslations('dashboard.plannedVsActual')
     const comparison = comparePlannedVsActual(plannedCosts, expenses)
-    const variance = comparison.total_variance_cents
-    // In a few days the rent of the month looks like an excess, and it is not
-    const isPartOfAMonth = startDate && endDate
-      && parseLocalDate(endDate).getTime() - parseLocalDate(startDate).getTime() < 27 * 86_400_000
-    const insight = isPartOfAMonth ? 'partial' : variance > 0 ? 'over' : variance < 0 ? 'under' : 'onTrack'
 
     return NextResponse.json({
       ...comparison,
@@ -140,16 +138,15 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         ...item,
         category: CATEGORY_KEYS[item.category] ? t(`categories.${CATEGORY_KEYS[item.category]}`) : item.category,
       })),
+      // The plan is of whole months, so the card says how many and whether the dates take them all
+      planned_months: monthsOf(planned).length,
+      coverage: monthsCoverage(planned, today),
       period: {
         start: startDate || null,
         end: endDate || null,
       },
       planned_count: plannedCosts.length,
       actual_count: expenses.length,
-      metadata: {
-        description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-        insight: t(`insight.${insight}`)
-      }
     })
   } catch (error) {
     console.error('Error in GET /api/analytics/planned-vs-actual:', error)

@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { getLocalDateISO } from '@/lib/utils'
-import type { DateRange } from './date-range'
+import type { DatePreset, DateRange } from './date-range'
 
 // Filter types
 export type FilterType = 'date-range' | 'select' | 'multi-select' | 'number-range' | 'granularity' | 'comparison' | 'boolean'
@@ -23,6 +23,7 @@ export interface FilterConfig {
   options?: FilterOption[] // For select/multi-select
   placeholder?: string
   multiplier?: number // For number-range: multiply user input by this value (e.g., 100 for cents)
+  clearsTo?: DatePreset // For date-range: where clearing it goes back to. Without it, every date
 }
 
 export interface FilterValues {

@@ -38,9 +38,11 @@ interface EntitySelectorProps {
 
 export function EntitySelector({ can, onSelect }: EntitySelectorProps) {
   const t = useTranslations('aiAssistant')
+  // The price of a service is always asked here. Who may not set prices creates it in its screen, with the proposed one
+  const canSave = (id: EntityType) => can(getEntityPermission(id)) && (id !== 'service' || can('services.set_prices'))
   const groups = GROUPS.map(({ key, entities }) => ({
     key,
-    entities: entities.filter(([id]) => can(getEntityPermission(id))),
+    entities: entities.filter(([id]) => canSave(id)),
   })).filter(({ entities }) => entities.length > 0)
 
   return (

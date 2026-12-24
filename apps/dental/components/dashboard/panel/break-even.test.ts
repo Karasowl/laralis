@@ -28,6 +28,16 @@ describe('buildBreakEven', () => {
     })
   })
 
+  it('covers the rent that the month had, not the one of today', () => {
+    const rent = {
+      amount_cents: 1_200_000, effective_from: '2026-06', previous_amounts: [{ from: null, amount_cents: 1_000_000 }],
+    }
+    const fixedCosts = { data: [rent] }
+    const june = { from: '2026-06-01', to: '2026-06-30' }
+    expect(buildBreakEven(answers({ fixedCosts }), MAY, MAY_20).fixedCostsCents).toBe(1_200_000)
+    expect(buildBreakEven(answers({ fixedCosts }), june, MAY_20).fixedCostsCents).toBe(1_400_000)
+  })
+
   it('uses the real cost of the treatments when there are some', () => {
     const variableCost = { data: { variableCostPercentage: 4.4, sampleSize: 30, period: { days: 90 } } }
     expect(buildBreakEven(answers({ variableCost }), MAY, MAY_20)).toMatchObject({

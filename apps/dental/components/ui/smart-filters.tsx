@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Badge } from './badge'
 import { FilterControl } from './filter-controls'
+import { getPresetRange } from './date-range'
 import { isFilterActive, type FilterConfig, type FilterValues } from './filter-data'
 
 // Re-export for convenience
@@ -37,8 +38,7 @@ export function SmartFilters({ filters, values, onChange, className }: SmartFilt
     filters.forEach(f => {
       switch (f.type) {
         case 'date-range':
-          // Signal reset to parent - empty range means "use default"
-          defaults[f.key] = { from: '', to: '' }
+          defaults[f.key] = getPresetRange(f.clearsTo ?? 'allTime')
           break
         case 'number-range':
           defaults[f.key] = { from: '', to: '' }

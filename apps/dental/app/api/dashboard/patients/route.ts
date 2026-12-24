@@ -5,7 +5,12 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import {
+  countCompletedVisits,
+  countCompletedVisitsInRange,
+  countUniqueCompletedPatientsInRange,
+  firstTreatmentDateByPatient,
+} from '@/lib/calc/patient-metrics'
 import { getFirstTreatmentDateByPatient, patientsAcquiredInRange } from '@/lib/calc/patient-acquisition'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
@@ -67,6 +72,7 @@ export async function GET(request: NextRequest) {
           total: patients.length,
           new: newly,
           attended: attendedCount,
+          visits: countCompletedVisitsInRange(treatments, startDate, endDate),
           active: activeCount,
         }
       })
@@ -86,7 +92,7 @@ export async function GET(request: NextRequest) {
     // Pacientes ATENDIDOS en el periodo (con tratamiento) - ISSUE-004
     const { data: treatedPatients, error: treatedErr } = await supabaseAdmin
       .from('treatments')
-      .select('patient_id')
+      .select('patient_id, treatment_date, status')
       .eq('clinic_id', clinicId)
       .eq('status', 'completed')
       .gte('treatment_date', startISO)
@@ -117,6 +123,7 @@ export async function GET(request: NextRequest) {
         total: total || 0,           // Total histórico (sin cambios)
         new: newly || 0,              // Nuevos en el periodo
         attended: attendedCount,      // NUEVO: Atendidos en el periodo
+        visits: countCompletedVisits(treatedPatients || []),
         active: activeCount           // Activos (últimos 90 días)
       }
     })

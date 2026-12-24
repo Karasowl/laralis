@@ -90,6 +90,7 @@ vi.mock('@/lib/supabaseAdmin', () => ({
 }))
 vi.mock('@convex-dev/auth/nextjs/server', () => ({ convexAuthNextjsToken: async () => undefined }))
 vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'es',
   getTranslations: async () => Object.assign((key: string) => key, { has: () => true }),
 }))
 

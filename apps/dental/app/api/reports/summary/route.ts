@@ -14,6 +14,7 @@ import {
 } from '@/lib/analytics'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { productiveMinutesPerDay } from '@/lib/calc/capacity'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
 import { treatmentFixedPerMinuteCents, treatmentMinutes } from '@/lib/calc/treatment-cost'
 import { clinicToday, parseLocalDate, formatDateToISO } from '@/lib/date-utils'
@@ -232,34 +233,26 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     // Averages per day only divide by days that already happened since the first record
     const todayISO = formatDateToISO(today)
-    const datesOf = (rows: TreatmentData[]) => rows.map(row => row.treatment_date.slice(0, 10))
-    const completedDates = datesOf((history ?? treatments).filter(row => row.status === 'completed'))
-    const elapsedSince = (dates: string[]) => elapsedDaysPeriod({ from: startISO, to: endISO }, {
+    const completedDatesOf = (rows: TreatmentData[]) => rows
+      .filter(row => row.status === 'completed')
+      .map(row => row.treatment_date.slice(0, 10))
+    const completedDates = completedDatesOf(history ?? treatments)
+    const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, {
       today: todayISO,
-      firstRecord: firstRecordDate(dates, todayISO),
+      firstRecord: firstRecordDate(completedDates, todayISO),
       workedToday: completedDates.includes(todayISO),
     })
     const schedule = readWorkSchedule(timeSettings as TimeSettingsRow | null)
-
-    const elapsed = elapsedSince(completedDates)
-    const workingDaysInPeriod = countWorkDays(elapsed, datesOf(treatments.filter(row => row.status === 'completed')), schedule)
-    // A new patient counts since the first appointment, also when nobody marks it as done
-    const isVisit = (row: TreatmentData) => row.status !== 'cancelled'
-    const arrivals = elapsedSince(datesOf((history ?? treatments).filter(isVisit)))
+    const workingDaysInPeriod = countWorkDays(elapsed, completedDatesOf(treatments), schedule)
 
     const insights = generateBusinessInsights(treatments, patients, {
       workingDaysInPeriod,
-      hoursPerDay: schedule?.hoursPerDay ?? 0,
+      availableMinutesPerDay: productiveMinutesPerDay(schedule),
       history,
       today: todayISO,
       period: elapsed,
     })
-    const kpis = calculateKPIs(treatments, patients, {
-      workingDaysInPeriod,
-      // Who has the first appointment later today is new, but today is not divided yet
-      totalPatients: patients.filter(patient => patient.created_at <= arrivals.to).length,
-      newPatientsDays: countWorkDays(arrivals, datesOf(treatments.filter(isVisit)).filter(date => date <= arrivals.to), schedule),
-    })
+    const kpis = calculateKPIs(treatments, patients, { workingDaysInPeriod })
 
     const dashboardData = {
       patientsMonth: patients.length,

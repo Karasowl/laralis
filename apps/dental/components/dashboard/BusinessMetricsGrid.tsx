@@ -24,8 +24,8 @@ interface BusinessMetricsGridProps {
   isFinished: boolean
   /** The period begins after today, so there is no pace to judge. */
   isUpcoming?: boolean
-  /** Different patients with a completed treatment. Missing when the person may not see them. */
-  patientsSeen?: number
+  /** Each day that each patient came. Missing when the person may not see the patients. */
+  visits?: number
   patientsPerDay: number
   newPatientsPerDay: number
 }
@@ -104,7 +104,7 @@ export function BusinessMetricsGrid({
   currentRevenueCents,
   isFinished,
   isUpcoming = false,
-  patientsSeen,
+  visits,
   patientsPerDay,
   newPatientsPerDay,
 }: BusinessMetricsGridProps) {
@@ -126,7 +126,7 @@ export function BusinessMetricsGrid({
     finished: isFinished,
   })
   const pace = comparePatientPace({
-    patientsSeen,
+    visits,
     workedDays,
     neededPerDay: isUpcoming ? undefined : plan?.perDay,
     isCovered: plan?.isCovered,
@@ -187,8 +187,8 @@ export function BusinessMetricsGrid({
         label={t('currentPatients')}
         help={{
           formula: t(isPerWorkedDay ? 'tooltips.currentPatients.formulaWorked' : 'tooltips.currentPatients.formula'),
-          values: patientsSeen === undefined ? undefined : [
-            { label: t('tooltips.currentPatients.labels.seen'), amount: patientsSeen, isCount: true },
+          values: visits === undefined ? undefined : [
+            { label: t('tooltips.currentPatients.labels.visits'), amount: visits, isCount: true },
             ...(isPerWorkedDay ? [] : [
               { label: t('tooltips.currentPatients.labels.workDays'), amount: workDays, isCount: true },
             ]),

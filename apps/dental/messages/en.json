@@ -761,8 +761,6 @@
     "vs_previous_day": "vs previous day",
     "vs_previous_week": "vs previous week",
     "vs_previous_month": "vs previous month",
-    "vs_previous_year": "vs same period last year",
-    "vs_previous_period": "vs previous period",
     "revenue_vs_expenses": "Revenue vs Expenses",
     "monthly_comparison": "Monthly comparison",
     "services_breakdown": "Services breakdown",
@@ -801,9 +799,9 @@
       "patient_analysis": "Patient Analysis",
       "patient_analysis_description": "Metrics calculated within the selected period",
       "period_metric": "Period metric",
-      "lifetime_value": "Average billed per patient",
+      "lifetime_value": "Average income per patient",
       "average_per_patient": "Among patients seen in the period",
-      "ltv_insight": "Each patient seen was billed an average of {value} within the period",
+      "ltv_insight": "It is the income of the period divided by the patients seen. Each one paid {value} on average.",
       "retention_rate": "Repeat treatment rate",
       "patients_returning": "Patients with more than one treatment in the period",
       "churn_rate": "No repeat treatment in the period",
@@ -815,9 +813,9 @@
       "retention_low": "Low retention",
       "retention_low_desc": "Implement urgent follow-up program and analyze causes of churn",
       "acquisition_rate": "Patients acquired",
-      "new_patients_monthly": "First visit within the selected period",
+      "new_patients_monthly": "Their first completed treatment was in the period",
       "per_month": "in the period",
-      "acquisition_period_explanation": "Counts patients whose first recorded visit occurred within the selected period.",
+      "acquisition_period_explanation": "Counts each person on the day of their first completed treatment. Whoever booked and never came does not count.",
       "acquisition_strong": "Strong acquisition",
       "acquisition_strong_desc": "Excellent flow of new patients",
       "acquisition_moderate": "Moderate acquisition",
@@ -828,12 +826,12 @@
       "action_retention": "Implement post-treatment follow-up program",
       "action_acquisition": "Increase marketing and acquisition investment",
       "capacity_utilization_title": "Capacity Utilization",
-      "capacity_utilization_description": "Available time vs worked time usage",
+      "capacity_utilization_description": "Time in treatments against the productive hours of your schedule",
       "high_utilization": "High utilization",
       "optimal": "Optimal",
       "low_utilization": "Low utilization",
       "hours_worked": "Hours worked per day",
-      "available": "available",
+      "available": "productive",
       "utilized": "Utilized",
       "available_capacity": "Available capacity",
       "avg_minutes_per_day": "Avg minutes/day",
@@ -875,15 +873,15 @@
     "marketing": {
       "cac": "CAC",
       "cac_description": "Customer acquisition cost",
-      "cac_tooltip": "How much you spend on average (marketing, advertising, etc.) to acquire a new patient",
+      "cac_tooltip": "How much you spend on average (marketing, advertising, etc.) to acquire a new patient. A person counts as new on the day of their first completed treatment.",
       "ltv": "LTV",
-      "ltv_description": "Billed per patient seen",
-      "ltv_tooltip": "How much revenue a patient generates on average during their entire time as your customer",
+      "ltv_description": "Billed per patient in their whole history",
+      "ltv_tooltip": "What each patient has been billed on average since they came to the clinic. It uses their whole history, so it does not change with the dates you choose.",
       "ltv_cac_ratio": "LTV/CAC Ratio",
       "ratio_tooltip": "For every dollar you invest in acquiring a patient, how many dollars they pay you, before your costs. A 3x ratio means they pay you $3 for every $1 invested",
       "conversion_rate": "Conversion Rate",
-      "conversion_description": "Leads of the period that are already patients",
-      "conversion_tooltip": "Out of every 100 interested people, how many become actual patients",
+      "conversion_description": "Leads of the period who already completed a treatment",
+      "conversion_tooltip": "Out of every 100 interested people, how many completed a treatment. Registering them as patients is not enough.",
       "excellent": "Excellent",
       "good": "Good",
       "acceptable": "Acceptable",
@@ -957,7 +955,7 @@
       "roas": "ROAS",
       "roas_title": "Return On Ad Spend",
       "roas_description": "Return per dollar spent",
-      "roas_tooltip": "ROAS (Return On Ad Spend) measures how much revenue you generate for every dollar spent on advertising. A ROAS of 4x means for every $1 spent, you generate $4 in revenue.",
+      "roas_tooltip": "ROAS (Return On Ad Spend) measures how much revenue you generate for every dollar spent on advertising. A ROAS of 4x means for every $1 spent, you generate $4 in revenue. It only uses the campaigns with spending and what their new patients paid in the period.",
       "roas_excellent": "Excellent",
       "roas_good": "Good",
       "roas_needs_improvement": "Needs improvement",
@@ -969,7 +967,6 @@
       "cac_no_spend": "No marketing spending in the period",
       "ratio_no_data": "Calculated once there is marketing spending, new patients and billed treatments",
       "roas_no_spend": "No spending linked to campaigns in the period",
-      "patients_count": "{count, plural, one {# patient} other {# patients}}",
       "new_patients_count": "{count, plural, one {# new patient} other {# new patients}}",
       "acquisition_by_day": "New patients per day",
       "acquisition_by_week": "New patients per week",
@@ -979,22 +976,23 @@
       "average_by_month": "Average per month",
       "last_day": "Last day",
       "last_week": "Last week",
-      "growth_rate_help": "Compares the new patients of the second half of the period with those of the first half. It only counts days, weeks or months that are over, and it needs at least 5 new patients.",
+      "growth_rate_help": "Compares the new patients with those of the previous period. While the period goes by, with the same days. It needs somebody new in the previous one and at least 5 between the two.",
       "no_new_patients": "No new patients in the period",
       "cac_evolution_accumulated": "Cost per new patient, accumulated since the start of the period",
       "cac_evolution_monthly": "Cost per new patient in each month",
       "within_target": "Within target",
+      "near_target": "Close to target",
       "period_cac": "CAC of the period",
       "period_cac_formula": "spending divided by new patients",
       "cac_above_by": "{percent} above target",
       "cac_below_by": "{percent} below target",
       "cac_above_note": "Each new patient costs more than advisable. Check which campaigns bring few patients.",
       "cac_within_note": "Each new patient costs less than the target",
+      "cac_near_note": "Each new patient costs a little more than the target. The warning comes from 10% above.",
       "conversion_no_leads": "Calculated once there are leads recorded in the period",
       "cac_above_open_note": "There are still days left in the period. Each new patient who comes without more spending lowers this cost.",
-      "ltv_tooltip_period": "What was billed in the period divided by the patients seen. It approximates what a patient is worth, because it only looks at the chosen period and not at their whole history.",
       "cac_target": "Target CAC",
-      "cac_target_help": "It is one third of the LTV, what each patient leaves on average. With a lower cost, every peso spent on getting patients returns at least three."
+      "cac_target_help": "It is one third of the LTV, what each patient leaves on average. With a lower cost, every peso spent on getting patients returns at least three. There is a warning when the cost is 10% or more above it."
     },
     "quick_actions": "Quick actions",
     "common_tasks": "Common tasks",
@@ -1020,8 +1018,8 @@
     "insufficient_data": "Insufficient data to compare",
     "plannedVsActual": {
       "title": "Planned vs Actual",
-      "subtitle": "Fixed costs without depreciation: budget vs actual expenses",
-      "planned": "Planned for the whole period",
+      "subtitle": "Fixed costs without depreciation or equipment purchases: budget vs actual expenses",
+      "planned": "{months, plural, =0 {Plan for these dates} one {Plan of the whole month} other {Plan of the # whole months}}",
       "actual": "Fixed costs recorded",
       "variance": "Variance",
       "overBudget": "Fixed costs above the plan",
@@ -1030,12 +1028,6 @@
       "varianceByCategory": "Variance by category",
       "noData": "No planned costs or actual expenses data to compare",
       "noReference": "No budget",
-      "insight": {
-        "over": "You spent more than planned on fixed costs. Consider adjusting prices or reducing costs.",
-        "under": "You spent less than planned on fixed costs. Check that every expense of the period is registered.",
-        "onTrack": "Your fixed costs match the plan.",
-        "partial": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned."
-      },
       "categories": {
         "payroll": "Payroll",
         "rent": "Rent",
@@ -1052,7 +1044,9 @@
       "overBudgetHint": "You recorded {amount} more than planned in fixed costs. Check that your prices cover them.",
       "underBudgetHint": "You recorded {amount} less than planned in fixed costs. If an expense is missing, the real profit looks higher than it is.",
       "periodOpen": "The period is still open",
-      "periodOpenHint": "{amount} left from what was planned for the whole period",
+      "periodOpenHint": "{amount} left from the plan",
+      "partialMonth": "These dates do not cover whole months",
+      "partialMonthHint": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned.",
       "otherCategories": "{count, plural, one {Another category} other {# other categories}}"
     },
     "metricTooltips": {
@@ -4046,7 +4040,7 @@
       "monthlyGoal": "Your Monthly Goal",
       "monthlyGoalTooltip": "Target revenue including safety margin for unexpected expenses",
       "currentProgress": "Current Progress",
-      "currentProgressTooltip": "How much revenue you have generated this month compared to your target",
+      "currentProgressTooltip": "What you have collected for the treatments of this month compared with your goal. A payment counts on the date of the treatment, even when it comes later.",
       "noCosts": "There are no fixed costs recorded yet, so it is not possible to calculate how much revenue the clinic needs. <link>Add fixed costs</link>",
       "unreachable": "Variable costs take all the revenue, so no amount is enough to cover the fixed costs. Review your prices.",
       "costBreakdownWindow": "The {value} variable cost comes from {sample, plural, one {# treatment} other {# treatments}} over the last {days} days",
@@ -4718,19 +4712,19 @@
           }
         },
         "currentPatients": {
-          "formula": "Unique patients seen in period ÷ Work days so far",
-          "explanation": "Your real average of unique patients seen per day. Each patient is counted once even with multiple treatments in the period.",
+          "formula": "Visits of the period ÷ Work days so far",
+          "explanation": "How many patients you see per day. It counts every visit: whoever came on 5 days counts 5 times, and two treatments on the same day are one visit.",
           "labels": {
-            "seen": "Patients seen",
+            "visits": "Visits",
             "workedDays": "Days worked",
             "workDays": "Work days in the period"
           },
-          "formulaWorked": "Unique patients seen ÷ Days worked"
+          "formulaWorked": "Visits of the period ÷ Days worked"
         },
         "newPatients": {
-          "formula": "New patients with first visit in period ÷ Work days so far",
-          "explanation": "New-patient acquisition rate: how many patients registered their first visit per day. Measures growth, not workload.",
-          "formulaWorked": "New patients with their first visit ÷ Days worked"
+          "formula": "New patients of the period ÷ Work days so far",
+          "explanation": "How many new patients come per day. A person is new on the day of their first completed treatment. Whoever booked and never came does not count.",
+          "formulaWorked": "New patients of the period ÷ Days worked"
         },
         "netProfit": {
           "formula": "Total Revenue - Fixed Costs - Variable Costs - Expenses",
@@ -4758,6 +4752,7 @@
       "description": "Complete analysis of your profitability",
       "descriptionReal": "Real money in hand (Revenue - Registered Expenses)",
       "revenue": "Treatment Collections",
+      "revenueTooltip": "A payment counts on the date of the treatment, even when it comes later. If a crown from May is paid off in December, that money adds up in May.",
       "accountsReceivable": "Accounts Receivable",
       "accountsReceivableSubtitle": "completed billing that has not been collected yet",
       "expenses": "Period Expenses",
@@ -4769,10 +4764,11 @@
       "grossProfitTooltip": "Completed treatment billing minus material costs. Shows clinical margin before operating expenses.",
       "netProfit": "Real Profit",
       "netProfitSubtitle": "after registered expenses",
-      "netProfitTooltip": "Collections minus all registered expenses. Represents net cash for the period.",
+      "netProfitTooltip": "What was collected for the treatments of the period minus all registered expenses. It is not the cash on hand, because a payment counts on the date of the treatment even when it comes later.",
       "theoreticalProfit": "Theoretical Profit",
       "theoreticalProfitSubtitle": "with the configured costs of the whole period",
-      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). The fixed ones cover the whole period, so halfway through the month it looks lower. Useful to verify if your prices are correct.",
+      "theoreticalProfitUntilToday": "with the configured costs until today",
+      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). While the period is not over, the fixed ones and the depreciation only count until today, so halfway through the month it does not carry the rent of the whole month. Useful to verify if your prices are correct.",
       "realProfit": "Real Profit",
       "margin": "margin",
       "spentLess": "Your registered expenses are {amount} LESS than the materials used and the planned fixed costs",
@@ -4864,7 +4860,10 @@
       "totalInvestment": "Total Investment",
       "totalRevenue": "Revenue Generated",
       "totalROI": "Total ROI",
+      "paidCampaignsOnly": "Only the campaigns with spending: they cost {investment} and brought {revenue}",
       "noInvestmentBasis": "No investment basis",
+      "withoutCampaign": "No campaign",
+      "withoutCampaignHint": "Advertising that was not linked to any campaign, so it is not known who it brought",
       "overview": {
         "totalInvestment": "Total Investment",
         "totalRevenue": "Revenue Generated",
@@ -4888,7 +4887,7 @@
         "period": "Period",
         "investment": "Investment",
         "revenue": "Revenue",
-        "patients": "Patients",
+        "patients": "New patients",
         "roi": "ROI",
         "status": "Status"
       },
@@ -4897,7 +4896,7 @@
         "description": "Calculates ROI based on registered marketing expenses and revenue/patients from the same period. Make sure to categorize your marketing expenses correctly."
       },
       "campaign_roi_analysis": "Campaign ROI Analysis",
-      "individual_campaign_performance": "Performance of each marketing campaign",
+      "individual_campaign_performance": "What each campaign spent and what the new patients it brought paid in the period",
       "error_loading_campaigns": "Error loading campaign data",
       "status": {
         "active": "Active",
@@ -4952,7 +4951,8 @@
         "star": "Star",
         "gem": "Hidden gem",
         "volume": "Volume",
-        "review": "Review"
+        "review": "Review",
+        "few_sales": "Little data"
       },
       "summary": {
         "totalProfit": "Treatment Profit",
@@ -4986,8 +4986,7 @@
       },
       "profitPerUnit": {
         "title": "Services by Profit per Treatment",
-        "description": "Identify hidden gems: high profit but few treatments",
-        "lowVolume": "Low volume",
+        "description": "Identify hidden gems: high profit per treatment and fewer treatments than the other services",
         "sold": "{count} sold",
         "perSale": "per sale",
         "perTreatment": "per treatment"
@@ -5001,6 +5000,8 @@
         "volumeDesc": "Low profit, high frequency - Optimize pricing",
         "review": "Review",
         "reviewDesc": "At a loss, or low profit and low frequency - Evaluate if worth keeping",
+        "fewSales": "Little data",
+        "fewSalesDesc": "Fewer than {min} treatments in the period - Too few to classify them",
         "sales": "sales",
         "perSale": "sale"
       },
@@ -5020,6 +5021,7 @@
         "month": "month",
         "year": "year",
         "empty": "No services to promote or review in this period",
+        "fewSales": "{count, plural, one {# service is not here because it has} other {# services are not here because they have}} fewer than {min} treatments in the period. That is too little data to recommend anything.",
         "ifDoubled": "If you double the treatments: +{amount}",
         "yearAtThisPace": "At this pace, in a year: +{amount}",
         "profitPerTreatment": "Profit per treatment: {amount}"
@@ -5028,7 +5030,8 @@
         "star": "Star",
         "gem": "Hidden gem",
         "volume": "Volume",
-        "review": "Review"
+        "review": "Review",
+        "few_sales": "Little data"
       },
       "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}",
       "perTreatment": "{amount}/treatment",
@@ -5187,8 +5190,6 @@
       "shareOfProfit": "Share of the profits"
     },
     "periodMetrics": {
-      "noPreviousData": "No data from the previous period to compare",
-      "noLastYearData": "No data from last year to compare",
       "revenue": {
         "today": "Daily revenue",
         "week": "Weekly revenue",
@@ -5196,6 +5197,7 @@
         "year": "Yearly revenue",
         "period": "Period revenue"
       },
+      "byTreatmentDate": "by treatment date",
       "expenses": {
         "today": "Daily expenses",
         "week": "Weekly expenses",
@@ -5210,7 +5212,10 @@
         "year": "{count} new this year",
         "period": "{count} new in the period"
       },
-      "completed": "{count} completed"
+      "completed": "{count} completed",
+      "comparedWith": "vs {dates}",
+      "comparedUntilToday": "until today vs {dates}",
+      "nothingToCompare": "No data to compare ({dates})"
     }
   },
   "aiAssistant": {

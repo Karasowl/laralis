@@ -154,7 +154,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                     <p className="break-words font-medium">{campaign.name}</p>
                     <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
                       <span>{campaign.platform_name}</span>
-                      <span>{t('patients_count', { count: campaign.patientsCount })}</span>
+                      <span>{t('new_patients_count', { count: campaign.patientsCount })}</span>
                       <span>{t('spent')}: {format(campaign.investmentCents)}</span>
                     </p>
                   </div>

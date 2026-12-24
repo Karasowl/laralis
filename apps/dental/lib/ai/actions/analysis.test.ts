@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+// The Supplies screen decides which ones have a warning. This one is a zero that it does not warn about
+vi.mock('@/app/supplies/components/supply-row', async (original) => {
+  const rules = await original<typeof import('@/app/supplies/components/supply-row')>()
+  return { ...rules, stockStatus: (supply: { name?: string }) => (supply.name === 'Algodón' ? 'ok' : rules.stockStatus(supply)) }
+})
 
 import { comparePeriods, forecastIncome, lowMarkupServices, patientRetention, simulatePrices, suppliesToBuy } from './analysis'
 
@@ -135,7 +140,7 @@ describe('suppliesToBuy', () => {
   const rows = {
     supplies: [
       { id: 'a', name: 'Anestesia', stock_quantity: 10, min_stock_alert: 5 },
-      { id: 'b', name: 'Guantes', stock_quantity: 0, min_stock_alert: 5 },
+      { id: 'b', name: 'Guantes', stock_quantity: 0, min_stock_alert: 5, stock_counted: true },
       { id: 'c', name: 'Cemento', stock_quantity: 4, min_stock_alert: 5 },
       { id: 'd', name: 'Sutura', stock_quantity: 500, min_stock_alert: 5 },
     ],
@@ -152,6 +157,11 @@ describe('suppliesToBuy', () => {
       { name: 'Anestesia', stock: 10, used: 20, days_left: 15, status: 'running_out', to_buy: 10 },
     ])
     expect(result.total).toBe(4)
+  })
+
+  it('does not ask to buy what the Supplies screen gives no warning about', () => {
+    const supplies = [{ id: 'a', name: 'Algodón', stock_quantity: 0, min_stock_alert: 5 }]
+    expect(suppliesToBuy({}, { ...rows, supplies }, TODAY)).toMatchObject({ total: 1, items: [] })
   })
 })
 
@@ -177,6 +187,30 @@ describe('comparePeriods', () => {
       { metric: 'patients_attended', before: 1, after: 3, change_pct: 200 },
       { metric: 'patients_new', before: 1, after: 2, change_pct: 100 },
     ])
+  })
+
+  it('compares a month that is not over with the same days, like the panel', () => {
+    const treatments = [
+      treatment({ treatment_date: '2026-11-10' }),
+      treatment({ treatment_date: '2026-11-28' }),
+      treatment({ treatment_date: '2026-12-05' }),
+      treatment({ treatment_date: '2026-12-20' }),
+    ]
+    const [november, december] = [{ from: '2026-11-01', to: '2026-11-30' }, { from: '2026-12-01', to: '2026-12-31' }]
+    const compare = (one: typeof november, two: typeof november) => comparePeriods(
+      { period1_start: one.from, period1_end: one.to, period2_start: two.from, period2_end: two.to, metrics: ['revenue'] },
+      { treatments, expenses: [] },
+      TODAY
+    )
+    // On the 23rd, the $1,000 of 28 November have no match yet
+    expect(compare(november, december)).toMatchObject({
+      first: { from: '2026-11-01', to: '2026-11-23' },
+      second: { from: '2026-12-01', to: '2026-12-23' },
+      metrics: [{ before: 100_000, after: 200_000, change_pct: 100 }],
+    })
+    expect(compare(december, november)).toMatchObject({ first: { to: '2026-12-23' }, second: { to: '2026-11-23' } })
+    // Two months that are over stay whole
+    expect(compare({ from: '2026-10-01', to: '2026-10-31' }, november)).toMatchObject({ first: { to: '2026-10-31' }, second: { to: '2026-11-30' } })
   })
 
   it('keeps only the metrics asked for', () => {

@@ -2,14 +2,14 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 /**
  * Returns a map of `patientId -> ISO date (YYYY-MM-DD)` of that patient's
- * earliest non-cancelled treatment for the given clinic.
+ * earliest completed treatment for the given clinic.
  *
  * The dashboard marketing analytics treat "new patient" as the date of
  * the patient's FIRST treatment (the moment they actually showed up),
  * NOT `patients.created_at` (which fires when a record is entered into
  * the system, often well before — or without ever — a real visit).
  *
- * Patients with no treatments are simply absent from the map: callers
+ * Patients who never completed one are simply absent from the map: callers
  * will naturally exclude them from "new patients in period" counts.
  */
 export async function getFirstTreatmentDateByPatient(
@@ -21,7 +21,7 @@ export async function getFirstTreatmentDateByPatient(
     .select('patient_id, treatment_date')
     .eq('clinic_id', clinicId)
     .not('treatment_date', 'is', null)
-    .neq('status', 'cancelled')
+    .eq('status', 'completed')
 
   if (options.patientIds && options.patientIds.length > 0) {
     query = query.in('patient_id', options.patientIds)

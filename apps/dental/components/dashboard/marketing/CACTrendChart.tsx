@@ -6,14 +6,14 @@ import { AlertTriangle, CheckCircle, DollarSign } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { calculatePercentageChange } from '@/lib/calc/metrics'
+import { compareWithTargetCAC } from '@/lib/calc/marketing'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
 import { FitAmount } from '../panel/FitAmount'
 import { HelpTip } from '../panel/HelpTip'
 import { KeyboardChart } from '../panel/KeyboardChart'
 import { usePanelCurrency } from '../panel/PanelCurrency'
-import { BADGE_TONES, NOTE_TONES, TEXT_TONES } from '../panel/tones'
+import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
 import { isLonePoint, type CacView } from './marketing-view'
 
 interface CACTrendChartProps {
@@ -23,6 +23,12 @@ interface CACTrendChartProps {
   /** Days of the period are still to come, and so are their patients. */
   isOpen: boolean
 }
+
+const LEVELS = {
+  within: { tone: 'good', badge: 'within_target', note: 'cac_within_note' },
+  near: { tone: 'info', badge: 'near_target', note: 'cac_near_note' },
+  above: { tone: 'warning', badge: 'above_target', note: 'cac_above_note' },
+} as const
 
 const CAC_COLOR = 'hsl(217 91% 60%)'
 const TARGET_COLOR = 'hsl(142 71% 40%)'
@@ -34,11 +40,9 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
   const { format, formatCompact, formatPercent, axisWidth } = usePanelCurrency()
 
   const hasSpend = view.spendCents > 0
-  const canCompare = hasSpend && view.cacCents !== null && targetCents > 0
-  const difference = canCompare ? calculatePercentageChange(view.cacCents!, targetCents, 0) : null
-  // Same rounding as the text, so it never warns about being 0% above
-  const isAbove = difference !== null && difference > 0
-  const tone = !canCompare ? 'neutral' : isAbove ? 'warning' : 'good'
+  const comparison = hasSpend ? compareWithTargetCAC(view.cacCents, targetCents) : null
+  const level = comparison && LEVELS[comparison.level]
+  const tone: Tone = level?.tone ?? 'neutral'
 
   return (
     <Card data-testid="cac-trend-chart-card">
@@ -53,10 +57,8 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
               {view.accumulated ? t('cac_evolution_accumulated') : t('cac_evolution_monthly')}
             </CardDescription>
           </div>
-          {canCompare && (
-            <Badge variant="outline" className={cn('shrink-0', BADGE_TONES[tone])}>
-              {isAbove ? t('above_target') : t('within_target')}
-            </Badge>
+          {level && (
+            <Badge variant="outline" className={cn('shrink-0', BADGE_TONES[tone])}>{t(level.badge)}</Badge>
           )}
         </div>
       </CardHeader>
@@ -151,22 +153,22 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
             <dd className="break-words text-xl font-bold tabular-nums">
               <FitAmount amount={targetCents > 0 ? format(targetCents) : tCommon('notAvailable')} />
             </dd>
-            {difference !== null && (
+            {comparison && (
               <dd className="mt-1 text-xs text-muted-foreground">
-                {isAbove
-                  ? t('cac_above_by', { percent: formatPercent(difference) })
-                  : t('cac_below_by', { percent: formatPercent(-difference) })}
+                {comparison.percent > 0
+                  ? t('cac_above_by', { percent: formatPercent(comparison.percent) })
+                  : t('cac_below_by', { percent: formatPercent(-comparison.percent) })}
               </dd>
             )}
           </div>
         </dl>
 
-        {canCompare && (
-          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES[isAbove ? 'warning' : 'good'])}>
-            {isAbove
+        {level && (
+          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES[level.tone])}>
+            {level.tone === 'warning'
               ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               : <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-            <span>{t(!isAbove ? 'cac_within_note' : isOpen ? 'cac_above_open_note' : 'cac_above_note')}</span>
+            <span>{t(level.tone === 'warning' && isOpen ? 'cac_above_open_note' : level.note)}</span>
           </p>
         )}
       </CardContent>

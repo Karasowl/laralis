@@ -64,12 +64,13 @@ describe('periodTotals', () => {
   })
 
   it('counts patients like the panel', () => {
-    // Attended: distinct patients with a completed treatment. New: their first appointment is in the range
-    expect(totals.patients).toEqual({ attended: 6, new: 6 })
+    // Attended: distinct patients with a completed treatment. New: the first one is in the range.
+    // Ana came in November, and Fabio only has an appointment
+    expect(totals.patients).toEqual({ attended: 6, new: 5 })
   })
 
-  it('does not count someone as new before the day of their appointment', () => {
-    // Fabio comes on the 29th and Luz on the 31st
+  it('does not count someone as new before the day of their first treatment', () => {
+    // Luz comes on the 31st
     expect(periodTotals({ treatments: december }, DECEMBER, '2026-12-23').patients.new).toBe(4)
   })
 
@@ -188,15 +189,16 @@ describe('capacityIn', () => {
 
   it('uses the days per month while nobody chose the week', () => {
     const whole = [treatment({ treatment_date: '2026-12-01' }), treatment({ treatment_date: YEAR_END })]
-    expect(capacityIn(DECEMBER, whole, old, YEAR_END)?.available_minutes).toBe(18 * 480)
-    expect(capacityIn(DECEMBER, whole, { ...old, working_days_per_month: 18 }, YEAR_END)?.available_minutes).toBe(27 * 480)
+    // 8 hours at 80% are 384 productive minutes
+    expect(capacityIn(DECEMBER, whole, old, YEAR_END)?.available_minutes).toBe(18 * 384)
+    expect(capacityIn(DECEMBER, whole, { ...old, working_days_per_month: 18 }, YEAR_END)?.available_minutes).toBe(27 * 384)
   })
 
   it('does not count as free time the days that have not come', () => {
     const rows = [treatment({ minutes: null, duration_minutes: 480, treatment_date: '2026-12-01' }), treatment({ minutes: 480, treatment_date: '2026-12-02' })]
     // Monday to Saturday: the 1st, the 2nd and the 3rd, while the 4th has no treatment yet
     expect(capacityIn(DECEMBER, rows, { ...old, working_days_per_month: 18 }, '2026-12-04'))
-      .toEqual({ used_minutes: 960, available_minutes: 3 * 480, used_pct: 66.67 })
+      .toMatchObject({ used_minutes: 960, available_minutes: 3 * 384, used_pct: 83.33, work_days: 3 })
   })
 })
 

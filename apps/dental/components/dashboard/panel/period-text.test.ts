@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatPeriod, gainFromDoubling } from './period-text'
+import { formatComparedPeriod, formatDuration, formatPeriod, gainFromDoubling } from './period-text'
 
 describe('formatPeriod', () => {
   it('writes the period in the language of the screen', () => {
@@ -10,6 +10,17 @@ describe('formatPeriod', () => {
   it('keeps the exact day in any time zone and survives a broken date', () => {
     expect(formatPeriod({ from: '2026-05-01', to: '2026-05-01' }, 'es')).toMatch(/^1 .*may.* 2026$/)
     expect(formatPeriod({ from: '', to: '' }, 'es')).toBe('')
+  })
+})
+
+describe('formatComparedPeriod', () => {
+  const current = { from: '2026-12-01', to: '2026-12-24' }
+
+  it('writes the days of the other period, with the year only when it is another one', () => {
+    expect(formatComparedPeriod({ from: '2026-11-01', to: '2026-11-24' }, current, 'es')).toMatch(/^1.24 nov$/)
+    expect(formatComparedPeriod({ from: '2026-11-21', to: '2026-12-05' }, current, 'es')).toMatch(/^21 nov.*5 dic$/)
+    expect(formatComparedPeriod({ from: '2025-12-01', to: '2025-12-24' }, current, 'es')).toMatch(/^1.24 dic 2025$/)
+    expect(formatComparedPeriod({ from: '2026-11-01', to: '2026-11-24' }, current, 'en')).toMatch(/^Nov 1.*24$/)
   })
 })
 
