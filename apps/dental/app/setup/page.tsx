@@ -279,7 +279,7 @@ export default function SetupPage() {
   useEffect(() => {
     if (!ready || !missingState) return
     const firstPending = steps.find((step) => missingState.has(step.id))
-    if (firstPending) setActiveStepId(firstPending.id)
+    setActiveStepId((firstPending ?? steps[steps.length - 1]).id)
   }, [ready, missingState, steps])
 
   if (!ready) {
@@ -413,17 +413,14 @@ export default function SetupPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
+                {/* With every step ready the way out is always in view, whatever step is open */}
                 <Button
-                  onClick={nextStep ? handleNextStep : finishSetup}
+                  onClick={allDone ? finishSetup : handleNextStep}
                   disabled={finishing || (!nextStep && !allDone)}
                 >
-                  {nextStep
-                    ? t('navigation.nextShort')
-                    : allDone
-                      ? finishing
-                        ? t('navigation.completing')
-                        : t('navigation.completeReady')
-                      : t('navigation.completeDisabled')}
+                  {allDone
+                    ? t(finishing ? 'navigation.completing' : 'navigation.completeReady')
+                    : t(nextStep ? 'navigation.nextShort' : 'navigation.completeDisabled')}
                 </Button>
               </div>
             </Card>

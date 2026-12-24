@@ -139,9 +139,10 @@ export function FormModal({
         <form
           ref={formRef}
           onSubmit={(event) => submitWith(event, 'primary', onSubmit)}
-          className="flex min-h-0 flex-1 flex-col"
+          // On a short screen the buttons go after the last field: fixed below, they left no room to see what is typed
+          className="flex min-h-0 flex-1 flex-col overscroll-contain short:overflow-y-auto"
         >
-          <MobileModalBody>{children}</MobileModalBody>
+          <MobileModalBody className="short:flex-none short:overflow-visible">{children}</MobileModalBody>
 
           <MobileModalFooter className="border-t pt-4">
             <Button

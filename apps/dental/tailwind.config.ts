@@ -150,8 +150,12 @@ const config: Config = {
   },
   plugins: [
     animate,
-    // For what is used with a finger: phones and tablets of any width
-    plugin(({ addVariant }) => addVariant("touch", "@media (pointer: coarse)")),
+    plugin(({ addVariant }) => {
+      // For what is used with a finger: phones and tablets of any width
+      addVariant("touch", "@media (pointer: coarse)");
+      // A phone with the keyboard open, or held sideways
+      addVariant("short", "@media (max-height: 480px)");
+    }),
   ],
 };
 
