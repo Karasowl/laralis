@@ -93,8 +93,15 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
               control={form.control}
               name="category"
               render={({ field, fieldState }) => (
-                // The dialog that creates a category sends its own form, and React would send this one too
-                <div role="group" aria-labelledby="fixed-cost-category-label" onSubmit={(event) => event.stopPropagation()}>
+                <div
+                  role="group"
+                  aria-labelledby="fixed-cost-category-label"
+                  // Where the form goes when the category is missing. The button arrives after its list.
+                  ref={(group) => field.ref(group && { focus: () => (group.querySelector('button') ?? group).focus() })}
+                  tabIndex={-1}
+                  // The dialog that creates a category sends its own form, and React would send this one too
+                  onSubmit={(event) => event.stopPropagation()}
+                >
                   <span id="fixed-cost-category-label" className="text-sm font-medium mb-2 block">
                     {t('fixedCosts.category')} <span className="text-destructive">*</span>
                   </span>
@@ -104,6 +111,7 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
                     onValueChange={field.onChange}
                     // A category that is not in the list is still the one of this cost
                     placeholder={field.value ? nameOf(field.value) : t('categories.selectCategory')}
+                    className={fieldState.error && 'border-destructive'}
                   />
                   {fieldState.error && (
                     <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>

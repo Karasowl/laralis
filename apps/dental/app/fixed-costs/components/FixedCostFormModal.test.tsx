@@ -1,17 +1,33 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPortal } from 'react-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FixedCostFormModal } from './FixedCostFormModal'
+
+vi.mock('next-intl', () => {
+  const t = Object.assign((key: string) => key, { has: () => true })
+  return { useTranslations: () => t, useLocale: () => 'es' }
+})
+
+const selector = vi.hoisted(() => ({ reading: false }))
 
 // The real one opens a dialog with its own form, outside of this one in the page
 vi.mock('@/components/ui/category-select', () => ({
-  CategorySelect: ({ onValueChange }: { onValueChange: (value: string) => void }) => createPortal(
-    <form data-testid="new-category" onSubmit={(event) => { event.preventDefault(); onValueChange('Limpieza') }} />,
-    document.body
+  CategorySelect: ({ onValueChange }: { onValueChange: (value: string) => void }) => (
+    <>
+      {!selector.reading && <button type="button">selector</button>}
+      {createPortal(
+        <form data-testid="new-category" onSubmit={(event) => { event.preventDefault(); onValueChange('Limpieza') }} />,
+        document.body
+      )}
+    </>
   ),
 }))
 
 const RENT = { id: 'c1', clinic_id: 'A', category: 'rent', concept: 'Renta', amount_cents: 1850050, created_at: '', updated_at: '' }
+
+beforeEach(() => {
+  selector.reading = false
+})
 
 describe('FixedCostFormModal', () => {
   it('does not store the cost when the person only creates a category from it', async () => {
@@ -27,5 +43,22 @@ describe('FixedCostFormModal', () => {
       { category: 'Limpieza' },
       expect.any(String)
     )
+  })
+
+  // The keyboard of a phone leaves room for one field, and the message of this one stayed above it
+  it.each([
+    ['its button', false, () => screen.getByRole('button', { name: 'selector' })],
+    ['the whole field while its list is read', true, () => screen.getByRole('group', { name: /category/ })],
+  ])('goes to the category that is missing: %s', async (_where, reading, field) => {
+    selector.reading = reading
+    const onSave = vi.fn(async () => true)
+    render(<FixedCostFormModal open cost={null} nameOf={(category) => category} onClose={vi.fn()} onSave={onSave} />)
+    fireEvent.change(screen.getByLabelText(/concept/), { target: { value: 'Renta' } })
+    fireEvent.change(screen.getByLabelText(/amount/), { target: { value: '899' } })
+    fireEvent.click(screen.getByRole('button', { name: /save/ }))
+
+    expect(await screen.findByText('fixedCosts.validation.category')).not.toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(field()))
+    expect(onSave).not.toHaveBeenCalled()
   })
 })
