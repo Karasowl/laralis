@@ -12,16 +12,18 @@
 
   /* Brand Colors */
   --primary: 221 83% 53%;
+  --primary-fill: 221 83% 53%;
   --primary-foreground: 210 40% 98%;
   --secondary: 240 4.8% 95.9%;
   --secondary-foreground: 240 5.9% 10%;
 
   /* UI Elements */
   --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
+  --muted-foreground: 240 3.8% 44%;
   --accent: 240 4.8% 95.9%;
   --accent-foreground: 240 5.9% 10%;
-  --destructive: 0 84.2% 60.2%;
+  --destructive: 0 74% 46%;
+  --destructive-fill: 0 74% 46%;
   --destructive-foreground: 0 0% 98%;
 
   /* Borders & Inputs */
@@ -61,8 +63,10 @@
   --popover-foreground: 0 0% 87%;
 
   /* Primary - balanced blue, not too saturated */
-  --primary: 217 91% 60%;
-  /* Vibrant but comfortable */
+  --primary: 217 91% 68%;
+  /* Links and icons, readable over cards */
+  --primary-fill: 221 83% 53%;
+  /* Buttons, readable under white letters */
   --primary-foreground: 0 0% 100%;
 
   /* Secondary/muted - subtle warm grays */
@@ -78,17 +82,17 @@
   --accent-foreground: 0 0% 87%;
 
   /* Destructive - warm red */
-  --destructive: 0 72% 58%;
-  /* Warm red, not harsh */
+  --destructive: 0 84% 70%;
+  /* Warm red, readable over cards */
+  --destructive-fill: 0 74% 46%;
   --destructive-foreground: 0 0% 98%;
 
   /* Borders and inputs - improved contrast */
   --border: 0 0% 28%;
   /* Improved visibility and contrast */
-  --input: 0 0% 14%;
-  /* Slightly darker than background */
+  --input: 0 0% 36%;
+  /* Edge of the fields and track of the switches that are off */
   --ring: 217 91% 60%;
-  /* Match primary */
 }
 
 * {
@@ -115,10 +119,11 @@ body {
   --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
 }
 
-/* Cards with subtle border glow */
-.dark .rounded-xl,
-.dark .rounded-2xl,
-.dark [class*="Card"] {
+/* Cards with subtle border glow. A box with its own colour keeps it */
+.dark .rounded-xl:not([class*="bg-"]),
+.dark .rounded-2xl:not([class*="bg-"]),
+.dark .bg-card.rounded-xl,
+.dark .bg-card.rounded-2xl {
   background: linear-gradient(to bottom,
       hsl(0 0% 16%),
       hsl(0 0% 14%));
@@ -170,9 +175,9 @@ body {
   border-color: hsl(var(--primary) / 0.5);
 }
 
-/* Hover states more subtle */
-.dark button:hover:not(:disabled),
-.dark [role="button"]:hover {
+/* Hover states more subtle. Any button that has a colour of its own wins over this */
+:where(.dark button:hover:not(:disabled)),
+:where(.dark [role="button"]:hover) {
   background-color: hsl(0 0% 18%);
   transition: background-color 150ms ease-in-out;
 }

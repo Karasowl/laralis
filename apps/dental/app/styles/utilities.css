@@ -67,3 +67,22 @@
 .z-popover { z-index: 60; }
 .z-tooltip { z-index: 70; }
 .z-notification { z-index: 80; }
+
+/* An iPhone zooms the page in when a field has smaller letters than this, and it does not zoom back out */
+@media (pointer: coarse) {
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+/* For people who ask their device for less movement. What spins to say "wait" keeps spinning */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,5 +1,19 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
+
+// Colours that carry text on top. In dark mode the same blue cannot be light enough to read as a link
+// and dark enough to have white letters over it, so what is filled has its own tone.
+const fills = {
+  primary: {
+    DEFAULT: "hsl(var(--primary-fill))",
+    foreground: "hsl(var(--primary-foreground))",
+  },
+  destructive: {
+    DEFAULT: "hsl(var(--destructive-fill))",
+    foreground: "hsl(var(--destructive-foreground))",
+  },
+};
 
 const config: Config = {
   darkMode: ["class"],
@@ -52,6 +66,10 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      // Without it every line without a colour was almost white, also in dark mode
+      borderColor: { DEFAULT: "hsl(var(--border))" },
+      backgroundColor: fills,
+      gradientColorStops: fills,
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
@@ -117,7 +135,11 @@ const config: Config = {
       },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    // For what is used with a finger: phones and tablets of any width
+    plugin(({ addVariant }) => addVariant("touch", "@media (pointer: coarse)")),
+  ],
 };
 
 export default config;
