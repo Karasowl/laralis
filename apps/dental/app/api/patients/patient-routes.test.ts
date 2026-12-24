@@ -183,6 +183,12 @@ describe('where a patient came from', () => {
     expect(saved('p1')).toMatchObject({ source_id: 'mine' })
   })
 
+  it('says which field is wrong when the origin is not an id', async () => {
+    const response = await update('p1', { acquisition_type: 'campaign', campaign_id: 5 })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ field: 'campaign_id' })
+  })
+
   it('refuses a campaign or a patient of another clinic', async () => {
     const campaign = await create({ ...form, acquisition_type: 'campaign', campaign_id: 'theirs' })
     expect(campaign.status).toBe(400)
