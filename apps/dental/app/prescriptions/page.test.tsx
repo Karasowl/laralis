@@ -68,6 +68,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 const row = (number: string) => screen.getByText(number).closest('tr') as HTMLElement
 const choose = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }))
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+/** The shared table may say it in English or with the key of its text */
+const pressNextPage = () => fireEvent.click(screen.getByRole('button', { name: /next ?page/i }))
 
 async function openMenu(number: string) {
   render(<PrescriptionsPage />, { wrapper })
@@ -118,7 +120,7 @@ describe('the list of prescriptions', () => {
     fireEvent.click(row('2026-0'))
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
 
-    press('Next page')
+    pressNextPage()
     expect(screen.getByText('2026-55')).toBeTruthy()
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
   })
@@ -177,7 +179,7 @@ describe('more prescriptions than fit in a page', () => {
     listAnswer = () => new Response(JSON.stringify({ data: many }))
     render(<PrescriptionsPage />, { wrapper })
     await screen.findByText('2026-00060')
-    press('Next page')
+    pressNextPage()
     expect(screen.queryByText('2026-00060')).toBeNull()
   }
   const search = () => fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'ana' } })
@@ -194,7 +196,7 @@ describe('more prescriptions than fit in a page', () => {
   it('keeps the order that was chosen after a search', async () => {
     await goToSecondPage()
     fireEvent.click(screen.getByText('fields.number'))
-    press('Next page')
+    pressNextPage()
     search()
 
     expect(await screen.findByText('2026-00001')).toBeTruthy()
@@ -319,6 +321,8 @@ describe('the menu of a prescription', () => {
 
     changeAnswer = () => new Response('{}')
     await waitFor(() => expect((screen.getByRole('button', { name: 'actions.cancel' }) as HTMLButtonElement).disabled).toBe(false))
+    // The shared question may not listen for a moment, so that a double touch counts as one
+    await new Promise((resolve) => setTimeout(resolve, 350))
     press('actions.cancel')
     await waitFor(() => expect(screen.queryByText('confirm.cancel_description')).toBeNull())
     expect(changes).toHaveLength(2)
