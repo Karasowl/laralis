@@ -40,6 +40,17 @@ describe('GET /api/expenses/stats', () => {
     expect((await stats('?start_date=2026-11-16&end_date=2026-12-10')).vs_fixed_costs).toMatchObject({ planned: 6000000, actual: 3100000 })
   })
 
+  it('keeps the plan of November when the rent goes up in December', async () => {
+    db.tables.fixed_costs = [{
+      clinic_id: 'a', concept: 'Renta', amount_cents: 1200000, effective_from: '2026-12', previous_amounts: [{ from: null, amount_cents: 1000000 }],
+    }]
+    add('2026-11-01', 1000000)
+    const planOf = async (from: string, to: string) => (await stats(`?start_date=${from}&end_date=${to}`)).vs_fixed_costs.planned
+    expect(await planOf('2026-11-01', '2026-11-30')).toBe(1000000)
+    expect(await planOf('2026-12-01', '2026-12-31')).toBe(1200000)
+    expect(await planOf('2026-11-01', '2026-12-31')).toBe(2200000)
+  })
+
   it('compares all the expenses with the plan of all their months, not of one', async () => {
     add('2026-10-20', 2900000)
     add('2026-11-05', 2900000)

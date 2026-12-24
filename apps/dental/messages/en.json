@@ -1487,6 +1487,13 @@
       "amount": "Monthly Amount",
       "actions": "Actions"
     },
+    "effectiveFrom": {
+      "label": "Applies from",
+      "always": "Always",
+      "everyMonth": "It counts in every month, the past ones too.",
+      "keepsBefore": "The months before stay at {amount} a month.",
+      "nothingBefore": "The months before do not count it."
+    },
     "summary": {
       "totalMonthly": "Total Monthly Fixed Costs",
       "breakdown": "Breakdown by category",
@@ -1517,6 +1524,7 @@
       "concept": "Type what you are paying for, for example Rent",
       "amount": "Type how much you pay, for example 8500",
       "amount_max": "The amount is too large",
+      "effective_from": "Choose this month or an earlier one",
       "concept_long": "The concept can have up to 200 characters"
     },
     "messages": {

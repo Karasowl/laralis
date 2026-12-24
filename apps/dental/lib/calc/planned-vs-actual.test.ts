@@ -13,6 +13,15 @@ describe('plannedCostsOf', () => {
     expect(planOf('2026-01-01', '2026-12-31')).toBe(22200000)
   })
 
+  it('takes each month with what the cost was then', () => {
+    const raised = { ...rent, amount_cents: 1200000, effective_from: '2026-12', previous_amounts: [{ from: null, amount_cents: 1000000 }] }
+    const software = { concept: 'Software', amount_cents: 50000, effective_from: '2026-12' }
+    const planned = (from: string, to: string) => plannedCostsOf([raised, software], { from, to }).map((cost) => cost.amount_cents)
+    expect(planned('2026-11-01', '2026-11-30')).toEqual([1000000, 0])
+    expect(planned('2026-12-01', '2026-12-31')).toEqual([1200000, 50000])
+    expect(planned('2026-10-01', '2027-01-31')).toEqual([4400000, 100000])
+  })
+
   it('plans nothing when none of the months counts', () => {
     expect(planOf('2026-12-01', '2026-05-31')).toBe(0)
     expect(planOf('2026-12-20', '2026-12-10')).toBe(0)

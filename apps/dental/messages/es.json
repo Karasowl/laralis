@@ -2115,6 +2115,13 @@
       "yearly": "Anual",
       "yearlyHint": "Pagas este monto una vez al año."
     },
+    "effectiveFrom": {
+      "label": "Aplica desde",
+      "always": "Siempre",
+      "everyMonth": "Cuenta en todos los meses, también en los anteriores.",
+      "keepsBefore": "Los meses anteriores se quedan en {amount} al mes.",
+      "nothingBefore": "Los meses anteriores no lo cuentan."
+    },
     "summary": {
       "totalMonthly": "Total de Costos Fijos Mensuales",
       "breakdown": "Desglose por categoría",
@@ -2152,6 +2159,7 @@
       "concept": "Escribe qué estás pagando, por ejemplo Renta",
       "amount": "Escribe cuánto pagas, por ejemplo 8500",
       "amount_max": "El monto es demasiado grande",
+      "effective_from": "Elige este mes o uno anterior",
       "concept_long": "El concepto puede tener hasta 200 letras"
     },
     "messages": {
