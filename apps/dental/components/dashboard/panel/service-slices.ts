@@ -4,8 +4,8 @@ export interface ServiceAmount {
 }
 
 export interface ServiceSlice extends ServiceAmount {
-  /** Share of the total, from 0 to 100. */
-  percent: number
+  /** From 0 to 100. Not `percent`: the chart library has its own, from 0 to 1, and a field with that name replaces it. */
+  share: number
   /** How many services this slice groups. Only "others" has more than one. */
   services: number
   isOthers: boolean
@@ -23,7 +23,7 @@ export function buildServiceSlices(data: ServiceAmount[], maxSlices = MAX_SLICES
   const toSlice = (item: ServiceAmount, services = 1): ServiceSlice => ({
     name: item.name,
     value: item.value,
-    percent: (item.value / total) * 100,
+    share: (item.value / total) * 100,
     services,
     isOthers: services > 1,
   })

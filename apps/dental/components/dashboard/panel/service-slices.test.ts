@@ -9,7 +9,7 @@ describe('buildServiceSlices', () => {
 
   it('gives the whole circle to a single service', () => {
     expect(buildServiceSlices([{ name: 'Limpieza', value: 80_000 }])).toEqual([
-      { name: 'Limpieza', value: 80_000, percent: 100, services: 1, isOthers: false },
+      { name: 'Limpieza', value: 80_000, share: 100, services: 1, isOthers: false },
     ])
   })
 
@@ -20,7 +20,7 @@ describe('buildServiceSlices', () => {
       { name: 'Endodoncia', value: 90_000 },
     ])
     expect(slices.map((slice) => slice.name)).toEqual(['Endodoncia', 'Resina'])
-    expect(slices[0].percent).toBe(75)
+    expect(slices[0].share).toBe(75)
   })
 
   it('groups the small services when there are more than colors', () => {
@@ -28,6 +28,6 @@ describe('buildServiceSlices', () => {
     const slices = buildServiceSlices(data)
     expect(slices).toHaveLength(8)
     expect(slices[7]).toMatchObject({ isOthers: true, services: 5, value: 1_500 })
-    expect(slices.reduce((sum, slice) => sum + slice.percent, 0)).toBeCloseTo(100)
+    expect(slices.reduce((sum, slice) => sum + slice.share, 0)).toBeCloseTo(100)
   })
 })

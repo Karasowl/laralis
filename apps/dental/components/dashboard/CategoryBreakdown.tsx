@@ -100,7 +100,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                     return slice ? (
                       <ChartTooltip
                         title={slice.name}
-                        rows={[{ name: `${slice.percent.toFixed(1)}%`, value: format(slice.value), color: slice.fill }]}
+                        rows={[{ name: `${slice.share.toFixed(1)}%`, value: format(slice.value), color: slice.fill }]}
                       />
                     ) : null
                   }}
@@ -160,7 +160,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
                   </div>
                   <div>
                     <dt className="text-sm text-muted-foreground">{t('share')}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">{active.percent.toFixed(1)}%</dd>
+                    <dd className="text-lg font-semibold tabular-nums">{active.share.toFixed(1)}%</dd>
                   </div>
                 </dl>
               </div>
