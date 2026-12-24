@@ -235,7 +235,7 @@ describe('useDashboard periods', () => {
   })
   it('asks again only for what failed, and never takes the failure as a zero', async () => {
     mocks.fetchAll.mockImplementationOnce(async (requests: Request[]) => {
-      const results: any[] = answer(requests, 1000, 1)
+      const results: unknown[] = answer(requests, 1000, 1)
       results[0] = {}
       return results
     })

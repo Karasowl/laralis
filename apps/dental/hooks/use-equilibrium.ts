@@ -182,7 +182,7 @@ export function useEquilibrium(
         ? `&from=${startDate}&to=${endDate}`
         : '&period=month'
 
-      const loadParts = () => fetchAll<any[]>([
+      const loadParts = () => fetchAll<unknown[]>([
         // Without a limit the route answers only the 50 newest, and the rent is the oldest
         { endpoint: `/api/fixed-costs?clinicId=${clinicId}&limit=1000` },
         { endpoint: `/api/assets/summary?clinicId=${clinicId}` },
@@ -192,7 +192,8 @@ export function useEquilibrium(
       ])
       // A request that failed comes back as {}. Taken as a zero, it would show a
       // break-even point without the rent or a goal that nobody reached.
-      const isComplete = (parts: any[]) => parts.every(part => part && 'data' in part)
+      const isComplete = (parts: unknown[]) =>
+        parts.every(part => typeof part === 'object' && part !== null && 'data' in part)
 
       let responses = await loadParts()
       if (request !== lastRequest.current) return
