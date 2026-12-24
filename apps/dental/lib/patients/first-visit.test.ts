@@ -4,7 +4,6 @@ vi.mock('@/lib/convex/server', () => ({}))
 
 import { pickFirstVisit } from './first-visit'
 
-// Registered at 19:00 on the 20th in Mexico, when UTC is already in the 21st
 const patient = (first_visit_date: string | null) => ({ first_visit_date, created_at: '2026-12-21T01:00:00Z' })
 
 describe('the first visit of a patient', () => {
@@ -49,7 +48,14 @@ describe('the first visit of a patient', () => {
   })
 
   it('stays on the day of the registration, which the form wrote', () => {
-    expect(pickFirstVisit(patient('2026-12-20'), ['2026-12-22'], '2026-12-20')).toBe('2026-12-20')
-    expect(pickFirstVisit(patient('2026-12-20'), [], '2026-12-20')).toBe('2026-12-20')
+    const registered = { ...patient('2026-12-20'), acquisition_date: '2026-12-20' }
+
+    expect(pickFirstVisit(registered, ['2026-12-22'], '2026-12-20')).toBe('2026-12-20')
+    expect(pickFirstVisit(registered, [], '2026-12-20')).toBe('2026-12-20')
+  })
+
+  it('is not the day of the registration when nobody wrote it, like with the quick form', () => {
+    expect(pickFirstVisit(patient('2026-12-20'), ['2026-12-22'], '2026-12-20')).toBe('2026-12-22')
+    expect(pickFirstVisit(patient('2026-12-20'), [], '2026-12-20')).toBe(null)
   })
 })
