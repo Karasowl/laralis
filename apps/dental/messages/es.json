@@ -3535,6 +3535,7 @@
         "reject": "Rechazar",
         "rejectTitle": "¿Rechazar la solicitud de {name}?",
         "rejectDescription": "Su hora vuelve a quedar libre en tu página de reservas. El paciente no recibe ningún mensaje, así que avísale tú.",
+        "rejectTakenDescription": "El paciente no recibe ningún mensaje, así que avísale tú.",
         "rejectPastDescription": "Su hora ya pasó. La solicitud sale del calendario y el paciente no recibe ningún mensaje.",
         "check": {
           "running": "Revisando si la hora sigue libre",

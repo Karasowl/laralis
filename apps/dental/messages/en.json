@@ -3340,6 +3340,7 @@
         "reject": "Reject",
         "rejectTitle": "Reject the request of {name}?",
         "rejectDescription": "Their time becomes free again on your booking page. The patient gets no message, so let them know yourself.",
+        "rejectTakenDescription": "The patient gets no message, so let them know yourself.",
         "rejectPastDescription": "Its time already passed. The request leaves the calendar and the patient gets no message.",
         "check": {
           "running": "Checking if the time is still free",

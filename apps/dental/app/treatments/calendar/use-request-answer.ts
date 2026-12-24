@@ -13,13 +13,15 @@ interface RequestAnswerOptions {
    * nothing and the window does not close, or nobody would see that it failed.
    */
   isLocked: MutableRefObject<boolean>
+  /** Nobody else has its hour nor asks for it, so rejecting it leaves it free */
+  freesHour: boolean
   /** There is nothing left to answer */
   onDone: (status: string) => void
 }
 
 /** Sends the answer to a request and says how it went */
-export function useRequestAnswer({ request, isLocked, onDone }: RequestAnswerOptions) {
-  const announce = useAnnounce(request)
+export function useRequestAnswer({ request, isLocked, freesHour, onDone }: RequestAnswerOptions) {
+  const announce = useAnnounce(request, freesHour)
   const clinicId = useClinicId()
   const [sending, setSending] = useState<RequestAction | null>(null)
   const [problem, setProblem] = useState('')
@@ -51,7 +53,7 @@ export function useRequestAnswer({ request, isLocked, onDone }: RequestAnswerOpt
   return { answer, finish, sending, problem }
 }
 
-function useAnnounce({ patient_name: name, requested_date, requested_time: time, is_over }: PendingRequest) {
+function useAnnounce({ patient_name: name, requested_date, requested_time: time }: PendingRequest, freesHour: boolean) {
   const t = useTranslations('treatments.calendar.requests.result')
   const locale = useLocale()
 
@@ -60,7 +62,7 @@ function useAnnounce({ patient_name: name, requested_date, requested_time: time,
       const date = formatDay(requested_date, locale, { day: 'numeric', month: 'long' })
       toast.success(t('confirmed'), { description: t('confirmedDetail', { name, date, time }) })
     } else if (status === 'rejected' && isNew) {
-      toast.success(t('rejected'), is_over ? undefined : { description: t('rejectedDetail') })
+      toast.success(t('rejected'), freesHour ? { description: t('rejectedDetail') } : undefined)
     } else if (status === 'confirmed' || status === 'rejected') {
       toast.info(t(status === 'confirmed' ? 'alreadyConfirmed' : 'alreadyRejected'))
     } else {

@@ -174,6 +174,7 @@ describe('answering', () => {
     expect(server.sent).toEqual([])
     const question = screen.getByRole('alertdialog')
     expect(question.textContent).toContain(`${TEXTS}.rejectTitle Rosa1 Meza`)
+    expect(question.textContent).toContain(`${TEXTS}.rejectDescription`)
 
     const button = within(question).getByRole('button', { name: `${TEXTS}.reject` })
     fireEvent.click(button)
@@ -183,6 +184,20 @@ describe('answering', () => {
     expect(toast.success).toHaveBeenCalledWith(`${TEXTS}.result.rejected`, { description: `${TEXTS}.result.rejectedDetail` })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.textContent).not.toContain('Rosa1')
+  })
+
+  it.each(['t9', 'public_booking:2'])('does not say that the hour is free when %s has it', async (appointmentId) => {
+    server.answerCheck = async () => check({
+      conflicts: [{ appointmentId, startTime: '10:15', endTime: '10:45', patientName: 'Ana Prueba', serviceName: 'Resina', overlapMinutes: 30 }],
+    })
+    await open()
+    await openWindow()
+    await press(`${TEXTS}.reject`)
+    const question = screen.getByRole('alertdialog')
+    expect(question.textContent).toContain(`${TEXTS}.rejectTakenDescription`)
+
+    await press(`${TEXTS}.reject`, question)
+    expect(vi.mocked(toast.success).mock.calls).toEqual([[`${TEXTS}.result.rejected`, undefined]])
   })
 
   it('goes back to the request when the person thinks better of rejecting it', async () => {

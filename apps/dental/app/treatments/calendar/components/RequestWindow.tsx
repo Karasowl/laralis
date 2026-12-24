@@ -64,9 +64,11 @@ function RequestToAnswer({ request, today, isLocked, onDone }: RequestToAnswerPr
   const canSeeContact = isAllowed('patients.view')
   const hasContact = Boolean(request.patient_phone || request.patient_email)
   const { check, failed, isRetrying, retry } = useRequestCheck(canAnswer && !request.is_over ? request.id : null)
+  const freesHour = check?.conflicts.length === 0
   const { answer, finish, sending, problem } = useRequestAnswer({
     request,
     isLocked,
+    freesHour,
     onDone: (status) => onDone(request.id, status),
   })
   const [isRejecting, setIsRejecting] = useState(false)
@@ -167,7 +169,7 @@ function RequestToAnswer({ request, today, isLocked, onDone }: RequestToAnswerPr
         // It asks to close in the same touch that rejects, before `sending` changes
         onOpenChange={(open) => !isLocked.current && setIsRejecting(open)}
         title={tr('rejectTitle', { name: request.patient_name })}
-        description={tr(request.is_over ? 'rejectPastDescription' : 'rejectDescription')}
+        description={tr(request.is_over ? 'rejectPastDescription' : freesHour ? 'rejectDescription' : 'rejectTakenDescription')}
         onConfirm={reject}
         confirmText={tr('reject')}
         variant="destructive"
