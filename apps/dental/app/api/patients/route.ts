@@ -6,6 +6,7 @@ import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
 import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { NO_ORIGIN } from '@/lib/patients/acquisition';
 import { summarizePatientActivity } from '@/lib/patients/patient-activity';
 import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patient-lookup';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
@@ -256,13 +257,16 @@ export async function POST(request: NextRequest) {
           refuseForeignOrigin(read.update, clinicId),
         ]);
         if (foreignOrigin) return foreignOrigin;
-        if (wasChangedSinceSaved(patients.find((patient) => patient.id === id))) {
+        const savedBefore = patients.find((patient) => patient.id === id);
+        if (wasChangedSinceSaved(savedBefore)) {
           return patientError(409, 'already_saved', 'This form was saved before, and the patient was changed since.');
         }
         const duplicate = findDuplicatePatient(patients, patientData, id);
         if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
 
-        const data = await createPatientInConvex(id, clinicId, patientData);
+        // It writes over what the first try saved, so what was cleared since then has to go
+        const cleared = savedBefore && { ...NO_ORIGIN, acquisition_date: null };
+        const data = await createPatientInConvex(id, clinicId, { ...cleared, ...patientData });
         return NextResponse.json({
           data,
           message: 'Patient created successfully',

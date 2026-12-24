@@ -80,6 +80,16 @@ describe('registering a patient', () => {
     expect(tables.patients[1]).not.toHaveProperty('request_id')
   })
 
+  it('takes away the origin and the day that were cleared before the form was sent again', async () => {
+    tables.marketing_campaigns = [{ id: 'spring', clinic_id: 'a', name: 'Primavera' }]
+    await create({ ...form, acquisition_type: 'campaign', campaign_id: 'spring', first_visit_date: '2026-06-01' })
+    expect(tables.patients[1]).toMatchObject({ acquisition_type: 'campaign', campaign_id: 'spring', acquisition_date: '2026-06-01' })
+
+    await create({ ...form, acquisition_type: '', campaign_id: '', first_visit_date: '' })
+
+    expect(tables.patients[1]).toMatchObject({ acquisition_type: null, campaign_id: null, first_visit_date: null, acquisition_date: null })
+  })
+
   it('does not undo what somebody changed before the form was sent again', async () => {
     const { data } = await (await create(form)).json()
     vi.setSystemTime(new Date('2026-06-10T18:05:00Z'))

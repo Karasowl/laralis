@@ -24,7 +24,7 @@ export interface AcquisitionFields {
   platform_id?: string | null
 }
 
-const NO_ORIGIN: AcquisitionFields = {
+export const NO_ORIGIN: AcquisitionFields = {
   acquisition_type: null,
   campaign_id: null,
   referred_by_patient_id: null,
