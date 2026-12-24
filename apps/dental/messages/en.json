@@ -3992,6 +3992,7 @@
         "treatmentCompleted": "Treatment completed",
         "treatmentRegistered": "Treatment registered",
         "treatmentCancelled": "Treatment cancelled",
+        "treatmentRefunded": "Treatment refunded",
         "newPatient": "New patient",
         "expenseRegistered": "Expense registered",
         "unknownService": "Deleted service",
