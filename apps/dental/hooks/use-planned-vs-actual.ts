@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface CategoryVariance {
   category: string
@@ -47,14 +47,12 @@ export function usePlannedVsActual(options: UsePlannedVsActualOptions = {}) {
     ? `/api/analytics/planned-vs-actual?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<PlannedVsActualData>(endpoint, {
-    autoFetch
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<PlannedVsActualData>(endpoint, autoFetch)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

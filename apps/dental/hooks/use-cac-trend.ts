@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface CACTrendMonth {
   month: string
@@ -46,14 +46,12 @@ export function useCACTrend(options: UseCACTrendOptions = {}) {
     ? `/api/analytics/cac-trend?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<CACTrendData>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<CACTrendData>(endpoint)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

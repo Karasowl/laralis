@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 import type { ROIAnalysis } from '@/app/api/analytics/service-roi/route'
 
 interface UseServiceROIOptions {
@@ -26,9 +26,7 @@ export function useServiceROI(options: UseServiceROIOptions = {}) {
 
   const endpoint = clinicId ? `/api/analytics/service-roi?${params.toString()}` : null
 
-  const { data, loading, error, refetch } = useApi<ROIAnalysis>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<ROIAnalysis>(endpoint)
 
   return {
     data,

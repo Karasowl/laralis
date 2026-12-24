@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useAnalyticsQuery } from './use-analytics-query'
 import { BusinessInsights } from '@/lib/analytics'
 
 interface UseReportsOptions {
@@ -43,65 +43,22 @@ const EMPTY_DASHBOARD: DashboardData = {
 export function useReports(options: UseReportsOptions = {}) {
   const { clinicId, autoLoad = true, startDate, endDate } = options
 
-  const [dashboardData, setDashboardData] = useState<DashboardData>(EMPTY_DASHBOARD)
-  const [insights, setInsights] = useState<BusinessInsights | null>(null)
-  const [kpis, setKpis] = useState<ReportsSummaryResponse['data']['kpis'] | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const params = new URLSearchParams()
+  if (clinicId) params.set('clinicId', clinicId)
+  if (startDate) params.set('from', startDate)
+  if (endDate) params.set('to', endDate)
 
-  // A slow answer of the previous period must not replace the selected one
-  const lastRequest = useRef(0)
-
-  const fetchReportsData = useCallback(async () => {
-    const request = ++lastRequest.current
-    if (!clinicId) {
-      setDashboardData(EMPTY_DASHBOARD)
-      setInsights(null)
-      setKpis(null)
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const params = new URLSearchParams({ clinicId })
-      if (startDate) params.set('from', startDate)
-      if (endDate) params.set('to', endDate)
-      const response = await fetch(`/api/reports/summary?${params.toString()}`)
-
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null)
-        const message = payload?.message || 'Failed to load reports summary'
-        throw new Error(message)
-      }
-
-      const json = (await response.json()) as ReportsSummaryResponse
-      if (request !== lastRequest.current) return
-      setDashboardData(json.data.dashboard || EMPTY_DASHBOARD)
-      setInsights(json.data.insights)
-      setKpis(json.data.kpis)
-    } catch (err) {
-      if (request !== lastRequest.current) return
-      const message = err instanceof Error ? err.message : 'Unknown error'
-      setError(message)
-    } finally {
-      if (request === lastRequest.current) setLoading(false)
-    }
-  }, [clinicId, startDate, endDate])
-
-  useEffect(() => {
-    if (autoLoad && clinicId) {
-      void fetchReportsData()
-    }
-  }, [autoLoad, clinicId, fetchReportsData])
+  const { data, loading, error, refetch } = useAnalyticsQuery<ReportsSummaryResponse>(
+    clinicId ? `/api/reports/summary?${params.toString()}` : null,
+    autoLoad
+  )
 
   return {
-    dashboardData,
-    insights,
-    kpis,
+    dashboardData: data?.data.dashboard ?? EMPTY_DASHBOARD,
+    insights: data?.data.insights ?? null,
+    kpis: data?.data.kpis ?? null,
     loading,
     error,
-    fetchReportsData,
+    fetchReportsData: refetch,
   }
 }

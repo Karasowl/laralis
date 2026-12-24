@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 import { useCurrentClinic } from './use-current-clinic'
 
 export interface MarketingMetrics {
@@ -76,14 +76,12 @@ export function useMarketingMetrics(options: UseMarketingMetricsOptions = {}) {
     ? `/api/analytics/marketing-metrics?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<MarketingMetrics>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<MarketingMetrics>(endpoint)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

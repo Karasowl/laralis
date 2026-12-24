@@ -1,4 +1,4 @@
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 import { useCurrentClinic } from './use-current-clinic'
 
 interface MonthlyData {
@@ -42,15 +42,13 @@ export function useAcquisitionTrends(options: UseAcquisitionTrendsOptions = {}) 
     ? `/api/analytics/acquisition-trends?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<AcquisitionTrendsResponse>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<AcquisitionTrendsResponse>(endpoint)
 
   return {
     data: data?.data || [],
     granularity: data?.granularity,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

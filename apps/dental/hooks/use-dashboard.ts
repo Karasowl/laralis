@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { useBackgroundRefresh } from '@/hooks/use-analytics-query'
 import { useParallelApi } from '@/hooks/use-api'
 import { ActivityItem } from '@/components/dashboard/RecentActivity'
 import { parseISO } from 'date-fns'
@@ -203,15 +204,21 @@ export class DashboardAggregator {
   }
 }
 
-/** What each request of the dashboard must bring, in the order they are asked. */
-const EXPECTED_ANSWERS = ['revenue', 'expenses', 'patients', 'treatments', null, 'revenue', 'categories']
+/**
+ * What each request of the dashboard must bring, in the order they are asked. The last
+ * four are the ones of the previous period and are only there when it is compared.
+ */
+const EXPECTED_ANSWERS = [
+  'revenue', 'expenses', 'patients', 'treatments', null, 'revenue', 'categories', null,
+  'revenue', 'expenses', 'patients', 'treatments',
+]
 
 /**
  * A request that failed comes back as {}. Taken as a zero, the month would show no
  * income or no expenses.
  */
 function findMissingAnswers(results: any[]): number[] {
-  return EXPECTED_ANSWERS.flatMap((key, index) => key && !results[index]?.[key] ? [index] : [])
+  return results.flatMap((result, index) => EXPECTED_ANSWERS[index] && !result?.[EXPECTED_ANSWERS[index]!] ? [index] : [])
 }
 
 const compare = (current: number, previous: number) => ({
@@ -318,7 +325,8 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
         if (request !== lastRequest.current) return
         missing.forEach((index, position) => { results[index] = retried[position] })
       }
-      const isComplete = findMissingAnswers(results).length === 0
+      const stillMissing = findMissingAnswers(results)
+      const isComplete = stillMissing.length === 0
       // When the refresh of every five minutes fails, what is on screen is still true
       if (background && !isComplete) return
 
@@ -335,7 +343,7 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
 
       // Process comparison data if enabled
       let comparison: ComparisonData | null = null
-      if (comparisonEnabled && comparisonEndpoints.length > 0) {
+      if (comparisonEndpoints.length > 0 && !stillMissing.some(index => index >= baseEndpoints.length)) {
         const previous = DashboardAggregator.aggregateMetrics(results.slice(baseEndpoints.length))
         comparison = {
           revenue: compare(metrics.revenue.current, previous.revenue.current),
@@ -365,17 +373,12 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
     }
   }, [clinicId, period, range, chartEndpoint, previousFrom, previousTo, comparisonEnabled, fetchAll])
 
-  // Run once on mount and whenever clinicId changes.
-  // Also set up auto-refresh only when a clinic is selected.
+  // Always attempt a load, to clear the skeleton when the clinic is missing
   useEffect(() => {
-    // Always attempt a load to clear skeleton when clinic is missing
     loadDashboardData()
+  }, [loadDashboardData])
 
-    if (clinicId) {
-      const interval = setInterval(() => loadDashboardData({ background: true }), 5 * 60 * 1000)
-      return () => clearInterval(interval)
-    }
-  }, [loadDashboardData, clinicId])
+  useBackgroundRefresh(() => loadDashboardData({ background: true }), Boolean(clinicId))
 
   // Changing day, week or month only reloads the chart. The rest of the page stays.
   useEffect(() => {

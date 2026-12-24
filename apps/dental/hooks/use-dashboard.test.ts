@@ -71,6 +71,28 @@ describe('useDashboard periods', () => {
     vi.useRealTimers()
   })
 
+  it('does not compare with zero when the previous period could not be loaded', async () => {
+    mocks.fetchAll.mockImplementation(async (requests: Request[]) =>
+      answer(requests, 100000, 2).map((response, index) =>
+        requests[index].endpoint.includes('date_from=2026-11-01') && requests[index].endpoint.includes('/dashboard/revenue')
+          ? {}
+          : response))
+
+    const { result } = renderHook(() => useDashboard({
+      clinicId: 'clinic-1',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      previousFrom: '2026-11-01',
+      previousTo: '2026-11-30',
+      comparisonEnabled: true,
+    }))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.metrics.revenue.current).toBe(100000)
+    expect(result.current.comparison).toBeNull()
+    expect(result.current.error).toBe('error_generic')
+  })
+
   it('shows zero in a month without activity instead of the whole history', async () => {
     mocks.fetchAll.mockImplementation(async (requests: Request[]) => answer(requests, 0, 0))
 

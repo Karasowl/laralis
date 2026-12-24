@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useBackgroundRefresh } from '@/hooks/use-analytics-query'
 import { useParallelApi } from '@/hooks/use-api'
 import { EquilibriumCalculator } from '@/lib/calc/equilibrium'
 import {
@@ -142,7 +143,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
   // A slow answer of the previous period must not replace the selected one
   const lastRequest = useRef(0)
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ background = false } = {}) => {
     const request = ++lastRequest.current
     if (!clinicId) {
       setError('common.noClinicContext')
@@ -151,8 +152,10 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
     }
 
     try {
-      setLoading(true)
-      setError(null)
+      if (!background) {
+        setLoading(true)
+        setError(null)
+      }
 
       // Build date params for APIs that support them
       const dateParams = startDate && endDate
@@ -311,7 +314,8 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         remainingWorkingDays: workingDaysResult.remainingWorkingDays
       })
     } catch (err) {
-      if (request !== lastRequest.current) return
+      // When a refresh fails, what is on screen is still true
+      if (request !== lastRequest.current || background) return
       const errorMsg =
         err instanceof Error ? err.message : 'Error loading equilibrium data'
       setError(errorMsg)
@@ -356,12 +360,15 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
     loadData()
   }, [loadData])
 
+  // Only on the dashboard. In its own page it would undo the simulation.
+  useBackgroundRefresh(() => loadData({ background: true }), Boolean(clinicId && startDate))
+
   return {
     data,
     loading,
     error,
     simulate,
     resetSimulation,
-    refreshData: loadData
+    refreshData: () => loadData()
   }
 }
