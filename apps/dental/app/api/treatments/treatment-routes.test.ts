@@ -9,6 +9,8 @@ let clock = 0
 let missingPermissions: string[] = []
 /** What the query in Convex answers for a page of the list */
 let convexPage: Row = {}
+/** Something that happens while a change is on its way to the database */
+let beforePatch = async () => {}
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/clinic', () => ({
@@ -47,6 +49,7 @@ vi.mock('@/lib/convex/server', () => ({
     return { updated: existing !== undefined }
   },
   patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
+    await beforePatch()
     Object.assign((tables[table] ?? []).find((row) => row.id === id) ?? {}, patch)
   },
   deleteConvexDocumentByLegacyId: async (table: string, id: string) => {
@@ -104,6 +107,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
   for (const table of Object.keys(tables)) delete tables[table]
   missingPermissions = []
+  beforePatch = async () => {}
   convexPage = { data: [], pagination: { total: 0, truncated: false } }
   tables.patients = [
     { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
@@ -326,6 +330,34 @@ describe('editing a treatment', () => {
 
     await DELETE(request('DELETE'), on(id))
     expect(firstVisits()).toEqual([null, null])
+  })
+
+  it('does not bring back a debt that is being paid at that moment', async () => {
+    // The payment is saved between the moment the change of state reads and the moment it writes
+    beforePatch = async () => {
+      beforePatch = async () => {}
+      await PAY(request('POST', { amount_cents: 60000 }), on('booked'))
+    }
+
+    expect((await PUT(request('PUT', { status: 'completed' }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({
+      status: 'completed', amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true,
+    })
+  })
+
+  it('is not saved over an appointment that took the hour at that same moment', async () => {
+    tables.treatments.push(appointment('later', { treatment_time: '15:00', notes: 'Trae estudios', updated_at: '2026-06-01T15:00:00Z' }))
+    const before = { ...saved('later') }
+    beforePatch = async () => {
+      beforePatch = async () => {}
+      tables.treatments.push(appointment('just-made', { treatment_time: '18:00' }))
+    }
+
+    const response = await PUT(request('PUT', { treatment_time: '17:30', notes: 'Sin estudios' }), on('later'))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'appointment_conflict', conflicts: [{ appointmentId: 'just-made' }] })
+    expect(saved('later')).toEqual(before)
   })
 
   it('leaves without an hour the one whose hour was cleared', async () => {

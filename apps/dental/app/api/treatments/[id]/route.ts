@@ -85,18 +85,20 @@ async function findUpdateProblem(clinicId: string, current: TreatmentRow, change
     return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.')
   }
 
-  if (takesNewTime(current, next)) {
-    const conflicts = await findBlockingAppointments({
-      clinicId,
-      date: next.treatment_date,
-      time: next.treatment_time,
-      durationMinutes: Number(next.duration_minutes || next.minutes || 30),
-      excludeId: String(current.id ?? current.legacyId),
-    })
-    if (conflicts.length > 0) return appointmentConflict(conflicts)
-  }
+  return findTimeProblem(clinicId, current, next)
+}
 
-  return null
+/** The appointment that already has the new hour of this one, or null when it is free */
+async function findTimeProblem(clinicId: string, current: TreatmentRow, next: TreatmentRow) {
+  if (!takesNewTime(current, next)) return null
+  const conflicts = await findBlockingAppointments({
+    clinicId,
+    date: next.treatment_date,
+    time: next.treatment_time,
+    durationMinutes: Number(next.duration_minutes || next.minutes || 30),
+    excludeId: String(current.id ?? current.legacyId),
+  })
+  return conflicts.length > 0 ? appointmentConflict(conflicts) : null
 }
 
 /** One treatment with its names, for the links that open it straight from the calendar */
@@ -240,14 +242,26 @@ export async function PUT(
           pendingBalanceCents: payload.pending_balance_cents ?? balanceBefore,
           status: effectiveStatus,
         })
-        payload.pending_balance_cents = pendingBalanceCents
-        payload.is_paid = isPaid
+        // Only what changes. Somebody may be charging it now, and writing the debt that was read
+        // a moment ago would bring it back
+        if (payload.pending_balance_cents !== undefined || current.pending_balance_cents == null) {
+          payload.pending_balance_cents = pendingBalanceCents
+        }
+        if (isPaid !== current.is_paid) payload.is_paid = isPaid
       }
 
       await patchConvexDocumentByLegacyId('treatments', params.id, payload)
       const updated = {
         ...current,
         ...payload,
+      }
+
+      // Somebody else may have saved the same hour between the check above and this one
+      const takenMeanwhile = await findTimeProblem(clinicId, current, updated)
+      if (takenMeanwhile) {
+        const before = Object.fromEntries(Object.keys(payload).map((field) => [field, current[field] ?? null]))
+        await patchConvexDocumentByLegacyId('treatments', params.id, before)
+        return takenMeanwhile
       }
 
       // Reproduce cancel_treatment_reminder (trigger 61): when the status becomes
