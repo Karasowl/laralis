@@ -107,7 +107,8 @@
         "generatedHelp": "This expense was added automatically by a recurring expense. To change or stop the repetition, edit the expense marked as recurring.",
         "quantityHelp": "The stock grows with all the portions of each one.",
         "categoryPlaceholder": "Choose a category",
-        "subcategoryNone": "No subcategory"
+        "subcategoryNone": "No subcategory",
+        "keptLink": "Keeps the one it had"
       },
       "submit": {
         "create": "Save expense",

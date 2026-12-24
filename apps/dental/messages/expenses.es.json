@@ -107,7 +107,8 @@
         "generatedHelp": "Este gasto se registró solo porque viene de un gasto recurrente. Para cambiar o detener la repetición, edita el gasto marcado como recurrente.",
         "quantityHelp": "El inventario aumenta con todas las porciones de cada uno.",
         "categoryPlaceholder": "Elige una categoría",
-        "subcategoryNone": "Sin subcategoría"
+        "subcategoryNone": "Sin subcategoría",
+        "keptLink": "Se conserva como estaba"
       },
       "submit": {
         "create": "Guardar gasto",

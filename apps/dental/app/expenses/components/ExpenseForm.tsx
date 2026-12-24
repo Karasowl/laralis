@@ -56,9 +56,10 @@ export function ExpenseForm({
     [selectedCategory, getSubcategoriesForCategory]
   )
 
-  // An expense keeps its category although the clinic has removed it from the list since
-  const withCurrent = (options: Option[], value?: string) =>
-    !value || options.some((option) => option.value === value) ? options : [...options, { value, label: value }]
+  // An expense keeps what it had although the clinic has removed it since, or its list did not arrive
+  const withCurrent = (options: Option[], value?: string, label = value) =>
+    !value || !label || options.some((option) => option.value === value) ? options : [...options, { value, label }]
+  const keptLink = t('form.fields.keptLink')
 
   return (
     <div className="space-y-6" onWheel={leaveNumberOnWheel}>
@@ -188,7 +189,7 @@ export function ExpenseForm({
               onChange={(value) => {
                 form.setValue('campaign_id', value === 'none' ? undefined : value)
               }}
-              options={campaignOptions}
+              options={withCurrent(campaignOptions, expense?.campaign_id, keptLink)}
               helperText={t('form.fields.campaignHelp')}
             />
           )}
@@ -242,14 +243,19 @@ export function ExpenseForm({
             onChange={(value) => {
               form.setValue('related_fixed_cost_id', value === 'none' ? undefined : value)
             }}
-            options={fixedCostOptions}
+            options={withCurrent(fixedCostOptions, expense?.related_fixed_cost_id, keptLink)}
             className="text-left"
             helperText={t('form.fields.relatedFixedCostHelp')}
           />
         </FormGrid>
       </FormSection>
 
-      <ExpensePurchaseFields form={form} t={t} supplyOptions={supplyOptions} canCreateAsset={!expense} />
+      <ExpensePurchaseFields
+        form={form}
+        t={t}
+        supplyOptions={withCurrent(supplyOptions, expense?.related_supply_id, expense?.supply?.name ?? keptLink)}
+        canCreateAsset={!expense}
+      />
     </div>
   )
 }

@@ -95,6 +95,15 @@ describe('ExpenseForm', () => {
     expect(field('form.fields.notes').value).toBe('Local')
   })
 
+  it('says that an expense keeps its links although the lists no longer have them, or did not arrive', () => {
+    const links = { category: 'Marketing', campaign_id: 'm', related_fixed_cost_id: 'f', related_supply_id: 's', quantity: 1 }
+    const { unmount } = render(<Fixture expense={expense(links)} />)
+    expect(screen.getAllByText('form.fields.keptLink', { ignore: 'option' })).toHaveLength(3)
+    unmount()
+    render(<Fixture expense={expense({ ...links, supply: { id: 's', name: 'Guantes', category: 'insumo' } })} />)
+    expect(screen.getByText('Guantes', { ignore: 'option' })).toBeTruthy()
+  })
+
   it('offers to create an asset only with a new expense', () => {
     const { unmount } = render(<Fixture />)
     expect(screen.getByLabelText('form.fields.createAsset')).toBeTruthy()
