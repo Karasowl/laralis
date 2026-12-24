@@ -865,7 +865,6 @@
     "enabled": "Activadas",
     "disabled": "Desactivado",
     "lastLogin": "Último acceso",
-    "twoFactor": "Autenticación de dos factores",
     "subtitle": "Gestiona tu configuración de cuenta y preferencias",
     "personalInfo": "Información Personal"
   },
@@ -2256,7 +2255,7 @@
         },
         "security": {
           "title": "Seguridad",
-          "description": "Contraseña, verificación en dos pasos y otros equipos"
+          "description": "Contraseña y otros equipos"
         },
         "workspaces": {
           "title": "Espacios y clínicas",
@@ -3026,7 +3025,7 @@
     },
     "security": {
       "cardTitle": "Seguridad",
-      "cardDescription": "Contraseña, verificación en dos pasos y sesiones abiertas",
+      "cardDescription": "Contraseña y sesiones abiertas",
       "title": "Seguridad",
       "subtitle": "Quién puede entrar a tu cuenta",
       "password": {
@@ -3048,47 +3047,6 @@
           "failed": "No se pudo cambiar la contraseña. Intenta de nuevo."
         },
         "savedSome": "Contraseña cambiada. Algún equipo puede tardar hasta 30 días en salir."
-      },
-      "twoStep": {
-        "title": "Verificación en dos pasos",
-        "subtitle": "Un código que cambia cada 30 segundos en una app de tu teléfono.",
-        "on": "Activa",
-        "off": "Inactiva",
-        "explanation": "Funciona con Google Authenticator, Authy y otras apps de códigos. Por ahora puedes dejarla lista: Laralis todavía no pide el código al entrar.",
-        "enable": "Activar",
-        "enabled": "Verificación en dos pasos activada",
-        "disable": "Desactivar",
-        "disabled": "Verificación en dos pasos desactivada",
-        "disableTitle": "¿Desactivar la verificación en dos pasos?",
-        "disableText": "Tu app dejará de servir para Laralis y tus códigos de respaldo ya no funcionarán. Para volver a usarla tendrás que configurarla de nuevo.",
-        "scanTitle": "1. Escanea este código con la app",
-        "scanText": "En la app, elige agregar una cuenta y apunta la cámara aquí.",
-        "qrAlt": "Código QR para tu app de códigos",
-        "manual": "Si no puedes escanearlo, escribe esta clave en la app:",
-        "codeTitle": "2. Escribe el código que muestra la app",
-        "codeLabel": "Código de 6 números",
-        "confirm": "Confirmar",
-        "cancel": "Cancelar",
-        "retry": "Reintentar",
-        "codesLeft": "{count, plural, =0 {No te quedan códigos de respaldo.} one {Te queda # código de respaldo.} other {Te quedan # códigos de respaldo.}} Sirven si pierdes el teléfono.",
-        "newCodesLabel": "Para crear códigos de respaldo nuevos, escribe el código de tu app",
-        "newCodes": "Crear códigos nuevos",
-        "codesReplaced": "Códigos nuevos creados. Los anteriores ya no sirven.",
-        "changePhone": "Configurar en otro teléfono",
-        "codesTitle": "Guarda estos códigos de respaldo",
-        "codesText": "No los volverás a ver. Cada uno sirve una sola vez, si pierdes el teléfono.",
-        "copy": "Copiar",
-        "copied": "Códigos copiados",
-        "download": "Descargar",
-        "fileName": "codigos-de-respaldo-laralis.txt",
-        "errors": {
-          "load": "No se pudo consultar la verificación en dos pasos.",
-          "failed": "No se pudo guardar. Intenta de nuevo.",
-          "notConfigured": "La verificación en dos pasos todavía no está lista en Laralis. Avisa a soporte.",
-          "sixDigits": "El código tiene 6 números.",
-          "wrongCode": "Ese código no es correcto o ya cambió. Escribe el que se ve ahora.",
-          "copy": "No se pudieron copiar. Descárgalos."
-        }
       },
       "sessions": {
         "title": "Otros equipos",

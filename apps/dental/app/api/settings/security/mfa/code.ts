@@ -19,4 +19,11 @@ export async function codeRequest(request: NextRequest): Promise<{ userId: strin
   return parsed.success ? { userId: user.id, code: parsed.data.code } : { error: invalidCode() }
 }
 
+/** What the routes that would turn on the two steps answer for now. */
+export async function notAvailable() {
+  const { user } = await getCurrentUser(cookies())
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return NextResponse.json({ error: 'Not available', code: 'NOT_AVAILABLE' }, { status: 410 })
+}
+
 export const matches = (encryptedSecret: string, code: string) => verifyTotpToken(decryptSecret(encryptedSecret), code)

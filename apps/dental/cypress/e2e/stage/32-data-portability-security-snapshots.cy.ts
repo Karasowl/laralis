@@ -438,39 +438,24 @@ describe('Stage data portability, snapshots, and security coverage', () => {
     })
   })
 
-  it('checks MFA setup, rejects invalid confirmation, and clears pending security state', () => {
+  it('does not turn on the two steps and leaves what each person had', () => {
     cy.loginAsDoctor()
 
-    cy.request('DELETE', '/api/settings/security/mfa').its('status').should('eq', 200)
+    cy.request('/api/settings/security/mfa').then((before) => {
+      expect(before.status).to.eq(200)
 
-    cy.request('/api/settings/security/mfa').then((statusResponse) => {
-      expect(statusResponse.status).to.eq(200)
-      expect(statusResponse.body.data.enabled).to.eq(false)
-      expect(statusResponse.body.data.hasPendingSetup).to.eq(false)
-    })
+      for (const step of ['setup', 'confirm']) {
+        cy.request({
+          method: 'POST',
+          url: `/api/settings/security/mfa/${step}`,
+          body: { code: '000000' },
+          failOnStatusCode: false,
+        }).then((response) => {
+          expect(response.status, step).to.eq(410)
+        })
+      }
 
-    cy.request('POST', '/api/settings/security/mfa/setup').then((setupResponse) => {
-      expect(setupResponse.status).to.eq(200)
-      expect(setupResponse.body.data.secret).to.be.a('string').and.have.length.greaterThan(10)
-      expect(setupResponse.body.data.otpauth).to.match(/^otpauth:\/\/totp\//)
-      expect(setupResponse.body.data.qrCodeDataUrl).to.match(/^data:image\/png;base64,/)
-    })
-
-    cy.request({
-      method: 'POST',
-      url: '/api/settings/security/mfa/confirm',
-      body: { code: '000000' },
-      failOnStatusCode: false,
-    }).then((confirmResponse) => {
-      expect(confirmResponse.status).to.eq(400)
-      expect(confirmResponse.body.error).to.match(/invalid verification code/i)
-    })
-
-    cy.request('DELETE', '/api/settings/security/mfa').its('status').should('eq', 200)
-    cy.request('/api/settings/security/mfa').then((statusResponse) => {
-      expect(statusResponse.status).to.eq(200)
-      expect(statusResponse.body.data.enabled).to.eq(false)
-      expect(statusResponse.body.data.hasPendingSetup).to.eq(false)
+      cy.request('/api/settings/security/mfa').its('body').should('deep.equal', before.body)
     })
   })
 

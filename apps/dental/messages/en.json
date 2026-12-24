@@ -705,7 +705,6 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "lastLogin": "Last Login",
-    "twoFactor": "Two Factor Auth",
     "subtitle": "Manage your account settings and preferences",
     "personalInfo": "Personal Information"
   },
@@ -2106,7 +2105,7 @@
         },
         "security": {
           "title": "Security",
-          "description": "Password, two-step verification and other devices"
+          "description": "Password and other devices"
         },
         "workspaces": {
           "title": "Workspaces and clinics",
@@ -2950,7 +2949,7 @@
     },
     "security": {
       "cardTitle": "Security",
-      "cardDescription": "Password, two-step verification and open sessions",
+      "cardDescription": "Password and open sessions",
       "title": "Security",
       "subtitle": "Who can enter your account",
       "password": {
@@ -2972,47 +2971,6 @@
           "failed": "The password could not be changed. Try again."
         },
         "savedSome": "Password changed. Some device may take up to 30 days to sign out."
-      },
-      "twoStep": {
-        "title": "Two-step verification",
-        "subtitle": "A code that changes every 30 seconds in an app on your phone.",
-        "on": "On",
-        "off": "Off",
-        "explanation": "It works with Google Authenticator, Authy and other code apps. For now you can leave it ready: Laralis does not ask for the code when signing in yet.",
-        "enable": "Turn on",
-        "enabled": "Two-step verification is on",
-        "disable": "Turn off",
-        "disabled": "Two-step verification is off",
-        "disableTitle": "Turn off two-step verification?",
-        "disableText": "Your app will stop working for Laralis and so will your backup codes. To use it again you will have to set it up from the start.",
-        "scanTitle": "1. Scan this code with the app",
-        "scanText": "In the app, choose to add an account and point the camera here.",
-        "qrAlt": "QR code for your code app",
-        "manual": "If you cannot scan it, write this key in the app:",
-        "codeTitle": "2. Write the code that the app shows",
-        "codeLabel": "6-digit code",
-        "confirm": "Confirm",
-        "cancel": "Cancel",
-        "retry": "Try again",
-        "codesLeft": "{count, plural, =0 {You have no backup codes left.} one {You have # backup code left.} other {You have # backup codes left.}} They work if you lose your phone.",
-        "newCodesLabel": "To create new backup codes, write the code of your app",
-        "newCodes": "Create new codes",
-        "codesReplaced": "New codes created. The previous ones no longer work.",
-        "changePhone": "Set up on another phone",
-        "codesTitle": "Save these backup codes",
-        "codesText": "You will not see them again. Each one works only once, if you lose your phone.",
-        "copy": "Copy",
-        "copied": "Codes copied",
-        "download": "Download",
-        "fileName": "laralis-backup-codes.txt",
-        "errors": {
-          "load": "Two-step verification could not be checked.",
-          "failed": "It could not be saved. Try again.",
-          "notConfigured": "Two-step verification is not ready in Laralis yet. Tell support.",
-          "sixDigits": "The code has 6 digits.",
-          "wrongCode": "That code is wrong or has already changed. Write the one shown now.",
-          "copy": "They could not be copied. Download them."
-        }
       },
       "sessions": {
         "title": "Other devices",
