@@ -27,6 +27,29 @@ describe('findDecliningServices', () => {
     // Every day the same, closed since the 19th
     const treatments = [...treat('resina', days('2026-12', 1, 18)), ...treat('resina', days('2026-12', 1, 18))]
     expect(findDecliningServices(treatments, { from: '2026-12-01', to: '2026-12-30' })).toEqual([])
+    // Nor on the fourth day of the holidays, nor two weeks closed in the middle
+    expect(findDecliningServices(treatments, { from: '2026-12-01', to: '2026-12-22' })).toEqual([])
+    expect(findDecliningServices(
+      treat('resina', [...days('2026-10', 1, 31), ...days('2026-11', 15, 30)]),
+      { from: '2026-10-01', to: '2026-11-30' }
+    )).toEqual([])
+  })
+
+  it('sees the fall when patients stop coming on some days', () => {
+    const weekdays = (month: string, from: number, to: number, open: number[]) => days(month, from, to).filter(date =>
+      open.includes(new Date(`${date}T12:00:00Z`).getUTCDay()))
+    const everyDay = [1, 2, 3, 4, 5, 6]
+    // From Monday to Saturday until 11 November, then only on Fridays and Saturdays
+    const treatments = treat('limpieza', [
+      ...weekdays('2026-10', 1, 31, everyDay),
+      ...weekdays('2026-11', 1, 11, everyDay),
+      ...weekdays('2026-11', 12, 30, [5, 6]),
+      ...weekdays('2026-12', 1, 22, [5, 6]),
+    ])
+    const [service] = findDecliningServices(treatments, { from: '2026-10-01', to: '2026-12-22' })
+
+    expect(service.service_id).toBe('limpieza')
+    expect(service.decline_rate).toBeLessThan(-0.5)
   })
 
   it('measures the change of pace between the two halves', () => {

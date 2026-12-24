@@ -1,7 +1,7 @@
 /**
  * Services that lost pace inside a period. Both halves have the same number of days,
- * and each one counts by the days the clinic worked, so a weekend or the holidays at
- * the end of the period do not look like a fall.
+ * and each one counts by the days the clinic was open, so a weekend or the holidays do
+ * not look like a fall.
  */
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import type { Period } from './period'
@@ -11,6 +11,8 @@ const MIN_PREVIOUS_TREATMENTS = 3
 /** A service done on Tuesdays and Fridays has one day less in one of the halves. */
 const MIN_LOST_TREATMENTS = 2
 const MIN_DECLINE = 0.25
+/** A whole week without anyone is a vacation. Fewer days are days without patients. */
+const VACATION_DAYS = 7
 
 export interface ServicePace {
   service_id: string
@@ -18,6 +20,26 @@ export interface ServicePace {
   frequency: number
   /** Change of the daily pace between the halves. -0.25 is 25% less. */
   decline_rate: number
+}
+
+/** The days (in order) that the clinic was open: its usual weekdays, without vacations. */
+function findOpenDays(days: string[], workedDates: Set<string>): Set<string> {
+  const weekdayOf = (date: string) => parseLocalDate(date).getDay()
+  const usualWeekdays = new Set(Array.from(workedDates, weekdayOf))
+  const open = new Set<string>()
+  let withoutPatients: string[] = []
+  for (const date of days) {
+    if (!workedDates.has(date)) {
+      withoutPatients.push(date)
+      continue
+    }
+    if (withoutPatients.length < VACATION_DAYS) {
+      withoutPatients.filter(day => usualWeekdays.has(weekdayOf(day))).forEach(day => open.add(day))
+    }
+    open.add(date)
+    withoutPatients = []
+  }
+  return open
 }
 
 export function findDecliningServices(
@@ -31,9 +53,11 @@ export function findDecliningServices(
     }))
     .filter(treatment => treatment.date >= period.from && treatment.date <= period.to)
   const workedDates = new Set(done.map(treatment => treatment.date))
+  // After the last patient every service stops the same: that is not one of them falling
+  const lastWorked = Array.from(workedDates).sort().pop() ?? ''
 
   const days: string[] = []
-  for (const day = parseLocalDate(period.from); formatDateToISO(day) <= period.to; day.setDate(day.getDate() + 1)) {
+  for (const day = parseLocalDate(period.from); formatDateToISO(day) <= lastWorked; day.setDate(day.getDate() + 1)) {
     days.push(formatDateToISO(day))
   }
   // With an odd number of days the one in the middle belongs to neither half
@@ -42,9 +66,10 @@ export function findDecliningServices(
   const firstEnd = days[half - 1]
   const secondStart = days[days.length - half]
 
-  const workedDays = (dates: string[]) => dates.filter(date => workedDates.has(date)).length
-  const firstDays = workedDays(days.slice(0, half))
-  const secondDays = workedDays(days.slice(-half))
+  const openDays = findOpenDays(days, workedDates)
+  const countOpen = (dates: string[]) => dates.filter(date => openDays.has(date)).length
+  const firstDays = countOpen(days.slice(0, half))
+  const secondDays = countOpen(days.slice(-half))
   if (firstDays === 0 || secondDays === 0) return []
 
   const byService = new Map<string, { previous: number; recent: number }>()
