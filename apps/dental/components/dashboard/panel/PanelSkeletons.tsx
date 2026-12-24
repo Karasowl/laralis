@@ -16,7 +16,7 @@ export function ChartsSkeleton() {
 
 export function BusinessMetricsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 xl:grid-cols-4">
       {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-44 sm:h-48" />)}
     </div>
   )
@@ -26,7 +26,7 @@ export function BusinessMetricsSkeleton() {
 export function TabSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
         {[1, 2, 3, 4].map((item) => (
           <Card key={item}>
             <CardHeader className="space-y-2">

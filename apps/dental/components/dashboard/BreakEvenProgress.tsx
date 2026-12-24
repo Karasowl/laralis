@@ -210,7 +210,8 @@ export function BreakEvenProgress({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* Two per line, or one when an amount needs the whole line */}
+          <div className="flex flex-wrap gap-4 [&>*]:flex-[1_1_calc(50%-0.5rem)]">
             <GoalFact icon={TrendingUp} label={t('current')} value={format(currentRevenueCents)} />
             <GoalFact icon={Calendar} label={t('daysWorked')} value={`${actualDaysWorked} / ${totalWorkDaysInPeriod}`} />
             {goal.breakEvenMarkPercent !== null && goal.breakEvenGapCents > 0 && (
@@ -278,12 +279,12 @@ function GoalFact({ icon: Icon, label, value, className }: {
   className?: string
 }) {
   return (
-    <div className={cn('min-w-0 space-y-1 text-foreground', className)}>
+    <div className={cn('space-y-1 text-foreground', className)}>
       <p className={cn('flex items-center gap-1.5 text-xs', className ?? 'text-muted-foreground')}>
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {label}
       </p>
-      <p className="break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p>
+      <p className="whitespace-nowrap text-lg font-bold tabular-nums sm:text-xl">{value}</p>
     </div>
   )
 }

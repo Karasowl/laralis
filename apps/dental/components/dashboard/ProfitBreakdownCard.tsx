@@ -49,10 +49,11 @@ function BreakdownLine({ label, subtitle, amountCents, icon, help, kind }: Break
 
   return (
     <div className={cn(
-      'flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 transition-colors',
+      // The amount goes below the name when both do not fit in the same line
+      'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg px-3 py-2.5 transition-colors',
       isTotal ? 'border-2 border-primary/20 bg-muted/50' : 'hover:bg-muted/30'
     )}>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 basis-36 items-center gap-3">
         <div className={cn(
           'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
           isTotal
@@ -73,7 +74,7 @@ function BreakdownLine({ label, subtitle, amountCents, icon, help, kind }: Break
         </div>
       </div>
       <span className={cn(
-        'shrink-0 font-mono tabular-nums',
+        'ml-auto shrink-0 font-mono tabular-nums',
         isTotal
           ? cn('text-base font-bold sm:text-lg', totalStyle.amount)
           : cn('text-sm sm:text-base', isCost ? 'text-red-700 dark:text-red-400' : 'text-foreground')

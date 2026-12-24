@@ -34,7 +34,7 @@ export function MonthlyGoalSection({ scenario, result }: MonthlyGoalSectionProps
     <section className="space-y-4">
       <SectionTitle title={t('sections.monthlyGoal')} help={t('sections.monthlyGoalTooltip')} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Card className="border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
             <CardTitle className="text-sm font-medium">{t('monthly_target')}</CardTitle>
@@ -65,7 +65,7 @@ export function MonthlyGoalSection({ scenario, result }: MonthlyGoalSectionProps
           </CardContent>
         </Card>
 
-        <Card className="sm:col-span-2 lg:col-span-1">
+        <Card className="sm:col-span-2 xl:col-span-1">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
             <CardTitle className="text-sm font-medium">{t('safety_margin')}</CardTitle>
             <div className="shrink-0 rounded-lg bg-slate-100 p-2 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
