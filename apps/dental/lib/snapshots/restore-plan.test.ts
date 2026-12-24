@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import { BACKUP_TABLES, clinicSettings, planRestore, restoredClinic, withoutCredentials } from './restore-plan'
+
+const NOW = '2026-12-23T18:00:00.000Z'
+const patient = (id: string, extra = {}) => ({ id, clinic_id: 'a', first_name: 'Ana', ...extra })
+const base = { clinicId: 'a', format: 2, mode: 'replace' as const, now: NOW }
+
+describe('restore plan', () => {
+  it('goes back to the exact rows of the backup and touches nothing that did not change', () => {
+    const plan = planRestore({
+      ...base,
+      data: { patients: [patient('same', { phone: null }), patient('changed'), patient('deleted')], prescriptions: [] },
+      current: {
+        patients: [patient('same'), patient('changed', { first_name: 'Other' }), patient('new')],
+        prescriptions: [{ id: 'later', clinic_id: 'a' }],
+      },
+    })
+
+    expect(plan.operations).toEqual([
+      { op: 'put', table: 'patients', row: patient('changed') },
+      { op: 'put', table: 'patients', row: patient('deleted') },
+      { op: 'delete', table: 'patients', id: 'new' },
+      { op: 'delete', table: 'prescriptions', id: 'later' },
+    ])
+    expect(plan.restored.patients).toBe(3)
+    expect(plan.removed).toEqual({ patients: 1, prescriptions: 1 })
+  })
+
+  it('never writes rows of another clinic nor the ones shared by all', () => {
+    const plan = planRestore({
+      ...base,
+      data: {
+        categories: [
+          { id: 'mine', clinic_id: 'a' },
+          { id: 'shared', clinic_id: null },
+          { id: 'foreign', clinic_id: 'b' },
+        ],
+        services: [{ id: 'service', clinic_id: 'a' }],
+        service_supplies: [
+          { id: 'recipe', service_id: 'service' },
+          { id: 'foreign-recipe', service_id: 'service-b' },
+        ],
+      } as never,
+      current: {},
+    })
+
+    expect(plan.operations.map((operation) => (operation.op === 'put' ? operation.row.id : operation.id))).toEqual([
+      'mine',
+      'service',
+      'recipe',
+    ])
+  })
+
+  it('does not send again a reminder that was sent, cancelled or is late', () => {
+    const reminder = (id: string, extra: object) => ({ id, clinic_id: 'a', status: 'pending', ...extra })
+    const plan = planRestore({
+      ...base,
+      data: {
+        scheduled_reminders: [
+          reminder('sent-later', { scheduled_for: '2026-12-22T10:00:00.000Z' }),
+          reminder('late', { scheduled_for: '2026-12-22T10:00:00.000Z' }),
+          reminder('future', { scheduled_for: '2026-12-30T10:00:00.000Z' }),
+        ],
+      },
+      current: { scheduled_reminders: [reminder('sent-later', { status: 'sent' })] },
+    })
+
+    expect(plan.operations).toMatchObject([
+      { op: 'put', row: { id: 'late', status: 'cancelled' } },
+      { op: 'put', row: { id: 'future', status: 'pending' } },
+    ])
+  })
+
+  it('keeps the record of what was sent after the backup', () => {
+    const plan = planRestore({
+      ...base,
+      data: { email_notifications: [{ id: 'old', clinic_id: 'a' }] },
+      current: { email_notifications: [{ id: 'new', clinic_id: 'a' }] },
+    })
+    expect(plan.operations).toEqual([{ op: 'put', table: 'email_notifications', row: { id: 'old', clinic_id: 'a' } }])
+  })
+
+  it('ignores access and connections even when an old backup brings them', () => {
+    for (const table of ['clinic_users', 'invitations', 'clinic_google_calendar', 'push_subscriptions']) {
+      expect(BACKUP_TABLES).not.toContain(table)
+      expect(planRestore({ ...base, data: { [table]: [{ id: 'x', clinic_id: 'a' }] }, current: {} }).operations).toEqual([])
+    }
+  })
+
+  it('does not delete recipes because of an old backup that never saved them', () => {
+    const current = { services: [{ id: 's', clinic_id: 'a' }], service_supplies: [{ id: 'recipe', service_id: 's' }] }
+    const data = { services: [{ id: 's', clinic_id: 'a' }], service_supplies: [] }
+
+    expect(planRestore({ ...base, format: 1, data, current }).operations).toEqual([])
+    expect(planRestore({ ...base, format: 2, data, current }).operations).toHaveLength(1)
+  })
+
+  it('only adds what is missing in merge mode', () => {
+    const plan = planRestore({
+      ...base,
+      mode: 'merge',
+      data: { patients: [patient('changed'), patient('deleted')] },
+      current: { patients: [patient('changed', { first_name: 'Other' }), patient('new')] },
+    })
+    expect(plan.operations).toEqual([{ op: 'put', table: 'patients', row: patient('deleted') }])
+  })
+})
+
+describe('clinic settings in a backup', () => {
+  const clinic = {
+    id: 'a',
+    workspace_id: 'ws',
+    is_active: true,
+    name: 'Centro',
+    booking_config: { enabled: true },
+    notification_settings: { sms: { enabled: true, twilio_auth_token: 'today' }, whatsapp: { dialog360_api_key: 'today' } },
+  }
+
+  it('leaves credentials out at any depth', () => {
+    expect(JSON.stringify(clinicSettings(clinic))).not.toContain('today')
+    expect(withoutCredentials({ a: [{ refresh_token: 'x', ok: 1 }] })).toEqual({ a: [{ ok: 1 }] })
+  })
+
+  it('recovers the settings without losing the credentials of today nor the identity', () => {
+    const saved = clinicSettings({ ...clinic, name: 'Before', booking_config: { enabled: false } })
+    const restored = restoredClinic({ ...clinic, global_discount_config: { enabled: true } }, saved)
+
+    expect(restored).toMatchObject({ id: 'a', workspace_id: 'ws', name: 'Before', booking_config: { enabled: false } })
+    expect(restored?.notification_settings).toEqual(clinic.notification_settings)
+    expect(restored).not.toHaveProperty('global_discount_config')
+  })
+
+  it('has nothing to do when the settings are the same', () => {
+    expect(restoredClinic(clinic, clinicSettings(clinic))).toBeNull()
+  })
+})
