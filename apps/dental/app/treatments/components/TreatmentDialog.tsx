@@ -171,10 +171,11 @@ export function TreatmentDialog({
     form.setValue('margin_pct', defaults.margin_pct, { shouldDirty: true })
   }
 
-  // The list of now arrives a moment after the form opens. If the service was chosen before that, and
-  // nobody touched what it put, its price of now goes in
+  // The list of now arrives a moment after the form opens, or when the person comes back to the app. If
+  // nobody touched what the service put, its price of now goes in. Not once it is written how much is
+  // owed, or what the price went up by itself would count as paid
   useEffect(() => {
-    if (editing || !applied.current) return
+    if (editing || !applied.current || form.getValues('pending_balance') !== undefined) return
     const isUntouched = (Object.keys(applied.current) as (keyof typeof applied.current)[])
       .every((name) => form.getValues(name) === applied.current?.[name])
     if (isUntouched) applyService(services.find((service) => service.id === form.getValues('service_id')))

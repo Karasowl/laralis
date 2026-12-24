@@ -458,6 +458,18 @@ describe('the lists of the form', () => {
     expect(field('sale_price').value).toBe('900')
   })
 
+  // Owing 1,234.57 of a price that went up by itself, the difference would count as already paid
+  it('leave alone the price that was there when the person wrote what is owed', async () => {
+    const { rerender } = render(dialog())
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpieza' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'treatments.pendingBalance.hasPending' }))
+    fireEvent.change(field('pending_balance'), { target: { value: '1234.57' } })
+
+    rerender(dialog({ services: services(150000) as never }))
+    await act(async () => {})
+    expect(field('sale_price').value).toBe('1234.57')
+  })
+
   it('tell apart two patients who are called the same', async () => {
     const twins = [{ ...patient, phone: '722 555 0101' }, { ...patient, id: 'p2', phone: '722 555 0102' }]
     const { rerender } = render(dialog({ patients: twins as never }))
