@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { AssetsSummary } from '@/app/api/assets/asset-record'
 import { useApi } from './use-api'
@@ -32,10 +32,13 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     entityName: t('entity'),
     includeClinicId: true,
   })
-  const assetsApi = useApi<{ data: AssetsSummary }>(
-    withAssets && clinicId ? `/api/assets/summary?clinicId=${clinicId}` : null,
-    { autoFetch: true }
-  )
+  const assetsUrl = withAssets && clinicId ? `/api/assets/summary?clinicId=${clinicId}` : null
+  const { execute: readAssets, ...assetsApi } = useApi<{ data: AssetsSummary }>(assetsUrl)
+  useEffect(() => {
+    // Silent, because the screen says it next to the amount and some roles cannot see the assets
+    if (assetsUrl) void readAssets({ showErrorToast: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetsUrl])
 
   // After changing clinic both still hold the data of the previous one until the new one arrives
   const fixedCosts = useMemo(
@@ -56,10 +59,11 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
       manualCount: fixedCosts.length,
       depreciationCents,
       assetCount: assets?.asset_count ?? 0,
+      depreciationFailed: Boolean(assetsApi.error),
       // Without one of the parts the total would be a wrong number, so it stays unknown
       totalCents: manualCents === null || depreciationCents === null ? null : manualCents + depreciationCents,
     }
-  }, [loaded, fixedCosts, assets])
+  }, [loaded, fixedCosts, assets, assetsApi.error])
 
   return {
     fixedCosts,

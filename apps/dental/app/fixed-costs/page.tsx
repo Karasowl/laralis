@@ -124,6 +124,11 @@ export default function FixedCostsPage() {
   ]
   const columns = [categoryColumn, ...mobileColumns]
 
+  const countedAssets = summary.depreciationCents === null
+    ? undefined
+    : t('assets.count', { count: summary.assetCount })
+  const depreciationNote = summary.depreciationFailed ? t('fixedCosts.summary.unavailable') : countedAssets
+
   return (
     <AppLayout>
       <PermissionGate permission="fixed_costs.view" fallbackType="message">
@@ -162,9 +167,7 @@ export default function FixedCostsPage() {
               {
                 label: t('fixedCosts.summary.depreciation'),
                 value: showAmount(summary.depreciationCents),
-                subtitle: summary.depreciationCents === null
-                  ? undefined
-                  : t('assets.count', { count: summary.assetCount }),
+                subtitle: depreciationNote,
                 icon: TrendingUp,
                 color: 'info'
               },
