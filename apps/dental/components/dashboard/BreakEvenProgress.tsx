@@ -307,9 +307,10 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
   const styles = STATUS_STYLES[goal.status]
 
   if (goal.status === 'success') {
+    const excessCents = currentRevenueCents - goal.targetCents
     return (
       <GoalNote icon={Trophy} styles={styles} title={t('congratulations')}>
-        {t('goalReached', { excess: format(currentRevenueCents - goal.targetCents) })}
+        {t('goalReached', { excess: format(excessCents), isExact: String(excessCents === 0) })}
       </GoalNote>
     )
   }

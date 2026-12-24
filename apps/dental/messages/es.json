@@ -4179,7 +4179,7 @@
       "projection": "Al ritmo actual, alcanzarás la meta en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
       "atRisk": "Necesitas acelerar el ritmo para alcanzar la meta este mes",
       "congratulations": "¡Felicitaciones! 🎉",
-      "goalReached": "Superaste tu meta por {excess}",
+      "goalReached": "{isExact, select, true {Llegaste justo a tu meta} other {Superaste tu meta por {excess}}}",
       "suggestion": {
         "title": "Sugerencia para alcanzar la meta",
         "message": "{remainingDays, plural, one {Necesitas generar {daily} en el último día laboral del mes} other {Necesitas generar {daily} diarios en los # días laborales que quedan}}",
@@ -4193,7 +4193,7 @@
         "empty": "Sin ingresos aún"
       },
       "status_tooltip": {
-        "success": "Ya superaste tu meta de ingresos del mes. ¡Excelente trabajo!",
+        "success": "Ya alcanzaste tu meta de ingresos del mes. ¡Excelente trabajo!",
         "ontrack": "Tu progreso está al ritmo esperado o por encima. Mantén el ritmo.",
         "warning": "Estás ligeramente por debajo del ritmo necesario. Considera incrementar esfuerzos.",
         "danger": "Estás significativamente por debajo del objetivo. Necesitas acelerar urgentemente.",
