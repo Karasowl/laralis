@@ -36,6 +36,8 @@ const HIDDEN_WORKSPACE_STATUSES = new Set(['archived', 'pending_deletion', 'dele
 
 export const rowId = (row: AccessRow) => String(row.id ?? row.legacyId)
 const isLive = (row: AccessRow) => row.is_active !== false
+const workspaceStatus = (row: AccessRow) => row.status || (row.onboarding_completed ? 'active' : 'draft')
+const createdAt = (row: AccessRow) => Date.parse(row.created_at ?? '') || 0
 
 function ownsWorkspace(access: AccessSnapshot, workspaceId: string) {
   return access.workspaces.some((row) => rowId(row) === workspaceId && row.owner_id === access.userId)
@@ -62,11 +64,11 @@ function liveMemberships(access: AccessSnapshot, workspaceId: string) {
   return (current.length > 0 ? current : access.workspaceMembers.filter(inWorkspace)).filter(isLive)
 }
 
-/** Workspaces the user can open: their own plus the ones where they are still a member. */
+/** Workspaces the user can open: their own plus the ones where they are still a member, newest first. */
 export function accessibleWorkspaces(access: AccessSnapshot): AccessRow[] {
-  return access.workspaces.filter(
-    (row) => ownsWorkspace(access, rowId(row)) || liveMemberships(access, rowId(row)).length > 0
-  )
+  return access.workspaces
+    .filter((row) => ownsWorkspace(access, rowId(row)) || liveMemberships(access, rowId(row)).length > 0)
+    .sort((left, right) => createdAt(right) - createdAt(left))
 }
 
 /** Workspaces where the user is still a member, whether or not they own them. */
@@ -87,12 +89,23 @@ export function canEnterClinic(access: AccessSnapshot, clinicId: string): boolea
   return liveMemberships(access, workspaceId).some((membership) => allowsClinic(membership, id))
 }
 
-/** Clinic for a user who has not chosen one: the oldest that is in use. */
+/** Clinic for a user who has not chosen one: the first by name of their newest workspace in use. */
 export function defaultClinicId(access: AccessSnapshot): string | null {
-  const hidden = new Set(access.workspaces.filter((row) => HIDDEN_WORKSPACE_STATUSES.has(row.status)).map(rowId))
-  const reachable = access.clinics.filter((clinic) => canEnterClinic(access, rowId(clinic)))
-  const inUse = reachable.find((clinic) => isLive(clinic) && !hidden.has(String(clinic.workspace_id)))
-  const chosen = inUse ?? reachable[0]
+  const reachable = access.clinics
+    .filter((clinic) => canEnterClinic(access, rowId(clinic)))
+    .sort((left, right) => String(left.name ?? '').localeCompare(String(right.name ?? '')))
+  const live = reachable.filter(isLive)
+  const isHidden = (row: AccessRow) => HIDDEN_WORKSPACE_STATUSES.has(workspaceStatus(row))
+  const visible = accessibleWorkspaces(access).filter((row) => !isHidden(row))
+  const finished = visible.filter((row) => workspaceStatus(row) === 'active')
+
+  for (const workspace of [...finished, ...visible]) {
+    const clinic = live.find((row) => String(row.workspace_id) === rowId(workspace))
+    if (clinic) return rowId(clinic)
+  }
+  // Somebody who was only added to a clinic, or whose workspaces are all closed.
+  const hidden = new Set(access.workspaces.filter(isHidden).map(rowId))
+  const chosen = live.find((clinic) => !hidden.has(String(clinic.workspace_id))) ?? reachable[0]
   return chosen ? rowId(chosen) : null
 }
 

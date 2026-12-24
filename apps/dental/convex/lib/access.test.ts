@@ -122,6 +122,26 @@ describe('access rules by role', () => {
     const access = await accessOf(createFakeCtx(tables), 'owner')
     expect(defaultClinicId(access)).toBe('a')
   })
+
+  it('opens the newest finished workspace and its first clinic by name, in whatever order they were imported', async () => {
+    const row = (id: string, rest: object) => ({ id, legacyId: id, ...rest })
+    const tables = seed({
+      workspaces: [
+        row('old', { owner_id: 'owner', status: 'active', created_at: '2025-02-01T10:00:00Z' }),
+        row('unfinished', { owner_id: 'owner', onboarding_completed: false, created_at: '2026-05-01T10:00:00Z' }),
+        row('new', { owner_id: 'owner', onboarding_completed: true, created_at: '2026-01-01T10:00:00Z' }),
+      ],
+      clinics: [
+        row('alameda', { workspace_id: 'old', name: 'Alameda' }),
+        row('abeto', { workspace_id: 'unfinished', name: 'Abeto' }),
+        row('zocalo', { workspace_id: 'new', name: 'Zócalo' }),
+        row('centro', { workspace_id: 'new', name: 'Centro' }),
+      ],
+    })
+    const access = await accessOf(createFakeCtx(tables), 'owner')
+    expect(workspaceIds(access)).toEqual(['unfinished', 'new', 'old'])
+    expect(defaultClinicId(access)).toBe('centro')
+  })
 })
 
 describe('forRequest', () => {
