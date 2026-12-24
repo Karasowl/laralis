@@ -27,6 +27,8 @@ const RENT = { id: 'c1', clinic_id: 'A', category: 'rent', concept: 'Renta', amo
 
 beforeEach(() => {
   selector.reading = false
+  // The browser of the tests does not have it
+  Element.prototype.scrollIntoView = vi.fn()
 })
 
 describe('FixedCostFormModal', () => {
