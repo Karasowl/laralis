@@ -25,20 +25,44 @@ export function useExpenseColumns({
 }: UseExpenseColumnsProps) {
   const t = useTranslations('expenses')
   const tCommon = useTranslations('common')
-  const locale = useLocale()
+  const locale = useLocale() === 'en' ? 'en' : 'es'
 
   const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
-  const columns: Column<ExpenseWithRelations>[] = useMemo(
-    () => [
+  const { columns, mobileColumns } = useMemo(() => {
+    const nameOf = (expense: ExpenseWithRelations) => expense.description || t('table.noDescription')
+    const showDate = (value: unknown) => (value ? formatDate(String(value), locale) : '-')
+    const recurringBadge = (className = '') => (
+      <Badge variant="secondary" className={`w-fit bg-primary/10 text-primary border-primary/30 ${className}`}>
+        {t('table.recurringYes')}
+      </Badge>
+    )
+
+    const actionsColumn: Column<ExpenseWithRelations> = {
+      key: 'actions',
+      label: tCommon('actions'),
+      sortable: false,
+      sticky: 'right',
+      className: 'w-[60px] lg:px-3',
+      render: (_value, expense) => {
+        const actions = [
+          ...(canEdit ? [createEditAction(() => onEdit(expense), tCommon('edit'))] : []),
+          ...(canDelete ? [createDeleteAction(() => onDelete(expense), tCommon('delete'))] : []),
+        ]
+        return (
+          <div className="-my-1.5 [&>button]:h-11 [&>button]:w-11">
+            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${nameOf(expense)}`} />
+          </div>
+        )
+      },
+    }
+    const withActions = canEdit || canDelete ? [actionsColumn] : []
+
+    const columns: Column<ExpenseWithRelations>[] = [
       {
         key: 'expense_date',
         label: t('table.date'),
-        render: (value) => (
-          <span className="whitespace-nowrap">
-            {formatDate(value as string, locale === 'es' ? 'es' : 'en')}
-          </span>
-        ),
+        render: (value) => <span className="whitespace-nowrap">{showDate(value)}</span>,
         sortable: true,
         minWidth: '100px',
       },
@@ -47,11 +71,11 @@ export function useExpenseColumns({
         label: t('table.category'),
         render: (_, expense) => (
           <div className="flex flex-col gap-1">
-            <Badge variant="outline" className="w-fit whitespace-nowrap">
-              {getCategoryLabel(expense.category)}
+            <Badge variant="outline" className="w-fit max-w-[11rem]" title={getCategoryLabel(expense.category)}>
+              <span className="truncate">{getCategoryLabel(expense.category)}</span>
             </Badge>
             {expense.subcategory && (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+              <span className="block max-w-[11rem] truncate text-xs text-muted-foreground" title={getSubcategoryLabel(expense.subcategory)}>
                 {getSubcategoryLabel(expense.subcategory)}
               </span>
             )}
@@ -62,10 +86,15 @@ export function useExpenseColumns({
       {
         key: 'description',
         label: t('table.description'),
+        minWidth: '200px',
         render: (_, expense) => (
-          <div className="min-w-0">
-            <p className="font-medium truncate">{expense.description || t('table.noDescription')}</p>
-            {expense.vendor && <p className="text-xs text-muted-foreground truncate">{expense.vendor}</p>}
+          // Without a limit, one long text pushes the amount and the menu out of the screen
+          <div className="max-w-xs space-y-1 [overflow-wrap:anywhere]">
+            <p className="font-medium line-clamp-2" title={expense.description || undefined}>{nameOf(expense)}</p>
+            {expense.vendor && (
+              <p className="text-xs text-muted-foreground line-clamp-1" title={expense.vendor}>{expense.vendor}</p>
+            )}
+            {expense.is_recurring && recurringBadge('lg:hidden')}
           </div>
         ),
       },
@@ -82,52 +111,34 @@ export function useExpenseColumns({
       {
         key: 'is_recurring',
         label: t('table.recurring'),
-        className: 'text-center',
+        className: 'text-center lg:px-3',
         hideOnTablet: true,
         render: (value) =>
-          value ? (
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/30">
-              {t('table.recurringYes')}
-            </Badge>
-          ) : (
-            <span className="text-xs text-muted-foreground">{t('table.recurringNo')}</span>
-          ),
+          value ? recurringBadge() : <span className="text-xs text-muted-foreground">{t('table.recurringNo')}</span>,
       },
-      {
-        key: 'actions',
-        label: tCommon('actions'),
-        sortable: false,
-        render: (_value, expense) => {
-          const actions = []
-          if (canEdit) actions.push(createEditAction(() => onEdit(expense), tCommon('edit')))
-          if (canDelete) actions.push(createDeleteAction(() => onDelete(expense), tCommon('delete')))
-          if (actions.length === 0) return null
-          return <ActionDropdown actions={actions} />
-        },
-      },
-    ],
-    [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete]
-  )
+      ...withActions,
+    ]
 
-  const mobileColumns: Column<ExpenseWithRelations>[] = useMemo(
-    () => [
+    const mobileColumns: Column<ExpenseWithRelations>[] = [
       {
         key: 'description',
         label: t('table.expense'),
         render: (_, expense) => (
-          <div className="space-y-0.5">
-            <p className="font-medium text-foreground">{expense.description || t('table.noDescription')}</p>
+          <div className="flex flex-col items-end gap-0.5 [overflow-wrap:anywhere]">
+            <p className="font-medium text-foreground">{nameOf(expense)}</p>
+            {expense.vendor && <p className="text-xs text-muted-foreground">{expense.vendor}</p>}
             <p className="text-xs text-muted-foreground">
               {getCategoryLabel(expense.category)}
               {expense.subcategory && ` - ${getSubcategoryLabel(expense.subcategory)}`}
             </p>
+            {expense.is_recurring && recurringBadge('mt-1')}
           </div>
         ),
       },
       {
         key: 'expense_date',
         label: t('table.date'),
-        render: (value) => formatDate(value as string, locale === 'es' ? 'es' : 'en'),
+        render: showDate,
       },
       {
         key: 'amount_cents',
@@ -136,21 +147,11 @@ export function useExpenseColumns({
           <span className="font-semibold text-foreground">{formatCurrency(Number(value) || 0)}</span>
         ),
       },
-      {
-        key: 'actions',
-        label: tCommon('actions'),
-        sortable: false,
-        render: (_value, expense) => {
-          const actions = []
-          if (canEdit) actions.push(createEditAction(() => onEdit(expense), tCommon('edit')))
-          if (canDelete) actions.push(createDeleteAction(() => onDelete(expense), tCommon('delete')))
-          if (actions.length === 0) return null
-          return <ActionDropdown actions={actions} />
-        },
-      },
-    ],
-    [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete]
-  )
+      ...withActions,
+    ]
 
-  return { columns, mobileColumns, getCategoryLabel }
+    return { columns, mobileColumns }
+  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete])
+
+  return { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel }
 }
