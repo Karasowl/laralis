@@ -3,7 +3,8 @@
     "fab": {
       "tooltip": "Asistente de IA",
       "entry": "Entradas",
-      "query": "Consultas"
+      "query": "Consultas",
+      "close": "Cerrar el menú del asistente"
     },
     "entry": {
       "title": "Asistente de Entradas",
@@ -30,7 +31,16 @@
       "tapToSpeak": "Toca para hablar",
       "voiceOrText": "Usa voz o escribe",
       "textInput": "O escribe aquí...",
-      "sendText": "Enviar"
+      "sendText": "Enviar",
+      "errors": {
+        "microphonePermission": "El micrófono está bloqueado. Permítelo en la configuración de tu navegador, o escribe.",
+        "noMicrophone": "No se encontró ningún micrófono. Conecta uno, o escribe.",
+        "microphoneBusy": "Otra aplicación está usando el micrófono. Ciérrala e inténtalo de nuevo, o escribe.",
+        "voiceUnsupported": "Este navegador no puede grabar voz. Escribe, o usa Chrome o Safari al día.",
+        "noAudioRecorded": "La grabación fue muy corta. Toca el micrófono, habla y vuelve a tocarlo.",
+        "noSpeech": "No se escuchó ninguna palabra. Acércate al micrófono e inténtalo de nuevo.",
+        "transcriptionFailed": "No se pudo pasar tu voz a texto. Inténtalo de nuevo, o escribe."
+      }
     },
     "query": {
       "title": "Consultas y Análisis",
@@ -80,7 +90,35 @@
         "daysAgo": "Hace {days}d",
         "weeksAgo": "Hace {weeks}sem",
         "monthsAgo": "Hace {months}mes",
-        "close": "Cerrar"
+        "close": "Cerrar",
+        "loading": "Cargando las conversaciones",
+        "loadError": "No se pudieron cargar las conversaciones.",
+        "retry": "Reintentar",
+        "changeError": "No se guardó el cambio. Inténtalo de nuevo.",
+        "showSidebar": "Mostrar historial",
+        "hideSidebar": "Ocultar historial"
+      },
+      "usage": "Espacio usado de esta conversación: {percentage}%",
+      "modelLabel": "Forma de responder",
+      "modelDeep": "Razonamiento profundo",
+      "modelFast": "Rápido",
+      "stop": "Detener la respuesta",
+      "retry": "Reintentar",
+      "conversation": "Conversación con Lara",
+      "loadingConversation": "Abriendo la conversación",
+      "loadError": "No se pudo abrir la conversación.",
+      "saveError": "No se pudo guardar esta conversación. Puedes seguir, pero quizá no la encuentres después.",
+      "scrollToEnd": "Ir al final de la conversación",
+      "problems": {
+        "offline": "No hay conexión con Lara. Revisa tu internet y vuelve a intentarlo.",
+        "cut": "Se cortó la conexión y la respuesta quedó incompleta.",
+        "stopped": "Detuviste la respuesta.",
+        "overloaded": "Lara está muy ocupada en este momento. Inténtalo de nuevo en un minuto.",
+        "blocked": "La IA bloqueó esta pregunta por sus políticas de seguridad. Reformúlala o pregunta otra cosa.",
+        "forbidden": "No tienes permiso para hacerle consultas a Lara en esta clínica.",
+        "signedOut": "Tu sesión terminó. Vuelve a entrar para seguir preguntando.",
+        "unanswered": "Esta pregunta se quedó sin respuesta.",
+        "unavailable": "Lara no pudo responder. Inténtalo de nuevo."
       }
     },
     "entities": {
@@ -163,7 +201,8 @@
     "audio": {
       "generating": "Generando...",
       "stop": "Detener",
-      "listen": "Escuchar"
+      "listen": "Escuchar",
+      "error": "No se pudo leer en voz alta. Inténtalo de nuevo."
     },
     "feedback": {
       "helpful": "¿Fue útil esta respuesta?",
@@ -175,26 +214,117 @@
       "submitted": "Feedback enviado"
     },
     "actions": {
-      "suggested": "Acción sugerida",
       "suggestion": "Acción sugerida",
-      "reasoning": "Razonamiento",
-      "expectedImpact": "Impacto esperado",
-      "execute": "Ejecutar acción",
-      "executing": "Ejecutando...",
-      "executed": "Acción ejecutada",
-      "success": "Acción ejecutada con éxito",
-      "failed": "Error al ejecutar",
-      "error": "Error al ejecutar acción",
-      "preview": "Vista previa de cambios",
       "confirm": "Confirmar",
       "reject": "Rechazar",
       "cancel": "Cancelar",
       "retry": "Reintentar",
-      "dryRun": "Simular primero",
-      "confidence": {
-        "low": "Baja",
-        "medium": "Media",
-        "high": "Alta"
+      "executing": "Guardando...",
+      "running": "Calculando...",
+      "success": "Listo",
+      "error": "No se pudo completar",
+      "readOnly": "Solo es un cálculo. No cambia nada.",
+      "effects": "Con este cambio",
+      "noDiscount": "Sin promoción",
+      "before": "antes",
+      "after": "después",
+      "more": "Ver los {count} cambios",
+      "less": "Ver menos",
+      "names": {
+        "update_service_price": "Cambiar precio",
+        "adjust_service_margin": "Ajustar ganancia sobre el costo",
+        "bulk_update_prices": "Cambiar varios precios",
+        "create_expense": "Registrar gasto",
+        "update_time_settings": "Cambiar horario de trabajo",
+        "simulate_price_change": "Simular cambio de precio",
+        "forecast_revenue": "Proyectar ingresos",
+        "identify_underperforming_services": "Buscar servicios con poca ganancia",
+        "analyze_patient_retention": "Revisar cuántos pacientes regresan",
+        "optimize_inventory": "Revisar qué insumos comprar",
+        "compare_periods": "Comparar dos periodos"
+      },
+      "fields": {
+        "price": "Precio",
+        "discount": "Promoción",
+        "markup": "Ganancia sobre el costo",
+        "cost": "Costo del servicio",
+        "amount": "Monto",
+        "category": "Categoría",
+        "description": "Descripción",
+        "date": "Fecha",
+        "work_days": "Días de trabajo al mes",
+        "hours_per_day": "Horas por día",
+        "productivity": "Tiempo productivo",
+        "effective_minutes": "Minutos productivos al mes",
+        "cost_per_minute": "Costo fijo por minuto"
+      },
+      "errors": {
+        "SERVICE_NOT_FOUND": "Ese servicio ya no existe en esta clínica.",
+        "INVALID_PRICE": "Algún precio quedaría en cero o sería demasiado alto.",
+        "NO_CHANGES": "Ya tiene esos valores, así que no hay nada que cambiar.",
+        "NO_COST": "Ese servicio todavía no tiene costo. Revisa sus insumos, los costos fijos y el horario.",
+        "CATEGORY_NOT_FOUND": "Esa categoría de gastos no existe en esta clínica.",
+        "INVALID_AMOUNT": "El monto no es válido.",
+        "INVALID_DATE": "La fecha no es válida.",
+        "INVALID_SCHEDULE": "El horario no es válido. Usa de 1 a 31 días, de 1 a 24 horas y de 1 a 100%.",
+        "SCHEDULE_INCOMPLETE": "Faltan los días, las horas o el tiempo productivo.",
+        "INVALID_PARAMETERS": "Faltan datos para hacerlo. Pídelo otra vez con más detalle.",
+        "DATA_CHANGED": "Los datos cambiaron desde que Lara preparó esto. No se guardó nada. Pídeselo otra vez.",
+        "SAVE_FAILED": "No se guardó nada. Inténtalo de nuevo.",
+        "PARTIALLY_SAVED": "Algunos cambios se guardaron y otros no. Revisa los precios en Servicios antes de repetirlo.",
+        "FORBIDDEN": "No tienes permiso para hacer este cambio.",
+        "OFFLINE": "No hay conexión. Revisa tu internet e inténtalo de nuevo. Si ya se había guardado, no se repetirá.",
+        "SIGNED_OUT": "Tu sesión terminó. Vuelve a entrar para confirmarlo."
+      }
+    },
+    "results": {
+      "noBaseline": "sin datos antes",
+      "done": "Listo: {action}",
+      "doneFor": "Listo: {action} de {subject}",
+      "cancelled": "Cancelado. No se cambió nada.",
+      "simulate": {
+        "title": "Simulación del cambio de precio",
+        "impact": "Del {from} al {to} hubo {count, plural, one {# tratamiento} other {# tratamientos}} por {before}. Con los precios nuevos habrían sido {after} ({change}).",
+        "noSales": "Del {from} al {to} no hubo tratamientos completados de estos servicios, así que no hay ventas para estimar el efecto.",
+        "markup": "Ganancia sobre el costo: {before} → {after}"
+      },
+      "forecast": {
+        "empty": "Del {from} al {to} no hay ingresos registrados, así que no se puede proyectar.",
+        "title": "En los próximos {days, plural, one {# día} other {# días}} podrías recibir unos {amount}",
+        "basis": "Del {from} al {to} recibiste en promedio {daily} por día ({count, plural, one {# tratamiento} other {# tratamientos}}).",
+        "trend": "Últimos 30 días: {last}. Los 30 anteriores: {previous} ({change}).",
+        "note": "Es una estimación: supone que el ritmo sigue igual."
+      },
+      "lowMarkup": {
+        "title": "Servicios que ganan menos de {min} sobre su costo",
+        "none": "Ninguno. Todos los servicios con costo ganan {min} o más sobre su costo.",
+        "item": "gana {markup} sobre el costo. Precio {price}, costo {cost}. Para ganar {min} costaría {suggested}.",
+        "withoutCost": "Sin costo configurado, no se pueden revisar: {names}."
+      },
+      "retention": {
+        "title": "Pacientes del {from} al {to}",
+        "empty": "No hubo pacientes atendidos en esas fechas.",
+        "attended": "Atendidos: {attended} de {total} registrados ({share}).",
+        "returning": "Ya habían venido antes: {returning} ({share}). Primera vez: {first}.",
+        "visits": "Vinieron 1 día: {one}. 2 o 3 días: {few}. 4 o más: {many}."
+      },
+      "supplies": {
+        "title": "Insumos para los próximos {days, plural, one {# día} other {# días}}",
+        "empty": "Todavía no hay insumos registrados.",
+        "none": "Todo alcanza. No hace falta comprar nada.",
+        "out": "se acabó. Compra al menos {buy, plural, one {# porción} other {# porciones}}.",
+        "low": "quedan {stock, plural, one {# porción} other {# porciones}}, menos de su mínimo. Compra al menos {buy}.",
+        "running_out": "quedan {stock, plural, one {# porción} other {# porciones}}, alcanzan para unos {days, plural, one {# día} other {# días}}. Compra al menos {buy}."
+      },
+      "compare": {
+        "range": "{from} al {to}",
+        "title": "{first} contra {second}",
+        "income": "Ingresos",
+        "expenses": "Gastos",
+        "profit": "Ganancia",
+        "treatments": "Tratamientos completados",
+        "patients_attended": "Pacientes atendidos",
+        "patients_new": "Pacientes nuevos"
       }
     }
   }

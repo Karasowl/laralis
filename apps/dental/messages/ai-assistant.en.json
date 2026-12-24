@@ -3,7 +3,8 @@
     "fab": {
       "tooltip": "AI Assistant",
       "entry": "Data Entry",
-      "query": "Queries"
+      "query": "Queries",
+      "close": "Close the assistant menu"
     },
     "entry": {
       "title": "Data Entry Assistant",
@@ -30,7 +31,16 @@
       "tapToSpeak": "Tap to speak",
       "voiceOrText": "Use voice or type",
       "textInput": "Or type here...",
-      "sendText": "Send"
+      "sendText": "Send",
+      "errors": {
+        "microphonePermission": "The microphone is blocked. Allow it in the settings of your browser, or type.",
+        "noMicrophone": "No microphone was found. Connect one, or type.",
+        "microphoneBusy": "Another app is using the microphone. Close it and try again, or type.",
+        "voiceUnsupported": "This browser cannot record voice. Type, or use an up to date Chrome or Safari.",
+        "noAudioRecorded": "The recording was too short. Tap the microphone, speak and tap it again.",
+        "noSpeech": "No words were heard. Get closer to the microphone and try again.",
+        "transcriptionFailed": "Your voice could not be turned into text. Try again, or type."
+      }
     },
     "query": {
       "title": "Queries and Analytics",
@@ -80,7 +90,35 @@
         "daysAgo": "{days}d ago",
         "weeksAgo": "{weeks}w ago",
         "monthsAgo": "{months}mo ago",
-        "close": "Close"
+        "close": "Close",
+        "loading": "Loading the conversations",
+        "loadError": "The conversations could not be loaded.",
+        "retry": "Try again",
+        "changeError": "The change was not saved. Try again.",
+        "showSidebar": "Show history",
+        "hideSidebar": "Hide history"
+      },
+      "usage": "Space used in this conversation: {percentage}%",
+      "modelLabel": "Way of answering",
+      "modelDeep": "Deep reasoning",
+      "modelFast": "Fast",
+      "stop": "Stop the answer",
+      "retry": "Try again",
+      "conversation": "Conversation with Lara",
+      "loadingConversation": "Opening the conversation",
+      "loadError": "The conversation could not be opened.",
+      "saveError": "This conversation could not be saved. You can go on, but you may not find it later.",
+      "scrollToEnd": "Go to the end of the conversation",
+      "problems": {
+        "offline": "There is no connection with Lara. Check your internet and try again.",
+        "cut": "The connection dropped and the answer is incomplete.",
+        "stopped": "You stopped the answer.",
+        "overloaded": "Lara is very busy right now. Try again in a minute.",
+        "blocked": "The AI blocked this question under its safety policies. Reword it or ask something else.",
+        "forbidden": "You do not have permission to ask Lara in this clinic.",
+        "signedOut": "Your session ended. Sign in again to keep asking.",
+        "unanswered": "This question was left without an answer.",
+        "unavailable": "Lara could not answer. Try again."
       }
     },
     "entities": {
@@ -163,7 +201,8 @@
     "audio": {
       "generating": "Generating...",
       "stop": "Stop",
-      "listen": "Listen"
+      "listen": "Listen",
+      "error": "It could not be read aloud. Try again."
     },
     "feedback": {
       "helpful": "Was this response helpful?",
@@ -175,26 +214,117 @@
       "submitted": "Feedback submitted"
     },
     "actions": {
-      "suggested": "Suggested action",
       "suggestion": "Suggested action",
-      "reasoning": "Reasoning",
-      "expectedImpact": "Expected impact",
-      "execute": "Execute action",
-      "executing": "Executing...",
-      "executed": "Action executed",
-      "success": "Action executed successfully",
-      "failed": "Error executing",
-      "error": "Error executing action",
-      "preview": "Preview changes",
       "confirm": "Confirm",
       "reject": "Reject",
       "cancel": "Cancel",
       "retry": "Retry",
-      "dryRun": "Simulate first",
-      "confidence": {
-        "low": "Low",
-        "medium": "Medium",
-        "high": "High"
+      "executing": "Saving...",
+      "running": "Working it out...",
+      "success": "Done",
+      "error": "It could not be completed",
+      "readOnly": "This is only a calculation. It changes nothing.",
+      "effects": "With this change",
+      "noDiscount": "No promotion",
+      "before": "before",
+      "after": "after",
+      "more": "See the {count} changes",
+      "less": "See less",
+      "names": {
+        "update_service_price": "Change price",
+        "adjust_service_margin": "Adjust markup over cost",
+        "bulk_update_prices": "Change several prices",
+        "create_expense": "Record expense",
+        "update_time_settings": "Change work schedule",
+        "simulate_price_change": "Simulate a price change",
+        "forecast_revenue": "Project income",
+        "identify_underperforming_services": "Find services with a low markup",
+        "analyze_patient_retention": "See how many patients come back",
+        "optimize_inventory": "See which supplies to buy",
+        "compare_periods": "Compare two periods"
+      },
+      "fields": {
+        "price": "Price",
+        "discount": "Promotion",
+        "markup": "Markup over cost",
+        "cost": "Cost of the service",
+        "amount": "Amount",
+        "category": "Category",
+        "description": "Description",
+        "date": "Date",
+        "work_days": "Work days per month",
+        "hours_per_day": "Hours per day",
+        "productivity": "Productive time",
+        "effective_minutes": "Productive minutes per month",
+        "cost_per_minute": "Fixed cost per minute"
+      },
+      "errors": {
+        "SERVICE_NOT_FOUND": "That service no longer exists in this clinic.",
+        "INVALID_PRICE": "Some price would be zero or far too high.",
+        "NO_CHANGES": "It already has those values, so there is nothing to change.",
+        "NO_COST": "That service has no cost yet. Check its supplies, the fixed costs and the schedule.",
+        "CATEGORY_NOT_FOUND": "That expense category does not exist in this clinic.",
+        "INVALID_AMOUNT": "The amount is not valid.",
+        "INVALID_DATE": "The date is not valid.",
+        "INVALID_SCHEDULE": "The schedule is not valid. Use 1 to 31 days, 1 to 24 hours and 1 to 100%.",
+        "SCHEDULE_INCOMPLETE": "The days, the hours or the productive time are missing.",
+        "INVALID_PARAMETERS": "Some details are missing. Ask for it again with more detail.",
+        "DATA_CHANGED": "The data changed since Lara prepared this. Nothing was saved. Ask her again.",
+        "SAVE_FAILED": "Nothing was saved. Try again.",
+        "PARTIALLY_SAVED": "Some changes were saved and others were not. Check the prices in Services before you repeat it.",
+        "FORBIDDEN": "You do not have permission to make this change.",
+        "OFFLINE": "There is no connection. Check your internet and try again. If it was already saved, it will not be repeated.",
+        "SIGNED_OUT": "Your session ended. Sign in again to confirm it."
+      }
+    },
+    "results": {
+      "noBaseline": "nothing before",
+      "done": "Done: {action}",
+      "doneFor": "Done: {action}, {subject}",
+      "cancelled": "Cancelled. Nothing was changed.",
+      "simulate": {
+        "title": "Price change simulation",
+        "impact": "From {from} to {to} there were {count, plural, one {# treatment} other {# treatments}} for {before}. With the new prices it would have been {after} ({change}).",
+        "noSales": "From {from} to {to} there were no completed treatments of these services, so there are no sales to estimate the effect.",
+        "markup": "Markup over cost: {before} → {after}"
+      },
+      "forecast": {
+        "empty": "There is no income recorded from {from} to {to}, so it cannot be projected.",
+        "title": "In the next {days, plural, one {# day} other {# days}} you could receive about {amount}",
+        "basis": "From {from} to {to} you received {daily} a day on average ({count, plural, one {# treatment} other {# treatments}}).",
+        "trend": "Last 30 days: {last}. The 30 before: {previous} ({change}).",
+        "note": "This is an estimate: it assumes that the pace stays the same."
+      },
+      "lowMarkup": {
+        "title": "Services that earn less than {min} over their cost",
+        "none": "None. Every service with a cost earns {min} or more over its cost.",
+        "item": "earns {markup} over the cost. Price {price}, cost {cost}. To earn {min} it would be {suggested}.",
+        "withoutCost": "No cost set up, so they cannot be checked: {names}."
+      },
+      "retention": {
+        "title": "Patients from {from} to {to}",
+        "empty": "No patients were attended on those dates.",
+        "attended": "Attended: {attended} of {total} registered ({share}).",
+        "returning": "Had come before: {returning} ({share}). First time: {first}.",
+        "visits": "Came 1 day: {one}. 2 or 3 days: {few}. 4 or more: {many}."
+      },
+      "supplies": {
+        "title": "Supplies for the next {days, plural, one {# day} other {# days}}",
+        "empty": "There are no supplies registered yet.",
+        "none": "Everything is enough. There is nothing to buy.",
+        "out": "ran out. Buy at least {buy, plural, one {# portion} other {# portions}}.",
+        "low": "{stock, plural, one {# portion} other {# portions}} left, below its minimum. Buy at least {buy}.",
+        "running_out": "{stock, plural, one {# portion} other {# portions}} left, enough for about {days, plural, one {# day} other {# days}}. Buy at least {buy}."
+      },
+      "compare": {
+        "range": "{from} to {to}",
+        "title": "{first} against {second}",
+        "income": "Income",
+        "expenses": "Expenses",
+        "profit": "Profit",
+        "treatments": "Completed treatments",
+        "patients_attended": "Patients attended",
+        "patients_new": "New patients"
       }
     }
   }

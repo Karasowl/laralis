@@ -16,11 +16,12 @@ import { getEntityDisplayName } from '@/lib/ai/contexts/EntityContextBuilder'
 
 interface EntryAssistantProps {
   onClose: () => void
+  open?: boolean
 }
 
 type SelectedEntity = string | null
 
-export function EntryAssistant({ onClose }: EntryAssistantProps) {
+export function EntryAssistant({ onClose, open = true }: EntryAssistantProps & Record<string, unknown>) {
   const t = useTranslations('aiAssistant.entry')
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity>(null)
 
@@ -32,6 +33,7 @@ export function EntryAssistant({ onClose }: EntryAssistantProps) {
     }
   }
 
+  if (!open) return null
   return (
     <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm" data-testid="lara-entry-assistant">
       <div className="fixed inset-0 flex items-center justify-center p-4">

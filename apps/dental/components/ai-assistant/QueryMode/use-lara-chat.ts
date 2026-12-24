@@ -1,0 +1,320 @@
+'use client'
+
+/**
+ * State of the conversations with Lara: asking, stopping, retrying, saving and opening old chats.
+ *
+ * An answer belongs to the conversation where it was asked. If the person opens another one
+ * meanwhile, it keeps going there, and it is waiting for them when they come back.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import type { ActionSuggestion } from '@/lib/ai/types'
+import * as api from './chat-api'
+import { ChatError, type AnswerMode, type ChatProblem, type ChatSession, type MessageMetadata } from './chat-api'
+
+export interface ChatMessage {
+  /** Only for this screen */
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  thinking?: string
+  responseTimeMs?: number
+  /** Card that still waits for a yes or a no */
+  action?: ActionSuggestion
+}
+
+interface Conversation {
+  messages: ChatMessage[]
+  sessionId: string | null
+  /** The saved conversation. It is created with the first question, never before */
+  session: Promise<string> | null
+  /** Saves go one after the other, so the order is kept */
+  saves: Promise<unknown>
+  savedIds: Map<string, Promise<string | null>>
+  answering: AbortController | null
+  problem: ChatProblem | null
+  saveFailed: boolean
+}
+
+const HISTORY_LENGTH = 10
+const TITLE_LENGTH = 60
+
+const newConversation = (sessionId: string | null = null): Conversation => ({
+  messages: [],
+  sessionId,
+  session: sessionId ? Promise.resolve(sessionId) : null,
+  saves: Promise.resolve(),
+  savedIds: new Map(),
+  answering: null,
+  problem: null,
+  saveFailed: false,
+})
+
+const viewOf = ({ messages, sessionId, answering, problem, saveFailed }: Conversation) => ({
+  messages,
+  sessionId,
+  busy: answering !== null,
+  problem,
+  saveFailed,
+})
+
+let lastId = 0
+const newId = () => `message-${++lastId}`
+
+const shorten = (text: string) =>
+  text.length > TITLE_LENGTH ? `${text.slice(0, TITLE_LENGTH).trimEnd()}...` : text
+
+const newestFirst = (sessions: ChatSession[]) => [...sessions].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+
+export function useLaraChat(clinicId: string, model: AnswerMode) {
+  const locale = useLocale()
+  const t = useTranslations('aiAssistant.query')
+  const current = useRef(newConversation())
+  /** Conversations that still wait for an answer or a save */
+  const running = useRef(new Set<Conversation>())
+  const [view, setView] = useState(() => viewOf(current.current))
+  const [sessions, setSessions] = useState<ChatSession[] | null>(null)
+  const [sessionsFailed, setSessionsFailed] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+
+  const change = useCallback((chat: Conversation, values: Partial<Conversation>) => {
+    Object.assign(chat, values)
+    if (current.current === chat) setView(viewOf(chat))
+  }, [])
+
+  const enter = useCallback((chat: Conversation) => {
+    current.current = chat
+    setLoading(false)
+    setLoadFailed(false)
+    setView(viewOf(chat))
+  }, [])
+
+  /** Opens a conversation, or the latest one when none is given */
+  const open = useCallback(
+    async (id?: string) => {
+      const alive = id && Array.from(running.current).find((chat) => chat.sessionId === id)
+      if (alive) return enter(alive)
+
+      const chat = newConversation(id)
+      enter(chat)
+      setLoading(true)
+      try {
+        const { session, messages } = await api.loadConversation(id ? { sessionId: id } : { clinicId })
+        const loaded = messages.map(({ id: savedId, role, content, metadata }) => {
+          const message: ChatMessage = {
+            id: newId(),
+            role,
+            text: content,
+            thinking: metadata?.thinking,
+            responseTimeMs: metadata?.responseTimeMs,
+            // Cards from before they listed their changes cannot be confirmed safely
+            action: metadata?.suggestedAction?.preview ? metadata.suggestedAction : undefined,
+          }
+          chat.savedIds.set(message.id, Promise.resolve(savedId))
+          return message
+        })
+        change(chat, {
+          sessionId: session?.id ?? null,
+          session: session ? Promise.resolve(session.id) : null,
+          messages: loaded,
+          problem: loaded[loaded.length - 1]?.role === 'user' ? 'unanswered' : null,
+        })
+      } catch (error) {
+        console.error('[Lara] Could not open the conversation:', error)
+        if (current.current === chat) setLoadFailed(true)
+      } finally {
+        if (current.current === chat) setLoading(false)
+      }
+    },
+    [change, clinicId, enter]
+  )
+
+  const loadSessions = useCallback(async () => {
+    setSessionsFailed(false)
+    try {
+      setSessions(newestFirst(await api.listSessions(clinicId)))
+    } catch (error) {
+      console.error('[Lara] Could not load the history:', error)
+      setSessionsFailed(true)
+    }
+  }, [clinicId])
+
+  useEffect(() => {
+    void open()
+    void loadSessions()
+  }, [open, loadSessions])
+
+  const sessionOf = useCallback(
+    (chat: Conversation, firstQuestion: string) => {
+      chat.session ??= api.createSession(clinicId, shorten(firstQuestion)).then((session) => {
+        change(chat, { sessionId: session.id })
+        setSessions((list) => [session, ...(list ?? [])])
+        return session.id
+      })
+      return chat.session
+    },
+    [change, clinicId]
+  )
+
+  const save = useCallback(
+    (chat: Conversation, message: ChatMessage, metadata?: MessageMetadata) => {
+      const saved = chat.saves.then(async () => {
+        try {
+          const id = await sessionOf(chat, message.text)
+          const savedId = await api.addMessage(id, message.role, message.text, metadata)
+          const now = new Date().toISOString()
+          setSessions(
+            (list) => list && newestFirst(list.map((item) => (item.id === id ? { ...item, updated_at: now } : item)))
+          )
+          return savedId
+        } catch (error) {
+          console.error('[Lara] Could not save the message:', error)
+          // Without a conversation, the next message tries to create it again
+          if (!chat.sessionId) chat.session = null
+          change(chat, { saveFailed: true })
+          return null
+        }
+      })
+      chat.savedIds.set(message.id, saved)
+      chat.saves = saved
+      return saved
+    },
+    [change, sessionOf]
+  )
+
+  /** The first question stays as the title until this one arrives */
+  const nameAfter = useCallback(async (chat: Conversation, exchange: string) => {
+    await chat.saves
+    if (!chat.sessionId) return
+    try {
+      const named = await api.nameSession(chat.sessionId, exchange)
+      setSessions((list) => list && list.map((item) => (item.id === named.id ? { ...item, title: named.title } : item)))
+    } catch (error) {
+      console.error('[Lara] Could not name the conversation:', error)
+    }
+  }, [])
+
+  const answer = useCallback(
+    async (chat: Conversation, question: string, previous: ChatMessage[]) => {
+      const controller = new AbortController()
+      const reply: ChatMessage = { id: newId(), role: 'assistant', text: '' }
+      const write = (values: Partial<ChatMessage>) => ({
+        messages: [...chat.messages.filter((message) => message.id !== reply.id), { ...reply, ...values }],
+      })
+      const startedAt = Date.now()
+      running.current.add(chat)
+      change(chat, { answering: controller, problem: null })
+      try {
+        const conversationHistory = previous.slice(-HISTORY_LENGTH).map(({ role, text }) => ({ role, content: text }))
+        const { text, metadata } = await api.askLara(
+          { query: question, clinicId, locale, model, conversationHistory },
+          controller.signal,
+          (soFar) => change(chat, write({ text: soFar }))
+        )
+        const { thinking, suggestedAction } = metadata
+        const responseTimeMs = Date.now() - startedAt
+        // Lara may propose a change without a word
+        const complete = { text: text.trim() ? text : t('actionReady'), thinking, responseTimeMs, action: suggestedAction }
+        change(chat, { ...write(complete), answering: null })
+        void save(chat, { ...reply, ...complete }, { thinking, suggestedAction, responseTimeMs })
+        if (previous.length === 0) void nameAfter(chat, `${question}\n${text.slice(0, 200)}`)
+      } catch (error) {
+        const problem = error instanceof ChatError ? error.problem : 'unavailable'
+        if (problem !== 'stopped') console.error('[Lara] No answer:', error)
+        change(chat, { answering: null, problem })
+      }
+      await chat.saves
+      if (!chat.answering) running.current.delete(chat)
+    },
+    [change, clinicId, locale, model, nameAfter, save, t]
+  )
+
+  const ask = useCallback(
+    (question: string): boolean => {
+      const chat = current.current
+      const text = question.trim()
+      if (!text || chat.answering) return false
+      const previous = chat.messages
+      const message: ChatMessage = { id: newId(), role: 'user', text }
+      change(chat, { messages: [...previous, message] })
+      void save(chat, message)
+      void answer(chat, text, previous)
+      return true
+    },
+    [answer, change, save]
+  )
+
+  /** Asks the last question again, without repeating it on the screen or in the history */
+  const retry = useCallback(() => {
+    const chat = current.current
+    const index = chat.messages.map((message) => message.role).lastIndexOf('user')
+    if (index < 0 || chat.answering) return
+    const previous = chat.messages.slice(0, index)
+    // Whatever arrived before the connection dropped is replaced
+    change(chat, { messages: chat.messages.slice(0, index + 1) })
+    void answer(chat, chat.messages[index].text, previous)
+  }, [answer, change])
+
+  const stop = useCallback(() => current.current.answering?.abort(), [])
+
+  const startNew = useCallback(() => enter(newConversation()), [enter])
+
+  /** The person said yes or no to a card: it closes for good and the note stays in its place */
+  const closeAction = useCallback(
+    (messageId: string, note: string) => {
+      const chat = current.current
+      const message: ChatMessage = { id: newId(), role: 'assistant', text: note }
+      change(chat, {
+        messages: [
+          ...chat.messages.map((item) => (item.id === messageId ? { ...item, action: undefined } : item)),
+          message,
+        ],
+      })
+      chat.saves = chat.saves.then(async () => {
+        const savedId = await chat.savedIds.get(messageId)
+        if (!chat.sessionId || !savedId) return
+        await api
+          .closeSuggestion(chat.sessionId, savedId)
+          .catch((error) => console.error('[Lara] Could not close the card:', error))
+      })
+      void save(chat, message)
+    },
+    [change, save]
+  )
+
+  const rename = useCallback(async (id: string, title: string) => {
+    await api.renameSession(id, title)
+    setSessions((list) => list && list.map((session) => (session.id === id ? { ...session, title } : session)))
+  }, [])
+
+  const remove = useCallback(
+    async (id: string) => {
+      running.current.forEach((chat) => chat.sessionId === id && chat.answering?.abort())
+      await api.deleteSession(id)
+      setSessions((list) => list && list.filter((session) => session.id !== id))
+      if (current.current.sessionId === id) startNew()
+    },
+    [startNew]
+  )
+
+  return {
+    ...view,
+    title: sessions?.find((session) => session.id === view.sessionId)?.title ?? null,
+    sessions,
+    sessionsFailed,
+    loading,
+    loadFailed,
+    ask,
+    retry,
+    stop,
+    open,
+    startNew,
+    closeAction,
+    loadSessions,
+    rename,
+    remove,
+  }
+}
+
+export type LaraChat = ReturnType<typeof useLaraChat>

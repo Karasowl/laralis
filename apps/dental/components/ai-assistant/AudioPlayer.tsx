@@ -1,118 +1,44 @@
-/**
- * Audio Player Component
- *
- * Plays TTS audio responses from AI
- */
-
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { Volume2, VolumeX, Loader2 } from 'lucide-react'
+/** Button that reads one answer aloud */
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { AlertCircle, Loader2, Volume2, VolumeX } from 'lucide-react'
+import { speak, type SpeechState } from './speech'
 
-interface AudioPlayerProps {
-  text: string
-  autoPlay?: boolean
-  onError?: (error: string) => void
-}
-
-export function AudioPlayer({ text, autoPlay = false, onError }: AudioPlayerProps) {
+export function AudioPlayer({ text }: { text: string }) {
   const t = useTranslations('aiAssistant.audio')
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [state, setState] = useState<SpeechState>('idle')
+  const stop = useRef<(() => void) | null>(null)
 
-  const handlePlay = async () => {
-    if (isPlaying) {
-      // Stop current audio
-      audioRef.current?.pause()
-      audioRef.current = null
-      setIsPlaying(false)
-      return
-    }
+  // Closing Lara or opening another conversation silences it
+  useEffect(() => () => stop.current?.(), [])
 
-    setIsLoading(true)
-
-    try {
-      // Call TTS API
-      const response = await fetch('/api/ai/synthesize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-      })
-
-      if (!response.ok) {
-        throw new Error('TTS failed')
-      }
-
-      // Get audio blob
-      const audioBlob = await response.blob()
-      const audioUrl = URL.createObjectURL(audioBlob)
-
-      // Create and play audio
-      const audio = new Audio(audioUrl)
-      audioRef.current = audio
-
-      audio.onended = () => {
-        setIsPlaying(false)
-        URL.revokeObjectURL(audioUrl)
-      }
-
-      audio.onerror = () => {
-        setIsPlaying(false)
-        URL.revokeObjectURL(audioUrl)
-        onError?.('Error al reproducir audio')
-      }
-
-      await audio.play()
-      setIsPlaying(true)
-    } catch (error) {
-      console.error('[AudioPlayer] Error:', error)
-      onError?.('Error al generar voz')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  // Auto-play if requested
-  useEffect(() => {
-    if (autoPlay && !isPlaying && !isLoading) {
-      handlePlay()
-    }
-    // Cleanup on unmount
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current = null
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const active = state === 'loading' || state === 'playing'
+  const label = state === 'loading' ? t('generating') : state === 'playing' ? t('stop') : t('listen')
+  const Icon = state === 'loading' ? Loader2 : state === 'playing' ? VolumeX : Volume2
 
   return (
-    <button
-      onClick={handlePlay}
-      disabled={isLoading}
-      className="inline-flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 hover:underline disabled:opacity-50"
-      title={isPlaying ? t('stop') : t('listen')}
-      data-testid="lara-audio-play"
-    >
-      {isLoading ? (
-        <>
-          <Loader2 className="h-3 w-3 animate-spin" />
-          <span>{t('generating')}</span>
-        </>
-      ) : isPlaying ? (
-        <>
-          <VolumeX className="h-3 w-3" />
-          <span>{t('stop')}</span>
-        </>
-      ) : (
-        <>
-          <Volume2 className="h-3 w-3" />
-          <span>{t('listen')}</span>
-        </>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          if (active) stop.current?.()
+          else stop.current = speak(text, setState)
+        }}
+        className="-my-2 inline-flex min-h-11 items-center gap-1 rounded text-xs text-purple-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-purple-300"
+        title={active ? t('stop') : t('listen')}
+        data-testid="lara-audio-play"
+      >
+        <Icon className={state === 'loading' ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} />
+        <span>{label}</span>
+      </button>
+      {state === 'failed' && (
+        <span role="alert" className="inline-flex items-center gap-1 text-xs text-red-700 dark:text-red-300">
+          <AlertCircle className="h-3 w-3 shrink-0" />
+          {t('error')}
+        </span>
       )}
-    </button>
+    </>
   )
 }
