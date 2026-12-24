@@ -173,77 +173,94 @@
   },
   "inbox": {
     "title": "Bandeja de entrada",
-    "subtitle": "Conversaciones de WhatsApp y traspaso de leads en un solo lugar.",
+    "subtitle": "Lo que te escriben por WhatsApp",
     "search": {
-      "placeholder": "Busca por nombre, número o campaña"
+      "placeholder": "Buscar por nombre, teléfono o campaña",
+      "nothing": "Nadie coincide con la búsqueda",
+      "nothingHint": "Prueba con otro nombre o con parte del teléfono."
     },
+    "messages": "Mensajes",
+    "notSent": "No se envió",
+    "unread": "{count, plural, one {# mensaje sin leer} other {# mensajes sin leer}}",
     "labels": {
       "campaign": "Campaña",
-      "lead": "Lead",
-      "patient": "Paciente",
-      "assigned": "Asignado",
-      "assignedToYou": "Asignado a ti",
-      "unassigned": "Sin asignar"
+      "patient": "Ya es paciente",
+      "assigned": "La atiende otra persona",
+      "assignedToYou": "La atiendes tú",
+      "unassigned": "Nadie la atiende todavía"
     },
     "status": {
       "bot": "Bot",
       "pending": "Pendiente",
       "in_progress": "En curso",
-      "closed": "Cerrado"
+      "closed": "Cerrada"
     },
-    "state": {
-      "collecting_name": "Recolectando nombre",
-      "collecting_email": "Recolectando email",
-      "chatting": "En conversación"
+    "leadStatus": {
+      "new": "Contacto nuevo",
+      "contacted": "Ya contestó sus datos",
+      "qualified": "Interesado",
+      "converted": "Ya es paciente",
+      "lost": "No le interesó"
     },
     "actions": {
-      "assign": "Asignarme",
-      "assigned": "Asignado",
-      "takeOver": "Tomar control",
-      "resumeBot": "Reanudar bot",
-      "transfer": "Transferir",
+      "back": "Volver a las conversaciones",
+      "more": "Opciones de la conversación",
+      "assign": "Atender yo",
+      "takeOver": "Quitar el bot",
+      "resumeBot": "Poner el bot",
+      "transfer": "Dejar al equipo",
       "close": "Cerrar",
-      "reply": "Enviar respuesta",
-      "convert": "Convertir a paciente"
+      "reply": "Enviar",
+      "convert": "Crear paciente"
     },
     "composer": {
-      "placeholder": "Escribe una respuesta...",
-      "sendHint": "Enter para enviar · Shift+Enter para nueva línea",
-      "closedNotice": "Conversación cerrada"
+      "label": "Tu respuesta",
+      "placeholder": "Escribe una respuesta",
+      "sendHint": "Escribe una respuesta. Enter la envía.",
+      "closedNotice": "Esta conversación está cerrada",
+      "notAllowed": "Puedes leer esta conversación, pero no responderla."
     },
     "empty": {
       "title": "Aún no hay conversaciones",
-      "description": "Los mensajes entrantes de WhatsApp aparecerán aquí.",
-      "preview": "Sin mensajes todavía",
-      "noClinic": "Selecciona una clínica para ver las conversaciones."
+      "description": "Cuando alguien te escriba por WhatsApp aparecerá aquí.",
+      "preview": "Sin mensajes"
     },
     "emptyConversation": {
-      "title": "Selecciona una conversación",
-      "description": "Elige un hilo para leer y responder.",
-      "noMessages": "Sin mensajes todavía",
-      "noMessagesDescription": "Esta conversación no tiene mensajes."
+      "title": "Elige una conversación",
+      "description": "Sus mensajes se verán aquí.",
+      "noMessages": "Sin mensajes",
+      "noMessagesDescription": "Esta conversación todavía no tiene mensajes."
     },
     "convert": {
-      "title": "Convertir lead a paciente",
-      "description": "Crea el expediente del paciente y vincula esta conversación a su historial.",
+      "title": "Crear paciente",
+      "description": "La conversación quedará unida a su expediente.",
       "firstName": "Nombre",
       "lastName": "Apellido",
       "phone": "Teléfono",
       "email": "Correo",
       "notes": "Notas",
-      "notesPlaceholder": "Información adicional del prospecto",
+      "notesPlaceholder": "Lo que quieras recordar de esta persona",
       "confirm": "Crear paciente",
-      "success": "Paciente creado y vinculado a la conversación",
-      "alreadyLinked": "Esta conversación ya estaba vinculada a un paciente",
+      "cancel": "Cancelar",
+      "success": "Paciente creado",
+      "alreadyLinked": "Esta persona ya era paciente. La conversación quedó unida a su expediente.",
       "errors": {
-        "generic": "No se pudo convertir el lead a paciente"
+        "firstName": "Escribe su nombre.",
+        "email": "Escribe un correo completo o déjalo vacío.",
+        "phone": "Escribe el teléfono completo o déjalo vacío.",
+        "DUPLICATE_PATIENT_EMAIL": "Ya tienes un paciente con ese correo.",
+        "DUPLICATE_PATIENT_NAME": "Ya tienes un paciente con ese nombre. Si es otra persona, agrega su segundo apellido.",
+        "notAllowed": "No tienes permiso para crear pacientes.",
+        "generic": "No se creó el paciente. Intenta de nuevo."
       }
     },
     "errors": {
-      "loadConversations": "No se pudieron cargar las conversaciones",
-      "loadMessages": "No se pudieron cargar los mensajes",
-      "sendMessage": "No se pudo enviar el mensaje",
-      "updateConversation": "No se pudo actualizar la conversación"
+      "loadConversations": "No se pudieron cargar las conversaciones.",
+      "loadMessages": "No se pudieron cargar los mensajes.",
+      "sendMessage": "El mensaje no se envió. Tu texto sigue escrito.",
+      "updateConversation": "No se guardó. Intenta de nuevo.",
+      "closed": "Esta conversación ya estaba cerrada.",
+      "notAllowed": "No tienes permiso para hacerlo."
     }
   },
   "dark_mode": "Modo Oscuro",

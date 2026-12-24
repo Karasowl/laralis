@@ -173,17 +173,21 @@
   },
   "inbox": {
     "title": "Inbox",
-    "subtitle": "WhatsApp conversations and lead handoff in one place.",
+    "subtitle": "What people write to you on WhatsApp",
     "search": {
-      "placeholder": "Search by name, number, or campaign"
+      "placeholder": "Search by name, phone or campaign",
+      "nothing": "Nobody matches the search",
+      "nothingHint": "Try another name or part of the phone."
     },
+    "messages": "Messages",
+    "notSent": "Not sent",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
     "labels": {
       "campaign": "Campaign",
-      "lead": "Lead",
-      "patient": "Patient",
-      "assigned": "Assigned",
-      "assignedToYou": "Assigned to you",
-      "unassigned": "Unassigned"
+      "patient": "Already a patient",
+      "assigned": "Someone else is on it",
+      "assignedToYou": "You are on it",
+      "unassigned": "Nobody is on it yet"
     },
     "status": {
       "bot": "Bot",
@@ -191,59 +195,72 @@
       "in_progress": "In progress",
       "closed": "Closed"
     },
-    "state": {
-      "collecting_name": "Collecting name",
-      "collecting_email": "Collecting email",
-      "chatting": "Chatting"
+    "leadStatus": {
+      "new": "New contact",
+      "contacted": "Already gave their details",
+      "qualified": "Interested",
+      "converted": "Already a patient",
+      "lost": "Not interested"
     },
     "actions": {
-      "assign": "Assign to me",
-      "assigned": "Assigned",
-      "takeOver": "Take over",
-      "resumeBot": "Resume bot",
-      "transfer": "Transfer",
+      "back": "Back to the conversations",
+      "more": "Options of the conversation",
+      "assign": "I will take it",
+      "takeOver": "Turn the bot off",
+      "resumeBot": "Turn the bot on",
+      "transfer": "Leave to the team",
       "close": "Close",
-      "reply": "Send reply",
-      "convert": "Convert to patient"
+      "reply": "Send",
+      "convert": "Create patient"
     },
     "composer": {
-      "placeholder": "Write a reply...",
-      "sendHint": "Enter to send · Shift+Enter for a new line",
-      "closedNotice": "Conversation closed"
+      "label": "Your answer",
+      "placeholder": "Write an answer",
+      "sendHint": "Write an answer. Enter sends it.",
+      "closedNotice": "This conversation is closed",
+      "notAllowed": "You can read this conversation, but not answer it."
     },
     "empty": {
       "title": "No conversations yet",
-      "description": "Inbound WhatsApp messages will appear here.",
-      "preview": "No messages yet",
-      "noClinic": "Select a clinic to view inbound conversations."
+      "description": "When someone writes to you on WhatsApp it will appear here.",
+      "preview": "No messages"
     },
     "emptyConversation": {
-      "title": "Select a conversation",
-      "description": "Choose a thread to read and reply.",
-      "noMessages": "No messages yet",
-      "noMessagesDescription": "This conversation has no messages."
+      "title": "Choose a conversation",
+      "description": "Its messages will be shown here.",
+      "noMessages": "No messages",
+      "noMessagesDescription": "This conversation has no messages yet."
     },
     "convert": {
-      "title": "Convert lead to patient",
-      "description": "Create the patient record and link this conversation to their history.",
+      "title": "Create patient",
+      "description": "The conversation will be linked to their record.",
       "firstName": "First name",
       "lastName": "Last name",
       "phone": "Phone",
       "email": "Email",
       "notes": "Notes",
-      "notesPlaceholder": "Additional information about the prospect",
+      "notesPlaceholder": "What you want to remember about this person",
       "confirm": "Create patient",
-      "success": "Patient created and linked to the conversation",
-      "alreadyLinked": "This conversation was already linked to a patient",
+      "cancel": "Cancel",
+      "success": "Patient created",
+      "alreadyLinked": "This person was already a patient. The conversation is now linked to their record.",
       "errors": {
-        "generic": "Failed to convert lead to patient"
+        "firstName": "Write their name.",
+        "email": "Write a complete email or leave it empty.",
+        "phone": "Write the complete phone or leave it empty.",
+        "DUPLICATE_PATIENT_EMAIL": "You already have a patient with that email.",
+        "DUPLICATE_PATIENT_NAME": "You already have a patient with that name. If it is another person, add their second last name.",
+        "notAllowed": "You are not allowed to create patients.",
+        "generic": "The patient was not created. Try again."
       }
     },
     "errors": {
-      "loadConversations": "Failed to load conversations",
-      "loadMessages": "Failed to load messages",
-      "sendMessage": "Failed to send message",
-      "updateConversation": "Failed to update conversation"
+      "loadConversations": "The conversations could not be loaded.",
+      "loadMessages": "The messages could not be loaded.",
+      "sendMessage": "The message was not sent. Your text is still written.",
+      "updateConversation": "It was not saved. Try again.",
+      "closed": "This conversation was already closed.",
+      "notAllowed": "You are not allowed to do this."
     }
   },
   "dark_mode": "Dark Mode",
