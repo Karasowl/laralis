@@ -53,9 +53,11 @@ export async function isSupplyNameTaken(clinicId: string, name: string, current?
   return rows.some((row) => fold(row.name) === fold(name))
 }
 
-export async function createSupply(clinicId: string, input: SupplyInput): Promise<SupplyRecord> {
+export async function createSupply(clinicId: string, input: SupplyInput, sentId?: string): Promise<SupplyRecord> {
   const now = new Date().toISOString()
-  const id = crypto.randomUUID()
+  // The supply of another clinic may have the id that was sent, and it must not be written over
+  const isFree = sentId && !(await getConvexDocumentByLegacyId('supplies', sentId))
+  const id = isFree ? sentId : crypto.randomUUID()
   // Column defaults Postgres used to apply
   const row = { stock_quantity: 0, min_stock_alert: 10, ...input, id, clinic_id: clinicId, created_at: now, updated_at: now }
   await upsertConvexDocumentByLegacyId('supplies', id, row)

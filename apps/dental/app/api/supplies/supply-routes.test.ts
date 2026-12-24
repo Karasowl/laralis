@@ -138,6 +138,31 @@ describe('name of a supply', () => {
   })
 })
 
+describe('a save whose answer got lost', () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+  it('is recognized when the person saves again', async () => {
+    expect((await create({ id })).status).toBe(201)
+    const again = await create({ id })
+    expect(again.status).toBe(200)
+    expect((await again.json()).data).toMatchObject({ id, name: 'Eyector', cost_per_portion_cents: 85 })
+    expect(tables.supplies.filter((row) => row.name === 'Eyector')).toHaveLength(1)
+  })
+
+  it('never writes over the supply of another clinic that has the id it receives', async () => {
+    tables.supplies.push({ ...gloves, id, clinic_id: B })
+    const response = await create({ id })
+    expect(response.status).toBe(201)
+    expect((await response.json()).data.id).not.toBe(id)
+    expect(saved(id)).toMatchObject({ clinic_id: B, name: gloves.name })
+  })
+
+  it('does not take any text as an id', async () => {
+    expect((await create({ id: 'guantes' })).status).toBe(201)
+    expect(saved('guantes')).toBeUndefined()
+  })
+})
+
 describe('cost per portion', () => {
   it('is the price between the portions, and zero when a stored supply has none', async () => {
     tables.supplies.push({ id: 'old', clinic_id: A, name: 'Viejo' }, { ...gloves, id: 'empty', name: 'Sin porciones', portions: 0 })

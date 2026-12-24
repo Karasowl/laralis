@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
+import { z } from 'zod';
 import { getTranslations } from 'next-intl/server';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
@@ -10,7 +11,7 @@ import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { noticeLowStock } from './low-stock-notice';
 import { readSupplyInput, refuse } from './supply-input';
-import { createSupply, isSupplyNameTaken, listSupplies } from './supply-store';
+import { createSupply, findSupply, isSupplyNameTaken, listSupplies } from './supply-store';
 
 export const dynamic = 'force-dynamic'
 
@@ -112,8 +113,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if ('problem' in input) return refuse(t(input.problem), 400);
 
     if (shouldUseConvexOnlyWritePath('supplies')) {
+      // The screen chooses the id. With a weak signal the answer gets lost and the person saves again
+      const sentId = z.string().uuid().safeParse(body.id).data;
+      const stored = sentId ? await findSupply(sentId, clinicId) : null;
+      if (stored) return NextResponse.json({ data: stored });
+
       if (await isSupplyNameTaken(clinicId, input.data.name)) return refuse(t('supplies.errors.duplicate'), 409);
-      const data = await createSupply(clinicId, input.data);
+      const data = await createSupply(clinicId, input.data, sentId);
       // With no stock yet there is nothing to run out of
       if (data.stock_quantity > 0) await noticeLowStock(request, clinicId, data);
       return NextResponse.json({ data }, { status: 201 });
