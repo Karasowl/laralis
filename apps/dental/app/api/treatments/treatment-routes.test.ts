@@ -203,6 +203,7 @@ describe('creating a treatment', () => {
 
   it.each([
     ['a price that was left empty', { price_cents: null, amount_paid_cents: 0, pending_balance_cents: 0 }],
+    ['a balance that was left empty', { pending_balance_cents: '' }],
     ['more paid than the price', { amount_paid_cents: 500000, pending_balance_cents: undefined }],
     ['a payment and a balance that add up to more than the price', { amount_paid_cents: 90000 }],
     ['an hour that does not exist', { treatment_time: '25:99' }],
@@ -295,6 +296,7 @@ describe('editing a treatment', () => {
 
   it.each([
     ['a price that was left empty', { price_cents: null, pending_balance_cents: 0 }],
+    ['a balance that was left empty', { pending_balance_cents: '' }],
     ['a payment and a balance that add up to more than the price', { amount_paid_cents: 90000, pending_balance_cents: 90000 }],
     ['a state that does not exist', { status: 'inventado' }],
     ['an hour that does not exist', { treatment_time: '25:99' }],
@@ -365,13 +367,17 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toMatchObject({ treatment_time: null })
   })
 
-  it('does not turn a refunded one into an appointment again, and lets its notes change', async () => {
+  it('does not turn a refunded one into an appointment again nor into a debt, and lets its notes change', async () => {
     Object.assign(saved('booked')!, { status: 'completed', is_refunded: true })
+    const before = { ...saved('booked') }
 
-    const response = await PUT(request('PUT', { status: 'pending' }), on('booked'))
+    for (const changes of [{ status: 'pending' }, { pending_balance_cents: 90000 }, { price_cents: 50000, pending_balance_cents: 0 }]) {
+      const response = await PUT(request('PUT', changes), on('booked'))
 
-    expect(response.status).toBe(409)
-    expect(await response.json()).toMatchObject({ code: 'ALREADY_REFUNDED' })
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: 'ALREADY_REFUNDED' })
+      expect(saved('booked')).toEqual(before)
+    }
     expect((await PUT(request('PUT', { status: 'completed', notes: 'Se repitió' }), on('booked'))).status).toBe(200)
     expect(saved('booked')).toMatchObject({ status: 'completed', notes: 'Se repitió' })
   })

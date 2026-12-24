@@ -32,7 +32,7 @@ const treatmentUpdateSchema = z.object({
   margin_pct: z.coerce.number().nonnegative().optional(),
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(),
-  pending_balance_cents: z.coerce.number().int().nonnegative().optional(),
+  pending_balance_cents: centsSchema.optional(),
   /** What was owed on the screen of whoever changes the money */
   expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
@@ -63,8 +63,9 @@ function takesNewTime(current: TreatmentRow, next: TreatmentRow) {
 async function findUpdateProblem(clinicId: string, current: TreatmentRow, changes: TreatmentRow) {
   const next = { ...current, ...changes }
 
-  if (current.is_refunded && changes.status !== undefined && changes.status !== current.status) {
-    return treatmentError(409, 'ALREADY_REFUNDED', 'A refunded treatment keeps its status.')
+  const refundedFields = ['status', 'price_cents', 'pending_balance_cents', 'amount_paid_cents']
+  if (current.is_refunded && refundedFields.some((field) => changes[field] !== undefined && changes[field] !== current[field])) {
+    return treatmentError(409, 'ALREADY_REFUNDED', 'A refunded treatment keeps its status and its money.')
   }
   if (changes.patient_id !== undefined && changes.patient_id !== current.patient_id) {
     const patient = await getConvexDocumentByLegacyId('patients', changes.patient_id) as TreatmentRow | null

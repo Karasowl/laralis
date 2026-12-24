@@ -49,7 +49,7 @@ const treatmentSchema = z.object({
   margin_pct: z.coerce.number().min(0).optional(), // No upper limit - in-house services can have very high margins
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(), // Partial payments
-  pending_balance_cents: z.coerce.number().int().nonnegative().nullable().optional(), // Explicit pending balance (user-marked)
+  pending_balance_cents: centsSchema.nullable().optional(), // Explicit pending balance (user-marked)
   status: z.enum(['pending', 'completed', 'cancelled', 'scheduled', 'in_progress']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.record(z.any()).optional(),
@@ -543,7 +543,7 @@ export async function POST(request: NextRequest) {
       return status === 'pending' ? 'scheduled' : status;
     })();
     const amountPaidVal = Number(payloadBody.amount_paid_cents ?? 0);
-    const pendingBalanceVal = payloadBody.pending_balance_cents ?? Math.max(0, priceVal - amountPaidVal);
+    const pendingBalanceVal = Number(payloadBody.pending_balance_cents ?? Math.max(0, priceVal - amountPaidVal));
     const quantityRaw = payloadBody.quantity ?? payloadBody.multiplier ?? 1;
     const quantity = Number(quantityRaw);
     if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
