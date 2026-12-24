@@ -35,7 +35,9 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { DELETE as DELETE_ASSET } from '@/app/api/assets/[id]/route'
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { countsAgainstPlan } from '@/lib/calc/planned-vs-actual'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 import { POST as ARRIVED } from './[id]/arrival/route'
@@ -387,8 +389,11 @@ describe('a purchase that repeats every month', () => {
 })
 
 describe('asset created from an expense', () => {
+  const buy = (asset_name: string) =>
+    create({ category: 'Equipos', amount_cents: 1200000, create_asset: true, asset_name, asset_useful_life_years: 5 })
+
   it('stores what the assets screen and the depreciation read', async () => {
-    const { data } = await create({ category: 'Equipos', amount_cents: 1200000, create_asset: true, asset_name: 'Lámpara', asset_useful_life_years: 5 })
+    const { data } = await buy('Lámpara')
     const asset = table('assets')[0]
 
     expect(data).toMatchObject({ related_asset_id: asset.id, auto_processed: true })
@@ -399,6 +404,30 @@ describe('asset created from an expense', () => {
     })
     // 12,000.00 over 60 months
     expect(calculateMonthlyDepreciation(asset.purchase_price_cents, asset.depreciation_months)).toBe(20000)
+  })
+
+  it('leaves the money that was spent when it is deleted, without a link to what is gone', async () => {
+    const lamp = (await buy('Lámpara')).data
+    const compressor = (await buy('Compresor')).data
+    const foreign = { id: 'x', clinic_id: 'b', related_asset_id: lamp.related_asset_id }
+    table('expenses').push({ ...foreign })
+
+    expect((await send(DELETE_ASSET, 'DELETE', `/${lamp.related_asset_id}`)).status).toBe(200)
+    expect(table('assets').map((asset) => asset.name)).toEqual(['Compresor'])
+    expect((await list()).data.find((expense: Row) => expense.id === lamp.id))
+      .toMatchObject({ amount_cents: 1200000, category: 'Equipos', related_asset_id: null, bought_asset: true, asset: null })
+    expect(row('expenses', compressor.id)).toEqual(compressor)
+    expect(row('expenses', 'x')).toEqual(foreign)
+    // Its whole price does not enter the plan of its month either
+    expect([lamp.id, compressor.id].map((id) => countsAgainstPlan(row('expenses', id) as Row))).toEqual([false, false])
+  })
+
+  it('stays when its expense is corrected or deleted', async () => {
+    const { data } = await buy('Lámpara')
+    await update(data.id, { amount_pesos: 10000 })
+    expect(table('assets')[0]).toMatchObject({ purchase_price_cents: 1200000 })
+    expect((await remove(data.id)).status).toBe(200)
+    expect(table('assets')).toHaveLength(1)
   })
 })
 

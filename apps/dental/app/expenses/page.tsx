@@ -149,6 +149,7 @@ export default function ExpensesPage() {
     t('modals.delete.description', { description: getExpenseName(expense) }),
     expense.is_recurring && t('modals.delete.recurringNote'),
     isInStock(expense) && t('modals.delete.stockNote'),
+    expense.asset && t('modals.delete.assetNote', { name: expense.asset.name }),
   ].filter(Boolean).join(' ')
 
   const saveNew = useDialogSave(createOpen, createExpense, () => setCreateOpen(false))

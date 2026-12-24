@@ -23,6 +23,8 @@ export interface ActualCost {
   related_fixed_cost_id?: string | null
   /** Equipment that was registered with this expense. */
   related_asset_id?: string | null
+  /** The equipment that it registered was deleted from the assets later. */
+  bought_asset?: boolean | null
   /** It depends on the treatments. Some imported rows have it as text. */
   is_variable?: boolean | string | null
   amount_cents?: number | null
@@ -67,8 +69,8 @@ export const isFixedExpense = (expense: Pick<ActualCost, 'is_variable'>) =>
  * Expenses that the plan of the month covers. The equipment that was bought is money spent, but the
  * monthly costs already have its wear, so its whole price would count twice.
  */
-export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id'>) =>
-  isFixedExpense(expense) && !expense.related_asset_id
+export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id' | 'bought_asset'>) =>
+  isFixedExpense(expense) && !expense.related_asset_id && !expense.bought_asset
 
 /** "Papelería" and "papeleria" are the same name. */
 const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

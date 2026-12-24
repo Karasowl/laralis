@@ -77,6 +77,11 @@ export function ExpenseForm({
 
   return (
     <div className="space-y-6" onWheel={leaveNumberOnWheel}>
+      {expense?.asset && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+          {tRoot('expenses.form.boughtAsset', { name: expense.asset.name })}
+        </p>
+      )}
       <FormSection title={t('form.sections.basic')}>
         <FormGrid columns={2}>
           <Controller

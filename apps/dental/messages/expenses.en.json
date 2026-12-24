@@ -63,6 +63,7 @@
       "noMatchDescription": "Change the search or the filters to see more expenses."
     },
     "form": {
+      "boughtAsset": "This expense added “{name}” to Assets. What you change here does not change the asset. If you need to, correct it there too.",
       "createTitle": "Register expense",
       "editTitle": "Edit expense",
       "sections": {
@@ -160,7 +161,8 @@
         "title": "Delete expense",
         "description": "This will permanently delete \"{description}\".",
         "recurringNote": "It will not repeat any more. The expenses it already created stay.",
-        "stockNote": "What it added to the inventory will be taken out too."
+        "stockNote": "What it added to the inventory will be taken out too.",
+        "assetNote": "The asset “{name}” will stay in Assets and in your costs. If you no longer have it, delete it there too."
       }
     },
     "messages": {

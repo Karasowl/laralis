@@ -123,6 +123,33 @@ describe('a purchase that repeats every month', () => {
   })
 })
 
+describe('an expense that bought equipment', () => {
+  const compressor = { ...rent, id: 'compressor', description: 'Compresor', is_recurring: false, asset: { id: 'a1', name: 'Compresor', category: 'Equipos' } } as unknown as ExpenseWithRelations
+  const askToDelete = async (name: string) => {
+    fireEvent.keyDown(screen.getAllByRole('button', { name: `actions: ${name}` })[0], { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'delete' }))
+    return (await screen.findByRole('alertdialog')).textContent
+  }
+
+  it('says that the equipment stays in the assets before correcting or deleting it', async () => {
+    expenses = [compressor]
+    await open()
+    expect(await askToDelete('Compresor')).toContain('modals.delete.assetNote')
+    fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
+    await edit('Compresor')
+    screen.getByText('expenses.form.boughtAsset')
+  })
+
+  it('says nothing once that equipment was deleted', async () => {
+    expenses = [{ ...compressor, asset: undefined, bought_asset: true }]
+    await open()
+    expect(await askToDelete('Compresor')).not.toContain('modals.delete.assetNote')
+    fireEvent.click(screen.getByRole('button', { name: 'cancel' }))
+    await edit('Compresor')
+    expect(screen.queryByText('expenses.form.boughtAsset')).toBeNull()
+  })
+})
+
 describe('what could not be read', () => {
   it('says that the filter has no categories because they did not arrive, and asks for them again', async () => {
     expenses = [rent]

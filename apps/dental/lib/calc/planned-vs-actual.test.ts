@@ -121,10 +121,12 @@ describe('comparePlannedVsActual', () => {
     const plan = [{ concept: 'Local', category: 'rent', amount_cents: 3375050 }]
     const rent = { category: 'Servicios', subcategory: 'Renta', amount_cents: 1850000 }
     const autoclave = { category: 'Equipos', subcategory: 'Dental', related_asset_id: 'autoclave', amount_cents: 4500000 }
+    // Its chair was sold and deleted from the assets, and the money is still equipment that was bought
+    const soldChair = { category: 'Equipos', subcategory: 'Dental', related_asset_id: null, bought_asset: true, amount_cents: 1200000 }
     const gloves = { category: 'Insumos', is_variable: true, amount_cents: 80000 }
     const imported = { category: 'Servicios', subcategory: 'Luz', is_variable: 'false', amount_cents: 70000 }
 
-    const result = comparePlannedVsActual(plan, [rent, autoclave, gloves, imported])
+    const result = comparePlannedVsActual(plan, [rent, autoclave, soldChair, gloves, imported])
     expect(result.total_actual_cents).toBe(1920000)
     expect(result.category_breakdown.map(row => row.category).sort()).toEqual(['Renta', 'Servicios'])
   })

@@ -63,6 +63,7 @@
       "noMatchDescription": "Cambia la búsqueda o los filtros para ver más gastos."
     },
     "form": {
+      "boughtAsset": "Con este gasto se agregó «{name}» a Activos. Lo que cambies aquí no cambia el equipo: si hace falta, corrígelo también allá.",
       "createTitle": "Registrar gasto",
       "editTitle": "Editar gasto",
       "sections": {
@@ -160,7 +161,8 @@
         "title": "Eliminar gasto",
         "description": "Se eliminará permanentemente \"{description}\".",
         "recurringNote": "Ya no se repetirá. Los gastos que ya creó se quedan.",
-        "stockNote": "También se restará del inventario lo que sumó."
+        "stockNote": "También se restará del inventario lo que sumó.",
+        "assetNote": "El equipo «{name}» seguirá en Activos y en tus costos. Si ya no lo tienes, elimínalo también allá."
       }
     },
     "messages": {

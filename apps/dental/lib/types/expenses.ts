@@ -53,6 +53,7 @@ export interface Expense {
   expense_category?: string  // Category: materials, lab_fees, rent, salaries, etc.
   campaign_id?: string
   related_asset_id?: string
+  bought_asset?: boolean  // The asset that it bought was deleted from the assets later
   related_supply_id?: string
   quantity?: number
   portions_per_presentation?: number | null  // Portions of each box when it was bought, 0 if it added none to the stock
