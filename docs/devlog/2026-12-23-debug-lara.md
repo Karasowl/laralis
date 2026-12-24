@@ -75,7 +75,8 @@ Estos cambios tocan cómo se guardan los datos y llevan la revisión de otro age
 
 ### Doble toque y guardados a medias
 - **Cambio:** cada tarjeta lleva un número, así que confirmarla dos veces da un solo registro. Si falla uno de varios precios,
-  todos vuelven a como estaban y el aviso lo dice.
+  todos vuelven a como estaban y el aviso lo dice. Al deshacer solo se toca lo que escribió ese intento, nunca lo que guardó un
+  reintento u otra persona.
 
 ### Decía "no se cambió nada" sin saberlo
 - **Se veía:** si se perdía la conexión justo después de guardar, cerrar la tarjeta dejaba escrito que no había cambiado nada. La
@@ -250,10 +251,15 @@ Las reglas de `lib/ai/snapshot/` son las mismas que esa zona puso en `lib/calc`:
   una redirección con las mismas cookies. Repetido en la app local, sin comprobar en Vercel.
 - `app/api/settings/time/route.ts`: guardar el horario borra los días de la semana elegidos, desde Tiempo y desde Lara. La rama de
   costos ya lo corrige.
+- `app/api/categories/route.ts`: al crear una categoría usa la última clínica que abrió el navegador, aunque Lara mande la de su
+  ventana. La rama de costos ya lo corrige.
 - Repetir un guardado después de perder la respuesta solo queda protegido con los cambios de las ramas de pacientes y de costos,
   que reconocen el número que Lara ya manda.
 - `next.config.mjs`: falta permitir audio generado en la política de seguridad. Lara ya no lo necesita, pero lo evita con un rodeo.
-- `hooks/use-api.ts`: las pantallas que lo usan no se enteran de lo que Lara guarda hasta que se recargan.
-- `convex/migration.ts`: guardar un mensaje recorre la tabla completa de mensajes. Con meses de uso va a ser lento.
+- `hooks/use-api.ts`: las pantallas que lo usan no se enteran de lo que Lara guarda hasta que se recargan. La rama de velocidad ya lo
+  resuelve, porque comparte la misma memoria que Lara refresca al guardar.
+- `convex/migration.ts`: abrir una conversación de antes de este cambio lee la tabla completa de mensajes, y cada respuesta vieja
+  lleva una copia de la clínica. Con muchas puede pasar el límite de lectura de Convex. Propuesta: una consulta por sesión con su
+  índice, que se agrega sin quitar nada. Las conversaciones nuevas ya no dependen de esto.
 - Al juntar con la rama visual, agregar `<CloseOnBack />` dentro de `components/ai-assistant/AssistantDialog.tsx`, para que el botón
   Atrás del teléfono cierre a Lara. Probado en la copia con todas las ramas.
