@@ -36,7 +36,7 @@ async function loadContextFromConvex(
   serviceId: string | null
 ): Promise<AvailabilityContext | null> {
   const clinic = (await getConvexDocumentByLegacyId('clinics', clinicId)) as ImportedRecord | null
-  if (!clinic) return null
+  if (!clinic || clinic.is_active === false) return null
 
   let serviceMinutes: number | null = null
   if (serviceId) {

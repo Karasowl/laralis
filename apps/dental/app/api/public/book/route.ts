@@ -476,7 +476,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const clinicRow = (await getConvexDocumentByLegacyId('clinics', data.clinic_id)) as
         | Record<string, any>
         | null
-      clinic = clinicRow
+      clinic = clinicRow && clinicRow.is_active !== false
         ? {
             id: clinicRow.id,
             name: clinicRow.name,

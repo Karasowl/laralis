@@ -102,6 +102,13 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toMatchObject([{ patient_phone: '7229876543' }])
   })
 
+  it('is not possible in a clinic that was turned off', async () => {
+    tables.clinics[0].is_active = false
+
+    expect((await book()).status).toBe(404)
+    expect(tables.public_bookings).toBeUndefined()
+  })
+
   it('still tells somebody else that the time is taken', async () => {
     await book()
 

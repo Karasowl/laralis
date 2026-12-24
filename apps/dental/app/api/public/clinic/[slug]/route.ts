@@ -41,7 +41,8 @@ async function getPublicClinicFromConvex(
   slug: string
 ): Promise<PublicClinicResponse | { error: string; status: number }> {
   const clinics = await listConvexTable('clinics', 10000) as ImportedRecord[]
-  const clinicRaw = clinics.find((row) => String(row.slug ?? '') === slug)
+  // Links are saved in small letters, and a phone may start them with a capital one
+  const clinicRaw = clinics.find((row) => String(row.slug ?? '') === slug.toLowerCase() && row.is_active !== false)
 
   if (!clinicRaw) {
     return { error: 'Clinic not found', status: 404 }
