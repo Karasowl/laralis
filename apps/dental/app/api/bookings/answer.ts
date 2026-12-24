@@ -4,7 +4,7 @@ import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
 import { answerRequest } from '@/lib/calendar/answer-request'
 import { isRequestOver } from '@/lib/calendar/booking-request'
 import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
-import { getRequestMinutes, normalizeTime } from '@/lib/calendar/schedule'
+import { getRequestMinutes, getRequestPriceCents, normalizeTime } from '@/lib/calendar/schedule'
 import { findBlockingAppointments, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { idFromRequest } from '@/lib/patients/request-id'
@@ -40,8 +40,8 @@ const patientChoiceNeeded = () => NextResponse.json(
 )
 
 /**
- * Turns the request into an appointment, not charged yet, with the costs of the day like one made in
- * the treatments screen. Another request for the same hour does not stop it: the staff chooses.
+ * Turns the request into an appointment, not charged yet, with the price that the patient saw and the
+ * costs of today. Another request for the same hour does not stop it: the staff chooses.
  * is_paid is written here because Convex has no trigger for it.
  */
 export async function confirmRequest({ booking, clinicId, userId, patientId }: {
@@ -82,7 +82,7 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
   ])
   if (!patient) return patientChoiceNeeded()
 
-  const priceCents = Number(service.price_cents || 0)
+  const priceCents = getRequestPriceCents(booking, service)
   const marginPct = Number(service.margin_pct ?? 0)
   const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({ pendingBalanceCents: priceCents, status: 'scheduled' })
   const treatment = {

@@ -131,6 +131,22 @@ describe('booking from the public page', () => {
     expect((await book(byEmail)).status).toBe(201)
   })
 
+  it('keeps the price of the service at that moment, whatever the browser says', async () => {
+    tables.services[0].price_cents = 60000
+    await book({ price_cents: 1, quoted_price_cents: 1 })
+    expect(tables.public_bookings).toMatchObject([{ quoted_price_cents: 60000 }])
+
+    // The same form, with the price that it had on screen
+    tables.services[0].price_cents = 70000
+    await book({ patient_phone: '7229876543' })
+    expect(tables.public_bookings).toMatchObject([{ quoted_price_cents: 60000, patient_phone: '7229876543' }])
+
+    await book({ request_id: OTHER_FORM, requested_time: '11:00' })
+    delete tables.services[0].price_cents
+    await book({ request_id: undefined, requested_time: '12:00' })
+    expect(tables.public_bookings.map((row) => row.quoted_price_cents)).toEqual([60000, 70000, null])
+  })
+
   it('looks for the patient again when the name was corrected before sending it again', async () => {
     tables.patients = [{ id: 'eva', clinic_id: CLINIC, first_name: 'Eva', last_name: 'Sol', phone: '7221234567' }]
 

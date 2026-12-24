@@ -33,6 +33,10 @@ export function getRequestMinutes(
   return Number(published?.custom_duration_minutes || findById(services, booking.service_id)?.est_minutes || 30)
 }
 
+/** What it told them that it costs. A request from before that was saved goes with the price of today */
+export const getRequestPriceCents = (booking: ScheduleRow, service: ScheduleRow | null | undefined): number =>
+  Number(booking.quoted_price_cents ?? service?.price_cents ?? 0)
+
 export async function readScheduleRows(clinicId: string, { withPatients = true } = {}): Promise<ScheduleRows> {
   const [treatments, bookings, patients, services, publishedServices] = (await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId),

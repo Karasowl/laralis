@@ -15,7 +15,10 @@ export interface PendingRequest {
   requested_time: string
   minutes: number
   service_name: string | null
+  /** The one that the public page showed, and the one that the appointment will have */
   price_cents: number
+  /** What the service costs today, null when it is the same */
+  current_price_cents: number | null
   created_at: string | null
   /** Its hour already started: it holds nothing, and it can only be rejected */
   is_over: boolean

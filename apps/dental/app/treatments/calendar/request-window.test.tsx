@@ -35,6 +35,22 @@ describe('the window of a request', () => {
     expect(textContent).toContain(`${TEXTS}.noMessage`)
   })
 
+  it.each([
+    [{ price_cents: 60000, current_price_cents: 70000 }, '$600.00', '$700.00'],
+    [{ price_cents: 0, current_price_cents: 70000 }, '$0.00', '$700.00'],
+    [{ price_cents: 60000, current_price_cents: null }, '$600.00', null],
+    [{ price_cents: 0, current_price_cents: null }, null, null],
+  ])('explains a price that is not the one of today (%o)', async (prices, asked, today) => {
+    server.requests = [request('1', '2026-12-28', '10:00', prices)]
+    await open()
+    const { textContent } = await openWindow()
+
+    if (asked) expect(textContent).toContain(asked)
+    else expect(textContent).not.toContain('$')
+    if (today) expect(textContent).toContain(`${TEXTS}.quotedPrice ${today}`)
+    else expect(textContent).not.toContain('quotedPrice')
+  })
+
   it('waits to know if the hour is free before it lets anybody confirm', async () => {
     let arrive = () => {}
     server.answerCheck = () => new Promise((resolve) => { arrive = () => resolve(check()) })

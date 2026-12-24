@@ -32,8 +32,21 @@ describe('the requests that nobody answered', () => {
     expect(await getPending()).toEqual([{
       id: 'r1', status: 'pending', patient_name: 'Eva Sol', patient_phone: '5550001111', patient_email: 'eva@example.com',
       patient_notes: 'Me duele una muela', requested_date: '2026-06-22', requested_time: '10:00', minutes: 45,
-      service_name: 'Limpieza', price_cents: 90000, created_at: '2026-06-09T18:00:00.000Z', is_over: false,
+      service_name: 'Limpieza', price_cents: 90000, current_price_cents: null, created_at: '2026-06-09T18:00:00.000Z', is_over: false,
     }])
+  })
+
+  it('say the price that their appointment will have, and the one of today when it is another', async () => {
+    fake.tables.public_bookings = [
+      request('cheaper', { quoted_price_cents: 60000 }),
+      request('free', { quoted_price_cents: 0 }),
+      request('same', { quoted_price_cents: 90000 }),
+      request('from-before'),
+      request('without-price', { quoted_price_cents: null }),
+    ]
+    expect((await getPending()).map((row) => [row.price_cents, row.current_price_cents])).toEqual([
+      [60000, 90000], [0, 90000], [90000, null], [90000, null], [90000, null],
+    ])
   })
 
   it('are all of them, of whatever month and however many, without the answered ones', async () => {

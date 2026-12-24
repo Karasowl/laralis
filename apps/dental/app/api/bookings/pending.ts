@@ -2,7 +2,14 @@ import { isRequestOver } from '@/lib/calendar/booking-request'
 import { getClinicNow } from '@/lib/calendar/clinic-time'
 import { checkConflicts, onlineRequestId } from '@/lib/calendar/conflict-detection'
 import type { PendingRequest, RequestCheck } from '@/lib/calendar/pending-request'
-import { findById, getRequestMinutes, listAppointments, normalizeTime, readScheduleRows } from '@/lib/calendar/schedule'
+import {
+  findById,
+  getRequestMinutes,
+  getRequestPriceCents,
+  listAppointments,
+  normalizeTime,
+  readScheduleRows,
+} from '@/lib/calendar/schedule'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { listPatientOptions } from './request-patient'
 
@@ -25,6 +32,8 @@ export async function listPendingRequests(clinicId: string, withContact: boolean
 
   return pending.map((booking) => {
     const service = findById(services, booking.service_id)
+    const priceCents = getRequestPriceCents(booking, service)
+    const currentPriceCents = service ? Number(service.price_cents || 0) : priceCents
     return {
       id: String(booking.id ?? booking.legacyId),
       status: 'pending',
@@ -36,7 +45,8 @@ export async function listPendingRequests(clinicId: string, withContact: boolean
       requested_time: normalizeTime(booking.requested_time) ?? '',
       minutes: getRequestMinutes(booking, { services, publishedServices }),
       service_name: service?.name ?? null,
-      price_cents: Number(service?.price_cents || 0),
+      price_cents: priceCents,
+      current_price_cents: currentPriceCents === priceCents ? null : currentPriceCents,
       created_at: booking.created_at ?? null,
       is_over: isRequestOver(booking, now),
     }

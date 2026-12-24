@@ -3527,6 +3527,7 @@
         "loadFailed": "No pudimos cargar las solicitudes de tu página de reservas",
         "askedOn": "La pidió en tu página de reservas el {date}",
         "hours": "De {from} a {to}",
+        "quotedPrice": "Es el precio que vio el paciente al pedirla. Hoy cuesta {price}.",
         "noContact": "No dejó teléfono ni correo, así que no hay cómo avisarle",
         "contactHidden": "Tu permiso no deja ver el contacto del paciente",
         "noMessage": "La app no le manda ningún mensaje al paciente. Avísale tú por teléfono o correo.",

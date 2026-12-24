@@ -3332,6 +3332,7 @@
         "loadFailed": "We could not load the requests from your booking page",
         "askedOn": "Requested on your booking page on {date}",
         "hours": "From {from} to {to}",
+        "quotedPrice": "It is the price the patient saw when asking for it. Today it costs {price}.",
         "noContact": "They left no phone or email, so there is no way to let them know",
         "contactHidden": "Your permission does not include the contact of the patient",
         "noMessage": "The app does not send any message to the patient. Let them know by phone or email.",

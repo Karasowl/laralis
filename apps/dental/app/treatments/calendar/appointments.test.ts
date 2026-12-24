@@ -30,6 +30,7 @@ const request = (id: string, changes: Partial<PendingRequest> = {}): PendingRequ
   minutes: 60,
   service_name: 'Limpieza',
   price_cents: 60000,
+  current_price_cents: null,
   created_at: null,
   is_over: false,
   ...changes,

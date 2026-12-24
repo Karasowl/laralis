@@ -27,6 +27,7 @@ export const request = (
   minutes: 45,
   service_name: 'Limpieza',
   price_cents: 60000,
+  current_price_cents: null,
   created_at: '2026-12-20T18:00:00Z',
   is_over: false,
   ...changes,

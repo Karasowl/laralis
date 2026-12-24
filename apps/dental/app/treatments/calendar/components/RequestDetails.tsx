@@ -21,6 +21,7 @@ export function RequestDetails({ request, today, canSeeContact }: RequestDetails
   const t = useTranslations()
   const locale = useLocale()
   const { requested_date, requested_time: from, minutes, patient_name, patient_phone, patient_email, patient_notes } = request
+  const { price_cents, current_price_cents } = request
   const start = timeToMinutes(from)
 
   return (
@@ -39,8 +40,13 @@ export function RequestDetails({ request, today, canSeeContact }: RequestDetails
 
       <Fact icon={Briefcase} label={t('treatments.fields.service')}>
         <span className="block font-medium">{request.service_name ?? t('common.unknown')}</span>
-        {request.price_cents > 0 && (
-          <span className="block text-sm text-muted-foreground">{formatCurrency(request.price_cents)}</span>
+        {(price_cents > 0 || current_price_cents !== null) && (
+          <span className="block text-sm text-muted-foreground">{formatCurrency(price_cents)}</span>
+        )}
+        {current_price_cents !== null && (
+          <span className="block text-sm text-muted-foreground">
+            {t('treatments.calendar.requests.quotedPrice', { price: formatCurrency(current_price_cents) })}
+          </span>
         )}
       </Fact>
 

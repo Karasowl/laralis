@@ -593,7 +593,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    let service: { id: string; name: string; est_minutes: number | null; is_active: boolean } | null
+    let service: { id: string; name: string; est_minutes: number | null; is_active: boolean; price_cents?: number | null } | null
     if (useConvexOnly) {
       const serviceRow = (await getConvexDocumentByLegacyId('services', data.service_id)) as
         | Record<string, any>
@@ -605,6 +605,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               name: serviceRow.name,
               est_minutes: serviceRow.est_minutes ?? null,
               is_active: serviceRow.is_active,
+              price_cents: serviceRow.price_cents,
             }
           : null
     } else {
@@ -746,6 +747,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         patient_id: patientId,
         requested_date: data.requested_date,
         requested_time: data.requested_time,
+        // The page shows it, and the clinic may change it before it confirms
+        quoted_price_cents: service.price_cents ?? null,
         status: 'pending',
         treatment_id: null,
         confirmed_at: null,

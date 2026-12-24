@@ -27,6 +27,21 @@ describe('confirming a request from the public page', () => {
     }])
   })
 
+  it.each([
+    ['the price that the patient saw, although it went up since', 60000, 60000],
+    ['the price that the patient saw, although it went down since', 120000, 120000],
+    ['nothing to charge when the page said that it was free', 0, 0],
+    ['the price of today when nobody saved the one from that day', undefined, 90000],
+    ['the price of today when the service had none that day', null, 90000],
+  ])('makes it with %s', async (_name, quoted_price_cents, expected) => {
+    askedBy({ quoted_price_cents })
+    expect((await confirm()).status).toBe(200)
+    expect(fake.tables.treatments).toMatchObject([{
+      price_cents: expected, pending_balance_cents: expected, amount_paid_cents: 0, status: 'scheduled',
+      snapshot_costs: { price_cents: expected, priceCents: expected },
+    }])
+  })
+
   it('makes one appointment and one patient when two people confirm it at once', async () => {
     const answers = await Promise.all([confirm(), confirm()])
 
