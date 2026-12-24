@@ -43,20 +43,28 @@ export function calculateWeightedRoi(
   return Math.round((((totals.revenueCents - totals.costCents) / totals.costCents) * 100) * 100) / 100
 }
 
+/** Whole calendar months covered by the range, or 0 when it starts or ends mid month. */
+function wholeMonthsInRange(from: Date, to: Date): number {
+  const lastDayOfEndMonth = new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate()
+  if (from.getDate() !== 1 || to.getDate() !== lastDayOfEndMonth) return 0
+  return Math.max(0, (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() + 1)
+}
+
+/**
+ * Period right before the given one. A month, a quarter or a year is compared with
+ * the previous whole month, quarter or year, because they do not have the same days.
+ */
 export function getPreviousPeriodRange(
   fromIso: string,
   toIso: string
 ): { from: string; to: string } {
   const from = parseLocalDate(fromIso)
   const to = parseLocalDate(toIso)
-  const isFullCalendarMonth = from.getDate() === 1
-    && to.getFullYear() === from.getFullYear()
-    && to.getMonth() === from.getMonth()
-    && to.getDate() === new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()
+  const months = wholeMonthsInRange(from, to)
 
-  if (isFullCalendarMonth) {
+  if (months > 0) {
     return {
-      from: formatDateToISO(new Date(from.getFullYear(), from.getMonth() - 1, 1)),
+      from: formatDateToISO(new Date(from.getFullYear(), from.getMonth() - months, 1)),
       to: formatDateToISO(new Date(from.getFullYear(), from.getMonth(), 0)),
     }
   }

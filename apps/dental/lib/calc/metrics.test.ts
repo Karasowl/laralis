@@ -58,6 +58,19 @@ describe('metric contracts', () => {
     expect(collectedRevenueCents({ ...refunded, is_refunded: null })).toBe(1000)
   })
 
+  it('compares whole quarters, years and month groups against whole calendar periods', () => {
+    expect(getPreviousPeriodRange('2026-04-01', '2026-06-30')).toEqual({ from: '2026-01-01', to: '2026-03-31' })
+    expect(getPreviousPeriodRange('2026-01-01', '2026-03-31')).toEqual({ from: '2025-10-01', to: '2025-12-31' })
+    expect(getPreviousPeriodRange('2025-01-01', '2025-12-31')).toEqual({ from: '2024-01-01', to: '2024-12-31' })
+    expect(getPreviousPeriodRange('2024-02-01', '2024-02-29')).toEqual({ from: '2024-01-01', to: '2024-01-31' })
+    expect(getPreviousPeriodRange('2026-01-01', '2026-01-31')).toEqual({ from: '2025-12-01', to: '2025-12-31' })
+  })
+
+  it('keeps the same number of days for ranges that are not whole months', () => {
+    expect(getPreviousPeriodRange('2026-07-06', '2026-07-12')).toEqual({ from: '2026-06-29', to: '2026-07-05' })
+    expect(getPreviousPeriodRange('2026-01-01', '2026-01-15')).toEqual({ from: '2025-12-17', to: '2025-12-31' })
+  })
+
   it('maps planned and actual cost labels to stable categories', () => {
     expect(normalizeCostCategory('Salario asistentes')).toBe('Nómina')
     expect(normalizeCostCategory('Electricidad')).toBe('Servicios')
