@@ -19,7 +19,8 @@ export function DeleteSupplyDialog({ open, supply, onClose, onFinished }: Delete
   const t = useTranslations();
 
   const remove = async () => {
-    if (!supply) return;
+    // The second click of a double click also arrives, while the dialog closes
+    if (!open || !supply) return;
     const response = await fetch(`/api/supplies/${supply.id}?clinicId=${supply.clinic_id ?? ''}`, {
       method: 'DELETE',
       credentials: 'include',
