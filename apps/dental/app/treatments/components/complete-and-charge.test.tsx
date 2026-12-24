@@ -82,6 +82,12 @@ describe('a treatment in the form', () => {
     const { onCreate } = await openForm({})
     expect(box('paid').value).toBe('')
     expect(box('pending_balance')).toBeNull()
+    expect(screen.getByText('owed')).toBeDefined()
+    // Without a price it would say that nothing is left to charge
+    const price = box('sale_price').value
+    type('sale_price', '')
+    expect(screen.queryByText('owed')).toBeNull()
+    type('sale_price', price)
 
     type('paid', '500')
     await press('common.save')

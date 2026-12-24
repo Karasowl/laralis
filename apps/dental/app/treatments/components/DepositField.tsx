@@ -19,6 +19,7 @@ export function DepositField({ form, errorText }: MoneyFieldsProps) {
   const paid = useWatch({ control, name: 'paid' })
   const salePrice = useWatch({ control, name: 'sale_price' })
   const quantity = useWatch({ control, name: 'quantity' })
+  const hasPrice = Boolean(salePrice)
   const owed = owedCents({ status: 'pending', sale_price: salePrice, paid })
   const owedForAll = sumOfCopies(quantity, centsToPesos(owed))
   const error = errorText('paid')
@@ -48,9 +49,9 @@ export function DepositField({ form, errorText }: MoneyFieldsProps) {
             id="treatment-paid-help"
             className={cn('mt-1', error ? 'text-sm text-destructive' : 'text-xs text-muted-foreground')}
           >
-            {error || (owedForAll === undefined
+            {error || (hasPrice && (owedForAll === undefined
               ? t('owed', { amount: formatCurrency(owed) })
-              : t('owedEach', { amount: formatCurrency(owed), count: quantity ?? 1, total: formatCurrency(owedForAll) }))}
+              : t('owedEach', { amount: formatCurrency(owed), count: quantity ?? 1, total: formatCurrency(owedForAll) })))}
           </p>
         </div>
       </FormGrid>
