@@ -12,7 +12,7 @@ La cadena es esta. Lo que se desgasta un activo cada mes se suma a los costos fi
 
 Se usó la aplicación como la usaría la doctora, en teléfono, tableta y laptop, con los cinco roles, en español y en inglés, en claro y en oscuro. Cada error se reprodujo antes de tocar nada. Si era una cuenta o una ruta, primero se escribió la prueba que fallaba y después el arreglo. Al final de cada arreglo se volvió a usar la pantalla.
 
-Quedaron corregidos 84 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
+Quedaron corregidos 123 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
 
 **Hay que desplegar Convex.** `apps/dental/convex/recurringExpenses.ts` cambió. La app nueva funciona con la versión publicada y la función nueva funciona con la app publicada, así que el orden no importa. Mientras no se despliegue siguen dos fallas de los gastos recurrentes: el día 31 se corre al pasar por un mes corto, y los meses creados solos pierden su vínculo con el costo fijo.
 
@@ -180,6 +180,19 @@ Quedaron corregidos 84 errores, agrupados abajo por pantalla. Los nombres, preci
 - **Causa:** el filtro convertía pesos a centavos y 19.99 por 100 da 1998.9999, que es menos que 1999.
 - **Qué cambió:** el filtro compara en pesos, igual que en Servicios (`df1888a`).
 - **Cómo se comprobó:** en la aplicación, con un insumo de prueba de $19.99, que ahora aparece. Quedó una prueba.
+
+
+### Una falla del servidor se avisaba en inglés
+- **Qué se veía:** si la base de datos fallaba al guardar un servicio o una categoría, el aviso decía "Internal server error".
+- **Causa:** el texto estaba escrito en inglés en ocho rutas.
+- **Qué cambió:** el aviso dice "No se pudo completar. Espera un momento y vuelve a intentarlo", en el idioma de la persona. El motivo técnico se queda en el registro del servidor (`e5a09c2`).
+- **Cómo se comprobó:** dos pruebas que fallaban antes, con la base de datos caída.
+
+### El aviso de falta de permiso salía en inglés y con claves internas
+- **Qué se veía:** quien no podía cambiar algo leía "You do not have permission: services.edit". Pasaba en servicios, insumos y categorías.
+- **Causa:** el texto viene escrito en inglés desde la función que revisa los permisos, que es de otra zona.
+- **Qué cambió:** las rutas contestan "No tienes permiso para acceder a esta función", en el idioma de la persona (`27b8cf1`).
+- **Cómo se comprobó:** tres pruebas que fallaban antes, una por cada grupo de rutas.
 
 ### La lista enseñaba un precio tachado, un recargo y un costo por minuto que no eran los reales
 - **Qué se veía:** Extracción vale $1,200.00 y con $150 de descuento se cobra en $1,050.00, pero la lista tachaba $490.62. Resina vale $899.50 y con 10% se cobra en $809.55, pero tachaba $606.06. Un servicio con recargo cero o sin recargo aparecía con 30%. Un doctor veía "120 minutos x $0.00/min" junto a un costo fijo de $625.20. En el teléfono, el desglose abierto se cerraba solo un segundo después de volver a la app.
@@ -527,7 +540,227 @@ Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar
 - **Qué cambió:** cada mes creado conserva el costo fijo, igual que ya conservaba la campaña y el insumo. **Vive en `convex/recurringExpenses.ts`, así que necesita desplegar Convex.**
 - **Cómo se comprobó:** prueba que fallaba y, en la aplicación, un gasto del 31 de octubre creó el del 30 de noviembre con su costo fijo. Correr el trabajo tres veces lo creó una sola.
 
-Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar. Por ahora están en los mensajes de los commits.
+### Un gasto mensual del día 31 se quedaba para siempre en el 28
+- **Qué se veía:** Un gasto que se repite cada mes el día 31 pasaba al 28 en febrero, y desde ahí todos los meses siguientes salían con día 28.
+- **Causa:** La tarea diaria calculaba cada fecha a partir de la anterior, así que el día elegido se perdía en el primer mes corto.
+- **Qué cambió:** Cada fecha sale del día que eligió la persona y solo se recorta en los meses que no lo tienen. Está en convex/recurringExpenses.ts, así que no llega a producción hasta publicar Convex. (`0ab302e`)
+- **Cómo se comprobó:** 7 pruebas nuevas. En la app, un gasto del día 31 creó los meses siguientes con días 31, 30, 31 y 30.
+
+### Corregir un gasto recurrente volvía a crear meses que ya existían
+- **Qué se veía:** Con un gasto mensual del 15 de agosto ya al día, cambiar solo la descripción hacía que la tarea diaria creara otra vez cuatro meses. Quedaban 9 gastos en lugar de 5.
+- **Causa:** Cada edición recalculaba la siguiente fecha desde la fecha original del gasto, sin mirar los meses ya creados.
+- **Qué cambió:** La siguiente fecha solo cambia si cambia la repetición, y siempre queda después del último mes creado. Antes de este arreglo moví la parte de Convex de las rutas a app/api/expenses/expense-records.ts sin cambiar su comportamiento (9125a5a), porque los archivos pasaban del límite de líneas. (`3820cdb`)
+- **Cómo se comprobó:** En la app, después de cambiar la descripción la siguiente fecha sigue en 2027-01-15, la tarea crea 0 gastos y hay 5. Al pasar al día 5 queda en 2027-01-05. También con pruebas de la ruta.
+
+### El primer mes de un gasto de fin de mes se saltaba
+- **Qué se veía:** Un gasto mensual del 31 de enero quedaba programado para el 31 de marzo y febrero nunca se creaba. Uno anual del 29 de febrero de 2024 quedaba para el 1 de marzo de 2025.
+- **Causa:** La ruta sumaba un mes a la fecha y los días sobrantes pasaban al mes siguiente.
+- **Qué cambió:** La ruta usa la misma regla que la tarea diaria. (`3820cdb`)
+- **Cómo se comprobó:** 31 de enero da 28 de febrero, 30 de enero da 28 de febrero, 31 de agosto da 30 de septiembre y 29 de febrero de 2024 da 28 de febrero de 2025. En pruebas y por la ruta.
+
+### Una persona sin permiso podía lanzar la tarea de gastos recurrentes
+- **Qué se veía:** Una cuenta que solo puede mirar recibía una respuesta correcta y la tarea corría. Si se pedía una clínica inexistente, corría la clínica propia.
+- **Causa:** La opción de lanzarla a mano no revisaba el permiso de crear gastos ni que la clínica resuelta fuera la pedida.
+- **Qué cambió:** Pide el permiso de crear gastos y rechaza una clínica a la que la persona no tiene acceso. (`87f7683`)
+- **Cómo se comprobó:** 4 pruebas nuevas. En la app los dos casos responden ahora 403.
+
+### Un gasto podía cambiar las existencias de otra clínica
+- **Qué se veía:** Al mandar el identificador de un insumo de otra clínica, el gasto se guardaba y las existencias de esa otra clínica cambiaban.
+- **Causa:** La ruta no revisaba a qué clínica pertenecen el insumo, el costo fijo y la campaña.
+- **Qué cambió:** Los tres se buscan dentro de la clínica del gasto. Si no están, no se guarda y se explica por qué. (`ef87b13`)
+- **Cómo se comprobó:** Reproducido antes con dos clínicas de prueba. Ahora responde 400 con "Ese insumo ya no está en esta clínica. Elige otro o quita el vínculo." y las existencias ajenas no se mueven. También con pruebas.
+
+### Corregir una compra dejaba mal las existencias del insumo
+- **Qué se veía:** Con 40 guantes, comprar 2 cajas de 100 deja 240. Si ya solo quedan 70 y la persona corrige la compra a 3 cajas, deben quedar 170. La cuenta anterior dejaba 300.
+- **Causa:** Se quitaba toda la compra anterior sin bajar de cero y luego se sumaba la nueva, así que reaparecían las piezas ya usadas.
+- **Qué cambió:** Solo se suma o se resta la diferencia. Las existencias se cuentan en porciones, igual que en la pantalla de Insumos. (`425d401`)
+- **Cómo se comprobó:** En pruebas y en la app: 70 más una caja da 170, cambiar la compra a otro insumo mueve las porciones, y quitar el insumo o borrar el gasto las devuelve. La cuenta está escrita como ejemplo en el código y en la prueba.
+
+### Corregir solo el precio no cambiaba el último precio de compra del insumo
+- **Qué se veía:** Una compra de 3 cajas corregida a 600.00 seguía mostrando 133.33 por caja como último precio, en lugar de 200.00.
+- **Causa:** El último precio solo se guardaba cuando cambiaban la cantidad o el insumo.
+- **Qué cambió:** El último precio se lee otra vez de la compra más reciente cuando cambia lo comprado o lo pagado, y también al borrar el gasto. (`425d401`)
+- **Cómo se comprobó:** En la app, al corregir el monto a 600.00 el insumo pasa a 200.00 por caja. También con pruebas.
+
+### El equipo creado desde un gasto valía cero en Activos
+- **Qué se veía:** Un equipo de 12,000.00 a 5 años registrado como gasto no sumaba a la inversión ni a la depreciación, y bajaba a 32 el promedio de meses.
+- **Causa:** El gasto guardaba el precio y la vida del equipo con otros nombres que la pantalla de Activos no leía.
+- **Qué cambió:** Se guardan los mismos campos que guarda Activos, y también los anteriores por si algo los lee. (`944cb40`)
+- **Cómo se comprobó:** En la app la depreciación mensual pasa de 2,100.00 a 2,300.00 (12,000 entre 60 meses son 200) y la inversión de 114,000.00 a 126,000.00.
+
+### El formulario rechazaba las categorías creadas por la clínica
+- **Qué se veía:** Al elegir una categoría propia, por ejemplo Fletes y mensajería, el gasto no se guardaba.
+- **Causa:** La ruta solo conocía las categorías que trae la app.
+- **Qué cambió:** Acepta también las de la clínica. Si la categoría ya no existe lo dice. (`03d362c`)
+- **Cómo se comprobó:** En la app se guarda con su categoría (201). Una inventada responde "Esa categoría ya no existe. Elige otra." También con pruebas.
+
+### Al filtrar desaparecían gastos
+- **Qué se veía:** Al filtrar por recurrentes o por compras que movieron existencias no salían los gastos que no tenían esa marca guardada. Los gastos del mismo día salían sin orden fijo y la lista se cortaba en 3,000.
+- **Causa:** El filtro comparaba con falso y a esos registros les faltaba el dato. Al crear un gasto tampoco se guardaba la marca auto_processed, que es la falta 13 del archivo de pendientes de Convex.
+- **Qué cambió:** La falta del dato cuenta como no, el más reciente va primero, los montos se comparan en centavos exactos, el límite sube a 10,000 y cada gasto nuevo guarda la marca. (`4e541dc`)
+- **Cómo se comprobó:** 4 pruebas nuevas y la lista en la app con los mismos filtros.
+
+### Las gráficas no coincidían con la lista filtrada
+- **Qué se veía:** Con un filtro puesto, la lista mostraba unos gastos y las gráficas por categoría y por mes sumaban otros.
+- **Causa:** Las gráficas solo leían las fechas y no los demás filtros.
+- **Qué cambió:** Usan los mismos filtros que la lista. (`9b65e1b`)
+- **Cómo se comprobó:** Con 5 juegos de filtros coinciden la cantidad y el total. El plan de diciembre da 33,750.50 y el de los días 1 a 23 da 25,040.69, igual que a mano. 3 pruebas nuevas.
+
+### Los avisos fallaban en precios, insumos y fin de mes
+- **Qué se veía:** El aviso de cambio de precio nunca salía, el contador de insumos bajos se quedaba en 5, los textos estaban solo en español, el mes se cortaba con la hora universal y en modo oscuro las tarjetas se veían claras.
+- **Causa:** Comparaba con un campo que no existe, recortaba la lista antes de contar y usaba fechas universales.
+- **Qué cambió:** Compara el precio del catálogo con el de la última compra, cuenta todos los insumos bajos, usa el mes de la clínica y traduce los mensajes. Sin gastos ya no sale el aviso de 100% por debajo. (`fe67379`)
+- **Cómo se comprobó:** Guantes de 189.90 a 237.38 muestra +25%. Visto en claro, en oscuro y en los dos idiomas. 4 pruebas nuevas.
+
+### Quitar el insumo, el costo fijo o la campaña de un gasto no hacía nada
+- **Qué se veía:** La persona quitaba el vínculo, la app decía que se había guardado y el gasto seguía igual, con las existencias sin devolver.
+- **Causa:** El formulario mandaba el campo vacío como si no existiera.
+- **Qué cambió:** Lo que la persona quita se manda como vacío y se borra. (`6009aa5`)
+- **Cómo se comprobó:** En la app, al quitar los tres vínculos quedan vacíos en la base y las existencias regresan. Pruebas nuevas del envío.
+
+### Opciones del formulario con palabras internas e incompletas
+- **Qué se veía:** Se leía "Renta del consultorio (rent)", solo se ofrecían 200 insumos y una persona en inglés veía las categorías en español.
+- **Causa:** Las opciones se armaban con el valor guardado y pedían una lista cortada.
+- **Qué cambió:** Se muestran los nombres en el idioma de la persona y todas las opciones. La búsqueda de la categoría usa la misma lista que el formulario (239ecca, sin cambio visible). (`bc6fdde`)
+- **Cómo se comprobó:** Opciones leídas en pantalla a 1280 en español y a 360 en inglés.
+
+### El formulario cambiaba lo escrito y guardaba gastos a medias
+- **Qué se veía:** 0.50 se veía como .50 y 0.05 se volvía 5. Un año escrito 26 se guardaba como 0026. Un insumo sin cantidad o un equipo sin datos se omitían sin avisar.
+- **Causa:** El campo convertía el número en cada tecla y las reglas no revisaban esos casos.
+- **Qué cambió:** Se conserva lo que la persona escribe, se convierte al guardar y cada falta se dice junto a su campo. El día de repetición solo aparece en la mensual, porque en las demás no hacía nada. (`8548dc8`)
+- **Cómo se comprobó:** Tecleado y pegado real de "$1,234.50", que se guarda como 123450 centavos, a 360 y a 1280. Los años 26 y 20266 ya no se guardan. Pruebas nuevas del formulario y de las reglas.
+
+### Los errores al guardar salían en inglés o sin explicar
+- **Qué se veía:** Cuando el servidor rechazaba un gasto, la persona leía un texto técnico en inglés.
+- **Causa:** Las rutas respondían con mensajes fijos y la pantalla los mostraba tal cual.
+- **Qué cambió:** Las rutas explican el motivo en el idioma de la persona. Ante un fallo inesperado la pantalla muestra su propio texto. (`d7eea75`)
+- **Cómo se comprobó:** Con respuestas 500 de tres tipos se lee "No se pudo eliminar el gasto." y "No se pudo actualizar el gasto."
+
+### Con textos largos no se veían el monto ni el menú
+- **Qué se veía:** Un concepto de 200 caracteres estiraba la tabla a 2749 px dentro de una caja de 940, y en el teléfono no se sabía qué gasto era recurrente.
+- **Causa:** Las celdas no permitían partir ni recortar el texto.
+- **Qué cambió:** Los textos largos se recortan o bajan de línea, el teléfono muestra la marca Recurrente y el menú de cada fila dice a qué gasto pertenece. (`61cfceb`)
+- **Cómo se comprobó:** La tabla mide 940 en su caja de 940. Con montos de 9,999,999.99 nada se corta.
+
+### El filtro por monto buscaba cantidades equivocadas
+- **Qué se veía:** Al escribir 19.99 se pedían 100, 1900, 1989.9999 y 1998.9999 centavos, una vez por tecla. Además "Todo el tiempo" escondía los gastos con fecha de los próximos días.
+- **Causa:** Multiplicaba sin redondear y buscaba en cada tecla. El periodo terminaba hoy.
+- **Qué cambió:** Busca una sola vez, al terminar de escribir, con centavos exactos. "Todo el tiempo" ya no pone fecha final. (`797f232`)
+- **Cómo se comprobó:** Una sola petición con 1999. Con "Todo el tiempo" volvieron a salir los 6 movimientos, antes se veían 5.
+
+### Botones, contador y ventana de borrar en inglés o con claves internas
+- **Qué se veía:** Una persona en español leía "Cancel" y junto a la tabla salía expenses.expenses.title. Había 3 tarjetas en una cuadrícula de 4.
+- **Causa:** Faltaba pasar los textos a las ventanas compartidas y la clave estaba repetida.
+- **Qué cambió:** Todos los textos salen en el idioma de la persona, la ventana de borrar dice qué gasto es y las tarjetas ocupan el ancho. (`07bea55`)
+- **Cómo se comprobó:** Visto en español y en inglés a 360 y a 1280. Son los dos errores que venían confirmados en la lista.
+
+### La pantalla mostraba ceros cuando no había podido cargar
+- **Qué se veía:** Si fallaba la carga se leía "$0.00", "0 movimientos", "Plan sin configurar" y "Aún no hay gastos", sin ningún aviso.
+- **Causa:** Un fallo se trataba igual que una lista vacía.
+- **Qué cambió:** Se dice que no se pudieron cargar los gastos, con un botón para reintentar. Mientras llegan los datos se ven marcadores de carga. (`f5fba81`)
+- **Cómo se comprobó:** Con la red cortada y con respuestas de 4 segundos en 4G lento, a 360 y a 1280, nunca aparecen esos ceros.
+
+### Los gastos de un filtro aparecían bajo otro
+- **Qué se veía:** Al elegir Servicios y enseguida Mantenimiento con internet lento, bajo Mantenimiento aparecía la Renta de 18,500.00.
+- **Causa:** La respuesta atrasada del primer filtro reemplazaba a la del segundo.
+- **Qué cambió:** Cada respuesta se queda con su filtro y la atrasada ya no se muestra. (`f5fba81`)
+- **Cómo se comprobó:** Reproducido retrasando la primera respuesta. Pruebas nuevas del hook.
+
+### No se entendía a dónde iba un gasto guardado fuera de los filtros
+- **Qué se veía:** Con un filtro puesto, el gasto nuevo no aparecía y parecía que no se había guardado. Buscar papeleria sin acento tampoco encontraba Papelería.
+- **Causa:** El aviso no miraba los filtros y la búsqueda comparaba letra por letra.
+- **Qué cambió:** El aviso dice que los filtros lo esconden y ofrece quitarlos. La búsqueda ignora acentos y mira concepto, proveedor y categoría. (`f5fba81`)
+- **Cómo se comprobó:** En la app a 360 y a 1280.
+
+### La ventana de borrar anunciaba un cambio de existencias que no ocurría
+- **Qué se veía:** Al borrar un mes creado por la tarea diaria se avisaba que bajarían las existencias, y no bajaban.
+- **Causa:** El aviso solo miraba si el gasto tenía insumo, no si lo había sumado.
+- **Qué cambió:** Solo se avisa cuando ese gasto sí sumó existencias. (`da8b524`)
+- **Cómo se comprobó:** En la app con un gasto original y con uno creado por la tarea.
+
+### En una tableta no se veía el monto de los gastos
+- **Qué se veía:** A 768 de ancho el monto quedaba cortado detrás del menú de la fila. A 1024 la columna del monto quedaba oculta por completo.
+- **Causa:** La tabla medía 742 y 915 px dentro de una caja de 684.
+- **Qué cambió:** La categoría y la marca de recurrente se muestran bajo el concepto hasta que hay ancho para sus columnas. (`3fcda1a`)
+- **Cómo se comprobó:** Con 305 gastos, 0 de 50 montos ocultos a 768, 844x390, 1024 y 1280. A 320, 360 y 390 tampoco hay desborde.
+
+### El botón de guardar quedaba fuera de la pantalla
+- **Qué se veía:** En un teléfono acostado de 844x390, y en uno de 320x568, el botón de guardar quedaba debajo del borde y no se podía tocar.
+- **Causa:** La ventana compartida recorta el pie cuando el formulario es más alto que la pantalla.
+- **Qué cambió:** Solo se desliza el formulario y el pie queda fijo. (`82cd644`)
+- **Cómo se comprobó:** El botón queda entre 302 y 346 px a 844x390, entre 448 y 492 a 320x568 y entre 620 y 664 a 360x740.
+
+### La dueña veía Acceso Denegado por un fallo de red
+- **Qué se veía:** Si fallaba la lectura de permisos, la dueña leía que no tenía permiso para ver Gastos.
+- **Causa:** No poder leer los permisos se trataba igual que no tenerlos.
+- **Qué cambió:** Si no se pudieron leer, la pantalla se muestra y el servidor sigue decidiendo. Quien no tiene permiso lo sigue viendo negado. (`be1512b`)
+- **Cómo se comprobó:** Con la petición cortada a 1280 y con error 500 a 360 la página funciona. Admin y viewer siguen viendo el aviso.
+
+### Quien no tiene acceso veía un error de carga antes del aviso
+- **Qué se veía:** Una cuenta sin permiso leía durante unos 350 ms que no se pudieron cargar los gastos, y después que no tiene permiso.
+- **Causa:** El rechazo del servidor llegaba antes que la lista de permisos.
+- **Qué cambió:** El error de carga espera a saber los permisos. (`1b59dd5`)
+- **Cómo se comprobó:** Medido cuadro por cuadro, ya no aparece.
+
+### Faltaban acentos en el filtro de fechas
+- **Qué se veía:** Decía Ultimos 7 dias.
+- **Causa:** El texto en español estaba escrito sin acentos.
+- **Qué cambió:** Últimos 7 días, Últimos 30 días y Últimos 90 días. (`d11f9f2`)
+- **Cómo se comprobó:** Visto en la pantalla.
+
+### La rueda del ratón cambiaba el monto
+- **Qué se veía:** Al bajar por el formulario con la rueda, 1250.50 se volvía 1250.47, el día 10 pasaba a 7 y la vida de 5 años a 2, sin que nadie lo notara.
+- **Causa:** El navegador cambia el número del campo activo cuando la rueda gira encima.
+- **Qué cambió:** El campo se suelta al girar la rueda y conserva lo escrito. (`29c7bc3`)
+- **Cómo se comprobó:** En la app a 1280 y con una prueba nueva.
+
+### Con mala señal se guardaba dos veces el mismo gasto
+- **Qué se veía:** El servidor guardaba, la respuesta se perdía, la persona volvía a pulsar guardar y quedaban 2 gastos de 500.00 y 200 guantes en lugar de 100.
+- **Causa:** El segundo intento llegaba como un gasto nuevo.
+- **Qué cambió:** El formulario manda un identificador que se repite solo mientras el mismo contenido no tuvo respuesta, y el servidor devuelve el gasto que ya tiene. Nunca escribe sobre un gasto de otra clínica. (`06a8048`)
+- **Cómo se comprobó:** Cortando la respuesta después de guardar, a 360 y a 1280, queda 1 gasto y 100 guantes. 3 pruebas nuevas.
+
+### Después de un fallo la lista mostraba gastos ya borrados
+- **Qué se veía:** Si se perdía la respuesta de un borrado, la pantalla seguía con "Total gastado $50.00" y el servidor ya no tenía ninguno.
+- **Causa:** Al fallar no se volvía a leer la lista.
+- **Qué cambió:** Después de cualquier fallo se vuelve a leer. (`edf2cab`)
+- **Cómo se comprobó:** En la app queda en 0 movimientos. Prueba nueva.
+
+### El teclado se quedaba detrás de las ventanas
+- **Qué se veía:** Al abrir el formulario con Enter, Tab recorría los filtros y los 50 menús de la tabla que estaban tapados.
+- **Causa:** La ventana compartida cancela el paso del teclado a su interior.
+- **Qué cambió:** El teclado entra al formulario y vuelve al botón que lo abrió, con la misma pieza que ya usaba Servicios. (`4c949bc`)
+- **Cómo se comprobó:** A 1280 y a 360: Tab va a fecha, monto y concepto, y Escape regresa a "Registrar gasto" o al menú de la fila.
+
+### Un vínculo que ya no está en las listas se veía vacío
+- **Qué se veía:** Si el insumo, el costo fijo o la campaña del gasto ya no estaban en la lista, aparecían tres casillas en blanco.
+- **Causa:** La lista no tenía esa opción y no había texto para ese caso.
+- **Qué cambió:** Dice "Se conserva como estaba". (`8bb1db6`)
+- **Cómo se comprobó:** En los dos idiomas, y al guardar el vínculo se conserva. Prueba nueva.
+
+### El formulario no ofrecía insumos ni costos fijos si no se leían los permisos
+- **Qué se veía:** Con la lectura de permisos fallida, las dos listas solo tenían la opción de no vincular.
+- **Causa:** Esas listas seguían usando la regla vieja de permisos.
+- **Qué cambió:** Usan la misma regla que la pantalla. (`38384fd`)
+- **Cómo se comprobó:** Con la petición cortada pasan de 1 opción a 4 costos fijos y 5 insumos, contando la opción de no vincular.
+
+### Un guardado lento cerraba el siguiente formulario
+- **Qué se veía:** Con internet lento la persona cerraba la ventana mientras se guardaba, empezaba otro gasto, y al llegar la respuesta del primero se cerraba el segundo y se perdía lo escrito.
+- **Causa:** La respuesta cerraba la ventana que estuviera abierta, sin mirar si era la suya.
+- **Qué cambió:** Cada guardado solo cierra su propia ventana, con la pieza que ya usan Activos y Costos fijos. (`907f976`)
+- **Cómo se comprobó:** Con respuestas de 7 segundos, a 360 y a 1280, el segundo formulario sigue abierto con "200" y "Segundo", y se guardan los dos. También al editar.
+
+### Las ventanas se vaciaban mientras se cerraban
+- **Qué se veía:** Al cancelar una edición se veía por un momento el formulario vacío con la opción de crear un activo. La ventana de borrar perdía su texto y en inglés mostraba Procesando.
+- **Causa:** El gasto elegido se borraba de la memoria antes de terminar el cierre.
+- **Qué cambió:** El gasto se conserva hasta que la ventana termina de cerrarse, y la confirmación solo actúa una vez. (`61d963e`)
+- **Cómo se comprobó:** Medido cuadro por cuadro. Cancelar a medias y volver a abrir muestra siempre los datos correctos, y el doble clic en eliminar manda un solo borrado.
+
+### Mensajes de depuración en las rutas de gastos
+- **Qué se veía:** El registro del servidor se llenaba con avisos internos en cada gasto.
+- **Causa:** Quedaron de una revisión anterior.
+- **Qué cambió:** Se quitaron 8. Los dos de la tarea diaria se quedan porque sirven para saber si corrió. (`d3e7e47`)
+- **Cómo se comprobó:** Búsqueda en los archivos y pruebas de las rutas.
 
 ## Los cinco usos reales
 
@@ -620,6 +853,24 @@ Con un mínimo de 10 guantes, la pantalla avisa cuando quedan 10. Un documento d
 - **Opción B:** avisar cuando baje del mínimo.
 - **Recomiendo A** y corregir el documento. Avisar un poco antes le da tiempo de comprar.
 
+### 14. Con qué comparar el aviso de presupuesto del mes
+La aplicación reparte el plan del mes por días. Un consultorio planea $33,750.50 de costos fijos en diciembre. El día 1 paga la renta de $18,500 y el 15 los sueldos de $15,000. Lleva $33,500, menos que el plan del mes. El 23 de diciembre la aplicación calcula que a esa fecha tocaban $25,040.69 y avisa "33.8% por encima del presupuesto".
+- **Opción A:** comparar con lo que toca hasta hoy, como ahora. Avisa pronto y da falsas alarmas, porque la renta y los sueldos se pagan de golpe.
+- **Opción B:** comparar con el plan de todo el mes. Avisa solo cuando de verdad se pasó.
+- **Recomiendo B.** Un aviso que sale casi cada mes deja de leerse.
+
+### 15. Corregir o borrar el gasto con el que se compró un equipo
+Un compresor de $12,000 a 5 años se registra como gasto y aparece en Activos con $200 de desgaste al mes. Si después el gasto se corrige a $10,000 o se borra, en Activos sigue el compresor de $12,000 y sigue sumando $200 al costo por minuto.
+- **Opción A:** dejarlos separados y avisar, al corregir o borrar el gasto, que el equipo sigue en Activos.
+- **Opción B:** cambiar o borrar también el equipo.
+- **Recomiendo A.** El equipo pudo corregirse a mano, y borrarlo sin que la persona lo vea cambia sus costos.
+
+### 16. Volver a activar un gasto recurrente que estaba cancelado
+Un gasto mensual de $500 del 15 de agosto se cancela, y en diciembre se activa otra vez. La aplicación crea septiembre, octubre, noviembre y diciembre, $2,000 que quizá nunca se pagaron.
+- **Opción A:** crear los meses en que estuvo parado, como ahora. Sirve a quien lo canceló por error.
+- **Opción B:** seguir desde la próxima fecha, el 15 de enero. Un gasto nuevo con fecha pasada seguiría creando sus meses.
+- **Recomiendo B.** Cancelar casi siempre quiere decir que esos meses no se pagaron.
+
 ## Errores en archivos de otra zona
 
 No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se propone. Las rutas parten de `apps/dental`.
@@ -631,10 +882,15 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### base-visual
 
+- `app/styles/base.css:174-178`. En modo oscuro todos los botones se ponen grises al pasar el ratón, también el azul de guardar y el rojo de eliminar. En el teléfono se quedan grises después de tocarlos. Propuesta: aplicar la regla solo a botones sin color propio y dentro de `@media (hover: hover)`.
+- `components/ui/date-range-picker.tsx:114-128,163`. Con la aplicación en inglés el calendario sale en español. A 1280x800 el panel se sale por arriba y se corta "Hoy". "Todo el tiempo" y "Este año" terminan hoy y esconden lo que tiene fecha posterior. En Gastos ya se compensó. Propuesta: leer el idioma con `useLocale`, no mandar fecha final en "Todo el tiempo" y limitar el alto.
+- `components/ui/form-field.tsx:314`. "No options available" está fijo en inglés. `messages/es.json:130`: "Jovenes" no lleva acento.
+- `hooks/use-api.ts:85,101`. Si la dirección cambia mientras una respuesta viene en camino, la respuesta vieja reemplaza a la nueva. Después de una falla los datos quedan vacíos y la lista parece no tener nada.
 - `components/layouts/MobileHeader.tsx:27-48`, con el logo de `AppLayout.tsx:101-116`. **A 320 y 360 de ancho el botón del menú queda fuera de la pantalla** y el teléfono no tiene otra navegación. A 390 sale cortado. Reproducir: cualquier pantalla a 360 con un espacio y una clínica que sumen unas 25 letras, el botón va de 370 a 414. Propuesta probada en el navegador: `min-w-0 flex-1 overflow-hidden` en la caja del logo, `shrink-0` en la de los botones y `min-w-0` en el enlace. Sus nombres para lector de pantalla están en inglés.
 - `components/ui/form-modal.tsx:104`. En pantallas bajas los botones de guardar y cancelar no se alcanzan. Reproducir: Nuevo tratamiento a 844x390. Propuesta: `flex flex-col` en el contenido. Las ventanas de costos ya lo piden por su cuenta.
 - `components/ui/form-modal.tsx:60,61,111,216`, `mobile-modal.tsx:108` y `dialog.tsx:72`. Textos en inglés por defecto: "Cancel", "Save", "Close" y "Dialog content". Propuesta: `common.cancel`, `common.save` y `common.close`.
 - `components/ui/form-modal.tsx`. Un toque fuera de la ventana, Escape o el botón Atrás del teléfono cierran y se pierde lo escrito, sin preguntar.
+- `components/ui/form-modal.tsx`, pie de la ventana. Con el teclado del teléfono abierto (360x420) los dos botones apilados ocupan 140 puntos y del formulario se ven 109. Se puede escribir y llegar al final, pero incómodo. Propuesta: los dos botones en una sola línea cuando la pantalla es baja.
 - `components/ui/mobile-modal.tsx:87-94`. Al abrir una ventana con el teclado, el tabulador sigue en la página de atrás. Propuesta: `contentRef.current?.focus({ preventScroll: true })` después de `preventDefault`. En costos se resolvió con `app/services/components/FocusedContent.tsx`, que entonces sobraría.
 - `components/ui/mobile-modal.tsx:78,105-109,178`. La X mide 20x20 y el pie se corta entre 7 y 13 puntos en pantallas cortas. Propuesta: 44x44 y columna flexible con `min-h-0`.
 - `components/ui/alert-dialog.tsx:21,39`. Una confirmación abierta desde un formulario queda detrás, porque usa `z-50` y el formulario `z-80`. Propuesta: `z-[90]` y `z-[100]`.
@@ -657,6 +913,7 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### pacientes
 
+- Altas de pacientes y de tratamientos. Con mala señal, si el servidor guarda y la respuesta se pierde, volver a tocar Guardar puede crear lo mismo dos veces, como pasaba en Gastos. No se probó ahí. Propuesta: usar `useDialogSave` de `app/assets/use-dialog-save.ts`, que repite el identificador, y que la ruta devuelva el registro que ya tiene.
 - `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`.
 - `app/treatments/page.tsx:679,703`. Al editar un tratamiento, el precio y el saldo se redondean a pesos enteros. Uno de $809.55 queda en $810.00 con solo abrir y guardar. Propuesta: `price_cents / 100` sin redondear.
 - `app/treatments/page.tsx:277` y `TreatmentForm.tsx`. Al elegir un servicio, el precio dice $0 y el margen 60, sea cual sea el servicio. Al guardar sí usa el del servicio. Propuesta: llenar los dos campos al elegir.
@@ -676,6 +933,7 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### configuracion
 
+- `contexts/workspace-context.tsx:272-276,440-460`. **Con mala señal, si falla una sola vez la lista de espacios de trabajo, la aplicación cree que la persona no tiene clínica y la manda a la bienvenida que ofrece crear una.** Reproducir: con la sesión iniciada abrir `/expenses` y cortar la primera petición a `/api/workspaces?list=true`. Propuesta: redirigir solo cuando el servidor contestó una lista vacía, y si falló mostrar un botón para intentar de nuevo.
 - `app/api/setup/status/route.ts:51-52`. Dice que no hay costos fijos ni activos cuando los guardados no traen la marca `is_active`. Propuesta: contar todo lo que no tenga `is_active` en `false`.
 - `contexts/workspace-context.tsx:330-341` con `GET /api/clinics`. A un miembro se le listan clínicas que no puede abrir y se escoge la primera, así que todo contesta 403.
 - `hooks/use-current-clinic.ts` y `hooks/use-permissions.ts`. Usan la clínica guardada en el navegador, que otra pestaña pudo cambiar, y no la del encabezado. Además se piden de nuevo en cada pantalla. En costos se resolvió con `components/pricing/use-screen-clinic.ts`.
@@ -700,7 +958,14 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### lara
 
+- `lib/ai/actions/analytics-actions.ts:98,116`. El punto de equilibrio de Lara se calcula con cero de depreciación para los equipos registrados en Activos, porque lee otros nombres de campo. Visto en el código, sin ejecutarlo. Propuesta: usar la lectura de `app/api/assets/asset-record.ts`.
+- `app/api/actions/create-expense/route.ts:58` y `lib/ai/actions/pricing-actions.ts:833`. Lara acepta una categoría de otra clínica al registrar un gasto. Propuesta: rechazarla como hace `app/api/expenses/expense-links.ts`.
 - `lib/ai/actions/pricing-actions.ts:128-135,327-337`. Al cambiar un precio escribe solo `price_cents`. Si el servicio tiene descuento, el precio anterior queda viejo y la siguiente edición lo regresa. Debe escribir también `original_price_cents` y `final_price_with_discount_cents`.
+
+### Otras piezas
+
+- `hooks/use-campaigns.ts:30`. No dice de qué clínica pide las campañas. Con otra pestaña en otra clínica, el formulario de gastos ofrece campañas ajenas. El servidor ya las rechaza al guardar. Propuesta: agregar `clinicId` a la dirección.
+- `convex/lib/recurringDates.ts:66` y `lib/calc/recurringDates.test.ts:61`. `advanceNextDue` ya no la usa nadie y su prueba exige el error viejo, que el día 31 se quede en 28. Propuesta: borrar las dos.
 
 ## Cómo probarlo
 
