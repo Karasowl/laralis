@@ -136,7 +136,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       key: 'minutes',
       label: t('fields.duration'),
       // The first one to go when the screen is a little short
-      className: `${CELL} hidden min-[1360px]:table-cell`,
+      className: `${CELL} hidden min-[1400px]:table-cell`,
       render: (value) => <span className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</span>,
     }
 
@@ -231,8 +231,7 @@ function NotesCell({ treatment }: { treatment: Treatment }) {
           : t('fields.notes')}
       >
         {balanceCents > 0 && (
-          <Badge variant="warning" className="gap-1 whitespace-nowrap text-xs">
-            <Wallet className="h-3 w-3" />
+          <Badge variant="warning" className="whitespace-nowrap text-xs">
             {t('owes', { amount: formatCurrency(balanceCents) })}
           </Badge>
         )}

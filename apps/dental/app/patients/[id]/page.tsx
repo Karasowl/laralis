@@ -214,6 +214,9 @@ const STATUS_COLORS = {
   refunded: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
 } as const
 
+/** Less side space than the shared table, so the state is seen whole next to the side menu */
+const CELL = 'lg:px-3'
+
 function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: History) {
   const t = useTranslations()
   const formatDay = usePatientDate()
@@ -222,26 +225,31 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
   const date: Column<Treatment> = {
     key: 'treatment_date',
     label: t('treatments.fields.date'),
+    className: CELL,
     render: (value) => <Cell icon={Calendar}>{formatDay(value)}</Cell>,
   }
   const service: Column<Treatment> = {
     key: 'service.name',
     label: t('treatments.fields.service'),
+    className: CELL,
     render: (value) => <Cell icon={Activity}>{value || t('common.notAvailable')}</Cell>,
   }
   const minutes: Column<Treatment> = {
     key: 'minutes',
     label: t('fields.duration'),
+    className: CELL,
     render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</Cell>,
   }
   const price: Column<Treatment> = {
     key: 'price_cents',
     label: t('treatments.fields.price'),
+    className: CELL,
     render: (value) => <div className="whitespace-nowrap text-right font-semibold">{formatCurrency(value || 0)}</div>,
   }
   const status: Column<Treatment> = {
     key: 'status',
     label: t('treatments.fields.status'),
+    className: CELL,
     render: (_value, treatment) => {
       const shown = treatment.is_refunded ? 'refunded' : treatment.status
       return (
@@ -264,19 +272,22 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
           action={<Button onClick={() => fetchTreatments()}>{t('treatments.retry')}</Button>}
         />
       ) : (
-        <DataTable
-          columns={[date, service, minutes, price, status]}
-          mobileColumns={[date, service, price, status]}
-          data={treatments}
-          loading={loading && treatments.length === 0}
-          showCount
-          countLabel={t('treatments.listed', { count: treatments.length })}
-          emptyState={{
-            icon: Activity,
-            title: t('patients.no_treatments_title'),
-            description: t('patients.no_treatments_description'),
-          }}
-        />
+        // The shared table is never narrower than 700, and a tablet has a little less inside this card
+        <div className="[&_table]:min-w-0">
+          <DataTable
+            columns={[date, service, minutes, price, status]}
+            mobileColumns={[date, service, price, status]}
+            data={treatments}
+            loading={loading && treatments.length === 0}
+            showCount
+            countLabel={t('treatments.listed', { count: treatments.length })}
+            emptyState={{
+              icon: Activity,
+              title: t('patients.no_treatments_title'),
+              description: t('patients.no_treatments_description'),
+            }}
+          />
+        </div>
       )}
     </Card>
   )
