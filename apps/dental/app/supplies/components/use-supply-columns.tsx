@@ -82,8 +82,8 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
     sortable: false,
     sticky: 'right',
     render: (_value, supply) => (
-      // On a phone the button needs 44 px to be easy to touch
-      <div className="max-md:[&>button]:h-11 max-md:[&>button]:w-11">
+      // 44 px are easy to touch, and the margin keeps the rows of the table low
+      <div className="md:-my-1.5 [&>button]:h-11 [&>button]:w-11">
         <ActionDropdown
           triggerLabel={`${t('common.actions')}: ${supply.name}`}
           actions={[

@@ -131,7 +131,7 @@ export function SupplyFormModal({
             {canManageCategories && (
               <button
                 type="button"
-                className="min-h-11 justify-self-start text-xs text-primary hover:underline sm:min-h-0"
+                className="min-h-11 justify-self-start text-xs text-primary hover:underline"
                 onClick={() => setManagingCategories(true)}
               >
                 {t('services.manage_categories')}
