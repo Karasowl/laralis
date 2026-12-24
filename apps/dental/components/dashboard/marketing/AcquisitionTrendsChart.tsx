@@ -2,12 +2,13 @@
 
 import { useTranslations } from 'next-intl'
 import { AlertCircle, TrendingUp } from 'lucide-react'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
 import { HelpTip } from '../panel/HelpTip'
+import { KeyboardChart } from '../panel/KeyboardChart'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
 import type { AcquisitionView } from './marketing-view'
 
@@ -54,8 +55,13 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
             ]}
           />
           <div className="relative h-56 text-muted-foreground md:h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={view.points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+            <KeyboardChart>
+              <LineChart
+                data={view.points}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label={t('acquisition_trends')}
+              >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="label" tick={AXIS_TICK} tickFormatter={unbrokenLabel} minTickGap={16} />
                 <YAxis tick={AXIS_TICK} allowDecimals={false} width={36} />
@@ -99,7 +105,7 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
                   activeDot={{ r: 6 }}
                 />
               </LineChart>
-            </ResponsiveContainer>
+            </KeyboardChart>
             {isEmpty && <ChartEmptyNote>{t('no_new_patients')}</ChartEmptyNote>}
           </div>
         </div>

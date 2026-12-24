@@ -3,13 +3,14 @@
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle, DollarSign } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { calculatePercentageChange } from '@/lib/calc/metrics'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
 import { HelpTip } from '../panel/HelpTip'
+import { KeyboardChart } from '../panel/KeyboardChart'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES } from '../panel/tones'
 import type { CacView } from './marketing-view'
@@ -66,8 +67,13 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
             ]}
           />
           <div data-testid="cac-trend-chart" className="relative h-56 text-muted-foreground md:h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={view.points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+            <KeyboardChart>
+              <AreaChart
+                data={view.points}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label={t('cac_evolution')}
+              >
                 <defs>
                   <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={CAC_COLOR} stopOpacity={0.3} />
@@ -114,7 +120,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
                   dot={drawn === 1 ? { r: 4, fill: CAC_COLOR, fillOpacity: 1 } : false}
                 />
               </AreaChart>
-            </ResponsiveContainer>
+            </KeyboardChart>
             {!hasSpend && <ChartEmptyNote>{t('cac_no_spend')}</ChartEmptyNote>}
           </div>
         </div>

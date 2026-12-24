@@ -1,11 +1,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from './panel/ChartTooltip'
+import { KeyboardChart } from './panel/KeyboardChart'
 import { usePanelCurrency } from './panel/PanelCurrency'
 
 export type ChartGranularity = 'day' | 'week' | 'biweek' | 'month'
@@ -67,8 +68,13 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
         {/* The chart takes the height of the card next to it instead of leaving a gap below */}
         <div className="relative min-h-[200px] flex-1 sm:min-h-[260px] lg:min-h-[300px]">
           <div className="absolute inset-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+            <KeyboardChart>
+              <AreaChart
+                data={data}
+                margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label={tChart('title')}
+              >
                 <defs>
                   <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor={REVENUE_COLOR} stopOpacity={0.8} />
@@ -111,7 +117,7 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
                   />
                 ))}
               </AreaChart>
-            </ResponsiveContainer>
+            </KeyboardChart>
           </div>
           {isEmpty && <ChartEmptyNote>{tChart('empty')}</ChartEmptyNote>}
         </div>
