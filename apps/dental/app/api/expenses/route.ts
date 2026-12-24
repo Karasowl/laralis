@@ -115,10 +115,6 @@ export const POST = withPermission('expenses.create', async (request, context) =
     let normalizedAmountCents = typeof rawBody.amount_cents === 'number' ? Math.round(rawBody.amount_cents) : undefined
     if (typeof amount_pesos === 'number') {
       normalizedAmountCents = Math.round(amount_pesos * 100)
-      console.info('[Expense Creation] Converting pesos to cents:', {
-        amount_pesos,
-        amount_cents: normalizedAmountCents
-      })
     }
       const dataToValidate = { ...bodyWithoutPesos, amount_cents: normalizedAmountCents }
 
@@ -144,16 +140,9 @@ export const POST = withPermission('expenses.create', async (request, context) =
       let resolvedCategoryId = category_id
       let resolvedCategory = expenseData.category
 
-      console.info('[Category Resolution] Initial values:', {
-        category_id,
-        category: expenseData.category
-      })
-
       if (!resolvedCategoryId && resolvedCategory) {
       // Try to find the category by name or display_name
       // Use supabaseAdmin to bypass RLS for system categories
-      console.info('[Category Resolution] Attempting to resolve category:', resolvedCategory)
-
       // First try exact match on display_name
         let { data: cat, error: catError } = await supabaseAdmin
           .from('categories')
@@ -164,8 +153,6 @@ export const POST = withPermission('expenses.create', async (request, context) =
           .is('parent_id', null)
           .ilike('display_name', resolvedCategory)
           .maybeSingle()
-
-        console.info('[Category Resolution] Query by display_name result:', { cat, catError })
 
       // If not found, try by name (lowercase)
         if (!cat) {
@@ -181,14 +168,12 @@ export const POST = withPermission('expenses.create', async (request, context) =
 
           cat = result.data
           catError = result.error
-          console.info('[Category Resolution] Query by name result:', { cat, catError })
         }
 
         if (cat) {
           resolvedCategoryId = cat.id
           const normalizedCat = cat as CategoryLookup
           resolvedCategory = normalizedCat.display_name || normalizedCat.name || resolvedCategory
-          console.info('[Category Resolution] Resolved to:', { id: resolvedCategoryId, name: resolvedCategory })
         } else {
           logger.error('expenses.create.invalid_category', { category: resolvedCategory, error: catError?.message })
           return NextResponse.json(
@@ -211,9 +196,6 @@ export const POST = withPermission('expenses.create', async (request, context) =
 
     // Use the converted amount_cents
       const amountCents = amount_cents || 0
-      console.info('[Expense Creation] Final amount:', {
-        amount_cents: amountCents
-      })
 
     // Calculate next_recurrence_date for recurring expenses
       let nextRecurrenceDate: string | null = null

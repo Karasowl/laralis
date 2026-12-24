@@ -88,10 +88,6 @@ export const PUT = withPermission('expenses.edit', async (request, context) =>
     let amountCents = typeof rawBody.amount_cents === 'number' ? Math.round(rawBody.amount_cents) : undefined
     if (typeof amount_pesos === 'number') {
       amountCents = Math.round(amount_pesos * 100)
-      console.info('[Expense Update] Converting pesos to cents:', {
-        amount_pesos,
-        amount_cents: amountCents
-      })
     }
     const dataToValidate = { ...bodyWithoutPesos, amount_cents: amountCents }
 
