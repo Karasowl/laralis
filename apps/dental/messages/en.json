@@ -4140,15 +4140,15 @@
         "review": "Review"
       },
       "summary": {
-        "totalProfit": "Total Profit",
+        "totalProfit": "Treatment Profit",
         "totalSales": "Total Sales",
         "avgROI": "Average ROI",
         "period": "Period",
         "lastDays": "Last {days} days",
         "tooltips": {
           "totalProfit": {
-            "formula": "Σ (Price - Variable Cost - Fixed Cost)",
-            "explanation": "Sum of profits from all treatments in the period. Higher profit = more profitable business."
+            "formula": "Σ (Price - Materials - Minutes × Cost per minute)",
+            "explanation": "What the treatments of the period left. It only subtracts the chair time they used, not the rent or the salaries of the hours without patients. That is why it can be higher than Real Profit."
           },
           "avgROI": {
             "formula": "(Profit ÷ Total Cost) × 100",

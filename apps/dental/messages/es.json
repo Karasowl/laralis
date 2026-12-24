@@ -4408,15 +4408,15 @@
         "review": "Revisar"
       },
       "summary": {
-        "totalProfit": "Ganancia Total",
+        "totalProfit": "Ganancia de los tratamientos",
         "totalSales": "Ventas Totales",
         "avgROI": "ROI Promedio",
         "period": "Período",
         "lastDays": "Últimos {days} días",
         "tooltips": {
           "totalProfit": {
-            "formula": "Σ (Precio - Costo Variable - Costo Fijo)",
-            "explanation": "La suma de ganancias de todos los tratamientos en el período. Mayor ganancia = negocio más rentable."
+            "formula": "Σ (Precio - Materiales - Minutos × Costo por minuto)",
+            "explanation": "Lo que dejaron los tratamientos del período. Solo descuenta el tiempo de sillón que usaron, no la renta ni los sueldos de las horas sin pacientes. Por eso puede ser mayor que la Ganancia Real."
           },
           "avgROI": {
             "formula": "(Ganancia ÷ Costo Total) × 100",
