@@ -4,46 +4,16 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { collectedRevenueCents, normalizeCostCategory } from '@/lib/calc/metrics'
+import { createMarketingExpenseFilter } from '@/lib/calc/marketing'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
+import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { clinicToday, formatDateToISO, toClinicDateISO } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
 type ImportedRecord = Record<string, any>
-
-/**
- * Replicates getFirstTreatmentDateByPatient (lib/calc/patient-acquisition.ts)
- * over Convex treatment rows. Keeps the EXACT same filtering and "earliest
- * lexicographic ISO date wins" logic so the in-memory acquisition window
- * matches the Supabase path byte-for-byte.
- */
-function buildFirstTreatmentDateMapFromConvex(
-  treatments: ImportedRecord[],
-  patientIds: string[]
-): Map<string, string> {
-  const allowed = patientIds.length > 0 ? new Set(patientIds.map((id) => String(id))) : null
-  const firstDate = new Map<string, string>()
-
-  for (const t of treatments) {
-    // Same filters as the Supabase query: treatment_date NOT NULL and
-    // status != 'cancelled'.
-    if (t.treatment_date === null || t.treatment_date === undefined) continue
-    if (t.status == null || t.status === 'cancelled') continue
-
-    const pid = String(t.patient_id ?? '')
-    if (!pid) continue
-    if (allowed && !allowed.has(pid)) continue
-
-    const iso = String(t.treatment_date || '').slice(0, 10)
-    if (!iso) continue
-
-    const existing = firstDate.get(pid)
-    if (!existing || iso < existing) firstDate.set(pid, iso)
-  }
-
-  return firstDate
-}
 
 /**
  * Convex read path. Fetches the SAME tables the Supabase branch reads
@@ -104,8 +74,7 @@ async function getChannelRoiFromConvex(
   // acquisition window AND the completed-revenue aggregation below.
   const treatmentsRaw = await listConvexDocumentsByClinic('treatments', clinicId, 10000) as ImportedRecord[]
 
-  const linkedIds = patientsLinked.map((p) => String(p.id))
-  const firstTreatmentByPatient = buildFirstTreatmentDateMapFromConvex(treatmentsRaw || [], linkedIds)
+  const firstTreatmentByPatient = firstTreatmentDateByPatient(treatmentsRaw || [])
 
   // Keep only campaign-linked patients whose FIRST treatment falls inside the
   // inclusive [startDateStr, endDateStr] range (lexicographic on YYYY-MM-DD).
@@ -144,25 +113,15 @@ async function getChannelRoiFromConvex(
     })
     .map((e) => ({ amount_cents: e.amount_cents, campaign_id: e.campaign_id }))
 
-  // Total marketing expenses (category name === 'marketing') for proportional
-  // fallback. Categories are global (no clinic filter), matching the Supabase
-  // `.from('categories').eq('name','marketing')` query.
+  // Total marketing expenses for the proportional fallback.
   const categories = await listConvexTable('categories', 10000) as ImportedRecord[]
-  const marketingCategoryIds = (categories || [])
-    .filter((c) => normalizeCostCategory(c.name) === 'Marketing')
-    .map((c) => String(c.id))
-  const marketingCategoryIdSet = new Set(marketingCategoryIds)
-
-  let totalMarketingExpenses = 0
-  if (marketingCategoryIdSet.size > 0) {
-    totalMarketingExpenses = (expensesRaw || [])
-      .filter((e) => {
-        if (!marketingCategoryIdSet.has(String(e.category_id))) return false
-        const d = String(e.expense_date || '')
-        return d >= startDateStr && d <= endDateStr
-      })
-      .reduce((sum, e) => sum + (e.amount_cents || 0), 0)
-  }
+  const isMarketingExpense = createMarketingExpenseFilter(categories || [])
+  const totalMarketingExpenses = (expensesRaw || [])
+    .filter((e) => {
+      const d = String(e.expense_date || '')
+      return d >= startDateStr && d <= endDateStr && isMarketingExpense(e)
+    })
+    .reduce((sum, e) => sum + (e.amount_cents || 0), 0)
 
   // 5. Per-campaign metrics (identical aggregation to the Supabase branch).
   const totalPatients = patients.length
@@ -278,27 +237,18 @@ export async function GET(request: NextRequest) {
     const endDateParam = searchParams.get('endDate')
     const period = parseInt(searchParams.get('period') || '30', 10)
 
-    let startDate: Date
-    let endDate: Date
     let startDateStr: string
     let endDateStr: string
 
     if (startDateParam && endDateParam) {
-      // Use explicit date range. Append explicit time so YYYY-MM-DD
-      // strings are parsed as local midnight, not UTC midnight (which
-      // would skew the comparison against patient/expense ISO dates in
-      // negative-UTC timezones).
       startDateStr = startDateParam
       endDateStr = endDateParam
-      startDate = new Date(`${startDateParam}T00:00:00`)
-      endDate = new Date(`${endDateParam}T23:59:59`)
     } else {
       // Fall back to period lookback
-      endDate = new Date()
-      startDate = new Date()
+      const startDate = clinicToday()
       startDate.setDate(startDate.getDate() - period)
-      startDateStr = startDate.toISOString().split('T')[0]
-      endDateStr = endDate.toISOString().split('T')[0]
+      startDateStr = formatDateToISO(startDate)
+      endDateStr = toClinicDateISO()
     }
 
     console.info('[channel-roi] Fetching for clinic:', clinicId)
