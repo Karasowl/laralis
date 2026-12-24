@@ -217,7 +217,7 @@ es la unica cuenta que debe usarse.
 - Un **promedio por dia** se divide entre los dias laborales que ya pasaron desde el primer tratamiento de la clinica,
   nunca entre menos dias que los que de verdad se trabajaron. El dia de hoy cuenta cuando ya se atendio a alguien.
 - El **plan de costos** (renta, sueldos) cuenta por meses completos, desde el mes del primer registro hasta el mes en
-  curso. Un mes que aun no empieza no tiene plan.
+  curso. Un mes que aun no empieza no tiene plan, y una cita cancelada no es un registro.
 - "Todo el tiempo" empieza en el primer registro de la clinica.
 
 ### Panel, pestana Resumen
@@ -234,13 +234,13 @@ es la unica cuenta que debe usarse.
 | Ganancia Real | Lo que quedo en la caja | Cobrado - gastos registrados | `lib/calc/profit.ts` |
 | Cuentas por Cobrar | Lo que falta cobrar de lo que ya se hizo en esas fechas | Facturado - cobrado | `app/api/analytics/profit-analysis` |
 | Utilidad Teorica | Lo que quedaria si se pagaran exactos los costos configurados | Facturado - materiales - costos fijos del plan - depreciacion desde la fecha de compra | `lib/calc/profit.ts` |
-| Gastaste menos o mas de lo planeado | Diferencia entre lo que tocaba gastar y lo que se registro | Materiales + costos fijos del plan - gastos. Sin depreciacion, porque nadie la registra como gasto | `lib/calc/profit.ts` |
-| Planeado vs Real | Los costos fijos configurados contra los gastos fijos registrados, por tipo de gasto | Plan prorrateado por dias de cada mes, contra gastos que no son variables | `lib/calc/planned-vs-actual.ts` |
+| Gastos registrados contra lo previsto | Diferencia entre todo lo que se registro como gasto y lo que costaron los materiales usados y los costos fijos del plan | Materiales + costos fijos del plan - gastos. Sin depreciacion, porque nadie la registra como gasto | `lib/calc/profit.ts` |
+| Planeado vs Real | Los costos fijos configurados contra los gastos fijos registrados, por tipo de gasto | Plan prorrateado por dias de cada mes, contra gastos que no son variables. Si el gasto se vinculo a un costo fijo, va con ese costo | `lib/calc/planned-vs-actual.ts` |
 | Ticket Promedio | Precio promedio de un tratamiento vendido | Facturado / completados sin reembolso | `lib/analytics.ts` `calculateKPIs` |
-| Pacientes por dia y nuevos por dia | Promedio de personas distintas por dia de trabajo | Pacientes / dias laborales transcurridos | `lib/analytics.ts`, `lib/calc/period.ts` |
+| Pacientes por dia y nuevos por dia | Promedio de personas distintas por dia de trabajo | Pacientes / dias laborales transcurridos. Los nuevos cuentan desde la primera cita, aunque nadie la marque como hecha | `lib/analytics.ts`, `lib/calc/period.ts` |
 | Costos variables y margen de contribucion | De cada $100 facturados, cuanto se va en materiales y cuanto queda | Materiales / facturado, con al menos 90 dias. 35% si no hubo tratamientos | `lib/calc/variable-cost-share.ts` |
 | Meta Mensual | Lo que hay que cobrar en el mes para cubrir los costos con un colchon | Punto de equilibrio + 20%, o la meta que guardo la persona | `lib/calc/equilibrium.ts` |
-| Dias laborables transcurridos | Dias de trabajo del mes que ya pasaron | Segun los dias configurados | `hooks/use-equilibrium.ts` |
+| Dias laborables transcurridos | Dias de trabajo que ya pasaron, de los que habia para llegar a la meta | Segun los dias configurados, nunca menos que los trabajados. En el primer mes cuentan desde que abrio la clinica | `hooks/use-equilibrium.ts` |
 | Dias para llegar a la meta | A este ritmo, cuantos dias de trabajo faltan | Lo que falta / cobrado por dia transcurrido | `lib/calc/equilibrium.ts` |
 | Ingresos vs Gastos | Las mismas dos sumas, partidas por dia, semana, quincena o mes | Cada parte se recorta a las fechas elegidas | `lib/calc/buckets.ts` |
 | Desglose de servicios | De que servicios vino el dinero cobrado | Cobrado por servicio. Los borrados van juntos | `lib/calc/service-breakdown.ts` |
@@ -249,7 +249,7 @@ es la unica cuenta que debe usarse.
 
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
-| Ganancia Total | Lo que dejaron los tratamientos despues de materiales y tiempo de consultorio | Facturado - materiales - minutos x costo por minuto guardado | `lib/calc/service-roi.ts` |
+| Ganancia de los tratamientos | Lo que dejaron despues de materiales y del tiempo de sillon que usaron. No descuenta la renta de las horas sin pacientes | Facturado - materiales - minutos x costo por minuto guardado | `lib/calc/service-roi.ts` |
 | Ventas | Tratamientos completados que no se devolvieron | Conteo | `lib/calc/service-roi.ts` |
 | ROI | Cuanto se gano por cada $100 de costo | Ganancia / costo | `lib/calc/service-roi.ts` |
 | Ganancia por venta y por hora | Lo mismo entre ventas, o entre horas de sillon | Ganancia / ventas, ganancia / minutos x 60 | `lib/calc/service-roi.ts` |
@@ -260,10 +260,10 @@ es la unica cuenta que debe usarse.
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
 | Proximo mes y trimestre | Lo que se facturaria si los meses que vienen se parecen a los ultimos | Promedio de hasta 12 meses completos, sin el mes de apertura si fue a medias | `lib/calc/predictions.ts`, `lib/analytics.ts` |
-| Al cierre del ano | Lo ya facturado en el ano mas el promedio de lo que falta | Nunca menos que lo ya facturado | `lib/analytics.ts` |
+| Al cierre del ano | Lo ya facturado en el ano mas lo que falta, al promedio de los meses completos | Facturado + promedio x (parte del mes que falta + meses que faltan) | `lib/analytics.ts` |
 | Rango esperado y confianza | Que tan distintos han sido los meses entre si | Desviacion de los meses completos | `lib/calc/predictions.ts` |
 | Servicios mas rentables | Los que dejan mas por cada peso de costo, solo si dejan algo | La misma ganancia de Rentabilidad | `lib/analytics.ts` |
-| Servicios en declive | Los que se hacen menos en la segunda mitad del periodo | Ritmo por dia de trabajo. Pide 25% y dos tratamientos menos, sin contar hoy | `lib/calc/service-trend.ts` |
+| Servicios en declive | Los que se hacen menos en la segunda mitad del periodo | Tratamientos por dia abierto. Una semana sin nadie son vacaciones. Pide 25% menos y el doble de lo que explica el azar | `lib/calc/service-trend.ts` |
 | Ingreso promedio por paciente | Lo facturado entre las personas atendidas en esas fechas | Facturado / pacientes | `lib/analytics.ts` |
 | Tasa de repeticion | Cuantos de los atendidos vinieron mas de una vez | Pacientes con dos o mas completados / pacientes | `lib/analytics.ts` |
 | Capacidad | Cuanto del horario se ocupo con tratamientos | Minutos por dia / horas por dia configuradas | `lib/analytics.ts` |
@@ -273,11 +273,11 @@ es la unica cuenta que debe usarse.
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
 | CAC | Lo que costo en publicidad cada paciente nuevo | Gastos de marketing hasta hoy / pacientes nuevos | `lib/calc/marketing-summary.ts` |
-| CAC historico | Lo mismo, desde que abrio la clinica | Igual, sin fecha de inicio | `lib/calc/cac-trend.ts` |
+| CAC historico | Lo mismo, desde que abrio la clinica hasta el final del periodo | Igual, sin fecha de inicio | `lib/calc/cac-trend.ts` |
 | LTV | Lo que paga una persona en promedio en toda su historia | Facturado historico / pacientes atendidos | `lib/calc/marketing-summary.ts` |
-| Tasa de conversion | De los que escribieron, cuantos vinieron | Contactos convertidos, o con el telefono de un paciente ya atendido. Sin contactos, registrados que vinieron | `lib/calc/marketing-summary.ts` |
+| Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos marcados como convertidos, o cuyo telefono es de alguien atendido despues de escribir. Sin contactos, registrados que vinieron | `lib/calc/marketing-summary.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos | Cobrado a los pacientes nuevos de la campana. El gasto sin campana se reparte entre las que no tienen gasto propio | `lib/calc/channel-roi.ts` |
-| Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
+| Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, desde que abrio la clinica | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
 
 Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpenseFilter` en `lib/calc/marketing.ts`.
 
@@ -307,7 +307,8 @@ Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpense
 
 La cuenta independiente se hace leyendo los registros crudos, sin usar codigo de la app, y comparando contra cada API en
 varios rangos: un mes, un ano, todo el tiempo, y uno que cruce dos meses y dos anos. En cada numero que se suma, las
-partes deben dar el entero al centavo. Las pruebas de `lib/calc` cubren los casos raros con un ejemplo cada uno.
+partes deben dar el entero al centavo. Conviene repetirlo con clinicas inventadas al azar y con otra fecha de "hoy": el dia 1,
+el ultimo dia del ano, y una clinica que acaba de abrir. Las pruebas de `lib/calc` cubren cada caso raro con un ejemplo.
 
 `cypress/e2e/stage/19-reports-dashboard-oracles.cy.ts` y `docs/qa/oracles.json` todavia esperan que un pago parcial no
 cuente en los ingresos y que los pacientes por dia se dividan entre todos los dias del mes. Son dos decisiones abiertas de

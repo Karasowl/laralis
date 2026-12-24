@@ -70,8 +70,9 @@ con algo que no existe. Contra el mismo mes de hace un año decía "vs año ante
 Se veía: el texto decía una cifra distinta a la resta de los dos montos que estaban junto a él, y a veces lo contrario que la
 tarjeta vecina.
 Causa: la resta traía dentro lo facturado que aún no se cobra, y la depreciación, que nadie registra como gasto.
-Cambió: compara materiales y costos fijos del plan contra los gastos registrados, y cada tarjeta dice qué incluye, porque una
-suma los materiales y la otra solo los costos fijos. Prueba: `profit.test.ts`. Commits 979b30f, 12f447b, db62e79.
+Cambió: compara todos los gastos registrados contra los materiales usados y los costos fijos del plan, y cada tarjeta dice qué
+incluye. En "Hoy" o "Esta semana", el día que se paga la renta ya no pide subir precios. Prueba: `profit.test.ts`.
+Commits 979b30f, 12f447b, db62e79, 64d58aa, 3b1a9e1.
 
 **8. La ganancia planeada de "Todo el tiempo" era una pérdida enorme.**
 Se veía: una clínica que abrió hace tres meses cargaba con la renta desde 2020, y el año en curso con la de los meses que
@@ -84,8 +85,8 @@ Commits dc56e25, 24e7a57, 05015c2, bb26f0a, fd2a0ee.
 **9. La nómina aparecía como nunca pagada.**
 Se veía: "Asistente $9,000 -> $0" y abajo "Nómina $0 -> $9,000", cuando se había pagado justo lo planeado.
 Causa: el plan se agrupaba por el nombre del costo y el gasto por su categoría.
-Cambió: los dos se agrupan por tipo de gasto, en los dos idiomas. Prueba: `planned-vs-actual.test.ts`.
-Commits c9fd861, 8ddc44f.
+Cambió: los dos se agrupan por tipo de gasto, en los dos idiomas, y si la persona vinculó el gasto a un costo fijo se respeta
+ese vínculo, que el formulario ofrecía y nadie leía. Prueba: `planned-vs-actual.test.ts`. Commits c9fd861, 8ddc44f, de29ca1.
 
 **10. La gráfica y el pastel no sumaban lo mismo que las tarjetas.**
 Se veía: la primera y la última semana enseñaban días fuera de las fechas, y al pastel le faltaban los tratamientos de
@@ -107,7 +108,7 @@ Se veía: el día 8, con la agenda llena, "0.8 pacientes por día" y capacidad d
 Causa: se dividía entre los días de todo el mes, también los que no han llegado.
 Cambió: se divide entre los días laborales que ya pasaron desde el primer tratamiento, nunca entre menos de los que se
 trabajaron, y el día de hoy cuenta cuando ya se atendió a alguien. Sin eso, cada mañana bajaban los promedios. Pruebas:
-`period.test.ts`, `analytics.test.ts`. Commits a4babca, 2b968f1, 63a1139, 4b640fb, fd2a0ee.
+`period.test.ts`, `analytics.test.ts`. Commits a4babca, 2b968f1, 63a1139, 4b640fb, fd2a0ee, 13f9341.
 
 **14. Una cita futura ya era un paciente nuevo del mes.**
 Cambió: cuenta cuando llega su día. La regla vive en un solo lugar, antes había seis copias. Prueba:
@@ -118,10 +119,10 @@ Commit 7fc54a6.
 
 **16. Servicios "en declive" que no bajaban.**
 Se veía: un servicio que se hace todos los martes y viernes salía en declive tres meses de cada cuatro, y todos después de
-cerrar por Navidad.
-Causa: se comparaban mitades con distinto número de días.
-Cambió: mitades iguales, ritmo por día en que se abrió, sin contar hoy, y pide 25% y dos tratamientos menos. Prueba:
-`service-trend.test.ts`. Commits a4babca, 5baa2cd, 8add9e5.
+cerrar por Navidad. En una clínica estable de cuatro pacientes al día había un aviso siete meses de cada diez.
+Causa: se comparaban mitades con distinto número de días, y con pocos tratamientos la diferencia es puro azar.
+Cambió: mitades iguales, ritmo por día en que se abrió, una semana sin nadie son vacaciones, y la baja debe ser del doble de lo
+que explica el azar. Prueba: `service-trend.test.ts`. Commits a4babca, 5baa2cd, 8add9e5, 01b1764, 12467ef.
 
 ### Pronósticos
 
@@ -129,9 +130,9 @@ Cambió: mitades iguales, ritmo por día en que se abrió, sin contar hoy, y pid
 Se veía: con "Este mes" un pronóstico y con "Mes pasado" otro. El mes en curso, a medias, parecía una caída. En diciembre
 el cierre del año era un solo mes del año siguiente.
 Cambió: usa los meses completos con ingreso real, sin el medio mes en que abrió la clínica. El cierre del año suma a lo ya
-ganado solo los días que faltan, así que la noche del 31 de diciembre es lo que se ganó. Un mes con menos días de trabajo ya
-no sale con flecha roja. Pruebas: `predictions.test.ts`, `analytics.test.ts`.
-Commits 6f65e1e, 221d4f6, a5b198d, 2b968f1, fd2a0ee.
+ganado solo los días que faltan, así que la noche del 31 de diciembre es lo que se ganó. La flecha compara lo que se factura
+por cada día que se podía abrir, porque febrero tiene menos. Pruebas: `predictions.test.ts`, `analytics.test.ts`.
+Commits 6f65e1e, 221d4f6, a5b198d, 2b968f1, fd2a0ee, 13f9341, 12467ef.
 
 **18. "Confianza 70%" con meses muy distintos entre sí.**
 Se veía: meses de $800 y de $12,300, y un rango donde solo había caído uno de doce.
@@ -159,7 +160,7 @@ Causa: dividía el gasto de un día entre los pacientes de ese mismo día.
 Cambió: cada punto es lo acumulado y termina en el mismo número que la tarjeta. Se compara con el promedio histórico de la
 clínica, antes se llamaba "objetivo" y nadie había puesto uno. El aviso ya no pide recortar publicidad a principio de mes,
 cuando lo normal es que el costo salga alto. Prueba: `cac-trend.test.ts`.
-Commits bcf4c8f, 5abe03e, 281c2e8, 74cfe8f, ee93ef4, 9ed3430.
+Commits bcf4c8f, 5abe03e, 281c2e8, 74cfe8f, ee93ef4, 9ed3430, 3c52f7e.
 
 **23. Una campaña pagaba el dinero de otra.**
 Se veía: la suma de lo invertido por campaña era mayor, o menor, que lo gastado.
@@ -171,8 +172,8 @@ Causa: nada marca un contacto como convertido.
 Cambió: cuenta si quien escribió vino después con ese teléfono. Un paciente que escribe para confirmar su cita no es un
 contacto nuevo. Prueba: `marketing-summary.test.ts`. Commits 9671049, 1d54977.
 
-**25. La proyección de pacientes nuevos usaba meses incompletos.** Ahora solo completos, y la gráfica empieza el día en que
-abrió la clínica. Prueba: `acquisition-trend.test.ts`. Commits 049136e, ad5ac19, 7dfc603.
+**25. La proyección de pacientes nuevos usaba meses incompletos.** Ahora solo completos. Prueba: `acquisition-trend.test.ts`.
+Commits 049136e, 7dfc603, a9f7162.
 
 ### Punto de equilibrio y costo por minuto
 
@@ -193,7 +194,7 @@ mueve el punto. Prueba: `use-equilibrium.test.ts`. Commits d247d0c, aa142b6, aab
 
 **30. Un solo sábado con muchas citas hacía laborales todos los sábados.**
 Cambió: cuenta días trabajados, con dos semanas de registros como mínimo y sin las semanas de vacaciones. Si no hay un patrón
-claro usa los días elegidos. Prueba: `dates.test.ts`. Commits 27e32f6, 439d396, f6acd55, 3189237.
+claro usa los días elegidos. Prueba: `dates.test.ts`. Commits 27e32f6, 439d396, f6acd55, 3189237, de565eb.
 
 **31. El ritmo para llegar a la meta usaba otros días.** Una clínica que abrió el 17 leía "21 días" cuando eran 7. Otra que
 trabaja más días de los que configuró leía "7 días" cuando eran 10, sin el aviso de que no llega. Y casi la mitad de las que
@@ -265,7 +266,7 @@ No se tocaron. Cada uno se reprodujo con datos ficticios o leyendo el código qu
 | `app/page.tsx:575` | "Reintentar" solo recarga reportes, y nadie enseña el error del equilibrio | Llamar también a `refetch` de `useDashboard` y a `refreshData` de `useEquilibrium` |
 | `components/dashboard/BreakEvenProgress.tsx:59`, `:87`, `:378` | Tras guardar la meta sigue la anterior, el avance se detiene en 100%, los días para llegar son los de la meta automática, y sobra un "0". A 320 px la etiqueta "Calculada" se sale | Recibir la meta del panel, quitar el tope del texto, y calcular los días con la meta que se enseña |
 | `components/dashboard/BusinessMetricsGrid.tsx:102`, `ProfitBreakdownCard.tsx`, `PlannedVsActualCard.tsx` | Sin datos felicitan: "Vas bien encaminado", "Estás en punto de equilibrio". Sin ingresos el margen dice 0.0% | Mostrar "Sin datos" |
-| `components/dashboard/PlannedVsActualCard.tsx` | En el teléfono, "Varianza por categoría" enseña el gasto y no la diferencia | Enseñar `variance_cents` |
+| `components/dashboard/PlannedVsActualCard.tsx:26` | Un peso más que el plan ya es alarma roja. En el teléfono, "Varianza por categoría" enseña el gasto y no la diferencia | Tolerar 5%, y enseñar `variance_cents` |
 | `app/treatments/page.tsx:555` | La ganancia de un reembolsado o cancelado sale en verde y positiva | Usar las funciones de `lib/calc/metrics.ts` y `treatment-cost.ts` |
 | `app/treatments/page.tsx:431` | Al elegir un servicio, el formulario dice precio $0 y margen 60%, y guarda otra cosa | Llenar precio y margen con los del servicio |
 | `app/assets/page.tsx:164` | Un activo sin meses dice "$∞" al mes | Mostrar $0.00 |
@@ -322,7 +323,10 @@ Son casos con dos respuestas razonables. La app se quedó como estaba. Los ejemp
     "Leads a pacientes". Recomendación: mostrar N/D hasta que haya contactos.
 13. **Alerta de insumos bajos.** Nunca aparece. Si se enciende como está, marcaría casi todo, porque pocos usan las existencias.
     Recomendación: mostrarla solo para insumos con existencias capturadas.
-14. **Pago parcial y todos los días del mes.** Siguen abiertas las dos preguntas de TASK-20261223-convex-only-gaps. Hoy un pago
+14. **Comprar equipo.** Un autoclave de $25,000 registrado como gasto y como activo cuenta como gasto fijo de ese mes, y además
+    se deprecia. Ese mes dice que se gastó casi el doble de lo planeado. Recomendación: no compararlo contra los costos
+    fijos, porque ya entra por la depreciación.
+15. **Pago parcial y todos los días del mes.** Siguen abiertas las dos preguntas de TASK-20261223-convex-only-gaps. Hoy un pago
     parcial cuenta en los ingresos por lo que ya se pagó, y los promedios usan días de trabajo.
 
 ## Convex, riesgos y cómo regresar
@@ -332,4 +336,4 @@ Son casos con dos respuestas razonables. La app se quedó como estaba. Los ejemp
 - Los números van a cambiar en pantalla al publicar esto, sobre todo ingresos con reembolsos, promedios por día, CAC y
   pronósticos. Es lo esperado.
 - Cada arreglo está en su propio commit, así que se puede revertir uno sin perder los demás.
-- `cypress/e2e/stage/19-reports-dashboard-oracles.cy.ts` ya estaba en rojo por la decisión 14. No se modificó.
+- `cypress/e2e/stage/19-reports-dashboard-oracles.cy.ts` ya estaba en rojo por la decisión 15. No se modificó.
