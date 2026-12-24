@@ -160,8 +160,6 @@ export async function GET(request: NextRequest) {
       },
       rawData: {
         ...totals,
-        lifetimeRevenueCents,
-        lifetimePatients,
         periodActivePatients: totals.convertedPatients
       }
     })
