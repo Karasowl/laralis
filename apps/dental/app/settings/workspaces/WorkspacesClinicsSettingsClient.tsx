@@ -285,7 +285,7 @@ export default function WorkspacesClinicsSettingsClient() {
                         className="px-4"
                       >
                         {opening === clinic.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-                        {t('use')}
+                        <span>{t('use')}</span>
                       </Button>
                     )}
                     {canEdit && (

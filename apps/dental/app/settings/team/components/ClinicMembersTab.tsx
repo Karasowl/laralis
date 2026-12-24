@@ -90,7 +90,7 @@ export function ClinicMembersTab({ can }: { can: (permission: Permission) => boo
                 badge={
                   <Badge variant={BADGES[member.role] ?? 'outline'}>
                     {member.role === 'doctor' && <Stethoscope className="mr-1 h-3 w-3" aria-hidden />}
-                    {t(`roles.${member.role}`)}
+                    <span>{t(`roles.${member.role}`)}</span>
                   </Badge>
                 }
                 onEdit={manageable && can('team.edit_roles') ? () => setEditing(member) : undefined}

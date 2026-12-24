@@ -60,7 +60,7 @@ export function CodeForm({ id, label, action, onCode, children }: CodeFormProps)
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button type="submit" disabled={busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-          {action}
+          <span>{action}</span>
         </Button>
         {children}
       </div>

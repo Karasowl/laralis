@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { AlertCircle, CheckCircle, Lock } from 'lucide-react'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { InputField } from '@/components/ui/form-field'
@@ -38,7 +39,7 @@ function ConvexResetPasswordContent() {
       password: '',
       confirmPassword: '',
     },
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
 
   useEffect(() => {

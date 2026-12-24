@@ -92,7 +92,7 @@ export function AddClinicMemberModal({ existingMembers, onAdd, onClose }: AddCli
               ) : (
                 <UserPlus className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {t('clinics.addMember')}
+              <span>{t('clinics.addMember')}</span>
             </Button>
           </DialogFooter>
         </form>

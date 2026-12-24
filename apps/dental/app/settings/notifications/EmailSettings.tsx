@@ -125,7 +125,7 @@ export function EmailSettings({ settings, onChange, hasChanges, replyToError }: 
           <div className="space-y-2">
             <Button type="button" variant="outline" onClick={sendTest} disabled={testing || hasChanges}>
               {testing && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-              {t('testEmail')}
+              <span>{t('testEmail')}</span>
             </Button>
             <p className="text-xs text-muted-foreground">{t(hasChanges ? 'saveBeforeTest' : 'testEmailDescription')}</p>
           </div>

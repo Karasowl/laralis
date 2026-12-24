@@ -71,7 +71,7 @@ export function AiExportCard() {
         ) : (
           <Sparkles className="mr-2 h-4 w-4" aria-hidden />
         )}
-        {t(exporting ? 'actions.exporting' : 'ai.action')}
+        <span>{t(exporting ? 'actions.exporting' : 'ai.action')}</span>
       </Button>
       {result && (
         <Notice

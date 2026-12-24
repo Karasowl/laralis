@@ -105,7 +105,7 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
     <>
       <div
         ref={menu}
-        className="pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-3 sm:right-6"
+        className="no-print pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-3 sm:right-6"
       >
         {expanded && (
           <div id="lara-menu" className="pointer-events-auto flex flex-col items-end gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">

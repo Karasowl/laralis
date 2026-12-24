@@ -77,7 +77,7 @@ export function WorkspaceMembersTab({ can }: { can: (permission: Permission) => 
                 badge={
                   <Badge variant={BADGES[member.role] ?? 'outline'}>
                     {member.role === 'owner' && <Crown className="mr-1 h-3 w-3" aria-hidden />}
-                    {t(`roles.${member.role}`)}
+                    <span>{t(`roles.${member.role}`)}</span>
                   </Badge>
                 }
                 onEdit={manageable && can('team.edit_roles') ? () => setEditing(member) : undefined}

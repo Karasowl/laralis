@@ -118,7 +118,7 @@ export function TwoStepCard() {
             <p className="max-w-prose text-sm text-muted-foreground">{t('explanation')}</p>
             <Button onClick={start} disabled={busy} className="mt-4">
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-              {t('enable')}
+              <span>{t('enable')}</span>
             </Button>
           </div>
         )}

@@ -141,7 +141,7 @@ export function ConvertLeadDialog({
               ) : (
                 <UserPlus className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {t('confirm')}
+              <span>{t('confirm')}</span>
             </Button>
           </div>
         </form>

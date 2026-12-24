@@ -53,4 +53,19 @@ describe('sign in on a slow connection', () => {
     fireEvent.click(button)
     await waitFor(() => expect(login).toHaveBeenCalledWith({ email: 'ana@clinica.test', password: 'Secreta123' }))
   })
+
+  it('takes the message away while the field is corrected, so the button does not move under the finger', async () => {
+    const container = showServerPage()
+    await act(async () => {
+      root = hydrateRoot(container, <LoginPage />)
+    })
+    const email = container.querySelector<HTMLInputElement>('input[type=email]')!
+
+    fireEvent.input(email, { target: { value: 'ana' } })
+    fireEvent.blur(email)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+
+    fireEvent.input(email, { target: { value: 'ana@clinica.test' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
 })

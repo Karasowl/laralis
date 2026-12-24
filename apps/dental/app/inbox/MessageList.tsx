@@ -72,8 +72,8 @@ export function MessageList({ messages, onRetry }: MessageListProps) {
                   failed ? 'font-medium text-destructive' : isOurs ? 'text-primary-foreground/80' : 'text-muted-foreground'
                 )}
               >
-                {failed && `${t('notSent')} · `}
-                {moment.format(new Date(message.created_at))}
+                {failed && <span>{`${t('notSent')} · `}</span>}
+                <span>{moment.format(new Date(message.created_at))}</span>
               </p>
             </div>
           </div>

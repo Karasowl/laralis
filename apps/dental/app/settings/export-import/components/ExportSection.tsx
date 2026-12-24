@@ -60,7 +60,7 @@ export function ExportSection() {
           ) : (
             <Download className="mr-2 h-4 w-4" aria-hidden />
           )}
-          {t(exporting ? 'actions.exporting' : 'actions.export')}
+          <span>{t(exporting ? 'actions.exporting' : 'actions.export')}</span>
         </Button>
         {result && 'error' in result && <Notice kind="error" title={result.error} />}
         {result && 'records' in result && (

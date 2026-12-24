@@ -145,7 +145,7 @@ export default function VerifyEmailPage() {
                   ) : (
                     <CheckCircle className="mr-2 h-4 w-4" />
                   )}
-                  {t('verify')}
+                  <span>{t('verify')}</span>
                 </Button>
                 <p className="text-xs text-muted-foreground sm:text-sm">{t('notReceived')}</p>
               </form>
@@ -164,17 +164,17 @@ export default function VerifyEmailPage() {
                 {resending ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    {t('resending')}
+                    <span>{t('resending')}</span>
                   </>
                 ) : timeLeft > 0 ? (
                   <>
                     <Clock className="mr-2 h-4 w-4" />
-                    {t('waitTime', { seconds: timeLeft })}
+                    <span>{t('waitTime', { seconds: timeLeft })}</span>
                   </>
                 ) : (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    {t('resendEmail')}
+                    <span>{t('resendEmail')}</span>
                   </>
                 )}
               </Button>

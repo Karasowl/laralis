@@ -86,7 +86,7 @@ export function ProfileClient({ user }: { user: { user_metadata?: UserMetadata }
               </Button>
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-                {t('save')}
+                <span>{t('save')}</span>
               </Button>
             </div>
           </form>

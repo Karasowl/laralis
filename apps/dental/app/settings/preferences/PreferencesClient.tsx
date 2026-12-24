@@ -198,7 +198,7 @@ export function PreferencesClient() {
         </Button>
         <Button onClick={save} disabled={!hasChanges || saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-          {t('actions.save')}
+          <span>{t('actions.save')}</span>
         </Button>
       </div>
     </div>

@@ -53,7 +53,7 @@ export function SnapshotsClient() {
       ) : (
         <Plus className="mr-2 h-4 w-4" aria-hidden />
       )}
-      {creating ? t('actions.creating') : label}
+      <span>{creating ? t('actions.creating') : label}</span>
     </Button>
   )
 

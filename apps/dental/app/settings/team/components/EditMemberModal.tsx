@@ -83,7 +83,7 @@ export function EditMemberModal({ member, onSave, onClose }: EditMemberModalProp
               ) : (
                 <Save className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {t('common.save')}
+              <span>{t('common.save')}</span>
             </Button>
           </DialogFooter>
         </form>

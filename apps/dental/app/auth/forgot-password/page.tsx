@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { InputField } from '@/components/ui/form-field'
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
   const form = useForm<ForgotPasswordForm>({
     resolver: zodResolver(z.object({ email: z.string().email(tValidation('email')) })),
     // Without starting values: they would erase what was written before the page was awake
-    mode: 'onBlur', // PERFORMANCE: Validate only on blur
+    ...CALM_MESSAGES,
   })
 
   const onSubmit = async (data: ForgotPasswordForm) => {

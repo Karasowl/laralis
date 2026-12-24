@@ -87,7 +87,7 @@ export function CalendarConnection() {
           {known && (
             <Badge variant={connection ? 'default' : 'secondary'} className="shrink-0 gap-1 self-start">
               {connection ? <CheckCircle className="h-3 w-3" aria-hidden /> : <XCircle className="h-3 w-3" aria-hidden />}
-              {t(connection ? 'connected' : 'disconnected')}
+              <span>{t(connection ? 'connected' : 'disconnected')}</span>
             </Badge>
           )}
         </div>
@@ -125,7 +125,7 @@ export function CalendarConnection() {
             ) : (
               <ExternalLink className="mr-2 h-4 w-4" aria-hidden />
             )}
-            {t('connect')}
+            <span>{t('connect')}</span>
           </Button>
         )}
       </CardContent>

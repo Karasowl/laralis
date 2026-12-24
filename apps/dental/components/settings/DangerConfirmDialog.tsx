@@ -105,7 +105,7 @@ export function DangerConfirmDialog({
             data-testid="danger-confirm-action"
           >
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-            {busy ? t('working') : confirmText}
+            <span>{busy ? t('working') : confirmText}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

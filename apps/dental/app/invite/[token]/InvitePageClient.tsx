@@ -265,7 +265,7 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
               disabled={sending !== null}
             >
               {sending === 'reject' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {t('reject')}
+              <span>{t('reject')}</span>
             </Button>
             <Button
               className="flex-1"
@@ -273,7 +273,7 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
               disabled={sending !== null}
             >
               {sending === 'accept' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {t('accept')}
+              <span>{t('accept')}</span>
             </Button>
           </div>
         ) : (

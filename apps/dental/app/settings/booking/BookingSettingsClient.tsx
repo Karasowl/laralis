@@ -153,7 +153,7 @@ export function BookingSettingsClient() {
           </Button>
           <Button onClick={save} disabled={!hasChanges || saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-            {t('save')}
+            <span>{t('save')}</span>
           </Button>
         </div>
       )}

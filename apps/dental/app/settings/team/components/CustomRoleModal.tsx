@@ -168,7 +168,7 @@ export function CustomRoleModal({ role, defaultScope, onSave, onClose }: CustomR
               ) : (
                 <Save className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {t('common.save')}
+              <span>{t('common.save')}</span>
             </Button>
           </DialogFooter>
         </form>

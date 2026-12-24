@@ -77,7 +77,7 @@ export function EntryPreview({ form, format, money, onCancel }: EntryPreviewProp
           className={cn(mainButton, 'w-full sm:w-auto sm:flex-1')}
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {saving ? tCommon('saving') : t('confirmAndSave')}
+          <span>{saving ? tCommon('saving') : t('confirmAndSave')}</span>
         </button>
         <button type="button" onClick={() => goTo(0)} disabled={saving} data-testid="lara-entry-restart" className={cn(plainButton, 'flex-1 sm:flex-none')}>
           {t('restart')}

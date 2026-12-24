@@ -141,7 +141,7 @@ export function ImportSection() {
               ) : (
                 <Upload className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {t(importing ? 'import.importing' : 'import.confirm')}
+              <span>{t(importing ? 'import.importing' : 'import.confirm')}</span>
             </Button>
             <Button onClick={() => setState({ step: 'choose' })} variant="outline" size="lg" disabled={importing}>
               {t('import.chooseAnother')}

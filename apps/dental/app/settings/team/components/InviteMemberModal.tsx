@@ -156,7 +156,7 @@ export function InviteMemberModal({ open, onOpenChange, scope, clinicId, onCreat
                 ) : (
                   <UserPlus className="mr-2 h-4 w-4" aria-hidden />
                 )}
-                {t('invite.create')}
+                <span>{t('invite.create')}</span>
               </Button>
             </DialogFooter>
           </form>

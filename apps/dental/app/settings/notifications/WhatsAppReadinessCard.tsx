@@ -124,7 +124,7 @@ export function WhatsAppReadinessCard({ version, canTest, hasChanges }: WhatsApp
         )}
         <Button type="button" variant="outline" onClick={load} disabled={!readiness}>
           {!readiness && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-          {t('refreshReadiness')}
+          <span>{t('refreshReadiness')}</span>
         </Button>
 
         <fieldset
@@ -145,7 +145,7 @@ export function WhatsAppReadinessCard({ version, canTest, hasChanges }: WhatsApp
             />
             <Button data-testid="send-test-whatsapp" type="button" onClick={sendTest} disabled={testing || !canTest}>
               {testing && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-              {t('testWhatsapp')}
+              <span>{t('testWhatsapp')}</span>
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">{t(hasChanges ? 'saveBeforeTest' : 'testWhatsappDescription')}</p>

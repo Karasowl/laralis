@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { withRedirect } from '@/components/auth/safe-redirect'
@@ -116,7 +117,7 @@ export default function RegisterPage() {
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     // Without starting values: they would erase what was written before the page was awake
-    mode: 'onBlur', // PERFORMANCE: Validate only on blur
+    ...CALM_MESSAGES,
   })
 
   // PERFORMANCE FIX: Use useWatch instead of form.watch for better performance

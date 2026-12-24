@@ -69,14 +69,8 @@ export function AuthForm({
               size="lg"
               disabled={isSubmitting || !awake}
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
-                  {submitLabel}...
-                </>
-              ) : (
-                submitLabel
-              )}
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />}
+              <span>{isSubmitting ? `${submitLabel}...` : submitLabel}</span>
             </Button>
 
             {footer && (

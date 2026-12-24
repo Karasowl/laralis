@@ -92,7 +92,7 @@ export function DeleteAccountSection() {
               <span className="font-medium text-foreground">{workspace.name}</span>
               {': '}
               {t('contents', { clinics: workspace.clinics, patients: workspace.patients })}
-              {workspace.teammates > 0 && ` ${t('teammates', { count: workspace.teammates })}`}
+              {workspace.teammates > 0 && <span>{` ${t('teammates', { count: workspace.teammates })}`}</span>}
             </li>
           ))}
         </ul>

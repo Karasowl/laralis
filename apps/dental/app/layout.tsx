@@ -9,6 +9,7 @@ import { BrowserExtensionsCleanup } from '@/components/providers/browser-extensi
 import { FirstLanguage } from '@/components/providers/first-language';
 import { IntlProvider } from '@/components/providers/intl-provider';
 import { NumberWheelGuard } from '@/components/providers/number-wheel-guard';
+import { StorageFallback } from '@/components/providers/storage-fallback';
 import { SwrProvider } from '@/components/providers/swr-provider';
 import { FloatingAssistant } from '@/components/ai-assistant/FloatingAssistant';
 import { TawkChat } from '@/components/tawk-chat';
@@ -64,6 +65,7 @@ export default async function RootLayout({
     // saving broke the screen, and an amount that changed could keep showing the old one
     <html lang={locale} translate="no" suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">
+        <StorageFallback />
         <BrowserExtensionsCleanup />
         <ThemeProvider
           attribute="class"

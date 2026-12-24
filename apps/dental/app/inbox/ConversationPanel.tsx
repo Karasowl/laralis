@@ -113,7 +113,7 @@ export function ConversationPanel(props: ConversationPanelProps) {
                   ) : (
                     <Icon className="mr-2 h-4 w-4" aria-hidden />
                   )}
-                  {label}
+                  <span>{label}</span>
                 </Button>
               ))}
             </div>

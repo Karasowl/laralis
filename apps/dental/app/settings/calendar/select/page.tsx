@@ -124,7 +124,7 @@ export default function CalendarSelectPage() {
             ) : (
               <Button onClick={connect} disabled={!selected || busy}>
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-                {t('connectSelected')}
+                <span>{t('connectSelected')}</span>
               </Button>
             )}
             <Button variant="outline" onClick={cancel} disabled={busy}>
