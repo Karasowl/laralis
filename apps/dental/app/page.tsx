@@ -1,10 +1,10 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
-import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { DeniedPanel } from '@/components/dashboard/panel/DeniedPanel'
+import { lazyPiece } from '@/components/dashboard/panel/LazyPiece'
 import { OverviewTab } from '@/components/dashboard/panel/OverviewTab'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
 import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
@@ -18,19 +18,18 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const loadCharts = () => import('@/components/dashboard/panel/OverviewCharts')
 
-// The panel opens on the summary, the other tabs download when somebody opens them.
-// Next only builds these when each call carries its own options.
-const ProfitabilityTab = dynamic(
+// The panel opens on the summary, the other tabs download when somebody opens them
+const ProfitabilityTab = lazyPiece(
   () => import('@/components/dashboard/panel/ProfitabilityTab').then((module) => module.ProfitabilityTab),
-  { ssr: false, loading: () => <TabSkeleton /> }
+  <TabSkeleton />
 )
-const PatientsCapacityTab = dynamic(
+const PatientsCapacityTab = lazyPiece(
   () => import('@/components/dashboard/panel/PatientsCapacityTab').then((module) => module.PatientsCapacityTab),
-  { ssr: false, loading: () => <TabSkeleton /> }
+  <TabSkeleton />
 )
-const MarketingTab = dynamic(
+const MarketingTab = lazyPiece(
   () => import('@/components/dashboard/panel/MarketingTab').then((module) => module.MarketingTab),
-  { ssr: false, loading: () => <TabSkeleton /> }
+  <TabSkeleton />
 )
 
 const TABS = [

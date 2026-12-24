@@ -1,7 +1,6 @@
 'use client'
 
 import { memo } from 'react'
-import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { DollarSign } from 'lucide-react'
 import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
@@ -17,6 +16,7 @@ import { ProfitBreakdownCard } from '../ProfitBreakdownCard'
 import type { ChartGranularity } from '../RevenueChart'
 import { GoalSection } from './GoalSection'
 import { KpiCards } from './KpiCards'
+import { lazyPiece } from './LazyPiece'
 import { PanelBlock } from './PanelBlock'
 import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
@@ -31,9 +31,9 @@ import { usePanelQuery, type PanelQuery } from './use-panel-query'
 import { usePeriodNumbers } from './use-period-numbers'
 
 // The charts weigh more than the rest of the panel. The page downloads them ahead, and the numbers do not wait for them
-const OverviewCharts = memo(dynamic(
+const OverviewCharts = memo(lazyPiece(
   () => import('./OverviewCharts').then((module) => module.OverviewCharts),
-  { ssr: false, loading: () => <ChartsSkeleton /> }
+  <ChartsSkeleton />
 ))
 
 interface ServicePrice {
