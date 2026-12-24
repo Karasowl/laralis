@@ -20,6 +20,7 @@ interface ProgressSectionProps {
 
 export function ProgressSection({ currentRevenueCents, result }: ProgressSectionProps) {
   const t = useTranslations('equilibrium')
+  const tGoal = useTranslations('dashboardComponents.breakEvenProgress')
   const { format } = usePanelCurrency()
   const { status, daysToTarget: days, remainingWorkingDays: remaining } = result
   const title = <SectionTitle title={t('sections.currentProgress')} help={t('sections.currentProgressTooltip')} />
@@ -100,27 +101,36 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
                 <AlertTriangle className={cn('h-4 w-4 shrink-0', TEXT_TONES.warning)} aria-hidden="true" />
                 {t('revenue_gap')}
               </p>
-              <dl className="grid grid-cols-2 gap-4">
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{t('amount_needed')}</dt>
-                  <dd className="break-words text-lg font-semibold tabular-nums">{format(result.revenueGapCents)}</dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">
-                    {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
-                  </dt>
-                  <dd className="break-words text-lg font-semibold tabular-nums">
-                    {days === null ? format(result.dailyNeededCents) : t('summary.daysLabel', { days })}
-                  </dd>
-                </div>
-              </dl>
-              {days === null && (
-                <p className="text-sm text-muted-foreground">{t('summary.noIncomeHelp', { remaining })}</p>
-              )}
-              {isAtRisk && (
-                <p className={cn('rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
-                  {t('summary.atRiskWarning', { days, remaining })}
+              {remaining <= 0 ? (
+                // Nobody can go faster on days that are over
+                <p className="text-sm text-muted-foreground">
+                  {tGoal('suggestion.noDaysLeft', { gap: format(result.revenueGapCents) })}
                 </p>
+              ) : (
+                <>
+                  <dl className="grid grid-cols-2 gap-4">
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{t('amount_needed')}</dt>
+                      <dd className="break-words text-lg font-semibold tabular-nums">{format(result.revenueGapCents)}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">
+                        {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
+                      </dt>
+                      <dd className="break-words text-lg font-semibold tabular-nums">
+                        {days === null ? format(result.dailyNeededCents) : t('summary.daysLabel', { days })}
+                      </dd>
+                    </div>
+                  </dl>
+                  {days === null && (
+                    <p className="text-sm text-muted-foreground">{t('summary.noIncomeHelp', { remaining })}</p>
+                  )}
+                  {isAtRisk && (
+                    <p className={cn('rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
+                      {t('summary.atRiskWarning', { days, remaining })}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}

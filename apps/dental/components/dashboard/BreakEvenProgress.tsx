@@ -315,6 +315,17 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
     )
   }
 
+  // Nobody can go faster on days that are over
+  if (remainingWorkingDays <= 0) {
+    return (
+      <GoalNote
+        icon={Calendar}
+        styles={styles}
+        title={t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })}
+      />
+    )
+  }
+
   const isLate = goal.daysAtCurrentPace !== null && goal.daysAtCurrentPace > remainingWorkingDays
 
   return (
@@ -340,9 +351,7 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
         <div>
           <p className="mb-1 font-medium">{t('suggestion.title')}</p>
           <p className="text-muted-foreground">
-            {remainingWorkingDays > 0
-              ? t('suggestion.message', { daily: format(goal.dailyNeededCents), remainingDays: remainingWorkingDays })
-              : t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })}
+            {t('suggestion.message', { daily: format(goal.dailyNeededCents), remainingDays: remainingWorkingDays })}
           </p>
         </div>
       </div>
@@ -354,7 +363,7 @@ function GoalNote({ icon: Icon, styles, title, children }: {
   icon: LucideIcon
   styles: (typeof STATUS_STYLES)[GoalStatus]
   title: string
-  children: React.ReactNode
+  children?: React.ReactNode
 }) {
   return (
     <div className={cn('flex items-start gap-2 rounded-lg p-4', styles.surface)}>
