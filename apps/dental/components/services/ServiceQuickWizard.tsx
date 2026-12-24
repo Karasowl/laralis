@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
 import { BasicsStep } from './BasicsStep'
@@ -31,7 +32,7 @@ export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
   }, [])
 
   return (
-    <div ref={box} tabIndex={-1} className="outline-none">
+    <div ref={box} tabIndex={-1} className="outline-none" onWheel={leaveNumberOnWheel}>
       <WizardSteps {...props} />
     </div>
   )
