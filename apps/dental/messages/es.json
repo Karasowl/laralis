@@ -1792,7 +1792,7 @@
     "filters": {
       "category": "Categoría",
       "priceRange": "Rango de precio",
-      "durationRange": "Duración (minutos)",
+      "durationRange": "Duración (min)",
       "hasDiscount": "Con descuento"
     },
     "errors": {

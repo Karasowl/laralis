@@ -1774,7 +1774,7 @@
     "filters": {
       "category": "Category",
       "priceRange": "Price range",
-      "durationRange": "Duration (minutes)",
+      "durationRange": "Duration (min)",
       "hasDiscount": "Has discount"
     },
     "errors": {

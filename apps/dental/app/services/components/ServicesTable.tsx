@@ -23,8 +23,6 @@ interface ServicesTableProps<T extends ListedService> {
   /** Without them the menu leaves out what the role cannot do */
   canEdit?: boolean
   canDelete?: boolean
-  /** Not read any more, each service brings its own cost */
-  fixedCostPerMinuteCents?: number
   onManageSupplies: (service: T) => void
   onEdit: (service: T) => void
   onDelete: (service: T) => void
