@@ -46,7 +46,8 @@ export function DateRangePicker({
   const tFilters = useTranslations('filters')
   const appLocale = useLocale()
   const locale = givenLocale ?? (appLocale === 'en' ? 'en' : 'es')
-  const isMobile = useMediaQuery('(max-width: 768px)')
+  // Also a phone held sideways: next to the list, the calendar had no room for the days
+  const isMobile = useMediaQuery('(max-width: 768px), (max-height: 480px)')
   const [open, setOpen] = React.useState(false)
   // What is being chosen in the calendar. The list only changes with "Apply", and closing without it changes nothing.
   const [draft, setDraft] = React.useState<DateRange>(value)
