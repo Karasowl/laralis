@@ -16,7 +16,8 @@
  * - end_date (optional, YYYY-MM-DD)
  */
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
@@ -50,6 +51,13 @@ interface CategoryVariance {
 }
 
 type ImportedRecord = Record<string, any>
+
+/** Advice under the comparison, in the language of the app. */
+async function varianceInsight(varianceCents: number): Promise<string> {
+  const t = await getTranslations('dashboard.plannedVsActual.insight')
+  if (varianceCents > 0) return t('over')
+  return varianceCents < 0 ? t('under') : t('onTrack')
+}
 
 /**
  * Strip Convex internal fields so rows match the Supabase shape exactly.
@@ -172,11 +180,7 @@ async function getPlannedVsActualFromConvex(
     actual_count: expenses.length || 0,
     metadata: {
       description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-      insight: totalVarianceCents > 0
-        ? 'Spending more than planned - consider adjusting prices or reducing costs'
-        : totalVarianceCents < 0
-          ? 'Spending less than planned - opportunity to reinvest or adjust pricing'
-          : 'On track with planned costs'
+      insight: await varianceInsight(totalVarianceCents)
     }
   }
 }
@@ -303,11 +307,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       actual_count: expenses?.length || 0,
       metadata: {
         description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-        insight: totalVarianceCents > 0
-          ? 'Spending more than planned - consider adjusting prices or reducing costs'
-          : totalVarianceCents < 0
-            ? 'Spending less than planned - opportunity to reinvest or adjust pricing'
-            : 'On track with planned costs'
+        insight: await varianceInsight(totalVarianceCents)
       }
     })
 

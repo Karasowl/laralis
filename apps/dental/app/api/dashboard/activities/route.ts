@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { cookies } from 'next/headers'
+import { getTranslations } from 'next-intl/server'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
@@ -31,8 +32,12 @@ export async function GET(request: NextRequest) {
     if (forbidden) return forbidden
 
     const limit = parseInt(searchParams.get('limit') || '10')
-    
-    
+    const t = await getTranslations('dashboardComponents.recentActivity.types')
+    const treatmentTitle = (status: string | null | undefined) => {
+      if (status === 'completed') return t('treatmentCompleted')
+      if (status === 'cancelled') return t('treatmentCancelled')
+      return t('treatmentRegistered')
+    }
 
     // Fetch recent activities from different tables
     const activities: Activity[] = []
@@ -53,17 +58,16 @@ export async function GET(request: NextRequest) {
       treatments
         .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
         .slice(0, 5)
-        .forEach((t: any) => {
-          const service = servicesMap[t.service_id] || 'Servicio'
-          const patient = patientsMap[t.patient_id] || 'Paciente'
-          const title = t.status === 'completed' ? 'Tratamiento completado' : 'Tratamiento registrado'
+        .forEach((treatment: any) => {
+          const service = servicesMap[treatment.service_id] || t('unknownService')
+          const patient = patientsMap[treatment.patient_id] || t('unknownPatient')
           activities.push({
-            id: `treatment-${t.id}`,
+            id: `treatment-${treatment.id}`,
             type: 'treatment',
-            title,
+            title: treatmentTitle(treatment.status),
             description: `${service} - ${patient}`,
-            amount: t.price_cents,
-            timestamp: t.created_at,
+            amount: treatment.price_cents,
+            timestamp: treatment.created_at,
           })
         })
 
@@ -74,7 +78,7 @@ export async function GET(request: NextRequest) {
           activities.push({
             id: `patient-${patient.id}`,
             type: 'patient',
-            title: 'Nuevo paciente',
+            title: t('newPatient'),
             description: `${patient.first_name || ''} ${patient.last_name || ''}`.trim(),
             timestamp: patient.created_at,
           })
@@ -87,7 +91,7 @@ export async function GET(request: NextRequest) {
           activities.push({
             id: `expense-${expense.id}`,
             type: 'expense',
-            title: 'Gasto registrado',
+            title: t('expenseRegistered'),
             description: expense.description,
             amount: expense.amount_cents,
             timestamp: expense.created_at,
@@ -123,17 +127,16 @@ export async function GET(request: NextRequest) {
         .in('id', patientIds)
       patientsMap = Object.fromEntries((patients || []).map((p: any) => [p.id, `${p.first_name || ''} ${p.last_name || ''}`.trim()]))
     }
-    ;(treatments || []).forEach((t: any) => {
-      const service = servicesMap[t.service_id] || 'Servicio'
-      const patient = patientsMap[t.patient_id] || 'Paciente'
-      const title = t.status === 'completed' ? 'Tratamiento completado' : 'Tratamiento registrado'
+    ;(treatments || []).forEach((treatment: any) => {
+      const service = servicesMap[treatment.service_id] || t('unknownService')
+      const patient = patientsMap[treatment.patient_id] || t('unknownPatient')
       activities.push({
-        id: `treatment-${t.id}`,
+        id: `treatment-${treatment.id}`,
         type: 'treatment',
-        title,
+        title: treatmentTitle(treatment.status),
         description: `${service} - ${patient}`,
-        amount: t.price_cents,
-        timestamp: t.created_at,
+        amount: treatment.price_cents,
+        timestamp: treatment.created_at,
       })
     })
 
@@ -149,7 +152,7 @@ export async function GET(request: NextRequest) {
       activities.push({
         id: `patient-${patient.id}`,
         type: 'patient',
-        title: 'Nuevo paciente',
+        title: t('newPatient'),
         description: `${patient.first_name || ''} ${patient.last_name || ''}`.trim(),
         timestamp: patient.created_at,
       })
@@ -167,7 +170,7 @@ export async function GET(request: NextRequest) {
       activities.push({
         id: `expense-${expense.id}`,
         type: 'expense',
-        title: 'Gasto registrado',
+        title: t('expenseRegistered'),
         description: expense.description,
         amount: expense.amount_cents,
         timestamp: expense.created_at,

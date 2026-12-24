@@ -914,7 +914,12 @@
       "onTrack": "On track with planned",
       "varianceByCategory": "Variance by category",
       "noData": "No planned costs or actual expenses data to compare",
-      "noReference": "No baseline"
+      "noReference": "No baseline",
+      "insight": {
+        "over": "You spent more than planned. Consider adjusting prices or reducing costs.",
+        "under": "You spent less than planned. Check that every expense of the period is registered.",
+        "onTrack": "Your expenses match the plan."
+      }
     },
     "metricTooltips": {
       "grossProfit": {
@@ -3970,7 +3975,16 @@
       "noActivity": "No recent activity",
       "justNow": "just now",
       "showMore": "Show {count} more",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "types": {
+        "treatmentCompleted": "Treatment completed",
+        "treatmentRegistered": "Treatment registered",
+        "treatmentCancelled": "Treatment cancelled",
+        "newPatient": "New patient",
+        "expenseRegistered": "Expense registered",
+        "unknownService": "Deleted service",
+        "unknownPatient": "Deleted patient"
+      }
     },
     "dateFilter": {
       "selectPeriod": "Select period",

@@ -1060,7 +1060,12 @@
       "onTrack": "En linea con lo planeado",
       "varianceByCategory": "Varianza por categoria",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
-      "noReference": "Sin base"
+      "noReference": "Sin base",
+      "insight": {
+        "over": "Gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
+        "under": "Gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
+        "onTrack": "Tus gastos van de acuerdo con lo planeado."
+      }
     },
     "metricTooltips": {
       "grossProfit": {
@@ -4235,7 +4240,16 @@
       "noActivity": "No hay actividad reciente",
       "justNow": "hace un momento",
       "showMore": "Ver {count} más",
-      "showLess": "Ver menos"
+      "showLess": "Ver menos",
+      "types": {
+        "treatmentCompleted": "Tratamiento completado",
+        "treatmentRegistered": "Tratamiento registrado",
+        "treatmentCancelled": "Tratamiento cancelado",
+        "newPatient": "Nuevo paciente",
+        "expenseRegistered": "Gasto registrado",
+        "unknownService": "Servicio eliminado",
+        "unknownPatient": "Paciente eliminado"
+      }
     },
     "dateFilter": {
       "selectPeriod": "Seleccionar período",
