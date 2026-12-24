@@ -71,14 +71,15 @@ function read(url: string): Promise<any> {
   return answer;
 }
 
-async function check(urls: string[], isComplete: (...answers: any[]) => boolean): Promise<boolean> {
+/** Null when nobody can tell from here, because the role has no permission or there is no connection. */
+export type Answer = boolean | null;
+
+async function check(urls: string[], isComplete: (...answers: any[]) => boolean): Promise<Answer> {
   const answers = await Promise.all(urls.map(read));
-  // Without permission or without connection nobody can tell from here. The API checks it again when saving.
-  const unknown = answers.some((answer) => answer === null);
-  const complete = !unknown && isComplete(...answers);
+  const complete = answers.includes(null) ? null : isComplete(...answers);
   // What is missing may be added at any moment, so it is asked again
   if (!complete) urls.forEach((url) => reads.delete(url));
-  return complete || unknown;
+  return complete;
 }
 
 const summaryUrl = (ctx: GuardContext) => buildUrl('/api/assets/summary', ctx.clinicId, undefined, ctx.cacheKeySuffix);
@@ -87,7 +88,7 @@ const fixedCostsUrl = (ctx: GuardContext) => buildUrl('/api/fixed-costs', ctx.cl
 const sumOfCosts = (answer: { data?: Array<{ amount_cents: number }> }): number =>
   (answer.data || []).reduce((sum, cost) => sum + (Number(cost.amount_cents) || 0), 0);
 
-export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<boolean> {
+export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<Answer> {
   return check([summaryUrl(ctx)], ({ data }) =>
     Number(data?.monthly_depreciation_cents || 0) > 0 ||
     Number(data?.asset_count ?? data?.assets_count ?? 0) > 0 ||
@@ -96,12 +97,12 @@ export async function hasMonthlyDepreciation(ctx: GuardContext): Promise<boolean
   );
 }
 
-export async function hasFixedCosts(ctx: GuardContext): Promise<boolean> {
+export async function hasFixedCosts(ctx: GuardContext): Promise<Answer> {
   // Only consider explicit fixed-cost rows here. Depreciation has its own step.
   return check([fixedCostsUrl(ctx)], (fixed) => sumOfCosts(fixed) > 0);
 }
 
-export async function hasCostPerMinute(ctx: GuardContext): Promise<boolean> {
+export async function hasCostPerMinute(ctx: GuardContext): Promise<Answer> {
   const timeUrl = buildUrl('/api/settings/time', ctx.clinicId, undefined, ctx.cacheKeySuffix);
   return check([timeUrl, fixedCostsUrl(ctx), summaryUrl(ctx)], (time, fixed, assets) => {
     const realPct = Number(time.data?.real_pct || 0);
@@ -117,21 +118,21 @@ export async function hasCostPerMinute(ctx: GuardContext): Promise<boolean> {
   });
 }
 
-export async function hasBreakEven(ctx: GuardContext): Promise<boolean> {
+export async function hasBreakEven(ctx: GuardContext): Promise<Answer> {
   return check(
     [buildUrl('/api/equilibrium', ctx.clinicId, undefined, ctx.cacheKeySuffix)],
     ({ data }) => Number(data?.break_even_revenue_cents || 0) > 0
   );
 }
 
-export async function hasAnySupply(ctx: GuardContext): Promise<boolean> {
+export async function hasAnySupply(ctx: GuardContext): Promise<Answer> {
   return check(
     [buildUrl('/api/supplies', ctx.clinicId, { limit: 1 }, ctx.cacheKeySuffix)],
     ({ data }) => (data?.length || 0) > 0
   );
 }
 
-export async function hasAnyServiceRecipe(ctx: GuardContext): Promise<boolean> {
+export async function hasAnyServiceRecipe(ctx: GuardContext): Promise<Answer> {
   // Just verify that at least one service exists.
   // Services don't need to have supplies - some services are consultation-only
   // or have minimal material costs that aren't worth tracking.

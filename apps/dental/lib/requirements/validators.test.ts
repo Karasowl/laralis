@@ -1,3 +1,4 @@
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GuardContext } from './index'
 
@@ -32,6 +33,12 @@ afterEach(() => vi.unstubAllGlobals())
 
 const missing = async (reqs: any[]) => (await (await import('./index')).evaluateRequirements(ctx, reqs)).missing
 
+async function canRegisterTreatment() {
+  const { useRequirementsGuard } = await import('./useGuard')
+  const { result } = renderHook(() => useRequirementsGuard(() => ctx))
+  return act(() => result.current.ensureReady('create_treatment'))
+}
+
 describe('requirements to register a treatment', () => {
   it('asks for what is really missing', async () => {
     answers['/api/fixed-costs'] = { data: [] }
@@ -49,12 +56,23 @@ describe('requirements to register a treatment', () => {
 
   it('does not stop who has no permission to see the costs, because the API checks them', async () => {
     for (const path of ['/api/settings/time', '/api/fixed-costs', '/api/assets/summary']) answers[path] = forbidden
-    expect(await missing(['service_recipe', 'cost_per_min'])).toEqual([])
+    expect(await canRegisterTreatment()).toEqual({ allowed: true, missing: [] })
   })
 
   it('does not take a lost connection for an empty clinic', async () => {
-    answers['/api/supplies'] = new TypeError('Failed to fetch')
-    expect(await missing(['supplies'])).toEqual([])
+    answers['/api/assets/summary'] = new TypeError('Failed to fetch')
+    expect(await canRegisterTreatment()).toEqual({ allowed: true, missing: [] })
+  })
+
+  it('stops a treatment when something is really missing', async () => {
+    answers['/api/assets/summary'] = { data: { monthly_depreciation_cents: 50000, asset_count: 1 } }
+    answers['/api/services'] = []
+    expect(await canRegisterTreatment()).toEqual({ allowed: false, missing: ['service_recipe'] })
+  })
+
+  it('does not show a step of the setup as done when it could not be checked', async () => {
+    answers['/api/fixed-costs'] = new TypeError('Failed to fetch')
+    expect(await missing(['fixed_costs'])).toContain('fixed_costs')
   })
 
   it('asks each route once', async () => {
