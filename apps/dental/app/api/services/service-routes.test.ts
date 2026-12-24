@@ -469,6 +469,14 @@ describe('somebody who cannot set prices', () => {
     expect((await update({ name: 'Limpieza', price_cents: 65000, discount_type: 'none', discount_value: 0 }, 'limpieza')).status).toBe(200)
   })
 
+  it('does not take a service out of the discount for all by sending back the same one', async () => {
+    Object.assign(tables.services[0], { discount_is_general: true })
+    const response = await update({ discount_type: 'percentage', discount_value: 10, discount_reason: 'Verano' })
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual(refusal)
+    expect(calls).toEqual([])
+  })
+
   it('creates a service with the price that its cost proposes', async () => {
     // 60 minutes at $4.18 and two pairs of gloves at $1.90: $254.60, that with 40% goes to $350
     const response = await create({ supplies: [{ supply_id: 'guantes', qty: 2 }] })

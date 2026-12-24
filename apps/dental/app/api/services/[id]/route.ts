@@ -171,7 +171,8 @@ export async function PUT(
 
     const changes = serviceChanges(current, parsed.data);
     if (typeof changes === 'string') return invalid(t(changes));
-    if (movesPrice(current, changes) && !(await canSetPrices(userId, clinicId))) return pricePermissionError();
+    const origin = discountOrigin(parsed.data);
+    if (movesPrice(current, { ...changes, ...origin }) && !(await canSetPrices(userId, clinicId))) return pricePermissionError();
     const recipe = supplies && mergeRecipe(supplies);
     const updated_at = new Date().toISOString();
 
@@ -186,7 +187,7 @@ export async function PUT(
       if (recipe && !(await replaceRecipe(clinicId, params.id, recipe, parsed.data.recipe_before))) {
         return NextResponse.json({ error: 'recipe_changed', message: t('services.errors.recipe_changed') }, { status: 409 });
       }
-      const columns = { ...changes, ...discountOrigin(parsed.data), updated_at };
+      const columns = { ...changes, ...origin, updated_at };
       await patchConvexDocumentByLegacyId('services', params.id, columns);
 
       return NextResponse.json({
