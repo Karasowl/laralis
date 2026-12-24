@@ -181,6 +181,14 @@ describe('creating a treatment', () => {
     expect(tables.treatments[1]).toMatchObject({ price_cents: 90000, amount_paid_cents: paid, pending_balance_cents: 90000 - paid })
   })
 
+  it.each(['pending', 'completed'])('starts one that is %s owing everything when who creates it may not charge', async (status) => {
+    missingPermissions = ['treatments.mark_paid']
+    const response = await create({ status, treatment_date: '2026-06-09', amount_paid_cents: 90000, pending_balance_cents: 0 })
+
+    expect(response.status).toBe(200)
+    expect(tables.treatments[1]).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 90000, is_paid: false })
+  })
+
   it('refuses an appointment that starts before the previous one ends', async () => {
     const response = await create({ treatment_time: '10:30' })
 
@@ -534,7 +542,10 @@ describe('editing a treatment', () => {
 
   it.each([
     ['lowering what is owed', { pending_balance_cents: 0 }],
+    ['raising what is owed', { pending_balance_cents: 70000 }],
     ['raising what was paid', { amount_paid_cents: 100000 }],
+    ['lowering what was paid', { amount_paid_cents: 0 }],
+    ['completing it with less paid', { status: 'completed', pending_balance_cents: 100000 }],
     ['owing less than a higher price adds', { price_cents: 200000, pending_balance_cents: 150000 }],
     ['a price that somebody else has to charge', { price_cents: 110000, pending_balance_cents: 0 }],
   ])('takes the permission to charge for %s', async (_name, changes) => {
@@ -548,7 +559,7 @@ describe('editing a treatment', () => {
 
   it.each([
     ['a lower price with the same amount paid', { price_cents: 80000, pending_balance_cents: 40000 }],
-    ['a debt that was missing', { pending_balance_cents: 70000 }],
+    ['the same money that it had', { pending_balance_cents: 60000 }],
     ['the state and the notes', { status: 'completed', notes: 'Llamar antes' }],
   ])('lets who can not charge save %s', async (_name, changes) => {
     missingPermissions = ['treatments.mark_paid']

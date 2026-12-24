@@ -300,6 +300,13 @@ describe('toCreatePayload', () => {
     })
   })
 
+  it('leaves it owed when who creates it may not charge', () => {
+    expect(toCreatePayload({ ...validForm, status: 'completed', paid: 100 }, false)).toMatchObject({
+      pending_balance_cents: 85000,
+      amount_paid_cents: 0,
+    })
+  })
+
   it('saves the lowest markup that the route takes when the treatment is sold at a loss', () => {
     const atLoss = { ...validForm, margin_pct: -20 }
     expect(errorsOf(atLoss)).toEqual({})

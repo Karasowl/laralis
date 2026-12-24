@@ -3469,6 +3469,11 @@
       "restInFavor": "Price saved. {amount} was left in the patient's favor.",
       "comesBack": "Reactivating it brings back to this treatment the {amount} that was left in the patient's favor.",
       "hasCredit": "This patient has {amount} in their favor. To use it, save the treatment with what they owe and then register the payment.",
+      "owed": "{amount} is left to charge.",
+      "owedEach": "{amount} is left to charge for each one, and {total} for all {count}.",
+      "someoneCharges": "The payment is registered by someone who can charge.",
+      "creditStays": "The {amount} left in the patient's favor is still theirs.",
+      "nothingOwed": "It is already paid.",
       "usedTitle": "The credit was already used",
       "usedDescription": "Cancelling this treatment left {left} in the patient's favor, and now they have {available}. If you reactivate it, it comes back owing everything and the patient's credit does not change.",
       "openAnyway": "Reactivate owing everything"

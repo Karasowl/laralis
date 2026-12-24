@@ -157,7 +157,8 @@ export function TreatmentForm({
         errorText={errorText}
         isNew={!isEditing}
         isRefunded={isRefunded}
-        canCharge={canCharge && !readOnly}
+        canCharge={canCharge}
+        readOnly={readOnly}
       />
 
       <FormSection title={t('treatments.additionalInformation')}>

@@ -129,9 +129,9 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
       withoutCredit: body.without_credit === true || cannotCharge,
     })
     const movesMoney = 'unansweredCents' in plan || plan.isRefund || plan.credits.length > 0
-      || plan.money.paidCents > before.paidCents
+      || plan.money.paidCents !== before.paidCents
     if (movesMoney && cannotCharge) {
-      return treatmentError(403, 'charge_permission_required', 'It moves money that was already paid, which takes the permission treatments.mark_paid.')
+      return treatmentError(403, 'charge_permission_required', 'It changes what was paid, which takes the permission treatments.mark_paid.')
     }
     if ('unansweredCents' in plan) {
       return treatmentError(

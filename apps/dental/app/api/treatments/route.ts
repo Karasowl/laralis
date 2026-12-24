@@ -569,8 +569,12 @@ export async function POST(request: NextRequest) {
     if ((paidCents ?? 0) + (balanceCents ?? 0) > priceVal) {
       return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
+    // Whoever may not charge leaves it owed, whatever its state and whatever they send
+    const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid') !== null;
     const { paidCents: amountPaidVal, balanceCents: pendingBalanceVal } = getStartingMoney({
-      status: normalizedStatus, priceCents: priceVal, paidCents, balanceCents,
+      status: normalizedStatus,
+      priceCents: priceVal,
+      ...(cannotCharge ? { balanceCents: priceVal } : { paidCents, balanceCents }),
     });
 
     if (shouldUseConvexOnlyWritePath('treatments')) {

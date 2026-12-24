@@ -257,7 +257,7 @@ export function TreatmentDialog({
   /** Null while a window asks something */
   const save = async (values: TreatmentFormData): Promise<SaveResult | null> => {
     if (editing) return saveChange(changeIn(editing))
-    const result = await onCreate({ ...toCreatePayload(values), request_id: requestId.current })
+    const result = await onCreate({ ...toCreatePayload(values, canCharge), request_id: requestId.current })
     if (result.isLost) addSent(values)
     return result
   }

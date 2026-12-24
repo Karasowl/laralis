@@ -247,9 +247,10 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
 }
 
 /** The server reads the costs by itself, so the form only sends what the person decided */
-export function toCreatePayload(values: TreatmentFormData) {
+export function toCreatePayload(values: TreatmentFormData, canCharge = true) {
   const priceCents = pesosToCents(values.sale_price ?? 0)
-  const balanceCents = owedCents(values)
+  // Whoever may not charge leaves it owed, whatever its state
+  const balanceCents = canCharge ? owedCents(values) : priceCents
 
   return {
     patient_id: values.patient_id,

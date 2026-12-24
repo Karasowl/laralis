@@ -3665,6 +3665,11 @@
       "restInFavor": "Precio guardado. Quedaron {amount} a favor del paciente.",
       "comesBack": "Al reactivarlo vuelven a este tratamiento los {amount} que quedaron a favor del paciente.",
       "hasCredit": "Este paciente tiene {amount} a favor. Para usarlos, guarda el tratamiento con lo que debe y después regístrale el pago.",
+      "owed": "Quedan {amount} por cobrar.",
+      "owedEach": "De cada uno quedan {amount} por cobrar, y de los {count} quedan {total}.",
+      "someoneCharges": "El pago lo registra alguien que pueda cobrar.",
+      "creditStays": "Los {amount} que quedaron a favor siguen siendo del paciente.",
+      "nothingOwed": "Ya está pagado.",
       "usedTitle": "El saldo a favor ya se usó",
       "usedDescription": "Al cancelar este tratamiento quedaron {left} a favor del paciente, y ahora tiene {available}. Si lo reactivas, vuelve debiendo todo y el saldo del paciente no cambia.",
       "openAnyway": "Reactivar debiendo todo"
