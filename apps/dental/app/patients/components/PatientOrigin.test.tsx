@@ -159,6 +159,9 @@ describe('patient origin badge', () => {
     expect(text({ campaign_id: 'c1', campaign: { id: 'c1', name: 'Campaña Demo' } })).toBe('Campaña Demo')
     expect(text({ platform_id: 'fb', platform: { id: 'fb', name: 'facebook', display_name: 'Facebook' } })).toBe('Facebook')
     expect(text({ acquisition_type: 'direct' })).toBe('Directo')
+    // Whoever books online with a single name has no last name
+    const referrer = { id: 'p2', first_name: 'Madonna', last_name: null } as unknown as Patient
+    expect(text({ referred_by_patient_id: 'p2', referred_by: referrer })).toBe('Madonna')
     expect(text({})).toBe('Sin registrar')
     expect(text({ acquisition_type: 'direct' }, 'en')).toBe('Direct')
     expect(text({}, 'en')).toBe('Not recorded')

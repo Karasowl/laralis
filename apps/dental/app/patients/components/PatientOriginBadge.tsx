@@ -16,7 +16,7 @@ export function PatientOriginBadge({ patient, className = '' }: { patient: Patie
         return patient.campaign?.name || t('campaigns')
       case 'referral':
         return patient.referred_by
-          ? `${patient.referred_by.first_name} ${patient.referred_by.last_name}`
+          ? `${patient.referred_by.first_name} ${patient.referred_by.last_name ?? ''}`.trim()
           : t('referrals')
       case 'organic':
         return patient.platform?.display_name || patient.platform?.name || t('organic')
