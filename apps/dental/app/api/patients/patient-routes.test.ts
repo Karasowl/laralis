@@ -147,6 +147,32 @@ describe('editing a patient', () => {
   })
 })
 
+describe('where a patient came from', () => {
+  const form = { first_name: 'Eva', last_name: 'Sol' }
+
+  beforeEach(() => {
+    tables.patients.push(patient('other', { clinic_id: 'b' }))
+    tables.marketing_campaigns = [{ id: 'mine', clinic_id: 'a' }, { id: 'theirs', clinic_id: 'b' }]
+  })
+
+  it('refuses a campaign or a patient of another clinic', async () => {
+    const campaign = await create({ ...form, acquisition_type: 'campaign', campaign_id: 'theirs' })
+    expect(campaign.status).toBe(400)
+    expect(await campaign.json()).toMatchObject({ code: 'invalid_data', field: 'campaign_id' })
+    expect((await create({ ...form, acquisition_type: 'referral', referred_by_patient_id: 'other' })).status).toBe(400)
+    expect((await update('p1', { acquisition_type: 'campaign', campaign_id: 'theirs' })).status).toBe(400)
+    expect(saved('p1')).not.toHaveProperty('campaign_id')
+
+    expect((await create({ ...form, acquisition_type: 'campaign', campaign_id: 'mine' })).status).toBe(200)
+  })
+
+  it('still saves the rest when the campaign was deleted', async () => {
+    const edited = await update('p1', { phone: '7229876543', acquisition_type: 'campaign', campaign_id: 'deleted' })
+    expect(edited.status).toBe(200)
+    expect(saved('p1')).toMatchObject({ phone: '7229876543' })
+  })
+})
+
 describe('deleting a patient', () => {
   it('does not touch patients of another clinic', async () => {
     tables.patients.push(patient('other', { clinic_id: 'b' }))

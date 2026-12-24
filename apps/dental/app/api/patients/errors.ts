@@ -14,6 +14,10 @@ export function patientError(
   return NextResponse.json({ error: code, code, message, ...extra }, { status })
 }
 
+export function invalidPatientField(field: string): NextResponse {
+  return patientError(400, 'invalid_data', `Invalid value in ${field}`, { field })
+}
+
 export function patientNotFound(): NextResponse {
   return patientError(404, 'patient_not_found', 'Patient not found')
 }

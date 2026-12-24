@@ -12,7 +12,7 @@ import { idFromRequest } from '@/lib/patients/request-id';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { duplicatePatient } from './errors';
-import { readPatientBody } from './request-body';
+import { readPatientBody, refuseForeignOrigin } from './request-body';
 
 export const dynamic = 'force-dynamic'
 
@@ -251,7 +251,11 @@ export async function POST(request: NextRequest) {
       if (shouldUseConvexOnlyWritePath('patients')) {
         // The same form sent again is the same patient, not another one with their name
         const id = idFromRequest(clinicId, body.request_id);
-        const patients = await listConvexDocumentsByClinic('patients', clinicId) as ImportedRecord[];
+        const [patients, foreignOrigin] = await Promise.all([
+          listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>,
+          refuseForeignOrigin(read.update, clinicId),
+        ]);
+        if (foreignOrigin) return foreignOrigin;
         const duplicate = findDuplicatePatient(patients, patientData, id);
         if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
 

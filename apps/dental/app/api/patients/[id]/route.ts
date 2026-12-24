@@ -8,7 +8,7 @@ import { findDuplicatePatient } from '@/lib/patients/patient-lookup';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { duplicatePatient, patientError, patientNotFound } from '../errors';
-import { readPatientBody, type PatientUpdate } from '../request-body';
+import { readPatientBody, refuseForeignOrigin, type PatientUpdate } from '../request-body';
 
 export const dynamic = 'force-dynamic'
 
@@ -145,8 +145,12 @@ export async function PUT(
     if ('invalid' in read) return read.invalid;
 
     if (shouldUseConvexOnlyWritePath('patients')) {
-      const currentPatient = await getConvexPatient(params.id, clinicId);
+      const [currentPatient, foreignOrigin] = await Promise.all([
+        getConvexPatient(params.id, clinicId),
+        refuseForeignOrigin(read.update, clinicId),
+      ]);
       if (!currentPatient) return patientNotFound();
+      if (foreignOrigin) return foreignOrigin;
 
       const duplicate = await findNewDuplicate(clinicId, currentPatient, read.update);
       if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
