@@ -226,7 +226,28 @@ describe('comparePatientPace', () => {
       status: 'ontrack',
       differencePercent: 0,
     })
-    expect(comparePatientPace({ patientsSeen: 296, workedDays: 100, neededPerDay: 3 }).status).toBe('behind')
+  })
+
+  it('measures what is missing with the numbers on the two cards', () => {
+    // 1.1765 against 1.5275: the cards say 1.2 and 1.5, and the exact difference would read 0.4
+    const behind = comparePatientPace({ patientsSeen: 20, workedDays: 17, neededPerDay: 3_620_192 / 9 / 263_333 })
+    expect(behind).toMatchObject({ status: 'behind', differencePercent: -23 })
+    expect(perDayText(-behind.difference)).toBe('0.3')
+  })
+
+  it('does not miss patients when both cards show the same number', () => {
+    // 1.1765 against 1.24, both 1.2
+    expect(comparePatientPace({ patientsSeen: 20, workedDays: 17, neededPerDay: 1.24 })).toMatchObject({
+      status: 'ontrack',
+      differencePercent: 0,
+    })
+  })
+
+  it('still sees a slow pace in numbers so small that one decimal hides it', () => {
+    // 0.11 against 0.14, both 0.1
+    const slow = comparePatientPace({ patientsSeen: 11, workedDays: 100, neededPerDay: 0.14 })
+    expect(slow).toMatchObject({ status: 'behind', differencePercent: -21 })
+    expect(perDayText(-slow.difference)).toBe('0.03')
   })
 
   it('does not miss patients in a period whose income already paid its costs', () => {
@@ -256,8 +277,8 @@ describe('comparePatientPace', () => {
 })
 
 describe('perDayText', () => {
-  it('writes one decimal, and one more when it would read as nobody', () => {
-    expect([0, 1.097, 3, 0.05].map(perDayText)).toEqual(['0.0', '1.1', '3.0', '0.1'])
-    expect([0.04, 0.0006].map(perDayText)).toEqual(['0.04', '0.01'])
+  it('writes one decimal, and one more under a tenth', () => {
+    expect([0, 1.097, 3, 0.1].map(perDayText)).toEqual(['0.0', '1.1', '3.0', '0.1'])
+    expect([0.08, 0.04, 0.0006].map(perDayText)).toEqual(['0.08', '0.04', '0.01'])
   })
 })
