@@ -93,6 +93,19 @@ export default function TreatmentsPage() {
     (id: string, status: Treatment['status']) => updateTreatment(id, { status }),
     [updateTreatment]
   )
+  const charge = async (id: string, amountCents: number, balanceCents: number) => {
+    const result = await registerPayment(id, amountCents, balanceCents)
+    // Paid in full meanwhile, it leaves the list that only has debts, and this copy is what the window shows
+    if (result.balanceCents !== undefined) {
+      const pending_balance_cents = result.balanceCents
+      setPaymentTarget((target) => target && {
+        ...target,
+        pending_balance_cents,
+        amount_paid_cents: target.price_cents - pending_balance_cents,
+      })
+    }
+    return result
+  }
   const { columns, mobileColumns } = useTreatmentColumns({
     onEdit: canEdit ? openEdit : undefined,
     onStatusChange: canEdit ? changeStatus : undefined,
@@ -265,7 +278,7 @@ export default function TreatmentsPage() {
           onOpenChange={(open) => !open && setPaymentTarget(null)}
           // From the list, so a payment made in another tab shows up here
           treatment={treatments.find((treatment) => treatment.id === paymentTarget?.id) ?? paymentTarget}
-          onSubmit={registerPayment}
+          onSubmit={charge}
         />
       </div>
     </AppLayout>
