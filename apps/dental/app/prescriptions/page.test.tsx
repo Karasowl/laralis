@@ -1,0 +1,211 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { SWRConfig } from 'swr'
+import { toast } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import PrescriptionsPage from './page'
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() } }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'clinic-1' } }) }))
+vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'clinic-1' } }) }))
+vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => children }))
+vi.mock('@/components/ui/select-with-create', () => ({ SelectWithCreate: () => null }))
+
+const active = {
+  id: 'rx-1',
+  patient_id: 'p1',
+  patient: { id: 'p1', first_name: 'Ana', last_name: null },
+  prescription_number: '2026-00001',
+  prescription_date: '2026-12-01',
+  prescriber_name: 'Dra. Uno',
+  diagnosis: 'Pulpitis',
+  notes: 'Avisar si hay fiebre',
+  pharmacy_notes: 'No cambiar por otra marca',
+  status: 'active',
+  items: [
+    { id: 'i2', medication_name: 'Ibuprofeno', dosage: '1 tableta', frequency: 'Cada 8 horas', sort_order: 1 },
+    { id: 'i1', medication_name: 'Amoxicilina', dosage: '1 cápsula', frequency: 'Cada 6 horas', quantity: '21', sort_order: 0 },
+  ],
+}
+const cancelled = { ...active, id: 'rx-2', prescription_number: '2026-00002', status: 'cancelled', patient: null }
+
+let listAnswer: () => Response
+let changeAnswer: () => Response
+let permissionsAnswer: () => Response | Promise<Response>
+const changes: Array<{ method: string; path: string; body: unknown }> = []
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  changes.length = 0
+  listAnswer = () => new Response(JSON.stringify({ data: [active, cancelled] }))
+  changeAnswer = () => new Response(JSON.stringify({ data: {} }))
+  permissionsAnswer = () => new Response(JSON.stringify({ workspaceRole: 'owner', clinicRole: null, permissions: {} }))
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (address: string, init: RequestInit = {}) => {
+    const { method = 'GET', body } = init
+    const path = new URL(address, 'http://localhost').pathname
+    if (path === '/api/permissions/my') return permissionsAnswer()
+    if (method === 'GET') return path === '/api/prescriptions' ? listAnswer() : new Response(JSON.stringify({ data: [] }))
+    changes.push({ method, path, body: body && JSON.parse(String(body)) })
+    return changeAnswer()
+  }))
+})
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}>{children}</SWRConfig>
+)
+
+const row = (number: string) => screen.getByText(number).closest('tr') as HTMLElement
+const choose = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }))
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+async function openMenu(number: string) {
+  render(<PrescriptionsPage />, { wrapper })
+  await screen.findByText(number)
+  fireEvent.keyDown(within(row(number)).getByRole('button', { name: 'actions.menu' }), { key: 'Enter' })
+  return (await screen.findAllByRole('menuitem')).map((item) => item.textContent)
+}
+
+describe('the list of prescriptions', () => {
+  it('shows the day that was saved and never "null" as a name', async () => {
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00001')
+
+    expect(within(row('2026-00001')).getByText('Ana')).toBeTruthy()
+    expect(row('2026-00001').textContent).toContain('1 dic 2026')
+    expect(within(row('2026-00002')).getByText('notAvailable')).toBeTruthy()
+  })
+
+  it('finds by medication without accents', async () => {
+    listAnswer = () => new Response(JSON.stringify({
+      data: [active, { ...active, id: 'rx-3', prescription_number: '2026-00003', items: [{ ...active.items[0], medication_name: 'Ácido fólico' }] }],
+    }))
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00001')
+
+    fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'acido' } })
+    expect(screen.queryByText('2026-00001')).toBeNull()
+    expect(screen.getByText('2026-00003')).toBeTruthy()
+
+    fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'nada' } })
+    expect(screen.getByText('no_matches.title')).toBeTruthy()
+  })
+
+  it('says that the list could not be read instead of that there are none, and tries again', async () => {
+    listAnswer = () => new Response('{}', { status: 500 })
+    render(<PrescriptionsPage />, { wrapper })
+    expect((await screen.findByRole('alert')).textContent).toContain('load_failed.title')
+
+    listAnswer = () => new Response(JSON.stringify({ data: [] }))
+    press('actions.retry')
+    expect(await screen.findByText('empty.title')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('what each person can do', () => {
+  const EVERYTHING = ['actions.view', 'edit', 'actions.download_pdf', 'actions.cancel']
+
+  it('offers only what they have permission for', async () => {
+    permissionsAnswer = () => new Response(JSON.stringify({
+      workspaceRole: 'viewer', clinicRole: 'assistant', permissions: { 'prescriptions.view': true, 'prescriptions.edit': false },
+    }))
+    render(<PrescriptionsPage />, { wrapper })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'actions.new' })).toBeNull())
+
+    fireEvent.keyDown(within(row('2026-00001')).getByRole('button', { name: 'actions.menu' }), { key: 'Enter' })
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['actions.view'])
+    choose('actions.view')
+    expect((await screen.findByRole('dialog')).textContent).toContain('Avisar si hay fiebre')
+    expect(screen.queryByRole('button', { name: 'common.edit' })).toBeNull()
+  })
+
+  it.each([
+    ['are still loading', () => new Promise<Response>(() => {})],
+    ['could not be read', () => new Response('{}', { status: 500 })],
+  ])('hides nothing when the permissions %s', async (_reason, answer) => {
+    permissionsAnswer = answer
+    expect(await openMenu('2026-00001')).toEqual(EVERYTHING)
+    expect(screen.getByRole('button', { name: 'actions.new', hidden: true })).toBeTruthy()
+  })
+})
+
+describe('the menu of a prescription', () => {
+  it('corrects it, sending only what changed', async () => {
+    await openMenu('2026-00001')
+    choose('edit')
+    const diagnosis = within(await screen.findByRole('dialog')).getByRole('textbox', { name: 'fields.diagnosis' })
+    fireEvent.change(diagnosis, { target: { value: 'Gingivitis' } })
+    press('common.save')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(changes).toEqual([{
+      method: 'PUT', path: '/api/prescriptions/rx-1', body: { clinic_id: 'clinic-1', diagnosis: 'Gingivitis' },
+    }])
+    expect(toast.success).toHaveBeenCalledTimes(1)
+  })
+
+  it('only lets read and download a cancelled one', async () => {
+    expect(await openMenu('2026-00002')).toEqual(['actions.view', 'actions.download_pdf'])
+    choose('actions.view')
+    expect(within(await screen.findByRole('dialog')).queryByRole('button', { name: 'common.edit' })).toBeNull()
+  })
+
+  it('shows everything that was written, in its order, and goes on to correct it', async () => {
+    await openMenu('2026-00001')
+    choose('actions.view')
+    const text = (await screen.findByRole('dialog')).textContent ?? ''
+    expect(text).toContain('1 dic 2026')
+    expect(text).toContain('Avisar si hay fiebre')
+    expect(text).toContain('No cambiar por otra marca')
+    expect(text).toMatch(/1\. Amoxicilina.*: 21.*2\. Ibuprofeno/)
+
+    press('common.edit')
+    expect(await screen.findByText('prescriptions.modal.edit_title')).toBeTruthy()
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+  })
+
+  it('takes the keyboard into each window and back to the menu when it closes', async () => {
+    await openMenu('2026-00001')
+    const menu = within(row('2026-00001')).getByRole('button', { hidden: true, name: 'actions.menu' })
+    choose('actions.view')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')))
+
+    press('common.edit')
+    await screen.findByText('prescriptions.modal.edit_title')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')))
+
+    const diagnosis = screen.getByRole('textbox', { name: 'fields.diagnosis' })
+    diagnosis.focus()
+    fireEvent.change(diagnosis, { target: { value: 'Gingivitis' } })
+    press('common.cancel')
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('keepEditing'))
+    press('keepEditing')
+    expect(document.activeElement).toBe(diagnosis)
+
+    press('common.cancel')
+    press('confirm')
+    expect(document.activeElement).toBe(menu)
+  })
+
+  it('cancels it once, and keeps asking when it could not be cancelled', async () => {
+    changeAnswer = () => new Response('{}', { status: 403 })
+    await openMenu('2026-00001')
+    choose('actions.cancel')
+    await screen.findByText('confirm.cancel_description')
+    const confirm = screen.getByRole('button', { name: 'actions.cancel' })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('permissions.denied.description'))
+    expect(changes).toEqual([{ method: 'DELETE', path: '/api/prescriptions/rx-1', body: undefined }])
+    expect(screen.getByText('confirm.cancel_description')).toBeTruthy()
+
+    changeAnswer = () => new Response('{}')
+    await waitFor(() => expect((screen.getByRole('button', { name: 'actions.cancel' }) as HTMLButtonElement).disabled).toBe(false))
+    press('actions.cancel')
+    await waitFor(() => expect(screen.queryByText('confirm.cancel_description')).toBeNull())
+    expect(changes).toHaveLength(2)
+  })
+})

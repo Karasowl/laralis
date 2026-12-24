@@ -4970,7 +4970,7 @@
   "prescriptions": {
     "title": "Recetas Médicas",
     "description": "Gestiona las recetas médicas de tus pacientes",
-    "search_placeholder": "Buscar por paciente o número de receta...",
+    "search_placeholder": "Paciente o medicamento",
     "fields": {
       "number": "No. Receta",
       "date": "Fecha",
@@ -5009,40 +5009,85 @@
       "diagnosis": "Diagnóstico",
       "medications": "Medicamentos",
       "medications_description": "Agrega los medicamentos a la receta",
-      "additional_info": "Información adicional"
+      "additional_info": "Información adicional",
+      "in_pdf_hint": "Salen en el PDF."
     },
     "modal": {
       "create_title": "Nueva Receta",
       "create_description": "Crea una nueva receta médica para el paciente",
+      "edit_title": "Editar Receta",
       "view_title": "Detalle de Receta"
     },
     "actions": {
       "new": "Nueva Receta",
+      "view": "Ver",
+      "menu": "Acciones de la receta {number}",
       "download_pdf": "Descargar PDF",
       "cancel": "Cancelar receta",
       "add_medication": "Agregar medicamento",
-      "search_medication": "Buscar en vademécum"
+      "remove_medication": "Quitar medicamento {number}",
+      "search_medication": "Buscar en vademécum",
+      "retry": "Reintentar"
     },
     "placeholders": {
       "search_medication": "Buscar medicamento por nombre...",
       "diagnosis": "Infección dental, caries, extracción...",
-      "notes": "Indicaciones adicionales para el paciente"
+      "notes": "Indicaciones adicionales para el paciente",
+      "prescriber_name": "Dra. Ana Torres",
+      "prescriber_license": "12345678",
+      "prescriber_specialty": "Odontología",
+      "medication_name": "Amoxicilina",
+      "medication_strength": "500 mg",
+      "medication_form": "Cápsulas",
+      "dosage": "1 cápsula",
+      "frequency": "Cada 8 horas",
+      "duration": "7 días",
+      "quantity": "21 cápsulas",
+      "instructions": "Tomar después de los alimentos"
     },
     "confirm": {
-      "cancel_title": "Cancelar receta",
-      "cancel_description": "¿Estás seguro de que deseas cancelar esta receta? Esta acción no se puede deshacer."
+      "cancel_title": "¿Cancelar la receta {number}?",
+      "cancel_description": "Paciente: {patient}. Quedará marcada como cancelada y ya no se podrá editar ni volver a activar. No se borra, sigue en la lista.",
+      "keep": "No, conservarla"
     },
     "messages": {
       "created": "Receta creada exitosamente",
+      "updated": "Receta actualizada",
       "cancelled": "Receta cancelada",
-      "error": "Error al procesar la receta",
+      "error": "No se pudo guardar. Inténtalo de nuevo.",
+      "pdf_preparing": "Preparando el PDF...",
       "pdf_downloaded": "PDF descargado",
       "pdf_error": "Error al generar el PDF",
       "no_medications_found": "No se encontraron medicamentos"
     },
+    "errors": {
+      "invalid_data": "Hay un dato de la receta que no es válido. Revísala.",
+      "items_required": "Agrega al menos un medicamento",
+      "patient_not_found": "Ese paciente ya no existe en esta clínica",
+      "prescription_closed": "Esta receta está cancelada y ya no se puede cambiar",
+      "prescription_not_found": "Esa receta ya no existe",
+      "treatment_not_found": "El tratamiento ligado a esta receta ya no existe",
+      "valid_until_before_date": "No puede ser antes de la fecha de la receta",
+      "patient_required": "Elige un paciente",
+      "date_invalid": "Elige una fecha válida",
+      "prescriber_required": "Escribe el nombre del médico",
+      "medication_name_required": "Escribe el nombre del medicamento",
+      "dosage_required": "Escribe la dosis",
+      "frequency_required": "Escribe cada cuánto se toma",
+      "too_long": "Es demasiado largo. Acórtalo.",
+      "patients_not_loaded": "No se pudieron cargar los pacientes."
+    },
     "empty": {
       "title": "Sin recetas",
       "description": "No hay recetas médicas registradas. Crea una nueva receta."
+    },
+    "no_matches": {
+      "title": "Ninguna receta coincide",
+      "description": "Prueba con otra búsqueda o quita algún filtro."
+    },
+    "load_failed": {
+      "title": "No se pudieron cargar las recetas",
+      "description": "Revisa tu conexión a internet e inténtalo de nuevo."
     },
     "filters": {
       "title": "Filtros",

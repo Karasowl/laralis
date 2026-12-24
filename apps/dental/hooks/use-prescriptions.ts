@@ -1,34 +1,16 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import { describePrescriptionError } from '@/app/prescriptions/error-messages'
+import { readFileName, saveFile } from '@/app/prescriptions/pdf-file'
+import type { PrescriptionChanges, PrescriptionFormData } from '@/app/prescriptions/prescription-form-values'
+import { useLoadFailed } from '@/lib/patients/cached-lists'
+import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
+import type { Patient, Prescription } from '@/lib/types'
+import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
-import type { Prescription, PrescriptionItem } from '@/lib/types'
-
-export interface CreatePrescriptionData {
-  patient_id: string
-  treatment_id?: string | null
-  prescription_date: string
-  prescriber_name: string
-  prescriber_license?: string
-  prescriber_specialty?: string
-  diagnosis?: string
-  valid_until?: string
-  notes?: string
-  pharmacy_notes?: string
-  items: Omit<PrescriptionItem, 'id' | 'prescription_id' | 'created_at'>[]
-}
-
-export interface UpdatePrescriptionData {
-  prescriber_name?: string
-  prescriber_license?: string
-  prescriber_specialty?: string
-  diagnosis?: string
-  status?: 'active' | 'cancelled' | 'expired' | 'dispensed'
-  valid_until?: string
-  notes?: string
-  pharmacy_notes?: string
-  items?: Omit<PrescriptionItem, 'id' | 'prescription_id' | 'created_at'>[]
-}
 
 interface UsePrescriptionsOptions {
   patientId?: string
@@ -40,104 +22,121 @@ interface UsePrescriptionsOptions {
 
 export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
   const { patientId, treatmentId, status, startDate, endDate } = options
+  const t = useTranslations()
+  const clinicId = useClinicId()
 
-  // Build query params
-  const buildQueryParams = useCallback(() => {
-    const params = new URLSearchParams()
-    if (patientId) params.set('patientId', patientId)
-    if (treatmentId) params.set('treatmentId', treatmentId)
-    if (status) params.set('status', status)
-    if (startDate) params.set('startDate', startDate)
-    if (endDate) params.set('endDate', endDate)
-    return params.toString()
+  const staticParams = useMemo(() => {
+    const params: Record<string, string> = {}
+    if (patientId) params.patientId = patientId
+    if (treatmentId) params.treatmentId = treatmentId
+    if (status) params.status = status
+    if (startDate) params.startDate = startDate
+    if (endDate) params.endDate = endDate
+    return params
   }, [patientId, treatmentId, status, startDate, endDate])
-
-  const queryString = buildQueryParams()
-  const endpoint = `/api/prescriptions${queryString ? `?${queryString}` : ''}`
 
   const crud = useSwrCrud<Prescription>({
     endpoint: '/api/prescriptions',
-    entityName: 'Prescription',
+    entityName: t('prescriptions.title'),
     includeClinicId: true,
+    staticParams,
     revalidateOnFocus: false,
   })
+  const { refresh } = crud
+  const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
-  // Fetch with filters
-  const fetchPrescriptions = useCallback(async () => {
-    const response = await fetch(endpoint, {
-      headers: { 'Content-Type': 'application/json' },
-    })
-    if (!response.ok) {
-      throw new Error('Failed to fetch prescriptions')
-    }
-    const json = await response.json()
-    return json.data as Prescription[]
-  }, [endpoint])
+  const patientsApi = useApi<{ data: Patient[] }>(withClinic('/api/patients', clinicId), { autoFetch: true })
+  const patients = useMemo<Patient[]>(() => patientsApi.data?.data ?? [], [patientsApi.data])
 
-  // Create prescription
-  const createPrescription = useCallback(
-    async (data: CreatePrescriptionData) => {
-      return crud.handleCreate(data)
-    },
-    [crud]
-  )
+  /** Sends one change and says how it ended, once. True when it was saved */
+  const save = useCallback(async (
+    path: string,
+    method: 'POST' | 'PUT' | 'DELETE',
+    body: object | undefined,
+    savedMessage: string
+  ): Promise<boolean> => {
+    try {
+      const response = await fetch(withClinic(`/api/prescriptions${path}`, clinicId), {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: body && JSON.stringify({ clinic_id: clinicId, ...body }),
+      })
 
-  // Update prescription
-  const updatePrescription = useCallback(
-    async (id: string, data: UpdatePrescriptionData) => {
-      return crud.handleUpdate(id, data)
-    },
-    [crud]
-  )
-
-  // Cancel prescription (soft delete)
-  const cancelPrescription = useCallback(
-    async (id: string) => {
-      return crud.handleUpdate(id, { status: 'cancelled' })
-    },
-    [crud]
-  )
-
-  // Download PDF
-  const downloadPDF = useCallback(async (prescriptionId: string) => {
-    const response = await fetch(`/api/prescriptions/${prescriptionId}/pdf`, {
-      method: 'GET',
-    })
-
-    if (!response.ok) {
-      throw new Error('Failed to generate PDF')
-    }
-
-    // Get filename from Content-Disposition header or use default
-    const contentDisposition = response.headers.get('Content-Disposition')
-    let filename = 'receta.pdf'
-    if (contentDisposition) {
-      const match = contentDisposition.match(/filename="(.+)"/)
-      if (match) {
-        filename = match[1]
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        toast.error(describePrescriptionError(t, response.status, result, t('prescriptions.messages.error')))
+        return false
       }
+      toast.success(savedMessage)
+      return true
+    } catch (error) {
+      console.error('Error saving prescription:', error)
+      toast.error(t('treatments.errors.connectionLost'))
+      return false
+    } finally {
+      // However it ended: another tab may have changed it, and it may be saved even without an answer.
+      // Nobody waits for the list, which on a slow connection takes several seconds
+      void refresh()
     }
+  }, [clinicId, refresh, t])
 
-    // Download file
-    const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    window.URL.revokeObjectURL(url)
-    document.body.removeChild(a)
-  }, [])
+  /** `requestId` names the form that is open: sent twice, it is saved once */
+  const createPrescription = useCallback((prescription: PrescriptionFormData, requestId?: string) =>
+    save('', 'POST', { ...prescription, request_id: requestId }, t('prescriptions.messages.created')), [save, t])
+
+  const updatePrescription = useCallback((id: string, changes: PrescriptionChanges) =>
+    save(`/${id}`, 'PUT', changes, t('prescriptions.messages.updated')), [save, t])
+
+  const cancelPrescription = useCallback((id: string) =>
+    save(`/${id}`, 'DELETE', undefined, t('prescriptions.messages.cancelled')), [save, t])
+
+  const [isDownloading, setIsDownloading] = useState(false)
+  // Two quick touches arrive here before the state above changes
+  const isBusy = useRef(false)
+
+  const downloadPDF = useCallback(async ({ id, prescription_number }: Pick<Prescription, 'id' | 'prescription_number'>) => {
+    if (isBusy.current) return
+    isBusy.current = true
+    setIsDownloading(true)
+    const notice = toast.loading(t('prescriptions.messages.pdf_preparing'))
+
+    try {
+      const response = await fetch(withClinic(`/api/prescriptions/${id}/pdf`, clinicId), { credentials: 'include' })
+      if (response.ok) {
+        saveFile(await response.blob(), readFileName(response.headers.get('Content-Disposition'), `${prescription_number}.pdf`))
+        toast.success(t('prescriptions.messages.pdf_downloaded'), { id: notice })
+      } else {
+        const result = await response.json().catch(() => null)
+        toast.error(describePrescriptionError(t, response.status, result, t('prescriptions.messages.pdf_error')), { id: notice })
+      }
+    } catch (error) {
+      console.error('Error downloading prescription:', error)
+      toast.error(t('auth.errors.networkError'), { id: notice })
+    } finally {
+      isBusy.current = false
+      setIsDownloading(false)
+    }
+  }, [clinicId, t])
 
   return {
     prescriptions: crud.items,
-    loading: crud.loading,
-    fetchPrescriptions,
+    /** Nothing to show yet */
+    loading: crud.loading && crud.response === undefined,
+    /** There is something to show while the list is read again, after a change or for a new filter */
+    isRefreshing: crud.isValidating && crud.response !== undefined,
+    loadFailed,
+    refresh,
+
+    patients,
+    loadingPatients: patientsApi.loading,
+    patientsFailed: patientsApi.error !== null,
+    loadPatients: patientsApi.get,
+
     createPrescription,
     updatePrescription,
     cancelPrescription,
     downloadPDF,
-    refresh: crud.refresh,
+    isDownloading,
   }
 }

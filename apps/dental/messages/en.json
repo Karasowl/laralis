@@ -4704,7 +4704,7 @@
   "prescriptions": {
     "title": "Prescriptions",
     "description": "Manage medical prescriptions for your patients",
-    "search_placeholder": "Search by patient or prescription number...",
+    "search_placeholder": "Patient or medication",
     "fields": {
       "number": "Prescription No.",
       "date": "Date",
@@ -4743,40 +4743,85 @@
       "diagnosis": "Diagnosis",
       "medications": "Medications",
       "medications_description": "Add medications to the prescription",
-      "additional_info": "Additional information"
+      "additional_info": "Additional information",
+      "in_pdf_hint": "Printed in the PDF."
     },
     "modal": {
       "create_title": "New Prescription",
       "create_description": "Create a new medical prescription for the patient",
+      "edit_title": "Edit Prescription",
       "view_title": "Prescription Details"
     },
     "actions": {
       "new": "New Prescription",
+      "view": "View",
+      "menu": "Actions for prescription {number}",
       "download_pdf": "Download PDF",
       "cancel": "Cancel prescription",
       "add_medication": "Add medication",
-      "search_medication": "Search in formulary"
+      "remove_medication": "Remove medication {number}",
+      "search_medication": "Search in formulary",
+      "retry": "Try again"
     },
     "placeholders": {
       "search_medication": "Search medication by name...",
       "diagnosis": "Dental infection, cavity, extraction...",
-      "notes": "Additional instructions for the patient"
+      "notes": "Additional instructions for the patient",
+      "prescriber_name": "Dr. Ana Torres",
+      "prescriber_license": "12345678",
+      "prescriber_specialty": "Dentistry",
+      "medication_name": "Amoxicillin",
+      "medication_strength": "500 mg",
+      "medication_form": "Capsules",
+      "dosage": "1 capsule",
+      "frequency": "Every 8 hours",
+      "duration": "7 days",
+      "quantity": "21 capsules",
+      "instructions": "Take after meals"
     },
     "confirm": {
-      "cancel_title": "Cancel prescription",
-      "cancel_description": "Are you sure you want to cancel this prescription? This action cannot be undone."
+      "cancel_title": "Cancel prescription {number}?",
+      "cancel_description": "Patient: {patient}. It will be marked as cancelled and it can no longer be edited or made active again. It is not deleted, it stays in the list.",
+      "keep": "No, keep it"
     },
     "messages": {
       "created": "Prescription created successfully",
+      "updated": "Prescription updated",
       "cancelled": "Prescription cancelled",
-      "error": "Error processing prescription",
+      "error": "It could not be saved. Please try again.",
+      "pdf_preparing": "Preparing the PDF...",
       "pdf_downloaded": "PDF downloaded",
       "pdf_error": "Error generating PDF",
       "no_medications_found": "No medications found"
     },
+    "errors": {
+      "invalid_data": "Something in the prescription is not valid. Please check it.",
+      "items_required": "Add at least one medication",
+      "patient_not_found": "That patient no longer exists in this clinic",
+      "prescription_closed": "This prescription is cancelled and can no longer be changed",
+      "prescription_not_found": "That prescription no longer exists",
+      "treatment_not_found": "The treatment linked to this prescription no longer exists",
+      "valid_until_before_date": "It cannot be before the prescription date",
+      "patient_required": "Choose a patient",
+      "date_invalid": "Choose a valid date",
+      "prescriber_required": "Enter the prescriber name",
+      "medication_name_required": "Enter the medication name",
+      "dosage_required": "Enter the dosage",
+      "frequency_required": "Enter how often it is taken",
+      "too_long": "It is too long. Please shorten it.",
+      "patients_not_loaded": "The patients could not be loaded."
+    },
     "empty": {
       "title": "No prescriptions",
       "description": "No medical prescriptions recorded. Create a new prescription."
+    },
+    "no_matches": {
+      "title": "No prescription matches",
+      "description": "Try another search or remove a filter."
+    },
+    "load_failed": {
+      "title": "The prescriptions could not be loaded",
+      "description": "Check your internet connection and try again."
     },
     "filters": {
       "title": "Filters",

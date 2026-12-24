@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useSwrCrud } from './use-swr-crud'
 import type { Medication } from '@/lib/types'
 
@@ -33,6 +34,7 @@ interface UseMedicationsOptions {
 
 export function useMedications(options: UseMedicationsOptions = {}) {
   const { category, search, activeOnly = true } = options
+  const t = useTranslations('prescriptions.fields')
 
   // Build query params
   const queryParams = useMemo(() => {
@@ -45,7 +47,7 @@ export function useMedications(options: UseMedicationsOptions = {}) {
 
   const crud = useSwrCrud<Medication>({
     endpoint: `/api/medications${queryParams ? `?${queryParams}` : ''}`,
-    entityName: 'Medication',
+    entityName: t('medication'),
     includeClinicId: true,
     revalidateOnFocus: false,
   })
@@ -87,7 +89,7 @@ export function useMedications(options: UseMedicationsOptions = {}) {
   return {
     medications: crud.items,
     loading: crud.loading,
-    error: crud.error,
+    loadFailed: !crud.loading && !crud.isValidating && crud.response === undefined,
     categories,
     createMedication,
     filterMedications,

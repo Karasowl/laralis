@@ -1,155 +1,165 @@
 'use client'
 
-import React from 'react'
-import { DataTable, Column } from '@/components/ui/DataTable'
+import { useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Download, Eye, FileText, MoreHorizontal, Pencil, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DataTable, type Column } from '@/components/ui/DataTable'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreHorizontal, FileText, Eye, XCircle, Download } from 'lucide-react'
-import type { Prescription, Patient } from '@/lib/types'
+import type { Prescription } from '@/lib/types'
+import {
+  canEditPrescription,
+  formatDay,
+  searchPrescriptions,
+  toPrescriptionRows,
+  type PrescriptionRow,
+} from '../prescription-list'
 
-interface PrescriptionWithPatient extends Prescription {
-  patient: Patient
+/** The ones that are missing are not offered */
+interface PrescriptionActions {
+  onView: (prescription: Prescription) => void
+  onEdit?: (prescription: Prescription) => void
+  onCancel?: (prescription: Prescription) => void
+  onDownloadPDF?: (prescription: Prescription) => void
+  isDownloading: boolean
 }
 
-interface PrescriptionTableProps {
-  prescriptions: PrescriptionWithPatient[]
+interface PrescriptionTableProps extends PrescriptionActions {
+  prescriptions: Prescription[]
   loading: boolean
-  onView: (prescription: PrescriptionWithPatient) => void
-  onCancel: (prescription: PrescriptionWithPatient) => void
-  onDownloadPDF: (prescription: PrescriptionWithPatient) => void
-  t: ReturnType<typeof import('next-intl').useTranslations>
+  /** Some are left out by the filters above, so an empty list does not mean there are none */
+  isFiltered: boolean
 }
 
-export function PrescriptionTable({
-  prescriptions,
-  loading,
-  onView,
-  onCancel,
-  onDownloadPDF,
-  t,
-}: PrescriptionTableProps) {
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-      active: 'default',
-      dispensed: 'secondary',
-      expired: 'outline',
-      cancelled: 'destructive',
-    }
-    return (
-      <Badge variant={variants[status] || 'default'}>
-        {t(`prescriptions.status.${status}`)}
-      </Badge>
-    )
+const STATUS_BADGE = {
+  active: 'default',
+  dispensed: 'secondary',
+  expired: 'outline',
+  cancelled: 'destructive',
+} as const
+
+/** Less side space than the shared table, so a laptop shows every column at once */
+const CELL = 'lg:px-3'
+
+export function PrescriptionTable({ prescriptions, loading, isFiltered, ...actions }: PrescriptionTableProps) {
+  const t = useTranslations('prescriptions')
+  const tCommon = useTranslations('common')
+  const locale = useLocale()
+  const [search, setSearch] = useState('')
+  const rows = useMemo(() => toPrescriptionRows(prescriptions), [prescriptions])
+  const found = useMemo(() => searchPrescriptions(rows, search), [rows, search])
+
+  const number: Column<PrescriptionRow> = {
+    key: 'prescription_number',
+    label: t('fields.number'),
+    className: CELL,
+    render: (value) => <span className="whitespace-nowrap font-mono text-sm">{value}</span>,
+  }
+  const date: Column<PrescriptionRow> = {
+    key: 'prescription_date',
+    label: t('fields.date'),
+    className: CELL,
+    render: (value) => <span className="whitespace-nowrap">{formatDay(value, locale) ?? tCommon('notAvailable')}</span>,
+  }
+  const patient: Column<PrescriptionRow> = {
+    key: 'patientSort',
+    label: t('fields.patient'),
+    className: CELL,
+    render: (_value, row) => (
+      <div className="[overflow-wrap:anywhere] md:min-w-[110px]">
+        <div className="font-medium">{row.patientName || tCommon('notAvailable')}</div>
+        {row.patient?.phone && <div className="text-xs text-muted-foreground">{row.patient.phone}</div>}
+      </div>
+    ),
+  }
+  const prescriber: Column<PrescriptionRow> = {
+    key: 'prescriber_name',
+    label: t('fields.prescriber'),
+    // Without room for all of them, the status and the menu matter more
+    className: `hidden xl:table-cell ${CELL}`,
+    render: (value) => <span className="block [overflow-wrap:anywhere] md:min-w-[90px]">{value}</span>,
+  }
+  const medications: Column<PrescriptionRow> = {
+    key: 'medicationCount',
+    label: t('fields.medications_count'),
+    className: CELL,
+    render: (value) => <Badge variant="outline">{value}</Badge>,
+  }
+  const status: Column<PrescriptionRow> = {
+    key: 'status',
+    label: t('fields.status'),
+    className: CELL,
+    render: (_value, row) => <Badge variant={STATUS_BADGE[row.status]}>{t(`status.${row.status}`)}</Badge>,
+  }
+  const menu: Column<PrescriptionRow> = {
+    key: 'actions',
+    label: tCommon('actions'),
+    sortable: false,
+    sticky: 'right',
+    className: CELL,
+    render: (_value, row) => <RowMenu prescription={row} {...actions} />,
   }
 
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-MX', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
-  }
-
-  const columns: Column<PrescriptionWithPatient>[] = [
-    {
-      key: 'prescription_number',
-      label: t('prescriptions.fields.number'),
-      sortable: true,
-      render: (_value, row) => (
-        <span className="font-mono text-sm">{row.prescription_number}</span>
-      ),
-    },
-    {
-      key: 'prescription_date',
-      label: t('prescriptions.fields.date'),
-      sortable: true,
-      render: (_value, row) => formatDate(row.prescription_date),
-    },
-    {
-      key: 'patient_id',
-      label: t('prescriptions.fields.patient'),
-      sortable: true,
-      render: (_value, row) => (
-        <div>
-          <div className="font-medium">
-            {row.patient?.first_name} {row.patient?.last_name}
-          </div>
-          {row.patient?.phone && (
-            <div className="text-xs text-muted-foreground">{row.patient.phone}</div>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'prescriber_name',
-      label: t('prescriptions.fields.prescriber'),
-      sortable: true,
-    },
-    {
-      key: 'status',
-      label: t('prescriptions.fields.medications_count'),
-      render: (_value, row) => (
-        <Badge variant="outline">{row.items?.length || 0}</Badge>
-      ),
-    },
-    {
-      key: 'status',
-      label: t('prescriptions.fields.status'),
-      sortable: true,
-      render: (_value, row) => getStatusBadge(row.status),
-    },
-    {
-      key: 'id',
-      label: '',
-      render: (_value, row) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onView(row)}>
-              <Eye className="mr-2 h-4 w-4" />
-              {t('common.view')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onDownloadPDF(row)}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('prescriptions.actions.download_pdf')}
-            </DropdownMenuItem>
-            {row.status === 'active' && (
-              <DropdownMenuItem
-                onClick={() => onCancel(row)}
-                className="text-destructive"
-              >
-                <XCircle className="mr-2 h-4 w-4" />
-                {t('prescriptions.actions.cancel')}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
-    },
-  ]
+  const isNarrowed = isFiltered || search.trim() !== ''
 
   return (
     <DataTable
-      columns={columns}
-      data={prescriptions}
+      columns={[number, date, patient, prescriber, medications, status, menu]}
+      mobileColumns={[patient, number, date, medications, status, menu]}
+      data={found}
       loading={loading}
-      searchPlaceholder={t('prescriptions.search_placeholder')}
-      searchKey="prescription_number"
+      searchPlaceholder={t('search_placeholder')}
+      onSearch={setSearch}
       emptyState={{
         icon: FileText,
-        title: t('prescriptions.empty.title'),
-        description: t('prescriptions.empty.description'),
+        title: t(isNarrowed ? 'no_matches.title' : 'empty.title'),
+        description: t(isNarrowed ? 'no_matches.description' : 'empty.description'),
       }}
     />
+  )
+}
+
+function RowMenu({ prescription, onView, onEdit, onCancel, onDownloadPDF, isDownloading }: PrescriptionActions & { prescription: Prescription }) {
+  const t = useTranslations('prescriptions')
+  const tCommon = useTranslations('common')
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t('actions.menu', { number: prescription.prescription_number })}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem className="min-h-[44px]" onSelect={() => onView(prescription)}>
+          <Eye />
+          {t('actions.view')}
+        </DropdownMenuItem>
+        {onEdit && canEditPrescription(prescription) && (
+          <DropdownMenuItem className="min-h-[44px]" onSelect={() => onEdit(prescription)}>
+            <Pencil />
+            {tCommon('edit')}
+          </DropdownMenuItem>
+        )}
+        {onDownloadPDF && (
+          <DropdownMenuItem className="min-h-[44px]" disabled={isDownloading} onSelect={() => onDownloadPDF(prescription)}>
+            <Download />
+            {t('actions.download_pdf')}
+          </DropdownMenuItem>
+        )}
+        {onCancel && prescription.status === 'active' && (
+          <DropdownMenuItem className="min-h-[44px] text-destructive" onSelect={() => onCancel(prescription)}>
+            <XCircle />
+            {t('actions.cancel')}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

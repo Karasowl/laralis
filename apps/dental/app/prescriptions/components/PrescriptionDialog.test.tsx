@@ -1,0 +1,218 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Prescription } from '@/lib/types'
+import { PrescriptionDialog, type PrescriptionDialogTarget } from './PrescriptionDialog'
+
+// Only offers its options; the search is not under test
+vi.mock('@/components/ui/select-with-create', () => ({
+  SelectWithCreate: ({ options, disabled, onValueChange }: any) => options.map((option: any) => (
+    <button key={option.value} type="button" disabled={disabled} onClick={() => onValueChange(option.value)}>
+      {option.label}
+    </button>
+  )),
+}))
+
+const onClose = vi.fn()
+const onCreate = vi.fn(async () => true)
+const onUpdate = vi.fn(async () => true)
+const onRetry = vi.fn()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  onCreate.mockResolvedValue(true)
+  Element.prototype.scrollIntoView = vi.fn()
+})
+
+const patients = { options: [{ value: 'p1', label: 'Ana Sol' }, { value: 'p2', label: 'Luis' }], loading: false, failed: false, onRetry }
+
+const open = (target: PrescriptionDialogTarget = { kind: 'create' }, list = patients) =>
+  render(<PrescriptionDialog target={target} onClose={onClose} patients={list} onCreate={onCreate} onUpdate={onUpdate} />)
+
+const input = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement
+const medication = (number: number) => within(screen.getByRole('group', { name: `fields.medication ${number}` }))
+const names = () => screen.getAllByRole('textbox', { name: 'fields.medication_name' }).map((field) => (field as HTMLInputElement).value)
+const write = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+function writeMedication(number: number, name: string) {
+  write(medication(number).getByRole('textbox', { name: 'fields.medication_name' }), name)
+  write(medication(number).getByRole('textbox', { name: 'fields.dosage' }), '1 tableta')
+  write(medication(number).getByRole('textbox', { name: 'fields.frequency' }), 'Cada 8 horas')
+}
+
+function writeAll() {
+  press('Ana Sol')
+  write(input('fields.prescriber_name'), 'Dra. Uno')
+  writeMedication(1, 'Ibuprofeno')
+}
+
+const saved = {
+  id: 'rx-1',
+  patient_id: 'p9',
+  patient: { id: 'p9', first_name: 'Eva', last_name: null },
+  prescription_number: '2026-00012',
+  prescription_date: '2026-12-01',
+  prescriber_name: 'Dra. Uno',
+  diagnosis: 'Pulpitis',
+  status: 'active',
+  items: [
+    { id: 'i2', medication_name: 'Ibuprofeno', dosage: '1', frequency: 'Cada 6 horas', sort_order: 1 },
+    { id: 'i1', medication_name: 'Amoxicilina', dosage: '1', frequency: 'Cada 8 horas', sort_order: 0 },
+  ],
+} as unknown as Prescription
+
+describe('writing a prescription', () => {
+  it('saves it and closes', async () => {
+    open()
+    writeAll()
+    press('common.save')
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+      patient_id: 'p1',
+      prescriber_name: 'Dra. Uno',
+      items: [expect.objectContaining({ medication_name: 'Ibuprofeno', frequency: 'Cada 8 horas' })],
+    }), expect.any(String))
+  })
+
+  it('is the same prescription when it is sent again, and another one in another form', async () => {
+    onCreate.mockResolvedValue(false)
+    const { unmount } = open()
+    writeAll()
+    press('common.save')
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'common.save' }) as HTMLButtonElement).disabled).toBe(false))
+    press('common.save')
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(2))
+    unmount()
+
+    open()
+    writeAll()
+    press('common.save')
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(3))
+
+    const [first, again, other] = onCreate.mock.calls.map((call: unknown[]) => call[1])
+    expect(first).toEqual(expect.any(String))
+    expect(again).toBe(first)
+    expect(other).not.toBe(first)
+  })
+
+  it('stays open with everything written when it is not saved', async () => {
+    onCreate.mockResolvedValue(false)
+    open()
+    writeAll()
+    press('common.save')
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'common.save' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(input('fields.prescriber_name').value).toBe('Dra. Uno')
+    expect(names()).toEqual(['Ibuprofeno'])
+  })
+
+  it('does not close nor save twice while it is being saved', async () => {
+    let finish = (_saved: boolean) => {}
+    onCreate.mockImplementation(() => new Promise<boolean>((resolve) => { finish = resolve }))
+    open()
+    writeAll()
+    press('common.save')
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+
+    press('common.save')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText('confirm')).toBeNull()
+
+    finish(true)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onCreate).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the person to the first field that is wrong, with its message', async () => {
+    open()
+    press('common.save')
+    const patient = screen.getByRole('group', { name: 'fields.patient' })
+    await waitFor(() => expect(patient.contains(document.activeElement)).toBe(true))
+    expect(within(patient).getByText('prescriptions.errors.patient_required')).toBeTruthy()
+
+    writeAll()
+    write(input('fields.prescriber_name'), ' ')
+    write(medication(1).getByRole('textbox', { name: 'fields.dosage' }), '')
+    press('common.save')
+    await waitFor(() => expect(document.activeElement).toBe(input('fields.prescriber_name')))
+
+    write(input('fields.prescriber_name'), 'Dra. Uno')
+    press('common.save')
+    await waitFor(() => expect(document.activeElement).toBe(medication(1).getByRole('textbox', { name: 'fields.dosage' })))
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('keeps the other medications when one in the middle is removed', () => {
+    open()
+    press('actions.add_medication')
+    press('actions.add_medication')
+    writeMedication(1, 'Uno')
+    writeMedication(2, 'Dos')
+    writeMedication(3, 'Tres')
+
+    fireEvent.click(medication(2).getByRole('button', { name: 'actions.remove_medication' }))
+    expect(names()).toEqual(['Uno', 'Tres'])
+
+    fireEvent.click(medication(1).getByRole('button', { name: 'actions.remove_medication' }))
+    expect(names()).toEqual(['Tres'])
+    expect(screen.queryByRole('button', { name: 'actions.remove_medication' })).toBeNull()
+  })
+
+  it('asks before closing only when something was written', () => {
+    open()
+    press('common.cancel')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    write(input('fields.diagnosis'), 'Caries')
+    press('common.cancel')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    press('keepEditing')
+    expect(input('fields.diagnosis').value).toBe('Caries')
+
+    press('common.cancel')
+    press('confirm')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('says that the patients could not be loaded, and tries again', () => {
+    open({ kind: 'create' }, { ...patients, options: [], failed: true })
+    expect(screen.getByRole('alert').textContent).toContain('prescriptions.errors.patients_not_loaded')
+    press('prescriptions.actions.retry')
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('correcting a prescription', () => {
+  it('opens with what is saved, and with its patient even if the list does not have it', () => {
+    open({ kind: 'edit', prescription: saved })
+
+    expect(names()).toEqual(['Amoxicilina', 'Ibuprofeno'])
+    expect(input('fields.diagnosis').value).toBe('Pulpitis')
+    expect(within(screen.getByRole('group', { name: 'fields.patient' })).getByRole('button', { name: 'Eva' })).toBeTruthy()
+  })
+
+  it('sends only what changed, also when it was the wrong patient', async () => {
+    open({ kind: 'edit', prescription: saved })
+    press('Luis')
+    write(input('fields.diagnosis'), 'Gingivitis')
+    press('common.save')
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onUpdate).toHaveBeenCalledWith('rx-1', { patient_id: 'p2', diagnosis: 'Gingivitis' })
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('closes without asking the server when nothing changed', async () => {
+    open({ kind: 'edit', prescription: saved })
+    press('common.save')
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onUpdate).not.toHaveBeenCalled()
+  })
+})
