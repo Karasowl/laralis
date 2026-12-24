@@ -20,15 +20,21 @@ const OPEN_STATUSES = ['pending', 'scheduled', 'in_progress']
 
 /**
  * True for an appointment that sets time apart from now on: it has an hour, nobody has
- * attended or cancelled it, and its day has not passed. What already happened can be
- * registered and corrected freely, even when two records share the same hour.
+ * attended, cancelled or refunded it, and its day has not passed. What already happened can
+ * be registered and corrected freely, even when two records share the same hour.
  */
 export function holdsSlot(
-  appointment: { treatment_date?: string | null; treatment_time?: string | null; status?: string | null },
+  appointment: {
+    treatment_date?: string | null
+    treatment_time?: string | null
+    status?: string | null
+    is_refunded?: boolean | null
+  },
   today: string
 ): boolean {
   return (
     Boolean(appointment.treatment_time) &&
+    !appointment.is_refunded &&
     OPEN_STATUSES.includes(String(appointment.status)) &&
     String(appointment.treatment_date ?? '') >= today
   )

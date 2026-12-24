@@ -170,6 +170,12 @@ describe('creating a treatment', () => {
     expect((await create({ treatment_time: '11:00' })).status).toBe(200)
   })
 
+  it('accepts the hour of one that was refunded', async () => {
+    tables.treatments = [appointment('booked', { is_refunded: true })]
+
+    expect((await create({ treatment_time: '10:30' })).status).toBe(200)
+  })
+
   it('refuses a patient of another clinic', async () => {
     const response = await create({ patient_id: FOREIGN_PATIENT })
 

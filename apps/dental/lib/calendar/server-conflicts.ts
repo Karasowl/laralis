@@ -85,9 +85,9 @@ async function fetchTreatmentsForConflicts({ clinicId, date }: ExistingAppointme
  * Appointment[] the pure checkConflicts() consumes. The Supabase path resolves
  * patient/service via PostgREST joins; Convex returns flat rows, so we fetch
  * patients + services for the clinic and join in memory (keyed by id and legacyId).
- * Filters mirror the Supabase query exactly:
+ * Filters mirror the Supabase query:
  *  - treatments: treatment_date = date, status in (pending,scheduled,in_progress),
- *    treatment_time not null
+ *    treatment_time not null, and nobody asked for the money back
  *  - public_bookings: requested_date = date, status in (pending,confirmed),
  *    treatment_id is null  (id prefixed `public_booking:` so excludeId can drop it)
  * A booking lasts what the public page announced: the published duration of the
@@ -126,6 +126,7 @@ async function fetchExistingScheduleAppointmentsFromConvex({
       (t) =>
         t.treatment_date === date &&
         normalizeTime(t.treatment_time) != null &&
+        !t.is_refunded &&
         ['pending', 'scheduled', 'in_progress'].includes(String(t.status))
     )
     .map((t) => {

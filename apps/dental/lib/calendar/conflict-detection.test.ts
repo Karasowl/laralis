@@ -88,6 +88,7 @@ describe('holdsSlot', () => {
     expect(holdsSlot({ ...open, treatment_time: null }, today)).toBe(false)
     expect(holdsSlot({ ...open, status: 'completed' }, today)).toBe(false)
     expect(holdsSlot({ ...open, status: 'cancelled' }, today)).toBe(false)
+    expect(holdsSlot({ ...open, is_refunded: true }, today)).toBe(false)
     expect(holdsSlot({ ...open, treatment_date: '2027-02-28' }, today)).toBe(false)
   })
 })
