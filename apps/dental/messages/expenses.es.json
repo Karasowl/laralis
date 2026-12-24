@@ -19,7 +19,7 @@
       "recurringTitle": "Recurrentes",
       "recurringSubtitle": "Marcados como recurrentes",
       "expenseGuidanceTitle": "¿Cómo se relaciona con Costos fijos?",
-      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La variación contra el plan solo compara los gastos fijos, sin los que dependen de tratamientos, como materiales, laboratorio o pagos a especialistas."
+      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La variación contra el plan solo compara los gastos fijos. Deja fuera los que dependen de tratamientos, como materiales, laboratorio o pagos a especialistas, y el equipo que compraste como activo, que cuenta cada mes con su desgaste."
     },
     "filters": {
       "title": "Filtros",

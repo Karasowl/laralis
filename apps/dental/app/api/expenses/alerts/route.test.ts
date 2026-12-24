@@ -64,6 +64,11 @@ describe('GET /api/expenses/alerts', () => {
     expect(alert.message).toBe('expenses.alerts.budgetOver {"percentage":20}')
   })
 
+  it('does not warn about the equipment that was bought, because the plan already has its wear', async () => {
+    expense('2026-12-10', 4500000, { related_asset_id: 'autoclave' })
+    expect((await alerts()).budget_alerts).toEqual([])
+  })
+
   it('says how much is left only when there is something registered', async () => {
     expect((await alerts()).budget_alerts).toEqual([])
     expense('2026-12-05', 1550000)

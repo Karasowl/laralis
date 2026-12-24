@@ -7,7 +7,7 @@ import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
-import { isFixedExpense } from '../expense-filters'
+import { countsAgainstPlan } from '@/lib/calc/planned-vs-actual'
 import { clinicToday } from '../plan-period'
 
 export const dynamic = 'force-dynamic'
@@ -109,7 +109,7 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const monthlyPlanned = (fixedCosts || []).reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
       const planned = prorateMonthlyAmountForRange(monthlyPlanned, startDate, endDate)
       const actual = (expenses || [])
-        .filter(isFixedExpense)
+        .filter(countsAgainstPlan)
         .reduce((sum, r: AmountRow) => sum + (r.amount_cents || 0), 0)
       const variance = actual - planned
       const percentage = calculatePercentageChange(actual, planned)

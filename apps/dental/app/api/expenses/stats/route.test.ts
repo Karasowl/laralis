@@ -90,6 +90,14 @@ describe('GET /api/expenses/stats', () => {
     expect((await stats('?start_date=2026-12-01&end_date=2026-12-31')).vs_fixed_costs.actual).toBe(100000)
   })
 
+  it('adds the equipment that was bought to what was spent, and does not compare it with the plan', async () => {
+    add('2026-12-01', 1850000)
+    add('2026-12-10', 4500000, { category: 'Equipos', related_asset_id: 'autoclave' })
+    const data = await stats('?start_date=2026-12-01&end_date=2026-12-31')
+    expect(data.total_amount).toBe(6350000)
+    expect(data.vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 1850000 })
+  })
+
   it('shows in the charts the same expenses as the list, without changing the comparison with the plan', async () => {
     add('2026-12-01', 100000)
     add('2026-12-05', 1999, { category: 'Insumos', is_variable: true })

@@ -1,5 +1,7 @@
 import type { ExpenseFilters } from '@/lib/types/expenses'
 
+export { isFixedExpense } from '@/lib/calc/planned-vs-actual'
+
 type ImportedRecord = Record<string, any>
 
 /** Filters of the address, shared by the list and the charts so both show the same expenses */
@@ -60,6 +62,3 @@ export function withSavedExpense<T extends ImportedRecord>(rows: T[], saved: T, 
 export const isInStock = (row: ImportedRecord) =>
   Boolean(row.related_supply_id && row.quantity) && row.portions_per_presentation !== 0 &&
   (row.auto_processed === true || !row.parent_expense_id)
-
-/** An expense without the mark is fixed, which is how the form shows it */
-export const isFixedExpense = (row: ImportedRecord) => !row.is_variable || row.is_variable === 'false'
