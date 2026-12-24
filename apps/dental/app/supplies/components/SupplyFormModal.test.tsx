@@ -15,16 +15,17 @@ const gloves = {
 const categories = {
   rows: [], shownRows: [], usual: 'insumo', nameOf: (stored: string) => stored,
   optionsFor: (stored: string) => [{ value: stored, label: stored }],
+  failed: false, retry: vi.fn(),
   createCategory: async () => true, updateCategory: async () => true, deleteCategory: async () => true,
 }
 const onClose = vi.fn()
 const onSave = vi.fn()
 
-function openForm(supply: Supply | null, canManageCategories = false) {
+function openForm(supply: Supply | null, canManageCategories = false, failed = false) {
   const form = (props: { open: boolean; supply: Supply | null }) => (
     <SupplyFormModal
       {...props}
-      categories={categories}
+      categories={{ ...categories, failed }}
       canManageCategories={canManageCategories}
       onClose={onClose}
       onSave={onSave}
@@ -84,6 +85,17 @@ describe('SupplyFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'supplies.form.save', hidden: true }))
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     expect(onSave.mock.calls[0][0]).toEqual({ price_pesos: 200, ...(stored && { category: chosen }) })
+  })
+
+  it('says that the categories could not be read, in the form and in their window, and reads them again', () => {
+    openForm(gloves, true, true)
+    screen.getByText('services.categories_error')
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }))
+    expect(categories.retry).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByText('services.manage_categories'))
+    screen.getByText('categories_error')
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }))
+    expect(categories.retry).toHaveBeenCalledTimes(2)
   })
 
   it('does not close the next form when a slow save of the previous one ends', async () => {

@@ -6,7 +6,9 @@ import { categoryLabel, categoryOptions, defaultCategory, rowLabel } from './sup
 /** The categories of the supplies, with the names that the person reads. */
 export function useSupplyCategories() {
   const t = useTranslations('supplies.categories')
-  const { categories: rows, createCategory, updateCategory, deleteCategory } = useCategories('supplies')
+  const {
+    categories: rows, loading, error, refresh, createCategory, updateCategory, deleteCategory,
+  } = useCategories('supplies')
 
   const names = useMemo(() => {
     const translate = (key: string) => (t.has(key as never) ? t(key as never) : undefined)
@@ -18,7 +20,10 @@ export function useSupplyCategories() {
     }
   }, [rows, t])
 
-  return { rows, ...names, createCategory, updateCategory, deleteCategory }
+  // They could not be read, so an empty list does not mean that there are none
+  const failed = !loading && Boolean(error) && rows.length === 0
+
+  return { rows, ...names, failed, retry: refresh, createCategory, updateCategory, deleteCategory }
 }
 
 export type SupplyCategories = ReturnType<typeof useSupplyCategories>

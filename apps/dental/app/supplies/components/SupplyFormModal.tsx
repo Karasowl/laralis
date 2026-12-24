@@ -11,6 +11,7 @@ import { useDialogSave } from '@/app/assets/use-dialog-save';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
 import { FocusedContent } from '@/app/services/components/FocusedContent';
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine';
 import { useFieldError } from '@/components/pricing/use-field-error';
 import { FormGrid, InputField, SelectField } from '@/components/ui/form-field';
 import { FormModal } from '@/components/ui/form-modal';
@@ -130,6 +131,9 @@ export function SupplyFormModal({
                 />
               )}
             />
+            {categories.failed && (
+              <LoadFailedLine title={t('services.categories_error')} onRetry={categories.retry} />
+            )}
             {canManageCategories && (
               <button
                 type="button"
@@ -184,6 +188,8 @@ export function SupplyFormModal({
         open={managingCategories}
         onOpenChange={setManagingCategories}
         categories={categories.shownRows}
+        loadFailed={categories.failed}
+        onRetry={categories.retry}
         onCreateCategory={async (name) => {
           const created = await categories.createCategory(name);
           if (created) form.setValue('category', name);
