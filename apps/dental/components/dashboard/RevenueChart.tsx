@@ -38,12 +38,12 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
   return (
     <Card data-testid="revenue-chart-card" className="flex flex-col transition-all duration-200 hover:shadow-lg">
       <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:gap-x-4">
           <div className="min-w-0">
             <CardTitle className="text-base sm:text-lg">{tChart('title')}</CardTitle>
             <CardDescription className="text-xs sm:text-sm">{tChart(`description.${granularity}`)}</CardDescription>
           </div>
-          <div className="grid grid-cols-4 gap-1" role="group" aria-label={tChart('groupBy')}>
+          <div className="grid grid-cols-4 gap-1 lg:flex" role="group" aria-label={tChart('groupBy')}>
             {GRANULARITIES.map((option) => (
               <Button
                 key={option}

@@ -76,7 +76,7 @@ function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, n
           {badge && <Badge variant="outline" className={cn('tabular-nums', styles.text)}>{badge}</Badge>}
         </div>
         <div className="space-y-1">
-          <div className="flex items-start justify-between gap-1.5 sm:justify-start">
+          <div className="flex items-start justify-between gap-1.5 sm:justify-start sm:gap-1">
             <h3 className="text-[11px] uppercase tracking-wide text-muted-foreground sm:text-xs">{label}</h3>
             <HelpTip label={label}>
               <FormulaHelp {...help} />
