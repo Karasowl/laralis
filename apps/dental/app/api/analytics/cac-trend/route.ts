@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
     const granularity = chooseGranularity(rangeStart, requestedEnd)
     const locale = (await getLocale()) === 'en' ? 'en' : 'es'
     // The days of the month that have not come yet have no cost to show
-    const rangeEnd = requestedEnd > today && rangeStart <= today ? today : requestedEnd
+    const rangeEnd = requestedEnd > today ? today : requestedEnd
     const buckets = buildBuckets(rangeStart, rangeEnd, granularity, locale)
 
     const { trend, summary } = buildCacTrend({
