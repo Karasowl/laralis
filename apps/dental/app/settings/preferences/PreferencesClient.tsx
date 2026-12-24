@@ -1,182 +1,106 @@
-'use client';
+'use client'
 
-import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useTheme } from 'next-themes';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, RefreshCcw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useTheme } from 'next-themes'
+import { Loader2, RefreshCcw } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 
-type ThemeOption = 'light' | 'dark' | 'system';
-type LocaleOption = 'es' | 'en';
+const LOCALES = ['es', 'en'] as const
+const THEMES = ['light', 'dark', 'system'] as const
+const CHANNELS = ['email', 'sms', 'push'] as const
 
-interface PreferencesState {
-  locale: LocaleOption;
-  timezone: string;
-  theme: ThemeOption;
-  notifications: {
-    email: boolean;
-    sms: boolean;
-    push: boolean;
-  };
+interface Preferences {
+  locale: (typeof LOCALES)[number]
+  timezone: string
+  theme: (typeof THEMES)[number]
+  notifications: Record<(typeof CHANNELS)[number], boolean>
 }
 
-const DEFAULT_STATE: PreferencesState = {
-  locale: 'es',
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  theme: 'system',
-  notifications: {
-    email: true,
-    sms: false,
-    push: false,
-  },
-};
-
-function getTimezones(): string[] {
-  if (typeof Intl.supportedValuesOf === 'function') {
-    return Intl.supportedValuesOf('timeZone');
-  }
-
-  // Fallback minimal list
-  return [
-    'UTC',
-    'America/Mexico_City',
-    'America/Bogota',
-    'America/Lima',
-    'America/Santiago',
-    'America/Sao_Paulo',
-    'Europe/Madrid',
-  ];
-}
-
-function shallowEqualPreferences(a: PreferencesState, b: PreferencesState): boolean {
-  return (
-    a.locale === b.locale &&
-    a.timezone === b.timezone &&
-    a.theme === b.theme &&
-    a.notifications.email === b.notifications.email &&
-    a.notifications.sms === b.notifications.sms &&
-    a.notifications.push === b.notifications.push
-  );
+/** All the zones of the browser, and the stored one even when the browser calls it differently. */
+function timeZones(current: string) {
+  const known = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['America/Mexico_City']
+  return known.includes(current) ? known : [current, ...known]
 }
 
 export function PreferencesClient() {
-  const t = useTranslations('settings.preferences');
-  const tCommon = useTranslations('common');
-  const { toast } = useToast();
-  const { setTheme: setNextTheme } = useTheme();
+  const t = useTranslations('settings.preferences')
+  const locale = useLocale() as Preferences['locale']
+  const { theme, themes, setTheme } = useTheme()
+  const [stored, setStored] = useState<Preferences | null>(null)
+  const [state, setState] = useState<Preferences | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const hasChanges = JSON.stringify(state) !== JSON.stringify(stored)
 
-  const [state, setState] = useState<PreferencesState>(DEFAULT_STATE);
-  const [initialState, setInitialState] = useState<PreferencesState>(DEFAULT_STATE);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const hasChanges = useMemo(() => !shallowEqualPreferences(state, initialState), [state, initialState]);
+  const load = useCallback(async () => {
+    setFailed(false)
+    const response = await fetch('/api/settings/preferences').catch(() => null)
+    if (!response?.ok) {
+      setFailed(true)
+      return
+    }
+    const { data } = await response.json()
+    // The language and the theme are the ones on the screen: both can be changed from the header
+    // too, and saving another thing here must not take them back.
+    setStored({ ...data, locale })
+    setState({ ...data, locale })
+  }, [locale])
 
   useEffect(() => {
-    let mounted = true;
+    void load()
+  }, [load])
 
-    const loadPreferences = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch('/api/settings/preferences');
-        if (!response.ok) {
-          throw new Error(await response.text());
-        }
-
-        const json = await response.json();
-        const payload = json.data as PreferencesState;
-        if (!payload) {
-          throw new Error('Invalid response');
-        }
-
-        if (!mounted) return;
-
-        const normalized: PreferencesState = {
-          locale: (payload.locale === 'en' ? 'en' : 'es') as LocaleOption,
-          timezone: payload.timezone || DEFAULT_STATE.timezone,
-          theme: (['light', 'dark', 'system'].includes(payload.theme) ? payload.theme : 'system') as ThemeOption,
-          notifications: {
-            email: Boolean(payload.notifications?.email),
-            sms: Boolean(payload.notifications?.sms),
-            push: Boolean(payload.notifications?.push),
-          },
-        };
-
-        setState(normalized);
-        setInitialState(normalized);
-        setNextTheme(normalized.theme);
-      } catch (error) {
-        console.error('[PreferencesClient] Failed to load preferences', error);
-        toast({
-          title: t('messages.loadFailed'),
-          variant: 'destructive',
-        });
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadPreferences();
-
-    return () => {
-      mounted = false;
-    };
-  }, [setNextTheme, t, toast]);
-
-  const timezoneOptions = useMemo(() => getTimezones(), []);
-
-  const handleChange = (callback: (prev: PreferencesState) => PreferencesState) => {
-    setState(callback);
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const response = await fetch('/api/settings/preferences', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state),
-      });
-
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.error || 'Failed to update preferences');
-      }
-
-      setInitialState(state);
-      setNextTheme(state.theme);
-
-      if (typeof document !== 'undefined') {
-        document.cookie = `locale=${state.locale}; path=/; max-age=${60 * 60 * 24 * 365}`;
-      }
-
-      toast({
-        title: t('messages.saveSuccess'),
-      });
-    } catch (error) {
-      console.error('[PreferencesClient] Failed to save preferences', error);
-      toast({
-        title: t('messages.saveFailed'),
-        variant: 'destructive',
-      });
-    } finally {
-      setSaving(false);
+  const save = async () => {
+    if (!state) return
+    setSaving(true)
+    const response = await fetch('/api/settings/preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...state, theme: theme ?? 'system' }),
+    }).catch(() => null)
+    setSaving(false)
+    if (!response?.ok) {
+      toast.error(t('messages.saveFailed'))
+      return
     }
-  };
+    setStored(state)
+    toast.success(t('messages.saveSuccess'))
+    if (state.locale !== locale) {
+      document.cookie = `locale=${state.locale}; path=/; max-age=${60 * 60 * 24 * 365}`
+      window.location.reload()
+    }
+  }
 
-  const handleReset = () => {
-    setState(initialState);
-  };
+  if (failed) {
+    return (
+      <Card className="space-y-4 p-8 text-center">
+        <p role="alert">{t('messages.loadFailed')}</p>
+        <Button variant="outline" onClick={load}>
+          {t('actions.retry')}
+        </Button>
+      </Card>
+    )
+  }
+  if (!state) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-52 w-full rounded-lg" />
+        <Skeleton className="h-52 w-full rounded-lg" />
+        <Skeleton className="h-80 w-full rounded-lg" />
+      </div>
+    )
+  }
 
   return (
-    <div className="relative space-y-6">
+    <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>{t('language.title')}</CardTitle>
@@ -185,43 +109,31 @@ export function PreferencesClient() {
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="locale">{t('language.label')}</Label>
-            <Select
-              value={state.locale}
-              onValueChange={(value: LocaleOption) => {
-                handleChange((prev) => ({ ...prev, locale: value }));
-              }}
-            >
+            <Select value={state.locale} onValueChange={(value: Preferences['locale']) => setState({ ...state, locale: value })}>
               <SelectTrigger id="locale">
-                <SelectValue placeholder={t('language.placeholder')} />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="es">{t('language.options.es')}</SelectItem>
-                  <SelectItem value="en">{t('language.options.en')}</SelectItem>
-                </SelectGroup>
+                {LOCALES.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(`language.options.${option}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="timezone">{t('timezone.label')}</Label>
-            <Select
-              value={state.timezone}
-              onValueChange={(value: string) => {
-                handleChange((prev) => ({ ...prev, timezone: value }));
-              }}
-            >
+            <Select value={state.timezone} onValueChange={(timezone) => setState({ ...state, timezone })}>
               <SelectTrigger id="timezone">
-                <SelectValue placeholder={t('timezone.placeholder')} />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent className="max-h-64">
-                <SelectGroup>
-                  {timezoneOptions.map((tz) => (
-                    <SelectItem key={tz} value={tz}>
-                      {tz}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
+                {timeZones(state.timezone).map((zone) => (
+                  <SelectItem key={zone} value={zone}>
+                    {zone.replace(/_/g, ' ')}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -233,23 +145,22 @@ export function PreferencesClient() {
           <CardTitle>{t('appearance.title')}</CardTitle>
           <CardDescription>{t('appearance.description')}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
-          {(['light', 'dark', 'system'] as ThemeOption[]).map((themeOption) => (
+        <CardContent role="radiogroup" aria-label={t('appearance.title')} className="grid gap-4 md:grid-cols-3">
+          {/* Following the device is only offered when the app is set up for it (app/layout.tsx). */}
+          {THEMES.filter((option) => themes.includes(option)).map((option) => (
             <button
-              key={themeOption}
+              key={option}
               type="button"
-              className={`rounded-lg border p-4 text-left transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                state.theme === themeOption
-                  ? 'border-primary shadow-md'
-                  : 'border-border hover:bg-muted/50'
-              }`}
-              onClick={() => {
-                setNextTheme(themeOption);
-                handleChange((prev) => ({ ...prev, theme: themeOption }));
-              }}
+              role="radio"
+              aria-checked={theme === option}
+              onClick={() => setTheme(option)}
+              className={cn(
+                'rounded-lg border p-4 text-left transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                theme === option ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:bg-muted/50'
+              )}
             >
-              <div className="font-semibold capitalize">{t(`appearance.options.${themeOption}`)}</div>
-              <p className="text-sm text-muted-foreground">{t(`appearance.descriptions.${themeOption}`)}</p>
+              <span className="block font-semibold">{t(`appearance.options.${option}`)}</span>
+              <span className="block text-sm text-muted-foreground">{t(`appearance.descriptions.${option}`)}</span>
             </button>
           ))}
         </CardContent>
@@ -261,91 +172,41 @@ export function PreferencesClient() {
           <CardDescription>{t('notifications.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-            <div>
-              <p className="font-medium">{t('notifications.channels.email.title')}</p>
-              <p className="text-sm text-muted-foreground">
-                {t('notifications.channels.email.description')}
-              </p>
-            </div>
-            <Checkbox
-              id="notif-email"
-              checked={state.notifications.email}
-              onCheckedChange={(checked) =>
-                handleChange((prev) => ({
-                  ...prev,
-                  notifications: { ...prev.notifications, email: Boolean(checked) },
-                }))
-              }
-            />
-          </div>
-
-          <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-            <div>
-              <p className="font-medium">{t('notifications.channels.sms.title')}</p>
-              <p className="text-sm text-muted-foreground">
-                {t('notifications.channels.sms.description')}
-              </p>
-            </div>
-            <Checkbox
-              id="notif-sms"
-              checked={state.notifications.sms}
-              onCheckedChange={(checked) =>
-                handleChange((prev) => ({
-                  ...prev,
-                  notifications: { ...prev.notifications, sms: Boolean(checked) },
-                }))
-              }
-            />
-          </div>
-
-  <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-            <div>
-              <p className="font-medium">{t('notifications.channels.push.title')}</p>
-              <p className="text-sm text-muted-foreground">
-                {t('notifications.channels.push.description')}
-              </p>
-            </div>
-            <Checkbox
-              id="notif-push"
-              checked={state.notifications.push}
-              onCheckedChange={(checked) =>
-                handleChange((prev) => ({
-                  ...prev,
-                  notifications: { ...prev.notifications, push: Boolean(checked) },
-                }))
-              }
-            />
-          </div>
+          {CHANNELS.map((channel) => (
+            <Label
+              key={channel}
+              htmlFor={`notif-${channel}`}
+              className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border p-4"
+            >
+              <span className="space-y-1">
+                <span className="block font-medium">{t(`notifications.channels.${channel}.title`)}</span>
+                <span className="block text-sm font-normal text-muted-foreground">
+                  {t(`notifications.channels.${channel}.description`)}
+                </span>
+              </span>
+              <Checkbox
+                id={`notif-${channel}`}
+                aria-label={t(`notifications.channels.${channel}.title`)}
+                checked={state.notifications[channel]}
+                onCheckedChange={(checked) =>
+                  setState({ ...state, notifications: { ...state.notifications, [channel]: Boolean(checked) } })
+                }
+              />
+            </Label>
+          ))}
         </CardContent>
-        <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!hasChanges || saving}
-            onClick={handleReset}
-            className="w-full sm:w-auto"
-          >
-            <RefreshCcw className="mr-2 h-4 w-4" />
-            {t('actions.reset')}
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={!hasChanges || saving}
-            className="w-full sm:w-auto"
-          >
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {tCommon('save')}
-          </Button>
-        </CardFooter>
       </Card>
 
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/70 backdrop-blur-sm">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
-      )}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="outline" disabled={!hasChanges || saving} onClick={() => setState(stored)}>
+          <RefreshCcw className="mr-2 h-4 w-4" aria-hidden />
+          {t('actions.reset')}
+        </Button>
+        <Button onClick={save} disabled={!hasChanges || saving}>
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+          {t('actions.save')}
+        </Button>
+      </div>
     </div>
-  );
+  )
 }

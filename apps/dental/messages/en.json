@@ -1747,6 +1747,27 @@
     "formSaveButton": "Save"
   },
   "settings": {
+    "removeAccount": {
+      "title": "Delete your account",
+      "description": "Deletes your account and the workspaces that are yours. If you only want to start over, empty the clinic above.",
+      "action": "Delete my account",
+      "confirmTitle": "Delete your account forever?",
+      "confirm": "Delete forever",
+      "loses": "Your account is deleted with everything in these workspaces:",
+      "losesNothing": "Your account is deleted. You have no workspaces of your own.",
+      "contents": "{clinics, plural, =0 {no clinics} one {# clinic} other {# clinics}} and {patients, plural, =0 {no patients} one {# patient} other {# patients}}.",
+      "teammates": "{count, plural, one {One person of your team loses access too.} other {# people of your team lose access too.}}",
+      "forever": "There is no way to get it back, not even with the backups: they are deleted too.",
+      "exportFirst": "Download a copy first",
+      "password": "Write your password to confirm",
+      "errors": {
+        "load": "Your account could not be read. Try again.",
+        "required": "Write your password.",
+        "wrong": "It is not your password.",
+        "tooMany": "You failed too many times. Wait an hour and try again.",
+        "failed": "Your account could not be deleted. Try again later."
+      }
+    },
     "title": "Settings",
     "subtitle": "Configure personal preferences, security, and workspace maintenance.",
     "groups": {
@@ -2368,35 +2389,37 @@
       }
     },
     "account": {
-      "cardTitle": "Account & Profile",
-      "cardDescription": "Edit personal details and manage your profile.",
-      "title": "Account & Profile",
-      "subtitle": "Keep your personal information and profile up to date.",
-      "quickInfo": {
-        "language": "Language is controlled from Preferences.",
-        "theme": "Theme is configured in Preferences.",
-        "notifications": "Notification channels live in Preferences.",
-        "security": "Two-factor and password controls are available in Security."
+      "cardTitle": "Account and profile",
+      "cardDescription": "Your name and phone",
+      "title": "Account and profile",
+      "subtitle": "Your details and how this device is set up",
+      "noName": "No name",
+      "profile": {
+        "title": "Your details",
+        "edit": "Edit",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "phone": "Phone",
+        "missing": "Not written",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "Details saved",
+        "failed": "It was not saved. Try again."
       },
       "summary": {
-        "email": "Email",
-        "phone": "Phone",
         "language": "Language",
-        "timezone": "Timezone",
-        "theme": "Theme",
-        "notifications": "Notifications",
-        "notAvailable": "Not available"
+        "theme": "Theme"
       }
     },
     "preferences": {
       "cardTitle": "Preferences",
-      "cardDescription": "Language, timezone, theme, and notifications.",
-      "title": "Preferences & Localization",
-      "subtitle": "Customize how Laralis behaves for you.",
+      "cardDescription": "Language, time zone, theme and alerts",
+      "title": "Preferences",
+      "subtitle": "How you want to see Laralis",
       "language": {
         "title": "Language",
-        "description": "Select the default language for your account.",
-        "label": "Default language",
+        "description": "Which language you see Laralis in on this device.",
+        "label": "Language",
         "placeholder": "Select language",
         "options": {
           "es": "Spanish",
@@ -2409,33 +2432,33 @@
       },
       "appearance": {
         "title": "Appearance",
-        "description": "Control how the interface looks across devices.",
+        "description": "It applies right away, only on this device.",
         "options": {
           "light": "Light",
           "dark": "Dark",
-          "system": "System"
+          "system": "Automatic"
         },
         "descriptions": {
-          "light": "Bright interface ideal for daylight and well-lit rooms.",
-          "dark": "Dimmed palette that reduces glare in night environments.",
-          "system": "Automatically follow your device preference."
+          "light": "White background.",
+          "dark": "Dark background, to work with little light.",
+          "system": "The same as your phone or computer."
         }
       },
       "notifications": {
-        "title": "Notifications",
-        "description": "Choose how we keep you informed.",
+        "title": "Alerts for you",
+        "description": "How you prefer to find out.",
         "channels": {
           "email": {
             "title": "Email alerts",
-            "description": "Receive operational updates and security warnings in your inbox."
+            "description": "Alerts about your clinic and security."
           },
           "sms": {
             "title": "SMS alerts",
-            "description": "Get short text messages for urgent events such as low stock."
+            "description": "Only for what is urgent."
           },
           "push": {
-            "title": "Push notifications",
-            "description": "Use browser push notifications for instant updates."
+            "title": "Notifications on this device",
+            "description": "They appear even when Laralis is not open."
           }
         },
         "none": "No channels enabled"
@@ -2443,107 +2466,89 @@
       "actions": {
         "reset": "Reset changes",
         "cancel": "Cancel",
-        "save": "Save preferences"
+        "save": "Save",
+        "retry": "Try again"
       },
       "messages": {
-        "loadFailed": "We couldn't load your preferences.",
-        "saveSuccess": "Preferences saved successfully.",
-        "saveFailed": "We couldn't save your preferences."
+        "loadFailed": "Your preferences could not be loaded.",
+        "saveSuccess": "Preferences saved",
+        "saveFailed": "It was not saved. Try again."
       }
     },
     "security": {
       "cardTitle": "Security",
-      "cardDescription": "Passwords, multi-factor authentication, and sessions.",
-      "title": "Security Center",
-      "subtitle": "Protect access to your account and monitor active sessions.",
+      "cardDescription": "Password, two-step verification and open sessions",
+      "title": "Security",
+      "subtitle": "Who can enter your account",
       "password": {
         "title": "Password",
-        "subtitle": "Update your password regularly to keep your account secure.",
+        "subtitle": "Changing it signs you out of your other devices.",
         "current": "Current password",
         "new": "New password",
-        "confirm": "Confirm password",
-        "show": "Show passwords",
+        "confirm": "Repeat the new one",
+        "show": "Show what I type",
+        "save": "Change password",
+        "saved": "Password changed",
         "errors": {
-          "invalidCurrent": "The current password is incorrect.",
-          "passwordMismatch": "Passwords do not match."
-        },
-        "messages": {
-          "success": "Password updated successfully.",
-          "failed": "We couldn't update your password."
+          "required": "Write your current password.",
+          "tooShort": "Use at least {count} characters.",
+          "same": "It has to be different from the current one.",
+          "mismatch": "It does not match the new one.",
+          "wrong": "It is not your current password.",
+          "tooMany": "You failed too many times. Wait an hour and try again.",
+          "failed": "The password could not be changed. Try again."
         }
       },
-      "mfa": {
-        "title": "Two-factor authentication",
-        "subtitle": "Add an extra layer of security using an authenticator app.",
-        "status": {
-          "enabled": "Enabled",
-          "disabled": "Disabled"
-        },
-        "messages": {
-          "loadFailed": "We couldn't load your two-factor status.",
-          "setupFailed": "We couldn't start the setup.",
-          "codeRequired": "Enter the verification code to continue.",
-          "enabled": "Two-factor authentication enabled.",
-          "confirmFailed": "We couldn't verify the code.",
-          "disabled": "Two-factor authentication disabled.",
-          "disableFailed": "We couldn't disable two-factor authentication.",
-          "recoveryRegenerated": "New recovery codes generated.",
-          "recoveryFailed": "We couldn't regenerate recovery codes.",
-          "copyNotSupported": "Copy to clipboard is not supported in this browser.",
-          "copied": "Recovery codes copied.",
-          "copyFailed": "We couldn't copy the recovery codes."
-        },
-        "enabled": {
-          "title": "Protection active",
-          "description": "Laralis will ask for a verification code on every new device.",
-          "lastVerified": "Last verified on {date}",
-          "codesRemaining": "{count} recovery codes remaining"
-        },
-        "unknown": "Unknown",
-        "callout": {
-          "title": "Secure your account",
-          "description": "Use Google Authenticator, Authy or any TOTP app to protect access."
-        },
-        "actions": {
-          "enable": "Enable two-factor",
-          "confirm": "Confirm code",
-          "cancel": "Cancel setup",
-          "reconfigure": "Configure again",
-          "disable": "Disable two-factor",
-          "regenerate": "Get new codes",
-          "copy": "Copy",
-          "download": "Download"
-        },
-        "setup": {
-          "scanTitle": "Scan the QR code",
-          "scanDescription": "Open your authenticator app and scan the QR code below.",
-          "secretHint": "If you can't scan, enter this secret manually: {secret}",
-          "verifyTitle": "Verify the code",
-          "verifyDescription": "Enter a code generated by your authenticator to finish.",
-          "rememberDevice": "Remember this device for 30 days"
-        },
-        "recovery": {
-          "title": "Recovery codes",
-          "description": "Store these codes in a safe place. Each code can only be used once.",
-          "codeLabel": "Authenticator code",
-          "codesTitle": "Backup codes"
+      "twoStep": {
+        "title": "Two-step verification",
+        "subtitle": "A code that changes every 30 seconds in an app on your phone.",
+        "on": "On",
+        "off": "Off",
+        "explanation": "It works with Google Authenticator, Authy and other code apps. For now you can leave it ready: Laralis does not ask for the code when signing in yet.",
+        "enable": "Turn on",
+        "enabled": "Two-step verification is on",
+        "disable": "Turn off",
+        "disabled": "Two-step verification is off",
+        "disableTitle": "Turn off two-step verification?",
+        "disableText": "Your app will stop working for Laralis and so will your backup codes. To use it again you will have to set it up from the start.",
+        "scanTitle": "1. Scan this code with the app",
+        "scanText": "In the app, choose to add an account and point the camera here.",
+        "qrAlt": "QR code for your code app",
+        "manual": "If you cannot scan it, write this key in the app:",
+        "codeTitle": "2. Write the code that the app shows",
+        "codeLabel": "6-digit code",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "retry": "Try again",
+        "codesLeft": "{count, plural, =0 {You have no backup codes left.} one {You have # backup code left.} other {You have # backup codes left.}} They work if you lose your phone.",
+        "newCodesLabel": "To create new backup codes, write the code of your app",
+        "newCodes": "Create new codes",
+        "codesReplaced": "New codes created. The previous ones no longer work.",
+        "changePhone": "Set up on another phone",
+        "codesTitle": "Save these backup codes",
+        "codesText": "You will not see them again. Each one works only once, if you lose your phone.",
+        "copy": "Copy",
+        "copied": "Codes copied",
+        "download": "Download",
+        "fileName": "laralis-backup-codes.txt",
+        "errors": {
+          "load": "Two-step verification could not be checked.",
+          "failed": "It could not be saved. Try again.",
+          "notConfigured": "Two-step verification is not ready in Laralis yet. Tell support.",
+          "sixDigits": "The code has 6 digits.",
+          "wrongCode": "That code is wrong or has already changed. Write the one shown now.",
+          "copy": "They could not be copied. Download them."
         }
       },
       "sessions": {
-        "title": "Active sessions",
-        "subtitle": "Sign out from devices you no longer use.",
-        "description": "We'll keep you signed in here. You can sign out from every other device.",
-        "actions": {
-          "signOutOthers": "Sign out of other sessions"
-        },
-        "messages": {
-          "signedOutOthers": "Other sessions were signed out.",
-          "signOutFailed": "We couldn't sign out from other sessions."
-        },
-        "notice": {
-          "title": "Need to revoke access?",
-          "description": "Signing out of other sessions is immediate and keeps your data safe if a device is lost."
-        }
+        "title": "Other devices",
+        "description": "If you lost a phone or used a computer that is not yours, sign out of it from here.",
+        "close": "Sign out of the other devices",
+        "confirmTitle": "Sign out of the other devices?",
+        "confirmText": "This device stays in. The others will ask for the password, within an hour at most.",
+        "confirm": "Sign out",
+        "closed": "Done. The other devices will be out in less than an hour.",
+        "failed": "The other devices could not be signed out. Try again."
       }
     },
     "summary": {

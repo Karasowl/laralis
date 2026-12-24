@@ -1865,6 +1865,27 @@
     }
   },
   "settings": {
+    "removeAccount": {
+      "title": "Eliminar tu cuenta",
+      "description": "Borra tu cuenta y los espacios que son tuyos. Si solo quieres empezar de cero, vacía la clínica arriba.",
+      "action": "Eliminar mi cuenta",
+      "confirmTitle": "¿Eliminar tu cuenta para siempre?",
+      "confirm": "Eliminar para siempre",
+      "loses": "Se borra tu cuenta con todo lo de estos espacios:",
+      "losesNothing": "Se borra tu cuenta. No tienes ningún espacio propio.",
+      "contents": "{clinics, plural, =0 {sin clínicas} one {# clínica} other {# clínicas}} y {patients, plural, =0 {ningún paciente} one {# paciente} other {# pacientes}}.",
+      "teammates": "{count, plural, one {Una persona de tu equipo también pierde el acceso.} other {# personas de tu equipo también pierden el acceso.}}",
+      "forever": "No hay forma de recuperarlo, ni con los respaldos: también se borran.",
+      "exportFirst": "Descargar antes una copia",
+      "password": "Escribe tu contraseña para confirmar",
+      "errors": {
+        "load": "No se pudo consultar tu cuenta. Intenta de nuevo.",
+        "required": "Escribe tu contraseña.",
+        "wrong": "No es tu contraseña.",
+        "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
+        "failed": "No se pudo eliminar tu cuenta. Intenta de nuevo más tarde."
+      }
+    },
     "title": "Configuración",
     "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del workspace.",
     "team": {
@@ -2413,34 +2434,36 @@
     },
     "account": {
       "cardTitle": "Cuenta y perfil",
-      "cardDescription": "Edita tus datos personales y la información del perfil.",
+      "cardDescription": "Tu nombre y tu teléfono",
       "title": "Cuenta y perfil",
-      "subtitle": "Mantén tu información personal y tu perfil actualizados.",
-      "quickInfo": {
-        "language": "El idioma se gestiona desde Preferencias.",
-        "theme": "El tema se configura en Preferencias.",
-        "notifications": "Los canales de notificación viven en Preferencias.",
-        "security": "El 2FA y la contraseña se controlan en Seguridad."
+      "subtitle": "Tus datos y cómo está configurado este equipo",
+      "noName": "Sin nombre",
+      "profile": {
+        "title": "Tus datos",
+        "edit": "Editar",
+        "first_name": "Nombre",
+        "last_name": "Apellido",
+        "phone": "Teléfono",
+        "missing": "Sin escribir",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Datos guardados",
+        "failed": "No se guardó. Intenta de nuevo."
       },
       "summary": {
-        "email": "Correo electrónico",
-        "phone": "Teléfono",
         "language": "Idioma",
-        "timezone": "Zona horaria",
-        "theme": "Tema",
-        "notifications": "Notificaciones",
-        "notAvailable": "No disponible"
+        "theme": "Tema"
       }
     },
     "preferences": {
       "cardTitle": "Preferencias",
-      "cardDescription": "Idioma, zona horaria, tema y notificaciones.",
-      "title": "Preferencias y localización",
-      "subtitle": "Personaliza cómo se comporta Laralis para ti.",
+      "cardDescription": "Idioma, zona horaria, tema y avisos",
+      "title": "Preferencias",
+      "subtitle": "Cómo quieres ver Laralis",
       "language": {
         "title": "Idioma",
-        "description": "Selecciona el idioma predeterminado de tu cuenta.",
-        "label": "Idioma predeterminado",
+        "description": "En qué idioma ves Laralis en este equipo.",
+        "label": "Idioma",
         "placeholder": "Selecciona un idioma",
         "options": {
           "es": "Español",
@@ -2453,33 +2476,33 @@
       },
       "appearance": {
         "title": "Apariencia",
-        "description": "Controla cómo se ve la interfaz en todos tus dispositivos.",
+        "description": "Se aplica al momento, solo en este equipo.",
         "options": {
           "light": "Claro",
           "dark": "Oscuro",
-          "system": "Sistema"
+          "system": "Automático"
         },
         "descriptions": {
-          "light": "Interfaz clara ideal para consultorios iluminados.",
-          "dark": "Paleta oscura que reduce el brillo en ambientes nocturnos.",
-          "system": "Sigue automáticamente la preferencia del dispositivo."
+          "light": "Fondo blanco.",
+          "dark": "Fondo oscuro, para trabajar con poca luz.",
+          "system": "Igual que tu teléfono o computadora."
         }
       },
       "notifications": {
-        "title": "Notificaciones",
-        "description": "Elige cómo te mantenemos informado.",
+        "title": "Avisos para ti",
+        "description": "Por dónde prefieres enterarte.",
         "channels": {
           "email": {
             "title": "Alertas por correo",
-            "description": "Recibe actualizaciones operativas y avisos de seguridad en tu bandeja."
+            "description": "Avisos de tu clínica y de seguridad."
           },
           "sms": {
             "title": "Alertas por SMS",
-            "description": "Obtén mensajes de texto para eventos urgentes como falta de stock."
+            "description": "Solo para lo urgente."
           },
           "push": {
-            "title": "Notificaciones push",
-            "description": "Usa notificaciones push del navegador para actualizaciones inmediatas."
+            "title": "Notificaciones en este equipo",
+            "description": "Aparecen aunque no tengas Laralis abierto."
           }
         },
         "none": "Sin canales activos"
@@ -2487,107 +2510,89 @@
       "actions": {
         "reset": "Revertir cambios",
         "cancel": "Cancelar",
-        "save": "Guardar preferencias"
+        "save": "Guardar",
+        "retry": "Reintentar"
       },
       "messages": {
-        "loadFailed": "No pudimos cargar tus preferencias.",
-        "saveSuccess": "Preferencias guardadas correctamente.",
-        "saveFailed": "No pudimos guardar tus preferencias."
+        "loadFailed": "No se pudieron cargar tus preferencias.",
+        "saveSuccess": "Preferencias guardadas",
+        "saveFailed": "No se guardó. Intenta de nuevo."
       }
     },
     "security": {
       "cardTitle": "Seguridad",
-      "cardDescription": "Contraseñas, autenticación multifactor y sesiones.",
-      "title": "Centro de seguridad",
-      "subtitle": "Protege el acceso a tu cuenta y controla sesiones activas.",
+      "cardDescription": "Contraseña, verificación en dos pasos y sesiones abiertas",
+      "title": "Seguridad",
+      "subtitle": "Quién puede entrar a tu cuenta",
       "password": {
         "title": "Contraseña",
-        "subtitle": "Actualiza tu contraseña con regularidad para mantener la cuenta segura.",
+        "subtitle": "Al cambiarla se cierran las sesiones de tus otros equipos.",
         "current": "Contraseña actual",
-        "new": "Nueva contraseña",
-        "confirm": "Confirmar contraseña",
-        "show": "Mostrar contraseñas",
+        "new": "Contraseña nueva",
+        "confirm": "Repite la nueva",
+        "show": "Mostrar lo que escribo",
+        "save": "Cambiar contraseña",
+        "saved": "Contraseña cambiada",
         "errors": {
-          "invalidCurrent": "La contraseña actual es incorrecta.",
-          "passwordMismatch": "Las contraseñas no coinciden."
-        },
-        "messages": {
-          "success": "Contraseña actualizada correctamente.",
-          "failed": "No pudimos actualizar tu contraseña."
+          "required": "Escribe tu contraseña actual.",
+          "tooShort": "Usa al menos {count} caracteres.",
+          "same": "Tiene que ser distinta de la actual.",
+          "mismatch": "No coincide con la nueva.",
+          "wrong": "No es tu contraseña actual.",
+          "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
+          "failed": "No se pudo cambiar la contraseña. Intenta de nuevo."
         }
       },
-      "mfa": {
-        "title": "Autenticación de dos factores",
-        "subtitle": "Añade una capa extra de seguridad con una app autenticadora.",
-        "status": {
-          "enabled": "Activa",
-          "disabled": "Inactiva"
-        },
-        "messages": {
-          "loadFailed": "No pudimos cargar el estado de 2FA.",
-          "setupFailed": "No pudimos iniciar la configuración.",
-          "codeRequired": "Ingresa el código de verificación para continuar.",
-          "enabled": "Autenticación de dos factores activada.",
-          "confirmFailed": "No pudimos verificar el código.",
-          "disabled": "Autenticación de dos factores desactivada.",
-          "disableFailed": "No pudimos desactivar la autenticación de dos factores.",
-          "recoveryRegenerated": "Nuevos códigos de recuperación generados.",
-          "recoveryFailed": "No pudimos regenerar los códigos de recuperación.",
-          "copyNotSupported": "Tu navegador no soporta copiar al portapapeles.",
-          "copied": "Códigos de recuperación copiados.",
-          "copyFailed": "No pudimos copiar los códigos."
-        },
-        "enabled": {
-          "title": "Protección activa",
-          "description": "Laralis pedirá un código en cada nuevo dispositivo.",
-          "lastVerified": "Última verificación {date}",
-          "codesRemaining": "{count} códigos de recuperación restantes"
-        },
-        "unknown": "Desconocido",
-        "callout": {
-          "title": "Protege tu cuenta",
-          "description": "Usa Google Authenticator, Authy o cualquier app TOTP para asegurar el acceso."
-        },
-        "actions": {
-          "enable": "Activar 2FA",
-          "confirm": "Confirmar código",
-          "cancel": "Cancelar configuración",
-          "reconfigure": "Configurar de nuevo",
-          "disable": "Desactivar 2FA",
-          "regenerate": "Generar nuevos códigos",
-          "copy": "Copiar",
-          "download": "Descargar"
-        },
-        "setup": {
-          "scanTitle": "Escanea el código QR",
-          "scanDescription": "Abre tu app autenticadora y escanea el QR.",
-          "secretHint": "Si no puedes escanear, ingresa este secreto manualmente: {secret}",
-          "verifyTitle": "Verifica el código",
-          "verifyDescription": "Ingresa un código de tu app para finalizar.",
-          "rememberDevice": "Recordar este dispositivo por 30 días"
-        },
-        "recovery": {
-          "title": "Códigos de recuperación",
-          "description": "Guarda estos códigos en un lugar seguro. Cada código se usa una sola vez.",
-          "codeLabel": "Código del autenticador",
-          "codesTitle": "Códigos de respaldo"
+      "twoStep": {
+        "title": "Verificación en dos pasos",
+        "subtitle": "Un código que cambia cada 30 segundos en una app de tu teléfono.",
+        "on": "Activa",
+        "off": "Inactiva",
+        "explanation": "Funciona con Google Authenticator, Authy y otras apps de códigos. Por ahora puedes dejarla lista: Laralis todavía no pide el código al entrar.",
+        "enable": "Activar",
+        "enabled": "Verificación en dos pasos activada",
+        "disable": "Desactivar",
+        "disabled": "Verificación en dos pasos desactivada",
+        "disableTitle": "¿Desactivar la verificación en dos pasos?",
+        "disableText": "Tu app dejará de servir para Laralis y tus códigos de respaldo ya no funcionarán. Para volver a usarla tendrás que configurarla de nuevo.",
+        "scanTitle": "1. Escanea este código con la app",
+        "scanText": "En la app, elige agregar una cuenta y apunta la cámara aquí.",
+        "qrAlt": "Código QR para tu app de códigos",
+        "manual": "Si no puedes escanearlo, escribe esta clave en la app:",
+        "codeTitle": "2. Escribe el código que muestra la app",
+        "codeLabel": "Código de 6 números",
+        "confirm": "Confirmar",
+        "cancel": "Cancelar",
+        "retry": "Reintentar",
+        "codesLeft": "{count, plural, =0 {No te quedan códigos de respaldo.} one {Te queda # código de respaldo.} other {Te quedan # códigos de respaldo.}} Sirven si pierdes el teléfono.",
+        "newCodesLabel": "Para crear códigos de respaldo nuevos, escribe el código de tu app",
+        "newCodes": "Crear códigos nuevos",
+        "codesReplaced": "Códigos nuevos creados. Los anteriores ya no sirven.",
+        "changePhone": "Configurar en otro teléfono",
+        "codesTitle": "Guarda estos códigos de respaldo",
+        "codesText": "No los volverás a ver. Cada uno sirve una sola vez, si pierdes el teléfono.",
+        "copy": "Copiar",
+        "copied": "Códigos copiados",
+        "download": "Descargar",
+        "fileName": "codigos-de-respaldo-laralis.txt",
+        "errors": {
+          "load": "No se pudo consultar la verificación en dos pasos.",
+          "failed": "No se pudo guardar. Intenta de nuevo.",
+          "notConfigured": "La verificación en dos pasos todavía no está lista en Laralis. Avisa a soporte.",
+          "sixDigits": "El código tiene 6 números.",
+          "wrongCode": "Ese código no es correcto o ya cambió. Escribe el que se ve ahora.",
+          "copy": "No se pudieron copiar. Descárgalos."
         }
       },
       "sessions": {
-        "title": "Sesiones activas",
-        "subtitle": "Cierra sesión en los dispositivos que ya no uses.",
-        "description": "Mantendremos esta sesión abierta. Puedes cerrar sesión en todos los demás dispositivos.",
-        "actions": {
-          "signOutOthers": "Cerrar sesiones en otros dispositivos"
-        },
-        "messages": {
-          "signedOutOthers": "Se cerraron las demás sesiones.",
-          "signOutFailed": "No pudimos cerrar las otras sesiones."
-        },
-        "notice": {
-          "title": "¿Necesitas revocar acceso?",
-          "description": "Cerrar las otras sesiones es inmediato y protege tus datos si pierdes un dispositivo."
-        }
+        "title": "Otros equipos",
+        "description": "Si perdiste un teléfono o usaste una computadora ajena, cierra la sesión ahí desde aquí.",
+        "close": "Cerrar sesión en los demás equipos",
+        "confirmTitle": "¿Cerrar sesión en los demás equipos?",
+        "confirmText": "Este equipo sigue dentro. Los demás pedirán la contraseña, como mucho en una hora.",
+        "confirm": "Cerrar sesión",
+        "closed": "Listo. Los demás equipos saldrán en menos de una hora.",
+        "failed": "No se pudo cerrar la sesión en los demás equipos. Intenta de nuevo."
       }
     },
     "dataManagement": {
