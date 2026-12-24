@@ -60,7 +60,8 @@ export function RecipeModal({ service, clinicSupplies, onClose, onSave }: Recipe
         submitLabel={tCommon('save')}
         onSubmit={submit}
         maxWidth="lg"
-        className="flex flex-col"
+        // A long word in the name of the service or of a supply takes more lines instead of being cut
+        className="flex flex-col [overflow-wrap:anywhere]"
       >
         <FocusedContent>
           <div className="space-y-4" onWheel={leaveNumberOnWheel}>
