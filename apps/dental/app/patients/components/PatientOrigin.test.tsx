@@ -80,7 +80,7 @@ async function save(initial: Patient, steps: string[]) {
 
 describe('patient origin form', () => {
   it('saves an organic origin with its platform', async () => {
-    expect(await save(patient({}), ['Redes orgánico', 'Facebook'])).toMatchObject({
+    expect(await save(patient({}), ['Redes orgánicas', 'Facebook'])).toMatchObject({
       acquisition_type: 'organic',
       platform_id: 'fb',
     })
