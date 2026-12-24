@@ -93,14 +93,21 @@ function EquilibriumSkeleton() {
   )
 }
 
-function EquilibriumContent({ clinicId, canSeeSettings }: { clinicId: string; canSeeSettings: boolean }) {
+interface EquilibriumContentProps {
+  clinicId: string
+  canSeeSettings: boolean
+  /** Without this permission the screen shows the costs and the goal, and leaves the progress out. */
+  canSeeIncome: boolean
+}
+
+function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: EquilibriumContentProps) {
   const t = useTranslations('equilibrium')
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format } = usePanelCurrency()
   const month = currentMonthRange()
 
   const breakEven = useBreakEven(clinicId, month, { canSeeSettings })
-  const income = usePanelQuery<RevenueAnswer>(revenueAddress(clinicId, month), { autoRefresh: true })
+  const income = usePanelQuery<RevenueAnswer>(canSeeIncome ? revenueAddress(clinicId, month) : null, { autoRefresh: true })
   const { numbers, goalCents } = breakEven
   const [refreshing, setRefreshing] = useState(false)
 
@@ -109,7 +116,7 @@ function EquilibriumContent({ clinicId, canSeeSettings }: { clinicId: string; ca
   const [draft, setDraft] = useState<ScenarioForm | null>(null)
   const [invalid, setInvalid] = useState<ScenarioField[]>([])
 
-  if (!numbers || !income.data) {
+  if (!numbers || income.loading || income.failed) {
     const failed = [breakEven, income].filter((query) => query.failed)
     return (
       <EquilibriumFrame>
@@ -120,7 +127,7 @@ function EquilibriumContent({ clinicId, canSeeSettings }: { clinicId: string; ca
     )
   }
 
-  const currentRevenueCents = income.data.revenue.current
+  const currentRevenueCents = income.data?.revenue.current ?? 0
   const base = baseScenario(numbers, goalCents)
   const scenario = simulation ?? base
   const result = evaluateScenario(numbers, currentRevenueCents, scenario)
@@ -197,7 +204,7 @@ function EquilibriumContent({ clinicId, canSeeSettings }: { clinicId: string; ca
 
       <MonthlyGoalSection scenario={scenario} result={result} />
 
-      <ProgressSection currentRevenueCents={currentRevenueCents} result={result} />
+      {income.data && <ProgressSection currentRevenueCents={currentRevenueCents} result={result} />}
 
       <SimulationControls
         values={form}
@@ -216,9 +223,14 @@ export default function EquilibriumPage() {
 
   return (
     <AppLayout>
-      {clinic && !loading && !failed && access.breakEvenScreen ? (
+      {clinic && !loading && !failed && access.breakEven ? (
         <PanelCurrencyProvider>
-          <EquilibriumContent key={clinic.id} clinicId={clinic.id} canSeeSettings={access.settings} />
+          <EquilibriumContent
+            key={clinic.id}
+            clinicId={clinic.id}
+            canSeeSettings={access.settings}
+            canSeeIncome={access.reports}
+          />
         </PanelCurrencyProvider>
       ) : (
         <EquilibriumFrame>

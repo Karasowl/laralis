@@ -64,6 +64,24 @@ describe('usePanelQuery', () => {
     expect(await arrived).toBe(false)
   })
 
+  it.each(['Forbidden', 'Clinic access denied'])('takes the numbers away when the server says "%s"', async (error) => {
+    const { result } = render('/a')
+    await answer('/a', { body: { value: 1 } })
+
+    act(() => { void result.current.refresh() })
+    await answer('/a', { status: 403, body: { error } })
+    expect(result.current).toMatchObject({ data: null, failed: true })
+  })
+
+  it('keeps them when the session is being renewed', async () => {
+    const { result } = render('/a')
+    await answer('/a', { body: { value: 1 } })
+
+    act(() => { void result.current.refresh() })
+    await answer('/a', { status: 401, body: { error: 'Unauthorized' } })
+    expect(result.current).toMatchObject({ data: { value: 1 }, failed: false })
+  })
+
   it('says that it failed and can try again', async () => {
     const { result } = render('/a')
     await answer('/a', { status: 500 })

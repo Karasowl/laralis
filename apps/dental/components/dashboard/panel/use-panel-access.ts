@@ -6,19 +6,25 @@ import type { Permission } from '@/lib/permissions/types'
 /** What the person can see of the panel and of the break-even screen. */
 export type PanelAccess = ReturnType<typeof panelAccess>
 
+/** The menu offers the panel to who has one of these, although none of them fills its first three tabs. */
+const COST_PERMISSIONS: Permission[] = ['expenses.view', 'fixed_costs.view', 'assets.view', 'break_even.view']
+
 /** Each part follows the permission of the routes that fill it, so none is left with zeros or errors. */
 export function panelAccess(can: (permission: Permission) => boolean) {
   const canSeeReports = can('financial_reports.view')
-  const canSeeCosts = can('break_even.view') && can('fixed_costs.view') && can('assets.view')
+  const canSeeCampaigns = can('campaigns.view')
 
   return {
-    panel: canSeeReports,
-    marketing: can('campaigns.view'),
+    /** The panel opens when at least one of its tabs has something to show. */
+    panel: canSeeReports || (canSeeCampaigns && COST_PERMISSIONS.some((permission) => can(permission))),
+    /** Summary, profitability and patients, and the income of the break-even screen. */
+    reports: canSeeReports,
+    marketing: canSeeCampaigns,
     patients: can('patients.view'),
     treatments: can('treatments.view'),
     services: can('services.view'),
-    breakEven: canSeeCosts,
-    breakEvenScreen: canSeeCosts && canSeeReports,
+    supplies: can('supplies.view'),
+    breakEven: can('break_even.view') && can('fixed_costs.view') && can('assets.view'),
     settings: can('settings.view'),
     editGoal: can('settings.view') && can('settings.edit'),
   }

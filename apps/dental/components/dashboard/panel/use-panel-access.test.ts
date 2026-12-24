@@ -15,16 +15,21 @@ describe('panelAccess', () => {
     expect(Object.values(panelAccess(() => true)).every(Boolean)).toBe(true)
   })
 
-  it('does not open the panel with a permission that fills none of its numbers', () => {
+  it('does not open the panel with a permission that fills none of its tabs', () => {
     expect(accessWith('expenses.view', 'fixed_costs.view', 'break_even.view').panel).toBe(false)
-    expect(accessWith('financial_reports.view').panel).toBe(true)
+    expect(accessWith('campaigns.view').panel).toBe(false)
+    expect(accessWith('financial_reports.view')).toMatchObject({ panel: true, reports: true })
+  })
+
+  it('opens it with only the marketing tab for who can read that one', () => {
+    expect(accessWith('campaigns.view', 'expenses.view')).toMatchObject({ panel: true, reports: false, marketing: true })
   })
 
   it('asks for every cost behind the break-even point, one missing would be a zero', () => {
     expect(accessWith('break_even.view').breakEven).toBe(false)
     expect(accessWith('break_even.view', 'fixed_costs.view', 'assets.view')).toMatchObject({
       breakEven: true,
-      breakEvenScreen: false,
+      reports: false,
     })
   })
 

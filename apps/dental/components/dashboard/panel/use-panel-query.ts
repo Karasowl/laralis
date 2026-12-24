@@ -4,6 +4,9 @@ import { useApi } from '@/hooks/use-api'
 /** The panel stays open for hours at the front desk. */
 export const REFRESH_EVERY_MS = 5 * 60 * 1000
 
+/** What the routes answer to who may not read. The shared request hook only passes the text on. */
+const DENIED_ANSWERS = ['Forbidden', 'Clinic access denied', 'You do not have access to this clinic']
+
 interface Answer<T> {
   endpoint: string
   /** Null when that request failed. */
@@ -51,8 +54,10 @@ export function usePanelQuery<T>(
     if (latest.current.endpoint !== asked.endpoint) return true
 
     const next = { endpoint: asked.endpoint, data: (result.success && result.data) || null }
+    // A refresh that fails keeps the numbers, one that is denied takes them away
+    const isDenied = DENIED_ANSWERS.includes(result.error ?? '')
     setAnswer((previous) => {
-      const isFailedRefresh = !next.data && previous?.endpoint === next.endpoint && previous.data
+      const isFailedRefresh = !next.data && !isDenied && previous?.endpoint === next.endpoint && previous.data
       return isFailedRefresh ? previous : next
     })
     return next.data !== null

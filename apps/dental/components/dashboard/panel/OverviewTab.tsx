@@ -30,7 +30,10 @@ interface SuppliesAnswer {
 }
 
 export function OverviewTab({ clinicId, range, access, ...overview }: OverviewTabProps) {
-  const supplies = usePanelQuery<SuppliesAnswer>(`/api/dashboard/supplies?clinicId=${clinicId}`, { autoRefresh: true })
+  const supplies = usePanelQuery<SuppliesAnswer>(
+    access.supplies ? `/api/dashboard/supplies?clinicId=${clinicId}` : null,
+    { autoRefresh: true }
+  )
   const activity = usePanelQuery<unknown[]>(
     `/api/dashboard/activities?clinicId=${clinicId}&limit=10`,
     { autoRefresh: true }

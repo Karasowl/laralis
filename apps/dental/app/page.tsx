@@ -89,7 +89,7 @@ export default function DashboardPage() {
 
                 <Fragment key={clinicId}>
                   <PanelTab {...panelTab} value="overview" active={tab === 'overview'}>
-                    {clinicId && (
+                    {clinicId && (access.reports ? (
                       <OverviewTab
                         clinicId={clinicId}
                         range={range}
@@ -98,13 +98,17 @@ export default function DashboardPage() {
                         onGranularityChange={setGranularity}
                         access={access}
                       />
-                    )}
+                    ) : <PanelDenied />)}
                   </PanelTab>
                   <PanelTab {...panelTab} value="profitability" active={tab === 'profitability'}>
-                    {clinicId && <ProfitabilityTab clinicId={clinicId} range={range} />}
+                    {clinicId && (access.reports
+                      ? <ProfitabilityTab clinicId={clinicId} range={range} />
+                      : <PanelDenied />)}
                   </PanelTab>
                   <PanelTab {...panelTab} value="advanced" active={tab === 'advanced'}>
-                    {clinicId && <PatientsCapacityTab clinicId={clinicId} range={range} />}
+                    {clinicId && (access.reports
+                      ? <PatientsCapacityTab clinicId={clinicId} range={range} canSeeServices={access.services} />
+                      : <PanelDenied />)}
                   </PanelTab>
                   <PanelTab {...panelTab} value="marketing" active={tab === 'marketing'}>
                     {clinicId && (access.marketing

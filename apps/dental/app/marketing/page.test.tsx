@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MarketingPage from './page'
 
-const state = vi.hoisted(() => ({ loading: false, failed: false, access: { marketing: true } }))
+const state = vi.hoisted(() => ({ clinic: { id: 'clinic' }, loading: false, failed: false, access: { marketing: true } }))
 
 vi.mock('@/components/dashboard/panel/use-panel-access', () => ({ usePanelAccess: () => state }))
 vi.mock('@/components/layouts/AppLayout', () => ({
@@ -11,19 +11,44 @@ vi.mock('@/components/layouts/AppLayout', () => ({
 }))
 vi.mock('@/app/settings/marketing/MarketingSettingsClient', () => ({ default: () => <p>campaigns</p> }))
 
-beforeEach(() => { Object.assign(state, { loading: false, failed: false, access: { marketing: true } }) })
+/** What the server answers to "can this person read the campaigns?" */
+const serverSays = (body: object, status = 200) => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
+}
+
+beforeEach(() => {
+  Object.assign(state, { loading: false, failed: false, access: { marketing: true } })
+  serverSays({ allowed: false })
+})
+afterEach(() => { vi.unstubAllGlobals() })
 
 describe('MarketingPage', () => {
   it('shows the campaigns to who can read them', () => {
     render(<MarketingPage />)
     expect(screen.getByText('campaigns')).toBeTruthy()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('says there is no permission instead of offering a first platform', () => {
+  it('says there is no permission instead of offering a first platform', async () => {
     state.access = { marketing: false }
     render(<MarketingPage />)
+    expect(await screen.findByText('description')).toBeTruthy()
     expect(screen.queryByText('campaigns')).toBeNull()
-    expect(screen.getByText('description')).toBeTruthy()
+  })
+
+  it('opens when the server lets in who the list of permissions leaves out', async () => {
+    state.access = { marketing: false }
+    serverSays({ allowed: true })
+    render(<MarketingPage />)
+    expect(await screen.findByText('campaigns')).toBeTruthy()
+    expect(screen.queryByText('description')).toBeNull()
+  })
+
+  it('does not close the door when it could not ask', async () => {
+    state.access = { marketing: false }
+    serverSays({ error: 'Internal server error' }, 500)
+    render(<MarketingPage />)
+    expect(await screen.findByText('campaigns')).toBeTruthy()
   })
 
   it('waits for the clinic before asking for its campaigns', () => {

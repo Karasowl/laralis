@@ -4,14 +4,29 @@ import { Suspense } from 'react';
 import { useTranslations } from 'next-intl';
 import { PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices';
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access';
+import { usePanelQuery } from '@/components/dashboard/panel/use-panel-query';
 import { AppLayout } from '@/components/layouts/AppLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import MarketingSettingsClient from '@/app/settings/marketing/MarketingSettingsClient';
 
+/**
+ * The list of permissions puts the role in the clinic above what was granted by hand, and the
+ * routes of the campaigns do not. Before closing the door it asks with the rule of the routes.
+ */
+function useCampaignsAccess() {
+  const { clinic, access, loading, failed } = usePanelAccess();
+  const asks = clinic !== null && !loading && !failed && !access.marketing;
+  const answer = usePanelQuery<{ allowed: boolean }>(
+    asks ? `/api/permissions/check?permission=campaigns.view&clinicId=${clinic.id}` : null
+  );
+
+  return { failed, loading: loading || answer.loading, denied: answer.data?.allowed === false };
+}
+
 export default function MarketingPage() {
   const t = useTranslations('settings.marketing');
-  const { access, loading, failed } = usePanelAccess();
+  const { loading, failed, denied } = useCampaignsAccess();
   const skeleton = <Skeleton className="h-64 w-full" />;
 
   return (
@@ -21,8 +36,8 @@ export default function MarketingPage() {
         {/* It waits for the clinic, so its lists are asked for once and never look empty meanwhile */}
         {failed && <PanelError onRetry={() => window.location.reload()} />}
         {loading && skeleton}
-        {!failed && !loading && !access.marketing && <PanelDenied />}
-        {!failed && !loading && access.marketing && (
+        {!failed && !loading && denied && <PanelDenied />}
+        {!failed && !loading && !denied && (
           <Suspense fallback={skeleton}>
             <MarketingSettingsClient />
           </Suspense>

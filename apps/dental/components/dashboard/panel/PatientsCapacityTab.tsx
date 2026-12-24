@@ -8,16 +8,22 @@ import { TabSkeleton } from './PanelSkeletons'
 import type { PeriodTabProps } from './ProfitabilityTab'
 import { usePanelQuery } from './use-panel-query'
 
-export function PatientsCapacityTab({ clinicId, range }: PeriodTabProps) {
+interface PatientsCapacityTabProps extends PeriodTabProps {
+  canSeeServices: boolean
+}
+
+export function PatientsCapacityTab({ clinicId, range, canSeeServices }: PatientsCapacityTabProps) {
   const summary = usePanelQuery<{ data: { insights: BusinessInsights; kpis: ReportsKpis } }>(
     `/api/reports/summary?clinicId=${clinicId}&from=${range.from}&to=${range.to}`
   )
-  const services = usePanelQuery<{ id: string; name: string }[]>(`/api/services?clinicId=${clinicId}`)
+  const services = usePanelQuery<{ id: string; name: string }[]>(
+    canSeeServices ? `/api/services?clinicId=${clinicId}` : null
+  )
 
   return (
     <PanelBlock query={summary} skeleton={<TabSkeleton />}>
       {({ data: { insights, kpis } }) => (
-        // It only gives the names. If it fails, each service shows its number
+        // It only gives the names. Without them each service shows its number
         services.loading ? <TabSkeleton /> : (
           <ReportsAdvanced
             insights={insights}
