@@ -29,8 +29,18 @@ describe('firstTreatmentDateByPatient', () => {
       { patient_id: 'p-3', treatment_date: '2026-02-01', status: 'cancelled' },
       { patient_id: null, treatment_date: '2026-02-01', status: 'completed' },
       { patient_id: 'p-4', treatment_date: null, status: 'completed' },
-    ])
+    ], '2026-08-31')
 
     expect(Object.fromEntries(dates)).toEqual({ 'p-1': '2026-07-03', 'p-2': '2026-08-01' })
+  })
+  it('waits until the day of the first appointment to call someone a new patient', () => {
+    const treatments = [
+      { patient_id: 'p-1', treatment_date: '2026-12-28', status: 'scheduled' },
+      { patient_id: 'p-2', treatment_date: '2026-12-10', status: 'completed' },
+      { patient_id: 'p-2', treatment_date: '2026-12-29', status: 'scheduled' },
+    ]
+
+    expect(Object.fromEntries(firstTreatmentDateByPatient(treatments, '2026-12-23'))).toEqual({ 'p-2': '2026-12-10' })
+    expect(firstTreatmentDateByPatient(treatments, '2026-12-28').get('p-1')).toBe('2026-12-28')
   })
 })
