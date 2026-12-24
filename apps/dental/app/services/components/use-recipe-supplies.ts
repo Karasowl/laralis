@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
+import { useSwrApi } from '@/hooks/use-swr-api'
 import { formatCurrency } from '@/lib/money'
 import type { RecipeDraftLine, SupplyPrices } from './service-draft'
 
@@ -16,6 +17,15 @@ interface ListedSupply {
 
 interface ServiceWithRecipe {
   service_supplies?: Array<{ supplies?: ListedSupply | null }>
+}
+
+const NONE: ListedSupply[] = []
+
+/** Supplies of the clinic. Whoever only looks at the services may not have access to them, so they are not asked for. */
+export function useClinicSupplies(clinicId: string | undefined, enabled: boolean) {
+  const address = enabled && clinicId ? `/api/supplies?clinicId=${encodeURIComponent(clinicId)}` : null
+  const { data } = useSwrApi<{ data: ListedSupply[] }>(address, { revalidateOnFocus: true })
+  return Array.isArray(data?.data) ? data.data : NONE
 }
 
 /** Supplies that a recipe can use: the ones of the clinic, and the ones the service already has. */

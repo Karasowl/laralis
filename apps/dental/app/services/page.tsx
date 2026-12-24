@@ -16,7 +16,6 @@ import { useCategories } from '@/hooks/use-categories'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useServices, type Service } from '@/hooks/use-services'
-import { useSupplies } from '@/hooks/use-supplies'
 import { useRequirementsGuard } from '@/lib/requirements/useGuard'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
 import { CategoryModal } from './components/CategoryModal'
@@ -25,6 +24,7 @@ import { ServiceEditorModal } from './components/ServiceEditorModal'
 import { ServicesTable } from './components/ServicesTable'
 import { SingleDiscountModal } from './components/SingleDiscountModal'
 import { useCostPerMinute } from './components/use-cost-per-minute'
+import { useClinicSupplies } from './components/use-recipe-supplies'
 
 type OpenDialog =
   | { kind: 'create' | 'categories' | 'discount-all' }
@@ -48,7 +48,7 @@ export default function ServicesPage() {
     services, loading, loadFailed, fetchServices, createService, updateService, deleteService,
     applyDiscount, applyDiscountToAll,
   } = useServices({ clinicId })
-  const { supplies } = useSupplies({ clinicId })
+  const supplies = useClinicSupplies(clinicId, canCreate || canEdit)
   const { categories, createCategory, updateCategory, deleteCategory } = useCategories('services')
   const costPerMinuteCents = useCostPerMinute({ services, loading, clinicId, enabled: canCreate })
   const { ensureReady, checking } = useRequirementsGuard(() => ({ clinicId: clinicId as string }))
