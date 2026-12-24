@@ -28,7 +28,8 @@ export function BreakdownPopover({ title, amount, align, className, trigger, chi
       </PopoverTrigger>
       <PopoverContent
         aria-label={title}
-        className="w-[calc(100vw-2rem)] sm:w-80 max-w-sm p-3 sm:p-4"
+        // On a short screen it takes the room there is and scrolls
+        className="max-h-[var(--radix-popover-content-available-height)] w-[calc(100vw-2rem)] max-w-sm overflow-y-auto p-3 sm:w-80 sm:p-4"
         side="bottom"
         align={align}
         collisionPadding={16}
