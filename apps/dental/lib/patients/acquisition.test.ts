@@ -46,6 +46,20 @@ describe('buildAcquisitionUpdate', () => {
     ).toEqual({})
   })
 
+  it('takes the origin away when that is what was asked', () => {
+    expect(buildAcquisitionUpdate({ acquisition_type: null })).toEqual({
+      acquisition_type: null,
+      campaign_id: null,
+      referred_by_patient_id: null,
+      platform_id: null,
+    })
+    // An older record sent back whole still says where the patient came from
+    expect(buildAcquisitionUpdate({ acquisition_type: null, campaign_id: 'c' })).toEqual({
+      acquisition_type: 'campaign',
+      campaign_id: 'c',
+    })
+  })
+
   it('never clears data for clients that do not send the type', () => {
     expect(buildAcquisitionUpdate({ campaign_id: 'c' })).toEqual({ campaign_id: 'c', acquisition_type: 'campaign' })
     expect(buildAcquisitionUpdate({ campaign_id: 'c', referred_by_patient_id: 'p' })).toEqual({

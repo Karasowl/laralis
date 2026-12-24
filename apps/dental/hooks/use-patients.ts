@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { PatientErrorCode } from '@/app/api/patients/errors'
 import { describePatientError, getPatientFieldError } from '@/app/patients/error-messages'
+import type { PatientChanges } from '@/app/patients/patient-form-values'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import type { PatientActivity } from '@/lib/patients/patient-activity'
 import { sendChange } from '@/lib/patients/send-change'
@@ -93,7 +94,7 @@ export function usePatients() {
       saved: t('common.createSuccess', { entity }),
     }, (patients, saved) => (saved ? [saved, ...withoutRow(patients, saved.id)] : patients)), [entity, save, t])
 
-  const updatePatient = useCallback((id: string, changes: Partial<ZPatientForm>) =>
+  const updatePatient = useCallback((id: string, changes: PatientChanges) =>
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
       saved: t('common.updateSuccess', { entity }),

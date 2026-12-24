@@ -35,7 +35,7 @@ interface PatientDialogProps {
   patients: Patient[]
   canCreateCampaigns: boolean
   onCreate: (patient: ZPatientForm, requestId?: string) => Promise<PatientSaveResult>
-  onUpdate: (id: string, changes: Partial<ZPatientForm>) => Promise<PatientSaveResult>
+  onUpdate: (id: string, changes: PatientChanges) => Promise<PatientSaveResult>
 }
 
 /** From top to bottom, to take the person to the first one that is wrong */

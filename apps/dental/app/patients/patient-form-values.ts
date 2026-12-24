@@ -70,15 +70,17 @@ const originChanged = (values: ZPatientForm, opened: ZPatientForm) =>
   ORIGIN_FIELDS.some((field) => text(values[field]) !== text(opened[field]))
 
 /** Only what the person touched, so an edit made meanwhile in another tab is not undone */
-export function toPatientChanges(values: ZPatientForm, opened: ZPatientForm): Partial<ZPatientForm> {
+export function toPatientChanges(values: ZPatientForm, opened: ZPatientForm): PatientChanges {
   const changed = originChanged(values, opened)
-  return Object.fromEntries(
+  const changes = Object.fromEntries(
     Object.entries(values).filter(([field, value]) =>
       (ORIGIN_FIELDS as readonly string[]).includes(field)
         ? changed
         : text(value) !== text(opened[field as keyof ZPatientForm])
     )
   )
+  const tookOriginAway = changed && ORIGIN_FIELDS.every((field) => !values[field])
+  return tookOriginAway ? { ...changes, acquisition_type: null } : changes
 }
 
 /** Saying that a patient came from a campaign without saying which one leaves the reports without the answer */

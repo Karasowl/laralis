@@ -52,7 +52,6 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
     control: form.control,
     name: ['acquisition_type', ...DETAILS],
   })
-  // Without a recorded origin none is marked: choosing one for the person would take it for granted
   const type = resolveAcquisitionType({ acquisition_type, campaign_id, referred_by_patient_id, platform_id })
 
   const campaignOptions = useMemo(() => withCurrentOption(
@@ -72,8 +71,8 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
     form.setValue(field, value, { shouldDirty: true, shouldValidate: true })
 
   const changeType = (value: string) => {
-    if (value === type) return
-    form.setValue('acquisition_type', value as AcquisitionType, { shouldDirty: true })
+    if (value === (type ?? '')) return
+    form.setValue('acquisition_type', value as AcquisitionType | '', { shouldDirty: true })
     DETAILS.forEach((field) => form.setValue(field, ''))
     form.clearErrors('campaign_id')
     setIsAddingCampaign(false)
@@ -90,7 +89,11 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
         label={t('patients.fields.acquisition_source')}
         value={type ?? ''}
         onChange={changeType}
-        options={ACQUISITION_TYPES.map((value) => ({ value, label: t(LABELS[value]) }))}
+        options={[
+          ...ACQUISITION_TYPES.map((value) => ({ value, label: t(LABELS[value]) })),
+          // Marked until somebody knows it, and the way back from one chosen by mistake
+          { value: '', label: t('patients.acquisition.not_recorded') },
+        ]}
       />
 
       {type === 'campaign' && (

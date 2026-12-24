@@ -102,6 +102,16 @@ describe('patient origin form', () => {
     })
   })
 
+  it('takes away an origin that was chosen by mistake', async () => {
+    const onSave = vi.fn()
+    render(wrap(<Form initial={patient({ acquisition_type: 'campaign', campaign_id: 'c1' })} onSave={onSave} />))
+    fireEvent.click(screen.getByRole('button', { name: 'Sin registrar' }))
+    fireEvent.click(screen.getByText('GUARDAR'))
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    expect(onSave.mock.calls[0][0]).toMatchObject({ acquisition_type: '', campaign_id: '' })
+  })
+
   it('keeps the campaign when the same origin is clicked again', async () => {
     expect(await save(patient({ campaign_id: 'c1' }), ['Campañas Publicitarias'])).toMatchObject({ campaign_id: 'c1' })
   })

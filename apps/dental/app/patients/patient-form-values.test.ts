@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { buildAcquisitionUpdate } from '@/lib/patients/acquisition'
 import type { Patient } from '@/lib/types'
 import { zPatientForm } from '@/lib/zod'
 import { emptyPatientForm, isMissingCampaign, patientToFormValues, toPatientChanges } from './patient-form-values'
@@ -37,6 +38,23 @@ describe('toPatientChanges', () => {
       referred_by_patient_id: '',
       platform_id: 'fb',
     })
+  })
+})
+
+describe('taking away an origin that was recorded by mistake', () => {
+  const withoutOrigin = { ...opened, acquisition_type: '' as const, campaign_id: '' }
+
+  it('says it, because an empty text is what a field that nobody touched brings', () => {
+    expect(buildAcquisitionUpdate(toPatientChanges(withoutOrigin, opened))).toEqual({
+      acquisition_type: null,
+      campaign_id: null,
+      referred_by_patient_id: null,
+      platform_id: null,
+    })
+  })
+
+  it('does not mention the origin of a patient that never had one', () => {
+    expect(toPatientChanges({ ...withoutOrigin, phone: '' }, withoutOrigin)).toEqual({ phone: '' })
   })
 })
 
