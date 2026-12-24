@@ -4,9 +4,10 @@ import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { ChangedMeanwhile, useChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
+import { ChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
 import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { withCurrentOption } from '@/app/treatments/components/PickerField'
+import { useSavedValues } from '@/app/treatments/components/use-saved-values'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
 import type { PrescriptionSaveResult } from '@/hooks/use-prescriptions'
@@ -44,35 +45,26 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
     defaultValues: emptyPrescriptionForm(getLocalDateISO()),
     shouldFocusError: false,
   })
-  const { reset } = form
   const { isSubmitting, submitCount } = form.formState
-  /** The values as they were when the form was opened */
-  const opened = useRef<PrescriptionFormData>(form.getValues())
+  const { maybeSaved, changed, openWith, hasChanges, addSent, showChanged } = useSavedValues(form)
   /** The same one if the form is sent again, so it is not saved twice */
   const requestId = useRef<string>()
-  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const fields = useRef<HTMLDivElement>(null)
-  const { requestClose, question } = useCarefulClose({
-    isSaving: isSubmitting,
-    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
-    onClose,
-  })
+  const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
   const shown = useLastShown(target)
   const editing = shown?.kind === 'edit' ? shown.prescription : null
   useWindowFocus(target !== null)
 
   useEffect(() => {
     if (!target) return
-    opened.current = target.kind === 'edit'
+    openWith(target.kind === 'edit'
       ? prescriptionToFormValues(target.prescription)
-      : emptyPrescriptionForm(getLocalDateISO())
+      : emptyPrescriptionForm(getLocalDateISO()))
     requestId.current = crypto.randomUUID?.()
-    reset(opened.current)
-    forgetChanged()
     // Somebody may have been registered since this screen was opened
     if (!patients.loading) patients.reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reset, target])
+  }, [target])
 
   // To the first field that is wrong, once its message is on screen and has moved what is below
   useEffect(() => {
@@ -86,15 +78,19 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
     label: personName(editing.patient) || t('common.notAvailable'),
   }
 
+  const nameOf = (id: string) =>
+    patients.options.find(({ value }) => value === id)?.label ?? t('treatments.errors.anotherPatient')
+
   const save = async (values: PrescriptionFormData): Promise<PrescriptionSaveResult> => {
     if (!editing) return onCreate(values, requestId.current)
-    const changes = toUpdatePayload(values, opened.current)
+    const changes = toUpdatePayload(values, maybeSaved.current)
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
   }
 
   const submit = form.handleSubmit(async (values) => {
-    const { ok, changed: now } = await save(values)
+    const { ok, isLost, changed: now } = await save(values)
     if (ok) return onClose()
+    if (isLost) addSent(values)
     if (now) showChanged({ ...now, ...(now.items && { items: now.items.map(toFormMedication) }) } as Partial<PrescriptionFormData>)
   })
 
@@ -114,6 +110,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
       >
         <ChangedMeanwhile
           texts={[
+            [t('prescriptions.fields.patient'), changed?.patient_id && nameOf(changed.patient_id)],
             [t('prescriptions.fields.diagnosis'), changed?.diagnosis],
             [t('prescriptions.fields.medications'), changed?.items?.map(describeMedication).join('\n')],
             [t('prescriptions.fields.notes'), changed?.notes],

@@ -24,15 +24,15 @@ describe('patientToFormValues', () => {
 
 describe('toPatientChanges', () => {
   it('sends an emptied field, which is how it is deleted', () => {
-    expect(toPatientChanges({ ...opened, phone: '' }, opened)).toEqual({ phone: '' })
+    expect(toPatientChanges({ ...opened, phone: '' }, [opened])).toEqual({ phone: '' })
   })
 
   it('sends nothing when nothing was touched', () => {
-    expect(toPatientChanges({ ...opened, first_name: 'Ana ' }, opened)).toEqual({})
+    expect(toPatientChanges({ ...opened, first_name: 'Ana ' }, [opened])).toEqual({})
   })
 
   it('sends the origin whole, because its parts depend on each other', () => {
-    expect(toPatientChanges({ ...opened, acquisition_type: 'organic', campaign_id: '', platform_id: 'fb' }, opened)).toEqual({
+    expect(toPatientChanges({ ...opened, acquisition_type: 'organic', campaign_id: '', platform_id: 'fb' }, [opened])).toEqual({
       acquisition_type: 'organic',
       campaign_id: '',
       referred_by_patient_id: '',
@@ -45,7 +45,7 @@ describe('taking away an origin that was recorded by mistake', () => {
   const withoutOrigin = { ...opened, acquisition_type: '' as const, campaign_id: '' }
 
   it('says it, because an empty text is what a field that nobody touched brings', () => {
-    expect(buildAcquisitionUpdate(toPatientChanges(withoutOrigin, opened))).toEqual({
+    expect(buildAcquisitionUpdate(toPatientChanges(withoutOrigin, [opened]))).toEqual({
       acquisition_type: null,
       campaign_id: null,
       referred_by_patient_id: null,
@@ -54,7 +54,24 @@ describe('taking away an origin that was recorded by mistake', () => {
   })
 
   it('does not mention the origin of a patient that never had one', () => {
-    expect(toPatientChanges({ ...withoutOrigin, phone: '' }, withoutOrigin)).toEqual({ phone: '' })
+    expect(toPatientChanges({ ...withoutOrigin, phone: '' }, [withoutOrigin])).toEqual({ phone: '' })
+  })
+})
+
+describe('after a change whose answer got lost', () => {
+  const sent = { ...opened, phone: '7220000000', notes: 'Llega tarde', acquisition_type: 'organic' as const, campaign_id: '' }
+
+  it('puts back what was there, because the wrong one may be saved', () => {
+    expect(toPatientChanges(opened, [opened, sent])).toEqual({
+      phone: opened.phone,
+      notes: opened.notes,
+      acquisition_type: 'campaign', campaign_id: 'c1', platform_id: '', referred_by_patient_id: '',
+      seen: [{ notes: opened.notes }, { notes: 'Llega tarde' }],
+    })
+  })
+
+  it('sends it again just as it was, because it may not be saved', () => {
+    expect(toPatientChanges(sent, [opened, sent])).toMatchObject({ phone: '7220000000', notes: 'Llega tarde', acquisition_type: 'organic' })
   })
 })
 
@@ -62,12 +79,12 @@ describe('isMissingCampaign', () => {
   const withoutCampaign = { ...opened, campaign_id: '' }
 
   it('asks for the campaign of a patient who came from one', () => {
-    expect(isMissingCampaign(withoutCampaign, emptyPatientForm('2026-12-23'))).toBe(true)
-    expect(isMissingCampaign(opened, emptyPatientForm('2026-12-23'))).toBe(false)
+    expect(isMissingCampaign(withoutCampaign, [emptyPatientForm('2026-12-23')])).toBe(true)
+    expect(isMissingCampaign(opened, [emptyPatientForm('2026-12-23')])).toBe(false)
   })
 
   it('does not stop the edition of a patient that was already saved without it', () => {
-    expect(isMissingCampaign({ ...withoutCampaign, phone: '' }, withoutCampaign)).toBe(false)
+    expect(isMissingCampaign({ ...withoutCampaign, phone: '' }, [withoutCampaign])).toBe(false)
   })
 })
 

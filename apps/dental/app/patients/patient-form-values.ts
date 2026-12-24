@@ -7,8 +7,8 @@ import { zPatientForm, type ZPatientForm } from '@/lib/zod'
 /** Null is how the origin is taken away */
 export type PatientChanges = Omit<Partial<ZPatientForm>, 'acquisition_type'> & {
   acquisition_type?: ZPatientForm['acquisition_type'] | null
-  /** What the notes said when the form was opened */
-  seen?: Partial<ZPatientForm>
+  /** What the notes may say in the server */
+  seen?: Partial<ZPatientForm>[]
 }
 
 const ORIGIN_FIELDS = ['acquisition_type', 'campaign_id', 'referred_by_patient_id', 'platform_id'] as const
@@ -69,24 +69,24 @@ export function patientToFormValues(patient: Patient): ZPatientForm {
 
 const text = (value: unknown) => String(value ?? '').trim()
 
-const originChanged = (values: ZPatientForm, opened: ZPatientForm) =>
-  ORIGIN_FIELDS.some((field) => text(values[field]) !== text(opened[field]))
+const isDifferent = (field: string, values: ZPatientForm, maybeSaved: ZPatientForm[]) =>
+  maybeSaved.some((saved) => text(values[field as keyof ZPatientForm]) !== text(saved[field as keyof ZPatientForm]))
 
-/** Only what the person touched, so an edit made meanwhile in another tab is not undone */
-export function toPatientChanges(values: ZPatientForm, opened: ZPatientForm): PatientChanges {
-  const changed = originChanged(values, opened)
+const originChanged = (values: ZPatientForm, maybeSaved: ZPatientForm[]) =>
+  ORIGIN_FIELDS.some((field) => isDifferent(field, values, maybeSaved))
+
+/** Only what is different from what may be saved, so an edit made meanwhile in another tab is not undone */
+export function toPatientChanges(values: ZPatientForm, maybeSaved: ZPatientForm[]): PatientChanges {
+  const changed = originChanged(values, maybeSaved)
   const changes = Object.fromEntries(
-    Object.entries(values).filter(([field, value]) =>
-      (ORIGIN_FIELDS as readonly string[]).includes(field)
-        ? changed
-        : text(value) !== text(opened[field as keyof ZPatientForm])
-    )
+    Object.entries(values).filter(([field]) =>
+      (ORIGIN_FIELDS as readonly string[]).includes(field) ? changed : isDifferent(field, values, maybeSaved))
   )
   const tookOriginAway = changed && ORIGIN_FIELDS.every((field) => !values[field])
-  return withSeen({ ...changes, ...(tookOriginAway && { acquisition_type: null }) }, opened, ['notes'])
+  return withSeen({ ...changes, ...(tookOriginAway && { acquisition_type: null }) }, maybeSaved, ['notes'])
 }
 
 /** Saying that a patient came from a campaign without saying which one leaves the reports without the answer */
-export function isMissingCampaign(values: ZPatientForm, opened: ZPatientForm): boolean {
-  return values.acquisition_type === 'campaign' && !values.campaign_id && originChanged(values, opened)
+export function isMissingCampaign(values: ZPatientForm, maybeSaved: ZPatientForm[]): boolean {
+  return values.acquisition_type === 'campaign' && !values.campaign_id && originChanged(values, maybeSaved)
 }

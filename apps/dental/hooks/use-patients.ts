@@ -34,6 +34,8 @@ export interface Platform {
 export interface PatientSaveResult {
   ok: boolean
   code?: PatientErrorCode
+  /** No answer came, or the server broke halfway, so it may be saved */
+  isLost?: boolean
   /** What it says now, when somebody else wrote in it with the form open */
   changed?: { notes?: string }
   fieldError?: { field: keyof ZPatientForm; message: string } | null
@@ -74,7 +76,13 @@ export function usePatients() {
       const alreadyDeleted = method === 'DELETE' && response.status === 404
       if (!response.ok && !alreadyDeleted) {
         toast.error(describePatientError(t, response.status, result, messages.failed))
-        return { ok: false, code: result.code, changed: result.changed, fieldError: getPatientFieldError(result) }
+        return {
+          ok: false,
+          code: result.code,
+          isLost: response.status >= 500,
+          changed: result.changed,
+          fieldError: getPatientFieldError(result),
+        }
       }
       toast.success(messages.saved)
       void changeCachedLists<ListedPatient>('/api/patients', (patients) => show(patients, result.data))
@@ -82,7 +90,7 @@ export function usePatients() {
     } catch (error) {
       console.error('Error saving patient:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      return { ok: false }
+      return { ok: false, isLost: true }
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer
       void refresh()

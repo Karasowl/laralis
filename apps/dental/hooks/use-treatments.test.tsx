@@ -156,33 +156,6 @@ describe('saving a treatment', () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
   })
 
-  it('knows that a change of money was saved when it is sent again after its answer got lost', async () => {
-    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
-    const changes = { price_cents: 120000, pending_balance_cents: 70000, expected_balance_cents: 50000, notes: 'x' }
-    const send = (notes = 'x') => act(() => result.current.updateTreatment('t1', { ...changes, notes }))
-    const loseAnswer = () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    const now = (price_cents: number, balance_cents: number) => answers(409, { code: 'balance_changed', balance_cents, price_cents })
-
-    loseAnswer()
-    await send()
-    now(120000, 70000)
-    expect(await send()).toEqual({ ok: true })
-
-    // With something else in it, that is not saved yet
-    loseAnswer()
-    await send()
-    expect(await send('y')).toMatchObject({ ok: false, code: 'balance_changed' })
-    // Or when what is saved is what somebody else wrote
-    loseAnswer()
-    await send()
-    now(120000, 30000)
-    expect(await send()).toMatchObject({ ok: false, code: 'balance_changed' })
-    loseAnswer()
-    await send()
-    now(100000, 70000)
-    expect(await send()).toMatchObject({ ok: false, code: 'balance_changed' })
-  })
-
   it('tells apart what trying again would not change', async () => {
     const pay = () => saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
 
@@ -198,10 +171,21 @@ describe('saving a treatment', () => {
     expect(await pay()).toMatchObject({ ok: false, isFinal: false })
   })
 
+  it('does not know whether it was saved when the server breaks halfway, so it can recognize it later', async () => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    const pay = () => act(() => result.current.registerPayment('t1', 25000, 60000))
+
+    answers(500, {})
+    expect(await pay()).toMatchObject({ ok: false, isLost: true })
+    answers(409, { code: 'balance_changed', balance_cents: 35000, price_cents: 60000 })
+    expect(await pay()).toEqual({ ok: true })
+    expect(await pay()).toMatchObject({ ok: false, isLost: false })
+  })
+
   it('brings what the notes say now when somebody else changed them', async () => {
     answers(409, { code: 'changed_meanwhile', changed: { notes: 'Alergia' } })
 
-    expect(await saving((treatments) => treatments.updateTreatment('t1', { notes: 'Otra', seen: { notes: '' } })))
+    expect(await saving((treatments) => treatments.updateTreatment('t1', { notes: 'Otra', seen: [{ notes: '' }] })))
       .toMatchObject({ ok: false, changed: { notes: 'Alergia' } })
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
   })

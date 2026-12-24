@@ -239,7 +239,7 @@ describe('correcting a prescription', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(onUpdate).toHaveBeenCalledWith('rx-1', {
-      patient_id: 'p2', diagnosis: 'Gingivitis', seen: { diagnosis: 'Pulpitis' },
+      patient_id: 'p2', diagnosis: 'Gingivitis', seen: [{ patient_id: 'p9', diagnosis: 'Pulpitis' }],
     })
     expect(onCreate).not.toHaveBeenCalled()
   })
@@ -263,8 +263,17 @@ describe('correcting a prescription', () => {
     expect(onUpdate.mock.calls[1][1]).toMatchObject({
       diagnosis: 'Gingivitis',
       items: [{ medication_name: 'Amoxicilina', dosage: '3' }, { medication_name: 'Ibuprofeno' }],
-      seen: { diagnosis: 'Absceso', items: [{ medication_name: 'Amoxicilina', dosage: '2' }] },
+      seen: [{ diagnosis: 'Absceso', items: [{ medication_name: 'Amoxicilina', dosage: '2' }] }],
     })
+  })
+
+  it('says whose it is now when somebody else corrected the patient', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, changed: { patient_id: 'p2' } })
+    open({ kind: 'edit', prescription: saved })
+    write(medication(1).getByRole('textbox', { name: 'fields.dosage' }), '3')
+    press('common.save')
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Luis')
   })
 
   it('leaves the medicines alone when only the notes changed meanwhile', async () => {
@@ -276,7 +285,24 @@ describe('correcting a prescription', () => {
 
     press('common.save')
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Con comida', seen: { notes: 'Alergia' } })
+    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Con comida', seen: [{ patient_id: 'p9', notes: 'Alergia' }] })
+  })
+
+  it('sends again the dose that was there, when the answer to a wrong one got lost', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, isLost: true })
+    open({ kind: 'edit', prescription: saved })
+    const dose = () => medication(1).getByRole<HTMLInputElement>('textbox', { name: 'fields.dosage' })
+    const before = dose().value
+    write(dose(), '8 mg')
+    press('common.save')
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+
+    write(dose(), before)
+    press('common.save')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    const { items, seen } = onUpdate.mock.calls[1][1] as any
+    expect(items[0].dosage).toBe(before)
+    expect(seen.map((known: any) => known.items[0].dosage)).toEqual([before, '8 mg'])
   })
 
   it('closes without asking the server when nothing changed', async () => {

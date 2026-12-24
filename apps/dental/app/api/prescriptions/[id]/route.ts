@@ -87,7 +87,7 @@ export async function PUT(
 
     const read = readPrescriptionChanges(body)
     if ('invalid' in read) return read.invalid
-    const { items, seen, ...changes } = read.data
+    const { items, seen = [], ...changes } = read.data
 
     // Cancelling has its own permission, also when it comes through here
     if (changes.status === 'cancelled') {
@@ -101,10 +101,13 @@ export async function PUT(
     if (current.status === 'cancelled') return prescriptionClosed()
 
     // The medicines are saved as a whole list. From an old one, it would bring back the doses that somebody corrected
-    const seenItems = items && seen?.items
-    const savedItems = seenItems ? (await store.getPrescription(id, clinicId))?.items ?? [] : []
-    const changedItems = seenItems && ![seenItems, items].some((list) => areSameItems(savedItems, list))
-    const changed = { ...findChanged(current, seen, changes), ...(changedItems && { items: savedItems }) }
+    const seenItems = seen.flatMap((known) => (items && known.items ? [known.items] : []))
+    const savedItems = seenItems.length > 0 ? (await store.getPrescription(id, clinicId))?.items ?? [] : []
+    const changedItems = seenItems.length > 0 && ![...seenItems, items ?? []].some((list) => areSameItems(savedItems, list))
+    const changed = {
+      ...findChanged(current, seen.map(({ items: _, ...texts }) => texts), changes),
+      ...(changedItems && { items: savedItems }),
+    }
     if (Object.keys(changed).length > 0) {
       const data = await store.getPrescription(id, clinicId)
       return prescriptionError(409, 'changed_meanwhile', 'It was changed after it was opened', { changed, data })

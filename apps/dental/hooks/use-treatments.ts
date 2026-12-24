@@ -102,12 +102,12 @@ export interface SaveResult {
   code?: TreatmentErrorCode
   /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
   isFinal?: boolean
-  /** No answer came, so it may be saved */
+  /** No answer came, or the server broke halfway, so it may be saved */
   isLost?: boolean
   /** The money that is saved now, when it is not what the person had on screen */
   current?: { priceCents: number; balanceCents: number }
   /** What it says now, when somebody else wrote in it with the form open */
-  changed?: { notes?: string }
+  changed?: { patient_id?: string; notes?: string }
 }
 
 const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
@@ -273,12 +273,15 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       if (!response.ok && !messages.wasDone?.(response.status, result, isRetry)) {
         const { code, price_cents: priceCents, balance_cents: balanceCents } = result
         const isGone = Boolean(id) && response.status === 404 && !code
+        const isLost = response.status >= 500
+        if (isLost) lostChange.current = change
         toast.error(isGone
           ? t('treatments.errors.treatmentNotFound')
           : describeTreatmentError(t, response.status, result, messages.failed))
         return {
           ok: false,
           code,
+          isLost,
           changed: result.changed,
           isFinal: isGone || FINAL_REASONS.includes(code),
           ...(MONEY_CHANGED.includes(code) && { current: { priceCents, balanceCents } }),
@@ -317,10 +320,6 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
       saved: () => t('common.updateSuccess', { entity }),
-      // The money that is there now is the one of this change
-      wasDone: (_status, { code, price_cents: price, balance_cents: balance }, isRetry) =>
-        isRetry && code === 'balance_changed' &&
-        price === (changes.price_cents ?? price) && balance === (changes.pending_balance_cents ?? balance),
     }), [entity, save, t])
 
   const deleteTreatment = useCallback((id: string) =>

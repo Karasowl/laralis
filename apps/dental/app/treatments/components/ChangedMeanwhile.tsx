@@ -1,24 +1,8 @@
 'use client'
 
-import { useState, type MutableRefObject } from 'react'
-import { flushSync } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { focusField } from './PickerField'
 
-const NOTICE_ID = 'changed-meanwhile'
-
-/** What somebody else wrote in the texts of a form while it was open */
-export function useChangedMeanwhile<Values extends object>(opened: MutableRefObject<Values>) {
-  const [changed, setChanged] = useState<Partial<Values>>()
-
-  const showChanged = (now: Partial<Values>) => {
-    // From here on the person has seen it, so saving again goes through unless it changes once more
-    opened.current = { ...opened.current, ...now }
-    flushSync(() => setChanged(now))
-    focusField(NOTICE_ID)
-  }
-  return { changed, showChanged, forgetChanged: () => setChanged(undefined) }
-}
+export const NOTICE_ID = 'changed-meanwhile'
 
 interface ChangedMeanwhileProps {
   /** Each field with what it says now, or without it when nobody touched it */

@@ -443,7 +443,7 @@ describe('editing a treatment', () => {
     missingPermissions = ['treatments.mark_paid']
     Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
     const priceIs = async (price_cents: number) => {
-      expect((await PUT(request('PUT', { price_cents, expected_balance_cents: 0 }), on('booked'))).status).toBe(200)
+      expect((await PUT(request('PUT', { price_cents, expected_balance_cents: [0] }), on('booked'))).status).toBe(200)
       return saved('booked')
     }
 
@@ -487,13 +487,13 @@ describe('editing a treatment', () => {
   it('does not undo a payment that was registered with the form open', async () => {
     await PAY(request('POST', { amount_cents: 25000 }), on('booked'))
 
-    const response = await PUT(request('PUT', { pending_balance_cents: 50000, expected_balance_cents: 60000 }), on('booked'))
+    const response = await PUT(request('PUT', { pending_balance_cents: 50000, expected_balance_cents: [60000] }), on('booked'))
 
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ code: 'balance_changed', balance_cents: 35000, price_cents: 100000 })
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 65000, pending_balance_cents: 35000 })
 
-    await PUT(request('PUT', { pending_balance_cents: 30000, expected_balance_cents: 35000 }), on('booked'))
+    await PUT(request('PUT', { pending_balance_cents: 30000, expected_balance_cents: [35000] }), on('booked'))
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 70000, pending_balance_cents: 30000 })
     expect(saved('booked')).not.toHaveProperty('expected_balance_cents')
   })
@@ -635,15 +635,41 @@ describe('charging and refunding', () => {
   })
 })
 
+describe('a change sent again after its answer got lost', () => {
+  // 1,000.00, of which 400.00 are paid. The wrong price was saved, and whoever sent it does not know
+  const lost = { price_cents: 150000, pending_balance_cents: 110000, expected_balance_cents: [60000] }
+
+  it.each([
+    ['the same one', { ...lost, expected_balance_cents: [60000, 110000] }],
+    ['the price of before', { price_cents: 100000, pending_balance_cents: 60000, expected_balance_cents: [60000, 110000] }],
+  ])('takes %s, because the balance is one of the two it may be', async (_name, changes) => {
+    await PUT(request('PUT', lost), on('booked'))
+    expect(saved('booked')).toMatchObject({ price_cents: 150000, amount_paid_cents: 40000 })
+
+    expect((await PUT(request('PUT', changes), on('booked'))).status).toBe(200)
+    const { expected_balance_cents: _, ...money } = changes
+    expect(saved('booked')).toMatchObject({ ...money, amount_paid_cents: 40000 })
+  })
+
+  it('still tells when somebody charged since', async () => {
+    await PUT(request('PUT', lost), on('booked'))
+    await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
+
+    const answer = await PUT(request('PUT', { ...lost, expected_balance_cents: [60000, 110000] }), on('booked'))
+    expect(answer.status).toBe(409)
+    expect(await answer.json()).toMatchObject({ code: 'balance_changed', price_cents: 150000, balance_cents: 100000 })
+  })
+})
+
 describe('two people writing in the notes of a treatment', () => {
   const update = (id: string, body: Row) => PUT(request('PUT', body), on(id))
 
   it('never lets the second one erase what the first one wrote', async () => {
     saved('booked')!.notes = 'Revisar corona'
-    await update('booked', { notes: 'Revisar corona. Alergia al látex', seen: { notes: 'Revisar corona' } })
+    await update('booked', { notes: 'Revisar corona. Alergia al látex', seen: [{ notes: 'Revisar corona' }] })
 
     const mine = { notes: 'Revisar corona. Llega tarde', minutes: 45 }
-    const refused = await update('booked', { ...mine, seen: { notes: 'Revisar corona' } })
+    const refused = await update('booked', { ...mine, seen: [{ notes: 'Revisar corona' }] })
     expect(refused.status).toBe(409)
     expect(await refused.json()).toMatchObject({
       code: 'changed_meanwhile', changed: { notes: 'Revisar corona. Alergia al látex' },
@@ -651,8 +677,17 @@ describe('two people writing in the notes of a treatment', () => {
     expect(saved('booked')).toMatchObject({ notes: 'Revisar corona. Alergia al látex' })
     expect(saved('booked')?.duration_minutes).toBe(60)
 
-    expect((await update('booked', { ...mine, seen: { notes: 'Revisar corona. Alergia al látex' } })).status).toBe(200)
+    expect((await update('booked', { ...mine, seen: [{ notes: 'Revisar corona. Alergia al látex' }] })).status).toBe(200)
     expect(saved('booked')).toMatchObject({ notes: mine.notes, duration_minutes: 45 })
+  })
+
+  it('does not leave in the treatment of one patient what was written about another', async () => {
+    const seen = [{ patient_id: 'somebody-else', notes: '' }]
+    const answer = await update('booked', { notes: 'Alergia al látex', seen })
+
+    expect(answer.status).toBe(409)
+    expect(await answer.json()).toMatchObject({ code: 'changed_meanwhile', changed: { patient_id: PATIENT } })
+    expect(saved('booked')?.notes).toBeUndefined()
   })
 })
 

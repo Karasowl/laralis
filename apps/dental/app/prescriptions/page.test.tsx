@@ -204,7 +204,7 @@ describe('the menu of a prescription', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(changes).toEqual([{
-      method: 'PUT', path: '/api/prescriptions/rx-1', body: { clinic_id: 'clinic-1', diagnosis: 'Gingivitis', seen: { diagnosis: 'Pulpitis' } },
+      method: 'PUT', path: '/api/prescriptions/rx-1', body: { clinic_id: 'clinic-1', diagnosis: 'Gingivitis', seen: [{ patient_id: 'p1', diagnosis: 'Pulpitis' }] },
     }])
     expect(toast.success).toHaveBeenCalledTimes(1)
   })

@@ -201,7 +201,7 @@ describe('saving', () => {
       let saved
       await act(async () => { saved = await result.current.updatePrescription('rx-1', { items: [] }) })
 
-      expect(saved).toEqual({ ok: false, changed: { notes: 'Con comida' } })
+      expect(saved).toEqual({ ok: false, isLost: false, changed: { notes: 'Con comida' } })
       expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
       expect(result.current.prescriptions[0].items).toEqual([{ dosage: '3 cápsulas' }])
     })
@@ -264,7 +264,7 @@ describe('saving', () => {
     let saved
     await act(async () => { saved = await result.current.updatePrescription('rx-1', { notes: '' }) })
 
-    expect(saved).toMatchObject({ ok: false })
+    expect(saved).toEqual({ ok: false, isLost: true })
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.connectionLost')
     expect(listRequests()).toHaveLength(2)

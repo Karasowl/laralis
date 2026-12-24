@@ -16,10 +16,12 @@ import { useSwrCrud } from './use-swr-crud'
 /** The first one of the day takes several seconds. After this it is not coming, and no other could be asked for */
 const LONGEST_PDF_MS = 60_000
 
-/** `changed` is what it says now, when somebody else wrote in it with the form open */
 export interface PrescriptionSaveResult {
   ok: boolean
-  changed?: Partial<Pick<Prescription, 'diagnosis' | 'notes' | 'items'>>
+  /** No answer came, or the server broke halfway, so it may be saved */
+  isLost?: boolean
+  /** What it says now, when somebody else wrote in it with the form open */
+  changed?: Partial<Pick<Prescription, 'patient_id' | 'diagnosis' | 'notes' | 'items'>>
 }
 
 interface UsePrescriptionsOptions {
@@ -76,14 +78,14 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
 
       if (!response.ok) {
         toast.error(describePrescriptionError(t, response.status, result, t('prescriptions.messages.error')))
-        return { ok: false, changed: result?.changed }
+        return { ok: false, isLost: response.status >= 500, changed: result?.changed }
       }
       toast.success(savedMessage)
       return { ok: true }
     } catch (error) {
       console.error('Error saving prescription:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      return { ok: false }
+      return { ok: false, isLost: true }
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer.
       // Nobody waits for the list, which on a slow connection takes several seconds

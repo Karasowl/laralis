@@ -64,9 +64,25 @@ describe('the form of a patient', () => {
     save()
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(onUpdate.mock.calls.map(([, changes]) => changes)).toEqual([
-      { notes: 'Alergia. Llega tarde', seen: { notes: 'Alergia' } },
-      { notes: 'Alergia. Llega tarde', seen: { notes: 'Alergia a la penicilina' } },
+      { notes: 'Alergia. Llega tarde', seen: [{ notes: 'Alergia' }] },
+      { notes: 'Alergia. Llega tarde', seen: [{ notes: 'Alergia a la penicilina' }] },
     ])
+  })
+
+  it('sends again the phone that was there, when the answer to a wrong one got lost', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, isLost: true })
+    await open({ patient })
+    const before = field('phone').value
+    write('phone', '7229999999')
+    save()
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+    expect(onClose).not.toHaveBeenCalled()
+
+    onUpdate.mockResolvedValue({ ok: true })
+    write('phone', before)
+    save()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onUpdate).toHaveBeenLastCalledWith(patient.id, { phone: before })
   })
 
   it('says what is wrong once the person is in the next field, and stops while it is corrected', async () => {

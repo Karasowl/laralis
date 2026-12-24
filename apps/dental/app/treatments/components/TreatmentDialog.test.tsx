@@ -145,7 +145,7 @@ describe('the money of a treatment that is owed', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', expect.objectContaining({
-      price_cents: 100000, pending_balance_cents: 70000, expected_balance_cents: 50000,
+      price_cents: 100000, pending_balance_cents: 70000, expected_balance_cents: [50000],
     })))
   })
 
@@ -179,6 +179,26 @@ describe('the money of a treatment that is owed', () => {
     })))
   })
 
+  it('sends again the price that was there, when the answer to a wrong one got lost', async () => {
+    const onUpdate = vi.fn(async (..._args: any[]): Promise<any> => ({ ok: true }))
+    onUpdate.mockResolvedValueOnce({ ok: false, isLost: true })
+    await openOwed(onUpdate)
+    type('sale_price', '8000')
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1))
+
+    // Closing it now would leave the wrong one, if it was saved
+    type('sale_price', '800')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    fireEvent.click(await screen.findByRole('button', { name: 'keepEditing' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({
+      price_cents: 80000, pending_balance_cents: 50000, expected_balance_cents: [50000, 770000],
+    })
+  })
+
   it('shows what is owed now when somebody charged with the form open', async () => {
     const onUpdate = vi.fn(async (..._args: any[]): Promise<any> => ({
       ok: false, code: 'balance_changed', current: { priceCents: 80000, balanceCents: 10000 },
@@ -191,7 +211,7 @@ describe('the money of a treatment that is owed', () => {
     onUpdate.mockResolvedValue({ ok: true })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
-    expect(onUpdate.mock.calls[1][1]).toMatchObject({ price_cents: 100000, pending_balance_cents: 30000, expected_balance_cents: 10000 })
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({ price_cents: 100000, pending_balance_cents: 30000, expected_balance_cents: [10000] })
   })
 })
 
@@ -311,7 +331,7 @@ describe('notes that somebody else changed with the form open', () => {
     expect(notes().value).toBe('Alérgica al látex y al yodo')
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
-    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Alérgica al látex y al yodo', seen: { notes: '' } })
+    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Alérgica al látex y al yodo', seen: [{ patient_id: 'p1', notes: '' }] })
 
     rerender(dialog({ kind: 'edit', treatment: { ...treatment, id: 't2' } }))
     await waitFor(() => expect(document.getElementById('changed-meanwhile')).toBeNull())
@@ -333,7 +353,7 @@ describe('a treatment saved before the rules of today', () => {
 
     fireEvent.change(document.getElementById('treatment-notes')!, { target: { value: 'Llamar antes' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes', seen: { notes: 'Alérgica al látex' } }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes', seen: [{ patient_id: 'p1', notes: 'Alérgica al látex' }] }))
   })
 })
 

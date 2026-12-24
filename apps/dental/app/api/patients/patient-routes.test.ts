@@ -117,16 +117,16 @@ describe('editing a patient', () => {
   })
 
   it('does not erase the note that somebody else wrote with the form open', async () => {
-    await update('p1', { notes: 'Alergia a la penicilina', seen: { notes: 'Alergia' } })
+    await update('p1', { notes: 'Alergia a la penicilina', seen: [{ notes: 'Alergia' }] })
 
     const mine = { phone: '7220000000', notes: 'Alergia. Llega tarde' }
-    const refused = await update('p1', { ...mine, seen: { notes: 'Alergia' } })
+    const refused = await update('p1', { ...mine, seen: [{ notes: 'Alergia' }] })
     expect(refused.status).toBe(409)
     expect(await refused.json()).toMatchObject({ code: 'changed_meanwhile', changed: { notes: 'Alergia a la penicilina' } })
     expect(saved('p1')).toMatchObject({ phone: '7221234567', notes: 'Alergia a la penicilina' })
 
     // After looking at it, they decide what stays
-    expect((await update('p1', { ...mine, seen: { notes: 'Alergia a la penicilina' } })).status).toBe(200)
+    expect((await update('p1', { ...mine, seen: [{ notes: 'Alergia a la penicilina' }] })).status).toBe(200)
     expect(saved('p1')).toMatchObject(mine)
     expect(saved('p1')).not.toHaveProperty('seen')
   })

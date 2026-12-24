@@ -4,9 +4,10 @@ import { useEffect, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
-import { ChangedMeanwhile, useChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
+import { ChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
 import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { focusField } from '@/app/treatments/components/PickerField'
+import { useSavedValues } from '@/app/treatments/components/use-saved-values'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
 import { usePatientOrigins, type PatientSaveResult } from '@/hooks/use-patients'
@@ -58,25 +59,17 @@ export function PatientDialog({
     defaultValues: emptyPatientForm(getLocalDateISO()),
     ...CALM_MESSAGES,
   })
-  /** The values as they were when the form was opened */
-  const opened = useRef<ZPatientForm>(form.getValues())
+  const { maybeSaved, changed, openWith, hasChanges, addSent, showChanged } = useSavedValues(form)
   /** The same until it is saved, so trying again after losing the connection is the same patient */
   const requestId = useRef<string>()
-  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const { isSubmitting } = form.formState
-  const { requestClose, question } = useCarefulClose({
-    isSaving: isSubmitting,
-    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
-    onClose,
-  })
+  const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
   useWindowFocus(target !== null)
 
   useEffect(() => {
     if (!target) return
-    opened.current = target.patient ? patientToFormValues(target.patient) : emptyPatientForm(getLocalDateISO())
+    openWith(target.patient ? patientToFormValues(target.patient) : emptyPatientForm(getLocalDateISO()))
     requestId.current = crypto.randomUUID?.()
-    form.reset(opened.current)
-    forgetChanged()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
 
@@ -87,16 +80,17 @@ export function PatientDialog({
 
   const save = async (values: ZPatientForm): Promise<PatientSaveResult> => {
     if (!patient) return onCreate(values, requestId.current)
-    const changes = toPatientChanges(values, opened.current)
+    const changes = toPatientChanges(values, maybeSaved.current)
     return Object.keys(changes).length > 0 ? onUpdate(patient.id, changes) : { ok: true }
   }
 
   const submit = form.handleSubmit(async (values) => {
     // Without the list there is nothing to choose, and the patient is in front of the desk
-    if (origins.status !== 'unavailable' && isMissingCampaign(values, opened.current)) {
+    if (origins.status !== 'unavailable' && isMissingCampaign(values, maybeSaved.current)) {
       return showError('campaign_id', 'patients.campaign_required')
     }
     const result = await save(values)
+    if (result.isLost) addSent(values)
     if (result.ok) onClose()
     else if (result.fieldError) showError(result.fieldError.field, result.fieldError.message)
     else if (result.changed) showChanged(result.changed)

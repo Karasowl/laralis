@@ -118,10 +118,10 @@ const RULE_FIELDS: Record<string, Array<keyof TreatmentFormData>> = {
  * The errors in what the person changed. An old treatment may break a rule of today, like an
  * appointment without an hour, and that is no reason to refuse a note or to keep it from being cancelled.
  */
-export function errorsOfChanges<T extends object>(errors: T, values: TreatmentFormData, opened: TreatmentFormData): T {
+export function errorsOfChanges<T extends object>(errors: T, values: TreatmentFormData, maybeSaved: TreatmentFormData[]): T {
   return Object.fromEntries(Object.entries(errors).filter(([field]) => {
     const looksAt = RULE_FIELDS[field] ?? [field as keyof TreatmentFormData]
-    return looksAt.some((name) => values[name] !== opened[name])
+    return looksAt.some((name) => maybeSaved.some((saved) => values[name] !== saved[name]))
   })) as T
 }
 
@@ -293,40 +293,40 @@ export interface TreatmentChanges {
   margin_pct?: number
   price_cents?: number
   pending_balance_cents?: number
-  /** What was owed when the form was opened, so a payment registered meanwhile is not lost */
-  expected_balance_cents?: number
+  /** What may be owed, as far as the form knows, so a payment registered meanwhile is not lost */
+  expected_balance_cents?: number[]
   status?: TreatmentFormData['status']
   notes?: string
-  /** What the notes said when the form was opened */
-  seen?: Partial<TreatmentFormData>
+  /** What the notes may say in the server */
+  seen?: Partial<TreatmentFormData>[]
 }
 
 /**
- * Only what changed since the form was opened. Sending everything would write back the
+ * Only what is different from what may be saved. Sending everything would write back the
  * old balance over a payment registered meanwhile in another tab.
  */
-export function toUpdatePayload(values: TreatmentFormData, opened: TreatmentFormData): TreatmentChanges {
+export function toUpdatePayload(values: TreatmentFormData, maybeSaved: TreatmentFormData[]): TreatmentChanges {
+  const isDifferent = (field: keyof TreatmentFormData) =>
+    maybeSaved.some((saved) => (values[field] ?? '') !== (saved[field] ?? ''))
   const changes: TreatmentChanges = {}
 
-  if (values.patient_id !== opened.patient_id) changes.patient_id = values.patient_id
-  if (values.treatment_date !== opened.treatment_date) changes.treatment_date = values.treatment_date
-  if ((values.treatment_time ?? '') !== (opened.treatment_time ?? '')) {
-    changes.treatment_time = values.treatment_time ?? ''
-  }
-  if (values.minutes !== opened.minutes) changes.minutes = values.minutes
-  if (values.margin_pct !== opened.margin_pct) changes.margin_pct = Math.max(0, values.margin_pct ?? 0)
-  const changesPrice = values.sale_price !== opened.sale_price
-  const balanceBefore = opened.pending_balance ?? 0
-  if (changesPrice) changes.price_cents = pesosToCents(values.sale_price ?? 0)
+  if (isDifferent('patient_id')) changes.patient_id = values.patient_id
+  if (isDifferent('treatment_date')) changes.treatment_date = values.treatment_date
+  if (isDifferent('treatment_time')) changes.treatment_time = values.treatment_time ?? ''
+  if (isDifferent('minutes')) changes.minutes = values.minutes
+  if (isDifferent('margin_pct')) changes.margin_pct = Math.max(0, values.margin_pct ?? 0)
+  const owed = maybeSaved.map((saved) => saved.pending_balance ?? 0)
+  if (isDifferent('sale_price')) changes.price_cents = pesosToCents(values.sale_price ?? 0)
   // With another price, the same balance means that something was paid. What is on screen is what is saved
-  if ((values.pending_balance ?? 0) !== balanceBefore || (changesPrice && balanceBefore > 0)) {
+  const movesDebt = changes.price_cents !== undefined && owed.some((balance) => balance > 0)
+  if (movesDebt || owed.some((balance) => balance !== (values.pending_balance ?? 0))) {
     changes.pending_balance_cents = pesosToCents(values.pending_balance ?? 0)
   }
   if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {
-    changes.expected_balance_cents = pesosToCents(balanceBefore)
+    changes.expected_balance_cents = owed.map(pesosToCents)
   }
-  if (values.status !== opened.status) changes.status = values.status
-  if ((values.notes ?? '') !== (opened.notes ?? '')) changes.notes = values.notes ?? ''
+  if (isDifferent('status')) changes.status = values.status
+  if (isDifferent('notes')) changes.notes = values.notes ?? ''
 
-  return withSeen(changes, opened, ['notes'])
+  return withSeen(changes, maybeSaved, ['notes'], ['patient_id'])
 }

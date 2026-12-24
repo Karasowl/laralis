@@ -101,20 +101,21 @@ export function prescriptionToFormValues(prescription: Prescription): Prescripti
 }
 
 export type PrescriptionChanges = Partial<PrescriptionFormData> & {
-  /** What the texts and the medicines to change said when the form was opened */
-  seen?: Partial<PrescriptionFormData>
+  /** What the texts and the medicines to change may say in the server */
+  seen?: Partial<PrescriptionFormData>[]
 }
 
-/** Only what the person changed since the form was opened. A blank text empties what was saved */
-export function toUpdatePayload(values: PrescriptionFormData, opened: PrescriptionFormData): PrescriptionChanges {
-  const { items, ...fields } = values
+/** Only what is different from what may be saved. A blank text empties what was there */
+export function toUpdatePayload(values: PrescriptionFormData, maybeSaved: PrescriptionFormData[]): PrescriptionChanges {
   const changes: PrescriptionChanges = Object.fromEntries(
-    Object.entries(fields).filter(([field, value]) => value !== opened[field as keyof typeof fields])
+    Object.entries(values).filter(([field, value]) =>
+      maybeSaved.some((saved) => JSON.stringify(value) !== JSON.stringify(saved[field as keyof PrescriptionFormData])))
   )
-  if (JSON.stringify(items) !== JSON.stringify(opened.items)) {
-    changes.items = items.map((item) => keepCatalogLink(item, opened.items))
+  if (changes.items) {
+    const saved = maybeSaved.flatMap(({ items }) => items)
+    changes.items = changes.items.map((item) => keepCatalogLink(item, saved))
   }
-  return withSeen(changes, opened, ['diagnosis', 'notes', 'items'])
+  return withSeen(changes, maybeSaved, ['diagnosis', 'notes', 'items'], ['patient_id'])
 }
 
 /** Another name is another medication, so it cannot stay linked to the one of the catalog */

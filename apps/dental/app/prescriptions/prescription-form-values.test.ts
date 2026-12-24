@@ -103,36 +103,48 @@ describe('toUpdatePayload', () => {
   const opened = prescriptionToFormValues(saved)
 
   it('sends nothing when nothing changed', () => {
-    expect(toUpdatePayload(prescriptionFormSchema.parse(opened), opened)).toEqual({})
+    expect(toUpdatePayload(prescriptionFormSchema.parse(opened), [opened])).toEqual({})
   })
 
   it('sends only what changed, and a blank for what was emptied', () => {
-    expect(toUpdatePayload({ ...opened, diagnosis: 'Gingivitis', notes: '' }, opened)).toEqual({
+    expect(toUpdatePayload({ ...opened, diagnosis: 'Gingivitis', notes: '' }, [opened])).toEqual({
       diagnosis: 'Gingivitis',
       notes: '',
-      seen: { diagnosis: opened.diagnosis, notes: opened.notes },
+      seen: [{ patient_id: opened.patient_id, diagnosis: opened.diagnosis, notes: opened.notes }],
     })
+  })
+
+  it('puts back the dose that was there when the answer to the wrong one got lost', () => {
+    const wrong = { ...opened, items: [{ ...opened.items[0], dosage: '8 mg' }, opened.items[1]] }
+
+    expect(toUpdatePayload(opened, [opened, wrong])).toEqual({
+      items: opened.items,
+      seen: [opened, wrong].map(({ patient_id, items }) => ({ patient_id, items })),
+    })
+    expect(toUpdatePayload(wrong, [opened, wrong]).items).toEqual(wrong.items)
   })
 
   it('sends the whole list when one medication is removed', () => {
     const [amoxicillin, ibuprofen] = opened.items
     const added = medication({ medication_name: 'Paracetamol' })
 
-    expect(toUpdatePayload({ ...opened, items: [amoxicillin, added, ibuprofen] }, opened).items).toHaveLength(3)
-    expect(toUpdatePayload({ ...opened, items: [ibuprofen] }, opened)).toEqual({
-      items: [ibuprofen], seen: { items: opened.items },
+    expect(toUpdatePayload({ ...opened, items: [amoxicillin, added, ibuprofen] }, [opened]).items).toHaveLength(3)
+    expect(toUpdatePayload({ ...opened, items: [ibuprofen] }, [opened])).toEqual({
+      items: [ibuprofen], seen: [{ patient_id: opened.patient_id, items: opened.items }],
     })
   })
 
   it('keeps the link to the catalog until the medication is another one', () => {
     const changed = (changes: object) =>
-      toUpdatePayload({ ...opened, items: [{ ...opened.items[0], ...changes }, opened.items[1]] }, opened).items?.[0]
+      toUpdatePayload({ ...opened, items: [{ ...opened.items[0], ...changes }, opened.items[1]] }, [opened]).items?.[0]
 
     expect(changed({ dosage: '2 cápsulas' })?.medication_id).toBe('med-1')
     expect(changed({ medication_name: 'Clindamicina' })?.medication_id).toBeNull()
   })
 
   it('sends the right patient when another one was chosen by mistake', () => {
-    expect(toUpdatePayload({ ...opened, patient_id: 'patient-2' }, opened)).toEqual({ patient_id: 'patient-2' })
+    expect(toUpdatePayload({ ...opened, patient_id: 'patient-2' }, [opened])).toEqual({
+      patient_id: 'patient-2', seen: [{ patient_id: opened.patient_id }],
+    })
   })
 })

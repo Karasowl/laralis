@@ -45,8 +45,10 @@ const changesSchema = prescriptionSchema
   .partial()
   .extend({
     status: z.enum(['active', 'cancelled', 'expired', 'dispensed']).optional(),
-    /** What the long texts and the medicines to change said when the form was opened */
-    seen: z.object({ notes: text, diagnosis: text, items: z.array(z.record(z.unknown())) }).partial().optional(),
+    /** What the long texts and the medicines to change may say, as far as the form knows */
+    seen: z.array(z.object({
+      patient_id: z.string(), notes: text, diagnosis: text, items: z.array(z.record(z.unknown())),
+    }).partial()).optional(),
   })
 
 export type PrescriptionItemFields = z.infer<typeof itemSchema>

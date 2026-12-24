@@ -220,7 +220,7 @@ describe('errorsOfChanges', () => {
   // Saved before these rules: ahead and without an hour, and owing more than its price
   const old = { ...validForm, treatment_date: '2099-01-01', treatment_time: '', pending_balance: 900 }
   const errorsAfter = (changes: Partial<TreatmentFormData>) =>
-    errorsOfChanges(errorsOf({ ...old, ...changes }), { ...old, ...changes }, old)
+    errorsOfChanges(errorsOf({ ...old, ...changes }), { ...old, ...changes }, [old])
 
   it('does not refuse a note for what was already wrong', () => {
     expect(Object.keys(errorsOf(old))).toEqual(['treatment_time', 'pending_balance'])
@@ -285,31 +285,45 @@ describe('balanceWithPrice', () => {
 
 describe('toUpdatePayload', () => {
   const opened = treatmentToFormValues(treatment)
+  /** Whose it was goes with any change */
+  const seen = [{ patient_id: 'p1' }]
 
   it('sends nothing but what the person changed', () => {
-    expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, opened)).toEqual({ notes: 'Otra nota', seen: { notes: opened.notes } })
-    expect(toUpdatePayload(opened, opened)).toEqual({})
+    expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, [opened])).toEqual({ notes: 'Otra nota', seen: [{ patient_id: 'p1', notes: opened.notes }] })
+    expect(toUpdatePayload(opened, [opened])).toEqual({})
   })
 
   it('does not touch the money when only the date moves', () => {
-    expect(toUpdatePayload({ ...opened, treatment_date: '2026-03-11', treatment_time: '' }, opened)).toEqual({
+    expect(toUpdatePayload({ ...opened, treatment_date: '2026-03-11', treatment_time: '' }, [opened])).toEqual({
       treatment_date: '2026-03-11',
       treatment_time: '',
+      seen,
     })
   })
 
   it('sends the price and the balance only when they change', () => {
     // With the balance that was on screen, so the server can tell when somebody charged meanwhile
-    const expected_balance_cents = 42525
+    const expected_balance_cents = [42525]
     // The price went up and the difference was paid there: the balance is the one it had, and still has to be sent
-    expect(toUpdatePayload({ ...opened, sale_price: 900 }, opened)).toEqual({
-      price_cents: 90000, pending_balance_cents: 42525, expected_balance_cents,
+    expect(toUpdatePayload({ ...opened, sale_price: 900 }, [opened])).toEqual({
+      price_cents: 90000, pending_balance_cents: 42525, expected_balance_cents, seen,
     })
-    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, opened)).toEqual({ pending_balance_cents: 0, expected_balance_cents })
-    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, opened)).toEqual({ pending_balance_cents: 10010, expected_balance_cents })
+    expect(toUpdatePayload({ ...opened, pending_balance: undefined }, [opened])).toEqual({ pending_balance_cents: 0, expected_balance_cents, seen })
+    expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, [opened])).toEqual({ pending_balance_cents: 10010, expected_balance_cents, seen })
+  })
+
+  it('puts back the price that was there when the answer to the wrong one got lost', () => {
+    const wrong = { ...opened, sale_price: 77, pending_balance: undefined }
+
+    expect(toUpdatePayload(opened, [opened, wrong])).toEqual({
+      price_cents: 85050, pending_balance_cents: 42525, expected_balance_cents: [42525, 0], seen: [...seen, ...seen],
+    })
+    expect(toUpdatePayload(wrong, [opened, wrong])).toEqual({
+      price_cents: 7700, pending_balance_cents: 0, expected_balance_cents: [42525, 0], seen: [...seen, ...seen],
+    })
   })
 
   it('erases the notes when the person clears them', () => {
-    expect(toUpdatePayload({ ...opened, notes: '' }, opened)).toEqual({ notes: '', seen: { notes: opened.notes } })
+    expect(toUpdatePayload({ ...opened, notes: '' }, [opened])).toEqual({ notes: '', seen: [{ patient_id: 'p1', notes: opened.notes }] })
   })
 })

@@ -36,10 +36,11 @@ import {
   type TreatmentChanges,
   type TreatmentFormData,
 } from '../treatment-form-values'
-import { ChangedMeanwhile, useChangedMeanwhile } from './ChangedMeanwhile'
+import { ChangedMeanwhile } from './ChangedMeanwhile'
 import { useCarefulClose } from './DiscardDialog'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
+import { useSavedValues } from './use-saved-values'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from './window-helpers'
 
 export type TreatmentDialogTarget =
@@ -90,7 +91,7 @@ export function TreatmentDialog({
   const resolver: Resolver<TreatmentFormData> = async (values, context, options) => {
     const result = await validate(values, context, options as never)
     if (!editing) return result
-    const errors = errorsOfChanges(result.errors, values, opened.current)
+    const errors = errorsOfChanges(result.errors, values, maybeSaved.current)
     return Object.keys(errors).length > 0 ? { values: {}, errors } : { values, errors: {} }
   }
   const form = useForm<TreatmentFormData>({
@@ -98,29 +99,21 @@ export function TreatmentDialog({
     defaultValues: emptyTreatmentForm(getLocalDateISO()),
     ...CALM_MESSAGES,
   })
-  /** The values as they were when the form was opened */
-  const opened = useRef<TreatmentFormData>(form.getValues())
+  const { maybeSaved, changed, openWith, hasChanges, addSent, learn, showChanged } = useSavedValues(form)
   /** The same until it is saved, so trying again after losing the connection does not add another one */
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
-  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const { isSubmitting } = form.formState
-  const { requestClose, question } = useCarefulClose({
-    isSaving: isSubmitting,
-    hasChanges: () => JSON.stringify(form.getValues()) !== JSON.stringify(opened.current),
-    onClose,
-  })
+  const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
   useWindowFocus(target !== null)
 
   const start = (values: TreatmentFormData) => {
-    opened.current = values
+    openWith(values)
     requestId.current = crypto.randomUUID?.()
     applied.current = undefined
-    form.reset(values)
     setFailedCode(undefined)
-    forgetChanged()
   }
 
   useEffect(() => {
@@ -213,8 +206,8 @@ export function TreatmentDialog({
   const showMoney = ({ priceCents, balanceCents }: NonNullable<SaveResult['current']>) => {
     const money = moneyToFormValues(priceCents, balanceCents)
     const typed = form.getValues('sale_price')
-    const price = typed === undefined || typed === opened.current.sale_price ? money.sale_price : typed
-    opened.current = { ...opened.current, ...money }
+    const price = typed === undefined || typed === maybeSaved.current[0].sale_price ? money.sale_price : typed
+    learn(money)
     form.setValue('sale_price', price)
     form.setValue('paid', money.paid)
     form.setValue('pending_balance', balanceWithPrice(money, price))
@@ -254,9 +247,12 @@ export function TreatmentDialog({
     category: data?.category || undefined,
   }, describeTreatmentError))
 
+  const nameOf = (id: string) =>
+    patientOptions.find(({ value }) => value === id)?.label ?? t('treatments.errors.anotherPatient')
+
   const save = async (values: TreatmentFormData) => {
     if (!editing) return onCreate({ ...toCreatePayload(values), request_id: requestId.current })
-    const changes = toUpdatePayload(values, opened.current)
+    const changes = toUpdatePayload(values, maybeSaved.current)
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
   }
 
@@ -273,6 +269,7 @@ export function TreatmentDialog({
 
   const submit = form.handleSubmit(async (values) => {
     const result = await save(values)
+    if (result.isLost) addSent(values)
     if (result.ok) onClose()
     else showFailure(result)
   }, showFirstError)
@@ -310,7 +307,12 @@ export function TreatmentDialog({
         secondaryAction={editing ? undefined : { label: t('common.saveAndAddAnother'), onClick: submitAndAddAnother }}
       >
         {isMissingSetup(failedCode) && <MissingSetup />}
-        <ChangedMeanwhile texts={[[t('treatments.fields.notes'), changed?.notes]]} />
+        <ChangedMeanwhile
+          texts={[
+            [t('treatments.fields.patient'), changed?.patient_id && nameOf(changed.patient_id)],
+            [t('treatments.fields.notes'), changed?.notes],
+          ]}
+        />
         <TreatmentForm
           form={form}
           patients={patientOptions}

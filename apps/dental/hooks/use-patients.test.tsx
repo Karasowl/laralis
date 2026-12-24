@@ -50,7 +50,7 @@ describe('saving a patient', () => {
     const answer = { code: 'changed_meanwhile', changed: { notes: 'Alergia' } }
     fetchMock.mockResolvedValue(new Response(JSON.stringify(answer), { status: 409 }))
 
-    expect(await saving((patients) => patients.updatePatient('p1', { notes: 'Otra', seen: { notes: '' } })))
+    expect(await saving((patients) => patients.updatePatient('p1', { notes: 'Otra', seen: [{ notes: '' }] })))
       .toMatchObject({ ok: false, changed: { notes: 'Alergia' } })
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
   })
@@ -86,9 +86,19 @@ describe('saving a patient', () => {
   it('brings the list again when the connection is lost, because it may have been saved', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
-    expect(await saving((patients) => patients.deletePatient('p1'))).toEqual({ ok: false })
+    expect(await saving((patients) => patients.deletePatient('p1'))).toEqual({ ok: false, isLost: true })
     expect(refresh).toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('connectionLost'))
+  })
+
+  it('does not know whether it was saved when the server breaks halfway', async () => {
+    const answers = (status: number) => fetchMock.mockResolvedValueOnce(new Response('{"code":"invalid_data"}', { status }))
+    const change = () => saving((patients) => patients.updatePatient('p1', { phone: '' }))
+
+    answers(500)
+    expect(await change()).toMatchObject({ ok: false, isLost: true })
+    answers(400)
+    expect(await change()).toMatchObject({ ok: false, isLost: false })
   })
 
   it('takes as deleted who is not there anymore', async () => {
