@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field'
@@ -10,7 +11,7 @@ import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 import { StatusField } from './StatusField'
-import { comesLate, keepNumber, useIsOpen } from './window-helpers'
+import { comesLate, keepNumber, useIsOpen, watchWindow } from './window-helpers'
 
 interface TreatmentFormProps {
   form: UseFormReturn<TreatmentFormData>
@@ -60,8 +61,21 @@ export function TreatmentForm({
   // A patient or a service added from here can arrive with another treatment open, and would change that one
   const isOpen = useIsOpen()
   /** Or with its quick window closed, and it would take the place of the one that was chosen */
-  const mayChange = (field: 'patient_id' | 'service_id') =>
-    isOpen.current && !(form.getValues(field) && comesLate(`treatment-${field}`))
+  const mayChange = (field: 'patient_id' | 'service_id', isLate: boolean) =>
+    isOpen.current && !(isLate && form.getValues(field))
+  const latePatientId = useRef<string>()
+  const createPatient = onCreatePatient && (async (data: any) => {
+    // The one that sends it. By the time it arrives another one may be open
+    const isClosed = watchWindow('treatment-patient_id')
+    const patient = await onCreatePatient(data)
+    latePatientId.current = isClosed() ? patient.value : undefined
+    return patient
+  })
+  const choosePatient = (value: string) => {
+    const isLate = value === latePatientId.current
+    latePatientId.current = undefined
+    if (mayChange('patient_id', isLate)) form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })
+  }
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
   const notes = form.register('notes')
@@ -88,7 +102,7 @@ export function TreatmentForm({
           <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
             <SelectWithCreate
               value={patientId}
-              onValueChange={(value) => mayChange('patient_id') && form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
+              onValueChange={choosePatient}
               options={patients}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectPatient')}
               disabled={loadingOptions && patients.length === 0}
@@ -103,14 +117,14 @@ export function TreatmentForm({
                 { name: 'last_name', label: t('fields.last_name'), type: 'text', required: true },
                 { name: 'phone', label: t('fields.phone'), type: 'tel', required: false },
               ]}
-              onCreateSubmit={onCreatePatient}
+              onCreateSubmit={createPatient}
             />
           </PickerField>
 
           <PickerField id="treatment-service_id" label={t('treatments.fields.service')} error={errorText('service_id')} required>
             <SelectWithCreate
               value={serviceId}
-              onValueChange={(value) => mayChange('service_id') && onServiceChange(value)}
+              onValueChange={(value) => mayChange('service_id', comesLate('treatment-service_id')) && onServiceChange(value)}
               options={services}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectService')}
               disabled={isEditing || (loadingOptions && services.length === 0)}

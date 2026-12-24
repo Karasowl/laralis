@@ -223,6 +223,29 @@ describe('what was added from the form of a treatment', () => {
     expect(patientPicker().textContent).toBe('Luis Prueba')
   })
 
+  it.each([
+    ['its quick window open again', openQuickWindow, () => choose('Eva Prueba')],
+    [
+      'the list of patients open',
+      async () => { fireEvent.click(patientPicker()) },
+      async () => { fireEvent.click(screen.getByRole('option', { name: 'Eva Prueba' })) },
+    ],
+  ])('leaves who was chosen when a patient arrives after closing its quick window, with %s', async (_name, goOn, chooseEva) => {
+    // The open list hides the rest from a screen reader
+    const chosen = () => within(document.getElementById('treatment-patient_id')!).getByRole('combobox', { hidden: true }).textContent
+    render(dialog(editOf(cleaning)))
+    await openQuickWindow()
+    const { answer } = await create('Eva', 'Prueba')
+    closeQuickWindow()
+    await goOn()
+    await act(async () => answer({ id: 'p9', first_name: 'Eva', last_name: 'Prueba' }))
+    expect(chosen()).toBe('Luis Prueba')
+
+    // She was left out that time only
+    await chooseEva()
+    expect(chosen()).toBe('Eva Prueba')
+  })
+
   it('takes the place of who was chosen before when its quick window is still open', async () => {
     render(dialog(newOne))
     await screen.findByRole('dialog')

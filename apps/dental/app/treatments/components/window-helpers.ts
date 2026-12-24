@@ -42,16 +42,21 @@ export function rememberWindow({ currentTarget, target }: SyntheticEvent) {
   if (opened && !opened.contains(currentTarget)) lastWindows.set(currentTarget, opened)
 }
 
+/** Tells, now or later, whether the window that is open from a picker now was closed */
+export function watchWindow(pickerId: string) {
+  const picker = document.getElementById(pickerId)
+  const opened = picker ? lastWindows.get(picker) : undefined
+  return () => !opened?.isConnected || opened.getAttribute('data-state') !== 'open'
+}
+
 /**
  * Whether what a picker gives was being added in a quick window that the person closed, to go on with the
  * one that was chosen. The button of the picker may be gone while its quick window is open, and says that
  * its list is open while somebody chooses in it.
  */
 export function comesLate(pickerId: string) {
-  const picker = document.getElementById(pickerId)
-  if (picker?.querySelector('[role="combobox"]')?.getAttribute('aria-expanded') !== 'false') return false
-  const opened = lastWindows.get(picker)
-  return !opened?.isConnected || opened.getAttribute('data-state') !== 'open'
+  const button = document.getElementById(pickerId)?.querySelector('[role="combobox"]')
+  return button?.getAttribute('aria-expanded') === 'false' && watchWindow(pickerId)()
 }
 
 /**
