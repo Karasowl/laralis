@@ -12,6 +12,7 @@ import {
   verifyConvexSessionToken,
 } from './lib/auth/convex-session';
 import { isEntryPath, isPublicPath } from './lib/auth/route-access';
+import { restoreRedirect } from './lib/auth/session-redirect';
 
 /**
  * Rate limiting lives in the Vercel Firewall, not here.
@@ -395,10 +396,10 @@ const dualMiddleware = convexAuthNextjsMiddleware(async (request, { convexAuth }
   return supabaseMiddleware(request);
 }, convexAuthOptions);
 
-export default function middleware(request: NextRequest, event: NextFetchEvent) {
+export default async function middleware(request: NextRequest, event: NextFetchEvent) {
   const authBackend = getAuthBackend();
-  if (authBackend === 'convex') return convexMiddleware(request, event);
-  if (authBackend === 'dual') return dualMiddleware(request, event);
+  if (authBackend === 'convex') return restoreRedirect(await convexMiddleware(request, event), request.url);
+  if (authBackend === 'dual') return restoreRedirect(await dualMiddleware(request, event), request.url);
   return supabaseMiddleware(request);
 }
 
