@@ -23,6 +23,8 @@ export function ContributionAnalysis({
   const { format } = usePanelCurrency()
 
   const formatPercent = (value: number) => `${value.toFixed(1)}%`
+  // The note tells where the cost of the clinic comes from, not the one being tried out
+  const isSimulated = variableCostPercentage !== numbers.variableCostPercentage
 
   const parts = [
     { key: 'cost', name: t('variable_costs'), value: variableCostPercentage, color: 'bg-rose-600', text: 'text-foreground' },
@@ -77,15 +79,17 @@ export function ContributionAnalysis({
               margin: format(Math.round(contributionMargin * 100)),
             })}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {numbers.variableCostSource === 'calculated'
-              ? t('sections.costBreakdownWindow', {
-                  value: formatPercent(numbers.variableCostPercentage),
-                  sample: numbers.variableCostSampleSize,
-                  days: numbers.variableCostDays,
-                })
-              : t('sections.costBreakdownEstimate', { value: formatPercent(numbers.variableCostPercentage) })}
-          </p>
+          {!isSimulated && (
+            <p className="text-xs text-muted-foreground">
+              {numbers.variableCostSource === 'calculated'
+                ? t('sections.costBreakdownWindow', {
+                    value: formatPercent(numbers.variableCostPercentage),
+                    sample: numbers.variableCostSampleSize,
+                    days: numbers.variableCostDays,
+                  })
+                : t('sections.costBreakdownEstimate', { value: formatPercent(numbers.variableCostPercentage) })}
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
