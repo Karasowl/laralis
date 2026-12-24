@@ -29,6 +29,7 @@ function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs)
     + calculateTotalMonthlyDepreciation(assets || [])
 
   let perMinute = 0
+  let perHour = 0
   let effectiveMinutes = 0
   let minutesMonth = 0
   const schedule = readWorkSchedule(time)
@@ -38,13 +39,14 @@ function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs)
     effectiveMinutes = Math.round(minutesMonth * schedule.productivity)
     if (effectiveMinutes > 0 && monthlyFixedCostsCents > 0) {
       perMinute = Math.round(monthlyFixedCostsCents / effectiveMinutes)
+      perHour = Math.round((monthlyFixedCostsCents * 60) / effectiveMinutes)
     }
   }
 
   return {
     data: {
       per_minute_cents: perMinute,
-      per_hour_cents: perMinute * 60,
+      per_hour_cents: perHour,
       monthly_fixed_cents: monthlyFixedCostsCents,
       effective_minutes_per_month: effectiveMinutes,
       inputs: schedule ? {
