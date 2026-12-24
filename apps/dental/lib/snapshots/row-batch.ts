@@ -9,14 +9,18 @@ import { makeFunctionReference } from 'convex/server'
 import {
   deleteConvexDocumentByLegacyId,
   getConvexHttpClient,
+  patchConvexDocumentByLegacyId,
   prepareConvexRow,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
+import { encodeConvexValue } from '@/lib/convex/legacy'
 
 export type Row = Record<string, unknown>
 
 export type RowOperation =
   | { op: 'put'; table: string; row: Row & { id: string } }
+  /** Only these fields. For a row that somebody else may be changing at the same time. */
+  | { op: 'patch'; table: string; id: string; changes: Row }
   | { op: 'delete'; table: string; id: string }
 
 // A Convex transaction allows 4,096 index reads, 16,000 written documents and 16 MiB, and all of
@@ -25,6 +29,8 @@ export const MAX_BATCH_OPERATIONS = 1000
 export const MAX_BATCH_BYTES = 2 * 1024 * 1024
 
 const TOO_MUCH_PER_SECOND = /TooManyWrites/
+// Convex answered that it did not do it. Any other error leaves the doubt.
+const REFUSED = /"code":|Server Error/
 const PAUSE_MS = 1000
 const MAX_PAUSES = 30
 
@@ -40,7 +46,7 @@ let unavailableUntil = 0
 /** Raised when a batch fails. The others are already stored. */
 export class PartialWriteError extends Error {
   constructor(
-    /** Also the one that failed: Convex may have stored it and its answer be lost on the way. */
+    /** Also the one that failed, unless Convex refused it: it may be stored and its answer lost. */
     public readonly applied: RowOperation[],
     public readonly cause: unknown
   ) {
@@ -50,8 +56,11 @@ export class PartialWriteError extends Error {
 }
 
 function operationSize(operation: RowOperation) {
-  return operation.op === 'put' ? JSON.stringify(operation.row).length : operation.id.length
+  if (operation.op === 'delete') return operation.id.length
+  return JSON.stringify(operation.op === 'put' ? operation.row : operation.changes).length
 }
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
 
 export function splitIntoBatches(
   operations: RowOperation[],
@@ -102,6 +111,10 @@ async function isBatchAvailable() {
 }
 
 function toWire(operation: RowOperation) {
+  if (operation.op === 'patch') {
+    const { op, table, id: legacyId, changes } = operation
+    return { op, table, legacyId, row: encodeConvexValue(changes) }
+  }
   return operation.op === 'put'
     ? {
         op: 'put' as const,
@@ -120,7 +133,7 @@ async function applyBatch(batch: RowOperation[]) {
       return await getConvexHttpClient().mutation(applyRef, request)
     } catch (error) {
       if (pauses === MAX_PAUSES || !TOO_MUCH_PER_SECOND.test(String(error))) throw error
-      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+      await pause()
     }
   }
 }
@@ -128,6 +141,10 @@ async function applyBatch(batch: RowOperation[]) {
 async function applyOneByOne(operation: RowOperation) {
   if (operation.op === 'delete') {
     await deleteConvexDocumentByLegacyId(operation.table, operation.id)
+    return
+  }
+  if (operation.op === 'patch') {
+    await patchConvexDocumentByLegacyId(operation.table, operation.id, operation.changes)
     return
   }
   // The old functions only merge, so the row is removed first to end up exactly as it comes.
@@ -154,7 +171,8 @@ export async function applyRowOperations(operations: RowOperation[]): Promise<vo
       if (batched) await applyBatch(batch)
       else await applyOneByOne(batch[0])
     } catch (error) {
-      throw new PartialWriteError([...applied, ...batch], error)
+      const wasRefused = batched && REFUSED.test(String(error))
+      throw new PartialWriteError(wasRefused ? applied : [...applied, ...batch], error)
     }
     applied.push(...batch)
   }
@@ -167,6 +185,10 @@ export function invertOperations(applied: RowOperation[], previousRow: PreviousR
   return [...applied].reverse().map((operation) => {
     const id = operation.op === 'put' ? String(operation.row.id) : operation.id
     const previous = previousRow(operation.table, id)
+    if (operation.op === 'patch') {
+      const changes = Object.fromEntries(Object.keys(operation.changes).map((field) => [field, previous?.[field] ?? null]))
+      return { ...operation, changes }
+    }
     return previous
       ? { op: 'put', table: operation.table, row: { ...previous, id } }
       : { op: 'delete', table: operation.table, id }
@@ -183,8 +205,16 @@ export async function applyAllOrNothing(operations: RowOperation[], previousRow:
   } catch (error) {
     if (!(error instanceof PartialWriteError)) throw error
     const undo = invertOperations(error.applied, previousRow)
-    // One retry: if the connection dropped for a moment, the undo is what matters most.
-    await applyRowOperations(undo).catch(() => applyRowOperations(undo))
+    // The connection may be down for a while, and repeating the undo is harmless.
+    for (let pauses = 0; ; pauses += 1) {
+      try {
+        await applyRowOperations(undo)
+        break
+      } catch (undoError) {
+        if (pauses === MAX_PAUSES || REFUSED.test(String(undoError))) throw undoError
+        await pause()
+      }
+    }
     throw error
   }
 }

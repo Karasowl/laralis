@@ -55,20 +55,25 @@ export function withoutCredentials<T>(value: T): T {
   ) as T
 }
 
-const holdsCredentials = (settings: Json): boolean =>
-  Object.entries(settings).some(([key, value]) =>
-    isObject(value) ? holdsCredentials(value) : SECRET_FIELD.test(key) && Boolean(value)
-  )
+const isAccount = (settings: Json) =>
+  Object.entries(settings).some(([key, value]) => SECRET_FIELD.test(key) && Boolean(value) && !isObject(value))
 
-/** Puts the credentials of today back into settings that were saved without them. */
+const holdsCredentials = (settings: Json): boolean =>
+  isAccount(settings) || Object.values(settings).some((value) => isObject(value) && holdsCredentials(value))
+
+/**
+ * Puts the credentials of today back into settings that were saved without them. A connected
+ * account stays whole: the key of one is no use with the number of another.
+ */
 function withCurrentCredentials(settings: unknown, current: unknown): unknown {
   if (!isObject(settings) || !isObject(current)) return settings
   const merged: Json = { ...settings }
   for (const [key, value] of Object.entries(current)) {
-    if (SECRET_FIELD.test(key) && !isObject(value)) merged[key] = value
+    if (!isObject(value)) {
+      if (SECRET_FIELD.test(key)) merged[key] = value
+    } else if (isAccount(value)) merged[key] = value
     else if (isObject(merged[key])) merged[key] = withCurrentCredentials(merged[key], value)
-    // An account that was connected after the backup. Its keys are nowhere else.
-    else if (isObject(value) && holdsCredentials(value)) merged[key] = value
+    else if (holdsCredentials(value)) merged[key] = value
   }
   return merged
 }

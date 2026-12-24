@@ -223,18 +223,16 @@ export async function convertLead(conversation: InboxRow, person: Person) {
     created_at: now,
     updated_at: now,
   }
-  // The three together. A patient without its links would look like a duplicate the next time.
-  // The conversation is read again because a message may have arrived.
-  const found = await findConversation(String(conversation.id), String(conversation.clinic_id))
-  const latest = 'error' in found ? conversation : found.conversation
-  const updated: InboxRow = { ...latest, patient_id: patient.id, updated_at: now }
+  // The three together: a patient without its links would look like a duplicate the next time.
+  // Only the links change in the other two, because a message may be arriving.
+  const link = { patient_id: patient.id, updated_at: now }
   const converted = { status: 'converted', converted_patient_id: patient.id, converted_at: now, updated_at: now }
   const operations: RowOperation[] = [
     { op: 'put', table: 'patients', row: patient },
-    ...(lead ? [{ op: 'put' as const, table: 'leads', row: { ...toStoredRow(lead), ...converted } }] : []),
-    { op: 'put', table: 'inbox_conversations', row: { ...updated, id: String(conversation.id) } },
+    ...(lead ? [{ op: 'patch' as const, table: 'leads', id: String(lead.id), changes: converted }] : []),
+    { op: 'patch', table: 'inbox_conversations', id: String(conversation.id), changes: link },
   ]
-  const before: Record<string, InboxRow | null> = { leads: lead && toStoredRow(lead), inbox_conversations: latest }
+  const before: Record<string, InboxRow | null> = { leads: lead, inbox_conversations: conversation }
   await applyAllOrNothing(operations, (table) => before[table])
-  return { patient, conversation: updated, alreadyLinked: false }
+  return { patient, conversation: { ...conversation, ...link }, alreadyLinked: false }
 }

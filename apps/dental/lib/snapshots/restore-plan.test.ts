@@ -162,6 +162,12 @@ describe('clinic settings in a backup', () => {
     expect(restored).not.toHaveProperty('global_discount_config')
   })
 
+  it('does not mix the account of the backup with the key of another one', () => {
+    const sms = (account: string) => ({ notification_settings: { sms: { enabled: true, twilio_account_sid: account } } })
+    const today = { ...clinic, notification_settings: { sms: { enabled: false, twilio_account_sid: 'new', twilio_auth_token: 'new-key' } } }
+    expect(restoredClinic(today, { name: 'Before', ...sms('old') })?.notification_settings).toEqual(today.notification_settings)
+  })
+
   it('keeps an account that was connected after the backup', () => {
     for (const before of [{ email_enabled: true }, null, undefined]) {
       const restored = restoredClinic({ ...clinic }, { name: 'Before', notification_settings: before })

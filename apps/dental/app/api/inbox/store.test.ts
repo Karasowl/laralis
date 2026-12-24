@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/fake-convex')).fakeConvexServer)
 
-import { fakeConvex } from '@/tests/helpers/fake-convex'
+import { fakeConvex, fakeConvexServer } from '@/tests/helpers/fake-convex'
 import { convertLead, findConversation, listConversations, listMessages, storeReply } from './store'
 
 const read = async (id = 'c1') => {
@@ -55,9 +55,16 @@ describe('the inbox on Convex', () => {
     fakeConvex.failOnBatch(1)
     await expect(convertLead(seen, { firstName: 'Eva', lastName: 'Ruiz' })).rejects.toThrow('connection lost')
     expect(fakeConvex.rows('leads')[0]).toMatchObject({ status: 'new' })
-    fakeConvex.seed('inbox_conversations', [{ ...seen, id: 'c1', unread_count: 3 }])
+    // Another message arrives after reading the conversation and the lead
+    const list = vi.spyOn(fakeConvexServer, 'listConvexDocumentsByClinic').mockImplementationOnce(async () => {
+      fakeConvex.seed('inbox_conversations', [{ ...seen, id: 'c1', unread_count: 3 }])
+      fakeConvex.seed('leads', [{ ...fakeConvex.rows('leads')[0], last_contacted_at: 'now' }])
+      return []
+    })
     expect(await convertLead(seen, { firstName: 'Eva', lastName: 'Ruiz' })).toMatchObject({ alreadyLinked: false })
+    list.mockRestore()
     expect(await read()).toMatchObject({ unread_count: 3, patient_id: expect.any(String) })
+    expect(fakeConvex.rows('leads')[0]).toMatchObject({ last_contacted_at: 'now', status: 'converted' })
   })
 
   it('does not repeat a patient that already exists', async () => {

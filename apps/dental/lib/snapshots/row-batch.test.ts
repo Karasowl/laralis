@@ -65,6 +65,45 @@ describe('row batch', () => {
     expect(error.applied).toHaveLength(batch.MAX_BATCH_OPERATIONS + 1)
   })
 
+  it('does not undo a batch that Convex refused, because nothing of it was stored', async () => {
+    const operations = Array.from({ length: batch.MAX_BATCH_OPERATIONS + 1 }, (_, index) => put(`p${index}`))
+    convex.mutation
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error('[CONVEX M(rowBatch:apply)] [Request ID: 1] Server Error'))
+      .mockResolvedValue({})
+    await expect(batch.applyAllOrNothing(operations, () => null)).rejects.toThrow('Server Error')
+    const undo = convex.mutation.mock.calls.slice(3).flatMap(([, { operations: part }]) => part)
+    expect(undo).toHaveLength(batch.MAX_BATCH_OPERATIONS)
+    expect(undo).not.toContainEqual(expect.objectContaining({ legacyId: `p${batch.MAX_BATCH_OPERATIONS}` }))
+  })
+
+  it('keeps trying to undo while the connection is down', async () => {
+    vi.useFakeTimers()
+    const down = new TypeError('fetch failed')
+    convex.mutation.mockResolvedValueOnce({}) // availability
+    for (let attempt = 0; attempt < 6; attempt += 1) convex.mutation.mockRejectedValueOnce(down)
+    convex.mutation.mockResolvedValue({})
+    const done = batch.applyAllOrNothing([put('p1')], () => null).catch((error) => error)
+    await vi.runAllTimersAsync()
+    expect(await done).toMatchObject({ message: 'fetch failed' })
+    expect(convex.mutation.mock.lastCall?.[1].operations).toEqual([{ op: 'delete', table: 'patients', legacyId: 'p1' }])
+    expect(convex.mutation).toHaveBeenCalledTimes(8)
+    vi.useRealTimers()
+  })
+
+  it('changes some fields of a row without touching the others, and can undo it', async () => {
+    convex.mutation.mockResolvedValue({})
+    const change = { op: 'patch', table: 'leads', id: 'l1', changes: { status: 'converted', 'a.b': 1 } } as const
+    await batch.applyRowOperations([change])
+    expect(convex.mutation.mock.calls[1][1].operations).toEqual([
+      { op: 'patch', table: 'leads', legacyId: 'l1', row: { status: 'converted', a_u2e_b: 1 } },
+    ])
+    expect(batch.invertOperations([change], () => ({ id: 'l1', status: 'new', name: 'Eva' }))).toEqual([
+      { op: 'patch', table: 'leads', id: 'l1', changes: { status: 'new', 'a.b': null } },
+    ])
+  })
+
   it('waits and goes on when Convex asks for less per second', async () => {
     vi.useFakeTimers()
     const tooMuch = new Error('Uncaught Error: TooManyWrites, limited to 4 MiB bytes written per second')

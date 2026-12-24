@@ -9,7 +9,7 @@
 import { decodeConvexValue, encodeConvexValue, getLegacyIdForTable, prepareConvexRow } from '@/lib/convex/legacy'
 
 type Row = Record<string, unknown>
-type WireOperation = { op: 'put' | 'delete'; table: string; legacyId: string; row?: Row }
+type WireOperation = { op: 'put' | 'patch' | 'delete'; table: string; legacyId: string; row?: Row }
 
 const CONVEX_FIELDS = ['_id', 'legacyId', 'legacyTable', 'convex_updated_at']
 
@@ -67,7 +67,9 @@ export const fakeConvexServer = {
       batchesUntilFailure -= 1
       if (batchesUntilFailure === 0) throw new Error('connection lost')
       for (const { op, table: name, legacyId, row } of operations) {
+        const current = table(name).get(legacyId)
         if (op === 'delete') table(name).delete(legacyId)
+        else if (op === 'patch') current && table(name).set(legacyId, { ...current, ...row })
         else table(name).set(legacyId, { ...row, _id: `${name}:${legacyId}`, legacyId })
       }
       return {}
