@@ -150,6 +150,8 @@ export function BreakEvenProgress({
 
   const styles = STATUS_STYLES[goal.status]
   const StatusIcon = styles.icon
+  // Nobody can go faster on days that are over
+  const hasNoDaysLeft = remainingWorkingDays <= 0
 
   return (
     <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', styles.border)}>
@@ -175,7 +177,11 @@ export function BreakEvenProgress({
                 </>
               }
             >
-              <p>{t(`status_tooltip.${goal.status}`)}</p>
+              <p>
+                {goal.status !== 'success' && hasNoDaysLeft
+                  ? t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })
+                  : t(`status_tooltip.${goal.status}`)}
+              </p>
             </HelpTip>
             <Button
               variant="ghost"
@@ -263,6 +269,7 @@ export function BreakEvenProgress({
             goal={goal}
             currentRevenueCents={currentRevenueCents}
             remainingWorkingDays={remainingWorkingDays}
+            hasNoDaysLeft={hasNoDaysLeft}
           />
         </CardContent>
       )}
@@ -297,10 +304,11 @@ function GoalFact({ icon: Icon, label, value, className }: {
   )
 }
 
-function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
+function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays, hasNoDaysLeft }: {
   goal: MonthlyGoalSummary
   currentRevenueCents: number
   remainingWorkingDays: number
+  hasNoDaysLeft: boolean
 }) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
   const { format } = usePanelCurrency()
@@ -315,8 +323,7 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays }: {
     )
   }
 
-  // Nobody can go faster on days that are over
-  if (remainingWorkingDays <= 0) {
+  if (hasNoDaysLeft) {
     return (
       <GoalNote
         icon={Calendar}

@@ -43,6 +43,13 @@ describe('BreakEvenProgress', () => {
     }
   )
 
+  it('does not ask for more effort in the help of the state when no day is left', async () => {
+    show(0, 7_000_000)
+    fireEvent.click(screen.getByRole('button', { name: 'status.danger' }))
+    const help = await screen.findByRole('dialog', { name: 'status.danger' })
+    expect(help.textContent).toBe('suggestion.noDaysLeft {"gap":"$20,000.00"}')
+  })
+
   it('does not say that the goal was exceeded when it was met exactly', () => {
     show(0, 9_000_000)
     expect(screen.getByText(/^goalReached .*"isExact":"true"/)).toBeTruthy()
