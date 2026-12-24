@@ -726,9 +726,12 @@ otra vez, y cerrar Paciente, Tratamiento y Receta con la X, Escape, Cancelar, At
 mismo que con esta rama sola, y Atrás del navegador, que aquí sale sin preguntar, ahí ya pregunta. Las pruebas de esta zona también pasan. Se
 usaron las funciones de Convex de esta rama, como cuando se publica la app antes que Convex.
 
-**Cuidado al juntar los textos.** Dos ramas cambiaron de forma distinta algunas claves de `inbox`, `settings`, `services`, `equilibrium` y
-`dashboardComponents`. Ninguna es de esta zona. Unas traen la palabra en singular o plural con `{days, plural, ...}` y otras no, y se puede
-perder la corrección sin que nada avise.
+**Cuidado al juntar los textos.** Dos ramas cambiaron de forma distinta 74 claves y hay que elegir un texto. Ninguna es de esta zona. Son de
+`team` (22), `snapshots` (14), `settings` (11), `dashboardComponents` (6), `equilibrium` (4), `inbox`, `services` y `dashboard` (3 cada una),
+`assets` (2), y una de cada uno de estos: `common.retry`, `time.min_hours_help`, `export.pageDescription`, `permissions.resources.leads`,
+`businessSetup.assets.priceHelp` y `reports.advanced.revenuePredictions.insufficientData`. Unas traen la palabra en singular o plural con
+`{days, plural, ...}` y otras no, y se puede perder la corrección sin que nada avise. En la copia que se probó se dejó el texto de la rama que
+entró primero, en el orden de la lista de arriba.
 
 ## Lo que no se pudo comprobar
 
