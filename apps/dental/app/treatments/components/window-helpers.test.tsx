@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { FormModal } from '@/components/ui/form-modal'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { DeleteDialog } from './DeleteDialog'
@@ -120,6 +121,29 @@ describe('the windows of the zone', () => {
       await waitFor(() => expect(screen.queryByRole('button', { name: 'confirm' })).toBeNull())
       expect(onClose).not.toHaveBeenCalled()
     })
+  })
+
+  it('a form does not ask again when the shared window has just asked', async () => {
+    const onClose = vi.fn()
+    function Form() {
+      const { requestClose, question } = useCarefulClose({ isSaving: false, hasChanges: () => true, onClose })
+      const [isAsking, setIsAsking] = useState(true)
+      return (
+        <>
+          <ConfirmDialog open={isAsking} onOpenChange={setIsAsking} title="shared" onConfirm={requestClose} confirmText="leave" />
+          <button onClick={requestClose}>cancel</button>
+          {question}
+        </>
+      )
+    }
+    render(<Form />)
+    fireEvent.click(await screen.findByRole('button', { name: 'leave' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    fireEvent.click(screen.getByText('cancel'))
+    expect(await screen.findByRole('button', { name: 'confirm' })).toBeDefined()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   describe('opened from a row of a list', () => {
