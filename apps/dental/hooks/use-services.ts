@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { reloadOnFailure } from '@/app/assets/use-dialog-save'
 import type { DiscountType } from '@/components/pricing/service-price'
 import { useSwrCrud } from './use-swr-crud'
 
@@ -60,14 +61,19 @@ export function useServices(_options: UseServicesOptions = {}) {
     revalidateOnFocus: true,
   })
 
+  const createService = useCallback(
+    (service: Record<string, unknown>) => reloadOnFailure(handleCreate(service), refresh),
+    [handleCreate, refresh]
+  )
   // Each service says its clinic, because the cookie may be the one of another open tab
   const updateService = useCallback(
-    (service: Service, changes: Record<string, unknown>) => handleUpdate(service.id, { ...changes, clinic_id: service.clinic_id }),
-    [handleUpdate]
+    (service: Service, changes: Record<string, unknown>) =>
+      reloadOnFailure(handleUpdate(service.id, { ...changes, clinic_id: service.clinic_id }), refresh),
+    [handleUpdate, refresh]
   )
   const deleteService = useCallback(
-    (service: Service) => handleDelete(`${service.id}?clinicId=${service.clinic_id}`),
-    [handleDelete]
+    (service: Service) => reloadOnFailure(handleDelete(`${service.id}?clinicId=${service.clinic_id}`), refresh),
+    [handleDelete, refresh]
   )
 
   const applyDiscount = useCallback(
@@ -107,7 +113,7 @@ export function useServices(_options: UseServicesOptions = {}) {
     isValidating, // NEW: Shows background revalidation
 
     fetchServices: refresh, // SWR uses refresh instead of fetchItems
-    createService: handleCreate,
+    createService,
     updateService,
     deleteService,
     applyDiscount,
