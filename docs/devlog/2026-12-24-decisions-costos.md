@@ -95,7 +95,8 @@ la clínica de prueba, el costo por minuto, los precios, los gastos y el punto d
 - **Antes:** aplicar 10% a todos le quitaba a la extracción su descuento de $150.
 - **Ahora:** se queda como estaba. La ventana abre lista para poner uno y dice a cuántos servicios cambia y cuántos conservan el suyo. Quitarlos todos
   se elige a propósito.
-- La ruta también lo protege, por si alguien puso un descuento a mano mientras la ventana estaba abierta.
+- La ruta también lo protege, por si alguien puso un descuento a mano mientras la ventana estaba abierta. Sacar un servicio del descuento general
+  pide "Definir precios", igual que cambiar el descuento.
 - **Dónde:** `hasOwnDiscount` y `applyDiscountToAll`, y la ventana `BulkDiscountModal.tsx`.
 
 ### 10. Un precio no puede ser menor que su descuento (23)
@@ -213,4 +214,6 @@ En TASK-20261224-debug-decisions:
 - El panel ya usa estas cuentas en su rama. Dos pruebas suyas, `app/api/analytics/planned-vs-actual/route.test.ts` y
   `app/api/dashboard/supplies/route.test.ts`, fallan solo en esta rama. Con las dos ramas juntas pasan.
 - Lo que se le dicta a Lara todavía cuenta 26 quincenas al año y no guarda cada cuánto se paga un costo fijo: `lib/ai/entry/save.ts`.
+- Corregir o borrar una compra mueve el inventario y después guarda el gasto. Si se corta en medio y la persona repite, el inventario se mueve dos
+  veces. Ya pasaba antes de estos cambios: `app/api/expenses/expense-records.ts`. Crear una compra y confirmar que llegó sí se pueden repetir.
 - Descontar insumos al completar un tratamiento (10) es una función aparte y no entró.
