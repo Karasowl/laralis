@@ -261,8 +261,10 @@ interface CategorizedExpense {
 
 /**
  * Tells which expenses are marketing. Every marketing number must use this same rule:
- * the category "marketing", its subcategories (advertising, promotions, events) and,
- * for expenses without a known category id, the category written in the expense.
+ * the category "marketing" and its subcategories (advertising, promotions, events).
+ *
+ * Editing an expense can change the category that the person reads and leave the id of
+ * the old one, so the text wins when it names another known category.
  */
 export function createMarketingExpenseFilter(
   categories: ExpenseCategory[]
@@ -271,22 +273,29 @@ export function createMarketingExpenseFilter(
     [category.id, category.legacyId].filter(Boolean).map(String)
   const isMarketingName = (value: string | null | undefined) =>
     normalizeCostCategory(value) === 'Marketing'
+  const plain = (value: string | null | undefined) =>
+    String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const namesOf = (category: ExpenseCategory) =>
+    [category.name, category.display_name].map(plain).filter(Boolean)
 
-  const known = new Set(categories.flatMap(idsOf))
-  const marketing = new Set(
+  const marketingIds = new Set(
     categories
       .filter(category => isMarketingName(category.name) || isMarketingName(category.display_name))
       .flatMap(idsOf)
   )
-  for (const category of categories) {
-    if (category.parent_id && marketing.has(String(category.parent_id))) {
-      idsOf(category).forEach(id => marketing.add(id))
-    }
-  }
+  const isMarketing = (category: ExpenseCategory) =>
+    idsOf(category).some(id => marketingIds.has(id))
+    || Boolean(category.parent_id && marketingIds.has(String(category.parent_id)))
+
+  const byId = new Map(categories.flatMap(category => idsOf(category).map(id => [id, category] as const)))
+  const byName = new Map(categories.flatMap(category => namesOf(category).map(name => [name, category] as const)))
 
   return expense => {
-    const categoryId = expense.category_id ? String(expense.category_id) : null
-    if (categoryId && known.has(categoryId)) return marketing.has(categoryId)
-    return isMarketingName(expense.category)
+    const text = plain(expense.category)
+    const category = expense.category_id ? byId.get(String(expense.category_id)) : undefined
+    if (category && (!text || namesOf(category).includes(text))) return isMarketing(category)
+    const named = byName.get(text)
+    if (named) return isMarketing(named)
+    return isMarketingName(expense.category) || Boolean(category && isMarketing(category))
   }
 }

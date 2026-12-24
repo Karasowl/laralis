@@ -316,6 +316,13 @@ describe('Marketing expenses', () => {
     expect(isMarketing({ category_id: null, category: null })).toBe(false)
   })
 
+  it('believes the category that the person sees when an edit left an old id', () => {
+    expect(isMarketing({ category_id: 'cat-insumos', category: 'Marketing' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-insumos', category: 'Eventos' })).toBe(true)
+    expect(isMarketing({ category_id: 'cat-marketing', category: 'Insumos' })).toBe(false)
+    expect(isMarketing({ category_id: 'cat-publicidad', category: 'Volantes de mayo' })).toBe(true)
+  })
+
   it('falls back to the written category when the expense has no category id', () => {
     expect(isMarketing({ category_id: null, category: 'Marketing' })).toBe(true)
     expect(isMarketing({ category_id: 'deleted', category: 'Publicidad' })).toBe(true)
