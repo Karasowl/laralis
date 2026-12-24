@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isCalendarDate } from '@/lib/calendar/clinic-time';
+import { isBirthDate } from '@/lib/patients/patient-fields';
 
 // Validation schema for Organization
 export const zOrganization = z.object({
@@ -282,14 +284,16 @@ export const zPatient = z.object({
   updated_at: z.string().optional(),
 });
 
-// Form schema for Patient (client-side)
+// Form schema for Patient (client-side). The messages are translation keys
 export const zPatientForm = z.object({
-  first_name: z.string().min(1, 'First name is required'),
-  last_name: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email').optional().or(z.literal('')),
+  first_name: z.string().trim().min(1, 'patients.errors.first_name_required'),
+  last_name: z.string().trim().min(1, 'patients.errors.last_name_required'),
+  email: z.string().trim().email('patients.errors.email_invalid').optional().or(z.literal('')),
   phone: z.string().optional(),
-  birth_date: z.string().optional(),
-  first_visit_date: z.string().optional(),
+  birth_date: z.string().optional()
+    .refine((date) => !date || isBirthDate(date), 'patients.errors.birth_date_invalid'),
+  first_visit_date: z.string().optional()
+    .refine((date) => !date || isCalendarDate(date), 'patients.errors.first_visit_date_invalid'),
   gender: z.enum(['male', 'female', 'other', '']).optional(),
   address: z.string().optional(),
   city: z.string().optional(),

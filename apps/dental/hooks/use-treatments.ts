@@ -1,15 +1,17 @@
 'use client'
 
-import { useCallback, useMemo, useEffect } from 'react'
-import { useSwrCrud } from './use-swr-crud'
-import { useApi } from './use-api'
-import { useParallelApi } from './use-api'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  canRegisterTreatmentPayment,
-  getTreatmentOutstandingBalanceCents,
-} from '@/lib/calc/treatment-payment'
 import { toast } from 'sonner'
+import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { describeTreatmentError } from '@/app/treatments/error-messages'
+import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
+import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
+import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
+import { sendChange } from '@/lib/patients/send-change'
+import { useChoices } from '@/lib/patients/use-choices'
+import { useClinicId } from '@/lib/patients/use-clinic-id'
+import { useSwrCrud } from './use-swr-crud'
 
 // Calendar sync result from API
 interface CalendarSyncResult {
@@ -57,10 +59,11 @@ export interface Service {
   id: string
   name: string
   variable_cost_cents: number
+  fixed_cost_cents?: number
   total_cost_cents?: number
-  base_price_cents?: number
   price_cents?: number
   est_minutes?: number
+  is_active?: boolean
 }
 
 export interface Treatment {
@@ -83,10 +86,8 @@ export interface Treatment {
   is_paid: boolean
   // Explicit pending balance (user-marked)
   pending_balance_cents?: number | null
-  tariff_version?: number
   status: 'pending' | 'completed' | 'cancelled'
   notes?: string
-  snapshot_costs?: any
   // Refund fields
   is_refunded?: boolean
   refunded_at?: string
@@ -95,8 +96,27 @@ export interface Treatment {
   updated_at: string
 }
 
+/** `code` says why it was not saved, when the server gave a reason */
+export interface SaveResult {
+  ok: boolean
+  code?: TreatmentErrorCode
+  /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
+  isFinal?: boolean
+  /** No answer came, or the server broke halfway, so it may be saved */
+  isLost?: boolean
+  /** The money that is saved now, when it is not what the person had on screen */
+  current?: { priceCents: number; balanceCents: number }
+  /** What it says now, when somebody else wrote in it with the form open */
+  changed?: { patient_id?: string; notes?: string }
+}
+
+const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
+
+/** These answers bring the money of now */
+const MONEY_CHANGED = ['balance_changed', 'paid_changed']
+
 interface UseTreatmentsOptions {
-  clinicId?: string
+  /** Also bring the patients and services the form offers */
   autoLoad?: boolean
   patientId?: string
   listQuery?: {
@@ -117,26 +137,14 @@ interface UseTreatmentsOptions {
 }
 
 export function useTreatments(options: UseTreatmentsOptions = {}) {
-  const { clinicId, autoLoad = true, patientId, listQuery } = options
+  const { autoLoad = true, patientId, listQuery } = options
   const t = useTranslations()
 
-  // Use API hooks for related data
-  // Algunos endpoints devuelven { data: [...] }. Normalizamos a arrays.
-  const patientsApi = useApi<any>('/api/patients')
-  const servicesApi = useApi<any>('/api/services')
-  const timeSettingsApi = useApi<{ data: { fixed_per_minute_cents: number } }>('/api/settings/time')
-  const patients = useMemo<Patient[]>(
-    () => Array.isArray(patientsApi.data)
-      ? patientsApi.data as Patient[]
-      : ((patientsApi.data as any)?.data ?? []),
-    [patientsApi.data]
-  )
-  const services = useMemo<Service[]>(
-    () => Array.isArray(servicesApi.data)
-      ? servicesApi.data as Service[]
-      : ((servicesApi.data as any)?.data ?? []),
-    [servicesApi.data]
-  )
+  const clinicId = useClinicId()
+  const patientChoices = useChoices<Patient>('/api/patients', autoLoad)
+  const serviceChoices = useChoices<Service>('/api/services', autoLoad)
+  const { rows: patients, reload: loadPatients } = patientChoices
+  const { rows: services, reload: loadServices } = serviceChoices
   const normalizedSearch = listQuery?.search?.trim().toLowerCase() || ''
   const hasListQuery = listQuery !== undefined
   const listPage = listQuery?.page ?? 0
@@ -192,26 +200,13 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   // Use SWR-based CRUD for treatments with caching
   const crud = useSwrCrud<Treatment>({
     endpoint: '/api/treatments',
-    entityName: 'Treatment',
+    entityName: t('entities.treatment'),
     includeClinicId: true,
     staticParams,
     revalidateOnFocus: true,
   })
+  const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
-  // Use parallel API for initial load
-  const { fetchAll } = useParallelApi()
-
-  // Auto-load related lists on mount if requested
-  useEffect(() => {
-    if (autoLoad) {
-      patientsApi.get()
-      servicesApi.get()
-      timeSettingsApi.get()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLoad])
-
-  // Calculate summary statistics using memoization
   const uniqueTreatments = useMemo(() => {
     const patientsById = new Map<string, Patient>(
       patients.map((patient: Patient) => [patient.id, patient] as const)
@@ -231,34 +226,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     return Array.from(map.values());
   }, [crud.items, patients, services]);
 
-  const localSummary = useMemo(() => {
-    const treatments = uniqueTreatments || []
-    const nonCancelled = treatments.filter(t => t.status !== 'cancelled')
-    const completed = nonCancelled.filter(t => t.status === 'completed')
-
-    const totalRevenue = completed.reduce((sum, t) => sum + (t.price_cents || 0), 0)
-    const totalTreatments = nonCancelled.length // Excluye cancelados
-    const completedTreatments = completed.length
-    const pendingTreatments = nonCancelled.filter(t => t.status === 'pending').length
-    const averagePrice = completedTreatments > 0 ? totalRevenue / completedTreatments : 0
-
-    const treatmentsWithBalance = uniqueTreatments.filter(canRegisterTreatmentPayment).length
-    const pendingBalanceCents = uniqueTreatments
-      .filter(canRegisterTreatmentPayment)
-      .reduce((sum, treatment) => sum + getTreatmentOutstandingBalanceCents(treatment), 0)
-
-    return {
-      totalRevenue,
-      totalTreatments,
-      completedTreatments,
-      pendingTreatments,
-      averagePrice,
-      completionRate: totalTreatments > 0 ? (completedTreatments / totalTreatments) * 100 : 0,
-      // Partial payments
-      treatmentsWithBalance,
-      pendingBalanceCents,
-    }
-  }, [uniqueTreatments])
+  // Same account the server makes, for the lists that come without pages
+  const localSummary = useMemo(() => summarizeTreatments(uniqueTreatments as any[]), [uniqueTreatments])
   const summary = crud.response?.overallSummary || localSummary
   const filteredSummary = crud.response?.filteredSummary || localSummary
   const pagination = crud.response?.pagination || {
@@ -270,276 +239,128 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   }
   const paginationReady = Boolean(crud.response?.pagination)
 
-  // Load all related data in parallel
+  // Brings again what the form offers: another computer, or the form itself, may have added to it
   const loadRelatedData = useCallback(async () => {
-    await fetchAll([
-      { endpoint: '/api/patients' },
-      { endpoint: '/api/services' },
-      { endpoint: '/api/settings/time' }
-    ])
-  }, [fetchAll])
+    const [, latestServices] = await Promise.all([loadPatients(), loadServices()])
+    return { services: latestServices }
+  }, [loadPatients, loadServices])
 
-  // Enhanced create with snapshot logic
-  const createTreatment = useCallback(async (data: any): Promise<boolean> => {
-    // Ensure we have time settings
-    if (!timeSettingsApi.data) {
-      await timeSettingsApi.get()
+  /** The last change, when no answer came */
+  const lostChange = useRef('')
+
+  /** Sends one change and shows it in the list. The person always hears how it ended */
+  const { refresh } = crud
+  const save = useCallback(async (
+    path: string,
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    body: object | undefined,
+    messages: {
+      failed: string
+      saved: (result: any) => string
+      /** The server says no because what was asked is already so. `isRetry`: the answer to the same change got lost */
+      wasDone?: (status: number, result: any, isRetry: boolean) => boolean
     }
-    const fpm = Number((timeSettingsApi.data as any)?.data?.fixed_per_minute_cents || 0)
-
-    // Try to find service; if not present (e.g., created just now), refresh once
-    const listOnce = Array.isArray(servicesApi.data) ? servicesApi.data as Service[] : ((servicesApi.data as any)?.data ?? [])
-    let selectedService = listOnce.find((s: Service) => s.id === data.service_id)
-    if (!selectedService) {
-      await servicesApi.get()
-      const listTwice = Array.isArray(servicesApi.data) ? servicesApi.data as Service[] : ((servicesApi.data as any)?.data ?? [])
-      selectedService = listTwice.find((s: Service) => s.id === data.service_id)
-    }
-
-    const requestedQuantity = Number(data.quantity ?? data.multiplier ?? 1)
-    const quantity = Number.isFinite(requestedQuantity)
-      ? Math.max(1, Math.min(100, Math.floor(requestedQuantity)))
-      : 1
-
-    // Calculate snapshot costs with graceful fallback
-    const fixedPerMinuteCents = timeSettingsApi.data?.data?.fixed_per_minute_cents || 0
-    const variableCost = selectedService?.variable_cost_cents || 0
-    const fixedCost = (Number(fpm) || 0) * data.minutes
-    const totalCost = fixedCost + variableCost
-
-    // Priority order for price calculation:
-    // 1. User-specified sale_price (if provided, including explicit 0)
-    // 2. Service default price_cents (includes discount)
-    // 3. Calculate from costs + margin as fallback
-    // CRITICAL: Check if sale_price is explicitly provided (even if 0), not just truthy
-    const price = data.sale_price !== undefined && data.sale_price !== null
-      ? Math.round(data.sale_price * 100) // Convert pesos → centavos
-      : (selectedService?.price_cents || Math.round(totalCost * (1 + data.margin_pct / 100)))
-
-    const snapshot = {
-      // CamelCase snapshot for historical integrity (append-only)
-      fixedPerMinuteCents: fixedPerMinuteCents,
-      minutes: data.minutes,
-      variableCostCents: variableCost,
-      marginPct: data.margin_pct,
-      priceCents: price,
-      tariffVersion: 1,
-      // Also include snake_case for backward/DB compatibility
-      fixed_cost_cents: fixedCost,
-      variable_cost_cents: variableCost,
-      total_cost_cents: totalCost,
-      price_cents: price,
-      tariff_version: 1
-    }
-
-    // Convert pending_balance from pesos to cents (explicit pending balance)
-    // If pending_balance is set, calculate amount_paid automatically
-    const pendingBalanceCents = data.pending_balance
-      ? Math.round(data.pending_balance * 100)
-      : 0
-
-    // Auto-calculate amount_paid_cents from price - pending_balance
-    const amountPaidCents = pendingBalanceCents > 0
-      ? Math.max(0, price - pendingBalanceCents)
-      : price // If no pending balance, assume fully paid
-
-    const treatmentData = {
-      ...data,
-      quantity,
-      fixed_per_minute_cents: fixedPerMinuteCents,
-      variable_cost_cents: variableCost,
-      price_cents: price,
-      tariff_version: 1,
-      snapshot_costs: snapshot,
-      pending_balance_cents: pendingBalanceCents,
-      amount_paid_cents: amountPaidCents,
-    }
-    // Remove pending_balance from data (we use pending_balance_cents)
-    delete (treatmentData as any).pending_balance
-
-    // Use fetch directly to access calendarSync from response
+  ): Promise<SaveResult> => {
+    // None for a new one: the list comes by pages, and only the server knows which one it goes in
+    const id = path.split('/')[1]
+    const change = JSON.stringify([path, body])
+    const isRetry = lostChange.current === change
+    lostChange.current = ''
     try {
-      const response = await fetch('/api/treatments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(treatmentData),
-      })
+      const response = await sendChange(`/api/treatments${path}`, method, body, clinicId)
+      const result = await response.json().catch(() => ({}))
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error(errorData.error || t('common.createError'))
-        return false
+      if (!response.ok && !messages.wasDone?.(response.status, result, isRetry)) {
+        const { code, price_cents: priceCents, balance_cents: balanceCents } = result
+        // With another code, what is not there is the patient or the service
+        const isGone = Boolean(id) && response.status === 404 && (!code || code === 'NOT_FOUND')
+        const isLost = response.status >= 500
+        if (isLost) lostChange.current = change
+        toast.error(isGone
+          ? t('treatments.errors.treatmentNotFound')
+          : describeTreatmentError(t, response.status, result, messages.failed))
+        return {
+          ok: false,
+          code,
+          isLost,
+          changed: result.changed,
+          isFinal: isGone || FINAL_REASONS.includes(code),
+          ...(MONEY_CHANGED.includes(code) && { current: { priceCents, balanceCents } }),
+        }
       }
 
-      const result = await response.json()
-      const createdCount = Number(result?.created_count || 1)
-
-      // Show calendar sync toast if applicable
       showCalendarSyncToast(result.calendarSync, t)
-
-      if (createdCount > 1) {
-        toast.success(t('treatments.batchCreateSuccess', { count: createdCount }))
-      } else {
-        toast.success(t('common.createSuccess', { entity: 'Treatment' }))
-      }
-      await crud.refresh()
-      return true
+      toast.success(messages.saved(result))
+      const saved = result.data && normalizeTreatmentForList(result.data)
+      void changeCachedLists<Treatment>('/api/treatments', (rows) => method === 'DELETE'
+        ? withoutRow(rows, id)
+        : withSavedRow(rows, id, saved, { patient_id: 'patient' }))
+      return { ok: true }
     } catch (error) {
-      console.error('Error creating treatment:', error)
-      toast.error(t('common.createError'))
-      return false
+      console.error('Error saving treatment:', error)
+      toast.error(t('treatments.errors.connectionLost'))
+      lostChange.current = change
+      return { ok: false, isLost: true }
+    } finally {
+      // However it ended: another tab may have changed it, and it may be saved even without an answer
+      void refresh()
     }
-  }, [crud, servicesApi, timeSettingsApi, t])
+  }, [clinicId, refresh, t])
 
-  // Enhanced update with snapshot preservation
-  const updateTreatment = useCallback(async (
-    id: string,
-    data: any,
-    existingTreatment: Treatment
-  ): Promise<boolean> => {
-    const services = Array.isArray(servicesApi.data) ? servicesApi.data as Service[] : ((servicesApi.data as any)?.data ?? [])
-    const selectedService = services.find((s: Service) => s.id === (data.service_id || existingTreatment.service_id))
+  const entity = t('entities.treatment')
 
-    if (!selectedService) {
-      return false
-    }
+  const createTreatment = useCallback((payload: NewTreatment) =>
+    save('', 'POST', payload, {
+      failed: t('common.createError', { entity }),
+      saved: (result) => Number(result.created_count) > 1
+        ? t('treatments.batchCreateSuccess', { count: Number(result.created_count) })
+        : t('common.createSuccess', { entity }),
+    }), [entity, save, t])
 
-    // Preserve existing snapshot values
-    let fixedPerMinuteCents = existingTreatment.fixed_per_minute_cents
-    let variableCost = existingTreatment.variable_cost_cents
+  const updateTreatment = useCallback((id: string, changes: TreatmentChanges) =>
+    save(`/${id}`, 'PUT', changes, {
+      failed: t('common.updateError', { entity }),
+      saved: () => t('common.updateSuccess', { entity }),
+    }), [entity, save, t])
 
-    // Only update variable cost if service changed
-    if (data.service_id && data.service_id !== existingTreatment.service_id) {
-      variableCost = selectedService.variable_cost_cents || 0
-    }
+  const deleteTreatment = useCallback((id: string) =>
+    save(`/${id}`, 'DELETE', undefined, {
+      failed: t('common.deleteError', { entity }),
+      saved: () => t('common.deleteSuccess', { entity }),
+      // From another tab, or by a first try whose answer got lost
+      wasDone: (status) => status === 404,
+    }), [entity, save, t])
 
-    // Calculate price based on user input or cost-based calculation
-    const minutes = data.minutes || existingTreatment.minutes
-    const marginPct = data.margin_pct ?? existingTreatment.margin_pct
-    const fixedCost = fixedPerMinuteCents * minutes
-    const totalCost = fixedCost + variableCost
+  /** With the balance the person has on screen, so a second try does not charge twice */
+  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
+    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
+      failed: t('treatments.payment.paymentError'),
+      saved: () => t('treatments.payment.paymentSuccess'),
+      // What is owed went down by just that
+      wasDone: (_status, { code, balance_cents: nowOwed }, isRetry) =>
+        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
+    }), [save, t])
 
-    // BUG FIX: Check if service_id was explicitly provided AND is different
-    // Previously: `data.service_id !== existingTreatment.service_id` was always true
-    // when data.service_id was undefined (e.g., status-only updates)
-    // This caused prices to be recalculated incorrectly on every update.
-    const serviceChanged = data.service_id !== undefined &&
-                           data.service_id !== existingTreatment.service_id
-
-    // Priority order for price calculation:
-    // 1. User-specified sale_price (if provided in update)
-    // 2. Preserve existing price_cents if no changes to cost factors
-    // 3. Recalculate from costs + margin ONLY if service, minutes, or margin changed
-    const price = data.sale_price
-      ? Math.round(data.sale_price * 100) // Convert pesos → centavos
-      : (serviceChanged || data.minutes !== undefined || data.margin_pct !== undefined)
-        ? Math.round(totalCost * (1 + marginPct / 100))
-        : existingTreatment.price_cents
-
-    // Convert pending_balance from pesos to cents (explicit pending balance)
-    // If data.pending_balance is undefined, preserve existing value
-    // If data.pending_balance is 0 or explicitly set, convert and use it
-    const pendingBalanceCents = data.pending_balance !== undefined
-      ? Math.round(data.pending_balance * 100)
-      : (existingTreatment.pending_balance_cents ?? 0)
-
-    // Auto-calculate amount_paid_cents from price - pending_balance
-    const amountPaidCents = pendingBalanceCents > 0
-      ? Math.max(0, price - pendingBalanceCents)
-      : price // If no pending balance, assume fully paid
-
-    const treatmentData = {
-      ...data,
-      fixed_per_minute_cents: fixedPerMinuteCents,
-      variable_cost_cents: variableCost,
-      price_cents: price,
-      tariff_version: existingTreatment.tariff_version || 1,
-      snapshot_costs: {
-        fixed_cost_cents: fixedCost,
-        variable_cost_cents: variableCost,
-        total_cost_cents: totalCost,
-        margin_pct: marginPct,
-        price_cents: price,
-        tariff_version: existingTreatment.tariff_version || 1
-      },
-      pending_balance_cents: pendingBalanceCents,
-      amount_paid_cents: amountPaidCents,
-    }
-    // Remove pending_balance from data (we use pending_balance_cents)
-    delete (treatmentData as any).pending_balance
-
-    // Use fetch directly to access calendarSync from response
-    try {
-      const response = await fetch(`/api/treatments/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(treatmentData),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error(errorData.error || t('common.updateError'))
-        return false
-      }
-
-      const result = await response.json()
-
-      // Show calendar sync toast if applicable
-      showCalendarSyncToast(result.calendarSync, t)
-
-      toast.success(t('common.updateSuccess', { entity: 'Treatment' }))
-      await crud.refresh()
-      return true
-    } catch (error) {
-      console.error('Error updating treatment:', error)
-      toast.error(t('common.updateError'))
-      return false
-    }
-  }, [crud, servicesApi.data, t])
-
-  // Register a payment for a treatment
-  const registerPayment = useCallback(async (
-    treatmentId: string,
-    amountCents: number
-  ): Promise<boolean> => {
-    try {
-      const response = await fetch(`/api/treatments/${treatmentId}/payment`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ amount_cents: amountCents }),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error(errorData.message || t('treatments.payment.paymentError'))
-        return false
-      }
-
-      const result = await response.json()
-      toast.success(result.message || t('treatments.payment.paymentSuccess'))
-      await crud.refresh()
-      return true
-    } catch (error) {
-      console.error('Error registering payment:', error)
-      toast.error(t('treatments.payment.paymentError'))
-      return false
-    }
-  }, [crud, t])
+  /** With what the window says that is given back, in case somebody charged meanwhile */
+  const refundTreatment = useCallback((id: string, reason: string, paidCents: number) =>
+    save(`/${id}/refund`, 'PATCH', { refund_reason: reason, expected_paid_cents: paidCents }, {
+      failed: t('treatments.refund.error'),
+      saved: () => t('treatments.refund.success'),
+    }), [save, t])
 
   return {
-    // From CRUD operations
+    // List
     treatments: uniqueTreatments,
-    loading: crud.loading || patientsApi.loading || servicesApi.loading,
-    isSubmitting: crud.isSubmitting,
-    error: null,
+    loading: crud.loading,
+    loadFailed,
+    fetchTreatments: refresh,
 
-    // Related data
+    // What the form offers
     patients,
     services,
-    timeSettings: timeSettingsApi.data?.data || { fixed_per_minute_cents: 0 },
+    loadingOptions: patientChoices.loading || serviceChoices.loading,
+    optionsFailed: patientChoices.failed || serviceChoices.failed,
+    loadRelatedData,
 
     // Calculated data
     summary,
@@ -548,16 +369,10 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     paginationReady,
 
     // Operations
-    fetchTreatments: crud.refresh, // SWR uses refresh instead of fetchItems
     createTreatment,
     updateTreatment,
-    deleteTreatment: crud.handleDelete,
+    deleteTreatment,
     registerPayment,
-
-    // SWR state
-    isValidating: crud.isValidating,
-
-    // Load related data
-    loadRelatedData
+    refundTreatment,
   }
 }

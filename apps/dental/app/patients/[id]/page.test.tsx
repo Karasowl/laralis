@@ -1,0 +1,153 @@
+import type { ReactNode } from 'react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import PatientDetailPage from './page'
+
+vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'c1' } }) }))
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ id: 'p1' }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+}))
+
+const ana = {
+  id: 'p1', first_name: 'Ana', last_name: 'Prueba', phone: '7225550101', notes: 'Prefiere la mañana', created_at: '2026-12-01T15:00:00Z',
+}
+const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status })
+
+let patient: () => Response | Promise<Response>
+let treatments: () => Response
+let permissions: object
+
+beforeEach(() => {
+  patient = () => answer(200, { data: ana })
+  permissions = { workspaceRole: 'owner', clinicRole: null, permissions: {} }
+  treatments = () => new Response(JSON.stringify({ data: [] }))
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.startsWith('/api/patients/p1')) return patient()
+    if (url === '/api/permissions/my') return new Response(JSON.stringify(permissions))
+    if (url.startsWith('/api/treatments')) return treatments()
+    return new Response(JSON.stringify({ data: [] }))
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const page = (memory = new Map()) => (
+  <SWRConfig value={{ provider: () => memory, shouldRetryOnError: false }}><PatientDetailPage /></SWRConfig>
+)
+
+const open = async (memory = new Map()) => {
+  const view = render(page(memory))
+  await screen.findByTestId('patient-detail-page')
+  return view
+}
+
+describe('the record of a patient', () => {
+  it('shows the totals next to the history', async () => {
+    await open()
+
+    expect(await screen.findByText('patients.no_treatments_title')).toBeDefined()
+    expect(screen.getByTestId('patient-detail-summary')).toBeDefined()
+  })
+
+  it('explains a rate that leaves out what was cancelled', async () => {
+    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 50000, variable_cost_cents: 0, minutes: 30 }
+    treatments = () => new Response(JSON.stringify({ data: [
+      { ...row, id: 't1', status: 'completed' },
+      { ...row, id: 't2', status: 'cancelled' },
+    ] }))
+    await open()
+
+    // Nobody understands a 100% with one cancelled right below
+    expect(await screen.findByText('100%')).toBeDefined()
+    expect(screen.getByText('finished')).toBeDefined()
+  })
+
+  it('does not say that nothing was charged when the history could not be read', async () => {
+    treatments = () => new Response('{"error":"boom"}', { status: 500 })
+    await open()
+
+    expect((await screen.findByRole('alert')).textContent).toContain('treatments.loadFailedTitle')
+    expect(screen.queryByTestId('patient-detail-summary')).toBeNull()
+  })
+
+  it('leaves out the treatments for whoever may not see them', async () => {
+    permissions = { workspaceRole: 'viewer', clinicRole: null, permissions: { 'patients.view': true } }
+    treatments = () => new Response('{"error":"forbidden"}', { status: 403 })
+    await open()
+
+    await waitFor(() => expect(screen.queryByTestId('patient-treatment-history')).toBeNull())
+    expect(screen.queryByTestId('patient-detail-summary')).toBeNull()
+    expect(screen.getByTestId('patient-detail-info')).toBeDefined()
+  })
+})
+
+describe('the patient of the record', () => {
+  it('says that it is loading while it is tried again', async () => {
+    patient = () => answer(500, { error: 'boom' })
+    render(page())
+    const retry = await screen.findByRole('button', { name: 'treatments.retry' })
+    let arrive: (response: Response) => void
+    patient = () => new Promise((resolve) => { arrive = resolve })
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('common.loading')).toBeDefined()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => arrive(answer(200, { data: ana })))
+    expect(await screen.findByTestId('patient-detail-page')).toBeDefined()
+  })
+
+  it('does not show for a moment the old phone of a patient that was just corrected', async () => {
+    const memory = new Map()
+    const { unmount } = await open(memory)
+    unmount()
+    patient = () => answer(200, { data: { ...ana, phone: '7225550102' } })
+    render(page(memory))
+
+    expect(screen.queryByText('7225550101')).toBeNull()
+    expect(await screen.findByText('7225550102')).toBeDefined()
+  })
+})
+
+describe('a record that was left open', () => {
+  const comeBack = () => act(async () => {
+    // SWR asks again at most once every few seconds, and a moment after the event
+    vi.advanceTimersByTime(10_000)
+    window.dispatchEvent(new Event('focus'))
+    vi.advanceTimersByTime(1)
+  })
+
+  beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('has the allergy that somebody else wrote when the person comes back', async () => {
+    await open()
+    patient = () => answer(200, { data: { ...ana, phone: '7225550102', notes: 'Alergia a la penicilina' } })
+    await comeBack()
+
+    expect(await screen.findByText('Alergia a la penicilina')).toBeDefined()
+    expect(screen.getByText('7225550102')).toBeDefined()
+  })
+
+  it('keeps what it had when it cannot be read again', async () => {
+    await open()
+    const fail = vi.fn(() => answer(500, { error: 'boom' }))
+    patient = fail
+    await comeBack()
+
+    expect(fail).toHaveBeenCalled()
+    expect(screen.getByText('Prefiere la mañana')).toBeDefined()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says that the patient is gone, with the way back', async () => {
+    await open()
+    patient = () => answer(404, { error: 'patient_not_found' })
+    await comeBack()
+
+    expect((await screen.findByRole('alert')).textContent).toContain('patients.notFound')
+    expect(screen.getByRole('button', { name: 'back' })).toBeDefined()
+    expect(screen.queryByText('Prefiere la mañana')).toBeNull()
+  })
+})

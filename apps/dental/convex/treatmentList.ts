@@ -35,6 +35,18 @@ function numberValue(value: unknown) {
   return Number.isFinite(number) ? number : 0
 }
 
+// Also the signs nobody sees, which come with a text copied from another app
+const NOT_SEARCHED = /[\u0300-\u036f'’‘´`\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g
+
+/** People search without accents or apostrophes: "maria" has to find "María", and "ofarrill" "O'Farrill" */
+export function normalizeSearchText(value: unknown) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(NOT_SEARCHED, '')
+    .toLowerCase()
+    .trim()
+}
+
 function outstandingBalance(row: MirroredTreatment) {
   if (row.pending_balance_cents !== undefined) {
     return Math.max(0, Math.round(numberValue(row.pending_balance_cents)))
@@ -123,22 +135,18 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
     if (treatmentDate >= filters.today && !isCompleted) return false
   }
 
-  const search = filters.search?.trim().toLowerCase()
+  const search = normalizeSearchText(filters.search)
   if (search) {
-    const notesMatch = String(row.notes ?? '').toLowerCase().includes(search)
     const patient = row.patient as Record<string, unknown> | null | undefined
     const service = row.service as Record<string, unknown> | null | undefined
-    const patientNameMatch = patient
-      ? `${String(patient.first_name ?? '')} ${String(patient.last_name ?? '')}`
-          .toLowerCase()
-          .includes(search)
-      : false
-    const serviceNameMatch = service
-      ? String(service.name ?? '').toLowerCase().includes(search)
-      : false
+    const text = normalizeSearchText(
+      [patient?.first_name, patient?.last_name, service?.name, row.notes].filter(Boolean).join(' ')
+    )
+    // In any order, as in the list of patients: people also type the last name first
+    const textMatch = search.split(/\s+/).every((word) => text.includes(word))
     const patientMatch = filters.matchingPatientIds?.includes(patientId) ?? false
     const serviceMatch = filters.matchingServiceIds?.includes(serviceId) ?? false
-    if (!notesMatch && !patientNameMatch && !serviceNameMatch && !patientMatch && !serviceMatch) return false
+    if (!textMatch && !patientMatch && !serviceMatch) return false
   }
 
   return true

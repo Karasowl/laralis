@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 
 const patientSourceSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Name is required'),
   description: z.string().optional().nullable(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
   icon: z.string().optional().nullable(),
@@ -41,8 +41,10 @@ export async function GET(request: NextRequest) {
     }
 
     if (shouldReturnConvexData('patient_sources')) {
-      const sources = await listConvexDocumentsByClinic('patient_sources', clinicId)
-      const filtered = activeOnly ? sources.filter((source: any) => source.is_active === true) : sources
+      const sources = (await listConvexDocumentsByClinic('patient_sources', clinicId))
+        .map(({ _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...source }: Record<string, unknown>) => source)
+      // Only the ones somebody turned off: Convex fills no defaults, and many have no value
+      const filtered = activeOnly ? sources.filter((source) => source.is_active !== false) : sources
       filtered.sort((a: any, b: any) => {
         const systemDelta = Number(Boolean(b.is_system)) - Number(Boolean(a.is_system))
         if (systemDelta !== 0) return systemDelta
@@ -119,13 +121,14 @@ export async function POST(request: NextRequest) {
 
     const sourceData = {
       ...validationResult.data,
+      is_active: validationResult.data.is_active ?? true,
       clinic_id: clinicId,
       is_system: false // Las creadas por el usuario no son del sistema
     };
 
     if (shouldUseConvexOnlyWritePath('patient_sources')) {
       const existing = (await listConvexDocumentsByClinic('patient_sources', clinicId))
-        .find((source: any) => String(source.name || '').trim().toLowerCase() === String(sourceData.name || '').trim().toLowerCase())
+        .find((source: any) => String(source.name || '').trim().toLowerCase() === sourceData.name.toLowerCase())
       if (existing) {
         return NextResponse.json(
           {

@@ -127,7 +127,7 @@
     "ageRange": "Rango de edad",
     "ageRanges": {
       "minors": "Menores (0-17)",
-      "young": "Jovenes (18-30)",
+      "young": "Jóvenes (18-30)",
       "adults": "Adultos (31-45)",
       "mature": "Maduros (46-60)",
       "seniors": "Mayores (61+)"
@@ -2635,9 +2635,9 @@
       "viewMonth": "Mes",
       "viewWeek": "Semana",
       "viewDay": "Día",
-      "clickToCreate": "Clic para crear cita",
+      "clickToCreate": "Agregar cita",
       "noAppointments": "Sin citas",
-      "appointmentsCount": "{count} cita(s)",
+      "appointmentsCount": "{count, plural, =0 {Sin citas} one {# cita} other {# citas}}",
       "syncSuccess": "Cita sincronizada con Google Calendar",
       "syncNotConnected": "Google Calendar no está conectado",
       "syncTokenExpired": "El token de Google Calendar expiró. Por favor reconecta en Configuración.",
@@ -2648,7 +2648,7 @@
       "conflictWarning": "Conflicto de horario detectado",
       "conflictSingle": "Se superpone con la cita de {patient} a las {time} ({overlap} min)",
       "conflictMultiple": "Se superpone con {count} citas existentes",
-      "hasConflict": "Esta cita tiene conflictos de horario",
+      "hasConflict": "Choca con otra cita",
       "conflictSuggestion": "Considera cambiar la hora o fecha para evitar solapamiento de citas.",
       "selectCalendarDescription": "Elige qué calendario de Google quieres usar para sincronizar tus citas",
       "chooseCalendar": "Elige tu calendario",
@@ -3116,6 +3116,7 @@
   "patients": {
     "title": "Pacientes",
     "subtitle": "Gestiona tus registros de pacientes",
+    "listed": "{count, plural, one {paciente} other {pacientes}}",
     "patient": "Paciente",
     "totalSpent": "Total Gastado",
     "patientsDescription": "Gestiona registros de pacientes",
@@ -3126,9 +3127,19 @@
       "description": "Agrega tu primer paciente para comenzar a registrar tratamientos"
     },
     "searchPlaceholder": "Buscar por nombre o email...",
+    "searchBy": "Buscar por nombre, correo o teléfono",
     "search_patients": "Buscar pacientes...",
     "search_patient": "Buscar paciente...",
+    "search_campaign": "Buscar campaña...",
+    "no_campaigns_found": "No se encontraron campañas",
+    "search_platform": "Buscar plataforma...",
+    "no_platforms_found": "No se encontraron plataformas",
+    "origins_unavailable": "Las campañas y las plataformas no están disponibles ahora. Puedes guardar sin elegir una.",
     "no_patients_found": "No se encontraron pacientes",
+    "no_matches_description": "Prueba con otra búsqueda o quita algún filtro.",
+    "emptyTitle": "Todavía no hay pacientes",
+    "emptyDescription": "Agrega el primero para llevar sus citas, sus tratamientos y sus recetas.",
+    "load_failed_title": "No se pudieron cargar los pacientes",
     "no_patients": "No hay pacientes",
     "no_patients_description": "Agrega tu primer paciente para comenzar",
     "addPatient": "Agregar Paciente",
@@ -3189,6 +3200,7 @@
     "edit_patient": "Editar Paciente",
     "delete_patient": "Eliminar Paciente",
     "delete_patient_confirm": "¿Estás seguro de que deseas eliminar este paciente?",
+    "delete_description": "Se borrará a {name} de tu lista de pacientes. No se puede deshacer.",
     "patient_details": "Detalles del Paciente",
     "view": "Ver",
     "entities": {
@@ -3210,6 +3222,7 @@
     "important_dates": "Fechas Importantes",
     "clinic_information": "Información Clínica",
     "notes_placeholder": "Notas adicionales sobre el paciente...",
+    "no_phone": "Sin teléfono",
     "fields": {
       "name": "Nombre",
       "first_name": "Nombre",
@@ -3242,12 +3255,25 @@
       "duplicate_name": "Ya existe un paciente con este nombre",
       "duplicate_name_detail": "Ya existe un paciente llamado \"{name}\" en esta clínica. Si son personas diferentes, agrega algo para diferenciarlos (ej: \"Jr\", \"Padre\", inicial del segundo nombre).",
       "duplicate_email": "Ya existe un paciente con este email",
-      "duplicate_email_detail": "Ya existe un paciente registrado con este email en esta clínica. Puedes dejar el email vacío o usar uno diferente."
+      "duplicate_email_detail": "Ya existe un paciente registrado con este email en esta clínica. Puedes dejar el email vacío o usar uno diferente.",
+      "first_name_required": "Escribe el nombre",
+      "last_name_required": "Escribe el apellido",
+      "email_invalid": "Este correo no está completo. Ejemplo: nombre@correo.com",
+      "birth_date_invalid": "Esta fecha de nacimiento no es válida",
+      "first_visit_date_invalid": "Esta fecha no es válida",
+      "in_use": "No se puede eliminar porque tiene {treatments, plural, one {# tratamiento} other {# tratamientos}} y {prescriptions, plural, one {# receta} other {# recetas}} en su historial.",
+      "already_saved": "Este paciente ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
+      "not_found": "Este paciente ya no existe. Es posible que alguien lo haya eliminado."
     },
     "activity": {
       "visits": "Visitas",
       "treatments": "Trat.",
       "spent": "Gastado"
+    },
+    "whatsapp": {
+      "label": "Escribir por WhatsApp",
+      "greeting": "Hola {name}, te escribe {clinic}.",
+      "greeting_short": "Hola {name}"
     },
     "select_gender": "Seleccionar género",
     "select_source": "Seleccionar vía de llegada",
@@ -3259,9 +3285,10 @@
     "acquisition": {
       "campaigns": "Campañas Publicitarias",
       "referrals": "Referencias",
-      "organic": "Redes orgánico",
+      "organic": "Redes orgánicas",
       "not_recorded": "Sin registrar",
       "direct": "Directo",
+      "came_directly": "Directo",
       "other": "Otros",
       "direct_visit": "Visita Directa",
       "referred_by_patient": "Referido por Paciente",
@@ -3281,21 +3308,50 @@
       "avg_treatment_price": "Precio Promedio",
       "per_treatment": "por tratamiento",
       "total_treatments": "Tratamientos Totales",
-      "different_services": "servicios diferentes",
-      "completion_rate": "Tasa de Completación",
-      "cancelled": "cancelados",
-      "completed_treatments": "tratamientos completados"
+      "different_services": "{count, plural, one {# servicio diferente} other {# servicios diferentes}}",
+      "completion_rate": "Tasa de Finalización",
+      "finished": "{done}/{total}{cancelled, plural, =0 {} one {, sin contar # cancelado} other {, sin contar # cancelados}}",
+      "completed_treatments": "{count, plural, one {# completado sin reembolso} other {# completados sin reembolso}}"
     }
   },
   "treatments": {
     "title": "Tratamientos",
     "subtitle": "Gestiona los tratamientos de tus pacientes",
+    "listed": "{count, plural, one {tratamiento} other {tratamientos}}",
+    "owes": "Debe {amount}",
     "views": {
       "list": "Lista",
       "calendar": "Calendario"
     },
+    "calendar": {
+      "previous": {
+        "month": "Mes anterior",
+        "week": "Semana anterior",
+        "day": "Día anterior"
+      },
+      "next": {
+        "month": "Mes siguiente",
+        "week": "Semana siguiente",
+        "day": "Día siguiente"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "completed": "Completado",
+        "cancelled": "Cancelado",
+        "refunded": "Reembolsado"
+      },
+      "noTime": "Sin hora",
+      "minutes": "{count} min",
+      "more": "+{count} más",
+      "addOn": "Agregar cita el {date}",
+      "addAt": "Agregar cita a las {time}",
+      "busyUntil": "Ocupado hasta las {time}",
+      "overlapNotice": "Hay citas que chocan",
+      "emptyToday": "No hay citas para hoy"
+    },
     "savedAddAnother": "Tratamiento guardado. ¡Agrega otro!",
     "showingTreatmentsFor": "Mostrando tratamientos de",
+    "patientNotHere": "Este paciente no está en esta clínica",
     "viewPatient": "Ver Paciente",
     "removeFilter": "Quitar filtro",
     "viewTreatments": "Ver Tratamientos",
@@ -3310,6 +3366,7 @@
       "profit": "Ganancia",
       "status": "Estado",
       "margin": "Recargo sobre costo (%)",
+      "markup": "Recargo sobre el costo",
       "sale_price": "Precio de Venta",
       "notes": "Notas",
       "paymentStatus": "Estado de Pago",
@@ -3319,38 +3376,58 @@
       "patient": "Paciente",
       "hasBalance": "Con saldo pendiente"
     },
-    "sale_price_helper": "Precio final de venta - el margen se ajusta automáticamente",
+    "sale_price_helper": "Lo que paga el paciente. El recargo se ajusta solo.",
+    "sale_price_helper_each": "Es el precio de cada uno. Los {count} suman {total}.",
     "timeHelp": "Hora de la cita (opcional)",
+    "checkingSchedule": "Revisando el horario...",
+    "onlineRequest": "Solicitud de la página de reservas, sin confirmar",
     "serviceLockedTitle": "No se puede cambiar el servicio",
     "serviceLockedMessage": "No puedes cambiar el servicio de un tratamiento existente. Servicio: {service}",
     "patientAndService": "Paciente y Servicio",
     "treatmentDetails": "Detalles del Tratamiento",
     "additionalInfo": "Información Adicional",
+    "additionalInformation": "Información adicional",
     "selectPatient": "Seleccionar paciente",
     "selectService": "Seleccionar servicio",
     "selectStatus": "Seleccionar estado",
     "durationHelp": "Duración en minutos",
+    "minutesHelp": "Duración estimada, en minutos",
     "multiplierHelp": "Crea varios tratamientos iguales en un solo guardado",
     "marginHelp": "Porcentaje que se suma al costo base. No es margen sobre el precio de venta.",
+    "markupHelp": "Porcentaje que se suma a lo que cuesta. Con 100% se cobra el doble del costo.",
     "notesPlaceholder": "Notas adicionales sobre el tratamiento...",
     "addTreatment": "Agregar Tratamiento",
     "newTreatment": "Nuevo Tratamiento",
     "editTreatment": "Editar Tratamiento",
     "deleteTreatment": "Eliminar Tratamiento",
     "deleteTreatmentConfirm": "¿Estás seguro de que deseas eliminar este tratamiento?",
+    "deleteDescription": "Se borrará de la lista, de los reportes y del historial del paciente. No se puede deshacer.",
     "searchPlaceholder": "Buscar por paciente, servicio o notas...",
+    "searchBy": "Buscar por paciente, servicio o notas",
     "emptyTitle": "No hay tratamientos registrados",
     "emptyDescription": "Comienza a registrar tratamientos para tus pacientes",
+    "emptyListDescription": "Registra el primero y aparecerá aquí",
+    "noMatchesTitle": "Ningún tratamiento coincide",
+    "noMatchesDescription": "Prueba con otra búsqueda o quita algún filtro.",
+    "loadFailedTitle": "No se pudieron cargar los tratamientos",
+    "loadFailedDescription": "Revisa tu conexión a internet e inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "openFailed": "No se pudo abrir el tratamiento. Es posible que ya no exista.",
+    "noNotes": "Sin notas",
     "summary": {
       "totalRevenue": "Ingresos Totales",
       "allTreatments": "Todos los tratamientos",
+      "completedNotRefunded": "Completados, sin reembolsos",
       "totalTreatments": "Total de Tratamientos",
       "registered": "Registrados",
+      "excludingCancelled": "Sin contar los cancelados",
       "completionRate": "Tasa de Finalización",
+      "finishedRate": "Tasa de finalización",
       "averagePrice": "Precio Promedio",
       "perTreatment": "Por tratamiento",
       "accountsReceivable": "Cuentas por Cobrar",
-      "treatmentsWithBalance": "{count} tratamientos con saldo"
+      "ignoresFilters": "sin aplicar los filtros",
+      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}"
     },
     "payment": {
       "paid": "Pagado",
@@ -3374,6 +3451,7 @@
       "hasPending": "Tiene saldo pendiente",
       "amount": "Monto pendiente",
       "helperText": "Monto que el paciente debe por este tratamiento",
+      "helperTextEach": "Es lo que debe de cada uno. Por los {count} debe {total}.",
       "label": "Saldo pendiente",
       "description": "Si el paciente todavía debe una parte, márcalo aquí. Al guardar aparecerá Registrar pago directamente en la lista."
     },
@@ -3384,11 +3462,18 @@
       "cancelled": "Cancelado",
       "refunded": "Reembolsado"
     },
+    "states": {
+      "pending": "Pendiente",
+      "completed": "Completado",
+      "cancelled": "Cancelado",
+      "refunded": "Reembolsado"
+    },
     "refund": {
       "title": "Reembolsar Tratamiento",
       "button": "Reembolsar",
       "confirm": "¿Estás seguro de que deseas reembolsar este tratamiento?",
       "confirmDescription": "El reembolso es irreversible. El paciente recibirá la devolución del pago, pero los costos de materiales y tiempo ya incurridos se registrarán como pérdida.",
+      "returned": "Se devuelven {amount}.",
       "reason": "Motivo del reembolso",
       "reasonPlaceholder": "Describe por qué se reembolsa este tratamiento...",
       "reasonRequired": "Debes indicar un motivo para el reembolso",
@@ -3414,10 +3499,50 @@
       }
     },
     "errors": {
-      "completedRequiresPrice": "Para marcar como completado, debe ingresar un precio de venta mayor a $0"
+      "completedRequiresPrice": "Para marcarlo como completado, el precio de venta debe ser mayor a $0",
+      "connectionLost": "Se cortó la conexión y no sabemos si se guardó. Vuelve a intentarlo, no se va a repetir.",
+      "sessionEnded": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí.",
+      "patientRequired": "Elige un paciente",
+      "serviceRequired": "Elige un servicio",
+      "dateRequired": "Pon la fecha",
+      "priceRequired": "Pon el precio de venta",
+      "priceInvalid": "El precio debe estar entre $0 y $21,474,836",
+      "priceBelowPaid": "El paciente ya pagó más que ese precio. Si lo pagado está mal, corrige primero el saldo.",
+      "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
+      "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
+      "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
+      "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
+      "tooManyDecimals": "Escribe el monto con dos decimales como máximo",
+      "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
+      "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
+      "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
+      "alreadySaved": "Esto ya se había guardado. Cierra esta ventana y revísalo en la lista.",
+      "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
+      "anotherPatient": "otro paciente",
+      "costPerMinuteMissing": "Falta configurar el costo por minuto de la clínica. Completa el tiempo de trabajo y los costos fijos.",
+      "patientNotFound": "Ese paciente ya no existe en esta clínica",
+      "paymentNotAllowed": "No se puede cobrar un tratamiento cancelado o reembolsado",
+      "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
+      "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
+      "serviceNotFound": "Ese servicio ya no existe en esta clínica",
+      "treatmentNotFound": "Este tratamiento ya no existe en esta clínica",
+      "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
     },
     "batchCreateSuccess": "Se crearon {count} tratamientos correctamente",
-    "serviceChangeNotAllowed": "No se puede cambiar el servicio de un tratamiento existente"
+    "serviceChangeNotAllowed": "No se puede cambiar el servicio de un tratamiento existente",
+    "discard": {
+      "title": "¿Cerrar sin guardar?",
+      "description": "Se perderá lo que escribiste.",
+      "keepEditing": "Seguir editando",
+      "confirm": "Cerrar sin guardar"
+    },
+    "changedMeanwhile": {
+      "title": "Esto cambió mientras lo corregías. Ahora dice:",
+      "patient": "Paciente",
+      "empty": "Nada, quedó vacío.",
+      "checkPatient": "Antes de guardar otra vez, revisa abajo que el paciente sea el correcto y que lo que escribiste sea para esa persona.",
+      "keep": "Lo que tú escribiste sigue abajo. Al guardar otra vez queda solo lo tuyo, así que agrega ahí lo que haya que conservar."
+    }
   },
   "reports": {
     "title": "Reportes",
@@ -5098,8 +5223,11 @@
       "selectService": "Selecciona un servicio",
       "selectDateTime": "Selecciona fecha y hora",
       "selectTime": "Selecciona una hora disponible",
-      "yourInfo": "Tu información"
+      "yourInfo": "Tu información",
+      "progress": "Paso {current} de {total}"
     },
+    "duration": "{minutes} min",
+    "loadingTimes": "Buscando horarios...",
     "fields": {
       "service": "Servicio",
       "date": "Fecha",
@@ -5117,31 +5245,59 @@
       "notes": "¿Alguna información adicional que debamos saber?"
     },
     "hints": {
-      "emailConfirmation": "Recibirás confirmación por correo electrónico"
+      "emailConfirmation": "Deja tu correo o tu teléfono para que la clínica pueda responderte."
     },
     "actions": {
       "back": "Atrás",
-      "confirmBooking": "Confirmar reserva",
-      "processing": "Procesando..."
+      "retry": "Intentar de nuevo",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "callClinic": "Llamar al {phone}",
+      "confirmBooking": "Enviar solicitud",
+      "processing": "Enviando..."
     },
     "errors": {
       "clinicNotFound": "Clínica no encontrada",
       "clinicNotFoundDesc": "La clínica que buscas no existe o ha sido desactivada.",
-      "bookingDisabled": "Reservas deshabilitadas",
-      "bookingDisabledDesc": "Esta clínica no tiene habilitadas las reservas en línea.",
-      "generic": "Error inesperado",
-      "genericDesc": "Ocurrió un error al cargar la información. Intenta de nuevo.",
-      "noAvailableSlots": "No hay horarios disponibles para esta fecha"
+      "bookingDisabled": "Sin reservas en línea",
+      "bookingDisabledDesc": "Esta clínica no recibe reservas en línea por ahora.",
+      "generic": "No pudimos cargar la página",
+      "genericDesc": "Revisa tu conexión a internet e intenta de nuevo.",
+      "noAvailableSlots": "No hay horarios disponibles para esta fecha",
+      "noDaysThisMonth": "No hay días disponibles este mes.",
+      "timesFailed": "No pudimos cargar los horarios de este día.",
+      "noServices": "Sin servicios para reservar",
+      "noServicesDesc": "Esta clínica todavía no ofrece servicios para reservar en línea.",
+      "slotTaken": "Ese horario se acaba de ocupar. Elige otro, tus datos siguen guardados.",
+      "timePast": "Ese horario ya pasó. Elige otro, tus datos siguen guardados.",
+      "timeTooSoon": "Falta muy poco para ese horario. Elige uno más tarde.",
+      "dateTooFar": "La clínica todavía no recibe reservas para ese día. Elige uno más cercano.",
+      "clinicClosed": "La clínica está cerrada en ese horario. Elige otro.",
+      "timeInvalid": "Ese horario no se puede reservar. Elige otro.",
+      "offline": "No pudimos conectarnos. Revisa tu internet e intenta de nuevo.",
+      "checkDetails": "La clínica no pudo recibir la solicitud así. Revisa tus datos o elige otro servicio.",
+      "serviceUnavailable": "Este servicio ya no se puede reservar en línea. Elige otro.",
+      "sendFailed": "No pudimos enviar tu solicitud. Intenta de nuevo en unos minutos.",
+      "nameRequired": "Escribe tu nombre",
+      "nameTooLong": "Ese nombre es demasiado largo",
+      "emailInvalid": "Revisa tu correo. Debe verse así: ana@correo.com",
+      "phoneRequired": "Escribe tu teléfono, la clínica lo pide",
+      "phoneInvalid": "Escribe los 10 dígitos de tu teléfono. Si es de otro país, empieza con + y su clave",
+      "notesRequired": "Escribe una nota, la clínica la pide",
+      "notesTooLong": "La nota no puede pasar de 1000 caracteres"
     },
     "confirmation": {
       "title": "¡Solicitud enviada!",
-      "subtitle": "Tu solicitud de cita ha sido recibida correctamente.",
-      "pending": "Pendiente de confirmación",
-      "pendingDesc": "La clínica revisará tu solicitud y la confirmará pronto.",
-      "email": "Notificación por correo",
-      "emailDesc": "Recibirás un correo cuando tu cita sea confirmada.",
-      "reminder": "Recordatorio",
-      "reminderDesc": "Te enviaremos un recordatorio antes de tu cita.",
+      "subtitle": "La clínica ya recibió tu solicitud de cita.",
+      "pending": "Todavía no es una cita confirmada",
+      "pendingDesc": "La clínica revisará tu solicitud. Tu cita queda apartada cuando la clínica la confirme.",
+      "contact": "Respuesta de la clínica",
+      "contactPhone": "La clínica puede buscarte en el teléfono que dejaste. Si no recibes respuesta, confirma con ella antes de ir.",
+      "contactEmail": "La clínica puede escribirte al correo que dejaste. Si no recibes respuesta, confirma con ella antes de ir.",
+      "contactBoth": "La clínica puede buscarte en el teléfono o el correo que dejaste. Si no recibes respuesta, confirma con ella antes de ir.",
+      "contactNone": "No dejaste teléfono ni correo, así que la clínica no puede avisarte. Confirma con ella antes de ir.",
+      "contactUnknown": "La clínica puede buscarte con los datos que dejaste. Si no recibes respuesta, confirma con ella antes de ir.",
+      "clinicMessage": "Mensaje de la clínica",
       "reference": "Referencia",
       "bookAnother": "Agendar otra cita"
     }
@@ -5243,7 +5399,7 @@
   "prescriptions": {
     "title": "Recetas Médicas",
     "description": "Gestiona las recetas médicas de tus pacientes",
-    "search_placeholder": "Buscar por paciente o número de receta...",
+    "search_placeholder": "Paciente o medicamento",
     "fields": {
       "number": "No. Receta",
       "date": "Fecha",
@@ -5282,40 +5438,86 @@
       "diagnosis": "Diagnóstico",
       "medications": "Medicamentos",
       "medications_description": "Agrega los medicamentos a la receta",
-      "additional_info": "Información adicional"
+      "additional_info": "Información adicional",
+      "in_pdf_hint": "Salen en el PDF."
     },
     "modal": {
       "create_title": "Nueva Receta",
       "create_description": "Crea una nueva receta médica para el paciente",
+      "edit_title": "Editar Receta",
       "view_title": "Detalle de Receta"
     },
     "actions": {
       "new": "Nueva Receta",
+      "view": "Ver",
+      "menu": "Acciones de la receta {number}",
       "download_pdf": "Descargar PDF",
       "cancel": "Cancelar receta",
       "add_medication": "Agregar medicamento",
-      "search_medication": "Buscar en vademécum"
+      "remove_medication": "Quitar medicamento {number}",
+      "search_medication": "Buscar en vademécum",
+      "retry": "Reintentar"
     },
     "placeholders": {
       "search_medication": "Buscar medicamento por nombre...",
       "diagnosis": "Infección dental, caries, extracción...",
-      "notes": "Indicaciones adicionales para el paciente"
+      "notes": "Indicaciones adicionales para el paciente",
+      "prescriber_name": "Dra. Ana Torres",
+      "prescriber_license": "12345678",
+      "prescriber_specialty": "Odontología",
+      "medication_name": "Amoxicilina",
+      "medication_strength": "500 mg",
+      "medication_form": "Cápsulas",
+      "dosage": "1 cápsula",
+      "frequency": "Cada 8 horas",
+      "duration": "7 días",
+      "quantity": "21 cápsulas",
+      "instructions": "Tomar después de los alimentos"
     },
     "confirm": {
-      "cancel_title": "Cancelar receta",
-      "cancel_description": "¿Estás seguro de que deseas cancelar esta receta? Esta acción no se puede deshacer."
+      "cancel_title": "¿Cancelar la receta {number}?",
+      "cancel_description": "Paciente: {patient}. Quedará marcada como cancelada y ya no se podrá editar ni volver a activar. No se borra, sigue en la lista.",
+      "keep": "No, conservarla"
     },
     "messages": {
       "created": "Receta creada exitosamente",
+      "updated": "Receta actualizada",
       "cancelled": "Receta cancelada",
-      "error": "Error al procesar la receta",
+      "error": "No se pudo guardar. Inténtalo de nuevo.",
+      "pdf_preparing": "Preparando el PDF...",
       "pdf_downloaded": "PDF descargado",
       "pdf_error": "Error al generar el PDF",
       "no_medications_found": "No se encontraron medicamentos"
     },
+    "errors": {
+      "invalid_data": "Hay un dato de la receta que no es válido. Revísala.",
+      "items_required": "Agrega al menos un medicamento",
+      "patient_not_found": "Ese paciente ya no existe en esta clínica",
+      "prescription_closed": "Esta receta está cancelada y ya no se puede cambiar",
+      "already_saved": "Esta receta ya se había guardado y después se cambió o se imprimió. Cierra esta ventana y búscala en la lista.",
+      "prescription_not_found": "Esa receta ya no existe",
+      "treatment_not_found": "El tratamiento ligado a esta receta ya no existe",
+      "valid_until_before_date": "No puede ser antes de la fecha de la receta",
+      "patient_required": "Elige un paciente",
+      "date_invalid": "Elige una fecha válida",
+      "prescriber_required": "Escribe el nombre del médico",
+      "medication_name_required": "Escribe el nombre del medicamento",
+      "dosage_required": "Escribe la dosis",
+      "frequency_required": "Escribe cada cuánto se toma",
+      "too_long": "Es demasiado largo. Acórtalo.",
+      "patients_not_loaded": "No se pudo actualizar la lista de pacientes."
+    },
     "empty": {
       "title": "Sin recetas",
       "description": "No hay recetas médicas registradas. Crea una nueva receta."
+    },
+    "no_matches": {
+      "title": "Ninguna receta coincide",
+      "description": "Prueba con otra búsqueda o quita algún filtro."
+    },
+    "load_failed": {
+      "title": "No se pudieron cargar las recetas",
+      "description": "Revisa tu conexión a internet e inténtalo de nuevo."
     },
     "filters": {
       "title": "Filtros",

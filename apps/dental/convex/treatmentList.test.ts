@@ -94,4 +94,36 @@ describe('createTreatmentListPage', () => {
 
     expect(result.data.map((row) => row.id).sort()).toEqual(['treatment-1', 'treatment-2'])
   })
+
+  it('finds names and notes typed without accents or capital letters', () => {
+    const rows = [
+      treatment(1, { patient: { first_name: 'María José', last_name: 'Núñez' } }),
+      treatment(2, { service: { name: 'Extracción de tercer molar' } }),
+      treatment(3, { notes: 'Pidió ANESTÉSICO sin adrenalina' }),
+      treatment(4),
+    ]
+    const find = (search: string) =>
+      createTreatmentListPage({ rows, filters: { today: '2026-08-12', search }, page: 0, pageSize: 50 })
+        .data.map((row) => row.id)
+
+    expect(find('maria jose nunez')).toEqual(['treatment-1'])
+    expect(find('MARÍA')).toEqual(['treatment-1'])
+    expect(find('extraccion')).toEqual(['treatment-2'])
+    expect(find('anestesico')).toEqual(['treatment-3'])
+  })
+
+  it('finds a patient by the last name first, or whose name was pasted with spaces to spare', () => {
+    const rows = [
+      treatment(1, { patient: { first_name: 'María  José', last_name: "Núñez\tO'Connor" } }),
+      treatment(2, { patient: { first_name: 'María', last_name: 'Muñoz' } }),
+    ]
+    const find = (search: string) =>
+      createTreatmentListPage({ rows, filters: { today: '2026-08-12', search }, page: 0, pageSize: 50 })
+        .data.map((row) => row.id)
+
+    expect(find("nunez o'connor")).toEqual(['treatment-1'])
+    expect(find('núñez maría josé')).toEqual(['treatment-1'])
+    expect(find('muñoz  maria')).toEqual(['treatment-2'])
+    expect(find('maria perez')).toEqual([])
+  })
 })

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useReturnFocus } from '@/app/treatments/components/window-helpers'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +22,8 @@ interface RefundDialogProps {
   onOpenChange: (open: boolean) => void
   title?: string
   description?: string
-  onConfirm: (reason: string) => void | Promise<void>
-  isSubmitting?: boolean
+  /** Answers whether it is over. The dialog stays open, with the reason typed, when it can be tried again */
+  onConfirm: (reason: string) => Promise<boolean>
 }
 
 export function RefundDialog({
@@ -31,37 +32,32 @@ export function RefundDialog({
   title,
   description,
   onConfirm,
-  isSubmitting = false
 }: RefundDialogProps) {
   const t = useTranslations('treatments.refund')
   const tCommon = useTranslations('common')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState('')
-
-  const handleConfirm = async () => {
-    if (!reason.trim()) {
-      setError(t('reasonRequired'))
-      return
-    }
-    setError('')
-    await onConfirm(reason.trim())
-    setReason('')
-  }
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  useReturnFocus(open)
 
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      setReason('')
-      setError('')
-    }
+    if (!newOpen) setReason('')
     onOpenChange(newOpen)
   }
 
+  const handleConfirm = async () => {
+    setIsSubmitting(true)
+    const isOver = await onConfirm(reason.trim())
+    setIsSubmitting(false)
+    if (isOver) handleOpenChange(false)
+  }
+
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent className="max-w-md">
+    // Escape while it is being saved would throw the reason away before knowing if it was
+    <AlertDialog open={open} onOpenChange={(next) => !isSubmitting && handleOpenChange(next)}>
+      <AlertDialogContent className="max-h-[95vh] max-w-md overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{title || t('title')}</AlertDialogTitle>
-          <AlertDialogDescription className="text-sm">
+          <AlertDialogDescription className="text-sm [overflow-wrap:anywhere]">
             {description || t('confirmDescription')}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -74,19 +70,13 @@ export function RefundDialog({
             id="refund-reason"
             placeholder={t('reasonPlaceholder')}
             value={reason}
-            onChange={(e) => {
-              setReason(e.target.value)
-              if (error) setError('')
-            }}
+            onChange={(e) => setReason(e.target.value)}
             className="min-h-[100px] resize-none"
             disabled={isSubmitting}
           />
-          {error && (
-            <p className="text-sm text-destructive">{error}</p>
-          )}
         </div>
 
-        <AlertDialogFooter className="gap-2 sm:gap-0">
+        <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>
             {tCommon('cancel')}
           </AlertDialogCancel>
@@ -98,14 +88,8 @@ export function RefundDialog({
             disabled={isSubmitting || !reason.trim()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {tCommon('saving')}
-              </>
-            ) : (
-              t('button')
-            )}
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <span>{isSubmitting ? tCommon('saving') : t('button')}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
