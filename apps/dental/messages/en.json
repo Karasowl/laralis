@@ -3310,7 +3310,8 @@
         "pending": "Pending",
         "completed": "Completed",
         "cancelled": "Cancelled",
-        "refunded": "Refunded"
+        "refunded": "Refunded",
+        "request": "Request to confirm"
       },
       "noTime": "No time",
       "minutes": "{count} min",
@@ -3319,7 +3320,52 @@
       "addAt": "Add appointment at {time}",
       "busyUntil": "Busy until {time}",
       "overlapNotice": "Some appointments overlap",
-      "emptyToday": "No appointments for today"
+      "emptyToday": "No appointments for today",
+      "requests": {
+        "toConfirm": "{count, plural, one {# request to confirm} other {# requests to confirm}}",
+        "fromPage": "They came from your booking page",
+        "panelTitle": "Requests to confirm",
+        "panelDescription": "They came from your booking page and nobody has answered them",
+        "allAnswered": "There are none left to answer",
+        "pastTitle": "Their time already passed",
+        "pastDescription": "They hold no time and can only be rejected",
+        "loadFailed": "We could not load the requests from your booking page",
+        "askedOn": "Requested on your booking page on {date}",
+        "hours": "From {from} to {to}",
+        "noContact": "They left no phone or email, so there is no way to let them know",
+        "contactHidden": "Your permission does not include the contact of the patient",
+        "noMessage": "The app does not send any message to the patient. Let them know by phone or email.",
+        "cannotAnswer": "Answering it needs permission to schedule appointments",
+        "reject": "Reject",
+        "rejectTitle": "Reject the request of {name}?",
+        "rejectDescription": "Their time becomes free again on your booking page. The patient gets no message, so let them know yourself.",
+        "rejectPastDescription": "Its time already passed. The request leaves the calendar and the patient gets no message.",
+        "check": {
+          "running": "Checking if the time is still free",
+          "free": "The time is still free",
+          "failed": "We could not check if the time is still free. If you confirm it and it is taken, we will tell you.",
+          "taken": "That time already has an appointment",
+          "takenHelp": "To confirm it, move that appointment first.",
+          "asked": "Another request asks for the same time",
+          "askedHelp": "If you confirm this one, the other will not fit any more.",
+          "over": "Its time already passed. It holds no time and can only be rejected."
+        },
+        "result": {
+          "confirmed": "Appointment confirmed",
+          "confirmedDetail": "{name}, {date} at {time}. Payment is pending.",
+          "rejected": "Request rejected",
+          "rejectedDetail": "Its time is free again.",
+          "alreadyConfirmed": "This request was already confirmed",
+          "alreadyRejected": "This request was already rejected",
+          "gone": "That request is no longer waiting for an answer",
+          "goneDetail": "Somebody in your team answered it, or the patient changed it for another time."
+        },
+        "errors": {
+          "taken": "That time already has an appointment. Move that appointment or reject the request.",
+          "over": "The time of this request already passed. It can only be rejected.",
+          "serviceGone": "The service they asked for no longer exists in this clinic. It can only be rejected."
+        }
+      }
     },
     "savedAddAnother": "Treatment saved. Add another!",
     "showingTreatmentsFor": "Showing treatments for",

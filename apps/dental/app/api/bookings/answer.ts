@@ -1,0 +1,159 @@
+import { NextResponse } from 'next/server'
+import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/costs'
+import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
+import { answerRequest } from '@/lib/calendar/answer-request'
+import { isRequestOver } from '@/lib/calendar/booking-request'
+import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
+import { getRequestMinutes, normalizeTime } from '@/lib/calendar/schedule'
+import { findBlockingAppointments, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { idFromRequest } from '@/lib/patients/request-id'
+import { applyRowOperations } from '@/lib/snapshots/row-batch'
+import { findRequestPatient } from './request-patient'
+
+type Row = Record<string, any>
+
+export function withoutConvexFields(row: Row): Row {
+  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
+  return rest
+}
+
+export const requestNotFound = () => NextResponse.json({ error: 'Booking request not found' }, { status: 404 })
+
+/** `booking_status` is the answer that it already has, so the screen can tell which */
+const alreadyAnswered = (status: string | null) => status === null
+  ? requestNotFound()
+  : NextResponse.json(
+      { error: 'already_answered', message: 'This booking request was already answered.', booking_status: status },
+      { status: 409 }
+    )
+
+const timeTaken = (conflicts: ConflictDetail[]) => NextResponse.json(
+  { error: 'appointment_conflict', message: 'This booking request conflicts with an existing appointment.', conflicts },
+  { status: 409 }
+)
+
+/**
+ * Turns the request into an appointment, not charged yet, with the costs of the day like one made in
+ * the treatments screen. Another request for the same hour does not stop it: the staff chooses.
+ * is_paid is written here because Convex has no trigger for it.
+ */
+export async function confirmRequest({ booking, clinicId, userId }: { booking: Row; clinicId: string; userId: string }) {
+  if (booking.status !== 'pending') return alreadyAnswered(booking.status)
+  if (isRequestOver(booking)) {
+    return NextResponse.json(
+      { error: 'booking_time_passed', message: 'The time of this booking request is already over.' },
+      { status: 409 }
+    )
+  }
+
+  const [service, publishedServices] = (await Promise.all([
+    getConvexDocumentByLegacyId('services', String(booking.service_id)),
+    listConvexDocumentsByClinic('public_booking_services', clinicId),
+  ])) as [Row | null, Row[]]
+  if (!service || service.clinic_id !== clinicId) {
+    return NextResponse.json({ error: 'service_not_found', message: 'Booking service was not found' }, { status: 404 })
+  }
+
+  const serviceId = String(service.id ?? service.legacyId)
+  const durationMinutes = getRequestMinutes(booking, { services: [service], publishedServices })
+  const date = booking.requested_date
+  const time = normalizeTime(booking.requested_time) || '12:00'
+  const findConflicts = () => findBlockingAppointments({ clinicId, date, time, durationMinutes })
+  const conflicts = await findConflicts()
+  if (conflicts.length > 0) return timeTaken(conflicts)
+
+  const now = new Date().toISOString()
+  const [patient, costs] = await Promise.all([
+    findRequestPatient(booking, clinicId, now),
+    loadTreatmentCosts(clinicId, serviceId),
+  ])
+  const priceCents = Number(service.price_cents || 0)
+  const marginPct = Number(service.margin_pct ?? 0)
+  const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({ pendingBalanceCents: priceCents, status: 'scheduled' })
+  const treatment = {
+    id: idFromRequest(clinicId, booking.id, 'treatment'),
+    clinic_id: clinicId,
+    patient_id: patient.id,
+    service_id: serviceId,
+    treatment_date: date,
+    treatment_time: time,
+    duration_minutes: durationMinutes,
+    minutes: durationMinutes,
+    fixed_cost_per_minute_cents: costs.fixedPerMinuteCents,
+    fixed_per_minute_cents: costs.fixedPerMinuteCents,
+    variable_cost_cents: costs.variableCostCents,
+    margin_pct: marginPct,
+    price_cents: priceCents,
+    amount_paid_cents: 0,
+    pending_balance_cents: pendingBalanceCents,
+    is_paid: isPaid,
+    status: 'scheduled',
+    notes: [booking.patient_notes, ...patient.contactNotes].filter(Boolean).join('\n') || null,
+    snapshot_costs: {
+      ...buildCostSnapshot({ costs, minutes: durationMinutes, marginPct, priceCents }),
+      source: 'public_booking',
+      public_booking_id: booking.id,
+      service_name: service.name,
+    },
+    created_at: now,
+    updated_at: now,
+  }
+  const changes = {
+    status: 'confirmed' as const,
+    patient_id: patient.id,
+    treatment_id: treatment.id,
+    confirmed_at: now,
+    confirmed_by: userId,
+    updated_at: now,
+  }
+
+  const saved = await answerRequest(clinicId, booking.id, changes, [
+    ...(patient.record ? [patient.record] : []),
+    { table: 'treatments', id: treatment.id, row: treatment },
+  ])
+  if (!saved.answered) return alreadyAnswered(saved.status)
+
+  // Somebody else may have saved the same time between the check above and this one
+  if (await wasSlotTakenFirst({ clinicId, date, ownId: treatment.id })) {
+    await applyRowOperations([
+      { op: 'delete', table: 'treatments', id: treatment.id },
+      ...(patient.isNew ? [{ op: 'delete' as const, table: 'patients', id: patient.id }] : []),
+      {
+        op: 'patch',
+        table: 'public_bookings',
+        id: booking.id,
+        changes: {
+          status: 'pending', patient_id: booking.patient_id ?? null, treatment_id: null,
+          confirmed_at: null, confirmed_by: null, updated_at: now,
+        },
+      },
+    ])
+    return timeTaken(await findConflicts())
+  }
+
+  return NextResponse.json({
+    data: { ...withoutConvexFields(booking), ...changes },
+    treatment,
+    patient_id: patient.id,
+  })
+}
+
+/** Lets go of the hour. The patient gets no message: the clinic answers them on its own */
+export async function rejectRequest({ booking, clinicId, rejectionReason }: {
+  booking: Row
+  clinicId: string
+  rejectionReason?: string | null
+}) {
+  if (booking.status !== 'pending') return alreadyAnswered(booking.status)
+
+  const changes = {
+    status: 'rejected' as const,
+    rejection_reason: rejectionReason || null,
+    updated_at: new Date().toISOString(),
+  }
+  const saved = await answerRequest(clinicId, booking.id, changes)
+  if (!saved.answered) return alreadyAnswered(saved.status)
+
+  return NextResponse.json({ data: { ...withoutConvexFields(booking), ...changes } })
+}

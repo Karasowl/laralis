@@ -3505,7 +3505,8 @@
         "pending": "Pendiente",
         "completed": "Completado",
         "cancelled": "Cancelado",
-        "refunded": "Reembolsado"
+        "refunded": "Reembolsado",
+        "request": "Solicitud por confirmar"
       },
       "noTime": "Sin hora",
       "minutes": "{count} min",
@@ -3514,7 +3515,52 @@
       "addAt": "Agregar cita a las {time}",
       "busyUntil": "Ocupado hasta las {time}",
       "overlapNotice": "Hay citas que chocan",
-      "emptyToday": "No hay citas para hoy"
+      "emptyToday": "No hay citas para hoy",
+      "requests": {
+        "toConfirm": "{count, plural, one {# solicitud por confirmar} other {# solicitudes por confirmar}}",
+        "fromPage": "Llegaron desde tu página de reservas",
+        "panelTitle": "Solicitudes por confirmar",
+        "panelDescription": "Llegaron desde tu página de reservas y nadie las ha contestado",
+        "allAnswered": "Ya no queda ninguna por contestar",
+        "pastTitle": "Ya pasó su hora",
+        "pastDescription": "No apartan lugar y solo se pueden rechazar",
+        "loadFailed": "No pudimos cargar las solicitudes de tu página de reservas",
+        "askedOn": "La pidió en tu página de reservas el {date}",
+        "hours": "De {from} a {to}",
+        "noContact": "No dejó teléfono ni correo, así que no hay cómo avisarle",
+        "contactHidden": "Tu permiso no deja ver el contacto del paciente",
+        "noMessage": "La app no le manda ningún mensaje al paciente. Avísale tú por teléfono o correo.",
+        "cannotAnswer": "Para contestarla hace falta permiso para agendar citas",
+        "reject": "Rechazar",
+        "rejectTitle": "¿Rechazar la solicitud de {name}?",
+        "rejectDescription": "Su hora vuelve a quedar libre en tu página de reservas. El paciente no recibe ningún mensaje, así que avísale tú.",
+        "rejectPastDescription": "Su hora ya pasó. La solicitud sale del calendario y el paciente no recibe ningún mensaje.",
+        "check": {
+          "running": "Revisando si la hora sigue libre",
+          "free": "La hora sigue libre",
+          "failed": "No pudimos revisar si la hora sigue libre. Si la confirmas y ya está ocupada, te lo vamos a decir.",
+          "taken": "Esa hora ya tiene cita",
+          "takenHelp": "Para confirmarla, primero cambia de hora esa cita.",
+          "asked": "Otra solicitud pide la misma hora",
+          "askedHelp": "Si confirmas esta, la otra ya no va a caber.",
+          "over": "Su hora ya pasó. No aparta lugar y solo se puede rechazar."
+        },
+        "result": {
+          "confirmed": "Cita confirmada",
+          "confirmedDetail": "{name}, {date} a las {time}. Queda por cobrar.",
+          "rejected": "Solicitud rechazada",
+          "rejectedDetail": "Su hora vuelve a estar libre.",
+          "alreadyConfirmed": "Esta solicitud ya estaba confirmada",
+          "alreadyRejected": "Esta solicitud ya estaba rechazada",
+          "gone": "Esa solicitud ya no está por contestar",
+          "goneDetail": "Alguien de tu equipo la contestó, o el paciente la cambió por otra hora."
+        },
+        "errors": {
+          "taken": "Esa hora ya tiene cita. Cambia de hora esa cita o rechaza la solicitud.",
+          "over": "La hora de esta solicitud ya pasó. Solo se puede rechazar.",
+          "serviceGone": "El servicio que pidió ya no existe en esta clínica. Solo se puede rechazar."
+        }
+      }
     },
     "savedAddAnother": "Tratamiento guardado. ¡Agrega otro!",
     "showingTreatmentsFor": "Mostrando tratamientos de",

@@ -1,4 +1,5 @@
 import { idFromRequest } from '@/lib/patients/request-id'
+import { getClinicNow, minutesUntil, timeToMinutes, type ClinicMoment } from './clinic-time'
 
 interface RequestedTime {
   service_id: string
@@ -14,4 +15,9 @@ export function bookingIdFor(clinicId: string, requestId: string | undefined, as
 /** Whether that request was sent by this same form of the public page, for whatever time */
 export function cameFromForm(booking: Record<string, any>, requestId: string | undefined): boolean {
   return booking.id === bookingIdFor(booking.clinic_id, requestId, booking as RequestedTime)
+}
+
+/** Its hour already started. It can not become an appointment any more, so it holds no hour either */
+export function isRequestOver(booking: Record<string, any>, now: ClinicMoment = getClinicNow()): boolean {
+  return minutesUntil(now, { date: booking.requested_date, minutes: timeToMinutes(booking.requested_time) ?? 0 }) < 0
 }

@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
-import { query } from './_generated/server'
+import { mutation, query } from './_generated/server'
+import { assertServerSecret } from './lib/serverSecret'
 
 /**
  * Convex port of the Postgres RPC `check_booking_slot_availability`
@@ -83,5 +84,56 @@ export const checkSlotAvailable = query({
     }
 
     return true
+  },
+})
+
+/** Rows written before the mirror had legacyId only carry the uuid in `id` */
+async function findRow(ctx: any, table: string, legacyId: string): Promise<(Doc & { _id: any }) | null> {
+  const lookup = (index: string, field: string) =>
+    ctx.db.query(table).withIndex(index, (q: any) => q.eq(field, legacyId)).first()
+  return (await lookup('by_legacyId', 'legacyId')) ?? (await lookup('by_row_id', 'id'))
+}
+
+/**
+ * Confirms or rejects a request from the public page, only once: of two people who answer it at the
+ * same moment one is told that it already had its answer. The appointment and the patient of a
+ * confirmed one are saved in this same transaction, so nothing stays halfway either.
+ */
+export const answerRequest = mutation({
+  args: {
+    secret: v.string(),
+    clinicId: v.string(),
+    requestId: v.string(),
+    /** The new status and what goes with it */
+    changes: v.any(),
+    /** The whole row when it is a new one, and only what changes when it is not */
+    rows: v.array(
+      v.object({
+        table: v.union(v.literal('patients'), v.literal('treatments')),
+        legacyId: v.string(),
+        row: v.any(),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    assertServerSecret(args.secret)
+
+    const request = await findRow(ctx, 'public_bookings', args.requestId)
+    if (!request || request.clinic_id !== args.clinicId) return { answered: false, status: null }
+    if (request.status !== 'pending') return { answered: false, status: String(request.status) }
+
+    const now = new Date().toISOString()
+    for (const { table, legacyId, row } of args.rows) {
+      const saved = await findRow(ctx, table, legacyId)
+      if (saved) {
+        await ctx.db.patch(saved._id, { ...row, convex_updated_at: now })
+      } else {
+        await ctx.db.insert(table as any, {
+          ...row, id: legacyId, legacyId, legacyTable: table, convex_created_at: now, convex_updated_at: now,
+        })
+      }
+    }
+    await ctx.db.patch(request._id, { ...args.changes, convex_updated_at: now })
+    return { answered: true, status: String(args.changes.status) }
   },
 })

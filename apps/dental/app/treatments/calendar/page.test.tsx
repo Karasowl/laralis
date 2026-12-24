@@ -59,6 +59,8 @@ const askedMonths = () => fetchMock.mock.calls.map(([url]) => new URL(url, 'http
 
 let permissions: object
 const answerPermissions = async () => new Response(JSON.stringify(permissions))
+/** The requests of the public page have their own tests in requests.test.tsx */
+const answerRequests = async () => new Response('{"data":[]}')
 
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(50) })
 const open = async (query = '') => {
@@ -79,7 +81,10 @@ beforeEach(() => {
   vi.stubEnv('TZ', 'America/Mexico_City')
   // 19:30 in Mexico, when London already lives in the next day
   vi.useFakeTimers({ now: new Date('2026-12-24T01:30:00Z') })
-  vi.stubGlobal('fetch', (url: string) => (url === '/api/permissions/my' ? answerPermissions() : fetchMock(url)))
+  vi.stubGlobal('fetch', (url: string) => {
+    if (url === '/api/permissions/my') return answerPermissions()
+    return url.startsWith('/api/bookings') ? answerRequests() : fetchMock(url)
+  })
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   window.history.replaceState = (...args) => {
     replaceState(...args)

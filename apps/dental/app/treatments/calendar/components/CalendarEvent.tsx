@@ -1,15 +1,21 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, CheckCircle, ChevronRight, Clock, Undo2, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle, ChevronRight, Clock, Inbox, Undo2, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import type { AppointmentStatus, CalendarAppointment } from '../appointments'
+import { isRequest, type CalendarAppointment, type CalendarStatus } from '../appointments'
 
 /** One sign and one color for each status, the same in every view and in the legend */
-export const STATUS_STYLES: Record<AppointmentStatus, { icon: typeof Clock; tone: string; dot: string; chip: string }> = {
+export const STATUS_STYLES: Record<CalendarStatus, { icon: typeof Clock; tone: string; dot: string; chip: string }> = {
+  request: {
+    icon: Inbox,
+    tone: 'text-violet-700 dark:text-violet-300',
+    dot: 'bg-violet-600 dark:bg-violet-400',
+    chip: 'border-2 border-violet-500 bg-violet-100 text-violet-900 dark:border-violet-400 dark:bg-violet-900/40 dark:text-violet-100',
+  },
   pending: {
     icon: Clock,
     tone: 'text-amber-600 dark:text-amber-400',
@@ -38,6 +44,42 @@ export const STATUS_STYLES: Record<AppointmentStatus, { icon: typeof Clock; tone
 
 export const getEditHref = (id: string) => `/treatments?edit=${id}`
 
+/** Opens a request in its window. The button is where the cursor goes back when it closes */
+export type OpenRequest = (id: string, button: HTMLElement) => void
+export const OpenRequestContext = createContext<OpenRequest>(() => {})
+
+/** An appointment opens in the treatments screen, and a request in its own window */
+export function EventTarget({ appointment, title, className, onOpen, children }: {
+  appointment: CalendarAppointment
+  title?: string
+  className: string
+  /** Before leaving to the treatments screen */
+  onOpen?: () => void
+  children: ReactNode
+}) {
+  const openRequest = useContext(OpenRequestContext)
+
+  if (isRequest(appointment)) {
+    return (
+      <button
+        type="button"
+        title={title}
+        aria-haspopup="dialog"
+        onClick={(event) => openRequest(appointment.id, event.currentTarget)}
+        className={cn('w-full text-left', className)}
+      >
+        {children}
+      </button>
+    )
+  }
+
+  return (
+    <Link href={getEditHref(appointment.id)} prefetch={false} title={title} onClick={onOpen} className={className}>
+      {children}
+    </Link>
+  )
+}
+
 /** The sign of the status, and before it the warning when the appointment overlaps another one */
 export function AppointmentSigns({ appointment, tinted, className }: {
   appointment: CalendarAppointment
@@ -62,7 +104,7 @@ export function AppointmentSigns({ appointment, tinted, className }: {
   )
 }
 
-export function StatusBadge({ status, className }: { status: AppointmentStatus; className?: string }) {
+export function StatusBadge({ status, className }: { status: CalendarStatus; className?: string }) {
   const t = useTranslations()
 
   return (
@@ -78,12 +120,11 @@ export function AppointmentChip({ appointment, className, children }: {
   className: string
   children: ReactNode
 }) {
-  const { id, time, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
+  const { time, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
 
   return (
-    <Link
-      href={getEditHref(id)}
-      prefetch={false}
+    <EventTarget
+      appointment={appointment}
       title={[time, patientName, serviceName].filter(Boolean).join(', ')}
       className={cn(
         // The cell under it is a button or a link of its own, and lets every touch pass
@@ -95,7 +136,7 @@ export function AppointmentChip({ appointment, className, children }: {
       )}
     >
       {children}
-    </Link>
+    </EventTarget>
   )
 }
 
@@ -107,17 +148,17 @@ export function AppointmentRow({ appointment, detailed, onOpen }: {
   onOpen?: () => void
 }) {
   const t = useTranslations()
-  const { id, time, minutes, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
+  const { time, minutes, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
 
   return (
-    <Link
-      href={getEditHref(id)}
-      prefetch={false}
-      onClick={onOpen}
+    <EventTarget
+      appointment={appointment}
+      onOpen={onOpen}
       className={cn(
         'flex items-center gap-3 rounded-lg bg-card transition-colors active:bg-muted/50',
         detailed ? 'p-4' : 'p-3',
         isUpcoming ? 'border-2 border-dashed' : 'border',
+        isRequest(appointment) && 'border-2 border-violet-500 dark:border-violet-400',
         hasOverlap && 'border-red-300 bg-red-50/50 dark:border-red-800 dark:bg-red-900/20'
       )}
     >
@@ -144,6 +185,6 @@ export function AppointmentRow({ appointment, detailed, onOpen }: {
       </div>
 
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-    </Link>
+    </EventTarget>
   )
 }
