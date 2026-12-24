@@ -4,6 +4,7 @@ import { useEffect, useId, type ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { FormGrid, FormSection } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
@@ -86,7 +87,7 @@ export function DiscountDialog({
       cancelLabel={tCommon('cancel')}
       submitLabel={type === 'none' && rules.removable ? t('remove_discount') : applyLabel}
     >
-      <FocusedContent className="space-y-6">
+      <FocusedContent className="space-y-6" onWheel={leaveNumberOnWheel}>
         {notice?.(draft)}
 
         <FormSection title={t('discount_configuration')}>

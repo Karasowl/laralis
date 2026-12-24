@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type HTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 /** An option disappears with its menu, so the one that stays is the button of the menu. */
@@ -9,13 +9,8 @@ function openerOf(focused: Element | null): HTMLElement | null {
   return menu ? document.getElementById(menu.getAttribute('aria-labelledby') ?? '') : (focused as HTMLElement | null)
 }
 
-interface FocusedContentProps {
-  className?: string
-  children: ReactNode
-}
-
 /** Takes the keyboard into the dialog, because the shared one leaves it on the page behind, and gives it back after. */
-export function FocusedContent({ className, children }: FocusedContentProps) {
+export function FocusedContent({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -29,9 +24,5 @@ export function FocusedContent({ className, children }: FocusedContentProps) {
   }, [])
 
   // Dark mode draws the edge of whatever has the focus, and this is not a control
-  return (
-    <div ref={box} tabIndex={-1} className={cn('!outline-none', className)}>
-      {children}
-    </div>
-  )
+  return <div ref={box} tabIndex={-1} className={cn('!outline-none', className)} {...rest} />
 }

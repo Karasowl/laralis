@@ -58,6 +58,13 @@ describe('SingleDiscountModal', () => {
     expect(onApply).toHaveBeenCalledWith({ type: 'fixed', value: 155.5, reason: 'Vecino' })
   })
 
+  it('does not let the wheel of the mouse change the amount', () => {
+    openSingle(filling)
+    field('percentage').focus()
+    fireEvent.wheel(field('percentage'))
+    expect(document.activeElement).not.toBe(field('percentage'))
+  })
+
   it('stays open with everything typed when it could not be saved', async () => {
     const { onApply, onOpenChange } = openSingle(cleaning, false)
     type('type', 'percentage')
