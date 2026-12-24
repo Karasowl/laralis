@@ -101,7 +101,8 @@ export default function AssetsPage() {
       key: 'name',
       label: t('assets.table.name'),
       render: (_value: unknown, asset: Asset) => (
-        <span className="block max-w-md break-words">{asset.name}</span>
+        // It fills its column but asks for little width, so a long name does not push the actions away
+        <span className="block w-20 min-w-full xl:w-60 break-words">{asset.name}</span>
       ),
     },
     {
@@ -186,6 +187,8 @@ export default function AssetsPage() {
         }
       ]}
       columns={4}
+      // Next to the side menu, four cards at 1024 px cut the amounts over a million
+      className="lg:grid-cols-2 xl:grid-cols-4"
     />
   );
 
