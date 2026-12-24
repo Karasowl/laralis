@@ -71,6 +71,7 @@ describe('buildBreakEven', () => {
     expect(buildBreakEven(answers({ variableCost }), MAY, MAY_20)).toMatchObject({
       contributionMargin: 0,
       breakEvenCents: 0,
+      suggestedTargetCents: 0,
       fixedCostsCents: 4_880_000,
     })
   })

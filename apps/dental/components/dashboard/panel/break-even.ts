@@ -75,10 +75,13 @@ export function buildBreakEven(
     SAFETY_MARGIN_PERCENTAGE
   )
 
+  // When the variable cost takes all the income no amount covers the fixed costs
+  const isReachable = result.contributionMargin > 0
+
   return {
     fixedCostsCents,
-    breakEvenCents: result.breakEvenRevenueCents,
-    suggestedTargetCents: result.monthlyTargetCents,
+    breakEvenCents: isReachable ? result.breakEvenRevenueCents : 0,
+    suggestedTargetCents: isReachable ? result.monthlyTargetCents : 0,
     safetyMarginPercentage: SAFETY_MARGIN_PERCENTAGE,
     variableCostPercentage,
     contributionMargin: result.contributionMargin,

@@ -91,6 +91,7 @@ export function ProfitBreakdownCard({ data }: ProfitBreakdownCardProps) {
 
   const { costs, profits } = data
   const netProfitCents = profits.real_profit_cents
+  const differenceCents = netProfitCents - profits.theoretical_profit_cents
   const hasMovement = data.revenue_cents !== 0 || costs.expenses_cents !== 0
   const hasConfiguredCosts = costs.variable_cents + costs.configured_fixed_cents + costs.depreciation_cents > 0
 
@@ -199,16 +200,16 @@ export function ProfitBreakdownCard({ data }: ProfitBreakdownCardProps) {
               help={t('theoreticalProfitTooltip')}
               icon={<Calculator className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />}
             />
-            {profits.difference_cents !== 0 && (
+            {differenceCents !== 0 && (
               <p className={cn(
                 'mt-2 rounded-lg px-3 py-2 text-center text-xs font-medium',
-                profits.difference_cents > 0
+                differenceCents > 0
                   ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
                   : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300'
               )}>
-                {profits.difference_cents > 0
-                  ? t('realAboveTheoretical', { amount: format(profits.difference_cents) })
-                  : t('realBelowTheoretical', { amount: format(-profits.difference_cents) })}
+                {differenceCents > 0
+                  ? t('realAboveTheoretical', { amount: format(differenceCents) })
+                  : t('realBelowTheoretical', { amount: format(-differenceCents) })}
               </p>
             )}
           </>
