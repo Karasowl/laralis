@@ -78,6 +78,13 @@ export function SupplyMultiSelector({
     onOpenChange(false)
   }
 
+  // On a touch screen the keyboard would cover the list before anyone asked to search
+  const handleAutoFocus = (event: Event) => {
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return
+    event.preventDefault()
+    ;(event.currentTarget as HTMLElement).focus()
+  }
+
   const emptyText = () => {
     if (supplies.length === 0) return t('noSuppliesAvailable')
     return missing.length === 0 ? t('all_supplies_added') : t('no_supplies_found')
@@ -95,8 +102,9 @@ export function SupplyMultiSelector({
         {/* Higher z-index content to appear above other modals */}
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-[50%] top-[50%] z-[90] flex max-h-[80vh] w-full max-w-2xl translate-x-[-50%] translate-y-[-50%] flex-col gap-4 border bg-background p-6 shadow-lg duration-200 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg"
+            "fixed left-[50%] top-[50%] z-[90] flex max-h-[90vh] w-full max-w-2xl translate-x-[-50%] translate-y-[-50%] flex-col gap-4 overflow-y-auto border bg-background p-6 pb-0 shadow-lg duration-200 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg"
           )}
+          onOpenAutoFocus={handleAutoFocus}
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           <DialogHeader>
@@ -137,8 +145,8 @@ export function SupplyMultiSelector({
             </div>
           )}
 
-          {/* Supplies list */}
-          <div className="flex-1 overflow-y-auto border rounded-md scrollbar-thin scrollbar-thumb-muted-foreground/30 scrollbar-track-transparent hover:scrollbar-thumb-muted-foreground/50">
+          {/* Supplies list. A short screen has no room for it, so there the whole dialog scrolls */}
+          <div className="flex-1 overflow-y-auto border rounded-md scrollbar-thin scrollbar-thumb-muted-foreground/30 scrollbar-track-transparent hover:scrollbar-thumb-muted-foreground/50 [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
             {shown.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">{emptyText()}</div>
             ) : (
@@ -153,7 +161,7 @@ export function SupplyMultiSelector({
                       onCheckedChange={(checked) => select([supply], checked === true)}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{supply.name}</p>
+                      <p className="font-medium break-words">{supply.name}</p>
                       <p className="text-sm text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(supply.cost_per_portion_cents ?? 0)}
                       </p>
@@ -165,7 +173,7 @@ export function SupplyMultiSelector({
                 ))}
                 {/* Scroll indicator for better UX */}
                 {shown.length > 5 && (
-                  <div className="sticky bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none flex items-center justify-center">
+                  <div className="sticky bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background via-background/80 to-transparent pointer-events-none flex items-center justify-center [@media(max-height:500px)]:hidden">
                     <span className="text-xs text-muted-foreground/70">↓ {t('scroll_for_more')} ↓</span>
                   </div>
                 )}
@@ -173,7 +181,7 @@ export function SupplyMultiSelector({
             )}
           </div>
 
-          <DialogFooter className="gap-2">
+          <DialogFooter className="sticky bottom-0 gap-2 bg-background pb-6">
             <Button
               type="button"
               variant="outline"
