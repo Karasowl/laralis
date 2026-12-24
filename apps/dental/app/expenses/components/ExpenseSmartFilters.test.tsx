@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getPresetRange } from '@/components/ui/date-range-picker'
+import { getPresetRange } from '@/components/ui/smart-filters'
 import { ExpenseSmartFilters } from './ExpenseSmartFilters'
 
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
@@ -36,7 +36,8 @@ describe('ExpenseSmartFilters', () => {
       act(() => { vi.advanceTimersByTime(100) })
     }
     expect(minimum.value).toBe('19.99')
-    act(() => { vi.advanceTimersByTime(1000) })
+    // The shared field may take its own pause before telling what was typed
+    for (const pause of [1000, 1000]) act(() => { vi.advanceTimersByTime(pause) })
     const amounts = setFilters.mock.calls.map(([updates]) => updates).filter((updates) => 'min_amount' in updates)
     // The multiplication alone gives 1998.9999999999998
     expect(amounts).toEqual([{ min_amount: 1999, max_amount: undefined }])

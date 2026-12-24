@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { SmartFilters, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
-import { detectPreset } from '@/components/ui/date-range-picker'
+import { detectPreset, SmartFilters, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { pesosToCents } from '@/lib/money'
 import { type ExpenseFilters } from '@/lib/types/expenses'
 
