@@ -13,6 +13,7 @@ import {
   parseISO,
 } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
+import { clinicToday } from '@/lib/date-utils'
 
 export type DatePreset =
   | 'today'
@@ -47,7 +48,7 @@ export function fromISODate(str: string): Date | null {
 
 // Get preset date range
 export function getPresetRange(preset: DatePreset): DateRange {
-  const today = new Date()
+  const today = clinicToday()
 
   switch (preset) {
     case 'today':
@@ -107,7 +108,7 @@ export function getPresetRange(preset: DatePreset): DateRange {
 export function detectPreset(range: DateRange): DatePreset {
   if (!range.from && !range.to) return 'allTime'
   // How the dashboard writes "all time"
-  if (range.from === '2020-01-01' && range.to === toISODate(new Date())) return 'allTime'
+  if (range.from === '2020-01-01' && range.to === toISODate(clinicToday())) return 'allTime'
 
   // On the last day of the week, the month or the year both names are true, and the calendar one is what people say
   const presets: DatePreset[] = [

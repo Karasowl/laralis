@@ -114,17 +114,20 @@ describe('a new category', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('does not take the place of the one chosen after closing its window', async () => {
+  it.each([
+    ['does not take the place of the one that was chosen', 'Láser', 0],
+    ['fills the field that is still empty', undefined, 1],
+  ])('that arrives after closing its window %s', async (_name, value, choices) => {
     let arrive = () => {}
     const made = await create()
     create = () => new Promise((resolve) => { arrive = () => resolve(made) })
-    await open()
+    await open({ value })
     await writeNew('Estética')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await act(async () => arrive())
 
-    expect(onValueChange).not.toHaveBeenCalled()
+    expect(onValueChange).toHaveBeenCalledTimes(choices)
     expect(toast.success).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('combobox'))
     expect(names()).toContain('Estética')

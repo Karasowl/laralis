@@ -39,13 +39,14 @@ export function FilterControl({ config, value, onChange }: FilterControlProps) {
 }
 
 // Date Range Filter - Using new DateRangePicker with presets
-function DateRangeFilter({ value, onChange }: FilterControlProps) {
+function DateRangeFilter({ config, value, onChange }: FilterControlProps) {
   const handleChange = (range: { from: string; to: string }) => {
     onChange(range)
   }
 
   return (
     <DateRangePicker
+      name={config.label}
       value={value || { from: '', to: '' }}
       onChange={handleChange}
       showPresetLabel={true}
@@ -301,8 +302,9 @@ function ChoiceFilter({ label, options, value, onChange }: {
 
 // Granularity Filter
 function GranularityFilter({ config, value, onChange }: FilterControlProps) {
-  const t = useTranslations('dashboardComponents.dateFilter')
-  const options = (['day', 'week', 'month'] as Granularity[]).map((option) => ({ value: option, label: t(`granularity.${option}`) }))
+  // The same names as the buttons of the chart, which choose the same thing
+  const t = useTranslations('dashboard')
+  const options = (['day', 'week', 'biweek', 'month'] as const satisfies readonly Granularity[]).map((option) => ({ value: option, label: t(option) }))
   return <ChoiceFilter label={config.label} options={options} value={value || 'day'} onChange={onChange} />
 }
 

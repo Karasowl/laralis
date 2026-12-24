@@ -76,7 +76,9 @@ export function formatDate(
   locale: 'en' | 'es' = 'es'
 ): string {
   // Parse string dates as local to avoid timezone issues
-  const dateObj = typeof date === 'string' ? parseLocalDate(date) : date;
+  const dateObj = date instanceof Date ? date : parseLocalDate(String(date ?? ''));
+  // Intl throws with a date that cannot be read, and one bad row would take down the whole screen
+  if (Number.isNaN(dateObj.getTime())) return '-';
   const localeCode = locale === 'es' ? 'es-MX' : 'en-US';
 
   return new Intl.DateTimeFormat(localeCode, {

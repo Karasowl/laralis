@@ -8,10 +8,13 @@ import { CloseOnBack } from "./close-on-back"
 
 const Drawer = ({
   shouldScaleBackground = true,
+  // Without it the keyboard goes on in the page behind
+  autoFocus = true,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    autoFocus={autoFocus}
     {...props}
   />
 )

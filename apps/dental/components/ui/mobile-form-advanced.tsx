@@ -107,6 +107,7 @@ export function TouchRadioGroup({
           <button
             key={option.value}
             type="button"
+            aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
             className={cn(
               'w-full min-h-[56px] px-4 py-3',

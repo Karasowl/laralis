@@ -24,6 +24,7 @@ interface SmartFiltersProps {
 
 export function SmartFilters({ filters, values, onChange, className }: SmartFiltersProps) {
   const tFilters = useTranslations('filters')
+  const bar = React.useRef<HTMLDivElement>(null)
 
   const activeFiltersCount = React.useMemo(
     () => filters.filter((filter) => isFilterActive(filter, values[filter.key])).length,
@@ -61,6 +62,8 @@ export function SmartFilters({ filters, values, onChange, className }: SmartFilt
       }
     })
     onChange(defaults)
+    // This button goes away, and the keyboard would start again from the top of the page
+    bar.current?.querySelector('button')?.focus()
   }
 
   const updateFilter = (key: string, value: any) => {
@@ -68,7 +71,7 @@ export function SmartFilters({ filters, values, onChange, className }: SmartFilt
   }
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div ref={bar} className={cn('flex flex-wrap items-center gap-2', className)}>
       {/* Filter Icon with Count */}
       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <Filter className="h-4 w-4" />

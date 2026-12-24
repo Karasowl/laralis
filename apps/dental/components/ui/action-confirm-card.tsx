@@ -99,8 +99,8 @@ export function ActionConfirmCard({ suggestion, clinic, saving, problem, onConfi
           <p className="text-sm text-muted-foreground">{t('actions.suggestion')}</p>
           <h3 id={titleId} className="break-words text-lg font-semibold">
             {t(`actions.names.${action}`)}
-            {preview.subject && `: ${preview.subject}`}
-            {changes.length > 1 && changes[0].label && ` (${changes.length})`}
+            {preview.subject && <span>{`: ${preview.subject}`}</span>}
+            {changes.length > 1 && changes[0].label && <span>{` (${changes.length})`}</span>}
           </h3>
         </div>
 
@@ -156,7 +156,9 @@ export function ActionConfirmCard({ suggestion, clinic, saving, problem, onConfi
               ) : (
                 <CheckCircle className="mr-2 h-4 w-4 shrink-0" />
               )}
-              {saving ? t(savesData ? 'actions.executing' : 'actions.running') : t(problem ? 'actions.retry' : 'actions.confirm')}
+              <span>
+                {saving ? t(savesData ? 'actions.executing' : 'actions.running') : t(problem ? 'actions.retry' : 'actions.confirm')}
+              </span>
             </Button>
           )}
           <Button

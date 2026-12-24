@@ -45,4 +45,11 @@ describe('CrudPageLayout', () => {
 
     expect(screen.getAllByRole('button', { name: 'actions' })).toHaveLength(1)
   })
+
+  it('lets the person add while the list is still loading', () => {
+    useScreen(false)
+    render(<CrudPageLayout title="Insumos" items={[]} loading columns={columns} onAdd={() => {}} addButtonLabel="Agregar" />)
+
+    expect(screen.getByRole('button', { name: 'Agregar' })).toBeTruthy()
+  })
 })

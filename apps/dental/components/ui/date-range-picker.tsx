@@ -19,6 +19,8 @@ const PRESETS = [
 const EMPTY: DateRange = { from: '', to: '' }
 
 export interface DateRangePickerProps {
+  /** Which date it is, like the first visit. The button shows it while no period is chosen */
+  name?: string
   value?: DateRange
   onChange: (value: DateRange, preset?: DatePreset) => void
   /** By default, the language of the app. */
@@ -33,6 +35,7 @@ export interface DateRangePickerProps {
 }
 
 export function DateRangePicker({
+  name,
   value = EMPTY,
   onChange,
   locale: givenLocale,
@@ -71,9 +74,12 @@ export function DateRangePicker({
   // A single day is a range of one day
   const apply = () => choose({ from: draft.from, to: draft.to || draft.from }, 'custom')
 
-  const label = !hasValue
+  const windowTitle = name ?? tFilters('dateRange')
+  const period = !hasValue
     ? (showPresetLabel ? t('allTime') : tFilters('dateRange'))
     : (preset !== 'custom' && showPresetLabel ? t(preset) : formatRange(value, locale)) || tFilters('dateRange')
+
+  const isEmpty = !value.from && !value.to
 
   const selected = React.useMemo(() => {
     const from = fromISODate(draft.from)
@@ -85,6 +91,7 @@ export function DateRangePicker({
       type="button"
       variant="outline"
       size="sm"
+      aria-label={name && `${name}: ${period}`}
       className={cn(
         'h-8 justify-start border-dashed text-left font-normal',
         isMobile && 'h-9',
@@ -93,7 +100,7 @@ export function DateRangePicker({
       )}
     >
       <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-      <span className="max-w-[180px] truncate">{label}</span>
+      <span className="max-w-[180px] truncate">{(isEmpty && name) || period}</span>
       {isMobile && hasValue ? (
         // A shortcut for the finger. With a keyboard or a screen reader, "Clear" is inside
         <span
@@ -168,7 +175,7 @@ export function DateRangePicker({
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
         <DrawerContent className="max-h-[92dvh]" aria-describedby={undefined}>
           <DrawerHeader>
-            <DrawerTitle>{tFilters('dateRange')}</DrawerTitle>
+            <DrawerTitle>{windowTitle}</DrawerTitle>
           </DrawerHeader>
           {content}
           {footer}
@@ -181,7 +188,7 @@ export function DateRangePicker({
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        aria-label={tFilters('dateRange')}
+        aria-label={windowTitle}
         className="flex w-auto max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0"
         align={align}
         side="bottom"

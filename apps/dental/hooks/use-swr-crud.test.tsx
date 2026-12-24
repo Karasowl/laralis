@@ -70,6 +70,22 @@ describe('useSwrCrud', () => {
     expect(result.current.isSubmitting).toBe(false)
   })
 
+  it('gives the form back with a slow connection, without waiting for the whole list', async () => {
+    const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
+    await waitFor(() => expect(names(result.current.items)).toEqual(['Ana']))
+
+    let arrive = () => {}
+    api.on(PATIENTS, () => new Promise((resolve) => { arrive = () => resolve({ body: { data: rows.north } }) }))
+    await act(async () => {
+      expect(await result.current.handleCreate({ name: 'Luis' })).toBe(true)
+    })
+    expect(result.current.isSubmitting).toBe(false)
+    expect(names(result.current.items)).toEqual(['Ana'])
+
+    await act(async () => arrive())
+    await waitFor(() => expect(names(result.current.items)).toEqual(['Ana', 'Luis']))
+  })
+
   it('removes the row and closes the question after deleting', async () => {
     const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
     await waitFor(() => expect(result.current.items).toHaveLength(1))

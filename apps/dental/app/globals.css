@@ -122,6 +122,12 @@
     .no-print {
       display: none !important;
     }
+
+    /* Browsers leave out the backgrounds, and with them the dots that say what each colour of a chart is */
+    [style*="background-color"] {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 }
 

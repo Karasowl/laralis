@@ -24,7 +24,7 @@ export function MobileHeader({
 
   return (
     <header className={cn(
-      "lg:hidden fixed top-0 left-0 right-0 z-40 bg-background border-b",
+      "no-print lg:hidden fixed top-0 left-0 right-0 z-40 bg-background border-b",
       className
     )}>
       <div className="flex h-16 items-center justify-between gap-[8px] px-[16px]">

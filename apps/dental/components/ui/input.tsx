@@ -28,7 +28,8 @@ function useNumberDraft({ type, value, onChange, onBlur }: InputProps) {
   if (!active) return { value, onChange, onBlur };
 
   return {
-    value: draft ?? value,
+    // As text, because 0650 and 650 are the same number and the zero would stay on screen
+    value: draft ?? (typeof value === 'number' ? String(value) : value),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       typing.current = true;
       setDraft(event.target.value);

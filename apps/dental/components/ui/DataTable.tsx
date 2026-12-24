@@ -75,6 +75,7 @@ function DataTable<T extends { id?: string | number }>({
 }: DataTableProps<T>) {
   const t = useTranslations('common');
   const topRef = React.useRef<HTMLDivElement>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
   const [searchValue, setSearchValue] = React.useState("");
   const [pageIndex, setPageIndex] = React.useState(0);
   const [isMobile, setIsMobile] = React.useState(false);
@@ -192,6 +193,7 @@ function DataTable<T extends { id?: string | number }>({
           <div className="relative group flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
             <input
+              ref={searchRef}
               type="text"
               placeholder={searchPlaceholder || t('search')}
               aria-label={searchPlaceholder || t('search')}
@@ -203,7 +205,11 @@ function DataTable<T extends { id?: string | number }>({
               <button
                 type="button"
                 aria-label={t('clearSearch')}
-                onClick={() => changeSearch("")}
+                onClick={() => {
+                  changeSearch("");
+                  // The button goes away, and what is typed next would go nowhere
+                  searchRef.current?.focus();
+                }}
                 className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
               >
                 <X className="h-4 w-4" />

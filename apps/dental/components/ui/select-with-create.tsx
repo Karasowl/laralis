@@ -67,6 +67,9 @@ interface CreateField {
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** How many options are drawn at once. A clinic has hundreds of patients, and a slow phone froze while it drew them all */
+const OPTIONS_AT_ONCE = 50;
+
 export function SelectWithCreate({
   options,
   value,
@@ -92,6 +95,7 @@ export function SelectWithCreate({
   const formId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
+  const [drawn, setDrawn] = React.useState(OPTIONS_AT_ONCE);
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
   // Force remount of creation content each time the modal opens
   // This guarantees fresh, empty state for wizards/forms
@@ -101,13 +105,33 @@ export function SelectWithCreate({
   const [localOptions, setLocalOptions] = React.useState<SelectOption[]>([]);
   // The window that is open to create something, and nothing once it closes
   const createWindow = React.useRef<object | null>(null);
-  React.useEffect(() => () => { createWindow.current = null }, []);
+  const isMounted = React.useRef(false);
+  React.useEffect(() => {
+    isMounted.current = true
+    return () => { isMounted.current = false }
+  }, []);
+  const chosen = React.useRef(value);
+  chosen.current = value;
 
   const changeCreateModal = React.useCallback((next: boolean) => {
     createWindow.current = next ? {} : null
     if (next) setCreateModalKey((k) => k + 1)
     setCreateModalOpen(next)
   }, [])
+
+  /**
+   * What was created is chosen while its own window is still open. If the person got tired of waiting and
+   * closed it, there may be another one chosen, or another window open: then it only fills an empty field.
+   */
+  const receive = (option: SelectOption, askedFrom: object | null) => {
+    if (!isMounted.current) return
+    const isItsWindow = askedFrom !== null && createWindow.current === askedFrom
+    // Persist locally to show immediately
+    setLocalOptions(prev => (prev.some(p => p.value === option.value) ? prev : [{ value: option.value, label: option.label }, ...prev]))
+    if (isItsWindow || !chosen.current) onValueChange(option.value)
+    try { onCreatedOption?.(option) } catch {}
+    if (isItsWindow) changeCreateModal(false)
+  }
 
   const computedOptions = React.useMemo(() => {
     const map = new Map<string, SelectOption>();
@@ -129,7 +153,13 @@ export function SelectWithCreate({
   const handleOpenChange = React.useCallback((next: boolean) => {
     setOpen(next)
     if (!next) setSearch('')
+    setDrawn(OPTIONS_AT_ONCE)
   }, [])
+
+  const drawMoreNearTheEnd = ({ currentTarget: list }: React.UIEvent<HTMLElement>) => {
+    const left = list.scrollHeight - list.scrollTop - list.clientHeight
+    if (left <= list.clientHeight && drawn < filteredOptions.length) setDrawn(drawn + OPTIONS_AT_ONCE)
+  }
 
   const handleCreateClick = React.useCallback(() => {
     // Cerrar popover primero para evitar superposición Popover+Dialog
@@ -156,18 +186,7 @@ export function SelectWithCreate({
     const askedFrom = createWindow.current;
     
     try {
-      const newOption = await onCreateSubmit(formData);
-      
-      // Persist locally to show immediately
-      try {
-        setLocalOptions(prev => (prev.some(p => p.value === newOption.value) ? prev : [{ value: newOption.value, label: newOption.label }, ...prev]))
-      } catch {}
-      // Seleccionar automáticamente la nueva opción. Si la ventana ya se cerró, puede haber otra elegida
-      if (createWindow.current === askedFrom) {
-        onValueChange(newOption.value);
-        try { onCreatedOption?.(newOption) } catch {}
-        changeCreateModal(false);
-      }
+      receive(await onCreateSubmit(formData), askedFrom);
       toast.success(tCommon('createSuccess', { entity: capitalize(entityName) }));
     } catch (error) {
       console.error('Error creating item:', error);
@@ -217,15 +236,21 @@ export function SelectWithCreate({
             <CommandInput
               placeholder={searchPlaceholder || tCommon('search')}
               value={search}
-              onValueChange={setSearch}
+              onValueChange={(text) => {
+                setSearch(text)
+                setDrawn(OPTIONS_AT_ONCE)
+              }}
               className="h-12 text-base sm:h-10 sm:text-sm"
             />
-            <CommandList className="min-h-0 max-h-[50vh] flex-1 overscroll-contain sm:max-h-[400px]">
+            <CommandList
+              onScroll={drawMoreNearTheEnd}
+              className="min-h-0 max-h-[50vh] flex-1 overscroll-contain sm:max-h-[400px]"
+            >
               <CommandEmpty>
                 {emptyText || tCommon('noResults')}
               </CommandEmpty>
               <CommandGroup>
-                {filteredOptions.map((option) => (
+                {filteredOptions.slice(0, drawn).map((option) => (
                   <CommandItem
                     key={option.value}
                     value={option.value}
@@ -281,17 +306,11 @@ export function SelectWithCreate({
             // eslint-disable-next-line @typescript-eslint/no-var-requires
             const Mod = require('@/components/services/ServiceQuickWizard')
             const Wizard = Mod.ServiceQuickWizard as any
+            const openedIn = createWindow.current
             return (
               <Wizard
                 key={createModalKey}
-                onDone={(opt: any) => {
-                  try {
-                    setLocalOptions(prev => (prev.some(p => p.value === opt.value) ? prev : [{ value: opt.value, label: opt.label }, ...prev]))
-                  } catch {}
-                  onValueChange(opt.value)
-                  try { onCreatedOption?.({ value: opt.value, label: opt.label }) } catch {}
-                  changeCreateModal(false)
-                }}
+                onDone={(opt: any) => receive({ value: opt.value, label: opt.label }, openedIn)}
                 onCancel={() => changeCreateModal(false)}
               />
             )

@@ -171,7 +171,7 @@ describe('FormModal', () => {
     })
   })
 
-  function Patient({ onClose }: { onClose: () => void }) {
+  function Patient({ onClose, asksToDiscard }: { onClose: () => void; asksToDiscard?: boolean }) {
     const [open, setOpen] = useState(true)
     const [source, setSource] = useState('Elegir')
     return (
@@ -182,6 +182,7 @@ describe('FormModal', () => {
           if (!next) onClose()
         }}
         title="Crear paciente"
+        asksToDiscard={asksToDiscard}
       >
         <input aria-label="Nombre" />
         <button type="button" role="combobox" aria-expanded="false" aria-controls="list" onClick={() => setSource('Campaña')}>
@@ -204,6 +205,19 @@ describe('FormModal', () => {
     expect(screen.getByText('discardChanges.title')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'discardChanges.confirm' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the question to a screen that already asks, so it is heard once', () => {
+    const onClose = vi.fn()
+    render(<Patient onClose={onClose} asksToDiscard={false} />)
+
+    const name = screen.getByLabelText('Nombre')
+    fireEvent.pointerDown(name)
+    fireEvent.input(name, { target: { value: 'Lucía' } })
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+
+    expect(screen.queryByText('discardChanges.title')).toBeNull()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

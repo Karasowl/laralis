@@ -151,7 +151,7 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
               </div>
             )}
             
-            {onAdd && (items.length > 0 || searchValue) && (
+            {onAdd && (loading || items.length > 0 || searchValue) && (
               <Button onClick={onAdd} className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 {addButtonLabel || t('common.add')}

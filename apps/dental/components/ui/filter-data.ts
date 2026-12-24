@@ -8,7 +8,7 @@ import type { DateRange } from './date-range'
 export type FilterType = 'date-range' | 'select' | 'multi-select' | 'number-range' | 'granularity' | 'comparison' | 'boolean'
 
 // Granularity and Comparison types
-export type Granularity = 'day' | 'week' | 'month'
+export type Granularity = 'day' | 'week' | 'biweek' | 'month'
 export type ComparisonPeriod = 'none' | 'previous' | 'lastYear'
 
 export interface FilterOption {

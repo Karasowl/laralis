@@ -1,6 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DataTable } from './DataTable'
+import { SearchInput } from './search-input'
+
+it.each([
+  ['a table', <DataTable key="table" data={[{ id: '1', name: 'Ana' }]} columns={[{ key: 'name', label: 'Name' }]} searchKey="name" />],
+  ['a list', <SearchInput key="list" />],
+])('goes on in the search of %s after clearing it', (_name, search) => {
+  render(search)
+  const box = screen.getByRole('textbox')
+  fireEvent.change(box, { target: { value: 'zzz' } })
+  fireEvent.click(screen.getByRole('button', { name: 'clearSearch' }))
+
+  expect((box as HTMLInputElement).value).toBe('')
+  expect(document.activeElement).toBe(box)
+})
 
 describe('DataTable sticky actions', () => {
   it('keeps the desktop actions column pinned without mounting the hidden mobile copy', () => {

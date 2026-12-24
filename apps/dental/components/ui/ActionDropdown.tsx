@@ -57,7 +57,7 @@ export function ActionDropdown({
               className={action.variant === 'destructive' ? 'text-destructive focus:text-destructive' : ''}
             >
               {action.icon && <span className="mr-2">{action.icon}</span>}
-              {action.label}
+              <span>{action.label}</span>
             </DropdownMenuItem>
           </div>
         ))}

@@ -34,6 +34,7 @@ export function SearchInput({
   const t = useTranslations('common');
   const [internalValue, setInternalValue] = React.useState('');
   const value = controlledValue ?? internalValue;
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const debounceTimerRef = React.useRef<NodeJS.Timeout>();
 
   const handleChange = (newValue: string) => {
@@ -59,6 +60,8 @@ export function SearchInput({
 
   const handleClear = () => {
     handleChange('');
+    // The button goes away, and what is typed next would go nowhere
+    inputRef.current?.focus();
   };
 
   // Cleanup on unmount
@@ -74,6 +77,7 @@ export function SearchInput({
     <div className={cn('relative', containerClassName)}>
       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
       <Input
+        ref={inputRef}
         type="text"
         value={value}
         onChange={(e) => handleChange(e.target.value)}

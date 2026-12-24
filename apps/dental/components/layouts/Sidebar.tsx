@@ -96,7 +96,7 @@ export function Sidebar({
         <TooltipTrigger asChild>{link}</TooltipTrigger>
         <TooltipContent side="right">
           {item.label}
-          {item.badge && ` (${item.badge})`}
+          {item.badge && <span>{` (${item.badge})`}</span>}
         </TooltipContent>
       </Tooltip>
     )

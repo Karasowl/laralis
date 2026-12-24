@@ -71,6 +71,8 @@ interface FormModalProps {
   className?: string;
   // Radix Dialog modal prop (blocks background scroll when true)
   modal?: boolean;
+  /** False when the screen asks before throwing away what was written, or the person would be asked twice */
+  asksToDiscard?: boolean;
 }
 
 export function FormModal({
@@ -89,6 +91,7 @@ export function FormModal({
   maxWidth = 'lg',
   className,
   modal = true,
+  asksToDiscard = true,
 }: FormModalProps) {
   const t = useTranslations('common');
   // Track which button triggered the submit (for showing correct spinner)
@@ -113,7 +116,7 @@ export function FormModal({
 
   // X, Escape, the Back button and dragging the window can happen by accident. "Cancel" cannot.
   const handleOpenChange = (next: boolean) => {
-    if (!next && isChanged() && !busy) setAskingToDiscard(true);
+    if (!next && asksToDiscard && isChanged() && !busy) setAskingToDiscard(true);
     else onOpenChange(next);
   };
 
@@ -186,13 +189,13 @@ export function FormModal({
                 className="w-full aria-disabled:opacity-50 sm:w-auto"
               >
                 {activeSubmit === 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {secondaryAction.label}
+                <span>{secondaryAction.label}</span>
               </Button>
             )}
             {/* A disabled button would lose the keyboard, and after a failure it would start again from the first field */}
             <Button type="submit" aria-disabled={busy} className="w-full aria-disabled:opacity-50 sm:w-auto">
               {busy && activeSubmit !== 'secondary' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {submitLabel || t('save')}
+              <span>{submitLabel || t('save')}</span>
             </Button>
           </MobileModalFooter>
         </form>

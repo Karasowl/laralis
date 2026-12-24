@@ -60,6 +60,8 @@ interface SwrCrudActions<T> {
 }
 
 const SEARCH_DELAY_MS = 300
+/** The form closes when the list already has the change, but it does not wait for all of a slow download. */
+const LIST_WAIT_MS = 1000
 
 // Some hooks name their rows in English. The notices are read by the person.
 const ENTITY_KEYS: Record<string, string> = {
@@ -147,7 +149,9 @@ export function useSwrCrud<T extends { id: string; name?: string }>(
         return false
       }
       toast.success(t(done, { entity }))
-      await refresh()
+      const listArrives = refresh()
+      // A deleted row that is still on screen could be deleted again
+      await (method === 'DELETE' ? listArrives : Promise.race([listArrives, pause(LIST_WAIT_MS)]))
       return true
     },
     [entity, refresh, t]
@@ -267,6 +271,8 @@ function useCrudDialogs<T>() {
     reset: closeDialog,
   }
 }
+
+const pause = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms) })
 
 function useDebounced(value: string, delay: number): string {
   const [settled, setSettled] = useState(value)
