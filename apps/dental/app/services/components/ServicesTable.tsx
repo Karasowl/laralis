@@ -220,7 +220,7 @@ export function ServicesTable<T extends ListedService>({
                 aria-label={t('search_services')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-11 w-full rounded-lg border border-input bg-background pl-10 pr-11 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+                className="h-11 w-full rounded-lg border border-border bg-background pl-10 pr-11 text-sm shadow-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
               />
               {search && (
                 <button

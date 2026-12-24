@@ -97,7 +97,7 @@ export function DiscountDialog({
                 // The amount follows other rules with each kind, so its error has to be worked out again
                 {...form.register('discount_type', { deps: ['discount_value'] })}
                 {...errorProps('discount_type')}
-                className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="none">{t('discount_types.none')}</option>
                 <option value="percentage">{t('discount_types.percentage')}</option>
@@ -119,7 +119,7 @@ export function DiscountDialog({
                     inputMode="decimal"
                     step="any"
                     placeholder={type === 'percentage' ? '10' : '50'}
-                    className={type === 'fixed' ? 'pl-8' : 'pr-8'}
+                    className={cn('border-border', type === 'fixed' ? 'pl-8' : 'pr-8')}
                     {...form.register('discount_value')}
                     {...errorProps('discount_value')}
                   />
@@ -136,7 +136,7 @@ export function DiscountDialog({
               <Textarea
                 id={`${id}-reason`}
                 rows={2}
-                className="min-h-[60px]"
+                className="min-h-[60px] border-border"
                 placeholder={t('discount_reason_placeholder')}
                 aria-describedby={`${id}-reason-help`}
                 {...form.register('discount_reason')}
