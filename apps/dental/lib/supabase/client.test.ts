@@ -94,7 +94,11 @@ describe('browser auth resolution', () => {
     it('closes the session of this device, and says that it cannot close the others', async () => {
       answer({ ok: true })
       expect((await createClient().auth.signOut()).error).toBeNull()
-      expect(fetch).toHaveBeenCalledWith('/api/auth/convex-logout', { method: 'POST' })
+      // First the library, the only one that can clear its cookies outside of localhost.
+      expect(vi.mocked(fetch).mock.calls).toEqual([
+        ['/api/auth', { method: 'POST', body: JSON.stringify({ action: 'auth:signOut', args: {} }) }],
+        ['/api/auth/convex-logout', { method: 'POST' }],
+      ])
 
       vi.mocked(fetch).mockClear()
       expect((await createClient().auth.signOut({ scope: 'others' })).error).toBeInstanceOf(Error)

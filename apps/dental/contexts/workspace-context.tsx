@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ApiError, SESSION_URL, getJson, getJsonNow, requestErrorMessage, setSignedIn } from '@/lib/api/browser';
 import { useOnScreen } from '@/lib/api/browser-cache';
+import { closeSession } from '@/lib/auth/close-session';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
 import { storedClinicId, storedWorkspaceId } from './active-clinic';
 import { useActiveClinic } from './use-active-clinic';
@@ -194,7 +195,7 @@ function withRow<T extends { id: string }>(rows: T[], row: T | undefined): T[] {
 
 /** Leaves the session here and in the server, and loads the login page anew so nothing stays in memory. */
 async function signOut() {
-  await fetch('/api/auth/convex-logout', { method: 'POST' }).catch(() => null);
+  await closeSession().catch(() => null);
   try {
     for (const cookie of document.cookie.split(';')) {
       const name = cookie.split('=')[0].trim();
@@ -208,13 +209,19 @@ async function signOut() {
   window.location.href = '/auth/login';
 }
 
-/** When the session ends, here or in another tab, the data of the person cannot stay on screen. */
+/** When the session ends or passes to somebody else, here or in another tab, nothing of the person can stay. */
 function useSignedOutCleanup(session: WorkspaceSession | null | undefined, pathname: string) {
-  const wasSignedIn = useRef(false);
+  const lastUserId = useRef<string>();
   useEffect(() => {
     if (session === undefined) return;
     setSignedIn(session !== null);
-    if (session === null && wasSignedIn.current && isAppPath(pathname)) window.location.assign('/auth/login');
-    wasSignedIn.current = session !== null;
+    const previous = lastUserId.current;
+    if (session === null) {
+      if (previous && isAppPath(pathname)) window.location.assign('/auth/login');
+      return;
+    }
+    lastUserId.current = session.user.id;
+    // Each screen keeps what it loaded, so the whole page is loaded again.
+    if (previous && previous !== session.user.id) window.location.reload();
   }, [session, pathname]);
 }

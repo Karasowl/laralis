@@ -211,4 +211,34 @@ describe('WorkspaceProvider', () => {
     expect(result.current).toMatchObject({ user: null, currentClinic: null, clinics: [] })
     expect(assign).toHaveBeenCalledWith('/auth/login')
   })
+
+  it('starts from nothing when somebody else signs in from another tab', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { origin: window.location.origin, reload })
+    const { result } = renderHook(useEverything, { wrapper })
+    await waitFor(() => expect(result.current.user).not.toBeNull())
+    await act(async () => result.current.refreshUser())
+    expect(reload).not.toHaveBeenCalled()
+
+    session = (clinicId) => ({ body: { ...sessionFor(clinicId), user: { id: 'assistant', user_metadata: {} } } })
+    await act(async () => result.current.refreshUser())
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the session here and in Convex, and leaves nothing behind', async () => {
+    const place = { origin: window.location.origin, href: '', assign: vi.fn() }
+    vi.stubGlobal('location', place)
+    api.on('/api/auth', { body: null }).on('/api/auth/convex-logout', { body: { ok: true } })
+    const { result } = renderHook(useEverything, { wrapper })
+    await waitFor(() => expect(result.current.user).not.toBeNull())
+    localStorage.setItem('selectedClinicId', 'north')
+
+    await act(async () => result.current.signOut())
+    expect(api.requests.filter((request) => request.includes('/auth'))).toEqual([
+      'POST /api/auth',
+      'POST /api/auth/convex-logout',
+    ])
+    expect(localStorage.length).toBe(0)
+    expect(place.href).toBe('/auth/login')
+  })
 })

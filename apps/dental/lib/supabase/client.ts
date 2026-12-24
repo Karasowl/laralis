@@ -1,3 +1,4 @@
+import { closeSession } from '@/lib/auth/close-session'
 import { createBrowserClient } from '@/lib/supabase/browser-client'
 
 const AUTH_SYNC_METHODS = new Set([
@@ -47,7 +48,7 @@ function createConvexOnlyBrowserClient() {
       // Only this session can be closed from here. The ones of other devices cannot.
       signOut: async (options?: { scope?: string }) => {
         if (options?.scope === 'others') return missing()
-        await fetch('/api/auth/convex-logout', { method: 'POST' })
+        await closeSession()
         return { error: null }
       },
       resetPasswordForEmail: missing,
