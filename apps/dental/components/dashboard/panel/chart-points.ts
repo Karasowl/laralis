@@ -24,10 +24,8 @@ export function pointDays(range: PeriodRange, granularity: Granularity, count: n
     .map(({ start: first, end: last }) => [parseLocalDate(first), parseLocalDate(last)])
 }
 
-/** The two halves of each month of the period. */
-function halfMonths(range: PeriodRange): [Date, Date][] {
-  const from = parseLocalDate(range.from)
-  const to = parseLocalDate(range.to)
+/** The two halves of each month that the period touches. */
+function halfMonths(from: Date, to: Date): [Date, Date][] {
   const halves: [Date, Date][] = []
   const year = from.getFullYear()
   for (let month = from.getMonth(); new Date(year, month, 1) <= to; month += 1) {
@@ -37,6 +35,22 @@ function halfMonths(range: PeriodRange): [Date, Date][] {
     )
   }
   return halves
+}
+
+/**
+ * The route may send both halves of a month when the period only touches one. The
+ * other comes at zero, and that is not what those days brought in.
+ */
+function touchedHalves<T>(points: T[], range: PeriodRange): { points: T[]; days: [Date, Date][] } {
+  const from = parseLocalDate(range.from)
+  const to = parseLocalDate(range.to)
+  const halves = halfMonths(from, to)
+  const isTouched = ([first, last]: [Date, Date]) => first <= to && last >= from
+
+  return {
+    points: points.length === halves.length ? points.filter((_, index) => isTouched(halves[index])) : points,
+    days: halves.filter(isTouched).map(([first, last]) => [first < from ? from : first, last > to ? to : last]),
+  }
 }
 
 function pointLabels(days: [Date, Date][], granularity: ChartGranularity, locale: string): string[] {
@@ -62,10 +76,12 @@ export function labelPoints<T extends { month: string }>(
   granularity: ChartGranularity,
   locale: string
 ): T[] {
-  const days = granularity === 'biweek' ? halfMonths(range) : pointDays(range, granularity, points.length)
-  if (days.length !== points.length) return points
+  const { points: shown, days } = granularity === 'biweek'
+    ? touchedHalves(points, range)
+    : { points, days: pointDays(range, granularity, points.length) }
+  if (days.length !== shown.length) return points
   const labels = pointLabels(days, granularity, locale)
-  return points.map((point, index) => ({ ...point, month: labels[index] }))
+  return shown.map((point, index) => ({ ...point, month: labels[index] }))
 }
 
 /** "All time" starts years before the clinic did, and those points squeeze the real ones. */

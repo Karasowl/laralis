@@ -17,7 +17,23 @@ describe('labelPoints', () => {
   it('names the days that a week and a half month add up, without leaving the period', () => {
     expect(names(labelPoints(points(5), may, 'week', 'es'))).toEqual(['1–3 may', '4–10 may', '11–17 may', '18–24 may', '25–31 may'])
     expect(names(labelPoints(points(2), may, 'biweek', 'es'))).toEqual(['1–15 may', '16–31 may'])
-    expect(names(labelPoints(points(2), { from: '2026-02-10', to: '2026-02-12' }, 'biweek', 'es'))).toEqual(['1–15 feb', '16–28 feb'])
+  })
+
+  it('leaves out the half months that the period does not touch, which come at zero', () => {
+    const inHalves = (count: number, from: string, to: string) => labelPoints(points(count), { from, to }, 'biweek', 'es')
+
+    expect(inHalves(2, '2026-05-01', '2026-05-15')).toEqual([{ month: '1–15 may', value: 0 }])
+    expect(inHalves(2, '2026-05-20', '2026-05-24')).toEqual([{ month: '20–24 may', value: 1 }])
+    expect(inHalves(2, '2026-05-10', '2026-05-16')).toEqual([{ month: '10–15 may', value: 0 }, { month: '16 may', value: 1 }])
+
+    const months = inHalves(8, '2026-02-20', '2026-05-10')
+    expect(names(months)).toEqual(['20–28 feb', '1–15 mar', '16–31 mar', '1–15 abr', '16–30 abr', '1–10 may'])
+    expect(months.map((point) => point.value)).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('reads a route that already sends only the half months of the period', () => {
+    const half = labelPoints(points(1), { from: '2026-05-10', to: '2026-05-14' }, 'biweek', 'es')
+    expect(half).toEqual([{ month: '10–14 may', value: 0 }])
   })
 
   it('adds the year only when two points would read the same', () => {
