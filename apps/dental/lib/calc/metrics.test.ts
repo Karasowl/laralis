@@ -6,6 +6,7 @@ import {
   completedBilledRevenueCents,
   compareValues,
   getPreviousPeriodRange,
+  getSamePeriodLastYear,
   normalizeCostCategory,
   prorateMonthlyAmountForRange,
 } from './metrics'
@@ -69,6 +70,14 @@ describe('metric contracts', () => {
   it('keeps the same number of days for ranges that are not whole months', () => {
     expect(getPreviousPeriodRange('2026-07-06', '2026-07-12')).toEqual({ from: '2026-06-29', to: '2026-07-05' })
     expect(getPreviousPeriodRange('2026-01-01', '2026-01-15')).toEqual({ from: '2025-12-17', to: '2025-12-31' })
+  })
+
+  it('compares February with the whole February of the year before', () => {
+    expect(getSamePeriodLastYear('2028-02-01', '2028-02-29')).toEqual({ from: '2027-02-01', to: '2027-02-28' })
+    expect(getSamePeriodLastYear('2029-02-01', '2029-02-28')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+    expect(getSamePeriodLastYear('2028-02-29', '2028-02-29')).toEqual({ from: '2027-02-28', to: '2027-02-28' })
+    expect(getSamePeriodLastYear('2026-05-01', '2026-05-31')).toEqual({ from: '2025-05-01', to: '2025-05-31' })
+    expect(getSamePeriodLastYear('2026-12-21', '2026-12-27')).toEqual({ from: '2025-12-21', to: '2025-12-27' })
   })
 
   it('maps planned and actual cost labels to stable categories', () => {

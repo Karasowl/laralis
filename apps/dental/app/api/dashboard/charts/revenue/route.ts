@@ -6,6 +6,7 @@ import { getLocale } from 'next-intl/server'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { buildChartPeriods, findBucketKey, type ChartGranularity } from '@/lib/calc/buckets'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
+import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
@@ -77,12 +78,17 @@ export async function GET(request: NextRequest) {
 
     let treatments: any[] = []
     let expenses: any[] = []
+    let firstRecord: string | null = null
 
     if (shouldReturnConvexData('dashboard')) {
       const [convexTreatments, convexExpenses] = await Promise.all([
         listConvexDocumentsByClinic('treatments', clinicId),
         listConvexDocumentsByClinic('expenses', clinicId),
       ])
+      firstRecord = firstRecordDate([
+        ...convexTreatments.map((row: any) => row.treatment_date),
+        ...convexExpenses.map((row: any) => row.expense_date),
+      ], formatDateToISO(now))
       treatments = convexTreatments.filter((row: any) => {
         const treatmentDate = String(row.treatment_date || '')
         return row.status === 'completed' && treatmentDate >= startISO && treatmentDate <= endISO
@@ -115,7 +121,8 @@ export async function GET(request: NextRequest) {
     }
 
     const locale = (await getLocale()) === 'en' ? 'en' : 'es'
-    const periods = buildChartPeriods(start, end, granularity, locale)
+    const chartStart = parseLocalDate(resolveAllTimeStart(startISO, { today: formatDateToISO(now), firstRecord }))
+    const periods = buildChartPeriods(chartStart, end, granularity, locale)
     const totals = new Map(periods.map(period => [period.key, { revenue: 0, expenses: 0 }]))
 
     for (const treatment of treatments) {

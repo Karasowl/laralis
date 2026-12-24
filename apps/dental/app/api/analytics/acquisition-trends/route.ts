@@ -6,9 +6,10 @@ import { buildAcquisitionTrend } from '@/lib/calc/acquisition-trend'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
-import { clinicToday, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,8 +38,19 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate')
 
     const today = clinicToday()
+    // "New patient" is defined by the date of the patient's FIRST treatment
+    // (the moment they actually came in), NOT patients.created_at. This
+    // matches the dashboard convention used across all marketing analytics.
+    const firstTreatmentDate = shouldReturnConvexData('treatments')
+      ? firstTreatmentDateByPatient(
+          await listConvexDocumentsByClinic('treatments', clinicContext.clinicId, 10000) as ImportedRecord[]
+        )
+      : await getFirstTreatmentDateByPatient(clinicContext.clinicId)
+
+    const todayISO = formatDateToISO(today)
+    const firstRecord = firstRecordDate(firstTreatmentDate.values(), todayISO)
     const rangeStart = startDate
-      ? parseLocalDate(startDate)
+      ? parseLocalDate(resolveAllTimeStart(startDate, { today: todayISO, firstRecord }))
       : new Date(today.getFullYear(), today.getMonth() - months + 1, 1)
     const requestedEnd = endDate ? parseLocalDate(endDate) : today
 
@@ -48,15 +60,6 @@ export async function GET(request: NextRequest) {
     // The days that have not come yet are not days without new patients
     const rangeEnd = requestedEnd > today && rangeStart <= today ? today : requestedEnd
     const buckets = buildBuckets(rangeStart, rangeEnd, granularity, locale)
-
-    // "New patient" is defined by the date of the patient's FIRST treatment
-    // (the moment they actually came in), NOT patients.created_at. This
-    // matches the dashboard convention used across all marketing analytics.
-    const firstTreatmentDate = shouldReturnConvexData('treatments')
-      ? firstTreatmentDateByPatient(
-          await listConvexDocumentsByClinic('treatments', clinicContext.clinicId, 10000) as ImportedRecord[]
-        )
-      : await getFirstTreatmentDateByPatient(clinicContext.clinicId)
 
     return NextResponse.json({
       granularity,

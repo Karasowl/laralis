@@ -80,6 +80,25 @@ export function getPreviousPeriodRange(
   }
 }
 
+/** Same dates one year before. Whole months stay whole, also around February 29. */
+export function getSamePeriodLastYear(
+  fromIso: string,
+  toIso: string
+): { from: string; to: string } {
+  const from = parseLocalDate(fromIso)
+  const to = parseLocalDate(toIso)
+  const lastDayOf = (year: number, month: number) => new Date(year, month + 1, 0).getDate()
+  const oneYearBefore = (date: Date, wholeMonth: boolean) => {
+    const lastDay = lastDayOf(date.getFullYear() - 1, date.getMonth())
+    const day = wholeMonth ? lastDay : Math.min(date.getDate(), lastDay)
+    return formatDateToISO(new Date(date.getFullYear() - 1, date.getMonth(), day))
+  }
+  return {
+    from: oneYearBefore(from, false),
+    to: oneYearBefore(to, wholeMonthsInRange(from, to) > 0),
+  }
+}
+
 export function prorateMonthlyAmountForRange(
   monthlyCents: number,
   fromIso: string,

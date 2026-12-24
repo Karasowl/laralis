@@ -9,9 +9,10 @@ import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { buildCacTrend } from '@/lib/calc/cac-trend'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
+import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
-import { clinicToday, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,10 +83,19 @@ export async function GET(request: NextRequest) {
     const endDateParam = searchParams.get('endDate')
     const months = parseInt(searchParams.get('months') || '12', 10)
 
+    const { expenses, categories, firstTreatmentDate } = shouldReturnConvexData('expenses')
+      ? await getCacTrendRowsFromConvex(clinicId)
+      : await getCacTrendRowsFromSupabase(clinicId)
+
     const today = clinicToday()
     const hasRange = startDateParam && endDateParam
+    const todayISO = formatDateToISO(today)
+    const firstRecord = firstRecordDate(
+      [...Array.from(firstTreatmentDate.values()), ...expenses.map(expense => expense.expense_date)],
+      todayISO
+    )
     const rangeStart = hasRange
-      ? parseLocalDate(startDateParam)
+      ? parseLocalDate(resolveAllTimeStart(startDateParam, { today: todayISO, firstRecord }))
       : new Date(today.getFullYear(), today.getMonth() - months, today.getDate())
     const requestedEnd = hasRange ? parseLocalDate(endDateParam) : today
 
@@ -94,10 +104,6 @@ export async function GET(request: NextRequest) {
     // The days of the month that have not come yet have no cost to show
     const rangeEnd = requestedEnd > today && rangeStart <= today ? today : requestedEnd
     const buckets = buildBuckets(rangeStart, rangeEnd, granularity, locale)
-
-    const { expenses, categories, firstTreatmentDate } = shouldReturnConvexData('expenses')
-      ? await getCacTrendRowsFromConvex(clinicId)
-      : await getCacTrendRowsFromSupabase(clinicId)
 
     const { trend, summary } = buildCacTrend({
       buckets,

@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
-import { getPreviousPeriodRange } from '@/lib/calc/metrics'
+import { getPreviousPeriodRange, getSamePeriodLastYear } from '@/lib/calc/metrics'
+import { ALL_TIME_START } from '@/lib/calc/period'
 
 // Types moved here to avoid circular dependency with DateFilterBar
 export type DatePeriod = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'allTime' | 'custom'
@@ -122,14 +122,10 @@ export function useDateFilter(): UseDateFilterReturn {
       }
 
       case 'allTime': {
-        // All time: from a very old date to today
-        // Using 2020-01-01 as a reasonable start for dental clinic data
-        const firstDay = new Date(2020, 0, 1)
-        const lastDay = new Date(year, month, day)
-
+        // The routes start "all time" at the first record of the clinic
         return {
-          from: formatDate(firstDay),
-          to: formatDate(lastDay)
+          from: ALL_TIME_START,
+          to: formatDate(new Date(year, month, day))
         }
       }
 
@@ -144,26 +140,13 @@ export function useDateFilter(): UseDateFilterReturn {
       return undefined
     }
 
-    const from = parseLocalDate(currentRange.from)
-    const to = parseLocalDate(currentRange.to)
-
     if (comparison === 'previous') {
       // Previous period of same length
       return getPreviousPeriodRange(currentRange.from, currentRange.to)
     }
 
     if (comparison === 'last-year') {
-      // Same period last year
-      const prevFrom = new Date(from)
-      prevFrom.setFullYear(prevFrom.getFullYear() - 1)
-
-      const prevTo = new Date(to)
-      prevTo.setFullYear(prevTo.getFullYear() - 1)
-
-      return {
-        from: formatDateToISO(prevFrom),
-        to: formatDateToISO(prevTo)
-      }
+      return getSamePeriodLastYear(currentRange.from, currentRange.to)
     }
 
     return undefined
