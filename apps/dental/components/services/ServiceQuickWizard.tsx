@@ -22,7 +22,22 @@ interface ServiceQuickWizardProps {
 const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
 
 /** Creates a service without leaving the treatment that needs it. */
-export function ServiceQuickWizard({ onDone, onCancel }: ServiceQuickWizardProps) {
+export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
+  const box = useRef<HTMLDivElement>(null)
+
+  // The dialog leaves the focus in the form behind it, where the Tab key would go on
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <div ref={box} tabIndex={-1} className="outline-none">
+      <WizardSteps {...props} />
+    </div>
+  )
+}
+
+function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   const t = useTranslations('services.wizard')
   const router = useRouter()
   const { can, loading: loadingRole, error: roleError } = usePermissions()

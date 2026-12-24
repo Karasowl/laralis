@@ -145,6 +145,13 @@ describe('ServiceQuickWizard', () => {
     expect(minutes.value).toBe('45')
   })
 
+  it('takes the focus, because the dialog leaves it in the form behind', async () => {
+    setup()
+    const name = await screen.findByLabelText('Nombre del Servicio')
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.contains(name)).toBe(true)
+  })
+
   it('opens each step at its first field, because the dialog keeps the scroll of the last one', async () => {
     const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
     const startsAt = (label: string) => {
