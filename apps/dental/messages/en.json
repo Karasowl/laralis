@@ -904,8 +904,8 @@
       "period_cac": "CAC of the period",
       "period_cac_formula": "spending divided by new patients",
       "target_cac_help": "It is one third of what is billed per patient seen in the period. With a lower cost, every peso spent on getting patients returns at least three.",
-      "cac_above_by": "{percent}% above target",
-      "cac_below_by": "{percent}% below target",
+      "cac_above_by": "{percent} above target",
+      "cac_below_by": "{percent} below target",
       "cac_above_note": "Each new patient costs more than advisable. Check which campaigns bring few patients.",
       "cac_within_note": "Each new patient costs less than the target",
       "conversion_no_leads": "Calculated once there are leads recorded in the period"

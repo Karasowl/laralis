@@ -28,7 +28,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
   const gradientId = useId()
-  const { format, formatCompact } = usePanelCurrency()
+  const { format, formatCompact, formatPercent } = usePanelCurrency()
 
   const hasSpend = view.spendCents > 0
   const canCompare = hasSpend && view.cacCents !== null && targetCents > 0
@@ -151,8 +151,8 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
             {difference !== null && (
               <dd className="mt-1 text-xs text-muted-foreground">
                 {isAbove
-                  ? t('cac_above_by', { percent: Math.abs(difference) })
-                  : t('cac_below_by', { percent: Math.abs(difference) })}
+                  ? t('cac_above_by', { percent: formatPercent(difference) })
+                  : t('cac_below_by', { percent: formatPercent(-difference) })}
               </dd>
             )}
           </div>

@@ -1037,8 +1037,8 @@
       "period_cac": "CAC del período",
       "period_cac_formula": "gasto entre pacientes nuevos",
       "target_cac_help": "Es un tercio de lo facturado por paciente atendido en el período. Con un costo menor, cada peso invertido en conseguir pacientes regresa al menos tres.",
-      "cac_above_by": "{percent}% por encima del objetivo",
-      "cac_below_by": "{percent}% por debajo del objetivo",
+      "cac_above_by": "{percent} por encima del objetivo",
+      "cac_below_by": "{percent} por debajo del objetivo",
       "cac_above_note": "Cada paciente nuevo cuesta más de lo que conviene. Revisa qué campañas traen pocos pacientes.",
       "cac_within_note": "Cada paciente nuevo cuesta menos que el objetivo",
       "conversion_no_leads": "Se calcula cuando hay prospectos registrados en el período"
