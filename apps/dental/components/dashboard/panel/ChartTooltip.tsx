@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 export interface ChartTooltipRow {
   name: string
@@ -10,27 +11,33 @@ interface ChartTooltipProps {
   title?: ReactNode
   rows: ChartTooltipRow[]
   testId?: string
+  className?: string
 }
 
 /** Bubble shared by the charts of the panel. Color stays in the mark, not in the text. */
-export function ChartTooltip({ title, rows, testId }: ChartTooltipProps) {
+export function ChartTooltip({ title, rows, testId, className }: ChartTooltipProps) {
   return (
     <div
       data-testid={testId}
-      className="max-w-[16rem] space-y-1 rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
+      className={cn(
+        'max-w-[16rem] space-y-1 rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg',
+        className
+      )}
     >
       {title && <p className="break-words font-medium">{title}</p>}
       {rows.map((row) => (
-        <p key={row.name} className="flex items-center gap-2">
-          {row.color && (
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: row.color }}
-              aria-hidden="true"
-            />
-          )}
-          <span className="text-muted-foreground">{row.name}</span>
-          <span className="ml-auto font-medium tabular-nums">{row.value}</span>
+        <p key={row.name} className="flex flex-wrap items-center gap-x-2">
+          <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+            {row.color && (
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: row.color }}
+                aria-hidden="true"
+              />
+            )}
+            {row.name}
+          </span>
+          <span className="ml-auto whitespace-nowrap font-medium tabular-nums">{row.value}</span>
         </p>
       ))}
     </div>

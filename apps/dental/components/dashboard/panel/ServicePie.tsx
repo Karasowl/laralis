@@ -95,6 +95,8 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
               const slice = visible ? payload?.[0]?.payload : null
               return slice ? (
                 <ChartTooltip
+                  // With a finger it stays open over the rest, and the detail below says the same
+                  className="[@media(hover:none)]:hidden"
                   title={slice.name}
                   rows={[{ name: `${slice.share.toFixed(1)}%`, value: write(slice.value), color: slice.fill }]}
                 />

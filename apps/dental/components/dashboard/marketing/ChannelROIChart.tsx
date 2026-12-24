@@ -90,6 +90,8 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                       return (
                         <ChartTooltip
                           testId="channel-roi-tooltip"
+                          // The names of the axis take a third of a phone, and the bubble starts after them
+                          className="max-sm:max-w-[170px]"
                           title={campaign.name}
                           rows={[
                             { name: tRoi('table.roi'), value: roiText(campaign.roi) },
