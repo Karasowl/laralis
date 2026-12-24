@@ -19,13 +19,13 @@ Los errores ya corregidos están en `2026-12-23-debug-costos.md`.
 Todo lo que encontró la primera pasada está corregido, también las fallas de red. Queda:
 
 - El informe de rapidez. Se corre solo, sobre la versión de producción, para que nadie más use la máquina y los tiempos valgan.
-- Lo que encuentren las dos revisiones que están en curso (ver abajo).
+- Lo que encuentren los cuatro agentes que comprueban los arreglos en la aplicación (ver abajo).
 
 ## Falta por comprobar
 
 - [x] Los tres grupos de arreglos (insumos, gastos, activos con costos fijos y tiempo) terminaron.
 - [x] Dos vueltas del revisor de datos. La primera dejó 18 puntos en total entre los cuatro grupos de archivos. La segunda miró lo que cambió después, y sus nueve puntos quedaron en `b36c1f00`, `e5a6603d`, `47f415b8`, `cfb7230d`, `5eea0f6e` y `dbbe5cb1`, más uno resuelto en otra rama y uno como límite conocido.
-- [ ] En curso desde las 04:51 UTC del 24 de diciembre: el último vistazo del revisor, solo a `65239c23`, `b36c1f00`, `e5a6603d`, `47f415b8`, `cfb7230d`, `45a9c9dd`, `5eea0f6e` y `dbbe5cb1`. Se corrige únicamente lo que pierda datos, calcule o cobre mal, o deje un hueco de acceso.
+- [x] El último vistazo del revisor de datos, a `65239c23`, `b36c1f00`, `e5a6603d`, `47f415b8`, `cfb7230d`, `45a9c9dd`, `5eea0f6e` y `dbbe5cb1`, terminó a las 05:16 UTC del 24 de diciembre. No pidió ningún cambio. Tres casos muy raros quedaron en los límites conocidos.
 - [x] La lista que publicó la zona de cálculo (`docs/devlog/2026-12-23-debug-calculo.md` de su rama). Los ocho puntos de esta zona se repitieron en la aplicación. Siete ya salían bien, la quincena es decisión de Ismael. Salió uno pequeño, corregido en `bed3c42`.
 - [x] Las 122 notas para otras zonas se compararon con las otras siete ramas: 86 ya están corregidas ahí y 36 siguen abiertas del todo o en parte.
 - [ ] En curso desde las 05:02 UTC: cuatro agentes repiten en la versión de producción de `831eaa03` los 68 pasos de los arreglos de la primera pasada que solo se habían visto con pruebas.
@@ -43,7 +43,7 @@ Todo lo que encontró la primera pasada está corregido, también las fallas de 
 - **Servicios:** `abb3de9`, `d05b58d`, `7070eac`, `f6c4a31`, `bf38f92`, `cd7b7aa`, `e42cb48`, `de8e53a`, `717ea9c`, `68aed7e`, `45044c4`, `0614aac`, `d679bfd`, `95ab462`, `0f69ce0`, `0f88db1`, `081628f`, `38597ba`, `2a673c2`, `768b81d`, `43e0b0e`, `dab2750`, `2e5bbd4`, `b1e3647`, `d79a134`, `b7b222d` (toca también el identificador de activos, costos fijos, insumos y gastos), `eb8b296a`, `b36c1f00`
 - **Insumos, categorías, activos, costos fijos y tiempo:** `a3268a1`, `5a575f1`, `cce975e`, `c1c5741`, `7ca137d`, `99266cd`, `3c1978b`, `1aad26f`, `11f02e6`, `71294f6`, `43a06a5`, `5439d85`, `a52d143`, `459ec34`, `7ab9aee`, `e438ca2`, `72c8d4d`, `50a8666`, `2699472`, `c9f22e4`, `532169f`, `cd60356`, `caa30cd`, `fd27214`, `d2d35bc`, `c7a4883`, `120c053`, `766a47d`, `2587bcb` (toca todas las rutas de la zona), `73f5d6e`, `7d9bca6` (toca también gastos y servicios), `fc09b01`, `65239c23`, `e5a6603d`, `dbbe5cb1`
 - **Gastos:** `0ab302e`, `9125a5a`, `3820cdb`, `87f7683`, `ef87b13`, `425d401`, `944cb40`, `03d362c`, `4e541dc`, `6009aa5`, `239ecca`, `da8b524`, `f469735`, `93d21df`, `be1512b`, `77376bc`, `06a8048`, `8548dc8`, `38384fd`, `907f976`, `61d963e`, `3a27dbb`, `9a5d5b0`, `5a5afa6`, `c974585`, `9652e7e`, `120a4a0`, `b91a4a3`, `67542de`, `a42c634`, `6acb6e9`, `0b0024c`, `fe0f36c6`, `e0f5d874`, `d8d16f17` (toca también las otras rutas de la zona), `47f415b8`, `cfb7230d`, `45a9c9dd`, `5eea0f6e`
-- **Solo el texto con que se contesta que no hay sesión o permiso:** `08b49d2`, `eaa92c2`, `f855838`, `27b8cf1`, `a120204`, `2d17be67`
+- **Solo el texto con que se contesta que no hay sesión o permiso:** `08b49d2`, `eaa92c2`, `f855838`, `27b8cf1`, `a120204`, `2d17be67`, `951b5de8`
 
 ## Convex
 
