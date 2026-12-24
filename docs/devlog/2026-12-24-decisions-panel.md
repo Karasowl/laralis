@@ -55,7 +55,8 @@ Los ejemplos son de la clínica ficticia, "Este mes" al 24 de diciembre de 2026.
 **Lo que decidió otra zona y se calcula aquí**
 - Costos guarda ahora desde qué mes aplica cada costo fijo (cálculo 8). La utilidad teórica y el punto de equilibrio de un mes pasado usan lo que
   costaba entonces. Subir la renta de $10,000 a $12,000 en diciembre ya no quita $2,000 a noviembre.
-- Costos deja de marcar como agotado lo que nadie contó (cálculo 13, costos 21). Lara usa la misma función que la pantalla de Insumos.
+- Costos deja de marcar como agotado lo que nadie contó (cálculo 13, costos 21). Lara usa la misma función que la pantalla de Insumos, en sus avisos y
+  en lo que consulta. Antes podía llamar agotado a un cero que nadie contó.
 - La quincena son 24 pagos al año y se guarda cada cuánto se paga un costo fijo (costos 15 y 27). Lo que se le dictaba a Lara contaba 26 y solo
   guardaba el mes. Ahora manda el pago y cada cuánto, como la pantalla, y la ruta de Costos fijos calcula el mes. Un sueldo de $5,000 por quincena se
   guarda como $10,000 al mes y no como $10,833.33. La ruta es de costos: hasta juntar su rama, esta todavía guarda 26 quincenas.

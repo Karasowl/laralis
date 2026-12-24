@@ -23,6 +23,7 @@ import {
   withDepreciation,
   withoutFinances,
   withServiceCosts,
+  withStockStatus,
   withTreatmentMoney,
   withVisits,
 } from './computed'
@@ -182,6 +183,7 @@ export class ClinicDataLoader {
       return (await this.can('financial_reports.view')) ? priced : priced.map(withoutFinances)
     }
     if (table === 'assets') return rows.map(withDepreciation)
+    if (table === 'supplies') return rows.map(withStockStatus)
     if (table === 'patients' && (await this.canRead('treatments'))) return withVisits(rows, await this.rows('treatments'), clinicToday())
     if (table === 'leads' && (await this.canRead('patients')) && (await this.canRead('treatments'))) {
       return withConversion(rows, await this.rows('patients'), await this.rows('treatments'), clinicToday())

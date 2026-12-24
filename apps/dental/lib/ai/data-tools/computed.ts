@@ -3,9 +3,11 @@
  * the same number a person sees, instead of working it out again.
  */
 import { missingFigures } from '@/app/api/assets/asset-record'
+import { supplyRow } from '@/app/supplies/components/supply-row'
 import { createLeadConversion } from '@/lib/calc/lead-conversion'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import type { Supply } from '@/lib/types'
 import { treatmentCost, treatmentIncome, treatmentProfit } from '../snapshot/period-totals'
 import { dayOf } from '../snapshot/rows'
 import { assetDepreciation, serviceCosts, type ServiceCost } from '../snapshot/service-costs'
@@ -68,6 +70,12 @@ export function withServiceCosts(services: DataRow[], rows: Omit<Parameters<type
     }
   })
 }
+
+/** A stock of 0 may be one that nobody counted, and only the Supplies screen knows which */
+export const withStockStatus = (row: DataRow): DataRow => ({
+  ...row,
+  stock_status: supplyRow(row as unknown as Supply, '').stock_status,
+})
 
 /** Old equipment has its price and its useful life under other names, and Lara only knows these */
 export const withDepreciation = (row: DataRow): DataRow => ({

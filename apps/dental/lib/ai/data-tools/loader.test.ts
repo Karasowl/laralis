@@ -10,6 +10,8 @@ vi.mock('@/lib/convex/server', () => ({
 }))
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true }))
 
+import { supplyRow } from '@/app/supplies/components/supply-row'
+import type { Supply } from '@/lib/types'
 import { ClinicDataLoader, buildDataToolsPrompt, executeDataFunction } from './index'
 
 const A = 'clinic-a'
@@ -241,6 +243,20 @@ describe('numbers the screens calculate', () => {
     const sum = (field: string) => ({ op: 'sum', field })
     const { results } = await query({ table: 'assets', metrics: [sum('purchase_price_cents'), sum('monthly_depreciation_cents')] })
     expect(results).toEqual([expect.objectContaining({ sum_purchase_price_cents: 25_200_000, sum_monthly_depreciation_cents: 500_000 })])
+  })
+
+  it('says how a supply is with the status of its screen, where a zero may be one that nobody counted', async () => {
+    const cotton = { id: 'm4', clinic_id: A, name: 'Algodón', stock_quantity: 0, price_cents: 5000 }
+    tables.supplies = [
+      { id: 'm1', clinic_id: A, name: 'Guantes', stock_quantity: 0, min_stock_alert: 5, stock_counted: true },
+      { id: 'm2', clinic_id: A, name: 'Cemento', stock_quantity: 4, min_stock_alert: 5 },
+      { id: 'm3', clinic_id: A, name: 'Sutura', stock_quantity: 500, min_stock_alert: 5 },
+      cotton,
+    ]
+    const { results } = await query({ table: 'supplies', fields: ['name', 'stock_status'] })
+    expect(results.map((row: Record<string, unknown>) => row.stock_status)).toEqual([
+      'out', 'low', 'ok', supplyRow(cotton as unknown as Supply, '').stock_status,
+    ])
   })
 
   it('does not add up money for who cannot see the financial reports', async () => {

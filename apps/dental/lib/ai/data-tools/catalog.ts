@@ -128,9 +128,9 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   supplies: {
     permission: 'supplies.view',
-    description: 'Supplies and stock. price_cents = price of one presentation, which has that many portions. stock_quantity and min_stock_alert are portions.',
+    description: 'Supplies and stock. price_cents = price of one presentation, which has that many portions. stock_quantity and min_stock_alert are portions. stock_status is what the Supplies screen says: out, low, ok or uncounted. The 0 of an uncounted one does not mean that it ran out: nobody has written how much there is.',
     fields: [
-      'id', 'name', 'category', 'presentation', 'price_cents', 'portions', 'stock_quantity',
+      'id', 'name', 'category', 'presentation', 'price_cents', 'portions', 'stock_quantity', 'stock_status',
       'min_stock_alert', 'last_purchase_price_cents', 'last_purchase_date', 'created_at',
     ],
   },
