@@ -69,6 +69,11 @@ describe('priceFigures', () => {
     expect(priceFigures({ ...cleaning, margin_pct: -5 })).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
   })
 
+  it('leaves out the biggest markup that can be stored, because the person wrote a price above it', () => {
+    const quickLook = { ...cleaning, price_cents: 50000, original_price_cents: 50000, total_cost_cents: 4240, margin_pct: 999.99 }
+    expect(priceFigures(quickLook)).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
+  })
+
   it('suggests a price that still leaves the markup once the discount is taken', () => {
     const with60 = (discount_type: string, discount_value: number) =>
       priceFigures({ ...cleaning, discount_type, discount_value }).suggestedPriceCents

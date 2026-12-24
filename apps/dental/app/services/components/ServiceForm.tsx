@@ -189,7 +189,9 @@ export function ServiceForm({ service, categoryLabel, supplyOptions, onAddSevera
                     })}
                   </p>
                 )}
-                {baseCostCents !== null && finalPriceCents < baseCostCents && <p className="text-destructive">{t('margin_warning')}</p>}
+                {baseCostCents !== null && finalPriceCents < baseCostCents && (
+                  <p className="text-red-700 dark:text-red-300">{t('margin_warning')}</p>
+                )}
               </AffixedNumber>
             )}
           />

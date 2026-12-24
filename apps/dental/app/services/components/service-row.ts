@@ -2,6 +2,7 @@ import { markupPercent, priceBeforeDiscount, type ServicePricing } from '@/compo
 import { normalizeText } from '@/lib/ai/data-tools/values'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { formatCurrency, pesosToCents } from '@/lib/money'
+import { MAX_MARGIN_PCT } from './service-draft'
 
 const LOW_MARKUP_PCT = 10
 const LOOKS_LIKE_ID = /^[0-9a-f-]{10,}$/i
@@ -31,10 +32,13 @@ export interface CategoryOption {
 
 export type ProfitStatus = 'loss' | 'low' | 'ok'
 
-/** Null when nobody configured it. Zero is a configured markup: the service is sold at cost. */
+/**
+ * Null when nobody configured it, or when the price asked for more than the app can store. Zero is a
+ * configured markup: the service is sold at cost.
+ */
 function configuredMarkupOf({ margin_pct }: ListedService): number | null {
   const stored = margin_pct == null || margin_pct === '' ? NaN : Number(margin_pct)
-  return stored >= 0 ? stored : null
+  return stored >= 0 && stored < MAX_MARGIN_PCT ? stored : null
 }
 
 export function hasDiscount({ discount_type, discount_value }: ServicePricing): boolean {

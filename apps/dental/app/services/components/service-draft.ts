@@ -11,7 +11,7 @@ import { calculateTreatmentCost } from '@/lib/calc/variable'
 import { pesosToCents } from '@/lib/money'
 
 const DEFAULT_MARGIN_PCT = 30
-const MAX_MARGIN_PCT = 999.99
+export const MAX_MARGIN_PCT = 999.99
 const MAX_PRICE_PESOS = 21_474_836.47
 const MAX_QUANTITY = 99_999_999.99
 
