@@ -84,6 +84,32 @@ export async function findCampaign(id: string, clinicId: string): Promise<{ camp
   return { campaign: toStoredRow(document) }
 }
 
+const nameKey = (name: unknown) =>
+  String(name ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+
+const nameTaken = () => failure(409, 'NAME_TAKEN', 'The name is already in use')
+
+/** Two campaigns with the same name in a platform cannot be told apart. The ones put away do not count. */
+export async function repeatedCampaign(clinicId: string, { id, name, platform_id }: Row): Promise<Failure | null> {
+  const campaigns = await readClinicTable('marketing_campaigns', clinicId)
+  const isRepeated = campaigns.some(
+    (row) =>
+      row.id !== id && row.is_archived !== true && row.platform_id === platform_id && nameKey(row.name) === nameKey(name)
+  )
+  return isRepeated ? nameTaken() : null
+}
+
+/** Neither two platforms, counting the ones of the system. */
+export async function repeatedPlatform(clinicId: string, name: string, id?: string): Promise<Failure | null> {
+  const platforms = await readPlatforms(clinicId)
+  const isRepeated = platforms.some((row) => row.id !== id && nameKey(row.display_name ?? row.name) === nameKey(name))
+  return isRepeated ? nameTaken() : null
+}
+
 interface CampaignFilters {
   activeOnly?: boolean
   includeArchived?: boolean
@@ -133,6 +159,9 @@ export async function updatePlatform(id: string, clinicId: string, data: unknown
   if ('error' in parsed) return parsed.error
   const found = await findOwnPlatform(id, clinicId)
   if ('error' in found) return found.error
+  const { display_name: name } = parsed.data
+  const repeated = name ? await repeatedPlatform(clinicId, name, id) : null
+  if (repeated) return repeated.error
   const changes = { ...parsed.data, updated_at: new Date().toISOString() }
   await patchConvexDocumentByLegacyId('categories', id, changes)
   return NextResponse.json({ data: { ...found.platform, ...changes } })

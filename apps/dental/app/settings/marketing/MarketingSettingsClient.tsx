@@ -86,6 +86,7 @@ export default function MarketingSettingsClient() {
         ? t('errors.platformHasCampaigns', { count: campaignCount })
         : t('errors.platformHasPatients', { count: patientCount ?? 1 })
     }
+    if (code === 'NAME_TAKEN') return t('errors.nameTaken')
     return t(status === 403 ? 'errors.notAllowed' : 'errors.failed')
   }
 

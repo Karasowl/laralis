@@ -2407,7 +2407,8 @@
         "notAllowed": "No tienes permiso para hacerlo.",
         "campaignHasPatients": "{count, plural, one {Un paciente llegó} other {# pacientes llegaron}} por esta campaña, así que no se puede eliminar. Archívala.",
         "platformHasCampaigns": "No se puede eliminar: tiene {count, plural, one {# campaña} other {# campañas}}. Elimina primero sus campañas.",
-        "platformHasPatients": "No se puede eliminar: {count, plural, one {un paciente llegó} other {# pacientes llegaron}} por ella."
+        "platformHasPatients": "No se puede eliminar: {count, plural, one {un paciente llegó} other {# pacientes llegaron}} por ella.",
+        "nameTaken": "Ya hay otra con ese nombre."
       }
     },
     "calendar": {

@@ -3,7 +3,15 @@ import { z } from 'zod'
 import { patchConvexDocumentByLegacyId, upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { clinicActor } from '@/lib/security/clinic-actor'
 import { validateSchema } from '@/lib/validation'
-import { failure, findCampaign, findVisiblePlatform, readCampaigns, readChange, serverError } from '../store'
+import {
+  failure,
+  findCampaign,
+  findVisiblePlatform,
+  readCampaigns,
+  readChange,
+  repeatedCampaign,
+  serverError,
+} from '../store'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,6 +58,8 @@ export async function POST(request: NextRequest) {
     if (!(await findVisiblePlatform(platform_id, change.clinicId))) {
       return failure(400, 'PLATFORM_NOT_FOUND', 'Invalid platform_id').error
     }
+    const repeated = await repeatedCampaign(change.clinicId, { name, platform_id })
+    if (repeated) return repeated.error
     const now = new Date().toISOString()
     const campaign = {
       id: crypto.randomUUID(),
@@ -79,6 +89,8 @@ export async function PUT(request: NextRequest) {
 
     const found = await findCampaign(id, change.clinicId)
     if ('error' in found) return found.error
+    const repeated = patch.name ? await repeatedCampaign(change.clinicId, { ...found.campaign, name: patch.name }) : null
+    if (repeated) return repeated.error
     const changes = { ...patch, updated_at: new Date().toISOString() }
     await patchConvexDocumentByLegacyId('marketing_campaigns', id, changes)
     return NextResponse.json({ data: { ...found.campaign, ...changes } })

@@ -3,7 +3,15 @@ import { z } from 'zod'
 import { patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { clinicActor } from '@/lib/security/clinic-actor'
 import { validateSchema } from '@/lib/validation'
-import { deleteCampaign, failure, findCampaign, findVisiblePlatform, readChange, serverError } from '../../store'
+import {
+  deleteCampaign,
+  failure,
+  findCampaign,
+  findVisiblePlatform,
+  readChange,
+  repeatedCampaign,
+  serverError,
+} from '../../store'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,6 +52,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (patch.platform_id && !(await findVisiblePlatform(patch.platform_id, change.clinicId))) {
       return failure(400, 'PLATFORM_NOT_FOUND', 'Invalid platform_id').error
     }
+    const repeated = patch.name ? await repeatedCampaign(change.clinicId, { ...found.campaign, ...patch }) : null
+    if (repeated) return repeated.error
 
     const now = new Date().toISOString()
     const changes = {

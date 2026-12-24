@@ -2024,7 +2024,8 @@
         "notAllowed": "You are not allowed to do this.",
         "campaignHasPatients": "{count, plural, one {One patient came} other {# patients came}} from this campaign, so it cannot be deleted. Archive it.",
         "platformHasCampaigns": "It cannot be deleted: it has {count, plural, one {# campaign} other {# campaigns}}. Delete them first.",
-        "platformHasPatients": "It cannot be deleted: {count, plural, one {one patient} other {# patients}} came from it."
+        "platformHasPatients": "It cannot be deleted: {count, plural, one {one patient} other {# patients}} came from it.",
+        "nameTaken": "There is already another one with that name."
       }
     },
     "calendar": {

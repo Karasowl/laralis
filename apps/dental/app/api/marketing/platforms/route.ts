@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { clinicActor } from '@/lib/security/clinic-actor'
 import { validateSchema } from '@/lib/validation'
-import { deletePlatform, readChange, readPlatforms, serverError, updatePlatform } from '../store'
+import { deletePlatform, readChange, readPlatforms, repeatedPlatform, serverError, updatePlatform } from '../store'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
     const parsed = validateSchema(createPlatformSchema, change.data)
     if ('error' in parsed) return parsed.error
     const { display_name, name } = parsed.data
+    const repeated = await repeatedPlatform(change.clinicId, display_name)
+    if (repeated) return repeated.error
 
     const now = new Date().toISOString()
     const platform = {
