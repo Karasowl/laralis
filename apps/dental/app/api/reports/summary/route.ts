@@ -271,10 +271,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       totalPatients: patients.length
     })
 
-    const treatmentsCount = treatments.filter(treatment => treatment.status !== 'cancelled').length
     const dashboardData = {
       patientsMonth: patients.length,
-      treatmentsMonth: treatmentsCount,
+      treatmentsMonth: treatments.length,
       revenueMonth: treatments.reduce((sum, treatment) => sum + collectedRevenueCents(treatment), 0),
       averageMargin: Math.round(kpis.avgMargin),
     }
@@ -284,7 +283,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         clinicId,
         range: { from: startISO, to: endISO },
         counts: {
-          treatments: treatmentsCount,
+          treatments: treatments.length,
           patients: patients.length,
         },
         dashboard: dashboardData,

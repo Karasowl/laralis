@@ -4188,7 +4188,7 @@
       "losses": "Con pérdidas",
       "tooltips": {
         "avgTicket": {
-          "formula": "Precio de los tratamientos completados ÷ Número de tratamientos completados",
+          "formula": "Precio de los tratamientos completados y no reembolsados ÷ Cuántos fueron",
           "explanation": "El ingreso promedio que generas por cada tratamiento realizado. Un ticket más alto indica servicios de mayor valor."
         },
         "patientsNeeded": {

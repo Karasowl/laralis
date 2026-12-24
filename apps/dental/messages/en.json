@@ -3923,7 +3923,7 @@
       "losses": "Losses",
       "tooltips": {
         "avgTicket": {
-          "formula": "Price of completed treatments ÷ Number of completed treatments",
+          "formula": "Price of completed treatments that were not refunded ÷ How many they were",
           "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services."
         },
         "patientsNeeded": {
