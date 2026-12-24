@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParallelApi } from '@/hooks/use-api'
 import {
   calculateWorkingDaysInRange,
@@ -140,9 +140,10 @@ export class EquilibriumCalculator {
       daysToBreakEven = dailyTargetCents > 0 ? Math.ceil(revenueGapCents / dailyTargetCents) : 0
     }
 
+    // Over 100 when the goal was passed. The bar on screen has its own limit.
     const progressPercentage =
       targetRevenueCents > 0
-        ? Math.min(100, (currentRevenueCents / targetRevenueCents) * 100)
+        ? (currentRevenueCents / targetRevenueCents) * 100
         : 0
 
     return { revenueGapCents, daysToBreakEven, progressPercentage }
@@ -199,8 +200,11 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { fetchAll } = useParallelApi()
+  // A slow answer of the previous period must not replace the selected one
+  const lastRequest = useRef(0)
 
   const loadData = useCallback(async () => {
+    const request = ++lastRequest.current
     if (!clinicId) {
       setError('common.noClinicContext')
       setLoading(false)
@@ -229,6 +233,7 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         { endpoint: `/api/reports/revenue?clinicId=${clinicId}${dateParams}` },
         { endpoint: `/api/equilibrium/variable-cost?clinicId=${clinicId}${startDate && endDate ? dateParams : ''}` }
       ])
+      if (request !== lastRequest.current) return
 
       const toArray = (input: any): any[] => {
         if (Array.isArray(input)) return input
@@ -363,12 +368,13 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
         remainingWorkingDays: workingDaysResult.remainingWorkingDays
       })
     } catch (err) {
+      if (request !== lastRequest.current) return
       const errorMsg =
         err instanceof Error ? err.message : 'Error loading equilibrium data'
       setError(errorMsg)
       console.error('Error loading equilibrium:', err)
     } finally {
-      setLoading(false)
+      if (request === lastRequest.current) setLoading(false)
     }
   }, [
     clinicId,
