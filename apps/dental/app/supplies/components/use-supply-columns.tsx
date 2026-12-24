@@ -81,7 +81,7 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
       // On a phone the button needs 44 px to be easy to touch
       <div className="max-md:[&>button]:h-11 max-md:[&>button]:w-11">
         <ActionDropdown
-          triggerLabel={t('common.actions')}
+          triggerLabel={`${t('common.actions')}: ${supply.name}`}
           actions={[
             ...(onEdit ? [createEditAction(() => onEdit(supply), t('common.edit'))] : []),
             ...(onDelete ? [createDeleteAction(() => onDelete(supply), t('common.delete'))] : []),
