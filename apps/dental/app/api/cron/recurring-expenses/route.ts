@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { z } from 'zod'
+import { clinicToday } from '@/app/api/expenses/plan-period'
 import { readJson, validateSchema } from '@/lib/validation'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { resolveClinicContext } from '@/lib/clinic'
@@ -19,7 +20,7 @@ const recurringExpenseSchema = z.object({
  * Cron endpoint to process recurring expenses.
  * Creates new expense entries for recurring expenses that are due.
  *
- * Schedule: 0 1 * * * (daily at 00:01 UTC)
+ * Schedule: 5 0 * * * (daily at 00:05 UTC, which is still the day before in the clinic)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     // already re-snapshots 'expenses' after the Supabase RPC (MIRRORED_RPC_REFRESH_TABLES),
     // so calling both would double-generate. So only 'convex' diverts here.
     if (getDataWriteMode('expenses') === 'convex') {
-      const result = await processConvexRecurringExpenses(null)
+      const result = await processConvexRecurringExpenses(null, clinicToday())
       console.info(`[cron/recurring-expenses] (convex) Generated ${result.generated_count} expense entries`)
       return NextResponse.json({
         success: true,
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
 
     // Convex-only write path (see GET handler for the 'dual' double-generation note).
     if (getDataWriteMode('expenses') === 'convex') {
-      const result = await processConvexRecurringExpenses(clinicId)
+      const result = await processConvexRecurringExpenses(clinicId, clinicToday())
       return NextResponse.json({
         success: true,
         clinic_id: clinicId,
