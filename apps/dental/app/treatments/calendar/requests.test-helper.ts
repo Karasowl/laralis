@@ -43,11 +43,12 @@ export const appointment = (id: string, treatment_date: string, treatment_time: 
   service: { id: 's1', name: 'Resina' },
 })
 
-export const check = (changes: Partial<RequestCheck> = {}) => json({ data: { status: 'pending', conflicts: [], ...changes } })
+export const check = (changes: Partial<RequestCheck> = {}) => json({ data: { status: 'pending', conflicts: [], patients: [], ...changes } })
 
 interface Answered {
   id: string
   action: string
+  patient_id?: string | null
 }
 
 /** What the clinic has and how the server answers. Each test changes only what it is about */

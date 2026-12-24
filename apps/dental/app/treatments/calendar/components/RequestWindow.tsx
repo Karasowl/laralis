@@ -22,6 +22,7 @@ import { formatLongDay } from '../calendar-dates'
 import { useRequestAnswer } from '../use-request-answer'
 import { useRequestCheck } from '../use-request-check'
 import { useLastShown } from '../../components/window-helpers'
+import { PatientChoice, type ChosenPatient } from './PatientChoice'
 import { RequestDetails } from './RequestDetails'
 import { RequestWarnings, Warning } from './RequestWarnings'
 
@@ -72,6 +73,13 @@ function RequestToAnswer({ request, today, isLocked, onDone }: RequestToAnswerPr
   const isTaken = check?.conflicts.some(({ appointmentId }) => !isOnlineRequest(appointmentId)) ?? false
   const canConfirm = !sending && !isTaken && (check !== null || failed)
 
+  const patientChoice = useRef<HTMLFieldSetElement>(null)
+  const [chosen, setChosen] = useState<ChosenPatient>()
+  const [isChoiceMissing, setIsChoiceMissing] = useState(false)
+  const patients = isTaken ? [] : check?.patients ?? []
+  // The one they chose may not be there any more
+  const patientId = patients.length > 0 && (chosen === null || patients.some(({ id }) => id === chosen)) ? chosen : undefined
+
   // Somebody else answered it while it was on screen
   const answeredStatus = check && check.status !== 'pending' ? check.status : null
   useEffect(() => {
@@ -81,12 +89,19 @@ function RequestToAnswer({ request, today, isLocked, onDone }: RequestToAnswerPr
   }, [answeredStatus])
 
   const confirm = async () => {
-    // When it does not work, the reason may be in who has that hour now
-    if (canConfirm && !(await answer('confirm'))) void retry()
+    if (!canConfirm) return
+    if (patients.length > 0 && patientId === undefined) {
+      setIsChoiceMissing(true)
+      patientChoice.current?.scrollIntoView?.({ block: 'start' })
+      patientChoice.current?.querySelector('button')?.focus({ preventScroll: true })
+      return
+    }
+    // When it does not work, the reason may be in who has that hour now, or in the records
+    if (!(await answer({ action: 'confirm', patient_id: patientId }))) void retry()
   }
 
   const reject = async () => {
-    await answer('reject')
+    await answer({ action: 'reject' })
     setIsRejecting(false)
   }
 
@@ -110,6 +125,16 @@ function RequestToAnswer({ request, today, isLocked, onDone }: RequestToAnswerPr
             <RequestWarnings check={check} failed={failed} isRetrying={isRetrying} onRetry={() => void retry()} />
           )}
         </div>
+        {patients.length > 0 && (
+          <PatientChoice
+            ref={patientChoice}
+            name={request.patient_name}
+            patients={patients}
+            value={patientId}
+            onChange={setChosen}
+            isMissing={isChoiceMissing && patientId === undefined}
+          />
+        )}
         {!canAnswer && <p className="text-sm text-muted-foreground">{tr('cannotAnswer')}</p>}
         {canAnswer && (hasContact || !canSeeContact) && (
           <p className="text-sm text-muted-foreground">{tr('noMessage')}</p>

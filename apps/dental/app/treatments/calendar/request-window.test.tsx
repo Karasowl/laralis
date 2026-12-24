@@ -211,3 +211,91 @@ describe('answering', () => {
     expect(within(list).getByText('Rosa2 Meza')).toBeTruthy()
   })
 })
+
+describe('whose appointment it is', () => {
+  const maria = { id: 'maria', name: 'María López', phone: '55 1234 5678', email: null, appointments: 2, last_appointment: '2026-02-10' }
+  const twin = { id: 'twin', name: 'Maria Lopez', phone: null, email: 'mary@ejemplo.test', appointments: 0, last_appointment: null }
+  const option = (name: RegExp) => screen.getByRole('button', { name })
+
+  beforeEach(() => { server.answerCheck = async () => check({ patients: [maria, twin] }) })
+
+  it('is not asked when the app knows it', async () => {
+    server.answerCheck = async () => check()
+    await open()
+    expect((await openWindow()).textContent).not.toContain(`${TEXTS}.patient.title`)
+
+    await press('common.confirm')
+    expect(server.sent).toEqual([{ id: '1', action: 'confirm', clinic_id: 'c1' }])
+  })
+
+  it('is asked with what tells one record from the other, and suggests without choosing', async () => {
+    await open()
+    await openWindow()
+
+    expect(screen.getByRole('group').textContent).toContain(`${TEXTS}.patient.title`)
+    expect(option(/María López/).textContent).toContain(`55 1234 5678\n${TEXTS}.patient.history 2 10 de febrero de 2026`)
+    expect(option(/Maria Lopez/).textContent).toContain(`mary@ejemplo.test\n${TEXTS}.patient.history 0`)
+    expect(option(/patient.new/).textContent).toContain('Rosa1 Meza')
+    for (const name of [/María López/, /Maria Lopez/, /patient.new/]) expect(option(name).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('has to be chosen before confirming, and the cursor goes there', async () => {
+    await open()
+    await openWindow()
+    await press('common.confirm')
+
+    expect(server.sent).toEqual([])
+    expect(screen.getByRole('group').textContent).toContain(`${TEXTS}.patient.needed`)
+    expect(document.activeElement).toBe(option(/María López/))
+
+    await press(/Maria Lopez/)
+    expect(screen.getByRole('group').textContent).not.toContain(`${TEXTS}.patient.needed`)
+    await press('common.confirm')
+    expect(server.sent).toMatchObject([{ action: 'confirm', patient_id: 'twin' }])
+  })
+
+  it('can be somebody new', async () => {
+    await open()
+    await openWindow()
+    await press(/patient.new/)
+    await press('common.confirm')
+
+    expect(server.sent).toMatchObject([{ action: 'confirm', patient_id: null }])
+  })
+
+  it('is asked again when the chosen record was deleted meanwhile', async () => {
+    const works = server.answerChange
+    server.answerChange = async () => {
+      server.answerCheck = async () => check({ patients: [maria] })
+      return json({ error: 'patient_choice_needed' }, 409)
+    }
+    await open()
+    await openWindow()
+    await press(/Maria Lopez/)
+    await press('common.confirm')
+    expect(screen.getByRole('alert').textContent).toBe(`${TEXTS}.errors.choosePatient`)
+    expect(screen.queryByRole('button', { name: /Maria Lopez/ })).toBeNull()
+
+    server.answerChange = works
+    await press('common.confirm')
+    expect(server.sent).toHaveLength(1)
+    await press(/María López/)
+    await press('common.confirm')
+    expect(server.sent[1]).toMatchObject({ patient_id: 'maria' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not matter to reject it, nor while the hour is of somebody else', async () => {
+    server.answerCheck = async () => check({
+      patients: [maria],
+      conflicts: [{ appointmentId: 't9', startTime: '10:15', endTime: '10:45', patientName: 'Ana Prueba', serviceName: 'Resina', overlapMinutes: 30 }],
+    })
+    await open()
+    await openWindow()
+    expect(screen.queryByRole('group')).toBeNull()
+
+    await press(`${TEXTS}.reject`)
+    await press(`${TEXTS}.reject`, screen.getByRole('alertdialog'))
+    expect(server.sent).toEqual([{ id: '1', action: 'reject', clinic_id: 'c1' }])
+  })
+})

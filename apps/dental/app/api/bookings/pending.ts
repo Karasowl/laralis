@@ -4,6 +4,7 @@ import { checkConflicts, onlineRequestId } from '@/lib/calendar/conflict-detecti
 import type { PendingRequest, RequestCheck } from '@/lib/calendar/pending-request'
 import { findById, getRequestMinutes, listAppointments, normalizeTime, readScheduleRows } from '@/lib/calendar/schedule'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { listPatientOptions } from './request-patient'
 
 type Row = Record<string, any>
 
@@ -42,10 +43,10 @@ export async function listPendingRequests(clinicId: string, withContact: boolean
   })
 }
 
-export async function checkRequest(booking: Row, clinicId: string): Promise<RequestCheck> {
+export async function checkRequest(booking: Row, clinicId: string, withContact: boolean): Promise<RequestCheck> {
   const { status } = booking
   // Its own appointment has that hour now
-  if (status !== 'pending') return { status, conflicts: [] }
+  if (status !== 'pending') return { status, conflicts: [], patients: [] }
 
   const rows = await readScheduleRows(clinicId)
   const asked = {
@@ -54,5 +55,5 @@ export async function checkRequest(booking: Row, clinicId: string): Promise<Requ
     duration_minutes: getRequestMinutes(booking, rows),
   }
   const { conflicts } = checkConflicts(asked, listAppointments(rows, asked.date), onlineRequestId(booking.id))
-  return { status, conflicts }
+  return { status, conflicts, patients: listPatientOptions(booking, rows, withContact) }
 }

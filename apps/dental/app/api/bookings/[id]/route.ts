@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { resolveClinicContext } from '@/lib/clinic'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { forbiddenIfMissingPermission, userHasPermission } from '@/lib/permissions'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { readJson } from '@/lib/validation'
 import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
@@ -21,6 +21,8 @@ const bookingActionSchema = z.object({
   clinic_id: z.string().uuid().optional(),
   action: z.enum(['confirm', 'reject']),
   rejection_reason: z.string().trim().max(500).optional().nullable(),
+  /** The record that somebody chose for the appointment. Null is a new one */
+  patient_id: z.string().min(1).nullable().optional(),
 })
 
 type MissingColumnError = {
@@ -277,7 +279,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
     const booking = shouldReturnConvexData('public_bookings') ? await findBooking(params.id, clinicId) : null
     if (!booking) return requestNotFound()
-    return NextResponse.json({ data: await checkRequest(booking, clinicId) })
+    const withContact = await userHasPermission(userId, clinicId, 'patients.view')
+    return NextResponse.json({ data: await checkRequest(booking, clinicId, withContact) })
   } catch (error) {
     console.error('bookings.check error', error)
     return NextResponse.json({ error: 'Failed to check booking request' }, { status: 500 })
@@ -321,7 +324,7 @@ export async function PATCH(
       if (!booking) return requestNotFound()
 
       return parsed.data.action === 'confirm'
-        ? await confirmRequest({ booking, clinicId, userId })
+        ? await confirmRequest({ booking, clinicId, userId, patientId: parsed.data.patient_id })
         : await rejectRequest({ booking, clinicId, rejectionReason: parsed.data.rejection_reason })
     }
 

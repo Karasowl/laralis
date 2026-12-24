@@ -3350,6 +3350,14 @@
           "askedHelp": "If you confirm this one, the other will not fit any more.",
           "over": "Its time already passed. It holds no time and can only be rejected."
         },
+        "patient": {
+          "title": "Whose appointment is this?",
+          "description": "{count, plural, one {There is a record that looks like theirs} other {There are # records that look like theirs}}. Choose where it goes or start a new one.",
+          "history": "{count, plural, =0 {No appointments} one {1 appointment, on {date}} other {# appointments, the last one on {date}}}",
+          "new": "New record",
+          "newDetail": "For {name}",
+          "needed": "Choose whose it is to confirm the appointment"
+        },
         "result": {
           "confirmed": "Appointment confirmed",
           "confirmedDetail": "{name}, {date} at {time}. Payment is pending.",
@@ -3363,7 +3371,8 @@
         "errors": {
           "taken": "That time already has an appointment. Move that appointment or reject the request.",
           "over": "The time of this request already passed. It can only be rejected.",
-          "serviceGone": "The service they asked for no longer exists in this clinic. It can only be rejected."
+          "serviceGone": "The service they asked for no longer exists in this clinic. It can only be rejected.",
+          "choosePatient": "The records that look like theirs changed. Check where it goes and confirm again."
         }
       }
     },

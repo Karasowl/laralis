@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import type { PendingRequest } from '@/lib/calendar/pending-request'
 import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { formatDay } from './calendar-dates'
-import { sendAnswer, type RequestAction, type RequestAnswer } from './request-answer'
+import { sendAnswer, type Decision, type RequestAction, type RequestAnswer } from './request-answer'
 
 interface RequestAnswerOptions {
   request: PendingRequest
@@ -32,12 +32,12 @@ export function useRequestAnswer({ request, isLocked, onDone }: RequestAnswerOpt
   }
 
   /** Whether it has an answer now. When it does not, `problem` says why */
-  const answer = async (action: RequestAction): Promise<boolean> => {
+  const answer = async (decision: Decision): Promise<boolean> => {
     if (isLocked.current) return true
     isLocked.current = true
-    setSending(action)
+    setSending(decision.action)
     setProblem('')
-    const result = await sendAnswer(request.id, action, clinicId)
+    const result = await sendAnswer(request.id, decision, clinicId)
     setSending(null)
     if ('problem' in result) {
       isLocked.current = false

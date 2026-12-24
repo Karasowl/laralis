@@ -33,12 +33,24 @@ const timeTaken = (conflicts: ConflictDetail[]) => NextResponse.json(
   { status: 409 }
 )
 
+/** Which record the appointment goes to is for a person to say. GET /api/bookings/[id] has the possible ones */
+const patientChoiceNeeded = () => NextResponse.json(
+  { error: 'patient_choice_needed', message: 'Choose one of the records that may be this patient, or a new one.' },
+  { status: 409 }
+)
+
 /**
  * Turns the request into an appointment, not charged yet, with the costs of the day like one made in
  * the treatments screen. Another request for the same hour does not stop it: the staff chooses.
  * is_paid is written here because Convex has no trigger for it.
  */
-export async function confirmRequest({ booking, clinicId, userId }: { booking: Row; clinicId: string; userId: string }) {
+export async function confirmRequest({ booking, clinicId, userId, patientId }: {
+  booking: Row
+  clinicId: string
+  userId: string
+  /** The record that somebody chose, null for a new one, and undefined when nobody chose */
+  patientId?: string | null
+}) {
   if (booking.status !== 'pending') return alreadyAnswered(booking.status)
   if (isRequestOver(booking)) {
     return NextResponse.json(
@@ -65,9 +77,11 @@ export async function confirmRequest({ booking, clinicId, userId }: { booking: R
 
   const now = new Date().toISOString()
   const [patient, costs] = await Promise.all([
-    findRequestPatient(booking, clinicId, now),
+    findRequestPatient({ booking, clinicId, choice: patientId, now }),
     loadTreatmentCosts(clinicId, serviceId),
   ])
+  if (!patient) return patientChoiceNeeded()
+
   const priceCents = Number(service.price_cents || 0)
   const marginPct = Number(service.margin_pct ?? 0)
   const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({ pendingBalanceCents: priceCents, status: 'scheduled' })
@@ -112,7 +126,10 @@ export async function confirmRequest({ booking, clinicId, userId }: { booking: R
     ...(patient.record ? [patient.record] : []),
     { table: 'treatments', id: treatment.id, row: treatment },
   ])
-  if (!saved.answered) return alreadyAnswered(saved.status)
+  if (!saved.answered) {
+    // Nobody answered it, but somebody deleted the record that it was going to
+    return saved.status === 'pending' ? patientChoiceNeeded() : alreadyAnswered(saved.status)
+  }
 
   // Somebody else may have saved the same time between the check above and this one
   if (await wasSlotTakenFirst({ clinicId, date, ownId: treatment.id })) {

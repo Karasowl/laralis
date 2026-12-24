@@ -30,6 +30,25 @@ describe('answering a request from the public page', () => {
     expect(ctx.stored.treatments).toMatchObject([{ id: 't1', legacyId: 't1', legacyTable: 'treatments', patient_id: 'p1' }])
   })
 
+  it('saves a new patient with the appointment', async () => {
+    const ctx = createFakeCtx({ public_bookings: [request] })
+    const [, appointment] = confirmation.rows
+    const patient = { table: 'patients', legacyId: 'p1', row: { clinic_id: 'a', first_name: 'Eva' } }
+
+    expect(await runHandler(answerRequest, ctx, { ...confirmation, rows: [patient, appointment] })).toMatchObject({ answered: true })
+    expect(ctx.stored.patients).toMatchObject([{ id: 'p1', clinic_id: 'a', first_name: 'Eva' }])
+  })
+
+  it('stays without an answer when the patient that it was going to was deleted', async () => {
+    const ctx = createFakeCtx({ public_bookings: [request] })
+    const [, appointment] = confirmation.rows
+
+    for (const rows of [confirmation.rows, [appointment]]) {
+      expect(await runHandler(answerRequest, ctx, { ...confirmation, rows })).toEqual({ answered: false, status: 'pending' })
+    }
+    expect(ctx.stored).toEqual({ public_bookings: [expect.objectContaining({ status: 'pending' })] })
+  })
+
   it.each(['confirmed', 'rejected', 'cancelled'])('saves nothing of an answer to one that is already %s', async (status) => {
     const ctx = createFakeCtx({ public_bookings: [{ ...request, status }] })
 

@@ -97,7 +97,8 @@ async function findRow(ctx: any, table: string, legacyId: string): Promise<(Doc 
 /**
  * Confirms or rejects a request from the public page, only once: of two people who answer it at the
  * same moment one is told that it already had its answer. The appointment and the patient of a
- * confirmed one are saved in this same transaction, so nothing stays halfway either.
+ * confirmed one are saved in this same transaction, so nothing stays halfway either. It comes back
+ * without an answer and still 'pending' when the record of that patient is not there any more.
  */
 export const answerRequest = mutation({
   args: {
@@ -121,6 +122,11 @@ export const answerRequest = mutation({
     const request = await findRow(ctx, 'public_bookings', args.requestId)
     if (!request || request.clinic_id !== args.clinicId) return { answered: false, status: null }
     if (request.status !== 'pending') return { answered: false, status: String(request.status) }
+
+    // The record that the appointment goes to may have been deleted since somebody chose it
+    const patientId = args.rows.find(({ table }) => table === 'treatments')?.row.patient_id
+    const isNewPatient = args.rows.some(({ table, legacyId, row }) => table === 'patients' && legacyId === patientId && row.clinic_id)
+    if (patientId && !isNewPatient && !(await findRow(ctx, 'patients', patientId))) return { answered: false, status: 'pending' }
 
     const now = new Date().toISOString()
     for (const { table, legacyId, row } of args.rows) {

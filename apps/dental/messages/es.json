@@ -3545,6 +3545,14 @@
           "askedHelp": "Si confirmas esta, la otra ya no va a caber.",
           "over": "Su hora ya pasó. No aparta lugar y solo se puede rechazar."
         },
+        "patient": {
+          "title": "¿De quién es esta cita?",
+          "description": "{count, plural, one {Ya hay una ficha que se parece} other {Ya hay # fichas que se parecen}}. Elige a cuál va o abre una nueva.",
+          "history": "{count, plural, =0 {Sin citas} one {1 cita, el {date}} other {# citas, la última el {date}}}",
+          "new": "Ficha nueva",
+          "newDetail": "A nombre de {name}",
+          "needed": "Elige de quién es para confirmar la cita"
+        },
         "result": {
           "confirmed": "Cita confirmada",
           "confirmedDetail": "{name}, {date} a las {time}. Queda por cobrar.",
@@ -3558,7 +3566,8 @@
         "errors": {
           "taken": "Esa hora ya tiene cita. Cambia de hora esa cita o rechaza la solicitud.",
           "over": "La hora de esta solicitud ya pasó. Solo se puede rechazar.",
-          "serviceGone": "El servicio que pidió ya no existe en esta clínica. Solo se puede rechazar."
+          "serviceGone": "El servicio que pidió ya no existe en esta clínica. Solo se puede rechazar.",
+          "choosePatient": "Las fichas que se parecen cambiaron. Revisa a cuál va y confirma otra vez."
         }
       }
     },

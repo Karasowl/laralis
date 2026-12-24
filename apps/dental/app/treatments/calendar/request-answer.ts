@@ -17,17 +17,25 @@ const PROBLEMS: Record<string, string> = {
   appointment_conflict: 'treatments.calendar.requests.errors.taken',
   booking_time_passed: 'treatments.calendar.requests.errors.over',
   service_not_found: 'treatments.calendar.requests.errors.serviceGone',
+  patient_choice_needed: 'treatments.calendar.requests.errors.choosePatient',
 }
 
-/** Sends what the clinic decided about a request. Sending it again never makes two appointments */
-export async function sendAnswer(id: string, action: RequestAction, clinicId: string | undefined): Promise<AnswerResult> {
+/** What the clinic decided about a request */
+export interface Decision {
+  action: RequestAction
+  /** The record that somebody chose, or null for a new one. Without it the app has to know which one it is */
+  patient_id?: string | null
+}
+
+/** Sends it. Sending it again never makes two appointments */
+export async function sendAnswer(id: string, decision: Decision, clinicId: string | undefined): Promise<AnswerResult> {
   let response: Response
   try {
-    response = await sendChange(`/api/bookings/${id}`, 'PATCH', { action }, clinicId)
+    response = await sendChange(`/api/bookings/${id}`, 'PATCH', { ...decision }, clinicId)
   } catch {
     return { problem: 'treatments.errors.connectionLost' }
   }
-  if (response.ok) return { status: action === 'confirm' ? 'confirmed' : 'rejected', isNew: true }
+  if (response.ok) return { status: decision.action === 'confirm' ? 'confirmed' : 'rejected', isNew: true }
 
   const body = await response.json().catch(() => ({}))
   if (body.error === 'already_answered') return { status: body.booking_status, isNew: false }
