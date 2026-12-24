@@ -153,6 +153,33 @@ describe('WorkspaceProvider', () => {
     expect([activeCookie(), result.current.currentClinic?.id]).toEqual(['north', 'north'])
   })
 
+  it('does not tell the server about a change that is no longer true', async () => {
+    const sent: string[] = []
+    api.on('POST /api/clinics', async ({ body, clinicId }) => {
+      sent.push(`${body.clinicId} with ${clinicId}`)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return { body: {} }
+    })
+    document.cookie = 'clinicId=north; path=/'
+    const { result } = renderHook(useEverything, { wrapper })
+    await waitFor(() => expect(result.current.currentClinic?.id).toBe('north'))
+
+    // Three in a row: the one in the middle waited, and it is not the one on screen any more.
+    for (const clinic of [CLINICS[1], CLINICS[0], CLINICS[1]]) {
+      await act(async () => result.current.setCurrentClinic(clinic))
+    }
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))))
+    expect(sent).toEqual(['south with south', 'south with south'])
+
+    // While this change waits for the one before, another tab takes the cookie.
+    sent.length = 0
+    await act(async () => result.current.setCurrentClinic(CLINICS[0]))
+    await act(async () => result.current.setCurrentClinic(CLINICS[1]))
+    document.cookie = 'clinicId=north; path=/'
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))))
+    expect(sent).toEqual(['north with north'])
+  })
+
   it('does not take a failure for a person without a workspace', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     session = () => ({ status: 503, body: { error: 'Service unavailable' } })

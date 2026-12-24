@@ -248,13 +248,15 @@ function resolveConvexClinicContext({
   const canUse = (clinicId: string | null | undefined): clinicId is string =>
     isUuid(clinicId) && canEnterClinic(access, clinicId);
   const denied = { error: { status: 403, message: 'Clinic access denied' } };
+  const isStale = cookieClinicId !== null && !canUse(cookieClinicId);
+  const wasTaken = isStale && findClinic(access, cookieClinicId) !== null;
 
   if (isUuid(requestedClinicId)) {
     if (!canUse(requestedClinicId)) {
-      if (cookieClinicId && !canUse(cookieClinicId)) clearClinicIdCookie(cookieStore);
+      if (isStale && !wasTaken) clearClinicIdCookie(cookieStore);
       return denied;
     }
-    if (!canUse(cookieClinicId)) setClinicIdCookie(requestedClinicId, cookieStore);
+    if (cookieClinicId === null || (isStale && !wasTaken)) setClinicIdCookie(requestedClinicId, cookieStore);
     return { clinicId: requestedClinicId, userId: access.userId };
   }
 
@@ -263,7 +265,6 @@ function resolveConvexClinicContext({
     if (cookieClinicId) clearClinicIdCookie(cookieStore);
     return denied;
   }
-  const wasTaken = cookieClinicId !== clinicId && cookieClinicId !== null && findClinic(access, cookieClinicId) !== null;
   if (wasTaken && !canMove) return denied;
   setClinicIdCookie(clinicId, cookieStore);
   return { clinicId, userId: access.userId };

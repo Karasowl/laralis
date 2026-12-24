@@ -259,7 +259,14 @@ describe('resolveClinicContext active clinic', () => {
     mocks.getSignedInAccess.mockResolvedValue(accessFor({ allowed_clinics: [OTHER_CLINIC_ID] }))
     const cookieStore = createCookieStore(CLINIC_ID)
     expect(await resolveClinicContext({ cookieStore })).toEqual(denied)
+    // Naming a clinic does not make the server forget it: the next save would fall in another one.
+    expect(await resolveClinicContext({ requestedClinicId: CLINIC_ID, cookieStore })).toEqual(denied)
+    expect(await resolveClinicContext({ requestedClinicId: OTHER_CLINIC_ID, cookieStore })).toEqual({
+      clinicId: OTHER_CLINIC_ID,
+      userId: USER_ID,
+    })
     expect(cookieStore.set).not.toHaveBeenCalled()
+    expect(cookieStore.delete).not.toHaveBeenCalled()
 
     // Only the answer that tells the screen which clinic it is may move it.
     expect(await resolveClinicContext({ cookieStore, canMove: true })).toEqual({

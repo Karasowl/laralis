@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { SESSION_URL, expireAnswers, sendJson } from '@/lib/api/browser'
 import { clearScreen, useBrowserLayoutEffect } from '@/lib/api/browser-cache'
-import { storeClinicId, storeWorkspaceId } from './active-clinic'
+import { storeClinicId, storeWorkspaceId, storedClinicId } from './active-clinic'
 import type { Clinic, Workspace } from './workspace-selection'
 
 /**
@@ -65,7 +65,8 @@ export function useActiveClinic({
 async function changeClinic(clinicId: string, isStillActive: () => boolean) {
   const isStored = storeClinicId(clinicId)
   expireAnswers()
-  const chosen = chooseInServer(clinicId)
+  // Another tab may have taken the cookie meanwhile, and then this change would take it back.
+  const chosen = chooseInServer(clinicId, () => isStillActive() && (!isStored || storedClinicId() === clinicId))
   if (!isStored) {
     await chosen
     if (!isStillActive()) return
@@ -79,9 +80,12 @@ let choosing: Promise<unknown> = Promise.resolve()
 /**
  * The server keeps the workspace in a cookie of its own. Someone who has just finished the initial setup
  * may also have the one of the clinic closed to the browser, and this request is what changes it.
- * The changes go one after another, so the last one made is also the last to arrive.
+ * The changes go one after another, so the last one made is also the last to arrive, and the ones that
+ * are no longer true when their turn comes are not sent.
  */
-function chooseInServer(clinicId: string) {
-  choosing = choosing.then(() => sendJson('/api/clinics', { body: { clinicId } })).catch(() => undefined)
+function chooseInServer(clinicId: string, isNeeded: () => boolean) {
+  choosing = choosing
+    .then(() => (isNeeded() ? sendJson('/api/clinics', { body: { clinicId } }) : undefined))
+    .catch(() => undefined)
   return choosing
 }
