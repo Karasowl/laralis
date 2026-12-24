@@ -97,10 +97,11 @@ cómo queda y qué se mueve en el saldo del paciente. Si hay dinero cobrado que 
 ## Convex
 
 **Se despliega antes que la app**, porque la app usa una función nueva. Cambian `convex/treatmentMoney.ts` (nuevo), `convex/mirroredTables.ts` y
-`convex/treatmentList.ts`. `npm run convex:prod` enseña los cambios. Solo agregan: la versión publicada de la app sigue funcionando.
+`convex/treatmentList.ts`. `npm run convex:prod` enseña los cambios. La versión publicada de la app sigue funcionando con ellos. Lo único que se le
+nota es que Citas empieza por la más cercana y que Cuentas por Cobrar ya no suma las citas.
 
-Con la app nueva y Convex sin desplegar, agendar y cobrar siguen funcionando. Lo que no se puede es cancelar algo cobrado, ver o usar el saldo a favor
-ni borrar un paciente. Además Citas sigue empezando por la más lejana y Cuentas por Cobrar sigue contando las citas.
+También se probó la app nueva con el Convex de antes: agendar, cobrar, subir un precio, reembolsar y borrar un paciente funcionan. Lo que no se puede
+hasta desplegarlo es mover el saldo a favor: dejar a favor lo cobrado al cancelar, usarlo o devolverlo. La app dice que no se guardó y no cambia nada.
 
 **Tabla nueva `patient_credits`**, una fila por movimiento. No se cambia ninguna fila después de guardarla.
 
@@ -156,7 +157,7 @@ No se reescribe nada. Las reglas nuevas valen para lo que se cree o cambie desde
 
 ## Usos reales que se probaron
 
-Con la app compilada, la clínica inventada recién cargada y el Convex local. En cada uno se compararon la lista, la ficha, el panel y lo guardado.
+Con la app compilada, la clínica inventada recién cargada y el Convex local. En los de dinero se compararon la lista, la ficha, el panel y lo guardado.
 
 1. **Lo que ya existía.** 44 tratamientos abiertos y guardados sin tocar nada: los 32 de la clínica y 12 con formas viejas (sin saldo escrito, cita ya
    pagada, cancelado con su dinero, en progreso, reembolsado, no vino, gratis, sin hora, precio con medio centavo). Ninguno cambió. Al agregarles una
@@ -173,4 +174,7 @@ Con la app compilada, la clínica inventada recién cargada y el Convex local. E
    y el dinero exacto. La app avisa que se cortó y que volver a intentarlo no lo repite.
 7. **Las otras entradas.** Cancelar desde el formulario y desde el calendario, y la tarea de la noche, que deja completado y por cobrar lo que se debía.
 
-Se vieron en 360, 820 y 1280 px, en claro y en oscuro, cerrando las ventanas con Escape y con Atrás.
+8. **Pegar de otra app.** "$2,500.00", "1,200.50" y "MXN 500" pegados en el precio, el anticipo, el saldo, el pago y la devolución quedan como número.
+
+Se vieron en 360, 820 y 1280 px, en claro y en oscuro, en español y en inglés, cerrando las ventanas con Escape y con Atrás. Las ventanas nuevas se usan
+completas con el teclado y todo lo que se toca mide 44 px o más.
