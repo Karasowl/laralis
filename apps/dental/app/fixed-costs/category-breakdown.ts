@@ -1,9 +1,24 @@
+import type { CategoryRow } from '@/hooks/use-categories'
 import type { FixedCost } from '@/hooks/use-fixed-costs'
 
 export interface CategoryTotal {
   category: string
   label: string
   totalCents: number
+}
+
+/**
+ * The name that the person reads for a stored category. Old costs keep the code of a shared one and the
+ * others its name, and both are the same category. That name is in Spanish, so the other languages
+ * translate its code.
+ */
+export function categoryNamer(rows: CategoryRow[], locale: string, translate: (code: string) => string) {
+  return (stored: string) => {
+    const shared = rows.find((row) => !row.clinic_id && (row.name === stored || row.display_name === stored))
+    const translated = translate(shared?.name ?? stored)
+    if (!shared?.display_name || (locale !== 'es' && translated !== shared.name)) return translated
+    return shared.display_name
+  }
 }
 
 /**

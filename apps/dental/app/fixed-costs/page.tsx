@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Calculator, Plus, Receipt, TrendingUp } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,9 +18,11 @@ import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useCategories } from '@/hooks/use-categories'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
+import { categoryNamer } from './category-breakdown'
 import { CategoryBreakdownCard } from './components/CategoryBreakdownCard'
 import { FixedCostFormModal } from './components/FixedCostFormModal'
 
@@ -78,8 +80,10 @@ export default function FixedCostsPage() {
     return saved
   }
 
+  const { categories } = useCategories('fixed_costs')
+  const nameOf = categoryNamer(categories, useLocale(), (code) => getCategoryDisplayName(code, t))
   // The table sorts by what each row holds, so the row needs the name that the person reads
-  const rows = fixedCosts.map((cost) => ({ ...cost, category_name: getCategoryDisplayName(cost.category, t) }))
+  const rows = fixedCosts.map((cost) => ({ ...cost, category_name: nameOf(cost.category) }))
   const categoryColumn = {
     key: 'category_name',
     label: t('fixedCosts.category'),
@@ -208,7 +212,7 @@ export default function FixedCostsPage() {
             </div>
 
             <div className="order-1 lg:order-2">
-              <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} />
+              <CategoryBreakdownCard costs={fixedCosts} depreciationCents={summary.depreciationCents} nameOf={nameOf} />
             </div>
           </div>
         )}
@@ -216,6 +220,7 @@ export default function FixedCostsPage() {
         <FixedCostFormModal
           open={formDialog.open}
           cost={formDialog.item}
+          nameOf={nameOf}
           onClose={formDialog.hide}
           onSave={handleSave}
         />

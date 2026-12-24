@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSwrApi } from '@/hooks/use-swr-api'
 
-export type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets'
+export type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets' | 'fixed_costs'
 
 export interface CategoryRow {
   id?: string

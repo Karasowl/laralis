@@ -14,7 +14,6 @@ import { CategorySelect } from '@/components/ui/category-select'
 import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
 import type { FixedCost, FixedCostChanges } from '@/hooks/use-fixed-costs'
-import { getCategoryDisplayName } from '@/lib/format'
 import { centsToPesos } from '@/lib/money'
 import type { FixedCostFrequency } from '@/lib/types'
 import { zFixedCostForm } from '@/lib/zod'
@@ -34,6 +33,8 @@ interface FixedCostFormModalProps {
   open: boolean
   /** The cost to change, null to add one */
   cost: FixedCost | null
+  /** The name of a stored category */
+  nameOf: (category: string) => string
   onClose: () => void
   /** All the fields for a new cost, only what changed for one that existed */
   onSave: (changes: Partial<FixedCostChanges>, newId?: string) => Promise<boolean>
@@ -47,7 +48,7 @@ const toFormValues = (cost: FixedCost | null): FixedCostFormValues => ({
   amount_pesos: cost ? centsToPesos(cost.amount_cents) : '',
 })
 
-export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFormModalProps) {
+export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: FixedCostFormModalProps) {
   const t = useTranslations()
   const fieldError = useFieldError()
   const form = useForm<FixedCostFormValues, unknown, z.output<typeof zFixedCostForm>>({
@@ -102,7 +103,7 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
                     value={field.value}
                     onValueChange={field.onChange}
                     // A category that is not in the list is still the one of this cost
-                    placeholder={field.value ? getCategoryDisplayName(field.value, t) : t('categories.selectCategory')}
+                    placeholder={field.value ? nameOf(field.value) : t('categories.selectCategory')}
                   />
                   {fieldState.error && (
                     <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>

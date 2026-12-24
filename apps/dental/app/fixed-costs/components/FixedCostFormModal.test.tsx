@@ -16,7 +16,7 @@ const RENT = { id: 'c1', clinic_id: 'A', category: 'rent', concept: 'Renta', amo
 describe('FixedCostFormModal', () => {
   it('does not store the cost when the person only creates a category from it', async () => {
     const onSave = vi.fn(async () => true)
-    render(<FixedCostFormModal open cost={RENT} onClose={vi.fn()} onSave={onSave} />)
+    render(<FixedCostFormModal open cost={RENT} nameOf={(category) => category} onClose={vi.fn()} onSave={onSave} />)
     await act(async () => { fireEvent.submit(screen.getByTestId('new-category')) })
     expect(onSave).not.toHaveBeenCalled()
 

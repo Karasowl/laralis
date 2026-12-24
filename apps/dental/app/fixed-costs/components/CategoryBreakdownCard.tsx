@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Card } from '@/components/ui/card'
 import type { FixedCost } from '@/hooks/use-fixed-costs'
-import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 import { groupByCategory, type CategoryTotal } from '../category-breakdown'
 
@@ -20,11 +19,13 @@ const OTHER_COLOR = 'bg-gray-500'
 interface CategoryBreakdownCardProps {
   costs: FixedCost[]
   depreciationCents: number | null
+  /** The name of a stored category */
+  nameOf: (category: string) => string
 }
 
-export function CategoryBreakdownCard({ costs, depreciationCents }: CategoryBreakdownCardProps) {
+export function CategoryBreakdownCard({ costs, depreciationCents, nameOf }: CategoryBreakdownCardProps) {
   const t = useTranslations()
-  const manual = groupByCategory(costs, (category) => getCategoryDisplayName(category, t))
+  const manual = groupByCategory(costs, nameOf)
   const automatic: CategoryTotal[] = depreciationCents
     ? [{ category: 'depreciation', label: t('fixedCosts.categories.depreciation'), totalCents: depreciationCents }]
     : []
