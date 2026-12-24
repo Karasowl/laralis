@@ -132,9 +132,12 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                       })}
                     </p>
                   </div>
-                  <Badge variant="outline" className="border-red-300 text-red-700 dark:border-red-800 dark:text-red-300">
-                    {nameOf(item.category ?? '')}
-                  </Badge>
+                  {item.category && (
+                    // Half of the row at most, so the name of the supply always has the other half
+                    <Badge variant="outline" className="max-w-[50%] rounded-xl border-red-300 text-red-700 dark:border-red-800 dark:text-red-300">
+                      <span className="min-w-0 break-words">{nameOf(item.category)}</span>
+                    </Badge>
+                  )}
                 </div>
               ))}
               {moreInSupplies(alerts.low_stock_count - alerts.low_stock.length)}
@@ -162,7 +165,7 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                         : t('alerts.priceChangeDown', { value: Math.abs(item.price_change_percentage) })}
                     </p>
                   </div>
-                  <div className="shrink-0 text-xs text-blue-700 dark:text-blue-300">
+                  <div className="max-w-[60%] shrink-0 text-right text-xs text-blue-700 dark:text-blue-300">
                     <div>
                       {formatCurrency(item.registered_price_cents)} →{' '}
                       {formatCurrency(item.last_purchase_price_cents)}
