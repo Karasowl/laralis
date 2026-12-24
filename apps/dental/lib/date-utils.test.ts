@@ -15,6 +15,10 @@ describe('clinic calendar', () => {
     expect(toClinicDateISO('2028-02-29T23:30:00.000Z')).toBe('2028-02-29')
   })
 
+  it('does not move a date that has no time', () => {
+    expect(toClinicDateISO('2026-05-01')).toBe('2026-05-01')
+  })
+
   it('returns an empty date for an invalid timestamp', () => {
     expect(toClinicDateISO('not a date')).toBe('')
   })

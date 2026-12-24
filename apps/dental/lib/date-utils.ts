@@ -78,6 +78,8 @@ const clinicDateFormatter = new Intl.DateTimeFormat('en-CA', {
  * already tomorrow. Use this for "today" and for timestamps such as created_at.
  */
 export function toClinicDateISO(instant: Date | string = new Date()): string {
+  // Without a time it is already the date of a calendar, not an instant in UTC
+  if (typeof instant === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(instant)) return instant
   const date = typeof instant === 'string' ? new Date(instant) : instant
   return Number.isNaN(date.getTime()) ? '' : clinicDateFormatter.format(date)
 }
