@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { discountOf, discountSchema, type Discount, type DiscountDraft, type DiscountRules } from './discount-form'
+import { FocusedContent } from './FocusedContent'
 
 export interface DiscountDialogState {
   open: boolean
@@ -85,7 +86,7 @@ export function DiscountDialog({
       cancelLabel={tCommon('cancel')}
       submitLabel={type === 'none' && rules.removable ? t('remove_discount') : applyLabel}
     >
-      <div className="space-y-6">
+      <FocusedContent className="space-y-6">
         {notice?.(draft)}
 
         <FormSection title={t('discount_configuration')}>
@@ -147,7 +148,7 @@ export function DiscountDialog({
         </FormSection>
 
         {type !== 'none' && preview(draft)}
-      </div>
+      </FocusedContent>
     </FormModal>
   )
 }

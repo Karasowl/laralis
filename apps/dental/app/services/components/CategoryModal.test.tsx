@@ -40,6 +40,11 @@ const newName = () => screen.getByLabelText('categoryName') as HTMLInputElement
 const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } })
 const oldName = () => screen.getByLabelText('edit: Ortodoncia infantil') as HTMLInputElement
 
+it('takes the keyboard from the page behind', async () => {
+  render(modal())
+  await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+})
+
 describe('new category', () => {
   it('is saved with the name that was typed', async () => {
     render(modal())

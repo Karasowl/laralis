@@ -7,6 +7,7 @@ import { FormSection, InputField } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
 import type { CategoryRow } from '@/hooks/use-categories'
 import { CategoryItem, nameProblem } from './CategoryItem'
+import { FocusedContent } from './FocusedContent'
 import { categoryLabeler } from './service-row'
 
 interface CategoryModalProps {
@@ -57,32 +58,34 @@ export function CategoryModal({
       // On a short screen the list gives up height, so the buttons are never cut off
       className="flex flex-col"
     >
-      <FormSection>
-        <InputField
-          label={t('categoryName')}
-          value={name}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
-          placeholder={t('categoryNamePlaceholder')}
-          error={fieldError(problem ?? undefined)}
-          className="h-11"
-        />
-        {categories.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">{tRoot('existing_categories')}</p>
-            <div className="flex flex-col gap-2">
-              {categories.map((category) => (
-                <CategoryItem
-                  key={category.id || category.code || category.name}
-                  category={category}
-                  generalCategory={categoryLabeler(categories)('otros') as string}
-                  onRename={onUpdateCategory}
-                  onDelete={onDeleteCategory}
-                />
-              ))}
+      <FocusedContent>
+        <FormSection>
+          <InputField
+            label={t('categoryName')}
+            value={name}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
+            placeholder={t('categoryNamePlaceholder')}
+            error={fieldError(problem ?? undefined)}
+            className="h-11"
+          />
+          {categories.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">{tRoot('existing_categories')}</p>
+              <div className="flex flex-col gap-2">
+                {categories.map((category) => (
+                  <CategoryItem
+                    key={category.id || category.code || category.name}
+                    category={category}
+                    generalCategory={categoryLabeler(categories)('otros') as string}
+                    onRename={onUpdateCategory}
+                    onDelete={onDeleteCategory}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </FormSection>
+          )}
+        </FormSection>
+      </FocusedContent>
     </FormModal>
   )
 }

@@ -37,6 +37,17 @@ describe('SingleDiscountModal', () => {
     expect(text()).toContain('$89.95')
   })
 
+  it('takes the keyboard from the page behind and keeps it when the menu that opened it asks for it back', async () => {
+    const menu = document.body.appendChild(document.createElement('button'))
+    menu.focus()
+    openSingle(filling)
+    const isInside = () => screen.getByRole('dialog').contains(document.activeElement)
+    await waitFor(() => expect(isInside()).toBe(true))
+    menu.focus()
+    expect(isInside()).toBe(true)
+    menu.remove()
+  })
+
   it('saves decimals of any size and closes', async () => {
     const { onApply, onOpenChange } = openSingle(cleaning)
     type('type', 'fixed')
