@@ -1,141 +1,101 @@
-'use client';
+'use client'
 
-import { useMemo } from 'react';
-import { useTranslations } from 'next-intl';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
+import { Checkbox } from '@/components/ui/checkbox'
+import { getClinicRolePermissions, getWorkspaceRolePermissions } from '@/lib/permissions/role-templates'
 import {
   PERMISSION_RESOURCES,
   getAllPermissions,
   getPermissionCategories,
+  type ClinicRole,
   type Permission,
   type PermissionMap,
-  type PermissionResource,
+  type Role,
+  type RoleScope,
   type WorkspaceRole,
-  type ClinicRole,
-} from '@/lib/permissions/types';
-import {
-  getWorkspaceRolePermissions,
-  getClinicRolePermissions,
-} from '@/lib/permissions/role-templates';
-import { cn } from '@/lib/utils';
+} from '@/lib/permissions/types'
+import { cn } from '@/lib/utils'
 
 interface PermissionMatrixProps {
-  baseRole?: WorkspaceRole | ClinicRole | null;
-  scope?: 'workspace' | 'clinic';
-  overrides?: PermissionMap | null;
-  onChange: (value: PermissionMap | null) => void;
-  disabled?: boolean;
-  className?: string;
+  baseRole: Role | null
+  scope: RoleScope
+  /** What a custom role adds to its base role or takes from it. */
+  inherited?: PermissionMap | null
+  /** What changes for this person or role. Only the differences are kept. */
+  overrides: PermissionMap | null
+  onChange: (overrides: PermissionMap | null) => void
+  disabled?: boolean
+  /** Nobody can give a permission that they do not have. */
+  canGrant?: (permission: Permission) => boolean
+}
+
+function permissionsOf(role: Role | null, scope: RoleScope): PermissionMap {
+  if (!role) return {}
+  if (role === 'owner' || role === 'super_admin') {
+    return Object.fromEntries(getAllPermissions().map((permission) => [permission, true]))
+  }
+  return scope === 'clinic'
+    ? getClinicRolePermissions(role as ClinicRole)
+    : getWorkspaceRolePermissions(role as WorkspaceRole)
 }
 
 export function PermissionMatrix({
   baseRole,
-  scope = 'workspace',
+  scope,
+  inherited,
   overrides,
   onChange,
   disabled = false,
-  className,
+  canGrant = () => true,
 }: PermissionMatrixProps) {
-  const t = useTranslations('permissions');
+  const t = useTranslations('permissions')
+  const base = useMemo(() => ({ ...permissionsOf(baseRole, scope), ...inherited }), [baseRole, scope, inherited])
 
-  const basePermissions = useMemo<PermissionMap>(() => {
-    if (!baseRole) return {};
-
-    if (baseRole === 'owner' || baseRole === 'super_admin') {
-      return getAllPermissions().reduce<PermissionMap>((acc, perm) => {
-        acc[perm] = true;
-        return acc;
-      }, {});
-    }
-
-    return scope === 'clinic'
-      ? getClinicRolePermissions(baseRole as ClinicRole)
-      : getWorkspaceRolePermissions(baseRole as WorkspaceRole);
-  }, [baseRole, scope]);
-
-  const effectivePermissions = useMemo<PermissionMap>(() => {
-    return {
-      ...basePermissions,
-      ...(overrides || {}),
-    };
-  }, [basePermissions, overrides]);
-
-  const categories = getPermissionCategories();
-
-  const togglePermission = (permission: Permission, nextValue: boolean) => {
-    const baseValue = basePermissions[permission] === true;
-    const nextOverrides: PermissionMap = { ...(overrides || {}) };
-
-    if (nextValue === baseValue) {
-      delete nextOverrides[permission];
-    } else {
-      nextOverrides[permission] = nextValue;
-    }
-
-    onChange(Object.keys(nextOverrides).length > 0 ? nextOverrides : null);
-  };
-
-  const getResourceLabel = (resource: PermissionResource) => {
-    return t(`resources.${resource}`, { defaultValue: formatLabel(resource) });
-  };
-
-  const getActionLabel = (action: string) => {
-    return t(`actions.${action}`, { defaultValue: formatLabel(action) });
-  };
+  const toggle = (permission: Permission, allowed: boolean) => {
+    const next: PermissionMap = { ...overrides }
+    if (allowed === (base[permission] === true)) delete next[permission]
+    else next[permission] = allowed
+    onChange(Object.keys(next).length > 0 ? next : null)
+  }
 
   return (
-    <div className={cn('space-y-4', className)}>
-      {categories.map((category) => (
-        <div key={category.key} className="rounded-lg border border-border/60 p-4">
-          <div className="mb-3 text-sm font-semibold">
-            {t(`categories.${category.key}`, { defaultValue: category.label })}
-          </div>
+    <div className="space-y-4">
+      {getPermissionCategories().map((category) => (
+        <div key={category.key} className="rounded-lg border border-border/60 p-3 sm:p-4">
+          <p className="mb-3 text-sm font-semibold">{t(`categories.${category.key}`)}</p>
           <div className="space-y-4">
-            {category.resources.map((resource) => {
-              const actions = PERMISSION_RESOURCES[resource];
-              return (
-                <div key={resource} className="space-y-2">
-                  <div className="text-xs font-medium uppercase text-muted-foreground">
-                    {getResourceLabel(resource)}
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {actions.map((action) => {
-                      const permission = `${resource}.${action}` as Permission;
-                      const checked = effectivePermissions[permission] === true;
-                      return (
-                        <label
-                          key={permission}
-                          className={cn(
-                            'flex items-center gap-2 rounded-md border border-transparent px-2 py-1',
-                            disabled ? 'opacity-60' : 'hover:border-border/70'
-                          )}
-                        >
-                          <Checkbox
-                            checked={checked}
-                            disabled={disabled}
-                            onCheckedChange={(value) =>
-                              togglePermission(permission, Boolean(value))
-                            }
-                          />
-                          <span className="text-sm">
-                            {getActionLabel(action)}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
+            {category.resources.map((resource) => (
+              <fieldset key={resource} className="space-y-2">
+                <legend className="text-xs font-medium uppercase text-muted-foreground">{t(`resources.${resource}`)}</legend>
+                <div className="grid grid-cols-2 gap-x-2 lg:grid-cols-3">
+                  {PERMISSION_RESOURCES[resource].map((action) => {
+                    const permission = `${resource}.${action}` as Permission
+                    const checked = (overrides?.[permission] ?? base[permission]) === true
+                    const locked = disabled || (!checked && !canGrant(permission))
+                    return (
+                      <label
+                        key={permission}
+                        className={cn(
+                          'flex min-h-11 items-center gap-2 rounded-md px-2 text-sm sm:min-h-9',
+                          locked ? 'opacity-60' : 'cursor-pointer hover:bg-muted/50'
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={locked}
+                          onCheckedChange={(value) => toggle(permission, Boolean(value))}
+                        />
+                        <span className="min-w-0 break-words">{t(`actions.${action}`)}</span>
+                      </label>
+                    )
+                  })}
                 </div>
-              );
-            })}
+              </fieldset>
+            ))}
           </div>
         </div>
       ))}
     </div>
-  );
-}
-
-function formatLabel(value: string) {
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  )
 }

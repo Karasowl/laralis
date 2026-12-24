@@ -6,6 +6,7 @@ import {
 } from '@/lib/auth/convex-session'
 import { verifyBridgePassword } from '@/lib/auth/password-bridge'
 import { getConvexAuthContext, getConvexHttpClient } from '@/lib/convex/server'
+import { canTryPreviousPassword } from '@/lib/security/account'
 
 export const runtime = 'nodejs'
 
@@ -23,6 +24,9 @@ export async function POST(request: NextRequest) {
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
+  }
+  if (!(await canTryPreviousPassword(request, email))) {
+    return NextResponse.json({ error: 'Too many attempts', code: 'TOO_MANY_ATTEMPTS' }, { status: 429 })
   }
 
   const credential = await getConvexHttpClient().query(api.authBridge.credentialByEmail, {

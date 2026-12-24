@@ -173,77 +173,94 @@
   },
   "inbox": {
     "title": "Bandeja de entrada",
-    "subtitle": "Conversaciones de WhatsApp y traspaso de leads en un solo lugar.",
+    "subtitle": "Lo que te escriben por WhatsApp",
     "search": {
-      "placeholder": "Busca por nombre, número o campaña"
+      "placeholder": "Buscar por nombre, teléfono o campaña",
+      "nothing": "Nadie coincide con la búsqueda",
+      "nothingHint": "Prueba con otro nombre o con parte del teléfono."
     },
+    "messages": "Mensajes",
+    "notSent": "No se envió",
+    "unread": "{count, plural, one {# mensaje sin leer} other {# mensajes sin leer}}",
     "labels": {
       "campaign": "Campaña",
-      "lead": "Lead",
-      "patient": "Paciente",
-      "assigned": "Asignado",
-      "assignedToYou": "Asignado a ti",
-      "unassigned": "Sin asignar"
+      "patient": "Ya es paciente",
+      "assigned": "La atiende otra persona",
+      "assignedToYou": "La atiendes tú",
+      "unassigned": "Nadie la atiende todavía"
     },
     "status": {
       "bot": "Bot",
       "pending": "Pendiente",
       "in_progress": "En curso",
-      "closed": "Cerrado"
+      "closed": "Cerrada"
     },
-    "state": {
-      "collecting_name": "Recolectando nombre",
-      "collecting_email": "Recolectando email",
-      "chatting": "En conversación"
+    "leadStatus": {
+      "new": "Contacto nuevo",
+      "contacted": "Ya contestó sus datos",
+      "qualified": "Interesado",
+      "converted": "Ya es paciente",
+      "lost": "No le interesó"
     },
     "actions": {
-      "assign": "Asignarme",
-      "assigned": "Asignado",
-      "takeOver": "Tomar control",
-      "resumeBot": "Reanudar bot",
-      "transfer": "Transferir",
+      "back": "Volver a las conversaciones",
+      "more": "Opciones de la conversación",
+      "assign": "Atender yo",
+      "takeOver": "Quitar el bot",
+      "resumeBot": "Poner el bot",
+      "transfer": "Dejar al equipo",
       "close": "Cerrar",
-      "reply": "Enviar respuesta",
-      "convert": "Convertir a paciente"
+      "reply": "Enviar",
+      "convert": "Crear paciente"
     },
     "composer": {
-      "placeholder": "Escribe una respuesta...",
-      "sendHint": "Enter para enviar · Shift+Enter para nueva línea",
-      "closedNotice": "Conversación cerrada"
+      "label": "Tu respuesta",
+      "placeholder": "Escribe una respuesta",
+      "sendHint": "Escribe una respuesta. Enter la envía.",
+      "closedNotice": "Esta conversación está cerrada",
+      "notAllowed": "Puedes leer esta conversación, pero no responderla."
     },
     "empty": {
       "title": "Aún no hay conversaciones",
-      "description": "Los mensajes entrantes de WhatsApp aparecerán aquí.",
-      "preview": "Sin mensajes todavía",
-      "noClinic": "Selecciona una clínica para ver las conversaciones."
+      "description": "Cuando alguien te escriba por WhatsApp aparecerá aquí.",
+      "preview": "Sin mensajes"
     },
     "emptyConversation": {
-      "title": "Selecciona una conversación",
-      "description": "Elige un hilo para leer y responder.",
-      "noMessages": "Sin mensajes todavía",
-      "noMessagesDescription": "Esta conversación no tiene mensajes."
+      "title": "Elige una conversación",
+      "description": "Sus mensajes se verán aquí.",
+      "noMessages": "Sin mensajes",
+      "noMessagesDescription": "Esta conversación todavía no tiene mensajes."
     },
     "convert": {
-      "title": "Convertir lead a paciente",
-      "description": "Crea el expediente del paciente y vincula esta conversación a su historial.",
+      "title": "Crear paciente",
+      "description": "La conversación quedará unida a su expediente.",
       "firstName": "Nombre",
       "lastName": "Apellido",
       "phone": "Teléfono",
       "email": "Correo",
       "notes": "Notas",
-      "notesPlaceholder": "Información adicional del prospecto",
+      "notesPlaceholder": "Lo que quieras recordar de esta persona",
       "confirm": "Crear paciente",
-      "success": "Paciente creado y vinculado a la conversación",
-      "alreadyLinked": "Esta conversación ya estaba vinculada a un paciente",
+      "cancel": "Cancelar",
+      "success": "Paciente creado",
+      "alreadyLinked": "Esta persona ya era paciente. La conversación quedó unida a su expediente.",
       "errors": {
-        "generic": "No se pudo convertir el lead a paciente"
+        "firstName": "Escribe su nombre.",
+        "email": "Escribe un correo completo o déjalo vacío.",
+        "phone": "Escribe el teléfono completo o déjalo vacío.",
+        "DUPLICATE_PATIENT_EMAIL": "Ya tienes un paciente con ese correo.",
+        "DUPLICATE_PATIENT_NAME": "Ya tienes un paciente con ese nombre. Si es otra persona, agrega su segundo apellido.",
+        "notAllowed": "No tienes permiso para crear pacientes.",
+        "generic": "No se creó el paciente. Intenta de nuevo."
       }
     },
     "errors": {
-      "loadConversations": "No se pudieron cargar las conversaciones",
-      "loadMessages": "No se pudieron cargar los mensajes",
-      "sendMessage": "No se pudo enviar el mensaje",
-      "updateConversation": "No se pudo actualizar la conversación"
+      "loadConversations": "No se pudieron cargar las conversaciones.",
+      "loadMessages": "No se pudieron cargar los mensajes.",
+      "sendMessage": "El mensaje no se envió. Tu texto sigue escrito.",
+      "updateConversation": "No se guardó. Intenta de nuevo.",
+      "closed": "Esta conversación ya estaba cerrada.",
+      "notAllowed": "No tienes permiso para hacerlo."
     }
   },
   "dark_mode": "Modo Oscuro",
@@ -992,8 +1009,6 @@
       "above_target": "Sobre objetivo",
       "needs_attention": "Requiere atención",
       "optimal": "Óptimo",
-      "excellent": "Excelente",
-      "good": "Bueno",
       "above": "sobre",
       "below": "bajo",
       "cac_alert_title": "CAC sobre el objetivo",
@@ -1865,6 +1880,83 @@
     }
   },
   "settings": {
+    "hub": {
+      "title": "Configuración",
+      "subtitle": "Tu cuenta, tu clínica y tus datos",
+      "groups": {
+        "personal": "Tu cuenta",
+        "organization": "Tu clínica",
+        "integrations": "Citas y pacientes",
+        "maintenance": "Tus datos"
+      },
+      "items": {
+        "account": {
+          "title": "Cuenta y perfil",
+          "description": "Tu nombre y tu teléfono"
+        },
+        "preferences": {
+          "title": "Preferencias",
+          "description": "Idioma, zona horaria, tema y avisos"
+        },
+        "security": {
+          "title": "Seguridad",
+          "description": "Contraseña, verificación en dos pasos y otros equipos"
+        },
+        "workspaces": {
+          "title": "Espacios y clínicas",
+          "description": "Cambia de clínica, agrega otra o edita sus datos"
+        },
+        "team": {
+          "title": "Equipo",
+          "description": "Quién entra a tus clínicas y qué puede hacer"
+        },
+        "booking": {
+          "title": "Reservas en línea",
+          "description": "Una página donde tus pacientes piden su cita"
+        },
+        "notifications": {
+          "title": "Notificaciones",
+          "description": "Correos, WhatsApp y SMS para tus pacientes"
+        },
+        "calendar": {
+          "title": "Google Calendar",
+          "description": "Tus citas en tu calendario de Google"
+        },
+        "snapshots": {
+          "title": "Respaldos",
+          "description": "Guarda una copia de la clínica y vuelve a ella si algo sale mal"
+        },
+        "export-import": {
+          "title": "Exportar e importar",
+          "description": "Descarga todos tus datos o trae los de otro espacio"
+        },
+        "reset": {
+          "title": "Vaciar o eliminar",
+          "description": "Vacía una clínica o elimina tu cuenta"
+        }
+      }
+    },
+    "removeAccount": {
+      "title": "Eliminar tu cuenta",
+      "description": "Borra tu cuenta y los espacios que son tuyos, con todas sus clínicas.",
+      "action": "Eliminar mi cuenta",
+      "confirmTitle": "¿Eliminar tu cuenta para siempre?",
+      "confirm": "Eliminar para siempre",
+      "loses": "Se borra tu cuenta con todo lo de estos espacios:",
+      "losesNothing": "Se borra tu cuenta. No tienes ningún espacio propio.",
+      "contents": "{clinics, plural, =0 {sin clínicas} one {# clínica} other {# clínicas}} y {patients, plural, =0 {ningún paciente} one {# paciente} other {# pacientes}}.",
+      "teammates": "{count, plural, one {Una persona de tu equipo también pierde el acceso.} other {# personas de tu equipo también pierden el acceso.}}",
+      "forever": "No hay forma de recuperarlo, ni con los respaldos: también se borran.",
+      "exportFirst": "Descargar antes una copia",
+      "password": "Escribe tu contraseña para confirmar",
+      "errors": {
+        "load": "No se pudo consultar tu cuenta. Intenta de nuevo.",
+        "required": "Escribe tu contraseña.",
+        "wrong": "No es tu contraseña.",
+        "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
+        "failed": "No se pudo eliminar tu cuenta. Intenta de nuevo más tarde."
+      }
+    },
     "title": "Configuración",
     "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del workspace.",
     "team": {
@@ -1873,20 +1965,20 @@
     },
     "groups": {
       "personal": {
-        "title": "Configuración Personal",
-        "subtitle": "Gestiona tu cuenta, preferencias y seguridad"
+        "title": "Personal",
+        "subtitle": "Administra tu cuenta, preferencias y seguridad."
       },
       "organization": {
         "title": "Organización",
-        "subtitle": "Gestiona espacios de trabajo y clínicas"
+        "subtitle": "Crea workspaces y clínicas para tu equipo."
       },
       "integrations": {
         "title": "Integraciones",
-        "subtitle": "Conecta servicios y herramientas externas"
+        "subtitle": "Conecta con servicios externos como Google Calendar."
       },
       "maintenance": {
-        "title": "Datos y Mantenimiento",
-        "subtitle": "Exporta, importa y reinicia tus datos"
+        "title": "Mantenimiento",
+        "subtitle": "Respalda o reinicia los datos del tenant de forma segura."
       }
     },
     "language": "Idioma",
@@ -1958,7 +2050,7 @@
     "notifications": {
       "title": "Notificaciones",
       "subtitle": "Configura recordatorios y confirmaciones por email",
-      "description": "Envía emails automáticos a tus pacientes",
+      "description": "Correos, WhatsApp y SMS para tus pacientes, y alertas para ti",
       "emailEnabled": "Notificaciones por email",
       "emailEnabledDescription": "Activa o desactiva todas las notificaciones por email",
       "confirmationEnabled": "Confirmación de cita",
@@ -1973,35 +2065,35 @@
       "replyToEmailPlaceholder": "ej. citas@clinica.com",
       "saveSuccess": "Configuración de notificaciones guardada",
       "saveError": "Error al guardar la configuración",
-      "testEmail": "Enviar email de prueba",
-      "testEmailDescription": "Envia un email de prueba a tu cuenta",
-      "testEmailSent": "Email de prueba enviado",
-      "testEmailError": "Error al enviar email de prueba",
-      "testWhatsapp": "Enviar WhatsApp de prueba",
-      "testWhatsappDescription": "Envía un mensaje real usando la configuración guardada",
+      "testEmail": "Enviarme un correo de prueba",
+      "testEmailDescription": "Llega al correo de tu cuenta.",
+      "testEmailSent": "Correo de prueba enviado",
+      "testEmailError": "No se pudo enviar el correo de prueba.",
+      "testWhatsapp": "Enviar prueba",
+      "testWhatsappDescription": "Se envía un mensaje de verdad a este teléfono.",
       "testWhatsappSaveFirst": "Guarda los cambios antes de probar el proveedor",
-      "testWhatsappPhone": "Teléfono de prueba",
+      "testWhatsappPhone": "Teléfono para la prueba",
       "testWhatsappPhonePlaceholder": "+525500000000",
       "testWhatsappSent": "WhatsApp de prueba enviado",
-      "testWhatsappError": "Error al enviar WhatsApp de prueba",
-      "whatsappReadiness": "Estado de WhatsApp real",
-      "whatsappReadinessDescription": "Revisa si Laralis tiene lo necesario para intentar envíos reales",
-      "refreshReadiness": "Revisar estado",
-      "whatsappReady": "Configuración mínima lista",
-      "whatsappNotReady": "Faltan datos",
+      "testWhatsappError": "No se pudo enviar el WhatsApp de prueba.",
+      "whatsappReadiness": "¿Está listo WhatsApp?",
+      "whatsappReadinessDescription": "Lo que hace falta para que los mensajes salgan.",
+      "refreshReadiness": "Revisar otra vez",
+      "whatsappReady": "Todo listo",
+      "whatsappNotReady": "Falta algo",
       "whatsappExternalRequired": "Requiere proveedor externo",
-      "whatsappWebhookUrl": "URL de webhook",
+      "whatsappWebhookUrl": "Dirección para recibir respuestas (webhook)",
       "readinessStatuses": {
         "pass": "Listo",
         "fail": "Falta",
         "manual": "Manual"
       },
       "readinessChecks": {
-        "enabled": "WhatsApp activado",
-        "provider_credentials": "Credenciales del proveedor",
-        "sender_number": "Número o canal aprobado",
-        "webhook_security": "Seguridad del webhook",
-        "external_provider_setup": "Configuración externa del proveedor"
+        "enabled": "WhatsApp encendido",
+        "provider_credentials": "Claves de tu proveedor",
+        "sender_number": "Número que envía",
+        "webhook_security": "Recepción de respuestas",
+        "external_provider_setup": "Aprobación de WhatsApp Business"
       },
       "hours": "horas",
       "history": "Historial de notificaciones",
@@ -2014,35 +2106,46 @@
       "reminder": "Recordatorio",
       "whatsapp": {
         "title": "WhatsApp",
-        "description": "Envía notificaciones por WhatsApp a tus pacientes",
+        "description": "Mensajes automáticos para tus pacientes.",
         "provider": "Proveedor",
         "twilio_docs": "Ver documentación de Twilio",
         "dialog360_docs": "Ver documentación de 360dialog",
         "twilio_config": "Configuración de Twilio",
-        "twilio_account_sid": "Account SID",
-        "twilio_auth_token": "Auth Token",
+        "twilio_account_sid": "Identificador de la cuenta (Account SID)",
+        "twilio_auth_token": "Clave de la cuenta (Auth Token)",
         "twilio_phone_number": "Número de WhatsApp",
         "twilio_phone_hint": "Usa el formato: whatsapp:+14155238886",
         "dialog360_config": "Configuración de 360dialog",
-        "dialog360_api_key": "API Key",
+        "dialog360_api_key": "Clave de la cuenta (API Key)",
         "general_settings": "Configuración General",
-        "default_country_code": "Código de país por defecto",
-        "send_confirmations": "Enviar confirmaciones",
-        "send_confirmations_desc": "Envía mensaje cuando se agenda una cita",
-        "send_reminders": "Enviar recordatorios",
-        "send_reminders_desc": "Envía recordatorio antes de la cita"
+        "default_country_code": "País de los teléfonos sin prefijo",
+        "send_confirmations": "Confirmación de cita",
+        "send_confirmations_desc": "Cuando agendas una cita.",
+        "send_reminders": "Recordatorio de cita",
+        "send_reminders_desc": "Antes de la cita.",
+        "switch": "Enviar WhatsApp",
+        "docs": "Cómo configurar {provider}",
+        "countries": {
+          "MX": "México",
+          "US": "Estados Unidos y Canadá",
+          "ES": "España",
+          "CO": "Colombia",
+          "AR": "Argentina",
+          "CL": "Chile",
+          "PE": "Perú"
+        }
       },
       "sms": {
-        "title": "Notificaciones SMS",
-        "description": "Envía SMS automáticos a pacientes y recibe alertas en tu teléfono",
-        "twilio_config": "Configuracion de Twilio",
-        "twilio_account_sid": "Account SID",
-        "twilio_auth_token": "Auth Token",
-        "twilio_phone_number": "Numero de envio",
-        "twilio_phone_help": "Usa el formato E.164, ej: +14155238886",
-        "country_code": "Código de país",
-        "country_code_help": "Sin el signo +, ej: 52 para México, 1 para USA",
-        "patient_section": "Notificaciones a Pacientes",
+        "title": "SMS",
+        "description": "Mensajes de texto para tus pacientes y para tu clínica.",
+        "twilio_config": "Tu cuenta de Twilio",
+        "twilio_account_sid": "Identificador de la cuenta (Account SID)",
+        "twilio_auth_token": "Clave de la cuenta (Auth Token)",
+        "twilio_phone_number": "Número que envía",
+        "twilio_phone_help": "Con el prefijo del país: +14155238886.",
+        "country_code": "Prefijo del país",
+        "country_code_help": "Para los teléfonos sin prefijo. México es 52.",
+        "patient_section": "Para tus pacientes",
         "patient_section_description": "SMS que se envían al teléfono del paciente",
         "on_treatment_created": "Al programar cita",
         "on_treatment_created_desc": "Envía confirmación con servicio, fecha y hora",
@@ -2052,8 +2155,8 @@
         "reminder_24h_desc": "Un día antes de la cita",
         "reminder_2h": "Recordatorio 2h antes",
         "reminder_2h_desc": "Dos horas antes de la cita",
-        "staff_section": "Notificaciones a la Clínica",
-        "staff_section_description": "SMS que recibes tú con datos completos del paciente",
+        "staff_section": "Para tu clínica",
+        "staff_section_description": "Llevan los datos completos del paciente.",
         "staff_phone": "Teléfono principal",
         "extra_phone": "Teléfono adicional",
         "extra_phone_help": "Recibe una copia de todas las notificaciones",
@@ -2064,35 +2167,37 @@
         "staff_reminder_24h": "Recordatorio 24h antes",
         "staff_reminder_24h_desc": "Agenda del día siguiente con datos de pacientes",
         "staff_reminder_2h": "Recordatorio 2h antes",
-        "staff_reminder_2h_desc": "Próxima cita con datos del paciente"
+        "staff_reminder_2h_desc": "Próxima cita con datos del paciente",
+        "switch": "Enviar SMS",
+        "staff_switch": "Avisar también a la clínica"
       },
-      "push_notifications": "Notificaciones Push",
-      "push_notifications_description": "Recibe notificaciones del navegador en tiempo real",
-      "push_not_supported": "Tu navegador no soporta notificaciones push",
+      "push_notifications": "Alertas en este equipo",
+      "push_notifications_description": "Aparecen en este equipo aunque no tengas Laralis abierto. Se guardan al momento.",
+      "push_not_supported": "Este navegador no puede mostrar alertas. En iPhone, primero agrega Laralis a la pantalla de inicio.",
       "push_permission_description": "Activa las notificaciones push para recibir alertas instantáneas en tu navegador",
-      "enable_push_notifications": "Activar Notificaciones Push",
-      "push_enabled": "Notificaciones Push Activadas",
+      "enable_push_notifications": "Activar notificaciones push",
+      "push_enabled": "Este equipo recibe alertas",
       "push_enabled_description": "Recibirás notificaciones del navegador en tiempo real",
       "disable_push_notifications": "Desactivar",
-      "push_enabled_success": "Notificaciones push activadas correctamente",
+      "push_enabled_success": "Alertas activadas en este equipo",
       "push_enable_error": "Error al activar notificaciones push",
-      "push_disabled_success": "Notificaciones push desactivadas",
-      "push_disable_error": "Error al desactivar notificaciones push",
-      "email_enabled": "Notificaciones por Email",
-      "email_enabled_description": "Activa o desactiva todas las notificaciones por email",
-      "confirmation_enabled": "Confirmación de Cita",
-      "confirmation_enabled_description": "Envía un email de confirmación cuando se agenda una cita",
-      "reminder_enabled": "Recordatorio de Cita",
-      "reminder_enabled_description": "Envía un recordatorio antes de la cita",
-      "reminder_hours_before": "Horas de Anticipación",
+      "push_disabled_success": "Alertas desactivadas en este equipo",
+      "push_disable_error": "No se pudieron desactivar las alertas. Intenta de nuevo.",
+      "email_enabled": "Correo",
+      "email_enabled_description": "Correos automáticos para tus pacientes.",
+      "confirmation_enabled": "Confirmación de cita",
+      "confirmation_enabled_description": "Cuando agendas una cita.",
+      "reminder_enabled": "Recordatorio de cita",
+      "reminder_enabled_description": "Antes de la cita.",
+      "reminder_hours_before": "Cuándo enviar el recordatorio",
       "reminder_hours_before_description": "Cuántas horas antes de la cita enviar el recordatorio",
-      "sender_name": "Nombre del Remitente",
-      "sender_name_description": "El nombre que aparecerá en los emails enviados",
+      "sender_name": "Nombre de quien envía",
+      "sender_name_description": "El que verá tu paciente.",
       "sender_name_placeholder": "ej. Clínica Dental García",
-      "reply_to_email": "Email de Respuesta",
+      "reply_to_email": "Correo para respuestas",
       "reply_to_email_placeholder": "ej. citas@clinica.com",
-      "saved_success": "Configuración guardada correctamente",
-      "save_error": "Error al guardar la configuración",
+      "saved_success": "Cambios guardados",
+      "save_error": "No se guardó. Intenta de nuevo.",
       "hours_options": {
         "1": "1 hora antes",
         "2": "2 horas antes",
@@ -2100,6 +2205,40 @@
         "12": "12 horas antes",
         "24": "24 horas antes (1 día)",
         "48": "48 horas antes (2 días)"
+      },
+      "email_switch": "Enviar correos",
+      "hours_option": "{count, plural, one {# hora antes} other {# horas antes}}",
+      "invalid_email": "Escribe un correo completo, como citas@clinica.com.",
+      "load_error": "No se pudieron cargar las notificaciones.",
+      "retry": "Reintentar",
+      "save": "Guardar",
+      "undo": "Deshacer cambios",
+      "not_allowed": "No tienes permiso para cambiar las notificaciones.",
+      "secretSaved": "Guardada. Escribe otra para cambiarla.",
+      "saveBeforeTest": "Guarda los cambios antes de probar.",
+      "readinessFailed": "No se pudo revisar WhatsApp.",
+      "readinessHelp": {
+        "enabled": {
+          "fail": "Enciéndelo arriba y guarda."
+        },
+        "provider_credentials": {
+          "fail": "Escríbelas arriba y guarda."
+        },
+        "sender_number": {
+          "fail": "Escríbelo arriba y guarda.",
+          "manual": "360dialog lo aprueba en su página."
+        },
+        "webhook_security": {
+          "fail": "Falta una clave en el servidor. La pone quien administra Laralis."
+        },
+        "external_provider_setup": {
+          "manual": "Laralis no puede comprobarla. Revísala en la página de tu proveedor."
+        }
+      },
+      "push_errors": {
+        "denied": "El navegador tiene bloqueadas las alertas de Laralis. Permítelas en sus ajustes e intenta de nuevo.",
+        "unavailable": "Las alertas todavía no están listas en Laralis. Avisa a soporte.",
+        "failed": "No se pudieron activar las alertas. Intenta de nuevo."
       }
     },
     "reports": {
@@ -2107,21 +2246,21 @@
       "description": "Configura reportes y análisis"
     },
     "reset": {
-      "title": "Reiniciar y Eliminar",
-      "subtitle": "Elimina datos de la clínica o cierra tu cuenta permanentemente",
+      "title": "Vaciar o eliminar",
+      "subtitle": "Vacía una clínica o elimina tu cuenta",
       "description": "Elimina los datos de la clínica o cierra tu cuenta permanentemente",
       "warning": "Advertencia",
-      "warning_description": "Estas acciones no se pueden deshacer. Todos los datos serán eliminados permanentemente.",
-      "delete_all_data_title": "Eliminar Todos los Datos de la Clínica",
-      "delete_all_data_description": "Elimina todos los datos de la clínica actual y comienza de nuevo.",
-      "delete_all_data_button": "Eliminar Todos los Datos",
-      "data_will_be_deleted": "Los siguientes datos serán eliminados permanentemente",
+      "warning_description": "Lo que se borra aquí no se puede recuperar con un botón de deshacer.",
+      "delete_all_data_title": "Vaciar esta clínica",
+      "delete_all_data_description": "Borra todos los datos de {clinic} y la deja como recién creada. Tus otras clínicas no cambian.",
+      "delete_all_data_button": "Vaciar esta clínica",
+      "data_will_be_deleted": "Se borra de esta clínica",
       "data_item_patients": "Todos los pacientes y su historial",
       "data_item_treatments": "Todos los tratamientos y procedimientos",
       "data_item_expenses": "Todos los gastos y registros financieros",
       "data_item_services": "Todos los servicios y sus configuraciones",
       "data_item_supplies": "Todos los insumos e inventario",
-      "data_item_all_config": "Todas las configuraciones de la clínica",
+      "data_item_all_config": "Todos los ajustes: horarios, reservas en línea, avisos y descuentos",
       "delete_account_title": "Eliminar Cuenta Permanentemente",
       "delete_account_description": "Cierra tu cuenta y elimina todos los datos asociados.",
       "delete_account_button": "Eliminar Mi Cuenta",
@@ -2130,19 +2269,21 @@
       "account_item_workspaces": "Todos los espacios de trabajo que posees",
       "account_item_clinics": "Todas las configuraciones de clínicas",
       "account_item_no_recovery": "Esta acción no se puede recuperar",
-      "confirm_delete_all_data": "Confirmar Eliminación de Datos",
-      "confirm_delete_all_data_description": "Esto eliminará permanentemente todos los datos de tu clínica actual. Esta acción no se puede deshacer.",
+      "confirm_delete_all_data": "¿Vaciar {clinic}?",
+      "confirm_delete_all_data_description": "Se borrarán los pacientes, tratamientos, gastos, servicios, insumos, activos y ajustes de {clinic}.",
       "confirm_delete_account": "Confirmar Eliminación de Cuenta",
       "confirm_delete_account_description": "Esto eliminará permanentemente tu cuenta y todos los datos asociados. No podrás recuperar esta información.",
       "type_delete_to_confirm": "Escribe DELETE para confirmar",
-      "yes_delete": "Sí, Eliminar Datos",
+      "yes_delete": "Sí, vaciar",
       "yes_delete_account": "Sí, Eliminar Mi Cuenta",
       "deleting": "Eliminando...",
-      "data_deleted_success": "Todos los datos de la clínica han sido eliminados exitosamente",
+      "data_deleted_success": "La clínica quedó vacía",
       "account_deleted_success": "Tu cuenta ha sido eliminada. Redirigiendo...",
-      "delete_error": "Ocurrió un error al eliminar. Por favor intenta de nuevo.",
+      "delete_error": "No se pudo vaciar la clínica. No se borró nada. Intenta de nuevo.",
       "no_clinic": "No hay clínica seleccionada",
-      "delete_placeholder": "ELIMINAR"
+      "delete_placeholder": "ELIMINAR",
+      "data_kept": "Se conservan tu equipo y sus permisos, el nombre y los datos de contacto de la clínica, y los respaldos que ya existan durante sus 30 días.",
+      "not_allowed": "No tienes permiso para vaciar esta clínica."
     },
     "backup": {
       "title": "Respaldo y Restauración",
@@ -2188,19 +2329,19 @@
     },
     "marketing": {
       "title": "Marketing",
-      "subtitle": "Plataformas y campañas para atribución",
+      "subtitle": "De dónde llegan tus pacientes: plataformas y sus campañas",
       "description": "Configura fuentes de pacientes y campañas",
       "platformsTitle": "Plataformas",
-      "platformName": "Nombre de plataforma",
+      "platformName": "Nombre de la plataforma",
       "platformNamePlaceholder": "Ej: Meta Ads",
-      "addPlatform": "Agregar Plataforma",
+      "addPlatform": "Agregar plataforma",
       "activate": "Activar",
       "deactivate": "Desactivar",
       "campaignsTitle": "Campañas",
-      "selectPlatform": "Selecciona plataforma",
-      "campaignName": "Nombre de campaña",
-      "campaignNamePlaceholder": "Ej: Promos Febrero",
-      "addCampaign": "Agregar Campaña",
+      "selectPlatform": "Elige una plataforma",
+      "campaignName": "Nombre de la campaña",
+      "campaignNamePlaceholder": "Ej: Promoción de febrero",
+      "addCampaign": "Agregar campaña",
       "archive": "Archivar",
       "unarchive": "Desarchivar",
       "archived": "Archivada",
@@ -2211,19 +2352,19 @@
       "budget": "Presupuesto",
       "status": "Estado",
       "viewCampaigns": "Ver Campañas",
-      "platformsSubtitle": "Gestiona plataformas publicitarias",
+      "platformsSubtitle": "Dónde te anuncias",
       "campaignsFor": "Campañas para",
       "searchPlatforms": "Buscar plataformas...",
       "searchCampaigns": "Buscar campañas...",
-      "noPlatforms": "No se encontraron plataformas",
-      "noPlatformsDescription": "Agrega tu primera plataforma de marketing",
+      "noPlatforms": "Aún no hay plataformas",
+      "noPlatformsDescription": "Agrega la primera",
       "addFirstPlatform": "Agregar Primera Plataforma",
-      "noCampaigns": "No se encontraron campañas",
-      "noCampaignsDescription": "Agrega tu primera campaña para esta plataforma",
+      "noCampaigns": "Aún no hay campañas aquí",
+      "noCampaignsDescription": "Agrega la primera de esta plataforma",
       "addFirstCampaign": "Agregar Primera Campaña",
-      "editPlatform": "Editar Plataforma",
-      "editCampaign": "Editar Campaña",
-      "selectPlatformDescription": "Selecciona una plataforma de la lista para ver y gestionar sus campañas",
+      "editPlatform": "Editar plataforma",
+      "editCampaign": "Editar campaña",
+      "selectPlatformDescription": "Así verás sus campañas",
       "activeCampaigns": "campañas activas",
       "platform": "plataforma",
       "campaign": "campaña",
@@ -2235,31 +2376,62 @@
       "search_campaign": "Buscar campaña...",
       "no_campaigns_found": "No se encontraron campañas",
       "search_platform": "Buscar plataforma...",
-      "no_platforms_found": "No se encontraron plataformas"
+      "no_platforms_found": "No se encontraron plataformas",
+      "pageTitle": "Mercadotecnia",
+      "nameRequired": "Escribe un nombre.",
+      "optionsFor": "Opciones de {name}",
+      "patientsTitle": "Pacientes",
+      "patientsCount": "{count, plural, =0 {Sin pacientes} one {# paciente} other {# pacientes}}",
+      "platformSummary": "{platform}: {count, plural, =0 {ninguna campaña activa} one {# campaña activa} other {# campañas activas}}",
+      "campaignsCount": "campañas",
+      "noCampaignsMatch": "Ninguna campaña cumple con lo que buscas",
+      "allPlatforms": "Todas las plataformas",
+      "retry": "Reintentar",
+      "saved": "Cambios guardados",
+      "platformCreated": "Plataforma agregada",
+      "campaignCreated": "Campaña agregada",
+      "campaignPutAway": "Campaña archivada",
+      "campaignBack": "Campaña restaurada",
+      "platformDeleted": "Plataforma eliminada",
+      "campaignDeleted": "Campaña eliminada",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deletePlatform": "Eliminar plataforma",
+      "deleteCampaign": "Eliminar campaña",
+      "deletePlatformWarning": "No se puede deshacer. Solo se elimina si no tiene campañas ni pacientes.",
+      "deleteCampaignWarning": "No se puede deshacer. Sus gastos se conservan, pero ya no dirán de qué campaña eran. Si solo quieres dejar de usarla, archívala.",
+      "errors": {
+        "load": "No se pudo cargar tu mercadotecnia.",
+        "failed": "No se guardó. Intenta de nuevo.",
+        "notAllowed": "No tienes permiso para hacerlo.",
+        "campaignHasPatients": "{count, plural, one {Un paciente llegó} other {# pacientes llegaron}} por esta campaña, así que no se puede eliminar. Archívala.",
+        "platformHasCampaigns": "No se puede eliminar: tiene {count, plural, one {# campaña} other {# campañas}}. Elimina primero sus campañas.",
+        "platformHasPatients": "No se puede eliminar: {count, plural, one {un paciente llegó} other {# pacientes llegaron}} por ella.",
+        "nameTaken": "Ya hay otra con ese nombre."
+      }
     },
     "calendar": {
       "cardTitle": "Google Calendar",
       "cardDescription": "Sincroniza citas con Google Calendar",
-      "title": "Integración con Google Calendar",
-      "subtitle": "Conecta tu calendario de Google para sincronizar citas automáticamente",
+      "title": "Google Calendar",
+      "subtitle": "Tus citas de Laralis en tu calendario de Google",
       "connected": "Conectado",
       "disconnected": "No conectado",
       "connect": "Conectar Google Calendar",
       "disconnect": "Desconectar",
       "reconnect": "Reconectar",
-      "connectDescription": "Conecta tu cuenta de Google para sincronizar automáticamente los tratamientos pendientes con tu calendario.",
+      "connectDescription": "Conecta tu cuenta de Google y tus citas pendientes aparecerán en tu calendario.",
       "connectedAs": "Conectado como",
       "lastSync": "Última sincronización",
       "calendarId": "Calendario",
       "selectCalendar": "Seleccionar calendario",
-      "syncSettings": "Configuración de sincronización",
-      "syncOnCreate": "Sincronizar al crear tratamiento pendiente",
-      "syncOnUpdate": "Actualizar evento al modificar tratamiento",
-      "syncOnDelete": "Eliminar evento al cancelar tratamiento",
+      "syncSettings": "Qué pasa cuando está conectado",
+      "syncOnCreate": "Una cita nueva se agrega a tu calendario",
+      "syncOnUpdate": "Si la cambias aquí, cambia allá",
+      "syncOnDelete": "Si la cancelas aquí, desaparece de allá",
       "eventFormat": "Formato del evento",
       "eventFormatDescription": "Cómo aparecerá el evento en Google Calendar",
       "eventPreview": "Vista previa: {preview}",
-      "connectionSuccess": "Google Calendar conectado exitosamente",
+      "connectionSuccess": "Google Calendar conectado",
       "connectionError": "Error al conectar con Google Calendar",
       "disconnectSuccess": "Google Calendar desconectado",
       "disconnectConfirm": "¿Estás seguro de desconectar Google Calendar? Los eventos existentes no se eliminarán.",
@@ -2302,97 +2474,115 @@
       "timeRequired": "La hora es requerida para citas futuras",
       "filterAll": "Todas",
       "filterAppointments": "Citas",
-      "filterTreatments": "Tratamientos"
+      "filterTreatments": "Tratamientos",
+      "disconnectTitle": "¿Desconectar Google Calendar?",
+      "disconnectWarning": "Las citas nuevas dejarán de llegar a tu calendario de Google. Las que ya están allá no se borran.",
+      "retry": "Reintentar",
+      "saved": "Cambios guardados",
+      "errors": {
+        "load": "No se pudo consultar la conexión con Google Calendar.",
+        "calendars": "No se pudieron leer tus calendarios. Intenta de nuevo o vuelve a conectar tu cuenta.",
+        "save": "No se guardó. Intenta de nuevo.",
+        "disconnect": "No se pudo desconectar. Intenta de nuevo.",
+        "notConfigured": "La conexión con Google todavía no está lista en Laralis. Avisa a soporte.",
+        "denied": "No diste permiso en Google, así que no se conectó.",
+        "expired": "La conexión tardó demasiado o empezó en otro navegador. Intenta de nuevo.",
+        "not_allowed": "No tienes permiso para cambiar esto.",
+        "no_calendars": "Esa cuenta de Google no tiene ningún calendario.",
+        "failed": "No se pudo conectar con Google Calendar. Intenta de nuevo."
+      }
     },
     "booking": {
-      "title": "Autoagendamiento",
-      "description": "Configura el enlace publico para reservas en linea",
-      "load_error": "Error al cargar configuracion de reservas",
-      "save_success": "Configuracion guardada",
-      "save_error": "Error al guardar configuracion",
-      "enable_title": "Reservas publicas",
-      "enable_description": "Activa el formulario publico de citas",
-      "enable_switch": "Habilitar reservas",
-      "slug_label": "Slug publico",
-      "slug_placeholder": "ej. clinica-lara",
-      "slug_help": "Se usa en /book/tu-slug",
-      "public_link": "Enlace publico",
+      "title": "Reservas en línea",
+      "description": "Una página donde tus pacientes piden su cita",
+      "load_error": "No se pudo cargar la página de reservas.",
+      "retry": "Reintentar",
+      "save": "Guardar",
+      "undo": "Deshacer cambios",
+      "save_success": "Cambios guardados",
+      "save_error": "No se guardó. Intenta de nuevo.",
+      "enable_title": "Tu página de reservas",
+      "enable_description": "Las solicitudes llegan a Laralis y tú las confirmas.",
+      "enable_switch": "Recibir reservas en línea",
+      "slug_label": "Dirección de la página",
+      "slug_placeholder": "clinica-sonrisa",
+      "slug_help": "Es el final del enlace. Si la dejas vacía, usamos el nombre de tu clínica.",
+      "public_link": "Enlace para tus pacientes",
       "copy_link": "Copiar",
       "open_link": "Abrir",
-      "link_pending": "Guarda para generar el enlace publico",
       "link_copied": "Enlace copiado",
-      "rules_title": "Reglas de reserva",
-      "rules_description": "Limites y requisitos para reservar",
-      "min_advance_hours": "Horas minimas de anticipacion",
-      "max_advance_days": "Dias maximos por adelantado",
-      "slot_duration": "Duracion del slot (min)",
-      "buffer_minutes": "Minutos de buffer",
-      "require_phone": "Requerir telefono",
-      "require_phone_desc": "Solicita telefono en el formulario",
-      "require_notes": "Requerir notas",
-      "require_notes_desc": "Solicita notas al reservar",
-      "hours_title": "Horario disponible",
-      "hours_description": "Define dias y horas para reservas",
-      "services_title": "Servicios publicos",
-      "services_description": "Elige que servicios se pueden reservar",
-      "services_all": "Usar todos los servicios",
-      "services_all_desc": "Si esta activo, todos los servicios quedan disponibles",
-      "services_error": "Selecciona al menos un servicio",
+      "link_pending": "Activa las reservas y guarda para tener tu enlace.",
+      "rules_title": "Reglas",
+      "rules_description": "Con cuánto tiempo y cada cuánto se puede reservar.",
+      "min_advance_hours": "Horas mínimas antes de la cita",
+      "min_advance_hours_help": "Con 2, a las 10 ya no se puede pedir la cita de las 11.",
+      "max_advance_days": "Días máximos por adelantado",
+      "max_advance_days_help": "Con 30, se puede reservar hasta dentro de un mes.",
+      "slot_duration_minutes": "Minutos de cada cita",
+      "slot_duration_minutes_help": "Para los servicios que no tienen su propia duración.",
+      "buffer_minutes": "Minutos libres entre citas",
+      "buffer_minutes_help": "Para limpiar y preparar el consultorio.",
+      "require_phone": "Pedir el teléfono",
+      "require_phone_desc": "Sin teléfono no se puede enviar la solicitud.",
+      "require_notes": "Pedir el motivo",
+      "require_notes_desc": "Tu paciente tiene que escribir por qué viene.",
+      "hours_title": "Horario",
+      "hours_description": "Los días y las horas en que se puede reservar.",
+      "hours_start": "{day}, abre a las",
+      "hours_end": "{day}, cierra a las",
+      "services_title": "Servicios que se pueden reservar",
+      "services_description": "Tus pacientes solo verán los que marques. Si agregas un servicio nuevo, márcalo aquí.",
+      "services_all": "Todos los servicios",
+      "services_error": "Elige al menos un servicio.",
+      "services_none": "Todavía no tienes servicios.",
+      "services_add": "Agregar un servicio",
       "messages_title": "Mensajes",
-      "messages_description": "Textos para mostrar en el formulario",
-      "welcome_message": "Mensaje de bienvenida",
-      "welcome_placeholder": "Escribe un mensaje breve",
-      "confirmation_message": "Mensaje de confirmacion",
-      "confirmation_placeholder": "Mensaje al enviar la solicitud"
-    },
-    "groups": {
-      "personal": {
-        "title": "Personal",
-        "subtitle": "Administra tu cuenta, preferencias y seguridad."
-      },
-      "organization": {
-        "title": "Organización",
-        "subtitle": "Crea workspaces y clínicas para tu equipo."
-      },
-      "integrations": {
-        "title": "Integraciones",
-        "subtitle": "Conecta con servicios externos como Google Calendar."
-      },
-      "maintenance": {
-        "title": "Mantenimiento",
-        "subtitle": "Respalda o reinicia los datos del tenant de forma segura."
+      "messages_description": "Lo que lee tu paciente.",
+      "welcome_message": "Al abrir la página",
+      "welcome_message_placeholder": "Bienvenido. Elige el servicio que necesitas.",
+      "confirmation_message": "Al enviar la solicitud",
+      "confirmation_message_placeholder": "Gracias. Te confirmaremos por teléfono.",
+      "errors": {
+        "copy": "No se pudo copiar. Mantén presionado el enlace para copiarlo.",
+        "between": "Escribe un número entero de {min} a {max}.",
+        "hours": "La hora de cierre tiene que ser después de la de apertura.",
+        "slug_taken": "Otra clínica ya usa esta dirección. Prueba otra.",
+        "review": "Falta corregir algo. Está marcado en rojo.",
+        "not_allowed": "No tienes permiso para cambiar las reservas."
       }
     },
     "account": {
       "cardTitle": "Cuenta y perfil",
-      "cardDescription": "Edita tus datos personales y la información del perfil.",
+      "cardDescription": "Tu nombre y tu teléfono",
       "title": "Cuenta y perfil",
-      "subtitle": "Mantén tu información personal y tu perfil actualizados.",
-      "quickInfo": {
-        "language": "El idioma se gestiona desde Preferencias.",
-        "theme": "El tema se configura en Preferencias.",
-        "notifications": "Los canales de notificación viven en Preferencias.",
-        "security": "El 2FA y la contraseña se controlan en Seguridad."
+      "subtitle": "Tus datos y cómo está configurado este equipo",
+      "noName": "Sin nombre",
+      "profile": {
+        "title": "Tus datos",
+        "edit": "Editar",
+        "first_name": "Nombre",
+        "last_name": "Apellido",
+        "phone": "Teléfono",
+        "missing": "Sin escribir",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Datos guardados",
+        "failed": "No se guardó. Intenta de nuevo."
       },
       "summary": {
-        "email": "Correo electrónico",
-        "phone": "Teléfono",
         "language": "Idioma",
-        "timezone": "Zona horaria",
-        "theme": "Tema",
-        "notifications": "Notificaciones",
-        "notAvailable": "No disponible"
+        "theme": "Tema"
       }
     },
     "preferences": {
       "cardTitle": "Preferencias",
-      "cardDescription": "Idioma, zona horaria, tema y notificaciones.",
-      "title": "Preferencias y localización",
-      "subtitle": "Personaliza cómo se comporta Laralis para ti.",
+      "cardDescription": "Idioma, zona horaria, tema y avisos",
+      "title": "Preferencias",
+      "subtitle": "Cómo quieres ver Laralis",
       "language": {
         "title": "Idioma",
-        "description": "Selecciona el idioma predeterminado de tu cuenta.",
-        "label": "Idioma predeterminado",
+        "description": "En qué idioma ves Laralis en este equipo.",
+        "label": "Idioma",
         "placeholder": "Selecciona un idioma",
         "options": {
           "es": "Español",
@@ -2405,33 +2595,33 @@
       },
       "appearance": {
         "title": "Apariencia",
-        "description": "Controla cómo se ve la interfaz en todos tus dispositivos.",
+        "description": "Se aplica al momento, solo en este equipo.",
         "options": {
           "light": "Claro",
           "dark": "Oscuro",
-          "system": "Sistema"
+          "system": "Automático"
         },
         "descriptions": {
-          "light": "Interfaz clara ideal para consultorios iluminados.",
-          "dark": "Paleta oscura que reduce el brillo en ambientes nocturnos.",
-          "system": "Sigue automáticamente la preferencia del dispositivo."
+          "light": "Fondo blanco.",
+          "dark": "Fondo oscuro, para trabajar con poca luz.",
+          "system": "Igual que tu teléfono o computadora."
         }
       },
       "notifications": {
-        "title": "Notificaciones",
-        "description": "Elige cómo te mantenemos informado.",
+        "title": "Avisos para ti",
+        "description": "Por dónde prefieres enterarte.",
         "channels": {
           "email": {
             "title": "Alertas por correo",
-            "description": "Recibe actualizaciones operativas y avisos de seguridad en tu bandeja."
+            "description": "Avisos de tu clínica y de seguridad."
           },
           "sms": {
             "title": "Alertas por SMS",
-            "description": "Obtén mensajes de texto para eventos urgentes como falta de stock."
+            "description": "Solo para lo urgente."
           },
           "push": {
-            "title": "Notificaciones push",
-            "description": "Usa notificaciones push del navegador para actualizaciones inmediatas."
+            "title": "Notificaciones en este equipo",
+            "description": "Aparecen aunque no tengas Laralis abierto."
           }
         },
         "none": "Sin canales activos"
@@ -2439,107 +2629,91 @@
       "actions": {
         "reset": "Revertir cambios",
         "cancel": "Cancelar",
-        "save": "Guardar preferencias"
+        "save": "Guardar",
+        "retry": "Reintentar"
       },
       "messages": {
-        "loadFailed": "No pudimos cargar tus preferencias.",
-        "saveSuccess": "Preferencias guardadas correctamente.",
-        "saveFailed": "No pudimos guardar tus preferencias."
+        "loadFailed": "No se pudieron cargar tus preferencias.",
+        "saveSuccess": "Preferencias guardadas",
+        "saveFailed": "No se guardó. Intenta de nuevo."
       }
     },
     "security": {
       "cardTitle": "Seguridad",
-      "cardDescription": "Contraseñas, autenticación multifactor y sesiones.",
-      "title": "Centro de seguridad",
-      "subtitle": "Protege el acceso a tu cuenta y controla sesiones activas.",
+      "cardDescription": "Contraseña, verificación en dos pasos y sesiones abiertas",
+      "title": "Seguridad",
+      "subtitle": "Quién puede entrar a tu cuenta",
       "password": {
         "title": "Contraseña",
-        "subtitle": "Actualiza tu contraseña con regularidad para mantener la cuenta segura.",
+        "subtitle": "Al cambiarla se cierran las sesiones de tus otros equipos.",
         "current": "Contraseña actual",
-        "new": "Nueva contraseña",
-        "confirm": "Confirmar contraseña",
-        "show": "Mostrar contraseñas",
+        "new": "Contraseña nueva",
+        "confirm": "Repite la nueva",
+        "show": "Mostrar lo que escribo",
+        "save": "Cambiar contraseña",
+        "saved": "Contraseña cambiada",
         "errors": {
-          "invalidCurrent": "La contraseña actual es incorrecta.",
-          "passwordMismatch": "Las contraseñas no coinciden."
+          "required": "Escribe tu contraseña actual.",
+          "tooShort": "Usa al menos {count} caracteres.",
+          "same": "Tiene que ser distinta de la actual.",
+          "mismatch": "No coincide con la nueva.",
+          "wrong": "No es tu contraseña actual.",
+          "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
+          "failed": "No se pudo cambiar la contraseña. Intenta de nuevo."
         },
-        "messages": {
-          "success": "Contraseña actualizada correctamente.",
-          "failed": "No pudimos actualizar tu contraseña."
-        }
+        "savedSome": "Contraseña cambiada. Algún equipo puede tardar hasta 30 días en salir."
       },
-      "mfa": {
-        "title": "Autenticación de dos factores",
-        "subtitle": "Añade una capa extra de seguridad con una app autenticadora.",
-        "status": {
-          "enabled": "Activa",
-          "disabled": "Inactiva"
-        },
-        "messages": {
-          "loadFailed": "No pudimos cargar el estado de 2FA.",
-          "setupFailed": "No pudimos iniciar la configuración.",
-          "codeRequired": "Ingresa el código de verificación para continuar.",
-          "enabled": "Autenticación de dos factores activada.",
-          "confirmFailed": "No pudimos verificar el código.",
-          "disabled": "Autenticación de dos factores desactivada.",
-          "disableFailed": "No pudimos desactivar la autenticación de dos factores.",
-          "recoveryRegenerated": "Nuevos códigos de recuperación generados.",
-          "recoveryFailed": "No pudimos regenerar los códigos de recuperación.",
-          "copyNotSupported": "Tu navegador no soporta copiar al portapapeles.",
-          "copied": "Códigos de recuperación copiados.",
-          "copyFailed": "No pudimos copiar los códigos."
-        },
-        "enabled": {
-          "title": "Protección activa",
-          "description": "Laralis pedirá un código en cada nuevo dispositivo.",
-          "lastVerified": "Última verificación {date}",
-          "codesRemaining": "{count} códigos de recuperación restantes"
-        },
-        "unknown": "Desconocido",
-        "callout": {
-          "title": "Protege tu cuenta",
-          "description": "Usa Google Authenticator, Authy o cualquier app TOTP para asegurar el acceso."
-        },
-        "actions": {
-          "enable": "Activar 2FA",
-          "confirm": "Confirmar código",
-          "cancel": "Cancelar configuración",
-          "reconfigure": "Configurar de nuevo",
-          "disable": "Desactivar 2FA",
-          "regenerate": "Generar nuevos códigos",
-          "copy": "Copiar",
-          "download": "Descargar"
-        },
-        "setup": {
-          "scanTitle": "Escanea el código QR",
-          "scanDescription": "Abre tu app autenticadora y escanea el QR.",
-          "secretHint": "Si no puedes escanear, ingresa este secreto manualmente: {secret}",
-          "verifyTitle": "Verifica el código",
-          "verifyDescription": "Ingresa un código de tu app para finalizar.",
-          "rememberDevice": "Recordar este dispositivo por 30 días"
-        },
-        "recovery": {
-          "title": "Códigos de recuperación",
-          "description": "Guarda estos códigos en un lugar seguro. Cada código se usa una sola vez.",
-          "codeLabel": "Código del autenticador",
-          "codesTitle": "Códigos de respaldo"
+      "twoStep": {
+        "title": "Verificación en dos pasos",
+        "subtitle": "Un código que cambia cada 30 segundos en una app de tu teléfono.",
+        "on": "Activa",
+        "off": "Inactiva",
+        "explanation": "Funciona con Google Authenticator, Authy y otras apps de códigos. Por ahora puedes dejarla lista: Laralis todavía no pide el código al entrar.",
+        "enable": "Activar",
+        "enabled": "Verificación en dos pasos activada",
+        "disable": "Desactivar",
+        "disabled": "Verificación en dos pasos desactivada",
+        "disableTitle": "¿Desactivar la verificación en dos pasos?",
+        "disableText": "Tu app dejará de servir para Laralis y tus códigos de respaldo ya no funcionarán. Para volver a usarla tendrás que configurarla de nuevo.",
+        "scanTitle": "1. Escanea este código con la app",
+        "scanText": "En la app, elige agregar una cuenta y apunta la cámara aquí.",
+        "qrAlt": "Código QR para tu app de códigos",
+        "manual": "Si no puedes escanearlo, escribe esta clave en la app:",
+        "codeTitle": "2. Escribe el código que muestra la app",
+        "codeLabel": "Código de 6 números",
+        "confirm": "Confirmar",
+        "cancel": "Cancelar",
+        "retry": "Reintentar",
+        "codesLeft": "{count, plural, =0 {No te quedan códigos de respaldo.} one {Te queda # código de respaldo.} other {Te quedan # códigos de respaldo.}} Sirven si pierdes el teléfono.",
+        "newCodesLabel": "Para crear códigos de respaldo nuevos, escribe el código de tu app",
+        "newCodes": "Crear códigos nuevos",
+        "codesReplaced": "Códigos nuevos creados. Los anteriores ya no sirven.",
+        "changePhone": "Configurar en otro teléfono",
+        "codesTitle": "Guarda estos códigos de respaldo",
+        "codesText": "No los volverás a ver. Cada uno sirve una sola vez, si pierdes el teléfono.",
+        "copy": "Copiar",
+        "copied": "Códigos copiados",
+        "download": "Descargar",
+        "fileName": "codigos-de-respaldo-laralis.txt",
+        "errors": {
+          "load": "No se pudo consultar la verificación en dos pasos.",
+          "failed": "No se pudo guardar. Intenta de nuevo.",
+          "notConfigured": "La verificación en dos pasos todavía no está lista en Laralis. Avisa a soporte.",
+          "sixDigits": "El código tiene 6 números.",
+          "wrongCode": "Ese código no es correcto o ya cambió. Escribe el que se ve ahora.",
+          "copy": "No se pudieron copiar. Descárgalos."
         }
       },
       "sessions": {
-        "title": "Sesiones activas",
-        "subtitle": "Cierra sesión en los dispositivos que ya no uses.",
-        "description": "Mantendremos esta sesión abierta. Puedes cerrar sesión en todos los demás dispositivos.",
-        "actions": {
-          "signOutOthers": "Cerrar sesiones en otros dispositivos"
-        },
-        "messages": {
-          "signedOutOthers": "Se cerraron las demás sesiones.",
-          "signOutFailed": "No pudimos cerrar las otras sesiones."
-        },
-        "notice": {
-          "title": "¿Necesitas revocar acceso?",
-          "description": "Cerrar las otras sesiones es inmediato y protege tus datos si pierdes un dispositivo."
-        }
+        "title": "Otros equipos",
+        "description": "Si perdiste un teléfono o usaste una computadora ajena, cierra la sesión ahí desde aquí.",
+        "close": "Cerrar sesión en los demás equipos",
+        "confirmTitle": "¿Cerrar sesión en los demás equipos?",
+        "confirmText": "Este equipo sigue dentro. Los demás pedirán la contraseña, como mucho en una hora.",
+        "confirm": "Cerrar sesión",
+        "closed": "Listo. Los demás equipos saldrán en menos de una hora.",
+        "failed": "No se pudo cerrar la sesión en los demás equipos. Intenta de nuevo.",
+        "closedSome": "Listo, aunque algún equipo puede tardar hasta 30 días en salir."
       }
     },
     "dataManagement": {
@@ -2606,6 +2780,56 @@
       "settings_time": "Configuración de tiempo",
       "marketing_campaigns": "Campañas de marketing",
       "marketing_campaign_status_history": "Historial de campañas"
+    },
+    "confirm": {
+      "typeToConfirm": "Escribe {phrase} para confirmar",
+      "working": "Procesando..."
+    },
+    "places": {
+      "title": "Espacios y clínicas",
+      "subtitle": "Elige con qué clínica trabajar, agrega otra o cambia sus datos",
+      "workspaces": "Espacios de trabajo",
+      "workspacesHint": "Cada espacio agrupa clínicas con el mismo equipo. Toca uno para abrirlo.",
+      "clinics": "Clínicas",
+      "clinicsOf": "{name}: {count, plural, =0 {sin clínicas} one {# clínica} other {# clínicas}}",
+      "current": "En uso",
+      "use": "Usar",
+      "useNamed": "Usar {name}",
+      "editNamed": "Editar {name}",
+      "deleteNamed": "Eliminar {name}",
+      "noContact": "Sin datos de contacto",
+      "noClinics": "Este espacio aún no tiene clínicas.",
+      "retry": "Reintentar",
+      "createClinic": "Crear clínica",
+      "editClinic": "Editar clínica",
+      "saveClinic": "Guardar cambios",
+      "clinicCreated": "Clínica creada",
+      "clinicSaved": "Cambios guardados",
+      "clinicDeleted": "Clínica eliminada",
+      "workspaceDeleted": "Espacio de trabajo eliminado",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteClinic": "Eliminar clínica",
+      "deleteWorkspace": "Eliminar espacio",
+      "deleteClinicWarning": "Se borra la clínica con todo lo que contiene: pacientes, tratamientos, gastos, citas, insumos, ajustes y también sus respaldos.",
+      "deleteWorkspaceWarning": "Se borra el espacio de trabajo con su equipo, sus invitaciones y sus roles.",
+      "deleteIsFinal": "No hay forma de recuperarlo. Si quieres una copia, descárgala antes en Exportar e importar.",
+      "errors": {
+        "nameRequired": "Escribe el nombre de la clínica.",
+        "emailInvalid": "Escribe un correo válido, como contacto@clinica.com.",
+        "notAllowed": "No tienes permiso para hacerlo.",
+        "load": "No se pudieron cargar tus clínicas.",
+        "open": "No se pudo cambiar de clínica. Intenta de nuevo.",
+        "saveClinic": "No se guardó. Intenta de nuevo.",
+        "deleteClinic": "No se pudo eliminar. La clínica sigue completa.",
+        "deleteWorkspace": "No se pudo eliminar. El espacio sigue completo.",
+        "workspaceHasClinics": "Este espacio tiene {count, plural, one {# clínica} other {# clínicas}}. Elimina primero sus clínicas.",
+        "LAST_CLINIC": "Es tu única clínica. Para eliminarla, crea antes otra.",
+        "LAST_WORKSPACE": "Es tu único espacio con clínicas, así que no se puede eliminar."
+      }
+    },
+    "loadProblem": {
+      "forbidden": "No tienes permiso para ver esto. Pídeselo a la persona dueña de la clínica.",
+      "retry": "Reintentar"
     }
   },
   "validation": {
@@ -3965,105 +4189,92 @@
     "category": "categoría"
   },
   "export": {
-    "pageTitle": "Exportar e Importar Datos",
-    "pageDescription": "Respalda y restaura los datos de tu workspace con nuestro sistema seguro de exportación/importación",
-    "title": "Exportar Datos",
-    "description": "Exporta todos los datos de tu workspace para respaldo o migración",
-    "export": {
-      "title": "Exportar Workspace",
-      "subtitle": "Descarga un respaldo completo de todos tus datos incluyendo clínicas, pacientes, tratamientos y más"
+    "pageTitle": "Exportar e importar",
+    "pageDescription": "Saca una copia de todos tus datos, o crea un espacio nuevo con una copia que ya tengas",
+    "tabs": {
+      "export": "Exportar",
+      "import": "Importar"
     },
-    "options": {
-      "includeAuditLogs": "Incluir registros de actividad",
-      "includeAuditLogsDesc": "Incluir registro de quién hizo cambios y cuándo (opcional, aumenta el tamaño del archivo)"
+    "all": {
+      "title": "Todos tus datos",
+      "description": "Un archivo con lo de todas tus clínicas: pacientes, tratamientos, gastos, precios y ajustes. Sirve para volver a importarlo aquí."
     },
     "actions": {
-      "export": "Exportar Datos",
+      "export": "Exportar datos",
       "exporting": "Exportando..."
     },
     "success": {
-      "title": "Exportación Exitosa",
-      "description": "Tu archivo de respaldo se ha descargado exitosamente"
+      "title": "El archivo está en tus descargas",
+      "summary": "{count, plural, one {{records} registro} other {{records} registros}}, {size} MB.",
+      "skippedClinics": "{count, plural, one {Falta una clínica que tú no puedes abrir.} other {Faltan # clínicas que tú no puedes abrir.}} Pide a la persona dueña que exporte."
     },
     "errors": {
-      "title": "Error en la Exportación",
-      "noWorkspace": "No hay workspace seleccionado",
-      "noClinic": "No hay clínica seleccionada",
-      "exportFailed": "Error al exportar datos",
-      "unknown": "Ocurrió un error desconocido"
-    },
-    "stats": {
-      "totalRecords": "Registros Totales",
-      "fileSize": "Tamaño del Archivo",
-      "duration": "Duración"
+      "exportFailed": "No se pudo exportar. Intenta de nuevo.",
+      "notAllowed": "No tienes permiso para exportar.",
+      "readFailed": "No se pudo revisar el archivo. Intenta de nuevo.",
+      "importFailed": "No se pudo importar. Intenta de nuevo.",
+      "importNotAllowed": "No tienes permiso para importar.",
+      "openFailed": "No se pudo abrir. Ábrelo desde Ajustes, Espacios y clínicas.",
+      "nothingChanged": "No se guardó nada: todo sigue como estaba.",
+      "permissions": "No se pudieron revisar tus permisos."
     },
     "info": {
-      "title": "Información Importante",
-      "point1": "El archivo de exportación contiene TODOS los datos de tu workspace en formato JSON",
-      "point2": "Mantén tu archivo de respaldo seguro - contiene información sensible",
-      "point3": "Los archivos de exportación son compatibles con versiones futuras de la aplicación",
-      "point4": "Puedes importar este respaldo en cualquier workspace más adelante"
+      "title": "Antes de compartir el archivo",
+      "private": "Tiene datos personales y de salud de tus pacientes. Guárdalo donde solo tú puedas abrirlo.",
+      "connections": "No trae las claves de Google, WhatsApp ni SMS. Después de importarlo hay que conectarlos otra vez.",
+      "team": "No da acceso a nadie. Después de importarlo hay que volver a invitar al equipo.",
+      "newPlace": "Al importarlo se crea un espacio nuevo. Lo que ya tienes no cambia."
     },
-    "aiExport": {
-      "title": "Exportar para IA Externa",
-      "subtitle": "Exporta los datos de tu clínica en formato optimizado para usar con ChatGPT, Claude u otras IAs",
+    "ai": {
+      "title": "Para un asistente de IA",
+      "description": "Un archivo de {clinic} para darlo a ChatGPT, Claude u otro asistente. No sirve para volver a importarlo.",
+      "contents": "Qué lleva el archivo",
       "action": "Exportar para IA",
-      "noClinic": "Selecciona una clínica primero",
-      "success": "Exportación Completada",
-      "successHint": "Ahora puedes usar este archivo como contexto en tu IA favorita",
+      "success": "El archivo está en tus descargas",
+      "warning": "Lleva nombres y datos de tus pacientes. Dáselo solo a un servicio en el que confíes.",
       "types": {
-        "snapshot": "Resumen + Analytics",
-        "full": "Datos Completos",
-        "both": "Todo Combinado"
+        "snapshot": "Resumen",
+        "full": "Registros",
+        "both": "Los dos"
       },
       "descriptions": {
-        "snapshot": "Incluye resumen de datos y analytics pre-calculados (punto de equilibrio, márgenes, rentabilidad). Ideal para consultas rápidas. ~100KB",
-        "full": "Incluye todos los registros completos de pacientes, tratamientos, servicios, gastos, etc. Ideal para análisis profundo. ~5MB",
-        "both": "Combina el resumen con todos los datos completos. Recomendado para máxima flexibilidad."
+        "snapshot": "Totales y análisis ya calculados: punto de equilibrio, márgenes y rentabilidad.",
+        "full": "Cada paciente, tratamiento, servicio y gasto, uno por uno.",
+        "both": "El resumen y todos los registros."
       }
     },
     "import": {
-      "title": "Importar Datos",
-      "description": "Restaura tus datos desde un archivo de respaldo",
-      "upload": {
-        "title": "Importar Workspace",
-        "subtitle": "Sube un archivo de respaldo para restaurar tus datos",
-        "dragDrop": "Arrastra y suelta tu archivo de respaldo aquí, o haz clic para buscar",
-        "fileFormat": "Solo archivos JSON (.json)"
-      },
-      "validating": "Validando archivo de respaldo...",
-      "importing": "Importando datos...",
-      "confirm": "Confirmar Importación",
-      "tryAnother": "Probar Otro Archivo",
-      "success": {
-        "title": "Importación Exitosa",
-        "description": "Tus datos se han importado exitosamente",
-        "goToWorkspace": "Ir al Workspace"
-      },
-      "errors": {
-        "invalidFile": "Formato de archivo de respaldo inválido",
-        "invalidFileType": "Por favor selecciona un archivo JSON",
-        "validationFailed": "Error al validar el respaldo",
-        "importFailed": "Error al importar datos",
-        "unknown": "Ocurrió un error desconocido"
-      }
+      "title": "Importar un archivo",
+      "description": "Elige un archivo exportado desde Laralis. Antes de guardar nada te mostraremos qué tiene.",
+      "choose": "Arrastra aquí tu archivo o toca para elegirlo",
+      "reading": "Revisando el archivo...",
+      "confirm": "Importar en un espacio nuevo",
+      "importing": "Importando. No cierres esta página...",
+      "chooseAnother": "Elegir otro archivo",
+      "done": "Tus datos ya están en un espacio nuevo",
+      "doneNext": "Los avisos a pacientes quedaron apagados para que nadie los reciba dos veces. Cuando empieces a trabajar en este espacio, enciéndelos en Ajustes, Notificaciones.",
+      "open": "Abrir el espacio nuevo"
     },
-    "validation": {
-      "valid": "Respaldo Válido",
-      "invalid": "Respaldo con Errores",
-      "validDescription": "Este archivo de respaldo está listo para ser importado",
-      "invalidDescription": "Por favor corrige los errores antes de importar",
-      "bundleInfo": "Información del Respaldo",
-      "workspaceName": "Workspace",
-      "exportDate": "Fecha de Exportación",
-      "clinicCount": "Clínicas",
-      "migrationRequired": "Migración Requerida",
-      "migrationDescription": "Este respaldo será migrado de la versión {from} a {to}",
-      "errors": "Errores",
-      "warnings": "Advertencias",
-      "importStats": "Estadísticas de Importación",
-      "estimatedDuration": "Tiempo Estimado",
-      "diskSpace": "Espacio en Disco"
+    "problems": {
+      "NOT_A_BACKUP": "Este archivo no es una exportación de Laralis, o está incompleto.",
+      "NEWER_VERSION": "Este archivo es de una versión más nueva de Laralis. Actualiza la página e intenta de nuevo.",
+      "DAMAGED": "El archivo está incompleto o alguien lo cambió. Vuelve a exportarlo.",
+      "NO_CLINICS": "Este archivo no tiene ninguna clínica.",
+      "TOO_LARGE": "El archivo es demasiado grande para importarlo aquí."
+    },
+    "file": {
+      "place": "Espacio",
+      "date": "Exportado",
+      "clinics": "Clínicas",
+      "patients": "Pacientes",
+      "treatments": "Tratamientos",
+      "services": "Servicios",
+      "supplies": "Insumos",
+      "expenses": "Gastos",
+      "quotes": "Presupuestos",
+      "total": "Registros en total",
+      "creates": "Se creará un espacio nuevo con todo esto. Lo que tienes hoy no cambia.",
+      "leavesOut": "El equipo y las conexiones con Google, WhatsApp y SMS no se importan. Los avisos a pacientes quedan apagados hasta que los enciendas."
     }
   },
   "dashboardComponents": {
@@ -4931,17 +5142,17 @@
     }
   },
   "snapshots": {
-    "pageTitle": "Snapshots",
-    "pageDescription": "Crea y restaura snapshots de respaldo de la clínica",
-    "title": "Snapshots de Clínica",
-    "description": "Crea respaldos puntuales de los datos de tu clínica. Los snapshots capturan todos tus pacientes, tratamientos, servicios, gastos y configuraciones.",
+    "pageTitle": "Respaldos",
+    "pageDescription": "Guarda una copia de la clínica y vuelve a ella si algo sale mal",
+    "title": "Respaldos de la clínica",
+    "description": "Cada respaldo guarda los pacientes, tratamientos, servicios, gastos y ajustes de la clínica como estaban en ese momento.",
     "records": "{count, plural, one {# registro} other {# registros}}",
-    "tablesIncluded": "Tablas incluidas",
-    "ownerOnly": "Solo los propietarios de la clínica pueden crear, eliminar y restaurar snapshots. Contacta a tu administrador si necesitas acceso.",
+    "tablesIncluded": "Qué contiene",
+    "ownerOnly": "Solo la persona dueña de la clínica puede crear, eliminar y restaurar respaldos.",
     "types": {
       "manual": "Manual",
-      "scheduled": "Programado",
-      "preRestore": "Pre-restauración"
+      "scheduled": "Automático",
+      "preRestore": "Antes de restaurar"
     },
     "time": {
       "today": "Hoy",
@@ -4949,111 +5160,144 @@
       "daysAgo": "Hace {days} días"
     },
     "actions": {
-      "create": "Crear Snapshot",
+      "create": "Crear respaldo",
       "creating": "Creando...",
-      "createFirst": "Crear Primer Snapshot",
+      "createFirst": "Crear el primer respaldo",
       "download": "Descargar",
       "delete": "Eliminar",
       "restore": "Restaurar",
       "expand": "Ver detalles",
       "collapse": "Ocultar detalles",
       "cancel": "Cancelar",
-      "confirmDelete": "Eliminar Snapshot",
-      "confirmRestore": "Restaurar Snapshot"
+      "confirmDelete": "Eliminar respaldo",
+      "confirmRestore": "Restaurar",
+      "retry": "Reintentar"
     },
     "info": {
-      "title": "Acerca de los Snapshots",
-      "point1": "Los snapshots capturan todos los datos de la clínica en un punto específico en el tiempo",
-      "point2": "Se crea automáticamente un respaldo antes de cualquier operación de restauración",
-      "point3": "Los snapshots se conservan por 30 días y luego se eliminan automáticamente"
+      "title": "Cómo funcionan",
+      "point1": "Cada noche se guarda uno de forma automática. También puedes crear uno cuando quieras.",
+      "point2": "Antes de restaurar se guarda otro con los datos de hoy, para que puedas deshacerlo.",
+      "point3": "Se conservan 30 días y luego se eliminan."
     },
     "empty": {
-      "title": "Sin Snapshots",
-      "description": "Crea tu primer snapshot para tener un respaldo de los datos de tu clínica. Los snapshots te ayudan a recuperarte de pérdidas accidentales de datos."
+      "title": "Aún no hay respaldos",
+      "description": "Crea el primero para poder recuperar los datos de tu clínica si algo se borra por error."
     },
     "dialogs": {
       "delete": {
-        "title": "¿Eliminar Snapshot?",
-        "description": "Esta acción no se puede deshacer. El snapshot se eliminará permanentemente del almacenamiento."
+        "title": "¿Eliminar este respaldo?",
+        "description": "Ya no podrás volver a como estaba {clinic} en ese momento ({date}). Los datos de hoy no cambian."
       },
       "restore": {
-        "title": "¿Restaurar Snapshot?",
-        "description": "Esto reemplazará todos los datos actuales de la clínica con los datos de este snapshot.",
-        "warning": "Se creará automáticamente un respaldo de tus datos actuales antes de restaurar."
+        "title": "¿Volver a este respaldo?",
+        "description": "{clinic} volverá a como estaba en ese momento ({date}). Lo que registraste o cambiaste después se pierde: pacientes, tratamientos, gastos, citas y ajustes.",
+        "warning": "Antes se guarda un respaldo de hoy. Aparecerá en la lista como «Antes de restaurar» y con él puedes deshacer.",
+        "keeps": "No cambian tu equipo y sus permisos, ni las cuentas conectadas, como Google Calendar y WhatsApp."
       }
     },
-    "createSuccess": "Snapshot Creado",
-    "createSuccessDesc": "Se capturaron exitosamente {records} registros de tu clínica.",
-    "deleteSuccess": "Snapshot Eliminado",
-    "downloadSuccess": "Descarga Iniciada",
-    "restoreSuccess": "Restauración Completa",
-    "restoreSuccessDesc": "Se restauraron exitosamente {records} registros a tu clínica.",
+    "createSuccess": "Respaldo creado",
+    "createSuccessDesc": "{records, plural, one {Guarda # registro} other {Guarda # registros}} de tu clínica.",
+    "deleteSuccess": "Respaldo eliminado",
+    "downloadSuccess": "Respaldo descargado",
+    "restoreSuccess": "Clínica restaurada",
+    "restoreSuccessDesc": "{records, plural, one {Volvió # registro} other {Volvieron # registros}} del respaldo{removed, plural, =0 {} one { y se quitó # posterior} other { y se quitaron # posteriores}}. Para deshacer, restaura el que dice «Antes de restaurar».",
     "errors": {
-      "fetchFailed": "Error al Cargar Snapshots",
-      "createFailed": "Error al Crear Snapshot",
-      "deleteFailed": "Error al Eliminar Snapshot",
-      "downloadFailed": "Error al Descargar Snapshot",
-      "restoreFailed": "Error al Restaurar Snapshot"
-    }
+      "fetchFailed": "No se pudieron cargar los respaldos",
+      "createFailed": "No se pudo crear el respaldo",
+      "deleteFailed": "No se pudo eliminar el respaldo",
+      "downloadFailed": "No se pudo descargar el respaldo",
+      "restoreFailed": "No se restauró. Tus datos no cambiaron",
+      "reasons": {
+        "OWNER_ONLY": "Solo la persona dueña de la clínica puede hacerlo.",
+        "FILE_MISSING": "El archivo de este respaldo ya no existe.",
+        "CHECKSUM_MISMATCH": "El archivo de este respaldo está dañado.",
+        "INVALID_SNAPSHOT": "El archivo de este respaldo está dañado.",
+        "FAILED": "Intenta de nuevo en un momento."
+      }
+    },
+    "recipesNotInBackup": "Este respaldo es de una versión anterior que no guardaba qué insumos usa cada servicio. Se dejaron los de hoy. Revísalos.",
+    "tables": {
+      "patients": "Pacientes",
+      "treatments": "Tratamientos",
+      "services": "Servicios",
+      "supplies": "Insumos",
+      "expenses": "Gastos",
+      "fixed_costs": "Costos fijos",
+      "assets": "Activos",
+      "patient_sources": "Vías de llegada",
+      "marketing_campaigns": "Campañas",
+      "medications": "Medicamentos",
+      "prescriptions": "Recetas",
+      "quotes": "Presupuestos",
+      "leads": "Contactos",
+      "public_bookings": "Reservas en línea",
+      "others": "Otros datos"
+    },
+    "oldBackupIncomplete": "Este respaldo es de una versión anterior y pudo quedar incompleto. Lo que no traía se dejó como está hoy.",
+    "addressInUse": "Otra clínica ya usa la dirección de reservas que tenía este respaldo. Se dejó la de hoy."
   },
   "team": {
-    "title": "Gestión de Equipo",
-    "description": "Administra miembros del workspace, acceso a clínicas e invitaciones",
+    "title": "Equipo",
+    "description": "Quién entra a tus clínicas y qué puede hacer cada persona",
     "noAccess": "No tienes permiso para ver la configuración del equipo",
     "tabs": {
-      "workspace": "Workspace",
+      "workspace": "Equipo",
       "clinics": "Clínicas",
       "invitations": "Invitaciones",
-      "roles": "Roles"
+      "roles": "Roles propios"
     },
     "common": {
       "save": "Guardar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "close": "Listo",
+      "retry": "Reintentar"
     },
     "roles": {
-      "owner": "Propietario",
-      "super_admin": "Super Admin",
+      "owner": "Titular",
+      "super_admin": "Administrador general",
       "admin": "Administrador",
       "editor": "Editor",
-      "viewer": "Visualizador",
+      "viewer": "Solo lectura",
       "doctor": "Doctor",
       "assistant": "Asistente",
       "receptionist": "Recepcionista"
     },
     "workspace": {
-      "title": "Miembros del Workspace",
-      "noMembers": "No se encontraron miembros del workspace"
+      "title": "Personas del equipo",
+      "noMembers": "Aún no hay nadie más en tu equipo",
+      "onlyClinics": "Solo entra a: {clinics}"
     },
     "clinics": {
-      "title": "Miembros de Clínica",
-      "noMembers": "No se encontraron miembros de la clínica",
-      "noMembersHint": "Los miembros con acceso al workspace pueden ser asignados a roles específicos de clínica",
-      "workspaceRole": "Workspace: {role}",
+      "title": "Equipo de la clínica",
+      "noMembers": "Nadie tiene un rol propio en esta clínica",
+      "noMembersHint": "A quien ya está en tu equipo puedes darle un rol para esta clínica",
+      "workspaceRole": "En el equipo: {role}",
       "chair": "Sillón {chair}",
-      "addMemberTitle": "Agregar miembro a la clinica",
-      "addMemberDescription": "Asigna un miembro del workspace a esta clinica.",
-      "addMember": "Agregar a la clinica",
-      "loadingMembers": "Cargando miembros del workspace...",
-      "noAvailableMembers": "Todos los miembros del workspace ya estan asignados a esta clinica.",
-      "selectMember": "Selecciona un miembro",
-      "assignClinics": "Clinicas a asignar",
-      "assignClinicsHint": "Elige las clinicas que incluira esta invitacion."
+      "addMemberTitle": "Agregar a la clínica",
+      "addMemberDescription": "Dale un rol en esta clínica a alguien que ya está en tu equipo.",
+      "addMember": "Agregar a la clínica",
+      "loadingMembers": "Cargando a tu equipo...",
+      "noAvailableMembers": "Todas las personas de tu equipo ya están en esta clínica.",
+      "selectMember": "Persona",
+      "assignClinics": "Clínicas a las que entra",
+      "assignClinicsHint": "Tendrá el mismo rol en todas las que elijas.",
+      "addSuccess": "Persona agregada a la clínica"
     },
     "allowedClinics": {
-      "title": "Clinicas permitidas",
-      "all": "Todas las clinicas"
+      "title": "Clínicas a las que entra",
+      "all": "Todas, también las que se creen después"
     },
     "permissions": {
       "customize": "Personalizar permisos",
-      "customizeHint": "Los permisos del rol base ya est n marcados. Activa o desactiva solo lo que quieras ajustar.",
-      "workspaceOverrideHint": "Este usuario tambi‚n es {role} en el workspace; su acceso puede ser mayor que lo mostrado aqu¡."
+      "customizeHint": "Ya están marcados los del rol. Cambia solo lo que quieras ajustar. No puedes dar permisos que tú no tienes.",
+      "workspaceOverrideHint": "Esta persona es {role} de todo el equipo, así que ya puede hacer todo en esta clínica."
     },
     "selfAccess": {
       "title": "Mi acceso",
       "description": "Resumen de acceso para {clinic}.",
-      "descriptionNoClinic": "Resumen de acceso para tu clinica actual.",
-      "workspaceRole": "Rol en el workspace",
-      "clinicRole": "Rol en la clinica",
+      "descriptionNoClinic": "Resumen de acceso para tu clínica actual.",
+      "workspaceRole": "Rol en el equipo",
+      "clinicRole": "Rol en la clínica",
       "none": "Ninguno",
       "permissionsTitle": "Permisos clave",
       "permissions": {
@@ -5061,58 +5305,66 @@
         "treatments": "Tratamientos",
         "inbox": "Bandeja",
         "expenses": "Gastos",
-        "settings": "Configuracion",
-        "team": "Gestion de equipo"
+        "settings": "Configuración",
+        "team": "Gestión del equipo"
       },
-      "footer": "Si necesitas cambios, contacta a un admin del workspace."
+      "footer": "Si necesitas cambios, pídeselos a quien administra tu equipo.",
+      "allowed": "permitido",
+      "notAllowed": "sin permiso"
     },
     "customRoles": {
-      "title": "Roles personalizados",
-      "subtitle": "Crea plantillas con permisos a la medida.",
+      "title": "Roles propios",
+      "subtitle": "Crea roles con los permisos que tú decidas.",
       "createButton": "Nuevo rol",
-      "createTitle": "Crear rol personalizado",
-      "editTitle": "Editar rol personalizado",
-      "description": "Define el alcance, rol base y permisos de este rol.",
+      "createTitle": "Crear un rol propio",
+      "editTitle": "Editar rol propio",
+      "description": "Elige dónde se usa, de qué rol parte y qué permisos tiene.",
       "name": "Nombre del rol",
-      "invalidName": "Ingresa al menos 2 caracteres",
-      "descriptionLabel": "Descripcion",
-      "scopeLabel": "Alcance",
-      "scopeWorkspace": "Espacio de trabajo",
-      "scopeClinic": "Clinica",
+      "invalidName": "Escribe al menos 2 letras",
+      "descriptionLabel": "Descripción",
+      "scopeLabel": "Dónde se usa",
+      "scopeWorkspace": "En todo el equipo",
+      "scopeClinic": "En una clínica",
       "scope": {
-        "workspace": "Espacio de trabajo",
-        "clinic": "Clinica"
+        "workspace": "Todo el equipo",
+        "clinic": "Clínica"
       },
-      "baseRole": "Rol base",
-      "baseRoleNone": "Sin rol base",
+      "baseRole": "Parte del rol",
+      "baseRoleNone": "Ninguno, sin permisos",
       "permissions": "Permisos",
       "resetPermissions": "Restablecer",
-      "empty": "Aun no hay roles personalizados",
-      "deleteTitle": "Eliminar rol personalizado?",
-      "deleteDescription": "Se eliminara el rol \"{name}\".",
+      "empty": "Aún no has creado roles propios",
+      "deleteTitle": "¿Eliminar este rol?",
+      "deleteDescription": "Se eliminará el rol {name}. No se puede deshacer.",
       "deleteConfirm": "Eliminar rol",
-      "customRole": "Rol personalizado",
+      "customRole": "Rol propio",
       "none": "Ninguno",
-      "selectRole": "Selecciona un rol"
+      "selectRole": "Selecciona un rol",
+      "editDescription": "El cambio llega a todas las personas que tienen este rol.",
+      "deleteSuccess": "Rol eliminado",
+      "saveSuccess": "Rol guardado",
+      "editNamed": "Editar el rol {name}",
+      "deleteNamed": "Eliminar el rol {name}"
     },
     "invitations": {
       "title": "Invitaciones",
       "pending": "pendientes",
-      "noInvitations": "No se encontraron invitaciones",
-      "noInvitationsHint": "Invita nuevos miembros para unirse a tu workspace",
-      "sentBy": "Invitado por {name}"
+      "noInvitations": "Aún no has invitado a nadie",
+      "noInvitationsHint": "Invita a las personas que trabajan contigo",
+      "sentBy": "Invitó {name}",
+      "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}"
     },
     "invite": {
-      "button": "Invitar Miembro",
-      "title": "Invitar Nuevo Miembro",
-      "description": "Envía una invitación para unirse a tu workspace",
-      "email": "Correo Electrónico",
+      "button": "Invitar",
+      "title": "Invitar a tu equipo",
+      "description": "Crea un enlace para que esta persona entre con su propia cuenta.",
+      "email": "Correo electrónico",
       "emailPlaceholder": "colega@ejemplo.com",
-      "invalidEmail": "Por favor ingresa un correo electrónico válido",
+      "invalidEmail": "Escribe un correo válido, como nombre@ejemplo.com",
       "role": "Rol",
       "selectRole": "Selecciona un rol",
-      "message": "Mensaje Personal",
-      "messagePlaceholder": "Agrega un mensaje personal a la invitación...",
+      "message": "Mensaje",
+      "messagePlaceholder": "Lo verá al abrir el enlace",
       "optional": "opcional",
       "send": "Enviar Invitación",
       "success": "Invitación enviada exitosamente",
@@ -5120,34 +5372,85 @@
       "resend": "Reenviar",
       "resendSuccess": "Invitación reenviada exitosamente",
       "resendError": "Error al reenviar la invitación",
-      "cancel": "Cancelar Invitación",
+      "cancel": "Cancelar invitación",
       "cancelSuccess": "Invitación cancelada",
       "cancelError": "Error al cancelar la invitación",
       "confirmCancel": "¿Cancelar esta invitación?",
-      "confirmCancelDescription": "La invitación para {email} será cancelada y el enlace dejará de funcionar.",
+      "confirmCancelDescription": "El enlace que tiene {email} dejará de funcionar.",
       "status": {
         "pending": "Pendiente",
         "accepted": "Aceptada",
         "rejected": "Rechazada",
         "expired": "Expirada"
+      },
+      "create": "Crear invitación",
+      "renew": "Crear un enlace nuevo",
+      "link": {
+        "title": "Invitación creada",
+        "description": "Falta un paso: comparte el enlace.",
+        "label": "Envía este enlace a {email}",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado",
+        "copyByHand": "Selecciona el enlace y cópialo",
+        "hint": "Laralis todavía no lo envía por correo. Pásaselo por WhatsApp o como prefieras. Vence en 7 días y solo sirve para entrar con ese correo.",
+        "renewedTitle": "Enlace nuevo",
+        "renewedDescription": "El anterior ya no funciona."
       }
     },
     "members": {
-      "removeSuccess": "Miembro eliminado exitosamente",
+      "removeSuccess": "Ya no tiene acceso",
       "removeError": "Error al eliminar miembro",
-      "updateSuccess": "Miembro actualizado exitosamente",
+      "updateSuccess": "Cambios guardados",
       "updateError": "Error al actualizar miembro",
-      "editTitle": "Editar Miembro",
-      "editDescription": "Actualizar rol y permisos para {name}"
+      "editTitle": "Editar acceso",
+      "editDescription": "Qué puede hacer {name}"
     },
     "actions": {
-      "editPermissions": "Editar Permisos",
-      "removeAccess": "Revocar Acceso",
-      "removeFromClinic": "Eliminar de Clínica",
-      "confirmRemove": "¿Eliminar a este miembro?",
-      "confirmRemoveDescription": "{name} perderá acceso a este workspace",
-      "confirmRemoveFromClinic": "¿Eliminar de la clínica?",
-      "confirmRemoveFromClinicDescription": "{name} perderá acceso a {clinic}"
+      "editPermissions": "Editar acceso",
+      "removeAccess": "Quitar acceso",
+      "removeFromClinic": "Quitar de la clínica",
+      "confirmRemove": "¿Quitar a {name} de tu equipo?",
+      "confirmRemoveDescription": "{name} ya no podrá entrar a ninguna de estas clínicas ni recibirá sus avisos. Lo que registró se conserva.",
+      "confirmRemoveFromClinic": "¿Quitar a {name} de la clínica?",
+      "confirmRemoveFromClinicDescription": "{name} ya no podrá entrar a {clinic} ni recibirá sus avisos. Lo que registró se conserva. Si no tiene otra clínica, sale también del equipo.",
+      "optionsFor": "Opciones de {name}"
+    },
+    "roleHints": {
+      "workspace": {
+        "admin": "Opera las clínicas e invita personas, sin ver las finanzas",
+        "editor": "Crea y edita pacientes y tratamientos",
+        "viewer": "Ve los datos clínicos y no cambia nada"
+      },
+      "clinic": {
+        "admin": "Administra la bandeja y los contactos de esta clínica",
+        "doctor": "Atiende pacientes y hace recetas",
+        "assistant": "Apoya en consulta, con acceso limitado",
+        "receptionist": "Agenda citas y cobra",
+        "viewer": "Ve los datos y no cambia nada"
+      }
+    },
+    "errors": {
+      "LOAD": "No se pudo cargar esta lista.",
+      "FAILED": "No se pudo guardar. Intenta de nuevo.",
+      "ACCESS_DENIED": "No tienes permiso para hacerlo.",
+      "ALREADY_ACCEPTED": "Esta invitación ya se aceptó.",
+      "ALREADY_INVITED": "Esa persona ya tiene una invitación pendiente. Búscala en Invitaciones para crear un enlace nuevo.",
+      "ALREADY_IN_CLINIC": "Esa persona ya está en esta clínica.",
+      "ALREADY_MEMBER": "Esa persona ya está en tu equipo.",
+      "CANNOT_CHANGE_SELF": "No puedes cambiar tu propio acceso.",
+      "CANNOT_GRANT": "No puedes dar un rol más alto que el tuyo.",
+      "CANNOT_GRANT_LIST": "No puedes dar permisos que tú no tienes: {permissions}.",
+      "CANNOT_MANAGE": "No puedes cambiar a alguien con un rol más alto que el tuyo.",
+      "CLINIC_NOT_ALLOWED": "Solo puedes dar acceso a clínicas a las que tú entras.",
+      "CUSTOM_ROLE_NOT_FOUND": "Ese rol ya no existe. Elige otro.",
+      "INVITATION_NOT_FOUND": "Esta invitación ya no existe.",
+      "MEMBER_NOT_FOUND": "Esa persona ya no está en tu equipo.",
+      "NOT_IN_WORKSPACE": "Esa persona ya no está en tu equipo.",
+      "OWNER_PROTECTED": "El acceso de la persona dueña no se puede cambiar.",
+      "RESEND_LIMIT": "Ya creaste 5 enlaces para esta invitación. Cancélala y crea otra.",
+      "ROLE_NAME_TAKEN": "Ya tienes un rol con ese nombre.",
+      "ROLE_IN_USE": "{count, plural, one {Una persona tiene} other {# personas tienen}} este rol. Dales otro antes de eliminarlo.",
+      "OTHER_CLINICS": "Esta persona también trabaja en clínicas que tú no administras. Pídeselo a la persona dueña."
     }
   },
   "invite": {
@@ -5203,7 +5506,8 @@
     "rejected": {
       "title": "Invitación Rechazada",
       "description": "Has rechazado la invitación."
-    }
+    },
+    "wrongEmail": "Esta invitación es para {email}. Entra con esa cuenta para aceptarla."
   },
   "permissions": {
     "locked": {
@@ -5215,12 +5519,12 @@
       "description": "No tienes permiso para acceder a esta función"
     },
     "categories": {
-      "clinical": "Operacion clinica",
-      "catalog": "Catalogo",
+      "clinical": "Operación clínica",
+      "catalog": "Catálogo",
       "financial": "Finanzas",
       "marketing": "Marketing",
       "inbox": "Bandeja",
-      "admin": "Administracion",
+      "admin": "Administración",
       "ai": "Asistente de IA"
     },
     "resources": {
@@ -5235,10 +5539,10 @@
       "assets": "Activos",
       "financial_reports": "Reportes financieros",
       "break_even": "Punto de equilibrio",
-      "campaigns": "Campanas",
-      "leads": "Leads",
+      "campaigns": "Campañas",
+      "leads": "Contactos",
       "inbox": "Bandeja",
-      "settings": "Configuracion",
+      "settings": "Configuración",
       "team": "Equipo",
       "lara": "Lara",
       "export_import": "Exportar e importar"
@@ -5252,16 +5556,19 @@
       "print": "Imprimir",
       "send": "Enviar",
       "set_prices": "Definir precios",
-      "manage_stock": "Gestionar stock",
+      "manage_stock": "Ajustar existencias",
       "export": "Exportar",
       "assign": "Asignar",
       "reply": "Responder",
       "close": "Cerrar",
       "transfer": "Transferir",
-      "use_entry_mode": "Modo entrada",
-      "use_query_mode": "Modo consulta",
+      "use_entry_mode": "Registrar hablando",
+      "use_query_mode": "Hacer preguntas",
       "execute_actions": "Ejecutar acciones",
-      "import": "Importar"
+      "import": "Importar",
+      "invite": "Invitar",
+      "edit_roles": "Cambiar accesos",
+      "remove": "Quitar personas"
     }
   },
   "helpPage": {

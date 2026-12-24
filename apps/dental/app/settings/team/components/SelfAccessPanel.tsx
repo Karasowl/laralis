@@ -4,12 +4,12 @@ import { useTranslations } from 'next-intl';
 import { CheckCircle2, XCircle, Shield } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { ClinicRole, PermissionMap, WorkspaceRole } from '@/lib/permissions/types';
+import type { ClinicRole, Permission, WorkspaceRole } from '@/lib/permissions/types';
 
 interface SelfAccessPanelProps {
   workspaceRole: WorkspaceRole | null;
   clinicRole: ClinicRole | null;
-  permissions: PermissionMap;
+  can: (permission: Permission) => boolean;
   clinicName?: string | null;
 }
 
@@ -25,7 +25,7 @@ const KEY_PERMISSIONS = [
 export function SelfAccessPanel({
   workspaceRole,
   clinicRole,
-  permissions,
+  can,
   clinicName,
 }: SelfAccessPanelProps) {
   const t = useTranslations('team');
@@ -70,14 +70,17 @@ export function SelfAccessPanel({
           <p className="text-sm font-medium">{t('selfAccess.permissionsTitle')}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {KEY_PERMISSIONS.map((item) => {
-              const allowed = permissions[item.key] === true;
+              const allowed = can(item.key);
               const Icon = allowed ? CheckCircle2 : XCircle;
               return (
                 <div key={item.key} className="flex items-center gap-2 text-sm">
                   <Icon
                     className={allowed ? 'h-4 w-4 text-emerald-500' : 'h-4 w-4 text-muted-foreground'}
                   />
-                  <span>{t(item.label)}</span>
+                  <span>
+                    {t(item.label)}
+                    <span className="sr-only">: {t(allowed ? 'selfAccess.allowed' : 'selfAccess.notAllowed')}</span>
+                  </span>
                 </div>
               );
             })}

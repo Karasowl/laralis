@@ -1,78 +1,43 @@
 /**
- * Google Calendar OAuth Callback
- *
- * Handles the redirect from Google after user authorization.
- * Exchanges the code for tokens, saves them temporarily,
- * and redirects to calendar selection page.
+ * Google sends the person here after asking for permission. The keys of the account are kept
+ * and the next page asks which calendar to use.
  */
-
 import { NextRequest, NextResponse } from 'next/server'
+import { exchangeCodeForTokens, getUserEmail, listCalendars } from '@/lib/google-calendar'
 import {
-  exchangeCodeForTokens,
-  getUserEmail,
-  listCalendars,
-  saveClinicCalendarTokens,
-} from '@/lib/google-calendar'
+  clinicOfConnection,
+  CONNECT_COOKIE,
+  CONNECT_COOKIE_OPTIONS,
+  saveTokens,
+} from '@/lib/security/calendar-connection'
+import { clinicActor } from '@/lib/security/clinic-actor'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const goTo = (path: string) => {
+    const response = NextResponse.redirect(new URL(path, request.url))
+    response.cookies.set(CONNECT_COOKIE, '', { ...CONNECT_COOKIE_OPTIONS, maxAge: 0 })
+    return response
+  }
+  const fail = (reason: string) => goTo(`/settings/calendar?error=${reason}`)
+
   try {
-    const searchParams = request.nextUrl.searchParams
+    const { searchParams } = request.nextUrl
+    if (searchParams.get('error')) return fail('denied')
     const code = searchParams.get('code')
-    const state = searchParams.get('state')
-    const error = searchParams.get('error')
+    const clinicId = clinicOfConnection(searchParams.get('state'), request.cookies.get(CONNECT_COOKIE)?.value)
+    if (!code || !clinicId) return fail('expired')
+    const actor = await clinicActor('settings.edit', clinicId)
+    if ('error' in actor) return fail('not_allowed')
 
-    // Handle OAuth errors
-    if (error) {
-      console.error('Google OAuth error:', error)
-      return NextResponse.redirect(
-        new URL(`/settings/calendar?error=${encodeURIComponent(error)}`, request.url)
-      )
-    }
-
-    if (!code || !state) {
-      return NextResponse.redirect(
-        new URL('/settings/calendar?error=missing_params', request.url)
-      )
-    }
-
-    // Decode state to get clinic ID
-    let clinicId: string
-    try {
-      const decoded = JSON.parse(Buffer.from(state, 'base64').toString())
-      clinicId = decoded.clinicId
-    } catch {
-      return NextResponse.redirect(
-        new URL('/settings/calendar?error=invalid_state', request.url)
-      )
-    }
-
-    // Exchange code for tokens
     const tokens = await exchangeCodeForTokens(code)
-
-    // Get user email
-    const email = await getUserEmail(tokens.access_token)
-
-    // Verify user has calendars
-    const calendars = await listCalendars(tokens.access_token)
-    if (calendars.length === 0) {
-      return NextResponse.redirect(
-        new URL('/settings/calendar?error=no_calendars', request.url)
-      )
-    }
-
-    // Save tokens temporarily (without calendar selection)
-    await saveClinicCalendarTokens(clinicId, tokens, email)
-
-    // Redirect to calendar selection page
-    return NextResponse.redirect(
-      new URL('/settings/calendar/select', request.url)
-    )
+    const [email, calendars] = await Promise.all([getUserEmail(tokens.access_token), listCalendars(tokens.access_token)])
+    if (calendars.length === 0) return fail('no_calendars')
+    await saveTokens(clinicId, tokens, email)
+    return goTo('/settings/calendar/select')
   } catch (error) {
     console.error('OAuth callback error:', error)
-    return NextResponse.redirect(
-      new URL('/settings/calendar?error=callback_failed', request.url)
-    )
+    return fail('failed')
   }
 }

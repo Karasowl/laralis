@@ -330,6 +330,8 @@ describe('Stage onboarding and setup lifecycle', () => {
     })
 
     cy.viewport(1440, 900)
+    // The server chooses the language by this cookie, and the image is in Spanish.
+    cy.setCookie('locale', 'es')
     cy.visit('/setup/resume', {
       onBeforeLoad(win) {
         win.localStorage.setItem('laralis-theme', 'dark')

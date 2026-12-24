@@ -1006,12 +1006,16 @@ describe('Stage permission boundaries', () => {
         { dryRun: true }
       )
 
-      expectForbiddenGet(`/api/reset?clinicId=${clinicId}`, 'viewer cannot read reset status')
+      // There is nothing to read here any more, not even for the owner.
+      cy.request({ url: `/api/reset?clinicId=${clinicId}`, failOnStatusCode: false }).then((response) => {
+        expect(response.status, 'viewer cannot read reset status').to.eq(405)
+        expect(response.body, 'reset status without data').to.be.oneOf(['', null, undefined])
+      })
       expectForbiddenRequest(
         'POST',
         '/api/reset',
         'viewer cannot reset clinic data',
-        { resetType: 'patients' }
+        { resetType: 'all_data', clinicId }
       )
     })
   })

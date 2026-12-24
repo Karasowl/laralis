@@ -11,10 +11,29 @@ function selectQaClinicA() {
   })
 }
 
+// The data of the fake clinic is from this month, and the dashboard opens in the current one.
+const MONTH_WITH_DATA = Date.parse('2026-05-28T18:00:00Z')
+
+/** The clock starts there and keeps running: a chart ignores the mouse while no time goes by. */
+function startClockAt(win, moment) {
+  const RealDate = win.Date
+  const offset = moment - RealDate.now()
+  win.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length > 0 ? args : [RealDate.now() + offset]))
+    }
+
+    static now() {
+      return RealDate.now() + offset
+    }
+  }
+}
+
 function visitDashboardWithTheme(theme) {
   cy.visit('/', {
     failOnStatusCode: false,
     onBeforeLoad(win) {
+      startClockAt(win, MONTH_WITH_DATA)
       win.localStorage.setItem('laralis-theme', theme)
     },
   })
@@ -42,14 +61,20 @@ function assertChartPrimitives(testId, minCount) {
   ).should('have.length.greaterThan', minCount)
 }
 
-function hoverChart(testId) {
-  cy.get(`[data-testid="${testId}"] .recharts-surface`, { timeout: 15000 }).then(($surface) => {
+/** Moves over the chart until its tooltip opens: it closes when the data arrives and the chart is drawn again. */
+function hoverChart(testId, tooltipId) {
+  cy.get(`[data-testid="${testId}"] .recharts-surface`, { timeout: 15000 }).should(($surface) => {
     const rect = $surface[0].getBoundingClientRect()
-    cy.wrap($surface).trigger('mousemove', {
+    // Without its window, the event forgets how far the page is scrolled.
+    const view = $surface[0].ownerDocument.defaultView
+    const move = new view.MouseEvent('mousemove', {
+      bubbles: true,
+      view,
       clientX: rect.left + rect.width * 0.65,
       clientY: rect.top + rect.height * 0.45,
-      force: true,
     })
+    $surface[0].dispatchEvent(move)
+    expect($surface.closest('.recharts-wrapper').find(`[data-testid="${tooltipId}"]`), 'open tooltip').to.have.length(1)
   })
 }
 
@@ -67,7 +92,7 @@ describe('Stage chart tooltips and dark mode coverage', () => {
 
     assertChartDimensions('revenue-chart')
     assertChartPrimitives('revenue-chart', 4)
-    hoverChart('revenue-chart')
+    hoverChart('revenue-chart', 'revenue-chart-tooltip')
 
     cy.get('[data-testid="revenue-chart-tooltip"]', { timeout: 15000 })
       .should('be.visible')
@@ -90,7 +115,7 @@ describe('Stage chart tooltips and dark mode coverage', () => {
 
     assertChartDimensions('channel-roi-chart')
     assertChartPrimitives('channel-roi-chart', 4)
-    hoverChart('channel-roi-chart')
+    hoverChart('channel-roi-chart', 'channel-roi-tooltip')
     cy.get('[data-testid="channel-roi-tooltip"]', { timeout: 15000 })
       .should('be.visible')
       .and('contain.text', 'ROI')
@@ -99,7 +124,7 @@ describe('Stage chart tooltips and dark mode coverage', () => {
 
     assertChartDimensions('cac-trend-chart')
     assertChartPrimitives('cac-trend-chart', 4)
-    hoverChart('cac-trend-chart')
+    hoverChart('cac-trend-chart', 'cac-trend-tooltip')
     cy.get('[data-testid="cac-trend-tooltip"]', { timeout: 15000 })
       .should('be.visible')
       .and('contain.text', 'CAC')

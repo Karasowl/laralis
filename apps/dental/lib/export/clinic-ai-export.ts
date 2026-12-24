@@ -2,31 +2,46 @@
  * Full clinic data for external AI tools.
  */
 
-import { ClinicReader, withoutSecrets, type ExportRow } from './clinic-reader'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByWorkspace } from '@/lib/convex/server'
+import { readClinicRows, toStoredRow, withoutCredentials } from '@/lib/snapshots'
+import { readSharedRows } from './exporter'
+
+type ExportRow = Record<string, unknown> & {
+  id: string
+  name?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  campaign_id?: string | null
+  source_id?: string | null
+  patient_id?: string | null
+  service_id?: string | null
+  category_id?: string | null
+}
 
 export type FullExportData = Record<string, ExportRow | ExportRow[] | null>
 
 const CLINIC_TABLES = [
-  'custom_categories', 'patients', 'patient_sources', 'clinic_users', 'invitations', 'treatments',
+  'settings_time', 'clinic_google_calendar', 'categories', 'medications', 'custom_categories', 'patients', 'patient_sources', 'clinic_users', 'invitations', 'treatments',
   'services', 'supplies', 'expenses', 'fixed_costs', 'assets', 'marketing_campaigns',
   'marketing_campaign_channels', 'leads', 'inbox_conversations', 'public_booking_services',
   'public_bookings', 'booking_blocked_slots', 'email_notifications', 'sms_notifications',
   'whatsapp_templates', 'whatsapp_notifications', 'scheduled_reminders', 'push_subscriptions',
   'push_notifications', 'notification_retry_queue', 'action_logs', 'chat_sessions', 'prescriptions',
-  'quotes',
-] as const
+  'quotes', 'service_supplies', 'marketing_campaign_status_history', 'inbox_messages', 'chat_messages',
+  'prescription_items', 'quote_items', 'ai_feedback',
+]
 
-// [table, foreign key, parent]
-const CHILD_TABLES = [
-  ['service_supplies', 'service_id', 'services'],
-  ['marketing_campaign_status_history', 'campaign_id', 'marketing_campaigns'],
-  ['inbox_messages', 'conversation_id', 'inbox_conversations'],
-  ['chat_messages', 'session_id', 'chat_sessions'],
-  ['prescription_items', 'prescription_id', 'prescriptions'],
-  ['quote_items', 'quote_id', 'quotes'],
-] as const
+// What a phone needs to receive notifications. Whoever has it can send them.
+const DEVICE_KEY = /^((keys_)?(p256dh|auth)|auth_key|keys|subscription|endpoint)$/
 
-const SORT: Partial<Record<(typeof CLINIC_TABLES)[number], [field: string, direction: 1 | -1]>> = {
+/** The file is meant to be handed to someone else's AI: no credential leaves in it, at any depth. */
+function withoutSecrets(table: string, row: ExportRow): ExportRow {
+  const clean = withoutCredentials(row)
+  if (table !== 'push_subscriptions') return clean
+  return Object.fromEntries(Object.entries(clean).filter(([field]) => !DEVICE_KEY.test(field))) as ExportRow
+}
+
+const SORT: Record<string, [field: string, direction: 1 | -1]> = {
   patients: ['created_at', -1],
   treatments: ['treatment_date', -1],
   expenses: ['expense_date', -1],
@@ -40,7 +55,7 @@ const SORT: Partial<Record<(typeof CLINIC_TABLES)[number], [field: string, direc
 }
 
 function nameById(rows: ExportRow[]) {
-  return new Map(rows.map((row) => [row.id, row.name ?? null]))
+  return new Map<string | null | undefined, string | null>(rows.map((row) => [row.id, row.name ?? null]))
 }
 
 function fullName(row?: ExportRow) {
@@ -48,71 +63,58 @@ function fullName(row?: ExportRow) {
   return `${row.first_name || ''} ${row.last_name || ''}`.trim() || row.name || null
 }
 
-export async function loadFullClinicData(
-  clinicId: string,
-  reader = new ClinicReader(clinicId)
-): Promise<{ data: FullExportData; warnings: string[] }> {
-  const clinic = await reader.clinic()
-  if (!clinic) throw new Error('Clinic not found in the data backend')
+export async function loadFullClinicData(clinicId: string): Promise<FullExportData> {
+  const document = await getConvexDocumentByLegacyId('clinics', clinicId)
+  if (!document) throw new Error('Clinic not found in the data backend')
+  const clinic: ExportRow = toStoredRow(document)
 
-  const entries = await Promise.all(
-    CLINIC_TABLES.map(async (table) => {
-      const rows = await reader.byClinic(table)
-      const sort = SORT[table]
-      if (sort) {
-        const [field, direction] = sort
-        rows.sort((a, b) => String(a[field] ?? '').localeCompare(String(b[field] ?? '')) * direction)
-      }
-      return [table, rows] as const
-    })
-  )
-  const tables = Object.fromEntries(entries) as Record<string, ExportRow[]>
-
-  const [timeSettings, calendar, categories, medications, roleTemplates, children] = await Promise.all([
-    reader.byClinic('settings_time'),
-    reader.byClinic('clinic_google_calendar'),
-    reader.byClinicOrShared('categories'),
-    reader.byClinicOrShared('medications'),
-    reader.byWorkspace('custom_role_templates', clinic.workspace_id),
-    Promise.all(
-      CHILD_TABLES.map(async ([table, key, parent]) => [table, await reader.byParent(table, key, tables[parent])] as const)
-    ),
+  const [rows, shared, roles] = await Promise.all([
+    readClinicRows(clinicId, CLINIC_TABLES),
+    readSharedRows(),
+    clinic.workspace_id
+      ? (listConvexDocumentsByWorkspace('custom_role_templates', String(clinic.workspace_id)) as Promise<ExportRow[]>)
+      : [],
   ])
-  for (const [table, rows] of children) tables[table] = rows
-  tables.ai_feedback = await reader.byParent('ai_feedback', 'message_id', tables.chat_messages)
+  const tables: Record<string, ExportRow[]> = {
+    ...rows,
+    categories: [...rows.categories, ...shared.categories],
+    medications: [...rows.medications, ...shared.medications],
+    custom_role_templates: roles.map(toStoredRow),
+  }
+  for (const [table, [field, direction]] of Object.entries(SORT)) {
+    tables[table].sort((a, b) => String(a[field] ?? '').localeCompare(String(b[field] ?? '')) * direction)
+  }
 
   const campaigns = nameById(tables.marketing_campaigns)
   const sources = nameById(tables.patient_sources)
   const services = nameById(tables.services)
   const customCategories = nameById(tables.custom_categories)
-  const patients = new Map(tables.patients.map((row) => [row.id, row]))
+  const patients = new Map<string | null | undefined, ExportRow>(tables.patients.map((row) => [row.id, row]))
 
   tables.patients = tables.patients.map((row) => ({
     ...row,
-    campaign_name: campaigns.get(row.campaign_id ?? undefined) ?? null,
-    source_name: sources.get(row.source_id ?? undefined) ?? null,
+    campaign_name: campaigns.get(row.campaign_id) ?? null,
+    source_name: sources.get(row.source_id) ?? null,
   }))
   tables.treatments = tables.treatments.map((row) => ({
     ...row,
-    service_name: services.get(row.service_id ?? undefined) ?? null,
-    patient_name: fullName(patients.get(row.patient_id ?? undefined)),
+    service_name: services.get(row.service_id) ?? null,
+    patient_name: fullName(patients.get(row.patient_id)),
   }))
   tables.services = tables.services.map((row) => ({
     ...row,
-    category_name: customCategories.get(row.category_id ?? undefined) ?? null,
+    category_name: customCategories.get(row.category_id) ?? null,
   }))
 
-  const data: FullExportData = {
-    clinic: withoutSecrets(clinic),
+  const { settings_time: timeSettings, clinic_google_calendar: calendars, ...lists } = Object.fromEntries(
+    Object.entries(tables).map(([table, list]) => [table, list.map((row) => withoutSecrets(table, row))])
+  )
+  return {
+    clinic: withoutSecrets('clinics', clinic),
     settings_time: timeSettings[0] ?? null,
-    clinic_google_calendar: calendar[0] ? withoutSecrets(calendar[0]) : null,
-    categories,
-    medications,
-    custom_role_templates: roleTemplates,
+    clinic_google_calendar: calendars[0] ?? null,
+    ...lists,
   }
-  for (const [table, rows] of Object.entries(tables)) data[table] = rows.map(withoutSecrets)
-
-  return { data, warnings: reader.warnings }
 }
 
 export function countExportRecords(data: FullExportData): Record<string, number> {

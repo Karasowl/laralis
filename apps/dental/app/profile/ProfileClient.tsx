@@ -1,166 +1,106 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Edit3, Save, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useTranslations } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
-import { useRouter } from 'next/navigation';
-import { useWorkspace } from '@/contexts/workspace-context';
+import { useState, type FormEvent } from 'react'
+import { useTranslations } from 'next-intl'
+import { Edit3, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useWorkspace } from '@/contexts/workspace-context'
 
-interface ProfileClientProps {
-  user: any;
+const FIELDS = ['first_name', 'last_name', 'phone'] as const
+type Profile = Record<(typeof FIELDS)[number], string>
+
+const INPUT = {
+  first_name: { type: 'text', autoComplete: 'given-name', maxLength: 100 },
+  last_name: { type: 'text', autoComplete: 'family-name', maxLength: 100 },
+  phone: { type: 'tel', autoComplete: 'tel', maxLength: 40 },
+} as const
+
+export type UserMetadata = Partial<Profile & { full_name: string }>
+
+/** Accounts that only have the full name start with it as the first name, so it is not lost. */
+export function profileOf(metadata: UserMetadata | null | undefined): Profile {
+  const { first_name: first, last_name: last, full_name: full, phone } = metadata ?? {}
+  return { first_name: first || (last ? '' : full) || '', last_name: last || '', phone: phone || '' }
 }
 
-export function ProfileClient({ user }: ProfileClientProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    first_name: user?.user_metadata?.first_name || '',
-    last_name: user?.user_metadata?.last_name || '',
-    phone: user?.user_metadata?.phone || '',
-  });
-  const { toast } = useToast();
-  const router = useRouter();
-  const t = useTranslations('profile');
-  const tCommon = useTranslations('common');
-  const { refreshUser } = useWorkspace();
+/** Name and phone of the person, to read and to edit. */
+export function ProfileClient({ user }: { user: { user_metadata?: UserMetadata } | null }) {
+  const t = useTranslations('settings.account.profile')
+  const { refreshUser } = useWorkspace()
+  const [draft, setDraft] = useState<Profile | null>(null)
+  const [saving, setSaving] = useState(false)
+  const profile = profileOf(user?.user_metadata)
 
-  const handleSaveProfile = async () => {
-    console.log('[ProfileClient] Saving profile...', formData);
-    setIsLoading(true);
-    const supabase = createClient();
-
-    try {
-      console.log('[ProfileClient] Updating user...');
-      const { error } = await supabase.auth.updateUser({
-        data: {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-          phone: formData.phone || '',
-        },
-      });
-
-      if (error) {
-        console.error('[ProfileClient] Update error:', error);
-        throw error;
-      }
-
-      console.log('[ProfileClient] User updated successfully');
-
-      // Refresh user context to get updated metadata immediately
-      console.log('[ProfileClient] Refreshing user context...');
-      await refreshUser();
-      console.log('[ProfileClient] User context refreshed');
-
-      toast({
-        title: t('profileUpdated'),
-        description: t('profileUpdatedDesc'),
-      });
-
-      setIsEditing(false);
-      router.refresh();
-    } catch (error) {
-      console.error('[ProfileClient] Error saving profile:', error);
-      toast({
-        title: t('error'),
-        description: t('updateError'),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    const response = await fetch('/api/account/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    }).catch(() => null)
+    if (response?.ok) {
+      await refreshUser()
+      toast.success(t('saved'))
+      setDraft(null)
+    } else toast.error(t('failed'))
+    setSaving(false)
+  }
 
   return (
     <Card>
-      <CardContent className="p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">{t('personalInformation')}</h3>
-          {!isEditing ? (
-            <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-              <Edit3 className="mr-2 h-4 w-4" />
+      <CardContent className="p-4 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{t('title')}</h2>
+          {!draft && (
+            <Button variant="outline" onClick={() => setDraft(profile)} disabled={!user}>
+              <Edit3 className="mr-2 h-4 w-4" aria-hidden />
               {t('edit')}
             </Button>
-          ) : (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setIsEditing(false);
-                  setFormData({
-                    first_name: user?.user_metadata?.first_name || '',
-                    last_name: user?.user_metadata?.last_name || '',
-                    phone: user?.user_metadata?.phone || '',
-                  });
-                }}
-              >
-                <X className="mr-2 h-4 w-4" />
-                {t('cancel')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSaveProfile}
-                disabled={isLoading}
-              >
-                <Save className="mr-2 h-4 w-4" />
-                {isLoading ? tCommon('saving') : t('save')}
-              </Button>
-            </div>
           )}
         </div>
 
-        {isEditing ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="first_name">{t('firstName')}</Label>
-                <Input
-                  id="first_name"
-                  value={formData.first_name}
-                  onChange={(event) =>
-                    setFormData((prev) => ({ ...prev, first_name: event.target.value }))
-                  }
-                  placeholder={t('firstNamePlaceholder')}
-                />
-              </div>
-              <div>
-                <Label htmlFor="last_name">{t('lastName')}</Label>
-                <Input
-                  id="last_name"
-                  value={formData.last_name}
-                  onChange={(event) =>
-                    setFormData((prev) => ({ ...prev, last_name: event.target.value }))
-                  }
-                  placeholder={t('lastNamePlaceholder')}
-                />
-              </div>
+        {draft ? (
+          <form onSubmit={save} className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              {FIELDS.map((field) => (
+                <div key={field} className="space-y-2">
+                  <Label htmlFor={field}>{t(field)}</Label>
+                  <Input
+                    id={field}
+                    {...INPUT[field]}
+                    value={draft[field]}
+                    onChange={(event) => setDraft({ ...draft, [field]: event.target.value })}
+                  />
+                </div>
+              ))}
             </div>
-            <div>
-              <Label htmlFor="phone">{t('phone')}</Label>
-              <Input
-                id="phone"
-                value={formData.phone}
-                onChange={(event) =>
-                  setFormData((prev) => ({ ...prev, phone: event.target.value }))
-                }
-                placeholder={t('phonePlaceholder')}
-              />
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saving}>
+                {t('cancel')}
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                {t('save')}
+              </Button>
             </div>
-          </div>
+          </form>
         ) : (
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <p>{t('changeInfo')}</p>
-          </div>
+          <dl className="grid gap-4 text-sm md:grid-cols-3">
+            {FIELDS.map((field) => (
+              <div key={field}>
+                <dt className="text-muted-foreground">{t(field)}</dt>
+                <dd className="mt-1 break-words font-medium">{profile[field] || t('missing')}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </CardContent>
     </Card>
-  );
+  )
 }

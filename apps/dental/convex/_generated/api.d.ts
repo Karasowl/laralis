@@ -10,6 +10,7 @@
 
 import type * as ResendOTP from "../ResendOTP.js";
 import type * as ResendOTPPasswordReset from "../ResendOTPPasswordReset.js";
+import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as authBridge from "../authBridge.js";
 import type * as authMigration from "../authMigration.js";
@@ -19,6 +20,7 @@ import type * as lib_recurringDates from "../lib/recurringDates.js";
 import type * as migration from "../migration.js";
 import type * as mirroredTables from "../mirroredTables.js";
 import type * as recurringExpenses from "../recurringExpenses.js";
+import type * as rowBatch from "../rowBatch.js";
 import type * as testHelpers from "../testHelpers.js";
 import type * as treatmentList from "../treatmentList.js";
 
@@ -31,6 +33,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   ResendOTP: typeof ResendOTP;
   ResendOTPPasswordReset: typeof ResendOTPPasswordReset;
+  account: typeof account;
   auth: typeof auth;
   authBridge: typeof authBridge;
   authMigration: typeof authMigration;
@@ -40,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   migration: typeof migration;
   mirroredTables: typeof mirroredTables;
   recurringExpenses: typeof recurringExpenses;
+  rowBatch: typeof rowBatch;
   testHelpers: typeof testHelpers;
   treatmentList: typeof treatmentList;
 }>;
