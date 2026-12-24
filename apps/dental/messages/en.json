@@ -3213,6 +3213,12 @@
     "clinic_information": "Clinic Information",
     "notes_placeholder": "Additional notes about the patient...",
     "no_phone": "No phone",
+    "same_name": {
+      "title": "There is already a patient with that name",
+      "description": "If it is someone else, save them too. If it is the same person, go back and use the record they already have.",
+      "save": "It is someone else, save",
+      "back": "Go back"
+    },
     "fields": {
       "name": "Name",
       "first_name": "First Name",
@@ -3264,8 +3270,7 @@
       }
     },
     "errors": {
-      "duplicate_name": "A patient with this name already exists",
-      "duplicate_name_detail": "A patient named \"{name}\" already exists in this clinic. If they are different people, add something to differentiate them (e.g., \"Jr\", \"Sr\", middle initial).",
+      "duplicate_name_detail": "There is already a patient named \"{name}\". If it is the same person, look for them in the list.",
       "duplicate_email": "A patient with this email already exists",
       "duplicate_email_detail": "A patient with this email is already registered in this clinic. You can leave the email empty or use a different one.",
       "first_name_required": "Enter the first name",

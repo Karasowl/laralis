@@ -11,8 +11,8 @@ import { findDuplicatePatient } from '@/lib/patients/patient-lookup';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { applyRowOperations } from '@/lib/snapshots/row-batch';
-import { duplicatePatient, patientError, patientNotFound } from '../errors';
-import { readPatientBody, refuseForeignOrigin, type PatientUpdate } from '../request-body';
+import { patientError, patientNotFound } from '../errors';
+import { readPatientBody, refuseDuplicate, refuseForeignOrigin, type PatientUpdate } from '../request-body';
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +46,7 @@ async function countPatientRecords(patientId: string, clinicId: string) {
 }
 
 /** Two people of the clinic may already share a name: only what changes is compared */
-async function findNewDuplicate(clinicId: string, current: ImportedRecord, update: PatientUpdate) {
+async function findNewDuplicate(clinicId: string, current: ImportedRecord, update: PatientUpdate, allowSameName: boolean) {
   const changes = (field: 'first_name' | 'last_name' | 'email') =>
     update[field] !== undefined && update[field] !== (current[field] ?? null);
   const nameChanges = changes('first_name') || changes('last_name');
@@ -61,7 +61,7 @@ async function findNewDuplicate(clinicId: string, current: ImportedRecord, updat
       ...(nameChanges && { first_name: merged.first_name, last_name: merged.last_name }),
       ...(emailChanges && { email: merged.email }),
     },
-    current.id
+    { excludeId: current.id, allowSameName }
   );
 }
 
@@ -158,8 +158,9 @@ export async function PUT(
       const changed = findChanged(currentPatient, body.seen, read.update);
       if (changed) return patientError(409, 'changed_meanwhile', 'It was changed after the form was opened.', { changed });
 
-      const duplicate = await findNewDuplicate(clinicId, currentPatient, read.update);
-      if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);
+      const sameAs = await findNewDuplicate(clinicId, currentPatient, read.update, body.allow_same_name === true);
+      const duplicate = await refuseDuplicate(sameAs, userId, clinicId);
+      if (duplicate) return duplicate;
 
       const patch = {
         ...followFirstVisit(currentPatient, read.update),

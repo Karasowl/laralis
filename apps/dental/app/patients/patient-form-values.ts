@@ -4,8 +4,15 @@ import { withSeen } from '@/lib/patients/changed-meanwhile'
 import type { Patient } from '@/lib/types'
 import { zPatientForm, type ZPatientForm } from '@/lib/zod'
 
+interface SameNameAnswer {
+  /** The person saw who else has that name, and it is another patient */
+  allow_same_name?: boolean
+}
+
+export type NewPatient = ZPatientForm & SameNameAnswer
+
 /** Null is how the origin is taken away */
-export type PatientChanges = Omit<Partial<ZPatientForm>, 'acquisition_type'> & {
+export type PatientChanges = Omit<Partial<ZPatientForm>, 'acquisition_type'> & SameNameAnswer & {
   acquisition_type?: ZPatientForm['acquisition_type'] | null
   /** What the notes may say in the server */
   seen?: Partial<ZPatientForm>[]

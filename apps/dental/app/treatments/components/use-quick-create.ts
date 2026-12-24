@@ -1,9 +1,12 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import type { SameNamePatient } from '@/app/api/patients/errors'
+import type { SameNameDialogProps } from '@/app/patients/components/SameNameDialog'
 import { describePatientError } from '@/app/patients/error-messages'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Service } from '@/hooks/use-treatments'
+import { ApiError } from '@/lib/api/browser'
 import { toPatientOptions } from '@/lib/patients/patient-options'
 import { sendChange } from '@/lib/patients/send-change'
 import { describeTreatmentError } from '../error-messages'
@@ -16,15 +19,37 @@ export const toServiceOption = (service: Pick<Service, 'id' | 'name'>): SelectOp
 /** Adds the patient or the service that is missing, without leaving the form of the treatment */
 export function useQuickCreate(clinicId: string | undefined, loadRelatedData: () => Promise<unknown>) {
   const t = useTranslations()
+  const [asking, setAsking] = useState<{ others: SameNamePatient[]; answer: (isSomebodyElse: boolean) => void } | null>(null)
+
+  const askIfSomebodyElse = (others: SameNamePatient[]) => new Promise<boolean>((resolve) => {
+    const answer = (isSomebodyElse: boolean) => {
+      setAsking(null)
+      resolve(isSomebodyElse)
+    }
+    setAsking({ others, answer })
+  })
 
   /** Throws when it is not created, which is how the picker knows it has to stay open */
-  const quickCreate = async (endpoint: string, body: object, describe: typeof describePatientError) => {
+  const quickCreate = async (
+    endpoint: string,
+    body: object,
+    describe: typeof describePatientError,
+    isSomebodyElse?: (others: SameNamePatient[]) => Promise<boolean>
+  ): Promise<any> => {
     const answer = await sendChange(endpoint, 'POST', body, clinicId)
       .then(async (response) => ({ response, result: await response.json().catch(() => ({})) }))
       .catch(() => null)
     // Also when it was refused, or its answer got lost: it may exist, and has to be there to choose
     void loadRelatedData()
     if (answer?.response.ok) return answer.result.data ?? answer.result
+
+    if (isSomebodyElse && answer?.result.data?.same_name) {
+      if (await isSomebodyElse(answer.result.data.same_name)) {
+        return quickCreate(endpoint, { ...body, allow_same_name: true }, describe)
+      }
+      // Going back is not a failure, and with this the picker says that the patient is already in the list
+      throw new ApiError(answer.response.status, answer.result)
+    }
 
     const reason = answer
       ? describe(t, answer.response.status, answer.result, '')
@@ -47,7 +72,10 @@ export function useQuickCreate(clinicId: string | undefined, loadRelatedData: ()
     const isSamePatient = last !== undefined && (last.window === quickWindow || last.sent === sent)
     const id = isSamePatient ? last.id : crypto.randomUUID?.()
     quickPatient.current = { window: quickWindow, sent, id }
-    return toPatientOptions([await quickCreate('/api/patients', { ...data, request_id: id }, describePatientError)])[0]
+    const created = await quickCreate('/api/patients', { ...data, request_id: id }, describePatientError, async (others) =>
+      // Whoever got tired of waiting and closed it is doing something else by now
+      Boolean(quickWindow?.isConnected) && askIfSomebodyElse(others))
+    return toPatientOptions([created])[0]
   }
 
   const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
@@ -57,5 +85,11 @@ export function useQuickCreate(clinicId: string | undefined, loadRelatedData: ()
     category: data?.category || undefined,
   }, describeTreatmentError))
 
-  return { createPatient, createService }
+  const sameName: SameNameDialogProps = {
+    others: asking?.others ?? null,
+    onClose: () => asking?.answer(false),
+    onConfirm: () => asking?.answer(true),
+  }
+
+  return { createPatient, createService, sameName }
 }

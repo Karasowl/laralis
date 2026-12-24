@@ -3,9 +3,9 @@
 import { useCallback, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import type { PatientErrorCode } from '@/app/api/patients/errors'
+import type { PatientErrorCode, SameNamePatient } from '@/app/api/patients/errors'
 import { describePatientError, getPatientFieldError } from '@/app/patients/error-messages'
-import type { PatientChanges } from '@/app/patients/patient-form-values'
+import type { NewPatient, PatientChanges } from '@/app/patients/patient-form-values'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import type { PatientActivity } from '@/lib/patients/patient-activity'
 import { sendChange } from '@/lib/patients/send-change'
@@ -41,6 +41,8 @@ export interface PatientSaveResult {
   /** What it says now, when somebody else wrote in it with the form open */
   changed?: { notes?: string }
   fieldError?: { field: keyof ZPatientForm; message: string } | null
+  /** Who already has that name. With `allow_same_name` it is saved as somebody else */
+  sameName?: SameNamePatient[]
 }
 
 const WITH_ACTIVITY = { include_activity: 'true' }
@@ -77,13 +79,16 @@ export function usePatients() {
       // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
       const alreadyDeleted = method === 'DELETE' && response.status === 404
       if (!response.ok && !alreadyDeleted) {
-        toast.error(describePatientError(t, response.status, result, messages.failed))
+        const sameName: SameNamePatient[] | undefined = result.data?.same_name
+        // The window that asks whether it is somebody else says it
+        if (!sameName) toast.error(describePatientError(t, response.status, result, messages.failed))
         return {
           ok: false,
           code: result.code,
           isLost: response.status >= 500,
           changed: result.changed,
           fieldError: getPatientFieldError(result),
+          sameName,
         }
       }
       toast.success(messages.saved)
@@ -100,7 +105,7 @@ export function usePatients() {
   }, [clinicId, refresh, t])
 
   /** `requestId` names the form that is open: sent twice, it is saved once */
-  const createPatient = useCallback((patient: ZPatientForm, requestId?: string) =>
+  const createPatient = useCallback((patient: NewPatient, requestId?: string) =>
     save('', 'POST', { ...patient, request_id: requestId }, {
       failed: t('common.createError', { entity }),
       saved: t('common.createSuccess', { entity }),

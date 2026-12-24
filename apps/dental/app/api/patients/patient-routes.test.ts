@@ -102,12 +102,54 @@ describe('registering a patient', () => {
     expect(saved(data.id)).toMatchObject({ phone: '7221234567' })
   })
 
-  it('still says that the patient exists when it is another form', async () => {
-    await create(form)
-    const other = await create({ ...form, request_id: '66666666-6666-4666-8666-666666666666' })
+  describe('with the name of another one', () => {
+    const another = { first_name: 'eva', last_name: 'Sól', request_id: '66666666-6666-4666-8666-666666666666' }
 
-    expect(other.status).toBe(409)
-    expect(tables.patients).toHaveLength(2)
+    it('says who has it, with the phone, and saves it once it is somebody else', async () => {
+      await create({ ...form, phone: '7221234567' })
+      const refused = await create(another)
+
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toMatchObject({
+        code: 'DUPLICATE_PATIENT_NAME',
+        data: { name: 'Eva Sol', same_name: [{ name: 'Eva Sol', phone: '7221234567' }] },
+      })
+      expect(tables.patients).toHaveLength(2)
+
+      // A second touch, or a try whose answer got lost, is still the same patient
+      for (const _try of [1, 2]) expect((await create({ ...another, allow_same_name: true })).status).toBe(200)
+      expect(tables.patients).toHaveLength(3)
+      expect(tables.patients[2]).toMatchObject({ first_name: 'eva', last_name: 'Sól' })
+      expect(tables.patients[2]).not.toHaveProperty('allow_same_name')
+    })
+
+    it('shows everybody who shares it, also without a phone', async () => {
+      tables.patients = [patient('p1', { last_name: 'Luz', phone: '7221234567' }), patient('p2', { last_name: 'Luz' })]
+      const { data } = await (await create({ first_name: 'Ana', last_name: 'Luz' })).json()
+
+      expect(data.same_name).toEqual([{ name: 'Ana Luz', phone: '7221234567' }, { name: 'Ana Luz', phone: '' }])
+    })
+
+    it('does not give the phones to who may not see the patients', async () => {
+      await create({ ...form, phone: '7221234567' })
+      denied = ['patients.view']
+      const { data } = await (await create(another)).json()
+
+      expect(data).toEqual({ name: 'Eva Sol', same_name: [{ name: 'Eva Sol', phone: '' }] })
+    })
+
+    it.each([undefined, false, 'true', 1])('is only saved when it says so: %j', async (allow_same_name) => {
+      await create(form)
+      expect((await create({ ...another, allow_same_name })).status).toBe(409)
+    })
+
+    it('does not save the email of somebody else, even so', async () => {
+      const refused = await create({ ...another, email: 'ana@demo.test', allow_same_name: true })
+
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toMatchObject({ code: 'DUPLICATE_PATIENT_EMAIL' })
+      expect(tables.patients).toHaveLength(1)
+    })
   })
 })
 
@@ -164,8 +206,23 @@ describe('editing a patient', () => {
     tables.patients.push(patient('p2'))
     const byName = await update('p2', { last_name: 'P1' })
     expect(byName.status).toBe(409)
-    expect(await byName.json()).toMatchObject({ code: 'DUPLICATE_PATIENT_NAME', data: { name: 'Ana p1' } })
+    expect(await byName.json()).toMatchObject({
+      code: 'DUPLICATE_PATIENT_NAME',
+      data: { name: 'Ana p1', same_name: [{ name: 'Ana p1', phone: '7221234567' }] },
+    })
+    expect(saved('p2')).toMatchObject({ last_name: 'p2' })
     expect(await (await update('p2', { email: 'ANA@demo.test' })).json()).toMatchObject({ code: 'DUPLICATE_PATIENT_EMAIL' })
+  })
+
+  it('takes the name of another patient once it is somebody else, but not their email', async () => {
+    tables.patients.push(patient('p2'))
+    const both = await update('p2', { last_name: 'p1', email: 'ana@demo.test', allow_same_name: true })
+    expect(await both.json()).toMatchObject({ code: 'DUPLICATE_PATIENT_EMAIL' })
+    expect(saved('p2')).toMatchObject({ last_name: 'p2' })
+
+    expect((await update('p2', { last_name: 'p1', allow_same_name: true })).status).toBe(200)
+    expect(saved('p2')).toMatchObject({ last_name: 'p1' })
+    expect(saved('p2')).not.toHaveProperty('allow_same_name')
   })
 
   it('finds the repeated name among more than 500 patients', async () => {

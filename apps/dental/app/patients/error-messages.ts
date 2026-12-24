@@ -27,7 +27,6 @@ const FIELD_MESSAGES: Partial<Record<keyof ZPatientForm, string>> = {
 /** The field to correct and what is wrong with it, when the server points to one */
 export function getPatientFieldError(body: PatientErrorBody): { field: keyof ZPatientForm; message: string } | null {
   if (body.code === 'DUPLICATE_PATIENT_EMAIL') return { field: 'email', message: 'patients.errors.duplicate_email' }
-  if (body.code === 'DUPLICATE_PATIENT_NAME') return { field: 'first_name', message: 'patients.errors.duplicate_name' }
 
   const field = body.code === 'invalid_data' ? (body.field as keyof ZPatientForm) : undefined
   const message = field && FIELD_MESSAGES[field]

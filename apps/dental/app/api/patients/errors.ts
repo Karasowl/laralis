@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import type { DuplicateCode } from '@/lib/patients/patient-lookup'
+import { fullName, type DuplicateCode, type DuplicatePatient } from '@/lib/patients/patient-lookup'
 
 /** Reasons a patient was not saved or deleted. The screen has its own words for each one */
 export type PatientErrorCode =
@@ -31,12 +31,23 @@ export function patientNotFound(): NextResponse {
   return patientError(404, 'patient_not_found', 'Patient not found')
 }
 
-export function duplicatePatient(
-  code: DuplicateCode,
-  patient: { first_name?: string | null; last_name?: string | null; email?: string | null }
-): NextResponse {
-  const name = `${patient.first_name ?? ''} ${patient.last_name ?? ''}`.trim()
+/** Somebody who already has the name. The phone tells whether it is the one who comes now */
+export interface SameNamePatient {
+  name: string
+  phone: string
+}
+
+/**
+ * An email that is taken has to be changed. A name can be shared: the same request is saved once it
+ * comes with `allow_same_name`. The phones only go to who may see the patients.
+ */
+export function duplicatePatient({ code, patients }: DuplicatePatient, canSeePatients: boolean): NextResponse {
+  const name = fullName(patients[0])
+  const sameName: SameNamePatient[] = patients.map((patient) => ({
+    name: fullName(patient),
+    phone: (canSeePatients && patient.phone) || '',
+  }))
   return patientError(409, code, 'Another patient of this clinic has the same details.', {
-    data: { name, email: patient.email ?? '' },
+    data: code === 'DUPLICATE_PATIENT_NAME' ? { name, same_name: sameName } : { name, email: patients[0].email },
   })
 }

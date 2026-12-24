@@ -19,11 +19,11 @@ import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { usePatients, type ListedPatient } from '@/hooks/use-patients'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
-import type { ZPatientForm } from '@/lib/zod'
 import { usePatientColumns } from './components/patient-columns'
 import { PatientDetails } from './components/PatientDetails'
 import { PatientDialog, type PatientDialogTarget } from './components/PatientDialog'
 import { AGE_RANGES, filterPatients, ORIGINS, readListState, SEXES, usePatientListState, writeListState } from './list-query'
+import type { NewPatient } from './patient-form-values'
 
 const PAGE_SIZE = 50
 
@@ -67,7 +67,7 @@ export default function PatientsPage() {
   const filterConfigs = useFilterConfigs()
 
   /** Whoever is new has to be seen, or it looks like it was not saved. The filters and the search that would hide them go away */
-  const create = async (patient: ZPatientForm, requestId?: string) => {
+  const create = async (patient: NewPatient, requestId?: string) => {
     const result = await createPatient(patient, requestId)
     if (!result.saved) return result
     updateList(filterPatients([result.saved], listState, today).length > 0 ? { pageIndex: 0 } : readListState(''))

@@ -3390,6 +3390,12 @@
     "clinic_information": "Información Clínica",
     "notes_placeholder": "Notas adicionales sobre el paciente...",
     "no_phone": "Sin teléfono",
+    "same_name": {
+      "title": "Ya hay un paciente con ese nombre",
+      "description": "Si es otra persona, guárdala también. Si es la misma, vuelve y usa la ficha que ya tiene.",
+      "save": "Es otra persona, guardar",
+      "back": "Volver"
+    },
     "fields": {
       "name": "Nombre",
       "first_name": "Nombre",
@@ -3441,8 +3447,7 @@
       }
     },
     "errors": {
-      "duplicate_name": "Ya existe un paciente con este nombre",
-      "duplicate_name_detail": "Ya existe un paciente llamado \"{name}\" en esta clínica. Si son personas diferentes, agrega algo para diferenciarlos (ej: \"Jr\", \"Padre\", inicial del segundo nombre).",
+      "duplicate_name_detail": "Ya hay un paciente llamado \"{name}\". Si es la misma persona, búscala en la lista.",
       "duplicate_email": "Ya existe un paciente con este email",
       "duplicate_email_detail": "Ya existe un paciente registrado con este email en esta clínica. Puedes dejar el email vacío o usar uno diferente.",
       "first_name_required": "Escribe el nombre",

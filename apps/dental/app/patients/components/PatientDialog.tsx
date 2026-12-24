@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
+import type { SameNamePatient } from '@/app/api/patients/errors'
 import { ChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
 import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { focusField } from '@/app/treatments/components/PickerField'
@@ -21,9 +22,11 @@ import {
   patientFormSchema,
   patientToFormValues,
   toPatientChanges,
+  type NewPatient,
   type PatientChanges,
 } from '../patient-form-values'
 import { PatientFormUnified } from './PatientFormUnified'
+import { SameNameDialog } from './SameNameDialog'
 
 /** Without a patient it is a new one */
 export interface PatientDialogTarget {
@@ -37,7 +40,7 @@ interface PatientDialogProps {
   /** Everyone in the clinic, to say who referred this patient */
   patients: Patient[]
   canCreateCampaigns: boolean
-  onCreate: (patient: ZPatientForm, requestId?: string) => Promise<PatientSaveResult>
+  onCreate: (patient: NewPatient, requestId?: string) => Promise<PatientSaveResult>
   onUpdate: (id: string, changes: PatientChanges) => Promise<PatientSaveResult>
 }
 
@@ -70,6 +73,8 @@ export function PatientDialog({
   const { maybeSaved, changed, openWith, hasChanges, addSent, showChanged } = useSavedValues(form)
   /** The same until it is saved, so trying again after losing the connection is the same patient */
   const requestId = useRef<string>()
+  /** What waits for the person to say whether it is somebody else with the same name */
+  const [asking, setAsking] = useState<{ values: ZPatientForm; others: SameNamePatient[] } | null>(null)
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
   useWindowFocus(target !== null)
@@ -86,10 +91,18 @@ export function PatientDialog({
     focusField(`patient-${field}`)
   }
 
-  const save = async (values: ZPatientForm): Promise<PatientSaveResult> => {
-    if (!patient) return onCreate(values, requestId.current)
+  const save = async (values: ZPatientForm, answer?: Pick<NewPatient, 'allow_same_name'>): Promise<PatientSaveResult> => {
+    if (!patient) return onCreate({ ...values, ...answer }, requestId.current)
     const changes = toPatientChanges(values, maybeSaved.current)
-    return Object.keys(changes).length > 0 ? onUpdate(patient.id, changes) : { ok: true }
+    return Object.keys(changes).length > 0 ? onUpdate(patient.id, { ...changes, ...answer }) : { ok: true }
+  }
+
+  const finish = (values: ZPatientForm, result: PatientSaveResult) => {
+    if (result.isLost) addSent(values)
+    if (result.ok) onClose()
+    else if (result.sameName) setAsking({ values, others: result.sameName })
+    else if (result.fieldError) showError(result.fieldError.field, result.fieldError.message)
+    else if (result.changed) showChanged(result.changed)
   }
 
   const submit = form.handleSubmit(async (values) => {
@@ -97,12 +110,16 @@ export function PatientDialog({
     if (origins.status !== 'unavailable' && isMissingCampaign(values, maybeSaved.current)) {
       return showError('campaign_id', 'patients.campaign_required')
     }
-    const result = await save(values)
-    if (result.isLost) addSent(values)
-    if (result.ok) onClose()
-    else if (result.fieldError) showError(result.fieldError.field, result.fieldError.message)
-    else if (result.changed) showChanged(result.changed)
+    finish(values, await save(values))
   }, (errors) => focusField(`patient-${FIELD_ORDER.find((field) => errors[field])}`))
+
+  const saveAsAnother = async () => {
+    if (!asking) return
+    const result = await save(asking.values, { allow_same_name: true })
+    // Without an answer it can be tried again from the same window
+    if (!result.isLost) setAsking(null)
+    finish(asking.values, result)
+  }
 
   return (
     <>
@@ -123,6 +140,7 @@ export function PatientDialog({
         <PatientFormUnified form={form} patients={patients} origins={origins} patient={patient} />
       </FormModal>
 
+      <SameNameDialog others={asking?.others ?? null} onClose={() => setAsking(null)} onConfirm={saveAsAnother} />
       {question}
     </>
   )

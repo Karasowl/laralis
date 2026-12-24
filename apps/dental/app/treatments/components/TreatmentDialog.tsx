@@ -6,6 +6,7 @@ import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
+import { SameNameDialog } from '@/app/patients/components/SameNameDialog'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
@@ -106,7 +107,7 @@ export function TreatmentDialog({
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({ isSaving: isSubmitting, hasChanges, onClose })
-  const { createPatient, createService } = useQuickCreate(clinicId, loadRelatedData)
+  const { createPatient, createService, sameName } = useQuickCreate(clinicId, loadRelatedData)
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
   const canCharge = isAllowed('treatments.mark_paid')
@@ -355,6 +356,7 @@ export function TreatmentDialog({
       </FormModal>
 
       <ChangeWindows asking={asking} onClose={stopAsking} onAnswer={answer} />
+      <SameNameDialog {...sameName} />
       {question}
     </>
   )

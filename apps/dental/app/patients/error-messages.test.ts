@@ -49,7 +49,8 @@ describe('describePatientError', () => {
 describe('getPatientFieldError', () => {
   it('points to the field to correct', () => {
     expect(getPatientFieldError({ code: 'DUPLICATE_PATIENT_EMAIL' })?.field).toBe('email')
-    expect(getPatientFieldError({ code: 'DUPLICATE_PATIENT_NAME' })?.field).toBe('first_name')
+    // A name can be shared, so it is asked instead
+    expect(getPatientFieldError({ code: 'DUPLICATE_PATIENT_NAME' })).toBeNull()
     expect(getPatientFieldError({ code: 'invalid_data', field: 'email' })?.field).toBe('email')
     expect(getPatientFieldError({ code: 'invalid_data', field: 'active' })).toBeNull()
     expect(getPatientFieldError({ code: 'patient_not_found' })).toBeNull()

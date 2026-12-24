@@ -55,6 +55,19 @@ describe('saving a patient', () => {
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
   })
 
+  it('gives who else has that name, and leaves it to the window that asks', async () => {
+    const same_name = [{ name: 'Eva Sol', phone: '7221234567' }]
+    const answer = { code: 'DUPLICATE_PATIENT_NAME', data: { name: 'Eva Sol', same_name } }
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(answer), { status: 409 }))
+    const eva = { first_name: 'Eva', last_name: 'Sol' } as ZPatientForm
+
+    expect(await saving((patients) => patients.createPatient(eva, 'form-1'))).toMatchObject({ ok: false, sameName: same_name })
+    expect(toast.error).not.toHaveBeenCalled()
+
+    await saving((patients) => patients.createPatient({ ...eva, allow_same_name: true }, 'form-1'))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ allow_same_name: true, request_id: 'form-1' })
+  })
+
   it('names the form it comes from, so sending it again is the same patient', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
 
