@@ -44,6 +44,33 @@ describe('FormModal', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 
+  it('checks the fields also with "save and add another"', async () => {
+    const saveAndAddAnother = vi.fn()
+    const show = (date: string) => (
+      <FormModal
+        open
+        onOpenChange={() => {}}
+        title="Crear tratamiento"
+        onSubmit={() => {}}
+        secondaryAction={{ label: 'Guardar y agregar otro', onClick: saveAndAddAnother }}
+      >
+        <input aria-label="Fecha" type="date" min="1900-01-01" max="2100-12-31" value={date} onChange={() => {}} />
+      </FormModal>
+    )
+    const press = () => act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar y agregar otro' }))
+    })
+
+    // Typed as 24/12/26
+    const { rerender } = render(show('0026-12-24'))
+    await press()
+    expect(saveAndAddAnother).not.toHaveBeenCalled()
+
+    rerender(show('2026-12-24'))
+    await press()
+    expect(saveAndAddAnother).toHaveBeenCalledTimes(1)
+  })
+
   describe('when a field is not accepted', () => {
     const scrolledTo: Element[] = []
 

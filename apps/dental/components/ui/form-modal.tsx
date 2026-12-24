@@ -118,6 +118,8 @@ export function FormModal({
     // and it would be saved without anybody asking for it.
     event.stopPropagation();
     if (!submit || busy) return;
+    // The browser checks the fields (a date, a minimum) only for the button that sends the form
+    if (source === 'secondary' && formRef.current?.reportValidity() === false) return;
     setActiveSubmit(source);
     try {
       await submit(event);
