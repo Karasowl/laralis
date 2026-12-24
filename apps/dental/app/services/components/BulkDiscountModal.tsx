@@ -26,12 +26,13 @@ export function BulkDiscountModal({ services, ...state }: BulkDiscountModalProps
       <DiscountNotice tone="warning">
         <p className="font-medium">{t('bulk_discount_warning')}</p>
         <p>{t('bulk_discount_warning_description', { count: services.length })}</p>
+        {discounted > 0 && <p>{t('bulk_discount_replaces', { count: discounted })}</p>}
       </DiscountNotice>
     )
 
   const preview = (draft: DiscountDraft) => {
     if (!(Number(draft.discount_value) > 0)) return null
-    const { beforeCents, afterCents, savingsCents } = previewDiscountForAll(services, draft)
+    const { beforeCents, afterCents, savingsCents, free, belowCost } = previewDiscountForAll(services, draft)
     return (
       <FormSection title={t('bulk_discount_preview')}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -44,6 +45,10 @@ export function BulkDiscountModal({ services, ...state }: BulkDiscountModalProps
             tone="price"
           />
         </div>
+        {free > 0 && (
+          <DiscountNotice tone="warning">{t('bulk_discount_free', { count: free, price: formatCurrency(0) })}</DiscountNotice>
+        )}
+        {belowCost > 0 && <DiscountNotice tone="loss">{t('bulk_discount_below_cost', { count: belowCost })}</DiscountNotice>}
         <DiscountNotice tone="info">{t('bulk_discount_info')}</DiscountNotice>
       </FormSection>
     )

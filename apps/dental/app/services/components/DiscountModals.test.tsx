@@ -88,6 +88,16 @@ describe('SingleDiscountModal', () => {
     expect(await screen.findByText('services.errors.discount_type')).not.toBeNull()
     expect(onApply).not.toHaveBeenCalled()
   })
+
+  it('warns before leaving the service free or below its cost', () => {
+    openSingle(filling)
+    expect(text()).not.toContain('margin_warning')
+    type('percentage', '70')
+    expect(text()).toContain('margin_warning')
+    type('percentage', '100')
+    expect(text()).toContain('discount_free $0.00')
+    expect(text()).not.toContain('margin_warning')
+  })
 })
 
 describe('BulkDiscountModal', () => {
@@ -106,6 +116,15 @@ describe('BulkDiscountModal', () => {
     expect(text()).toContain('$2,749.50')
     expect(text()).toContain('$2,337.08')
     expect(text()).toContain('-$412.42')
+  })
+
+  it('tells how many discounts it replaces, and how many services end up free or below their cost', () => {
+    show()
+    type('type', 'fixed')
+    expect(text()).toContain('bulk_discount_replaces 2')
+    type('amount', '700')
+    expect(text()).toContain('bulk_discount_free 1 $0.00')
+    expect(text()).toContain('bulk_discount_below_cost 1')
   })
 
   it('says that choosing no discount removes the ones there are', async () => {
