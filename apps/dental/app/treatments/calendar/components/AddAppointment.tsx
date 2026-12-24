@@ -1,10 +1,14 @@
 'use client'
 
+import { createContext, useContext } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatDay } from '../calendar-dates'
+
+/** Whoever may not add appointments sees the same calendar without the ways to do it */
+export const CanAddContext = createContext(true)
 
 interface AddAppointmentProps {
   /** YYYY-MM-DD */
@@ -29,6 +33,7 @@ function useCreateLink({ date, time }: AddAppointmentProps) {
 /** The free space of the grid. It goes first in its cell, so the appointments stay on top of it */
 export function FreeSpace({ className, ...target }: AddAppointmentProps) {
   const { href, label } = useCreateLink(target)
+  if (!useContext(CanAddContext)) return null
 
   return (
     <Link
@@ -46,6 +51,8 @@ export function FreeSpace({ className, ...target }: AddAppointmentProps) {
 
 /** Says that the free space can be used. A finger has nothing to hover with, so there it always shows */
 export function FreeSpaceSign({ className }: { className?: string }) {
+  if (!useContext(CanAddContext)) return null
+
   return (
     <Plus
       aria-hidden
@@ -60,6 +67,7 @@ export function FreeSpaceSign({ className }: { className?: string }) {
 export function AddAppointment({ onOpen, ...target }: AddAppointmentProps & { onOpen?: () => void }) {
   const t = useTranslations()
   const { href, label } = useCreateLink(target)
+  if (!useContext(CanAddContext)) return null
 
   return (
     <Link

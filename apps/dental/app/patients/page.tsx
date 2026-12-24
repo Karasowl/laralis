@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import { FormModal } from '@/components/ui/form-modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { usePatients, type ListedPatient } from '@/hooks/use-patients'
+import { useAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
 import { usePatientColumns } from './components/patient-columns'
 import { PatientDetails } from './components/PatientDetails'
@@ -47,10 +48,19 @@ export default function PatientsPage() {
   useWindowFocus(viewed !== null)
   usePatientFromAddress(!loading && !loadFailed, patients, setViewId)
 
+  const router = useRouter()
+  const isAllowed = useAllowed()
+  const openDetails = useCallback((patient: ListedPatient) => setViewId(patient.id), [])
+  const openTreatments = useCallback(
+    (patient: ListedPatient) => router.push(`/treatments?patient_id=${patient.id}`),
+    [router]
+  )
+  const openEdit = useCallback((patient: ListedPatient) => setDialogTarget({ patient }), [])
   const { columns, mobileColumns } = usePatientColumns({
-    onView: useCallback((patient) => setViewId(patient.id), []),
-    onEdit: useCallback((patient) => setDialogTarget({ patient }), []),
-    onDelete: setDeleteTarget,
+    onView: openDetails,
+    onViewTreatments: isAllowed('treatments.view') ? openTreatments : undefined,
+    onEdit: isAllowed('patients.edit') ? openEdit : undefined,
+    onDelete: isAllowed('patients.delete') ? setDeleteTarget : undefined,
   })
   const filterConfigs = useFilterConfigs()
 
@@ -68,10 +78,12 @@ export default function PatientsPage() {
             total={loading || loadFailed ? undefined : found.length}
             noun={t('patients.listed', { count: found.length })}
           />
-          <Button onClick={() => setDialogTarget({})} className="w-full sm:w-auto">
-            <Plus className="mr-2 h-4 w-4" />
-            {t('patients.addPatient')}
-          </Button>
+          {isAllowed('patients.create') && (
+            <Button onClick={() => setDialogTarget({})} className="w-full sm:w-auto">
+              <Plus className="mr-2 h-4 w-4" />
+              {t('patients.addPatient')}
+            </Button>
+          )}
         </div>
 
         <SmartFilters
@@ -119,6 +131,7 @@ export default function PatientsPage() {
           target={dialogTarget}
           onClose={() => setDialogTarget(null)}
           patients={patients}
+          canCreateCampaigns={isAllowed('campaigns.create')}
           onCreate={createPatient}
           onUpdate={updatePatient}
         />

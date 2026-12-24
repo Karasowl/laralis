@@ -126,11 +126,12 @@ export interface PatientOrigins {
   platforms: Platform[]
   /** `unavailable` when they failed to load, or the person may not see campaigns */
   status: 'loading' | 'ready' | 'unavailable'
-  createCampaign: (campaign: { name: string; platform_id: string }) => Promise<Campaign | null>
+  /** Missing when this person may not add them */
+  createCampaign?: (campaign: { name: string; platform_id: string }) => Promise<Campaign | null>
 }
 
 /** What the form offers to say where a patient came from. Asked for only while the form is open */
-export function usePatientOrigins(isOpen: boolean): PatientOrigins {
+export function usePatientOrigins(isOpen: boolean, canCreateCampaigns: boolean): PatientOrigins {
   const t = useTranslations()
   const clinicId = useClinicId()
   const campaignsApi = useApi<{ data: Campaign[] }>(withClinic('/api/marketing/campaigns', clinicId))
@@ -146,7 +147,7 @@ export function usePatientOrigins(isOpen: boolean): PatientOrigins {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
 
-  const createCampaign: PatientOrigins['createCampaign'] = async (campaign) => {
+  const createCampaign: NonNullable<PatientOrigins['createCampaign']> = async (campaign) => {
     const result = await campaignsApi.post(
       { ...campaign, clinic_id: clinicId },
       { showErrorToast: false, updateState: false }
@@ -166,6 +167,6 @@ export function usePatientOrigins(isOpen: boolean): PatientOrigins {
     campaigns: campaigns ?? [],
     platforms: platforms ?? [],
     status: hasFailed ? 'unavailable' : campaigns && platforms ? 'ready' : 'loading',
-    createCampaign,
+    createCampaign: canCreateCampaigns ? createCampaign : undefined,
   }
 }

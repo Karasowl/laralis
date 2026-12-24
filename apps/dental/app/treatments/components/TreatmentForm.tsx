@@ -5,6 +5,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { FormGrid, FormSection, SelectField, TextareaField } from '@/components/ui/form-field'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
+import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
 import { FIELD_HEIGHT, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
@@ -20,10 +21,12 @@ interface TreatmentFormProps {
   costCents: number
   /** The treatment being edited. Its service stays as it was saved */
   editingId?: string
+  readOnly: boolean
   onServiceChange: (serviceId: string) => void
   onMinutesChange: (minutes: number | undefined) => void
-  onCreatePatient: (data: any) => Promise<SelectOption>
-  onCreateService: (data: any) => Promise<SelectOption>
+  /** Missing when this person may not add them */
+  onCreatePatient?: (data: any) => Promise<SelectOption>
+  onCreateService?: (data: any) => Promise<SelectOption>
   onServiceCreated: (option: SelectOption) => void
 }
 
@@ -34,6 +37,7 @@ export function TreatmentForm({
   loadingOptions,
   costCents,
   editingId,
+  readOnly,
   onServiceChange,
   onMinutesChange,
   onCreatePatient,
@@ -59,7 +63,11 @@ export function TreatmentForm({
   })), [t])
 
   return (
-    <div className="space-y-6">
+    <fieldset
+      disabled={readOnly}
+      // To be read, with the same contrast as always
+      className={cn('min-w-0 space-y-6', readOnly && 'pointer-events-none [&_:disabled]:opacity-100')}
+    >
       <FormSection title={t('treatments.patientAndService')}>
         <FormGrid columns={2}>
           <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
@@ -70,7 +78,7 @@ export function TreatmentForm({
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectPatient')}
               disabled={loadingOptions && patients.length === 0}
               className={PICKER_CLASS}
-              canCreate
+              canCreate={onCreatePatient !== undefined}
               createLabel={t('patients.addPatient')}
               entityName={t('entities.patient')}
               createDialogTitle={t('patients.create_title')}
@@ -92,7 +100,7 @@ export function TreatmentForm({
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectService')}
               disabled={isEditing || (loadingOptions && services.length === 0)}
               className={PICKER_CLASS}
-              canCreate={!isEditing}
+              canCreate={!isEditing && onCreateService !== undefined}
               createLabel={t('services.addService')}
               entityName={t('entities.service')}
               createMode="serviceWizard"
@@ -120,6 +128,7 @@ export function TreatmentForm({
           form={form}
           showQuantityField={!isEditing}
           treatmentId={editingId}
+          readOnly={readOnly}
           onMinutesChange={onMinutesChange}
           errorText={errorText}
         />
@@ -152,6 +161,6 @@ export function TreatmentForm({
           rows={3}
         />
       </FormSection>
-    </div>
+    </fieldset>
   )
 }

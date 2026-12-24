@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { CreditCard, Eye, FileText } from 'lucide-react'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
@@ -13,18 +12,19 @@ import { usePatientDate } from '../use-patient-date'
 import { ContactLinks } from './ContactLinks'
 import { PatientOriginBadge } from './PatientOriginBadge'
 
+/** Each one is missing when this person may not do it */
 interface PatientActions {
   onView: (patient: ListedPatient) => void
-  onEdit: (patient: ListedPatient) => void
-  onDelete: (patient: ListedPatient) => void
+  onViewTreatments?: (patient: ListedPatient) => void
+  onEdit?: (patient: ListedPatient) => void
+  onDelete?: (patient: ListedPatient) => void
 }
 
 /** Less side space than the shared table, so a laptop shows every column at once */
 const CELL = 'lg:px-3'
 
-export function usePatientColumns({ onView, onEdit, onDelete }: PatientActions) {
+export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }: PatientActions) {
   const t = useTranslations()
-  const router = useRouter()
   const formatDay = usePatientDate()
 
   return useMemo(() => {
@@ -104,13 +104,13 @@ export function usePatientColumns({ onView, onEdit, onDelete }: PatientActions) 
             triggerLabel={t('common.actions')}
             actions={[
               { label: t('patients.patient_details'), icon: <Eye className="h-4 w-4" />, onClick: () => onView(patient) },
-              {
+              ...(onViewTreatments ? [{
                 label: t('patients.treatment_history'),
                 icon: <FileText className="h-4 w-4" />,
-                onClick: () => router.push(`/treatments?patient_id=${patient.id}`),
-              },
-              createEditAction(() => onEdit(patient), t('common.edit')),
-              createDeleteAction(() => onDelete(patient), t('common.delete')),
+                onClick: () => onViewTreatments(patient),
+              }] : []),
+              ...(onEdit ? [createEditAction(() => onEdit(patient), t('common.edit'))] : []),
+              ...(onDelete ? [createDeleteAction(() => onDelete(patient), t('common.delete'))] : []),
             ]}
           />
         </div>
@@ -147,7 +147,7 @@ export function usePatientColumns({ onView, onEdit, onDelete }: PatientActions) 
       columns: [name, contact, treatments, spent, dates, origin, actions],
       mobileColumns: [name, phone, origin, activity, actions],
     }
-  }, [formatDay, onDelete, onEdit, onView, router, t])
+  }, [formatDay, onDelete, onEdit, onView, onViewTreatments, t])
 }
 
 function DebtBadge({ patient }: { patient: ListedPatient }) {

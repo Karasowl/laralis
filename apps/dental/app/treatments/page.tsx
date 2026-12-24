@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
 import { DeleteDialog } from './components/DeleteDialog'
@@ -83,12 +84,20 @@ export default function TreatmentsPage() {
   const [paymentTarget, setPaymentTarget] = useState<Treatment | null>(null)
   useDialogFromAddress(clinicId, setDialogTarget)
 
+  const isAllowed = useAllowed()
+  const canEdit = isAllowed('treatments.edit')
+  const canCharge = isAllowed('treatments.mark_paid')
+  const openEdit = useCallback((treatment: Treatment) => setDialogTarget({ kind: 'edit', treatment }), [])
+  const changeStatus = useCallback(
+    (id: string, status: Treatment['status']) => updateTreatment(id, { status }),
+    [updateTreatment]
+  )
   const { columns, mobileColumns } = useTreatmentColumns({
-    onEdit: useCallback((treatment) => setDialogTarget({ kind: 'edit', treatment }), []),
-    onPay: setPaymentTarget,
-    onRefund: setRefundTarget,
-    onDelete: setDeleteTarget,
-    onStatusChange: useCallback((id, status) => updateTreatment(id, { status }), [updateTreatment]),
+    onEdit: canEdit ? openEdit : undefined,
+    onStatusChange: canEdit ? changeStatus : undefined,
+    onPay: canCharge ? setPaymentTarget : undefined,
+    onRefund: canCharge ? setRefundTarget : undefined,
+    onDelete: isAllowed('treatments.delete') ? setDeleteTarget : undefined,
   })
 
   const filterConfigs = useMemo<FilterConfig[]>(() => [
@@ -124,7 +133,7 @@ export default function TreatmentsPage() {
         <PageHeader
           title={t('treatments.title')}
           subtitle={t('treatments.subtitle')}
-          actions={
+          actions={isAllowed('treatments.create') && (
             <Button
               onClick={() => setDialogTarget({ kind: 'create', values: { patient_id: patientFilter } })}
               className="whitespace-nowrap"
@@ -133,7 +142,7 @@ export default function TreatmentsPage() {
               <span className="hidden sm:inline">{t('treatments.addTreatment')}</span>
               <span className="sm:hidden">{t('common.add')}</span>
             </Button>
-          }
+          )}
         />
 
         <TreatmentTabs type={listState.type} onTypeChange={(type) => updateList({ type })} />
@@ -227,6 +236,7 @@ export default function TreatmentsPage() {
           services={services}
           loadingOptions={loadingOptions}
           loadRelatedData={loadRelatedData}
+          isAllowed={isAllowed}
           onCreate={createTreatment}
           onUpdate={updateTreatment}
         />

@@ -20,13 +20,18 @@ const STATUSES = ['pending', 'completed', 'cancelled'] as const
 
 interface StatusMenuProps {
   value: Status
-  onChange: (status: Status) => Promise<unknown>
+  /** Missing when this person may not change it */
+  onChange?: (status: Status) => Promise<unknown>
 }
 
 /** Changes the status from the list, without opening the form */
 export function StatusMenu({ value, onChange }: StatusMenuProps) {
   const t = useTranslations('treatments')
   const [isSaving, setIsSaving] = useState(false)
+
+  if (!onChange) {
+    return <Badge variant={BADGE_VARIANT[value]} className="whitespace-nowrap">{t(`states.${value}`)}</Badge>
+  }
 
   const change = async (next: string) => {
     if (next === value) return

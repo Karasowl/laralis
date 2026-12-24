@@ -4,11 +4,13 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@/components/ui/card'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
 import { hasOverlaps, toCalendarDay } from '../appointments'
 import { getVisibleDays, stepDate } from '../calendar-dates'
 import { useCalendarState } from '../calendar-query'
 import { useMonthTreatments } from '../use-month-treatments'
+import { CanAddContext } from './AddAppointment'
 import { LoadFailed } from './CalendarNotices'
 import { CalendarToolbar, StatusLegend } from './CalendarToolbar'
 import { DayView } from './DayView'
@@ -23,6 +25,7 @@ const isSameMonth = (one: string, other: string) => one.slice(0, 7) === other.sl
 export function TreatmentsCalendar() {
   const t = useTranslations()
   const isWide = useMediaQuery('(min-width: 768px)')
+  const isAllowed = useAllowed()
   const today = getLocalDateISO()
   const [{ view, date }, update] = useCalendarState(today)
   const dates = useMemo(() => getVisibleDays(date, view), [date, view])
@@ -44,7 +47,7 @@ export function TreatmentsCalendar() {
   const weekDays = WEEK_DAYS.map((name) => t(`time.workingDays.days.${name}.short`))
 
   return (
-    <>
+    <CanAddContext.Provider value={isAllowed('treatments.create')}>
       <Card>
         <CardContent className="p-3 md:p-4">
           <CalendarToolbar
@@ -81,6 +84,6 @@ export function TreatmentsCalendar() {
           onRetry={todayMonth.retry}
         />
       )}
-    </>
+    </CanAddContext.Provider>
   )
 }

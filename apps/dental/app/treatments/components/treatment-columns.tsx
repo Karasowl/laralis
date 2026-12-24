@@ -18,12 +18,13 @@ import { cn } from '@/lib/utils'
 import { getTreatmentProfitCents } from '../treatment-profit'
 import { StatusMenu } from './StatusMenu'
 
+/** Each one is missing when this person may not do it */
 interface TreatmentActions {
-  onEdit: (treatment: Treatment) => void
-  onPay: (treatment: Treatment) => void
-  onRefund: (treatment: Treatment) => void
-  onDelete: (treatment: Treatment) => void
-  onStatusChange: (id: string, status: Treatment['status']) => Promise<unknown>
+  onEdit?: (treatment: Treatment) => void
+  onPay?: (treatment: Treatment) => void
+  onRefund?: (treatment: Treatment) => void
+  onDelete?: (treatment: Treatment) => void
+  onStatusChange?: (id: string, status: Treatment['status']) => Promise<unknown>
 }
 
 /** Less side space than the shared table, so a laptop shows every column at once */
@@ -115,7 +116,10 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
           {t('treatments.states.refunded')}
         </Badge>
       ) : (
-        <StatusMenu value={treatment.status} onChange={(next) => onStatusChange(treatment.id, next)} />
+        <StatusMenu
+          value={treatment.status}
+          onChange={onStatusChange && ((next) => onStatusChange(treatment.id, next))}
+        />
       ),
     }
 
@@ -161,12 +165,19 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       sticky: 'right',
       className: CELL,
       render: (_value, treatment) => {
-        const canPay = canRegisterTreatmentPayment(treatment)
+        const pay = onPay && canRegisterTreatmentPayment(treatment) ? () => onPay(treatment) : undefined
         const payLabel = t('treatments.payment.registerPayment')
+        const canRefund = treatment.status === 'completed' && !treatment.is_refunded
+        const menu = [
+          ...(onEdit ? [createEditAction(() => onEdit(treatment), t('common.edit'))] : []),
+          ...(pay ? [{ icon: <CreditCard className="h-4 w-4" />, label: payLabel, onClick: pay }] : []),
+          ...(onRefund && canRefund ? [createRefundAction(() => onRefund(treatment), t('treatments.refund.button'))] : []),
+          ...(onDelete ? [createDeleteAction(() => onDelete(treatment), t('common.delete'))] : []),
+        ]
 
         return (
           <div className="flex items-center justify-end gap-1.5">
-            {canPay && (
+            {pay && (
               <Button
                 type="button"
                 size="sm"
@@ -174,34 +185,24 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
                 className="h-11 whitespace-nowrap px-3 md:h-9"
                 aria-label={payLabel}
                 title={payLabel}
-                onClick={() => onPay(treatment)}
+                onClick={pay}
               >
                 <CreditCard className="h-4 w-4" />
                 {/* On a laptop the word would push the price and the status out of the screen */}
                 <span className="ml-1.5 md:hidden 2xl:inline">{payLabel}</span>
               </Button>
             )}
-            <ActionDropdown
-              triggerLabel={t('common.actions')}
-              actions={[
-                createEditAction(() => onEdit(treatment), t('common.edit')),
-                ...(canPay
-                  ? [{ icon: <CreditCard className="h-4 w-4" />, label: payLabel, onClick: () => onPay(treatment) }]
-                  : []),
-                ...(treatment.status === 'completed' && !treatment.is_refunded
-                  ? [createRefundAction(() => onRefund(treatment), t('treatments.refund.button'))]
-                  : []),
-                createDeleteAction(() => onDelete(treatment), t('common.delete')),
-              ]}
-            />
+            {menu.length > 0 && <ActionDropdown triggerLabel={t('common.actions')} actions={menu} />}
           </div>
         )
       },
     }
 
+    const lastColumn = onEdit || onPay || onRefund || onDelete ? [actions] : []
+
     return {
-      columns: [date, patient, service, price, status, notes, minutes, profit, actions],
-      mobileColumns: [date, patient, service, price, notes, status, actions],
+      columns: [date, patient, service, price, status, notes, minutes, profit, ...lastColumn],
+      mobileColumns: [date, patient, service, price, notes, status, ...lastColumn],
     }
   }, [locale, onDelete, onEdit, onPay, onRefund, onStatusChange, t])
 }

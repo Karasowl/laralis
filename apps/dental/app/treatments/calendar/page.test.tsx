@@ -57,6 +57,9 @@ const answer = (url: string) => {
 const fetchMock = vi.fn(async (url: string) => answer(url))
 const askedMonths = () => fetchMock.mock.calls.map(([url]) => new URL(url, 'http://localhost').searchParams.get('date_from'))
 
+let permissions: object
+const answerPermissions = async () => new Response(JSON.stringify(permissions))
+
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(50) })
 const open = async (query = '') => {
   openAddress(query)
@@ -72,10 +75,11 @@ const editLinks = (id: string) => document.querySelectorAll(`a[href="/treatments
 
 beforeEach(() => {
   rows = []
+  permissions = { workspaceRole: 'owner', clinicRole: null, permissions: {} }
   vi.stubEnv('TZ', 'America/Mexico_City')
   // 19:30 in Mexico, when London already lives in the next day
   vi.useFakeTimers({ now: new Date('2026-12-24T01:30:00Z') })
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', (url: string) => (url === '/api/permissions/my' ? answerPermissions() : fetchMock(url)))
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   window.history.replaceState = (...args) => {
     replaceState(...args)
@@ -285,5 +289,31 @@ describe('without a mouse', () => {
 
     await press(/viewDay/)
     expect(screen.getByRole('link', { name: /addAt 10:30/ }).getAttribute('href')).toBe('/treatments?create=true&date=2026-12-23&time=10%3A30')
+  })
+})
+
+describe('what each person can do', () => {
+  const addLinks = () => document.querySelectorAll('a[href*="create=true"]')
+
+  it('does not offer to schedule to whoever may only look', async () => {
+    permissions = { workspaceRole: 'viewer', clinicRole: 'viewer', permissions: { 'treatments.view': true } }
+    rows = [row('1', '2026-12-24', '10:00')]
+    await open('?view=week')
+    expect(addLinks()).toHaveLength(0)
+    expect(editLinks('1').length).toBeGreaterThan(0)
+
+    await press(/viewDay/)
+    expect(addLinks()).toHaveLength(0)
+
+    await press(/viewMonth/)
+    await press(/jueves, 24 de diciembre/)
+    expect(within(screen.getByRole('dialog')).getAllByRole('link')).toHaveLength(1)
+  })
+
+  it('offers it to whoever may add treatments, although they may not change them', async () => {
+    permissions = { workspaceRole: 'viewer', clinicRole: 'assistant', permissions: { 'treatments.view': true, 'treatments.create': true } }
+    await open('?view=week')
+
+    expect(addLinks().length).toBeGreaterThan(0)
   })
 })

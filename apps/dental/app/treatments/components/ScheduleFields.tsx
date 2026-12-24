@@ -18,11 +18,19 @@ interface ScheduleFieldsProps {
   showQuantityField: boolean
   /** The treatment being edited, which does not clash with itself */
   treatmentId?: string
+  readOnly: boolean
   onMinutesChange: (minutes: number | undefined) => void
   errorText: (field: keyof TreatmentFormData) => string | undefined
 }
 
-export function ScheduleFields({ form, showQuantityField, treatmentId, onMinutesChange, errorText }: ScheduleFieldsProps) {
+export function ScheduleFields({
+  form,
+  showQuantityField,
+  treatmentId,
+  readOnly,
+  onMinutesChange,
+  errorText,
+}: ScheduleFieldsProps) {
   const t = useTranslations()
   const { control } = form
   const date = useWatch({ control, name: 'treatment_date' })
@@ -33,7 +41,7 @@ export function ScheduleFields({ form, showQuantityField, treatmentId, onMinutes
   const needsTime = isFutureDate(date)
   const { checking, conflicts } = useScheduleConflicts({
     date,
-    time: status === 'pending' ? time : undefined,
+    time: status === 'pending' && !readOnly ? time : undefined,
     minutes,
     treatmentId,
   })

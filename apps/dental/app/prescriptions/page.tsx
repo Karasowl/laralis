@@ -7,9 +7,8 @@ import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { usePermissions } from '@/hooks/use-permissions'
 import { usePrescriptions } from '@/hooks/use-prescriptions'
-import type { Permission } from '@/lib/permissions/types'
+import { useAllowed } from '@/lib/patients/use-allowed'
 import type { Prescription } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { CancelPrescriptionDialog } from './components/CancelPrescriptionDialog'
@@ -26,9 +25,7 @@ export default function PrescriptionsPage() {
   const [viewTarget, setViewTarget] = useState<Prescription | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Prescription | null>(null)
 
-  const { can, loading: loadingPermissions, error: permissionsError } = usePermissions()
-  // Until they are known everything is offered, because the server has the last word
-  const isAllowed = (permission: Permission) => loadingPermissions || permissionsError !== null || can(permission)
+  const isAllowed = useAllowed()
   const canEdit = isAllowed('prescriptions.edit')
 
   const {

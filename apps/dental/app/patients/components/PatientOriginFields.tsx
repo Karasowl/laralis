@@ -79,6 +79,7 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
     setIsAddingCampaign(false)
   }
 
+  const { createCampaign } = origins
   const hasNoCampaigns = origins.status === 'ready' && campaignOptions.length === 0
   const explanation = type && type !== 'direct' ? EXPLANATIONS[type] : null
   const needsList = type === 'campaign' || type === 'organic'
@@ -110,7 +111,7 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
               className={PICKER_CLASS}
             />
           </PickerField>
-          {origins.status === 'ready' && !hasNoCampaigns && !isAddingCampaign && (
+          {createCampaign && origins.status === 'ready' && !hasNoCampaigns && !isAddingCampaign && (
             <Button type="button" variant="outline" className="h-auto min-h-[44px] whitespace-normal" onClick={() => setIsAddingCampaign(true)}>
               {t('patients.create_new_campaign')}
             </Button>
@@ -118,11 +119,11 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
         </div>
       )}
 
-      {type === 'campaign' && (isAddingCampaign || hasNoCampaigns) && (
+      {createCampaign && type === 'campaign' && (isAddingCampaign || hasNoCampaigns) && (
         <NewCampaignFields
           platforms={platformOptions}
           onCreate={async (campaign) => {
-            const created = await origins.createCampaign(campaign)
+            const created = await createCampaign(campaign)
             if (!created) return
             setDetail('campaign_id')(created.id)
             setIsAddingCampaign(false)

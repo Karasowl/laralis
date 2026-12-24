@@ -11,6 +11,7 @@ import { describePatientError } from '@/app/patients/error-messages'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
+import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
 import { isMissingSetup } from '../error-messages'
 import {
@@ -46,6 +47,7 @@ interface TreatmentDialogProps {
   services: Service[]
   loadingOptions: boolean
   loadRelatedData: () => Promise<{ services: Service[] }>
+  isAllowed: IsAllowed
   onCreate: (payload: NewTreatment) => Promise<SaveResult>
   onUpdate: (id: string, changes: TreatmentChanges) => Promise<SaveResult>
 }
@@ -64,6 +66,7 @@ export function TreatmentDialog({
   services,
   loadingOptions,
   loadRelatedData,
+  isAllowed,
   onCreate,
   onUpdate,
 }: TreatmentDialogProps) {
@@ -81,6 +84,8 @@ export function TreatmentDialog({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const shown = useLastShown(target)
   const editing = shown?.kind === 'edit' ? shown.treatment : null
+  // The calendar opens it for everyone. Who may not change it can still read it
+  const readOnly = editing !== null && !isAllowed('treatments.edit')
   useWindowFocus(target !== null)
 
   const start = (values: TreatmentFormData) => {
@@ -212,7 +217,10 @@ export function TreatmentDialog({
       <FormModal
         open={target !== null}
         onOpenChange={(open) => !open && requestClose()}
-        title={t(editing ? 'treatments.editTreatment' : 'treatments.newTreatment')}
+        title={t(
+          readOnly ? 'treatments.treatmentDetails' : editing ? 'treatments.editTreatment' : 'treatments.newTreatment'
+        )}
+        showFooter={!readOnly}
         onSubmit={handleSubmit}
         isSubmitting={form.formState.isSubmitting}
         cancelLabel={t('common.cancel')}
@@ -229,10 +237,11 @@ export function TreatmentDialog({
           loadingOptions={loadingOptions}
           costCents={getTreatmentCostCents(costBasis, minutes)}
           editingId={editing?.id}
+          readOnly={readOnly}
           onServiceChange={handleServiceChange}
           onMinutesChange={handleMinutesChange}
-          onCreatePatient={createPatient}
-          onCreateService={createService}
+          onCreatePatient={isAllowed('patients.create') ? createPatient : undefined}
+          onCreateService={isAllowed('services.create') ? createService : undefined}
           onServiceCreated={handleServiceCreated}
         />
       </FormModal>

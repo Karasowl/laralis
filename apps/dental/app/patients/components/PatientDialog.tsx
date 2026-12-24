@@ -26,6 +26,7 @@ interface PatientDialogProps {
   onClose: () => void
   /** Everyone in the clinic, to say who referred this patient */
   patients: Patient[]
+  canCreateCampaigns: boolean
   onCreate: (patient: ZPatientForm, requestId?: string) => Promise<PatientSaveResult>
   onUpdate: (id: string, changes: Partial<ZPatientForm>) => Promise<PatientSaveResult>
 }
@@ -33,9 +34,16 @@ interface PatientDialogProps {
 /** From top to bottom, to take the person to the first one that is wrong */
 const FIELD_ORDER = ['first_name', 'last_name', 'email', 'birth_date', 'first_visit_date'] as const
 
-export function PatientDialog({ target, onClose, patients, onCreate, onUpdate }: PatientDialogProps) {
+export function PatientDialog({
+  target,
+  onClose,
+  patients,
+  canCreateCampaigns,
+  onCreate,
+  onUpdate,
+}: PatientDialogProps) {
   const t = useTranslations()
-  const origins = usePatientOrigins(target !== null)
+  const origins = usePatientOrigins(target !== null, canCreateCampaigns)
   const form = useForm<ZPatientForm>({
     resolver: zodResolver(zPatientForm),
     defaultValues: emptyPatientForm(getLocalDateISO()),
