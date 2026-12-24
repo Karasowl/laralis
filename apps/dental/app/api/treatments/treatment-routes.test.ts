@@ -174,6 +174,14 @@ describe('creating a treatment', () => {
     expect((await create({ treatment_time: '11:00' })).status).toBe(200)
   })
 
+  it('refuses the first hour of a day when the one of the night before is still there', async () => {
+    tables.treatments = [appointment('night', { treatment_date: '2026-06-19', treatment_time: '23:30', duration_minutes: 90 })]
+
+    expect((await create({ treatment_time: '00:15' })).status).toBe(409)
+    expect((await create({ treatment_time: '01:00' })).status).toBe(200)
+    expect((await create({ treatment_date: '2026-06-18', treatment_time: '23:45' })).status).toBe(200)
+  })
+
   it('accepts the hour of one that was refunded', async () => {
     tables.treatments = [appointment('booked', { is_refunded: true })]
 

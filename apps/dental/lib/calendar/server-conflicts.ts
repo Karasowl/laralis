@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import type { BusyRange } from './booking-rules'
 import { cameFromForm } from './booking-request'
-import { timeToMinutes } from './clinic-time'
+import { addCalendarDays, isCalendarDate, minutesUntil, timeToMinutes } from './clinic-time'
 import {
   checkConflicts,
   isOnlineRequest,
@@ -89,10 +89,11 @@ async function fetchTreatmentsForConflicts({ clinicId, date }: ExistingAppointme
  * patient/service via PostgREST joins; Convex returns flat rows, so we fetch
  * patients + services for the clinic and join in memory (keyed by id and legacyId).
  * Filters mirror the Supabase query:
- *  - treatments: treatment_date = date, status in (pending,scheduled,in_progress),
- *    treatment_time not null, and nobody asked for the money back
- *  - public_bookings: requested_date = date, status in (pending,confirmed),
- *    treatment_id is null  (id prefixed `public_booking:` so excludeId can drop it)
+ *  - treatments: status in (pending,scheduled,in_progress), treatment_time not null,
+ *    and nobody asked for the money back
+ *  - public_bookings: status in (pending,confirmed), treatment_id is null
+ *    (id prefixed `public_booking:` so excludeId can drop it)
+ * The days before and after come too: an appointment that starts late ends on the next day.
  * A booking lasts what the public page announced: the published duration of the
  * service when it has one, the usual one otherwise.
  */
@@ -110,6 +111,7 @@ async function fetchExistingScheduleAppointmentsFromConvex({
     listConvexDocumentsByClinic('public_booking_services', clinicId) as Promise<ConvexRow[]>,
   ])
 
+  const nearDays = isCalendarDate(date) ? [addCalendarDays(date, -1), date, addCalendarDays(date, 1)] : [date]
   const indexByIds = (rows: ConvexRow[]) =>
     new Map(
       rows.flatMap((row) =>
@@ -128,7 +130,7 @@ async function fetchExistingScheduleAppointmentsFromConvex({
   const treatmentAppointments: Appointment[] = treatments
     .filter(
       (t) =>
-        t.treatment_date === date &&
+        nearDays.includes(t.treatment_date) &&
         normalizeTime(t.treatment_time) != null &&
         !t.is_refunded &&
         ['pending', 'scheduled', 'in_progress'].includes(String(t.status))
@@ -152,7 +154,7 @@ async function fetchExistingScheduleAppointmentsFromConvex({
   const bookingAppointments: Appointment[] = bookings
     .filter(
       (b) =>
-        b.requested_date === date &&
+        nearDays.includes(b.requested_date) &&
         ['pending', 'confirmed'].includes(String(b.status)) &&
         (b.treatment_id === null || b.treatment_id === undefined) &&
         !cameFromForm(b, requestId)
@@ -301,8 +303,10 @@ export async function fetchBusyRanges(params: ExistingAppointmentParams): Promis
   ])
 
   const taken = appointments.flatMap((appointment) => {
-    const start = timeToMinutes(appointment.treatment_time)
-    return start === null ? [] : [{ start, end: start + appointment.duration_minutes }]
+    const minutes = timeToMinutes(appointment.treatment_time)
+    if (minutes === null) return []
+    const start = minutesUntil({ date: params.date, minutes: 0 }, { date: appointment.treatment_date, minutes })
+    return [{ start, end: start + appointment.duration_minutes }]
   })
   const blocked = blockedSlots.map((slot) => ({
     // No hours means the whole day

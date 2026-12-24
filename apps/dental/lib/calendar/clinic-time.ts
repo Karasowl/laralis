@@ -51,8 +51,9 @@ export function timeToMinutes(value: unknown): number | null {
   return hours * 60 + minutes
 }
 
+/** Minutes since midnight to 'HH:MM'. What goes past midnight is an hour of the next day */
 export function minutesToTime(minutes: number): string {
-  const hours = Math.floor(minutes / 60)
+  const hours = Math.floor(minutes / 60) % 24
   return `${String(hours).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 

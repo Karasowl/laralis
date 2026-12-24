@@ -5,6 +5,8 @@
  * A conflict occurs when two appointments overlap in time.
  */
 
+import { minutesToTime, minutesUntil } from './clinic-time'
+
 export interface Appointment {
   id: string
   treatment_date: string
@@ -75,15 +77,6 @@ function parseTimeToMinutes(time: string): number {
 }
 
 /**
- * Convert minutes since midnight to time string (HH:MM)
- */
-function minutesToTime(minutes: number): string {
-  const hours = Math.floor(minutes / 60) % 24
-  const mins = minutes % 60
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`
-}
-
-/**
  * Check if two time ranges overlap
  * Returns overlap in minutes (0 if no overlap)
  */
@@ -102,7 +95,7 @@ function getOverlapMinutes(
  * Check for conflicts with a proposed appointment
  *
  * @param proposed - The proposed appointment to check
- * @param existing - List of existing appointments on the same date
+ * @param existing - List of existing appointments. One that starts late ends on the next day
  * @param excludeId - Optional ID to exclude (useful when editing)
  * @returns ConflictResult with details about any conflicts found
  */
@@ -124,15 +117,13 @@ export function checkConflicts(
   const proposedStart = parseTimeToMinutes(proposed.time)
   const proposedEnd = proposedStart + proposed.duration_minutes
 
-  // Filter appointments for the same date
-  const sameDayAppointments = existing.filter(
-    (apt) => apt.treatment_date === proposed.date && apt.id !== excludeId && apt.treatment_time
-  )
+  for (const apt of existing) {
+    if (apt.id === excludeId || !apt.treatment_time) continue
 
-  for (const apt of sameDayAppointments) {
-    if (!apt.treatment_time) continue
-
-    const aptStart = parseTimeToMinutes(apt.treatment_time)
+    const aptStart = minutesUntil(
+      { date: proposed.date, minutes: 0 },
+      { date: apt.treatment_date, minutes: parseTimeToMinutes(apt.treatment_time) }
+    )
     const aptEnd = aptStart + apt.duration_minutes
 
     const overlapMinutes = getOverlapMinutes(proposedStart, proposedEnd, aptStart, aptEnd)

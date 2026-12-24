@@ -37,6 +37,25 @@ describe('checkConflicts', () => {
   })
 })
 
+describe('an appointment that goes past midnight', () => {
+  const night = [appointment('night', '23:30', 90)]
+  const ask = (date: string, time: string, minutes = 30) =>
+    checkConflicts({ date, time, duration_minutes: minutes }, night).conflicts
+
+  it('takes the first hour of the next day', () => {
+    expect(ask('2027-03-02', '00:15')).toMatchObject([
+      { appointmentId: 'night', startTime: '23:30', endTime: '01:00', overlapMinutes: 30 },
+    ])
+    expect(ask('2027-03-02', '01:00')).toEqual([])
+    expect(ask('2027-03-02', '23:30')).toEqual([])
+  })
+
+  it('does not get in the way of the day before', () => {
+    expect(ask('2027-02-28', '23:30', 90)).toEqual([])
+    expect(ask('2027-03-01', '00:15')).toEqual([])
+  })
+})
+
 describe('lostSlotRace', () => {
   it('leaves one winner when two requests save the same time', () => {
     const both = [

@@ -36,6 +36,8 @@ describe('clinic clock', () => {
   it('writes minutes back as a time', () => {
     expect(minutesToTime(545)).toBe('09:05')
     expect(minutesToTime(0)).toBe('00:00')
+    // Past midnight it is an hour of the next day
+    expect(minutesToTime(27 * 60)).toBe('03:00')
   })
 
   it('accepts days that exist only', () => {
