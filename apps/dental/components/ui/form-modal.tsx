@@ -118,8 +118,15 @@ export function FormModal({
     // and it would be saved without anybody asking for it.
     event.stopPropagation();
     if (!submit || busy) return;
-    // The browser checks the fields (a date, a minimum) only for the button that sends the form
-    if (source === 'secondary' && formRef.current?.reportValidity() === false) return;
+    // The browser checks the fields only for the button that sends the form, and a date from the year 26 was saved here
+    if (source === 'secondary') {
+      const dates = Array.from(formRef.current?.querySelectorAll<HTMLInputElement>('input[type=date]') ?? []);
+      const wrongDate = dates.find((date) => !date.validity.valid);
+      if (wrongDate) {
+        wrongDate.reportValidity();
+        return;
+      }
+    }
     setActiveSubmit(source);
     try {
       await submit(event);
