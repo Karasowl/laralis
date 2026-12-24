@@ -35,7 +35,8 @@ type QaOracles = {
     }
   }
   financial: {
-    completedRevenueCents: number
+    /** What the clinic collected, with the treatment paid by halves: the income of the panel */
+    cashCollectedCents: number
     actualExpenseCents: number
   }
 }
@@ -219,8 +220,8 @@ describe('Stage Lara and dashboard multi-clinic isolation', () => {
       loadSeedClinics().then(({ clinicA, clinicB }) => {
         selectClinic(clinicA.id)
         assertDashboardIsolation(oracles, {
-          revenueCents: oracles.financial.completedRevenueCents,
-          completedCount: oracles.treatments.byStatus.completed_paid,
+          revenueCents: oracles.financial.cashCollectedCents,
+          completedCount: oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial,
           expensesCents: oracles.financial.actualExpenseCents,
           treatmentsTotal: oracles.treatments.total - oracles.treatments.byStatus.cancelled,
           patientsAttended: oracles.patients.total,

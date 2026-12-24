@@ -316,6 +316,6 @@ varios rangos: un mes, un ano, todo el tiempo, y uno que cruce dos meses y dos a
 partes deben dar el entero al centavo. Conviene repetirlo con clinicas inventadas al azar y con otra fecha de "hoy": el dia 1,
 el ultimo dia del ano, y una clinica que acaba de abrir. Las pruebas de `lib/calc` cubren cada caso raro con un ejemplo.
 
-`cypress/e2e/stage/19-reports-dashboard-oracles.cy.ts` y `docs/qa/oracles.json` todavia esperan que un pago parcial no
-cuente en los ingresos y que los pacientes por dia se dividan entre todos los dias del mes. Son dos decisiones abiertas de
-TASK-20261223-convex-only-gaps.
+`cypress/e2e/stage/19-reports-dashboard-oracles.cy.ts` y la 21 comprueban en la app, con la clinica ficticia, que un pago
+parcial cuenta en los ingresos. La 19 comprueba tambien que los pacientes por dia son visitas entre dias trabajados. En
+`docs/qa/oracles.json` ese ingreso es `cashCollectedCents`. `completedRevenueCents` es solo lo que ya se pago completo.
