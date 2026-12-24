@@ -7,6 +7,8 @@ type Row = Record<string, any>
 const tables: Record<string, Row[]> = {}
 let clock = 0
 let missingPermissions: string[] = []
+/** What the query in Convex answers for a page of the list */
+let convexPage: Row = {}
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/clinic', () => ({
@@ -37,7 +39,7 @@ vi.mock('@/lib/convex/server', () => ({
     const row = (tables[table] ?? []).find((candidate) => candidate.id === id)
     return row ? { ...row } : null
   },
-  getConvexTreatmentsPage: async () => ({ data: [] }),
+  getConvexTreatmentsPage: async () => convexPage,
   upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
     const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
     if (existing) Object.assign(existing, row)
@@ -52,7 +54,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
-import { POST } from './route'
+import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 import { POST as PAY } from './[id]/payment/route'
 import { PATCH as REFUND } from './[id]/refund/route'
@@ -102,6 +104,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
   for (const table of Object.keys(tables)) delete tables[table]
   missingPermissions = []
+  convexPage = { data: [], pagination: { total: 0, truncated: false } }
   tables.patients = [
     { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
     { id: FOREIGN_PATIENT, clinic_id: OTHER_CLINIC, first_name: 'Luz', last_name: 'Vega' },
@@ -117,6 +120,21 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('reading a page of the list', () => {
+  const page = async () => (await GET(request('GET', undefined, '?paginated=true'))).json()
+
+  it('finds the newest ones in a clinic with more than the query reads', async () => {
+    expect(await page()).toMatchObject({ data: [], pagination: { total: 0 } })
+
+    convexPage = { data: [], pagination: { total: 0, truncated: true } }
+
+    expect(await page()).toMatchObject({
+      data: [{ id: 'booked', patient: { first_name: 'Ana' }, service: { name: 'Limpieza' } }],
+      pagination: { total: 1, truncated: false },
+    })
+  })
 })
 
 describe('creating a treatment', () => {

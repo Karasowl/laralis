@@ -143,20 +143,20 @@ async function getTreatmentPageFromConvex(
   page: number,
   pageSize: number
 ) {
-  if (!filters.search) {
-    const [result, [patients, services]] = await Promise.all([
-      getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }) as Promise<ImportedRecord>,
-      listNames(clinicId),
-    ]);
-    return { ...result, data: withNames(result?.data || [], patients, services) };
-  }
-
+  const readAll = () => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>;
   // The query in Convex compares names letter by letter, so "maria" would not find "María"
-  const [treatments, [patients, services]] = await Promise.all([
-    listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>,
+  const [answer, searched, [patients, services]] = await Promise.all([
+    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }) as Promise<ImportedRecord>,
+    filters.search ? readAll() : null,
     listNames(clinicId),
   ]);
-  return createTreatmentListPage({ rows: withNames(treatments, patients, services), filters, page, pageSize });
+  if (answer && !answer.pagination?.truncated) {
+    return { ...answer, data: withNames(answer.data || [], patients, services) };
+  }
+
+  // It also stops at 2,000 treatments, and the ones it leaves out are the newest
+  const rows = withNames(searched ?? await readAll(), patients, services);
+  return createTreatmentListPage({ rows, filters, page, pageSize });
 }
 
 /**
