@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
+import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PermissionGate } from '@/components/auth/PermissionGate'
@@ -268,15 +269,17 @@ export default function ExpensesPage() {
             // The default grid cuts the buttons when the form is taller than the screen
             className="flex flex-col"
           >
-            <ExpenseForm
-              form={createForm}
-              t={t}
-              categoryOptions={categoryOptions.slice(1)}
-              getSubcategoriesForCategory={getSubcategoriesForCategory}
-              supplyOptions={supplyOptions}
-              campaignOptions={campaignOptions}
-              fixedCostOptions={fixedCostOptions}
-            />
+            <FocusedContent>
+              <ExpenseForm
+                form={createForm}
+                t={t}
+                categoryOptions={categoryOptions.slice(1)}
+                getSubcategoriesForCategory={getSubcategoriesForCategory}
+                supplyOptions={supplyOptions}
+                campaignOptions={campaignOptions}
+                fixedCostOptions={fixedCostOptions}
+              />
+            </FocusedContent>
           </FormModal>
         )}
 
@@ -292,16 +295,18 @@ export default function ExpensesPage() {
             isSubmitting={isSubmitting}
             className="flex flex-col"
           >
-            <ExpenseForm
-              form={editForm}
-              t={t}
-              expense={editExpense}
-              categoryOptions={categoryOptions.slice(1)}
-              getSubcategoriesForCategory={getSubcategoriesForCategory}
-              supplyOptions={supplyOptions}
-              campaignOptions={campaignOptions}
-              fixedCostOptions={fixedCostOptions}
-            />
+            <FocusedContent>
+              <ExpenseForm
+                form={editForm}
+                t={t}
+                expense={editExpense}
+                categoryOptions={categoryOptions.slice(1)}
+                getSubcategoriesForCategory={getSubcategoriesForCategory}
+                supplyOptions={supplyOptions}
+                campaignOptions={campaignOptions}
+                fixedCostOptions={fixedCostOptions}
+              />
+            </FocusedContent>
           </FormModal>
         )}
 
