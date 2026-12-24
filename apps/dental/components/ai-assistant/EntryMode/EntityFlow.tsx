@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, Loader2, Send } from 'lucide-react'
-import type { EntryField } from '@/lib/ai/contexts/EntityContextBuilder'
+import { hintOf, type EntryField } from '@/lib/ai/contexts/EntityContextBuilder'
 import { cn } from '@/lib/utils'
 import { VoiceRecorder } from '../VoiceRecorder'
 import type { EntryForm } from './use-entry-form'
@@ -34,14 +34,6 @@ export function EntryProblem({ text }: { text: string }) {
       <p className="min-w-0 break-words">{text}</p>
     </div>
   )
-}
-
-/** Example that helps with each kind of field */
-function hintOf(field: EntryField): string {
-  if (field.kind === 'choice') return field.name
-  if (field.kind === 'record') return field.from === 'patients' || field.from === 'services' ? 'record' : 'category'
-  if (field.kind === 'number' && field.step) return 'months'
-  return field.kind
 }
 
 const KEYBOARDS: Partial<Record<EntryField['kind'], 'decimal' | 'tel' | 'email'>> = {

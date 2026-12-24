@@ -129,7 +129,11 @@
         "category": "Say or type one of those you already have.",
         "gender": "Female, Male or Other.",
         "frequency": "Monthly, Weekly, Every two weeks, Quarterly or Yearly.",
-        "type": "Service, Supply or Expense."
+        "type": "Service, Supply or Expense.",
+        "presentation": "How it is sold. For example: box of 100 or 5 ml bottle.",
+        "portions": "How many uses you get from what you buy. For example: 100.",
+        "concept": "What is paid. For example: rent of the office.",
+        "real_pct": "How much of your schedule you spend with patients. For example: 75."
       },
       "problems": {
         "phone": "That phone is not complete. Type its 10 digits.",

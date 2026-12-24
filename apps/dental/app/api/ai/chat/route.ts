@@ -11,7 +11,7 @@ import { aiService } from '@/lib/ai'
 import { laraAccess } from '@/lib/ai/access'
 import { clinicLoader } from '@/lib/ai/actions/api'
 import { hasAIConfig } from '@/lib/ai/config'
-import { getFieldOrder, isEntityType } from '@/lib/ai/contexts/EntityContextBuilder'
+import { getFieldOrder, hintOf, isEntityType } from '@/lib/ai/contexts/EntityContextBuilder'
 import { clinicToday } from '@/lib/ai/data-tools/values'
 import { readEntry } from '@/lib/ai/entry/read'
 import { laraPermissionForMode } from '@/lib/ai/route-guards'
@@ -88,12 +88,18 @@ export async function POST(request: NextRequest) {
     if (!isEntityType(entity) || !getFieldOrder(entity).includes(field)) {
       return NextResponse.json({ error: 'Unknown form or field' }, { status: 400 })
     }
-    const [t, locale] = await Promise.all([getTranslations('aiAssistant.entry'), getLocale()])
+    const [t, names, locale] = await Promise.all([
+      getTranslations('aiAssistant.entry'),
+      getTranslations('aiAssistant.entities'),
+      getLocale(),
+    ])
     const answer = await readEntry(entity, field, userInput, {
       loader: clinicLoader(access),
       today: clinicToday(),
       language: locale === 'es' ? 'Spanish' : 'English',
+      record: names(entity),
       label: (name, option) => t(option ? `options.${name}.${option}` : `fields.${name}`),
+      hint: (item) => t(`hints.${hintOf(item)}`),
       ask: (messages) => aiService.chat(messages),
     })
     return NextResponse.json({

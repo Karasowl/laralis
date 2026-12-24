@@ -129,7 +129,11 @@
         "category": "Di o escribe una de las que ya tienes.",
         "gender": "Femenino, Masculino u Otro.",
         "frequency": "Mensual, Semanal, Quincenal, Trimestral o Anual.",
-        "type": "Servicio, Insumo o Gasto."
+        "type": "Servicio, Insumo o Gasto.",
+        "presentation": "Cómo se vende. Por ejemplo: caja de 100 o frasco de 5 ml.",
+        "portions": "Para cuántos usos alcanza lo que compras. Por ejemplo: 100.",
+        "concept": "Qué se paga. Por ejemplo: renta del local.",
+        "real_pct": "De tu horario, cuánto pasas atendiendo pacientes. Por ejemplo: 75."
       },
       "problems": {
         "phone": "Ese teléfono no está completo. Escríbelo a 10 dígitos.",

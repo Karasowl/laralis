@@ -27,20 +27,26 @@ function valueRule(field: EntryField, today: string, options: string[]): string 
 
 export function buildEntrySystemPrompt({
   field,
+  record,
   label,
+  hint,
   today,
   options,
   language,
 }: {
   field: EntryField
+  /** Name of what is being created */
+  record: string
   label: string
+  /** What the person sees under the field */
+  hint: string
   today: string
   options: string[]
   language: string
 }): string {
   return `You read one field of a form in the app of a dental clinic. A person typed or said the answer.
 
-Field: "${label}". Its value is ${valueRule(field, today, options)}.
+They are creating: ${record}. Field: "${label}". The app tells them: "${hint}" Its value is ${valueRule(field, today, options)}.
 
 Answer ONLY with this JSON:
 {"intent": "value" | "skip" | "help", "value": <the value or null>, "message": <text or null>}

@@ -18,7 +18,7 @@ function reader(reply: unknown = null, allowed = true) {
   const ask = vi.fn(async (_messages: Parameters<EntryReader['ask']>[0]) => (typeof reply === 'string' ? reply : JSON.stringify(reply)))
   const loader = { clinicId: 'c', canRead: async () => allowed, load: async () => ({ rows: PEOPLE }) } as unknown as ClinicDataLoader
   const labels: Record<string, string> = { female: 'Femenino', male: 'Masculino', other: 'Otro' }
-  return { ask, loader, today: '2026-12-23', language: 'Spanish', label: (field: string, option?: string) => (option ? labels[option] : field) }
+  return { ask, loader, today: '2026-12-23', language: 'Spanish', record: 'Paciente', hint: () => 'Ayuda del campo', label: (field: string, option?: string) => (option ? labels[option] : field) }
 }
 const prompt = (ask: ReturnType<typeof reader>['ask']) => String(ask.mock.calls[0][0][0].content)
 

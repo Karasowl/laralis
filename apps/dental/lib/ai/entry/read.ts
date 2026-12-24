@@ -24,8 +24,12 @@ export interface EntryReader {
   loader: ClinicDataLoader
   today: string
   language: string
+  /** Name of what is being created */
+  record: string
   /** Name of a field, and of each of its options */
   label: (field: string, option?: string) => string
+  /** What the app tells the person about a field */
+  hint: (field: EntryField) => string
   ask: (messages: Message[]) => Promise<string>
 }
 
@@ -85,9 +89,9 @@ async function readWithModel(
   options: string[],
   reader: EntryReader
 ): Promise<{ intent: string; value: unknown; message?: string }> {
-  const { today, language, label, ask } = reader
+  const { today, language, record, label, hint, ask } = reader
   const answer = await ask([
-    { role: 'system', content: buildEntrySystemPrompt({ field, label: label(field.name), today, options, language }) },
+    { role: 'system', content: buildEntrySystemPrompt({ field, record, label: label(field.name), hint: hint(field), today, options, language }) },
     { role: 'user', content: said },
   ])
   try {

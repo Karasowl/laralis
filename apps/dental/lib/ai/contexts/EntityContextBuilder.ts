@@ -192,6 +192,17 @@ export const getEntityFields = (entityType: EntityType): EntryField[] => FORMS[e
 
 export const getEntityPermission = (entityType: EntityType): Permission => FORMS[entityType].permission
 
+/** Fields whose name alone does not tell what goes in them */
+const EXPLAINED = ['presentation', 'portions', 'concept', 'real_pct']
+
+/** Which text of aiAssistant.entry.hints helps with a field. The model gets it too */
+export function hintOf(field: EntryField): string {
+  if (field.kind === 'choice' || EXPLAINED.includes(field.name)) return field.name
+  if (field.kind === 'record') return field.from === 'patients' || field.from === 'services' ? 'record' : 'category'
+  if (field.kind === 'number' && field.step) return 'months'
+  return field.kind
+}
+
 /** Fields in the order they are asked */
 export const getFieldOrder = (entityType: EntityType): string[] => getEntityFields(entityType).map((field) => field.name)
 
