@@ -47,13 +47,14 @@ import { PATCH } from './[id]/route'
 const CLINIC = '11111111-1111-4111-8111-111111111111'
 const BOOKING = '22222222-2222-4222-8222-222222222222'
 
-const confirm = async () => {
+const answer = async (action: 'confirm' | 'reject') => {
   const response = await PATCH(
-    new NextRequest(`http://localhost/api/bookings/${BOOKING}`, { method: 'PATCH', body: JSON.stringify({ action: 'confirm' }) }),
+    new NextRequest(`http://localhost/api/bookings/${BOOKING}`, { method: 'PATCH', body: JSON.stringify({ action }) }),
     { params: { id: BOOKING } }
   )
   return { status: response.status, ...(await response.json()) }
 }
+const confirm = () => answer('confirm')
 const askedBy = (contact: Row) => Object.assign(tables.public_bookings[0], contact)
 
 beforeEach(() => {
@@ -102,6 +103,36 @@ describe('confirming a request from the public page', () => {
     expect(await confirm()).toMatchObject({ status: 200, data: { status: 'confirmed' } })
     expect(tables.treatments).toHaveLength(1)
     expect(tables.patients).toHaveLength(2)
+  })
+
+  it('keeps what was charged and changed in the appointment when it is confirmed again', async () => {
+    failOnce = 'public_bookings'
+    await confirm()
+    const [saved] = tables.treatments
+    Object.assign(saved, { treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 })
+    // Somebody else took the hour it had
+    tables.treatments.push({ ...saved, id: 'other', treatment_time: '10:00' })
+
+    expect(await confirm()).toMatchObject({ status: 200, patient_id: saved.patient_id, data: { status: 'confirmed', treatment_id: saved.id } })
+    expect(saved).toMatchObject({ treatment_time: '12:00', amount_paid_cents: 10000, pending_balance_cents: 80000 })
+  })
+
+  it('can not be rejected once it has its appointment', async () => {
+    failOnce = 'public_bookings'
+    await confirm()
+
+    expect(await answer('reject')).toMatchObject({ status: 409 })
+    expect(tables.public_bookings[0].status).toBe('pending')
+  })
+
+  it('makes no appointment for a time that is over', async () => {
+    // It is 12:00 on the 10th in Mexico
+    askedBy({ requested_date: '2026-06-10', requested_time: '11:30' })
+    expect(await confirm()).toMatchObject({ status: 409, error: 'booking_time_passed' })
+    expect(tables.treatments).toBeUndefined()
+
+    askedBy({ requested_time: '12:30' })
+    expect((await confirm()).status).toBe(200)
   })
 
   it('still refuses a time that somebody else has', async () => {
