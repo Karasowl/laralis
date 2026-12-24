@@ -69,6 +69,22 @@ afterEach(() => {
 })
 
 describe('the clinic in the header', () => {
+  it('never begins with the name of the clinic of another tab', async () => {
+    localStorage.setItem('selectedClinicName', 'Clínica Norte')
+    api.on(SESSION_URL, () => new Promise<never>(() => {}))
+    const nameOnScreen = async () => {
+      render(<AppProviders><ContextIndicator /></AppProviders>)
+      await act(async () => {})
+      const name = screen.getByTestId('current-clinic-name').textContent
+      cleanup()
+      return name
+    }
+    expect(await nameOnScreen()).toBe('Clínica Norte')
+
+    sessionStorage.setItem('selectedClinicId', 'south')
+    expect(await nameOnScreen()).toBe('-')
+  })
+
   it('shows the list with the chosen one marked, and changes to another with the keyboard', async () => {
     await open()
     const list = await openList()

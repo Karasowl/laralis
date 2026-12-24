@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { storedClinicId, tabClinicId } from '@/contexts/active-clinic'
 import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 import { ClinicSwitcher } from './ClinicSwitcher'
@@ -18,6 +19,9 @@ export function ContextIndicator({ className, compact = false }: ContextIndicato
 
   useEffect(() => {
     if (workspace?.name && currentClinic?.name) return
+    // The names are those of the tab in use, and this one can be in another clinic
+    const ownClinicId = tabClinicId()
+    if (ownClinicId && ownClinicId !== storedClinicId()) return
     try {
       const ws = localStorage.getItem('selectedWorkspaceName') || undefined
       const clinic = localStorage.getItem('selectedClinicName') || undefined

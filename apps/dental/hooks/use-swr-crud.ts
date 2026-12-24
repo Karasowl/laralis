@@ -5,7 +5,7 @@ import useSWR, { mutate as globalMutate } from 'swr'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { storedClinicId } from '@/contexts/active-clinic'
+import { storedClinicId, tabClinicId } from '@/contexts/active-clinic'
 import { ApiError, getJson, getJsonNow, requestErrorMessage, sendJson } from '@/lib/api/browser'
 import { useBrowserLayoutEffect, useOnScreen } from '@/lib/api/browser-cache'
 
@@ -87,8 +87,8 @@ export function useSwrCrud<T extends { id: string; name?: string }>(
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
-  // The stored one lets the list start loading at the same time as the session.
-  const clinicId = currentClinic?.id ?? (loadingClinic ? storedClinicId() : undefined)
+  // The stored one lets the list start loading at the same time as the session. The cookie can be of another tab.
+  const clinicId = currentClinic?.id ?? (loadingClinic ? tabClinicId() ?? storedClinicId() : undefined)
   const withoutClinic = Boolean(includeClinicId && !clinicId)
 
   // One request for the word that was typed, not one for each letter.

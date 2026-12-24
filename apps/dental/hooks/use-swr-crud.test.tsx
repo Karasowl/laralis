@@ -176,6 +176,16 @@ describe('useSwrCrud', () => {
     })
     online.mockRestore()
   })
+
+  it('starts with the list of its own clinic when the cookie is the one of another tab', async () => {
+    sessionStorage.setItem('selectedClinicId', 'south')
+    const { result } = renderHook(() => useSwrCrud<Row>(config), { wrapper })
+    await waitFor(() => expect(names(result.current.items)).toEqual(['Zoe']))
+
+    const asked = api.requests.filter((request) => request.startsWith(`${PATIENTS}?`))
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.filter((request) => !request.includes('clinic_id=south'))).toEqual([])
+  })
 })
 
 describe('useCrudOperations', () => {
