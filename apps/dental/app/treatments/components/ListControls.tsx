@@ -58,8 +58,8 @@ export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
   )
 }
 
-/** Whose treatments these are, when the list was opened from a patient */
-export function PatientBanner({ patient, count }: { patient: Patient; count: number }) {
+/** Whose treatments these are, when the list was opened from a patient. No `count` until it arrives */
+export function PatientBanner({ patient, count }: { patient: Patient; count: number | undefined }) {
   const t = useTranslations()
 
   return (
@@ -67,7 +67,7 @@ export function PatientBanner({ patient, count }: { patient: Patient; count: num
       <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
         {t('treatments.showingTreatmentsFor')}{' '}
         <span className="font-semibold">{`${patient.first_name} ${patient.last_name ?? ''}`.trim()}</span>{' '}
-        <span className="text-muted-foreground">({count})</span>
+        {count !== undefined && <span className="text-muted-foreground">({count})</span>}
       </p>
       <div className="flex w-full gap-2 sm:w-auto">
         <Button asChild variant="outline" className="flex-1 px-4 text-xs sm:flex-none sm:text-sm">

@@ -64,7 +64,7 @@ export default function TreatmentsPage() {
   // Another page has the same totals. Other filters have others, and the old ones would pass for them
   const totalsOf = JSON.stringify([patientFilter, filters, listState.type, listState.search])
   const [shownTotals, setShownTotals] = useState(totalsOf)
-  if (!loading && shownTotals !== totalsOf) setShownTotals(totalsOf)
+  if (!loading && !loadFailed && shownTotals !== totalsOf) setShownTotals(totalsOf)
 
   const filteredPatient = patients.find((patient) => patient.id === patientFilter)
   const hasFilters = writeListState('', { ...listState, pageIndex: 0 }) !== ''
@@ -72,10 +72,10 @@ export default function TreatmentsPage() {
 
   // Deleting the last row of the last page leaves the person in a page that no longer exists
   useEffect(() => {
-    if (paginationReady && !loading && pageIndex >= pagination.pageCount) {
+    if (paginationReady && !loading && !loadFailed && pageIndex >= pagination.pageCount) {
       updateList({ pageIndex: Math.max(0, pagination.pageCount - 1) })
     }
-  }, [loading, pageIndex, pagination.pageCount, paginationReady, updateList])
+  }, [loadFailed, loading, pageIndex, pagination.pageCount, paginationReady, updateList])
 
   const [dialogTarget, setDialogTarget] = useState<TreatmentDialogTarget | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Treatment | null>(null)
@@ -138,7 +138,9 @@ export default function TreatmentsPage() {
 
         <TreatmentTabs type={listState.type} onTypeChange={(type) => updateList({ type })} />
 
-        {filteredPatient && <PatientBanner patient={filteredPatient} count={pagination.total} />}
+        {filteredPatient && (
+          <PatientBanner patient={filteredPatient} count={paginationReady && !loadFailed ? pagination.total : undefined} />
+        )}
 
         {!loadFailed && (
           <TreatmentSummary
@@ -175,7 +177,7 @@ export default function TreatmentsPage() {
           search={listState.search}
           onSearch={(search) => updateList({ search })}
           placeholder={t('treatments.searchBy')}
-          total={paginationReady ? pagination.total : undefined}
+          total={paginationReady && !loadFailed ? pagination.total : undefined}
           noun={t('treatments.listed', { count: pagination.total })}
         />
 

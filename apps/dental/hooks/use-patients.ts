@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { PatientErrorCode } from '@/app/api/patients/errors'
 import { describePatientError, getPatientFieldError } from '@/app/patients/error-messages'
-import { changeCachedLists, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
+import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import type { PatientActivity } from '@/lib/patients/patient-activity'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient } from '@/lib/types'
@@ -52,6 +52,7 @@ export function usePatients() {
   })
 
   const clinicId = useClinicId()
+  const loadFailed = useLoadFailed(crud, String(clinicId))
 
   /** Sends one change and shows it in the list. The person always hears how it ended */
   const { refresh } = crud
@@ -112,7 +113,7 @@ export function usePatients() {
     patients: crud.items,
     /** Nothing on screen yet. A refresh keeps the list that is already there */
     loading: crud.loading && crud.response === undefined,
-    loadFailed: !crud.loading && !crud.isValidating && crud.response === undefined,
+    loadFailed,
     fetchPatients: refresh,
     createPatient,
     updatePatient,

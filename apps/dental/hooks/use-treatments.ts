@@ -7,7 +7,7 @@ import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
-import { changeCachedLists, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
+import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
@@ -192,6 +192,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     staticParams,
     revalidateOnFocus: true,
   })
+  const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
   useEffect(() => {
     if (autoLoad) {
@@ -321,8 +322,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     // List
     treatments: uniqueTreatments,
     loading: crud.loading,
-    // Nothing on screen and nothing on its way: the list could not be read
-    loadFailed: !crud.loading && !crud.isValidating && crud.response === undefined,
+    loadFailed,
     fetchTreatments: refresh,
 
     // What the form offers

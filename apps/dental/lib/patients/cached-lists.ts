@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { mutate } from 'swr'
 
 /**
@@ -37,3 +38,20 @@ export function withSavedRow<Row extends { id: string }>(
 
 export const withoutRow = <Row extends { id: string }>(rows: Row[], id: string) =>
   rows.filter((row) => row.id !== id)
+
+interface ListState {
+  response: unknown
+  loading: boolean
+  isValidating: boolean
+}
+
+/**
+ * True when what was asked for could not be read. The shared hook does not say it: it keeps the
+ * list before on screen, and that one would pass for the answer. `asked` names the clinic and the filters.
+ */
+export function useLoadFailed({ response, loading, isValidating }: ListState, asked: string): boolean {
+  const isIdle = !loading && !isValidating
+  const [answered, setAnswered] = useState<{ asked: string; response: unknown }>()
+  if (isIdle && response !== answered?.response) setAnswered({ asked, response })
+  return isIdle && answered?.asked !== asked
+}
