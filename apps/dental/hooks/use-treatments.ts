@@ -8,7 +8,7 @@ import { showCalendarSyncToast } from '@/app/treatments/calendar-sync-toast'
 import { describeSavedChange } from '@/app/treatments/change-questions'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
-import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
+import { normalizeTreatmentForList, summarizeTreatments, type TreatmentTotals } from '@/convex/treatmentList'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import { sendChange } from '@/lib/patients/send-change'
 import { useChoices } from '@/lib/patients/use-choices'
@@ -217,7 +217,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   // Same account the server makes, for the lists that come without pages
   const localSummary = useMemo(() => summarizeTreatments(uniqueTreatments as any[]), [uniqueTreatments])
   const summary = crud.response?.overallSummary || localSummary
-  const filteredSummary = crud.response?.filteredSummary || localSummary
+  // A page comes without them when the person may not see the reports. What its rows add up to would pass for the total
+  const filteredSummary: TreatmentTotals | undefined = crud.response?.pagination ? crud.response.filteredSummary : localSummary
   const pagination = crud.response?.pagination || {
     page: 0,
     pageSize: uniqueTreatments.length || 1,

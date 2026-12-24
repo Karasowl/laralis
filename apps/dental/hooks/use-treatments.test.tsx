@@ -11,8 +11,10 @@ vi.mock('@/lib/patients/use-clinic-id', () => ({
   useClinicId: () => 'clinic-1',
   withClinic: (path: string, clinicId: string) => `${path}?clinicId=${clinicId}`,
 }))
+/** What the server answered for the list, if it did */
+let listed: { items: object[]; response?: object } = { items: [] }
 vi.mock('./use-swr-crud', () => ({
-  useSwrCrud: () => ({ items: [], response: undefined, loading: false, isValidating: false, refresh }),
+  useSwrCrud: () => ({ response: undefined, ...listed, loading: false, isValidating: false, refresh }),
 }))
 
 import { useTreatments } from './use-treatments'
@@ -27,6 +29,7 @@ function saving<T>(change: (treatments: ReturnType<typeof useTreatments>) => Pro
 
 beforeEach(() => {
   vi.clearAllMocks()
+  listed = { items: [] }
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -34,6 +37,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('the totals of the list', () => {
+  const done = { id: 't1', status: 'completed', price_cents: 100000, pending_balance_cents: 0 }
+  const totals = () => renderHook(() => useTreatments({ autoLoad: false })).result.current
+
+  it('are not made up with the rows of the page when the server leaves them out', () => {
+    listed = { items: [done], response: { pagination: { total: 1 }, overallSummary: { pendingBalanceCents: 0 } } }
+    expect(totals()).toMatchObject({ filteredSummary: undefined, summary: { pendingBalanceCents: 0 } })
+  })
+
+  it('are worked out here for a list that comes without pages', () => {
+    listed = { items: [done], response: { data: [done] } }
+    expect(totals().filteredSummary).toMatchObject({ totalRevenue: 100000, totalTreatments: 1 })
+  })
 })
 
 describe('what the form offers', () => {

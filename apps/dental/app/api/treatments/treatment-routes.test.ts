@@ -62,6 +62,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
 }))
 
+import { createTreatmentListPage } from '@/convex/treatmentList'
 import { convexOnTables } from '@/tests/helpers/convex-on-tables'
 import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
@@ -146,6 +147,21 @@ describe('reading a page of the list', () => {
       data: [{ id: 'booked', patient: { first_name: 'Ana' }, service: { name: 'Limpieza' } }],
       pagination: { total: 1, truncated: false },
     })
+  })
+
+  it.each([
+    ['the query of Convex', false],
+    ['what the server reads by itself', true],
+  ])('says of the money only what is owed to who may not see the reports, from %s', async (_name, truncated) => {
+    tables.treatments.push(appointment('done', { status: 'completed', treatment_date: '2026-06-01' }))
+    convexPage = { ...createTreatmentListPage({ rows: tables.treatments, filters: { today: '2026-06-10' }, page: 0, pageSize: 50, truncated }) }
+    expect(await page()).toMatchObject({ filteredSummary: { totalRevenue: 100000 }, overallSummary: { totalRevenue: 100000 } })
+
+    missingPermissions = ['financial_reports.view']
+    const answer = await page()
+    expect(answer.data).toHaveLength(2)
+    expect(answer).not.toHaveProperty('filteredSummary')
+    expect(answer.overallSummary).toEqual({ treatmentsWithBalance: 1, pendingBalanceCents: 60000, bookedBalanceCents: 60000 })
   })
 })
 

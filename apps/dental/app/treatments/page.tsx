@@ -212,7 +212,7 @@ export default function TreatmentsPage() {
 
         {!loadFailed && (
           <TreatmentSummary
-            filtered={filteredSummary}
+            filtered={isAllowed('financial_reports.view') ? filteredSummary : undefined}
             overall={summary}
             dates={filters.treatment_date}
             hasFilters={hasFilters}

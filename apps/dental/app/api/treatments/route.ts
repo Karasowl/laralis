@@ -24,7 +24,7 @@ import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConve
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { getStartingMoney, mayLackPrice } from '@/lib/calc/treatment-money';
 import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
-import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListFilters } from '@/convex/treatmentList';
+import { createTreatmentListPage, normalizeTreatmentForList, withoutIncome, type TreatmentListFilters } from '@/convex/treatmentList';
 import { followFirstVisit } from '@/lib/patients/first-visit';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
@@ -150,7 +150,7 @@ async function getTreatmentPageFromConvex(
   const readAll = () => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>;
   // The query in Convex compares names letter by letter, so "maria" would not find "María"
   const [answer, searched, [patients, services]] = await Promise.all([
-    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }) as Promise<ImportedRecord>,
+    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }),
     filters.search ? readAll() : null,
     listNames(clinicId),
   ]);
@@ -425,9 +425,15 @@ export async function GET(request: NextRequest) {
       search: searchParams.get('search') || undefined,
     };
 
+    const seesReports = async () => !await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view');
+
     if (shouldReturnConvexData('treatments')) {
       if (paginated) {
-        return NextResponse.json(await getTreatmentPageFromConvex(clinicId, listFilters, page, pageSize));
+        const [listPage, isWhole] = await Promise.all([
+          getTreatmentPageFromConvex(clinicId, listFilters, page, pageSize),
+          seesReports(),
+        ]);
+        return NextResponse.json(isWhole ? listPage : withoutIncome(listPage));
       }
 
       const data = await getTreatmentsFromConvex(clinicId, {
@@ -489,12 +495,13 @@ export async function GET(request: NextRequest) {
     }));
 
     if (paginated) {
-      return NextResponse.json(createTreatmentListPage({
+      const listPage = createTreatmentListPage({
         rows: mapped,
         filters: listFilters,
         page,
         pageSize,
-      }));
+      });
+      return NextResponse.json(await seesReports() ? listPage : withoutIncome(listPage));
     }
 
     return NextResponse.json({ data: mapped });
