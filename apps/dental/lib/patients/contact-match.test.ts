@@ -32,6 +32,14 @@ describe('findPatientByContact', () => {
     expect(find('rosa', { phone: '7225550101' })).toBe('rosa')
   })
 
+  it.each([
+    ["Daniel D'Acosta", 'Daniel D’Acosta'],
+    ['Rosa García-Núñez', 'Rosa Garcia Nuñez'],
+    ['Ma. José Ruiz', 'Ma José Ruiz'],
+  ])('knows %s written as %s', (first_name, name) => {
+    expect(findPatientByContact([{ first_name, phone: '5505051011' }], { name, phone: '55 0505 1011' })).not.toBeNull()
+  })
+
   it('is enough with the phone when the email is another one', () => {
     expect(find('Luis', { email: 'someone.else@example.com', phone: '7225550102' })).toBe('luis')
   })

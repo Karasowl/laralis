@@ -3,6 +3,7 @@
  * in many ways, so both sides are compared without case, accents, spaces or country code.
  */
 
+import { normalizeSearchText } from '@/convex/treatmentList'
 import { LOCAL_DIGITS, readPhones } from './phone-numbers'
 
 export interface PatientContact {
@@ -26,8 +27,17 @@ export function normalizeEmail(email: string | null | undefined): string {
 const phoneLines = (phone: string | null | undefined): string[] =>
   readPhones(phone).map(({ digits }) => digits.slice(-LOCAL_DIGITS))
 
+/** Whether they have an email or a phone in common */
+export function sharesContact(one: Pick<PatientRecord, 'email' | 'phone'>, other: Pick<PatientRecord, 'email' | 'phone'>): boolean {
+  const email = normalizeEmail(one.email)
+  if (email && normalizeEmail(other.email) === email) return true
+  const lines = phoneLines(one.phone)
+  return phoneLines(other.phone).some((line) => lines.includes(line))
+}
+
+/** The apostrophe of an iPhone is another one, and García-Núñez is also written García Núñez */
 function nameWords(...names: Array<string | null | undefined>): string[] {
-  return names.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean)
+  return normalizeSearchText(names.join(' ')).split(/[\s.,\-\u2010-\u2015\u2212]+/).filter(Boolean)
 }
 
 /** Each word counts once: López López is not inside Ruiz López */
@@ -72,20 +82,19 @@ export function getNewContact(patient: PatientRecord, contact: PatientContact, i
   return { missing, notes }
 }
 
+/** The one who answers to that name. When it could be more than one, it is nobody */
+export function findPatientByName<T extends PatientRecord>(patients: T[], name: string): T | null {
+  const candidates = patients.filter((patient) => answersTo(patient, name))
+  const wordCount = nameWords(name).length
+  const sameName = candidates.find((patient) => nameWords(patient.first_name, patient.last_name).length === wordCount)
+  return sameName ?? (candidates.length === 1 ? candidates[0] : null)
+}
+
 /**
  * The patient with that email or phone who also answers to that name. A family shares a phone:
  * without the name, the appointment of a daughter would end up in the record of her mother, and
- * what she owes too. When it could be more than one, it is nobody.
+ * what she owes too.
  */
 export function findPatientByContact<T extends PatientRecord>(patients: T[], contact: PatientContact): T | null {
-  const email = normalizeEmail(contact.email)
-  const lines = phoneLines(contact.phone)
-
-  const candidates = patients.filter((patient) =>
-    ((email && normalizeEmail(patient.email) === email) || phoneLines(patient.phone).some((line) => lines.includes(line))) &&
-    answersTo(patient, contact.name)
-  )
-  const wordCount = nameWords(contact.name).length
-  const sameName = candidates.find((patient) => nameWords(patient.first_name, patient.last_name).length === wordCount)
-  return sameName ?? (candidates.length === 1 ? candidates[0] : null)
+  return findPatientByName(patients.filter((patient) => sharesContact(patient, contact)), contact.name)
 }
