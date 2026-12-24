@@ -2,10 +2,10 @@
 
 import { useMemo, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
+import { useAccess } from '@/components/pricing/use-access'
 import { useApi } from '@/hooks/use-api'
 import { useCategories } from '@/hooks/use-categories'
 import { useCampaigns } from '@/hooks/use-campaigns'
-import { usePermissions } from '@/hooks/use-permissions'
 import { type ExpenseFormData, EXPENSE_CATEGORIES, type ExpenseWithRelations } from '@/lib/types/expenses'
 import { getCategoryDisplayName } from '@/lib/format'
 import { getLocalDateISO } from '@/lib/utils'
@@ -87,18 +87,18 @@ interface UseExpenseOptionsProps {
 export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const t = useTranslations('expenses')
   const tRoot = useTranslations()
-  const { can } = usePermissions()
+  const { allowed } = useAccess()
   const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
   const { categories: expenseCategories } = useCategories('expenses')
   const { campaigns } = useCampaigns({ activeOnly: true })
-  const fixedCostsEndpoint = clinicId && can('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
+  const fixedCostsEndpoint = clinicId && allowed('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
   const fixedCostsApi = useApi<{ data: Array<{ id: string; concept: string; category: string }> }>(
     fixedCostsEndpoint,
     { autoFetch: true }
   )
 
-  const suppliesEndpoint = clinicId && can('supplies.view') ? `/api/supplies?clinicId=${clinicId}` : null
+  const suppliesEndpoint = clinicId && allowed('supplies.view') ? `/api/supplies?clinicId=${clinicId}` : null
   const suppliesApi = useApi<{ data: Array<{ id: string; name: string; category?: string }> }>(
     suppliesEndpoint,
     // Use literal `true`. Dynamic `Boolean(clinicId)` causes the
