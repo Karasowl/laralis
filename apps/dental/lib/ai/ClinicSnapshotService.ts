@@ -127,7 +127,7 @@ export class ClinicSnapshotService {
     const schedule = clinicSchedule(costs.timeSettings)
     const fixed = monthlyFixedCosts(costs)
     const priced = serviceCosts({ ...costs, services, recipes, supplies })
-    const capacity = capacityIn(range, treatments, costs.timeSettings)
+    const capacity = capacityIn(range, treatments, costs.timeSettings, today)
     const inPeriod = treatments.filter((row) => inRange(dayOf(row.treatment_date), range))
     const newPatients = patients.filter((row) => inRange(String(row.first_appointment_date ?? ''), range))
     const best = (value: (service: (typeof totals.services)[number]) => number) =>

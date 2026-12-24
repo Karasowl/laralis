@@ -300,6 +300,8 @@ export interface ExpenseStats {
     count: number
   }>
   vs_fixed_costs: {
+    /** False when the clinic has no fixed costs. The plan can also be 0 in dates that it does not cover */
+    configured: boolean
     planned: number
     actual: number
     variance: number

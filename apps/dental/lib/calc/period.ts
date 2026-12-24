@@ -19,9 +19,11 @@ interface ActivityContext {
 /** "All time" starts here, long before the first record of any clinic. */
 export const ALL_TIME_START = '2000-01-01'
 
+const isCalendarDay = (date: string) => formatDateToISO(parseLocalDate(date)) === date
+
 /**
- * First day with a record, without looking at the ones dated in the future or in a year
- * that was typed wrong, such as 0026.
+ * First day with a record, without looking at the ones dated in the future, in a year
+ * that was typed wrong, such as 0026, or in a day that does not exist.
  */
 export function firstRecordDate(
   dates: Iterable<string | null | undefined>,
@@ -30,7 +32,7 @@ export function firstRecordDate(
   let first: string | null = null
   for (const value of Array.from(dates)) {
     const date = String(value || '').slice(0, 10)
-    if (date >= ALL_TIME_START && date <= today && (!first || date < first)) first = date
+    if (date >= ALL_TIME_START && date <= today && (!first || date < first) && isCalendarDay(date)) first = date
   }
   return first
 }

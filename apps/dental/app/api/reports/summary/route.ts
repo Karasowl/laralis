@@ -17,15 +17,11 @@ import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
 import { treatmentFixedPerMinuteCents, treatmentMinutes } from '@/lib/calc/treatment-cost'
 import { clinicToday, parseLocalDate, formatDateToISO } from '@/lib/date-utils'
-import {
-  calculateWorkingDaysInRange,
-  estimateConfiguredWorkingDaysInRange,
-  getEffectivePattern,
-} from '@/lib/calc/dates'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
-import { elapsedDaysPeriod, firstRecordDate, type Period } from '@/lib/calc/period'
+import { elapsedDaysPeriod, firstRecordDate } from '@/lib/calc/period'
 import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
+import { countWorkDays } from '@/lib/calc/work-days'
 
 const querySchema = z.object({
   clinicId: z.string().optional(),
@@ -244,17 +240,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       workedToday: completedDates.includes(todayISO),
     })
     const schedule = readWorkSchedule(timeSettings as TimeSettingsRow | null)
-    // A clinic can work more days than its schedule says, and they were days of work
-    const countDays = ({ from, to }: Period, workedDates: string[]) => {
-      const [start, end] = [parseLocalDate(from), parseLocalDate(to)]
-      const scheduled = schedule?.weekdays
-        ? calculateWorkingDaysInRange(start, end, getEffectivePattern(schedule.weekdays))
-        : estimateConfiguredWorkingDaysInRange(start, end, schedule?.workDaysPerMonth || 20)
-      return Math.max(1, scheduled.workingDays, new Set(workedDates).size)
-    }
 
     const elapsed = elapsedSince(completedDates)
-    const workingDaysInPeriod = countDays(elapsed, datesOf(treatments.filter(row => row.status === 'completed')))
+    const workingDaysInPeriod = countWorkDays(elapsed, datesOf(treatments.filter(row => row.status === 'completed')), schedule)
     // A new patient counts since the first appointment, also when nobody marks it as done
     const isVisit = (row: TreatmentData) => row.status !== 'cancelled'
     const arrivals = elapsedSince(datesOf((history ?? treatments).filter(isVisit)))
@@ -270,7 +258,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       workingDaysInPeriod,
       // Who has the first appointment later today is new, but today is not divided yet
       totalPatients: patients.filter(patient => patient.created_at <= arrivals.to).length,
-      newPatientsDays: countDays(arrivals, datesOf(treatments.filter(isVisit)).filter(date => date <= arrivals.to)),
+      newPatientsDays: countWorkDays(arrivals, datesOf(treatments.filter(isVisit)).filter(date => date <= arrivals.to), schedule),
     })
 
     const dashboardData = {

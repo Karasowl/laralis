@@ -16,7 +16,7 @@ vi.mock('next/headers', () => ({
     delete: (name: string) => { jar.delete(name) },
   }),
 }))
-vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'es', getTranslations: async () => (key: string) => key }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {}, isUsingServiceRole: true }))
 vi.mock('@/lib/supabase', () => ({ isSupabaseConfigured: () => false }))
 vi.mock('@/lib/supabase/server', () => ({

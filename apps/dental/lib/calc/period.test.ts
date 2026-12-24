@@ -14,6 +14,7 @@ describe('firstRecordDate', () => {
   it('ignores empty dates, mistyped years and appointments that have not come', () => {
     expect(firstRecordDate([null, '', '0026-12-05', '2026-11-02', '2026-10-15T10:00:00Z', '2027-01-01'], '2026-12-08')).toBe('2026-10-15')
     expect(firstRecordDate(['2027-01-01', undefined], '2026-12-08')).toBeNull()
+    expect(firstRecordDate(['2026-02-31', '2026-11-02'], '2026-12-08')).toBe('2026-11-02')
   })
 })
 

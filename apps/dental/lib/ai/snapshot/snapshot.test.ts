@@ -187,8 +187,16 @@ describe('capacityIn', () => {
   const old = { work_days: 18, hours_per_day: 8, real_pct: 0.8, working_days_config: { manual, detected: null, useHistorical: true } }
 
   it('uses the days per month while nobody chose the week', () => {
-    expect(capacityIn(DECEMBER, [], old)?.available_minutes).toBe(18 * 480)
-    expect(capacityIn(DECEMBER, [], { ...old, working_days_per_month: 18 })?.available_minutes).toBe(27 * 480)
+    const whole = [treatment({ treatment_date: '2026-12-01' }), treatment({ treatment_date: YEAR_END })]
+    expect(capacityIn(DECEMBER, whole, old, YEAR_END)?.available_minutes).toBe(18 * 480)
+    expect(capacityIn(DECEMBER, whole, { ...old, working_days_per_month: 18 }, YEAR_END)?.available_minutes).toBe(27 * 480)
+  })
+
+  it('does not count as free time the days that have not come', () => {
+    const rows = [treatment({ minutes: null, duration_minutes: 480, treatment_date: '2026-12-01' }), treatment({ minutes: 480, treatment_date: '2026-12-02' })]
+    // Monday to Saturday: the 1st, the 2nd and the 3rd, while the 4th has no treatment yet
+    expect(capacityIn(DECEMBER, rows, { ...old, working_days_per_month: 18 }, '2026-12-04'))
+      .toEqual({ used_minutes: 960, available_minutes: 3 * 480, used_pct: 66.67 })
   })
 })
 

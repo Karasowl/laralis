@@ -228,9 +228,11 @@ export function buildRoiAnalysis(
   const totalProfitCents = services.reduce((sum, s) => sum + s.total_profit_cents, 0)
   const totalRevenueCents = services.reduce((sum, s) => sum + s.total_revenue_cents, 0)
   const totalSales = services.reduce((sum, s) => sum + s.total_sales, 0)
-  const totalCostCents = services.reduce((sum, s) => sum + s.total_cost_cents, 0)
+  // What a service without costs earned came from no investment, so it has no return to average
+  const withCost = services.filter(s => s.total_cost_cents > 0)
+  const totalCostCents = withCost.reduce((sum, s) => sum + s.total_cost_cents, 0)
   const avgRoiPercentage: number | null = totalCostCents > 0
-    ? Math.round((totalProfitCents / totalCostCents) * 100)
+    ? Math.round((withCost.reduce((sum, s) => sum + s.total_profit_cents, 0) / totalCostCents) * 100)
     : null
 
   const existing = services.filter(s => s.service_id !== UNKNOWN_SERVICE_ID)

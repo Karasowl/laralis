@@ -27,7 +27,7 @@ export function ExpenseSummary({ expenses, listLoading, listFailed, stats, stats
   const listKnown = !listLoading && !listFailed
   const plan = stats?.vs_fixed_costs
 
-  const planCard = plan && plan.planned <= 0
+  const planCard = plan && plan.configured === false
     ? {
         label: t('summary.planNotConfiguredTitle'),
         value: t('summary.planNotConfiguredValue'),

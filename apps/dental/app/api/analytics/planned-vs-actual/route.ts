@@ -18,6 +18,7 @@
 
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import { isFixedExpense } from '@/app/api/expenses/expense-filters'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
@@ -35,14 +36,11 @@ type ImportedRecord = Record<string, any>
 interface PlanRows {
   /** Monthly fixed costs, used for pricing. */
   fixedCosts: PlannedCost[]
-  /** Fixed expenses (is_variable === false) of the period. */
+  /** Fixed expenses of the period. */
   expenses: ActualCost[]
   /** Day of the first treatment or expense of the clinic. */
   firstRecord: string | null
 }
-
-/** Strictly false: an empty value is not a fixed expense. 0 and "false" come from old rows. */
-const isFixedExpense = (value: unknown) => value === false || value === 0 || value === 'false'
 
 async function getPlanRowsFromConvex(
   clinicId: string,
@@ -59,7 +57,7 @@ async function getPlanRowsFromConvex(
     fixedCosts,
     expenses: expenses.filter(row => {
       const date = String(row.expense_date || '')
-      return isFixedExpense(row.is_variable) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
+      return isFixedExpense(row) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
     }),
     firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }

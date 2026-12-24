@@ -34,7 +34,7 @@ describe('GET /api/expenses/stats', () => {
     add('2026-11-01', 3000000)
     add('2026-12-01', 3100000)
     expect((await stats('?start_date=2026-12-01&end_date=2026-12-31')).vs_fixed_costs)
-      .toEqual({ planned: 3000000, actual: 3100000, variance: 100000, variance_percentage: 3.3 })
+      .toEqual({ configured: true, planned: 3000000, actual: 3100000, variance: 100000, variance_percentage: 3.3 })
     // 15 of the 30 days of November
     expect((await stats('?start_date=2026-11-01&end_date=2026-11-15')).vs_fixed_costs).toMatchObject({ planned: 1500000, actual: 3000000 })
   })
@@ -42,34 +42,45 @@ describe('GET /api/expenses/stats', () => {
   it('compares all the expenses with the plan of all their months, not of one', async () => {
     add('2026-10-20', 2900000)
     add('2026-11-05', 2900000)
-    // October and November whole, and 15 of the 31 days of December
+    // October, November and December whole: the rent is paid by the month
     expect((await stats()).vs_fixed_costs)
-      .toEqual({ planned: 7451613, actual: 5800000, variance: -1651613, variance_percentage: -22.2 })
+      .toEqual({ configured: true, planned: 9000000, actual: 5800000, variance: -3200000, variance_percentage: -35.6 })
+  })
+
+  it('begins the plan with the first treatment when it is before the first expense', async () => {
+    add('2026-12-01', 100000)
+    db.tables.treatments = [
+      { clinic_id: 'a', treatment_date: '2026-09-10', status: 'cancelled' },
+      { clinic_id: 'a', treatment_date: '2026-11-20', status: 'completed' },
+    ]
+    expect((await stats()).vs_fixed_costs.planned).toBe(6000000)
+    // The months of the year that have not come, or before the clinic opened, are not planned either
+    expect((await stats('?start_date=2026-01-01&end_date=2026-12-31')).vs_fixed_costs.planned).toBe(6000000)
+    expect((await stats('?start_date=2026-05-01&end_date=2026-05-31')).vs_fixed_costs).toMatchObject({ configured: true, planned: 0 })
   })
 
   it('does not begin the plan in the year 26 of an expense that was typed without the century', async () => {
     add('2026-11-05', 2900000)
     add('0026-12-10', 10000)
-    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 4451613, actual: 2910000 })
+    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 6000000, actual: 2910000 })
   })
 
   it('leaves out of the plan the days that are not in the calendar', async () => {
     add('2026-12-05', 100000)
     for (const day of ['2026-13-45', '2026-02-31', '24/12/2026', 'ayer']) add(day, 100)
     const data = await stats()
-    expect(data.vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 100400 })
+    expect(data.vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 100400 })
     expect(data.total_amount).toBe(100400)
   })
 
-  it('takes the plan of the current month until today when there are no expenses', async () => {
-    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 1451613, actual: 0 })
+  it('takes the plan of the current month when there are no records', async () => {
+    expect((await stats()).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 0 })
   })
 
   it('completes the end of the dates that is missing', async () => {
     add('2026-10-20', 2900000)
     add('2026-12-31', 100000)
     expect((await stats('?end_date=2026-10-31')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 2900000 })
-    // An expense written down for a next day takes its days of plan with it
     expect((await stats('?start_date=2026-12-01')).vs_fixed_costs).toMatchObject({ planned: 3000000, actual: 100000 })
   })
 

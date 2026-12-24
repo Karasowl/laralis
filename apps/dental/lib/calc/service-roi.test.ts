@@ -35,6 +35,16 @@ describe('service profitability', () => {
     expect(totals).toMatchObject({ total_sales: 2, total_profit_cents: 140000, avg_roi_percentage: 700 })
   })
 
+  it('leaves out of the average the services that have no cost', () => {
+    const { services, totals } = analyze([
+      row({ price_cents: 50000 }),
+      row({ id: 't-2', service_id: 's-consulta', services: { id: 's-consulta', name: 'Consulta' }, price_cents: 90000, fixed_cost_per_minute_cents: 0, variable_cost_cents: 0 }),
+    ])
+
+    expect(services.map(service => service.roi_percentage)).toEqual([null, 400])
+    expect(totals).toMatchObject({ total_profit_cents: 130000, avg_roi_percentage: 400 })
+  })
+
   it('counts a refund as cost without a sale', () => {
     const { services } = analyze([row(), row({ id: 't-2', is_refunded: true })])
 

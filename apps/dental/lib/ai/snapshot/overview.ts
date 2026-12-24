@@ -141,7 +141,7 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
       ? { this_month: totals(month), last_month: totals(previousMonth(today)), last_30_days: totals(recent) }
       : null,
     ...(seesSettings && { schedule: clinicSchedule(costs.timeSettings) }),
-    ...(finances && { capacity: capacityIn(month, named, costs.timeSettings) }),
+    ...(finances && { capacity: capacityIn(month, named, costs.timeSettings, today) }),
     ...(seesFixed &&
       seesAssets && {
         fixed_costs: {
