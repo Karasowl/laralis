@@ -148,7 +148,8 @@
     },
     "lightMode": "Switch to light mode",
     "darkMode": "Switch to dark mode",
-    "moreInfo": "More information"
+    "moreInfo": "More information",
+    "couldNotLoad": "We could not load everything. Check your connection and try again."
   },
   "filters": {
     "title": "Filters",

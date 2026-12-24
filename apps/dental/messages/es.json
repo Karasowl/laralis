@@ -148,7 +148,8 @@
     },
     "lightMode": "Cambiar a modo claro",
     "darkMode": "Cambiar a modo oscuro",
-    "moreInfo": "Más información"
+    "moreInfo": "Más información",
+    "couldNotLoad": "No pudimos cargar todo. Revisa tu conexión y vuelve a intentarlo."
   },
   "filters": {
     "title": "Filtros",

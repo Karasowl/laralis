@@ -1,14 +1,18 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast as sonner } from 'sonner'
-import { toast } from './use-toast'
+import { useToast } from './use-toast'
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(() => 'ok'), error: vi.fn(() => 'bad'), warning: vi.fn(() => 'wait'), dismiss: vi.fn() },
 }))
 
 describe('useToast', () => {
+  let toast: ReturnType<typeof useToast>['toast']
+
   beforeEach(() => {
     vi.clearAllMocks()
+    toast = renderHook(() => useToast()).result.current.toast
     window.history.pushState({}, '', '/settings/booking')
   })
 
@@ -48,5 +52,15 @@ describe('useToast', () => {
 
     toast({ title: 'No se pudo guardar la receta', description: 'Forbidden', variant: 'destructive' })
     expect(sonner.error).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not show to the person what the server says to a programmer', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    toast({ title: 'Error', description: 'Internal server error (+4 más)', variant: 'destructive' })
+    expect(sonner.error).toHaveBeenLastCalledWith('Error', expect.objectContaining({ description: 'couldNotLoad' }))
+
+    toast({ title: 'No se pudieron cargar los respaldos', description: 'Failed to fetch', variant: 'destructive' })
+    expect(sonner.error).toHaveBeenLastCalledWith('No se pudieron cargar los respaldos', expect.objectContaining({ description: undefined }))
   })
 })
