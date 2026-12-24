@@ -102,8 +102,9 @@ Con la app compilada y la clínica ficticia, a 360 y a 1280 px. La revisión de 
 6. El archivo de "Exportar para IA" dice lo mismo que el panel en Últimos 30 días. El panel no tiene botón de exportar y no se agregó.
 7. Con costos junto, subir la renta de $20,000 a $22,000 desde diciembre deja la utilidad teórica, el punto de equilibrio y el plan de noviembre como
    estaban. La utilidad teórica de diciembre baja $1,548.39, que son 24 de sus 31 días. Al regresar la renta todo vuelve igual.
+8. Escape cierra el periodo, la comparación y las ayudas sin cambiar nada. "Limpiar", con el teclado o con la X del teléfono, regresa a Este mes.
 
-Una prueba de encaje, sin publicar, juntó esta rama con la unión, costos, cobros y cuenta. Los únicos choques son dos líneas de texto entre la unión
+Una prueba de encaje, sin publicar, juntó esta rama con la unión, costos, cobros, cuenta y reservas. Los únicos choques son dos líneas de texto entre la unión
 y cobros, los tipos no suben y pasan las pruebas de cálculo, rutas, Lara y pantallas.
 
 - Tipos: 91 errores, los mismos que traía la unión.
@@ -115,5 +116,5 @@ y cobros, los tipos no suben y pasan las pruebas de cálculo, rutas, Lara y pant
   `reports-profitability-desktop-dark`.
 - En `components/layouts/AppLayout.tsx`, `showDashboard` debe usar `panelAccess(can).panel`. Un doctor con permiso de ver gastos tiene "Panel" en el
   menú y al tocarlo regresa a Tratamientos.
-- Pacientes 31, de cobros: quien entra directo a Tratamientos todavía ve ahí lo facturado y lo que se debe a toda la clínica.
+- Pacientes 31, de cobros: qué tarjetas de Tratamientos ve quien no puede ver reportes. Va de la mano con entrar directo ahí.
 - Correr las pruebas completas y Cypress una vez, con todo junto.
