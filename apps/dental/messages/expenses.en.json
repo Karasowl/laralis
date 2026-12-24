@@ -3,13 +3,13 @@
     "no_reference": "No baseline",
     "entity": "expense",
     "title": "Expenses",
-    "subtitle": "Track and analyse every peso spent across your clinics.",
+    "subtitle": "Track and analyze every peso that leaves the clinic.",
     "actions": {
-      "new": "New expense"
+      "new": "Register expense"
     },
     "summary": {
       "totalSpentTitle": "Total spent",
-      "totalSpentSubtitle": "{count, plural, one {# entry} other {# entries}} recorded",
+      "totalSpentSubtitle": "{count, plural, one {# expense recorded} other {# expenses recorded}}",
       "varianceTitle": "Variance vs plan (fixed only)",
       "varianceSubtitle": "{percentage}% difference",
       "varianceNoReference": "No comparable budget for this period",
@@ -19,7 +19,7 @@
       "recurringTitle": "Recurring",
       "recurringSubtitle": "Marked as recurring",
       "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses record day-to-day movements. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses, without the ones that depend on treatments, such as materials, laboratory or specialist payments."
+      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance against the plan only compares fixed expenses, without the ones that depend on treatments, such as materials, laboratory or specialist payments."
     },
     "filters": {
       "title": "Filters",
@@ -143,12 +143,12 @@
       "byCategory": {
         "title": "Spend by category",
         "empty": "No data for this range.",
-        "transactions": "{count, plural, one {# transaction} other {# transactions}}"
+        "transactions": "{count, plural, one {# expense} other {# expenses}}"
       },
       "byMonth": {
         "title": "Monthly spend",
         "empty": "Add expenses to see the trend.",
-        "transactions": "{count, plural, one {# movement} other {# movements}}"
+        "transactions": "{count, plural, one {# expense} other {# expenses}}"
       }
     },
     "modals": {
