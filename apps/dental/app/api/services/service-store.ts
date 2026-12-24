@@ -1,3 +1,4 @@
+import { idFrom } from '@/app/api/assets/sent-id'
 import { recipeCostCents, type RecipeLine } from '@/components/pricing/service-price'
 import { calculateTreatmentCost } from '@/lib/calc/variable'
 import {
@@ -101,7 +102,7 @@ async function addRecipeRows(clinicId: string, serviceId: string, recipe: Recipe
   const created_at = new Date().toISOString()
   await Promise.all(
     recipe.map(({ supply_id, qty }) => {
-      const id = crypto.randomUUID()
+      const id = idFrom(`recipe:${serviceId}:${supply_id}`)
       return upsertConvexDocumentByLegacyId('service_supplies', id, { id, clinic_id: clinicId, service_id: serviceId, supply_id, qty, created_at })
     })
   )

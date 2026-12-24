@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z, type ZodError } from 'zod'
+import { idFrom } from '@/app/api/assets/sent-id'
 import { expenseDbSchema, newExpenseSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
@@ -90,11 +90,6 @@ async function lastCreatedDate(expenseId: string, clinicId: string): Promise<str
   return dates.sort().pop() ?? null
 }
 
-/** An expense always gets the same id for its asset, so saving it again never creates a second one */
-const assetIdOf = (expenseId: string) =>
-  createHash('sha256').update(`asset:${expenseId}`).digest('hex')
-    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5')
-
 export async function createExpenseInConvex(clinicId: string, rawBody: Record<string, unknown>) {
   // The person saves again when the answer got lost on the way, and that expense is already here
   const sentId = z.string().uuid().safeParse(rawBody.id).data
@@ -130,7 +125,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
   let assetId: string | null = null
 
   if (create_asset && asset_name && asset_useful_life_years) {
-    assetId = assetIdOf(expenseId)
+    assetId = idFrom(`asset:${expenseId}`)
     await upsertConvexDocumentByLegacyId('assets', assetId, {
       id: assetId,
       clinic_id: clinicId,

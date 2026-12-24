@@ -248,6 +248,13 @@ describe('POST /api/services', () => {
     expect(calls).toEqual([])
   })
 
+  it('writes the same recipe twice, not two recipes, when both tries arrive together', async () => {
+    const body = { id: '0f8fad5b-d9cb-469f-a165-70867728950e', supplies: [{ supply_id: 'alcohol', qty: 1 }, { supply_id: 'guantes', qty: 1 }] }
+    await Promise.all([create(body), create(body)])
+    const lines = upsert.mock.calls.filter(([table]) => table === 'service_supplies').map(([, id]) => id)
+    expect([lines.length, new Set(lines).size]).toEqual([4, 2])
+  })
+
   it('does not accept a repeated name', async () => {
     expect((await create({ name: 'resina SIMPLE' })).status).toBe(409)
     expect(calls).toEqual([])
