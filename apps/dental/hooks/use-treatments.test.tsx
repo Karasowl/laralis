@@ -204,6 +204,13 @@ describe('saving a treatment', () => {
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.paidChanged')
   })
 
+  it('says that it is gone when somebody deleted what was being refunded', async () => {
+    answers(404, { error: 'Treatment not found', code: 'NOT_FOUND' })
+
+    expect(await saving((treatments) => treatments.refundTreatment('t1', 'Error', 30000))).toMatchObject({ isFinal: true })
+    expect(toast.error).toHaveBeenCalledWith('treatments.errors.treatmentNotFound')
+  })
+
   it('takes as deleted what is not there anymore', async () => {
     answers(404, { error: 'Treatment not found' })
 

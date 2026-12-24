@@ -272,7 +272,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
 
       if (!response.ok && !messages.wasDone?.(response.status, result, isRetry)) {
         const { code, price_cents: priceCents, balance_cents: balanceCents } = result
-        const isGone = Boolean(id) && response.status === 404 && !code
+        // With another code, what is not there is the patient or the service
+        const isGone = Boolean(id) && response.status === 404 && (!code || code === 'NOT_FOUND')
         const isLost = response.status >= 500
         if (isLost) lostChange.current = change
         toast.error(isGone
