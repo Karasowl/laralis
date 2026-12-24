@@ -15,13 +15,8 @@ import { BreakEvenProgress } from '@/components/dashboard/BreakEvenProgress'
 import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
 import { SmartFilters, detectPreset } from '@/components/ui/smart-filters'
 import { PeriodBreakdown } from '@/components/dashboard/PeriodBreakdown'
-import { MarketingROISimple } from '@/components/dashboard/MarketingROISimple'
-import { MarketingMetrics } from '@/components/dashboard/marketing/MarketingMetrics'
-import { AcquisitionTrendsChart } from '@/components/dashboard/marketing/AcquisitionTrendsChart'
-import { ChannelROIChart } from '@/components/dashboard/marketing/ChannelROIChart'
-import { CACTrendChart } from '@/components/dashboard/marketing/CACTrendChart'
-import { CampaignROISection } from '@/components/dashboard/CampaignROISection'
 import { PanelCurrencyProvider } from '@/components/dashboard/panel/PanelCurrency'
+import { MarketingTab } from '@/components/dashboard/panel/MarketingTab'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
 import { ProfitabilityTab } from '@/components/dashboard/panel/ProfitabilityTab'
 import { isCurrentCalendarMonth, periodLabelFor } from '@/components/dashboard/panel/panel-period'
@@ -36,10 +31,6 @@ import { useDashboard } from '@/hooks/use-dashboard'
 import { usePermissions } from '@/hooks/use-permissions'
 import { useReports } from '@/hooks/use-reports'
 import { useEquilibrium } from '@/hooks/use-equilibrium'
-import { useMarketingMetrics } from '@/hooks/use-marketing-metrics'
-import { useCACTrend } from '@/hooks/use-cac-trend'
-import { useChannelROI } from '@/hooks/use-channel-roi'
-import { useAcquisitionTrends } from '@/hooks/use-acquisition-trends'
 import { useProfitAnalysis } from '@/hooks/use-profit-analysis'
 import { usePlannedVsActual } from '@/hooks/use-planned-vs-actual'
 import { useServices } from '@/hooks/use-services'
@@ -49,7 +40,6 @@ import { ProfitBreakdownCard } from '@/components/dashboard/ProfitBreakdownCard'
 import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
 import { formatCurrency } from '@/lib/format'
 import { ReportsAdvanced } from '@/app/reports/ReportsAdvanced'
-import { ReportsMarketing } from '@/app/reports/ReportsMarketing'
 import {
   Users,
   DollarSign,
@@ -187,44 +177,6 @@ export default function InsightsPage() {
     clinicId: dashboardClinicId,
     startDate: range.from,
     endDate: range.to
-  })
-
-  // Marketing hooks
-  const {
-    data: marketingMetrics,
-    loading: marketingMetricsLoading
-  } = useMarketingMetrics({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  const {
-    data: cacTrendData,
-    loading: cacTrendLoading
-  } = useCACTrend({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  const {
-    data: channelROIData,
-    loading: channelROILoading
-  } = useChannelROI({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to
-  })
-
-  const {
-    data: acquisitionTrendsData,
-    loading: acquisitionTrendsLoading
-  } = useAcquisitionTrends({
-    clinicId: dashboardClinicId,
-    startDate: range.from,
-    endDate: range.to,
-    projectionMonths: 3
   })
 
   // Services for advanced reports (to show names instead of IDs)
@@ -650,58 +602,9 @@ export default function InsightsPage() {
             />
           </TabsContent>
 
-          <TabsContent value="marketing" className="space-y-6">
-            {/* Marketing Metrics Summary */}
-            <MarketingMetrics
-              cac={marketingMetrics?.metrics.cac.cents || 0}
-              ltv={marketingMetrics?.metrics.ltv.cents || 0}
-              conversionRate={marketingMetrics?.metrics.conversionRate.value || 0}
-              campaignRevenue={marketingMetrics?.rawData.totalRevenueCents || 0}
-              adSpend={marketingMetrics?.rawData.marketingExpensesCents || 0}
-              loading={marketingMetricsLoading}
-            />
-
-            {/* Campaign ROI Analysis */}
-            <CampaignROISection
-              clinicId={dashboardClinicId}
-              startDate={range.from}
-              endDate={range.to}
-            />
-
-            {/* Acquisition Trends */}
-            <AcquisitionTrendsChart
-              data={acquisitionTrendsData}
-              loading={acquisitionTrendsLoading}
-            />
-
-            {/* Charts Grid - Mobile-first: stack on mobile, 2 cols on tablet+ */}
-            <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">
-              {/* Channel ROI */}
-              <ChannelROIChart
-                data={(channelROIData?.channels || []).map(channel => ({
-                  // Support both old (source) and new (campaign) API response formats
-                  channel: channel.campaign?.name || channel.source?.name || 'Unknown',
-                  roi: channel.roi.value,
-                  spent_cents: channel.investmentCents,
-                  revenue_cents: channel.revenueCents,
-                  patients: channel.patients,
-                  trend: [] // Trend histórico requiere endpoint adicional
-                }))}
-                loading={channelROILoading}
-                isEmpty={channelROIData?.isEmpty}
-              />
-
-              {/* CAC Evolution */}
-              <CACTrendChart
-                data={(cacTrendData?.trend || []).map(month => ({
-                  month: month.month,
-                  cac_cents: month.cacCents
-                }))}
-                targetCAC={cacTrendData?.summary.averageCACCents || 0}
-                loading={cacTrendLoading}
-              />
-            </div>
-          </TabsContent>
+          <PanelTab {...panelTab} value="marketing" active={tab === 'marketing'}>
+            {dashboardClinicId && <MarketingTab clinicId={dashboardClinicId} range={range} />}
+          </PanelTab>
         </Tabs>
       </div>
       </PanelCurrencyProvider>
