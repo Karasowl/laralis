@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
@@ -46,6 +46,7 @@ export default function AssetsPage() {
   });
   const formDialog = useItemDialog<Asset>();
   const deleteDialog = useItemDialog<Asset>();
+  const savingInSetup = useRef(false);
 
   // After changing clinic the list still holds the assets of the previous one for a moment
   const clinicId = currentClinic?.id;
@@ -66,13 +67,18 @@ export default function AssetsPage() {
       return crud.handleUpdate(formDialog.item.id, { ...changes, clinic_id: formDialog.item.clinic_id });
     }
 
-    const created = await crud.handleCreate(changes);
-    const fromSetup = typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1';
-    const inOnboarding = workspace?.onboarding_completed === false
+    const fromSetup = sessionStorage.getItem('return_to_setup') === '1';
+    savingInSetup.current = workspace?.onboarding_completed === false
       || (workspace?.onboarding_completed === undefined && fromSetup);
-    if (created && inOnboarding) {
+    const created = await crud.handleCreate(changes);
+    if (created && savingInSetup.current) {
+      try {
+        sessionStorage.removeItem('return_to_setup');
+      } catch {}
       toast.success(setupT('toasts.finishSuccess'));
       router.push('/setup');
+    } else {
+      savingInSetup.current = false;
     }
     return created;
   };
@@ -210,6 +216,8 @@ export default function AssetsPage() {
   useEffect(() => {
     if (workspace?.onboarding_completed) return;
     if (!clinicId || crud.loading || assets.length === 0) return;
+    // The save already says it and goes back
+    if (savingInSetup.current) return;
 
     // Only go back by itself when the person came from the initial setup
     let shouldAutoRedirect = false;
