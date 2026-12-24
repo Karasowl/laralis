@@ -78,12 +78,14 @@ export default function FixedCostsPage() {
     return saved
   }
 
+  // The table sorts by what each row holds, so the row needs the name that the person reads
+  const rows = fixedCosts.map((cost) => ({ ...cost, category_name: getCategoryDisplayName(cost.category, t) }))
   const categoryColumn = {
-    key: 'category',
+    key: 'category_name',
     label: t('fixedCosts.category'),
-    render: (_value: unknown, cost: FixedCost) => (
-      <Badge variant="outline" className="max-w-[7rem] xl:max-w-[9rem]" title={getCategoryDisplayName(cost.category, t)}>
-        <span className="truncate">{getCategoryDisplayName(cost.category, t)}</span>
+    render: (name: string) => (
+      <Badge variant="outline" className="max-w-[7rem] xl:max-w-[9rem]" title={name}>
+        <span className="truncate">{name}</span>
       </Badge>
     ),
   }
@@ -193,7 +195,7 @@ export default function FixedCostsPage() {
               <DataTable
                 columns={columns}
                 mobileColumns={mobileColumns}
-                data={fixedCosts}
+                data={rows}
                 loading={loading}
                 showCount
                 countLabel={t('fixedCosts.countLabel', { count: fixedCosts.length })}
