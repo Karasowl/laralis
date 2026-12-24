@@ -11,6 +11,7 @@ import { Loading } from '@/components/ui/loading'
 import { usePageTitle } from '@/components/ui/page-title'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/hooks/use-auth'
+import { ApiError, requestErrorMessage, sendJson } from '@/lib/api/browser'
 import { toast } from 'sonner'
 
 type LifecycleAction = 'resume_setup' | 'archive' | 'delete_incomplete'
@@ -21,6 +22,7 @@ export default function ResumeSetupPage() {
   const router = useRouter()
   const locale = useLocale()
   const t = useTranslations('setupResume')
+  const tRoot = useTranslations()
   const { workspaces, loading, refreshWorkspaces } = useWorkspace()
   const { logout, loading: leaving } = useAuth()
   usePageTitle(t('title'))
@@ -50,29 +52,7 @@ export default function ResumeSetupPage() {
   const runAction = async (workspaceId: string, action: LifecycleAction) => {
     setBusyId(`${workspaceId}:${action}`)
     try {
-      const response = await fetch(`/api/workspaces/${workspaceId}/lifecycle`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
-      })
-
-      const payload = await response.json().catch(() => ({}))
-
-      if (!response.ok) {
-        if (response.status === 409 && payload?.code === 'WORKSPACE_HAS_CRITICAL_DATA') {
-          toast.error(t('hasCriticalData'))
-          return
-        }
-        const fallback =
-          action === 'resume_setup'
-            ? t('resumeError')
-            : action === 'archive'
-              ? t('archiveError')
-              : t('deleteError')
-        toast.error(payload?.error || fallback)
-        return
-      }
-
+      await sendJson(`/api/workspaces/${workspaceId}/lifecycle`, { body: { action } })
       await refreshWorkspaces()
 
       if (action === 'resume_setup') {
@@ -80,7 +60,15 @@ export default function ResumeSetupPage() {
       }
     } catch (error) {
       console.error('[setup/resume] lifecycle action failed', error)
-      toast.error(action === 'resume_setup' ? t('resumeError') : action === 'archive' ? t('archiveError') : t('deleteError'))
+      if (error instanceof ApiError && error.body.code === 'WORKSPACE_HAS_CRITICAL_DATA') {
+        toast.error(t('hasCriticalData'))
+        return
+      }
+      // The route explains only in English why it refuses something
+      const isKnown = error instanceof ApiError && (error.passing || [401, 403].includes(error.status))
+      const fallback =
+        action === 'resume_setup' ? t('resumeError') : action === 'archive' ? t('archiveError') : t('deleteError')
+      toast.error(isKnown ? requestErrorMessage(error, tRoot) : fallback)
     } finally {
       setBusyId(null)
     }

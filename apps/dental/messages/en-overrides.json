@@ -29,11 +29,6 @@
   "save_tariffs": "Save tariffs",
   "actions": {
     "cancel": "Cancel",
-    "cancelled": "Cancelled",
-    "creating": "Creating",
-    "next": "Next",
-    "prev": "Prev",
-    "start": "Start",
     "view": "View",
     "edit": "Edit",
     "delete": "Delete",
@@ -66,15 +61,6 @@
         "cancel": "Cancel"
       }
     }
-  },
-  "workspaceStep": {
-    "title": "Create Your Workspace",
-    "subtitle": "Like a brand in Metricool",
-    "nameLabel": "Workspace Name *",
-    "namePlaceholder": "e.g., Garcia Dental Clinics",
-    "nameHelp": "This is the main name of your organization",
-    "descLabel": "Description (optional)",
-    "descPlaceholder": "e.g., Network of specialized dental clinics"
   },
   "clinicStep": {
     "title": "Add Your First Clinic",

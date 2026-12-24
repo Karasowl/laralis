@@ -31,21 +31,7 @@
   "view_supplies": "Ver insumos",
   "save_tariffs": "Guardar tarifas",
   "actions": {
-    "cancel": "Cancelar",
-    "cancelled": "Cancelled",
-    "creating": "Creating",
-    "next": "Next",
-    "prev": "Prev",
-    "start": "Start"
-  },
-  "workspaceStep": {
-    "title": "Crea tu Espacio de Trabajo",
-    "subtitle": "Como una marca en Metricool",
-    "nameLabel": "Nombre del Espacio de Trabajo *",
-    "namePlaceholder": "Ej: Clínicas Dentales García",
-    "nameHelp": "Este es el nombre principal de tu organización",
-    "descLabel": "Descripción (opcional)",
-    "descPlaceholder": "Ej: Red de clínicas dentales especializadas"
+    "cancel": "Cancelar"
   },
   "clinicStep": {
     "title": "Agrega tu Primera Clínica",

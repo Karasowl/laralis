@@ -1,3 +1,4 @@
+import { getLocale, getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import type { Permission } from '@/lib/permissions'
 import {
@@ -22,6 +23,14 @@ const ENTITY_TYPES: Record<string, string> = {
 
 // Tables that keep the category of each row as text
 const REFERENCE_TABLES: Record<string, string> = { service: 'services', supply: 'supplies', expense: 'expenses' }
+
+// Texts with the names of the categories that come with Laralis. The rows keep them in Spanish
+const NAME_TEXTS: Record<string, string> = {
+  service: 'services.categories',
+  supply: 'supplies.categories',
+  expense: 'expenses.categories',
+  fixed_cost: 'fixedCosts.categories',
+}
 
 export const entityTypeOf = (type: string | null) => (type ? ENTITY_TYPES[type] ?? type : null)
 const isKnownType = (type: string) => Object.values(ENTITY_TYPES).includes(entityTypeOf(type) ?? '')
@@ -90,12 +99,32 @@ export async function listCategories(clinicId: string, type: string | null, acti
       Number(a.display_order || 0) - Number(b.display_order || 0))
 }
 
-/** The category that already has this name in the list, compared without accents nor capital letters. */
+/** Gives the name that the person reads for a category of Laralis, when it is not the stored one. */
+async function translatorOf(type: string | null): Promise<(category: CategoryRecord) => string | undefined> {
+  const texts = NAME_TEXTS[entityTypeOf(type) ?? '']
+  if (!texts || (await getLocale()) === 'es') return () => undefined
+  const t = await getTranslations()
+  return (category) => {
+    if (category.clinic_id) return undefined
+    const key = `${texts}.${codeFromName(String(category.code || category.name || ''))}`
+    return t.has(key as never) ? t(key as never) : undefined
+  }
+}
+
+/**
+ * The category that already has this name in the list, compared without accents nor capital letters. It
+ * comes with the name that the person reads.
+ */
 export async function findSameName(clinicId: string, type: string | null, name: string, exceptId?: string) {
   const wanted = comparable(name)
-  return (await listCategories(clinicId, type)).find(
-    (row) => row.id !== exceptId && [row.name, row.display_name].some((known) => known && comparable(known) === wanted)
-  )
+  const [rows, translate] = await Promise.all([listCategories(clinicId, type), translatorOf(type)])
+  for (const row of rows.filter(({ id }) => id !== exceptId)) {
+    const translated = translate(row)
+    if ([row.name, row.display_name, translated].some((known) => known && comparable(known) === wanted)) {
+      return translated ? { ...row, display_name: translated } : row
+    }
+  }
+  return undefined
 }
 
 /** The category, or null when it belongs to another clinic. */

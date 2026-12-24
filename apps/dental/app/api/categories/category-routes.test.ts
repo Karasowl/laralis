@@ -6,13 +6,24 @@ type Row = Record<string, any>
 let tables: Record<string, Row[]> = {}
 let allowed: (permission: string) => boolean = () => true
 let signedIn = true
+let locale = 'es'
 /** How many changes still reach Convex before the signal drops */
 let changesLeft = Infinity
 
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
-vi.mock('next-intl/server', () => ({ getTranslations: async (scope: string) => (key: string) => `${scope}.${key}` }))
+// The names of the categories in English, and the key of any other text with the name that it mentions
+const ENGLISH: Record<string, string> = { 'supplies.categories.laboratorio': 'Laboratory', 'fixedCosts.categories.rent': 'Rent' }
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => locale,
+  getTranslations: async (scope?: string) =>
+    Object.assign(
+      (key: string, values?: { name: string }) =>
+        ENGLISH[key] ?? `${scope}.${key}${locale === 'en' && values ? ` ${values.name}` : ''}`,
+      { has: (key: string) => key in ENGLISH }
+    ),
+}))
 vi.mock('@/lib/clinic', () => ({
   // The person of these tests belongs to both clinics, like an owner
   resolveClinicContext: async ({ requestedClinicId }: { requestedClinicId?: string | null }) =>
@@ -71,6 +82,7 @@ const own = (id: string, clinic_id: string, display_name: string, more: Row = {}
 beforeEach(() => {
   allowed = () => true
   signedIn = true
+  locale = 'es'
   changesLeft = Infinity
   tables = {
     categories: [
@@ -174,6 +186,20 @@ describe('name of a category', () => {
     }
     expect((await rename('orto', 'Laboratorio')).status).toBe(409)
     expect((await create('fixed_costs', 'Laboratorio')).status).toBe(200)
+  })
+
+  it('cannot repeat, in another language, one that comes with Laralis', async () => {
+    locale = 'en'
+    for (const name of ['laboratory', 'Laboratorio']) {
+      const response = await create('supplies', name)
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: 'categories.errors.duplicate Laboratory' })
+    }
+    expect((await rename('orto', 'Laboratory')).status).toBe(409)
+    expect((await rename('sys-lab', 'Laboratory')).status).toBe(200)
+    // In Spanish nobody reads this name, so it is free
+    locale = 'es'
+    expect((await create('fixed_costs', 'Renta')).status).toBe(200)
   })
 
   it('can change only its capital letters', async () => {
