@@ -272,7 +272,10 @@ function calculateRevenuePredictions(
   // What is left of the year at the average pace: part of this month and the ones after it
   const [year, month, day] = today.split('-').map(Number);
   const daysInMonth = new Date(year, month, 0).getDate();
-  const monthsLeft = (daysInMonth - day) / daysInMonth + 12 - month;
+  // Today is still to be earned until the first treatment is done
+  const workedToday = history.some(row => row.status === 'completed' && row.treatment_date.slice(0, 10) === today);
+  const daysLeft = daysInMonth - day + (workedToday ? 0 : 1);
+  const monthsLeft = daysLeft / daysInMonth + 12 - month;
   const alreadyEarned = currentYearRevenue + runningMonthRevenue;
 
   return {

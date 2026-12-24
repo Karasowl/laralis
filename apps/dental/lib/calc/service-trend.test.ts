@@ -86,6 +86,20 @@ describe('findDecliningServices', () => {
     expect(findDecliningServices(treatments, { from: '2026-05-01', to: '2026-05-31' })).toEqual([])
   })
 
+  it('does not alarm for what chance does in a small clinic', () => {
+    // Four patients a day on average, always the same clinic. A fixed series of random numbers
+    let seed = 7
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    let alarms = 0
+    for (let month = 0; month < 200; month++) {
+      const treatments = days('2026-10', 1, 31).flatMap(date =>
+        Array.from({ length: 8 }).filter(() => random() < 0.5)
+          .map(() => ({ service_id: ['a', 'b', 'c', 'd'][Math.floor(random() * 4)], treatment_date: date })))
+      if (findDecliningServices(treatments, { from: '2026-10-01', to: '2026-10-31' }).length > 0) alarms++
+    }
+    expect(alarms / 200).toBeLessThan(0.15)
+  })
+
   it('needs at least three treatments in the first half', () => {
     const treatments = [
       ...treat('corona', ['2026-05-02', '2026-05-03']),

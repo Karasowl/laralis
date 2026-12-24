@@ -11,6 +11,11 @@ const MIN_PREVIOUS_TREATMENTS = 3
 /** A service done on Tuesdays and Fridays has one day less in one of the halves. */
 const MIN_LOST_TREATMENTS = 2
 const MIN_DECLINE = 0.25
+/**
+ * With few treatments the two halves differ by pure chance. The fall must be twice as
+ * big as chance explains, or most months a steady clinic would get an alert.
+ */
+const MIN_TIMES_CHANCE = 2
 /** A whole week without anyone is a vacation. Fewer days are days without patients. */
 const VACATION_DAYS = 7
 
@@ -90,10 +95,12 @@ export function findDecliningServices(
         decline_rate: expected > 0 ? recent / expected - 1 : 0,
         previous,
         lost: expected - recent,
+        chance: Math.sqrt(expected + recent),
       }
     })
     .filter(service => service.previous >= MIN_PREVIOUS_TREATMENTS
       && service.lost >= MIN_LOST_TREATMENTS
+      && service.lost >= MIN_TIMES_CHANCE * service.chance
       && service.decline_rate <= -MIN_DECLINE)
     .sort((a, b) => a.decline_rate - b.decline_rate)
     .map(({ service_id, frequency, decline_rate }) => ({ service_id, frequency, decline_rate }))

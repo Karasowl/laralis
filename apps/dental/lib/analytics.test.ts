@@ -58,8 +58,8 @@ describe('business analytics contracts', () => {
 
     expect(forecast.next_month).toMatchObject({ available: true, monthsOfData: 3, predictedValue: 110000, trend: 'stable' })
     expect(forecast.next_quarter.predictedValue).toBe(330000)
-    // 335,000 already earned plus 28 of the 31 days of an average December
-    expect(forecast.year_end.predictedValue).toBe(335000 + Math.round(110000 * 28 / 31))
+    // 335,000 already earned plus 29 of the 31 days of an average December. Nobody has come today
+    expect(forecast.year_end.predictedValue).toBe(335000 + Math.round(110000 * 29 / 31))
   })
 
   it('widens the range and lowers the confidence when the months are very different', () => {
@@ -81,18 +81,19 @@ describe('business analytics contracts', () => {
     history.push(treatment({ id: 'd', treatment_date: '2026-12-02', price_cents: 280000 }))
     const { year_end: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-23' }).revenue_predictions
 
-    // 46,800 are already in the till, and 8 days of an average December are left
-    expect(forecast.predictedValue).toBe(4680000 + Math.round(400000 * 8 / 31))
-    expect(forecast.confidence_interval).toEqual([4762581, 4803871])
+    // 46,800 are already in the till, and 9 days of an average December are left, today included
+    expect(forecast.predictedValue).toBe(4680000 + Math.round(400000 * 9 / 31))
+    expect(forecast.confidence_interval).toEqual([4772903, 4819355])
   })
 
   it('closes the year with what was earned when no days are left', () => {
     const history = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(month =>
       treatment({ id: month, treatment_date: `2026-${month}-10`, price_cents: 400000 }))
+    history.push(treatment({ id: 'last', treatment_date: '2026-12-31', price_cents: 50000 }))
     const { year_end: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-31' }).revenue_predictions
 
-    // Closed since the holidays: the last night of the year does not bring another month
-    expect(forecast).toMatchObject({ predictedValue: 4400000, confidence_interval: [4400000, 4400000] })
+    // A quiet December: the last night of the year does not bring another average month
+    expect(forecast).toMatchObject({ predictedValue: 4450000, confidence_interval: [4450000, 4450000] })
   })
 
   it('does not see a trend in a month with fewer working days', () => {
@@ -143,8 +144,8 @@ describe('business analytics contracts', () => {
     ]
     const { year_end: yearEnd } = generateBusinessInsights(history, [], { history, today: '2026-04-10' }).revenue_predictions
 
-    // January to March (300,000), 20 days of April and eight months at the average of 260,000
-    expect(yearEnd.predictedValue).toBe(300000 + Math.round(260000 * (20 / 30 + 8)))
+    // January to March (300,000), 21 days of April and eight months at the average of 260,000
+    expect(yearEnd.predictedValue).toBe(300000 + Math.round(260000 * (21 / 30 + 8)))
   })
 
   it('keeps cancelled, pending and refunded treatments out of the forecast', () => {
