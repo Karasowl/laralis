@@ -25,6 +25,8 @@ export interface ChatMessage {
 
 interface Conversation {
   messages: ChatMessage[]
+  /** What was said before. A question asked while it arrives waits for it, and goes after it */
+  loaded: Promise<unknown>
   sessionId: string | null
   /** The saved conversation. It is created with the first question, never before */
   session: Promise<string> | null
@@ -41,6 +43,7 @@ const TITLE_LENGTH = 60
 
 const newConversation = (sessionId: string | null = null): Conversation => ({
   messages: [],
+  loaded: Promise.resolve(),
   sessionId,
   session: sessionId ? Promise.resolve(sessionId) : null,
   saves: Promise.resolve(),
@@ -99,33 +102,39 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
       const chat = newConversation(id)
       enter(chat)
       setLoading(true)
-      try {
-        const { session, messages } = await api.loadConversation(id ? { sessionId: id } : { clinicId })
-        const loaded = messages.map(({ id: savedId, role, content, metadata }) => {
-          const message: ChatMessage = {
-            id: newId(),
-            role,
-            text: content,
-            thinking: metadata?.thinking,
-            responseTimeMs: metadata?.responseTimeMs,
-            // Cards from before they listed their changes cannot be confirmed safely
-            action: metadata?.suggestedAction?.preview ? metadata.suggestedAction : undefined,
-          }
-          chat.savedIds.set(message.id, Promise.resolve(savedId))
-          return message
-        })
-        change(chat, {
-          sessionId: session?.id ?? null,
-          session: session ? Promise.resolve(session.id) : null,
-          messages: loaded,
-          problem: loaded[loaded.length - 1]?.role === 'user' ? 'unanswered' : null,
-        })
-      } catch (error) {
-        console.error('[Lara] Could not open the conversation:', error)
-        if (current.current === chat) setLoadFailed(true)
-      } finally {
-        if (current.current === chat) setLoading(false)
+      const load = async () => {
+        try {
+          const { session, messages } = await api.loadConversation(id ? { sessionId: id } : { clinicId })
+          const before = messages.map(({ id: savedId, role, content, metadata }) => {
+            const message: ChatMessage = {
+              id: newId(),
+              role,
+              text: content,
+              thinking: metadata?.thinking,
+              responseTimeMs: metadata?.responseTimeMs,
+              // Cards from before they listed their changes cannot be confirmed safely
+              action: metadata?.suggestedAction?.preview ? metadata.suggestedAction : undefined,
+            }
+            chat.savedIds.set(message.id, Promise.resolve(savedId))
+            return message
+          })
+          change(chat, {
+            sessionId: session?.id ?? null,
+            session: session ? Promise.resolve(session.id) : null,
+            messages: [...before, ...chat.messages],
+            problem: chat.messages.length === 0 && before[before.length - 1]?.role === 'user' ? 'unanswered' : chat.problem,
+          })
+        } catch (error) {
+          console.error('[Lara] Could not open the conversation:', error)
+          if (current.current === chat) setLoadFailed(true)
+        } finally {
+          if (current.current === chat) setLoading(false)
+        }
       }
+      chat.loaded = load()
+      // Its first save needs to know which conversation it is
+      chat.saves = chat.loaded
+      await chat.loaded
     },
     [change, clinicId, enter]
   )
@@ -196,7 +205,8 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
   }, [])
 
   const answer = useCallback(
-    async (chat: Conversation, question: string, previous: ChatMessage[]) => {
+    async (chat: Conversation, message: ChatMessage) => {
+      const question = message.text
       const controller = new AbortController()
       const reply: ChatMessage = { id: newId(), role: 'assistant', text: '' }
       const write = (values: Partial<ChatMessage>) => ({
@@ -206,6 +216,13 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
       running.current.add(chat)
       change(chat, { answering: controller, problem: null })
       try {
+        await Promise.race([
+          chat.loaded,
+          new Promise((_resolve, reject) =>
+            controller.signal.addEventListener('abort', () => reject(new ChatError('stopped')))
+          ),
+        ])
+        const previous = chat.messages.slice(0, chat.messages.findIndex(({ id }) => id === message.id))
         const conversationHistory = previous.slice(-HISTORY_LENGTH).map(({ role, text }) => ({ role, content: text }))
         const { text, metadata } = await api.askLara(
           { query: question, clinicId, locale, model, conversationHistory },
@@ -235,11 +252,10 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
       const chat = current.current
       const text = question.trim()
       if (!text || chat.answering) return false
-      const previous = chat.messages
       const message: ChatMessage = { id: newId(), role: 'user', text }
-      change(chat, { messages: [...previous, message] })
+      change(chat, { messages: [...chat.messages, message] })
       void save(chat, message)
-      void answer(chat, text, previous)
+      void answer(chat, message)
       return true
     },
     [answer, change, save]
@@ -250,10 +266,9 @@ export function useLaraChat(clinicId: string, model: AnswerMode) {
     const chat = current.current
     const index = chat.messages.map((message) => message.role).lastIndexOf('user')
     if (index < 0 || chat.answering) return
-    const previous = chat.messages.slice(0, index)
     // Whatever arrived before the connection dropped is replaced
     change(chat, { messages: chat.messages.slice(0, index + 1) })
-    void answer(chat, chat.messages[index].text, previous)
+    void answer(chat, chat.messages[index])
   }, [answer, change])
 
   const stop = useCallback(() => current.current.answering?.abort(), [])
