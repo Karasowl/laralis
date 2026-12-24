@@ -6,24 +6,36 @@ El encargo completo y sus reglas están en el mensaje con el que se abrió la se
 
 ## Dónde va
 
-- El código de los arreglos está escrito, con sus pruebas cortas pasando y sin errores de tipos nuevos (187, los mismos de `main`).
-- La versión de producción compila. El código inicial de `/` bajó de 437 a 307 kB.
-- **Nada de lo nuevo se ha visto todavía dentro de la app.** Los errores sí se repitieron en la app con el código de `main`.
+- Los errores confirmados están corregidos en el código, con sus pruebas cortas pasando y sin errores de tipos nuevos (187, los
+  mismos de `main`). La versión de producción compila y el código inicial de `/` bajó de 437 a 307 kB.
+- Las dos revisiones de otro agente (guardar la meta mensual y permisos) ya se hicieron y quedaron sin cambios pedidos. No se repiten.
+- Comprobado dentro de la app: números contra los datos crudos, meta mensual, permisos, respuestas que fallan o tardan, teclado,
+  marketing, monedas, "Todo el tiempo", días trabajados y la gráfica de servicios.
+- Lo que la zona de cálculo encontró en archivos de esta zona está atendido. Además se probó en una copia aparte, sin unir ramas, el
+  código de esta rama junto con el de las otras siete: sin errores de tipos en esta zona y con sus 205 pruebas pasando.
 
 ## Qué falta, en este orden
 
-1. **Comprobar cada arreglo en la app.** En `2026-12-23-debug-panel.md` cada punto sin comprobar dice "pendiente de repetir en la app".
-2. **Dos revisiones de otro agente, una por tema.** Miran solo esa parte y piden cambios solo por pérdida de datos o huecos.
-   - Guardar la meta mensual: `components/dashboard/panel/MonthlyGoalDialog.tsx`, `goal-amount.ts`, `BreakEvenProgress.tsx`.
-   - Permisos: `components/dashboard/panel/use-panel-access.ts`, `DeniedPanel.tsx`, `app/page.tsx`, `app/equilibrium/page.tsx` y
-     `app/marketing/page.tsx`.
-3. **Medir la velocidad** de `main` y de esta rama compiladas para producción, a 360 de ancho, procesador 4 veces más lento y 4G lento.
-4. **Dos pasadas completas seguidas sin errores nuevos**: 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 y 844x390, en claro y
-   oscuro, en español e inglés, con la clínica de prueba, una vacía y una con un solo dato.
-5. **Los cinco usos reales** del encargo, comparando con cómo se veía cada pantalla en `main`.
-6. Completar `2026-12-23-debug-panel.md`, borrar este archivo y correr una sola vez `npm run test:dental`,
-   `npm run typecheck:dental` y `npm run i18n:check:dental`. Lo que ya traía `main`: 10 pruebas rotas y 187 errores de tipos.
+1. Mirar las gráficas a 1280 en oscuro y a 360 con pérdidas, con ceros y con siete cifras.
+2. **Barrido de tamaños**: 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 y 844x390, en claro y oscuro, en español e inglés, con la
+   clínica de prueba, una vacía y una con un solo dato, comparando con cómo se veía en `main`.
+3. **Medir la velocidad** de `main` y de esta rama compiladas para producción, a 360 de ancho, procesador 4 veces más lento y 4G
+   lento, y contar las peticiones.
+4. **Dos pasadas completas seguidas sin errores nuevos.**
+5. **Los cinco usos reales** del encargo.
+6. Completar `2026-12-23-debug-panel.md` (le faltan los arreglos desde el commit `fix(access): keep open what each person could already
+   read` en adelante y quitar los "pendiente de repetir en la app" de lo ya visto), borrar este archivo y correr una sola vez
+   `npm run test:dental`, `npm run typecheck:dental` y `npm run i18n:check:dental`. Lo que ya traía `main`: 10 pruebas rotas y 187
+   errores de tipos.
 7. No se hace PR. La entrega termina con `CHECKPOINT_READY <sha>`.
+
+## Para quien junte las ramas
+
+- Con la rama de cálculo chocan once textos de `messages/es.json` y `messages/en.json`. Cualquiera de las dos versiones funciona. Las de
+  esta rama distinguen singular y plural. En `reports.advanced.revenuePredictions.insufficientData` su número pasa a ser de meses
+  completos con ingresos, así que ahí conviene su frase con el plural de esta.
+- "Todo el tiempo" cuenta los días y los costos desde 2020 hasta que la ruta de ingresos de la zona de cálculo mande desde qué día hay
+  datos. Al juntarlas se corrige solo.
 
 ## Números para comprobar
 
@@ -52,6 +64,7 @@ Con metas propias: $150,000 da 52% y 16 días al ritmo actual con 9 por delante,
 
 ## Cosas que conviene saber
 
+- Un globo de una gráfica se queda quieto si el reloj del navegador de prueba está detenido.
 - `next/dynamic` solo compila si sus opciones van escritas dentro de cada llamada. Tipos y pruebas no lo detectan.
 - El costo variable automático usa los últimos 90 días del reloj del servidor, así que con el reloj simulado sale el 35% por defecto.
 - `messages/en-overrides.json` y `messages/es-overrides.json` le ganan a `en.json` y `es.json`.
