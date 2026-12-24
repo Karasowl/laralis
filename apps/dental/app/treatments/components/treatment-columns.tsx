@@ -90,9 +90,20 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       key: 'price',
       label: t('treatments.fields.price'),
       className: CELL,
-      render: (_value, treatment) => (
-        <div className="whitespace-nowrap text-right font-semibold">{formatCurrency(treatment.price_cents || 0)}</div>
-      ),
+      render: (_value, treatment) => {
+        const balanceCents = getShownBalanceCents(treatment)
+        return (
+          <div className="whitespace-nowrap text-right font-semibold">
+            {formatCurrency(treatment.price_cents || 0)}
+            {/* On a tablet the column that shows what is owed does not fit */}
+            {balanceCents > 0 && (
+              <span className="hidden text-xs font-medium text-amber-700 dark:text-amber-400 md:block lg:hidden">
+                {t('treatments.owes', { amount: formatCurrency(balanceCents) })}
+              </span>
+            )}
+          </div>
+        )
+      },
     }
 
     const status: Column<Treatment> = {
@@ -135,7 +146,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
         return (
           <div className={cn(
             'whitespace-nowrap text-right font-semibold',
-            profitCents >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+            profitCents >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
           )}>
             {formatCurrency(profitCents)}
           </div>
@@ -195,10 +206,14 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
   }, [locale, onDelete, onEdit, onPay, onRefund, onStatusChange, t])
 }
 
+/** Nobody owes a cancelled treatment, nor one that was refunded */
+const getShownBalanceCents = (treatment: Treatment) =>
+  canRegisterTreatmentPayment(treatment) ? getTreatmentOutstandingBalanceCents(treatment) : 0
+
 /** What is still owed and whether there are notes. Touching it shows both in full */
 function NotesCell({ treatment }: { treatment: Treatment }) {
   const t = useTranslations('treatments')
-  const balanceCents = canRegisterTreatmentPayment(treatment) ? getTreatmentOutstandingBalanceCents(treatment) : 0
+  const balanceCents = getShownBalanceCents(treatment)
   const notes = treatment.notes?.trim()
 
   if (balanceCents === 0 && !notes) {
