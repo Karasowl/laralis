@@ -2,11 +2,13 @@
  * The read-only analyses Lara can run. Pure functions: they get the rows and return data.
  * Sales are the completed, non refunded treatments, with the panel's definition of income.
  */
+import { DEFAULT_MIN_STOCK, stockStatus } from '@/app/supplies/components/supply-row'
 import { sameDays } from '@/lib/calc/comparison'
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { parseLocalDate } from '@/lib/date-utils'
+import type { Supply } from '@/lib/types'
 import { inRange, lastDays, periodTotals, treatmentIncome, type DateRange } from '../snapshot/period-totals'
 import { dayOf, round2, type Row } from '../snapshot/rows'
 import { serviceCosts, type CostInputs } from '../snapshot/service-costs'
@@ -161,9 +163,6 @@ export function patientRetention(
   }
 }
 
-// What the Supplies screen assumes when a supply has no minimum
-const DEFAULT_MIN_STOCK = 10
-
 export function suppliesToBuy(
   params: { days_ahead?: number },
   rows: { supplies: Row[]; recipes: Row[]; treatments: Row[] },
@@ -188,14 +187,16 @@ export function suppliesToBuy(
     const usage = used.get(String(supply.id)) ?? 0
     const daysLeft = usage > 0 ? Math.floor(stock / (usage / 30)) : null
     const needed = Math.ceil((usage / 30) * daysAhead)
-    const status =
-      stock <= 0 ? 'out' : stock <= minimum ? 'low' : daysLeft !== null && daysLeft < daysAhead ? 'running_out' : 'ok'
+    // The same warning as the Supplies screen. A zero without one is a supply that nobody counted
+    const warning = stockStatus(supply as Partial<Supply>)
+    const isRunningOut = stock > 0 && daysLeft !== null && daysLeft < daysAhead
+    const status = warning === 'ok' && isRunningOut ? 'running_out' : warning
     return {
       name: String(supply.name ?? ''),
       stock,
       used: usage,
       days_left: stock <= 0 ? null : daysLeft,
-      status: status as 'out' | 'low' | 'running_out' | 'ok',
+      status,
       to_buy: Math.max(0, Math.max(needed, minimum) - stock),
     }
   })

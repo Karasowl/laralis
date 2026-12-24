@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
+// The Supplies screen decides which ones have a warning. This one is a zero that it does not warn about
+vi.mock('@/app/supplies/components/supply-row', async (original) => {
+  const rules = await original<typeof import('@/app/supplies/components/supply-row')>()
+  return { ...rules, stockStatus: (supply: { name?: string }) => (supply.name === 'Algodón' ? 'ok' : rules.stockStatus(supply)) }
+})
 
 import { comparePeriods, forecastIncome, lowMarkupServices, patientRetention, simulatePrices, suppliesToBuy } from './analysis'
 
@@ -135,7 +140,7 @@ describe('suppliesToBuy', () => {
   const rows = {
     supplies: [
       { id: 'a', name: 'Anestesia', stock_quantity: 10, min_stock_alert: 5 },
-      { id: 'b', name: 'Guantes', stock_quantity: 0, min_stock_alert: 5 },
+      { id: 'b', name: 'Guantes', stock_quantity: 0, min_stock_alert: 5, stock_counted: true },
       { id: 'c', name: 'Cemento', stock_quantity: 4, min_stock_alert: 5 },
       { id: 'd', name: 'Sutura', stock_quantity: 500, min_stock_alert: 5 },
     ],
@@ -152,6 +157,11 @@ describe('suppliesToBuy', () => {
       { name: 'Anestesia', stock: 10, used: 20, days_left: 15, status: 'running_out', to_buy: 10 },
     ])
     expect(result.total).toBe(4)
+  })
+
+  it('does not ask to buy what the Supplies screen gives no warning about', () => {
+    const supplies = [{ id: 'a', name: 'Algodón', stock_quantity: 0, min_stock_alert: 5 }]
+    expect(suppliesToBuy({}, { ...rows, supplies }, TODAY)).toMatchObject({ total: 1, items: [] })
   })
 })
 
