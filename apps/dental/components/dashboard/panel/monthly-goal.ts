@@ -44,16 +44,30 @@ export function resolveMonthlyTarget(
   return { targetCents: Math.max(breakEvenCents, suggestedTargetCents), isManual: false }
 }
 
+/** A day with income was worked, even before the calendar of the clinic counts one. */
+const countWorked = (workedDays: number, collectedCents: number) => (
+  collectedCents > 0 ? Math.max(1, workedDays) : workedDays
+)
+
+/** Working days that a gap takes at the real pace, or null while there is no income to measure it. */
+export function daysAtPace(gapCents: number, collectedCents: number, workedDays: number): number | null {
+  // Multiplied first: divided in two steps, 27 days can turn into 28
+  return collectedCents > 0
+    ? Math.ceil((gapCents * countWorked(workedDays, collectedCents)) / collectedCents)
+    : null
+}
+
 /** Points of the goal behind the calendar that turn a warning into an alarm. */
 const FAR_BEHIND_PERCENT = 15
 
 function resolveStatus(
   percent: number,
-  { currentRevenueCents, workedDays, totalWorkDays }: MonthlyGoalInput,
+  { currentRevenueCents, totalWorkDays, ...input }: MonthlyGoalInput,
   targetCents: number
 ): GoalStatus {
   if (percent >= 100) return 'success'
 
+  const workedDays = countWorked(input.workedDays, currentRevenueCents)
   const elapsedPercent = totalWorkDays > 0 ? (workedDays / totalWorkDays) * 100 : 0
   if (elapsedPercent - percent > FAR_BEHIND_PERCENT) return 'danger'
   if (currentRevenueCents <= 0) return 'empty'
@@ -88,9 +102,7 @@ export function summarizeMonthlyGoal(input: MonthlyGoalInput): MonthlyGoalSummar
       : null,
     breakEvenGapCents,
     goalGapCents,
-    daysAtCurrentPace: currentRevenueCents > 0 && workedDays > 0
-      ? Math.ceil((goalGapCents * workedDays) / currentRevenueCents)
-      : null,
+    daysAtCurrentPace: daysAtPace(goalGapCents, currentRevenueCents, workedDays),
     dailyNeededCents: remainingWorkDays > 0 ? Math.ceil(goalGapCents / remainingWorkDays) : 0,
     status: resolveStatus(percent, input, targetCents),
   }

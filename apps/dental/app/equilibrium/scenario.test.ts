@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
+import { summarizeMonthlyGoal } from '@/components/dashboard/panel/monthly-goal'
 import { baseScenario, evaluateScenario, isSameScenario, parseScenarioForm, scenarioToForm } from './scenario'
 
 // $40,000 of fixed costs with 20% of variable cost: the break-even point is $50,000
@@ -57,6 +58,20 @@ describe('evaluateScenario', () => {
   it('has no pace to project while nothing was collected', () => {
     const result = evaluateScenario(data, 0, baseScenario(data, null))
     expect(result).toMatchObject({ status: 'pending', daysToTarget: null, dailyNeededCents: 600_000 })
+  })
+
+  it('gives the same days as the panel for the same month', () => {
+    // $75,000 are missing after $25,000 in 9 days: 27 days, although 75000 / (25000 / 9) goes a hair over
+    const goal = { fixedCostsCents: 0, breakEvenCents: 0, suggestedTargetCents: 0, workDays: 26, remainingWorkDays: 17 }
+    const month = { ...data, ...goal, workedDays: 9 }
+    expect(evaluateScenario(month, 2_500_000, baseScenario(month, 10_000_000)).daysToTarget).toBe(27)
+    expect(summarizeMonthlyGoal({
+      ...goal,
+      manualGoalCents: 10_000_000,
+      currentRevenueCents: 2_500_000,
+      workedDays: 9,
+      totalWorkDays: 26,
+    }).daysAtCurrentPace).toBe(27)
   })
 
   it('counts the days left with the simulated ones', () => {

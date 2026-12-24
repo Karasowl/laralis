@@ -1,4 +1,5 @@
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
+import { daysAtPace } from '@/components/dashboard/panel/monthly-goal'
 import { currentMonthRange } from '@/components/dashboard/panel/panel-period'
 import { EquilibriumCalculator } from '@/hooks/use-equilibrium'
 import { estimateConfiguredWorkingDaysInRange } from '@/lib/calc/dates'
@@ -66,12 +67,7 @@ export function evaluateScenario(
     scenario.safetyMarginPercentage,
     manualTargetCents || undefined
   )
-  const { revenueGapCents, daysToBreakEven } = EquilibriumCalculator.calculateProgress(
-    currentRevenueCents,
-    result.monthlyTargetCents,
-    result.dailyTargetCents,
-    days.worked
-  )
+  const revenueGapCents = Math.max(0, result.monthlyTargetCents - currentRevenueCents)
 
   const isUnreachable = numbers.fixedCostsCents > 0 && result.contributionMargin <= 0
   const status: ScenarioStatus = isUnreachable
@@ -91,7 +87,7 @@ export function evaluateScenario(
       ? (currentRevenueCents / result.monthlyTargetCents) * 100
       : 0,
     /** At the real pace. Null while nothing was collected, there is no pace yet. */
-    daysToTarget: currentRevenueCents > 0 ? daysToBreakEven : null,
+    daysToTarget: daysAtPace(revenueGapCents, currentRevenueCents, days.worked),
     dailyNeededCents: Math.ceil(revenueGapCents / Math.max(1, days.remaining)),
     remainingWorkingDays: days.remaining,
     status,

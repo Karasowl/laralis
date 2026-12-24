@@ -98,6 +98,20 @@ describe('summarizeMonthlyGoal', () => {
     }
   })
 
+  it('has a pace since the first income, even before the calendar counts a working day', () => {
+    // A clinic that opens 10 days a month, on the 1st
+    const firstDay = { ...base, manualGoalCents: 9_100_000, workedDays: 0, totalWorkDays: 10, remainingWorkDays: 10 }
+
+    expect(summarizeMonthlyGoal({ ...firstDay, currentRevenueCents: 910_000 })).toMatchObject({
+      status: 'ontrack',
+      daysAtCurrentPace: 9,
+    })
+    expect(summarizeMonthlyGoal({ ...firstDay, currentRevenueCents: 700_000 })).toMatchObject({
+      status: 'warning',
+      daysAtCurrentPace: 12,
+    })
+  })
+
   it('neither praises nor alarms while the month begins without income', () => {
     const noIncome = { ...base, currentRevenueCents: 0 }
 
