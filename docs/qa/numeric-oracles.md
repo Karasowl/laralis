@@ -260,7 +260,8 @@ es la unica cuenta que debe usarse.
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
 | Proximo mes y trimestre | Lo que se facturaria si los meses que vienen se parecen a los ultimos | Promedio de hasta 12 meses completos, sin el mes de apertura si fue a medias | `lib/calc/predictions.ts`, `lib/analytics.ts` |
-| Al cierre del ano | Lo ya facturado en el ano mas lo que falta, al promedio de los meses completos | Facturado + promedio x (parte del mes que falta + meses que faltan) | `lib/analytics.ts` |
+| Al cierre del ano | Lo ya facturado en el ano mas lo que falta, al promedio de los meses completos | Facturado + promedio x (parte del mes que falta + meses que faltan). Hoy cuenta como dia que falta hasta el primer tratamiento completado | `lib/analytics.ts` |
+| Flecha del pronostico | Si el ultimo mes completo facturo mas o menos que el anterior | Facturado / dias del mes sin domingos, de los dos meses. Se mueve con 10% de diferencia | `lib/calc/predictions.ts` |
 | Rango esperado y confianza | Que tan distintos han sido los meses entre si | Desviacion de los meses completos | `lib/calc/predictions.ts` |
 | Servicios mas rentables | Los que dejan mas por cada peso de costo, solo si dejan algo | La misma ganancia de Rentabilidad | `lib/analytics.ts` |
 | Servicios en declive | Los que se hacen menos en la segunda mitad del periodo | Tratamientos por dia abierto. Una semana sin nadie son vacaciones. Pide 25% menos y el doble de lo que explica el azar | `lib/calc/service-trend.ts` |
@@ -277,7 +278,7 @@ es la unica cuenta que debe usarse.
 | LTV | Lo que paga una persona en promedio en toda su historia | Facturado historico / pacientes atendidos | `lib/calc/marketing-summary.ts` |
 | Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos marcados como convertidos, o cuyo telefono es de alguien atendido despues de escribir. Sin contactos, registrados que vinieron | `lib/calc/marketing-summary.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos | Cobrado a los pacientes nuevos de la campana. El gasto sin campana se reparte entre las que no tienen gasto propio | `lib/calc/channel-roi.ts` |
-| Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, desde que abrio la clinica | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
+| Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, dentro de las fechas elegidas | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
 
 Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpenseFilter` en `lib/calc/marketing.ts`.
 

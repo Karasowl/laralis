@@ -238,8 +238,9 @@ Con datos ficticios, comparando la pantalla con la cuenta independiente. Se repi
 5. **Un insumo que sube de precio.** De $50 a $90 la porción: el mes pasado no se movió y solo el tratamiento nuevo usa el costo
    nuevo.
 
-Después se repitió la comparación con la copia privada de los datos reales, mes por mes, por semana, trimestre, año y todo el
-tiempo. No quedó ninguna diferencia.
+La comparación también se hizo dos veces con la copia privada de los datos reales. La primera, mes por mes, por semana,
+trimestre, año y todo el tiempo. La última, con el código final, en los meses más recientes, el año y el rango que cruza dos
+años. No quedó ninguna diferencia.
 
 ## Errores encontrados en archivos de otra zona
 
