@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
-import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
       }
       const { clinicId, userId } = clinicContext;
       const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.view');
-      if (forbidden) return forbidden;
+      if (forbidden) return permissionError();
 
       if (shouldReturnConvexData('services')) {
         return NextResponse.json(await listServicesWithCost(clinicId, search));
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
       }
       const { clinicId, userId } = clinicContext;
       const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.create');
-      if (forbidden) return forbidden;
+      if (forbidden) return permissionError();
 
       const invalid = (message: string) => NextResponse.json({ error: 'Validation failed', message }, { status: 400 });
       const duplicated = () =>

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { readJson } from '@/lib/validation'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error'
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import {
@@ -169,7 +169,7 @@ export async function POST(request: NextRequest) {
       clinicContext.clinicId,
       'services.set_prices'
     )
-    if (forbidden) return forbidden
+    if (forbidden) return permissionError()
 
     // Convex-only write path: supabaseAdmin is unreachable, so the cost-context
     // reads and the final upsert must go through the Convex bridge instead.
@@ -266,7 +266,7 @@ export async function GET(request: NextRequest) {
       clinicContext.clinicId,
       'financial_reports.view'
     )
-    if (forbidden) return forbidden
+    if (forbidden) return permissionError()
 
     // Convex read branch (flag-gated). Auth + clinic access already enforced above
     // via resolveClinicContext + forbiddenIfMissingPermission, so the Convex bridge

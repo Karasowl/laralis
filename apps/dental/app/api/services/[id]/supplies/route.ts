@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
-import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { readJson } from '@/lib/validation';
@@ -33,7 +33,7 @@ export async function GET(
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.view');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldReturnConvexData('services')) {
       const service = await getConvexDocumentByLegacyId('services', params.id) as ImportedRecord | null
@@ -136,7 +136,7 @@ export async function POST(
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     // Verify service exists and belongs to clinic
     let service: any = null
@@ -269,7 +269,7 @@ export async function DELETE(
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     const { supply_id } = body;
     

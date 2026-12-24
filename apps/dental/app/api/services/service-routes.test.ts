@@ -8,6 +8,7 @@ const CLINIC = 'clinic-a'
 let tables: Record<string, Row[]> = {}
 let failing: string | null = null
 let signedIn = true
+let allowed = true
 const calls: string[] = []
 const upsert = vi.fn()
 const patch = vi.fn()
@@ -32,7 +33,9 @@ vi.mock('@/lib/clinic', () => ({
       ? { clinicId: requestedClinicId || CLINIC, userId: 'u' }
       : { error: { status: 401, message: 'Unauthorized' } },
 }))
-vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/permissions', () => ({
+  forbiddenIfMissingPermission: async () => (allowed ? null : Response.json({ error: 'Forbidden' }, { status: 403 })),
+}))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
   shouldCompareConvexData: () => false,
@@ -64,6 +67,7 @@ const saved = () => patch.mock.calls.find(([table]) => table === 'services')?.[2
 beforeEach(() => {
   failing = null
   signedIn = true
+  allowed = true
   calls.length = 0
   for (const mock of [upsert, patch, remove]) mock.mockClear()
   tables = {
@@ -326,4 +330,21 @@ it('explains in the language of the person that something broke inside', async (
   for (const answer of answers) {
     expect([answer.status, (await answer.json()).message]).toEqual([500, 'unexpected'])
   }
+})
+
+it('says in the language of the person that the role cannot do it', async () => {
+  allowed = false
+  const resina = { params: { id: 'resina' } }
+  const answers = [
+    await GET(request('GET')),
+    await create({}),
+    await update({ name: 'Otra' }),
+    await DELETE(request('DELETE'), resina),
+    await GET_COST(request('GET'), resina),
+    await SAVE_LINE(request('POST', { supply_id: 'guantes', qty: 1 }), resina),
+  ]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).message]).toEqual([403, 'description'])
+  }
+  expect(calls).toEqual([])
 })

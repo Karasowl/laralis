@@ -219,3 +219,11 @@ it('explains in the language of the person that something broke inside', async (
     expect([answer.status, (await answer.json()).error]).toEqual([500, 'supplies.errors.unexpected'])
   }
 })
+
+it('says in the language of the person that the role cannot do it', async () => {
+  allowed = () => false
+  const answers = [await GET(send('GET', '?type=supplies')), await create('supplies', 'Resinas'), await rename('orto', 'Otra'), await remove('orto')]
+  for (const answer of answers) {
+    expect([answer.status, (await answer.json()).error]).toEqual([403, 'permissions.denied.description'])
+  }
+})

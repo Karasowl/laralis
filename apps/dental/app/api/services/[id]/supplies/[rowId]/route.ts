@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import type { ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
-import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
@@ -36,7 +36,7 @@ export async function DELETE(
     }
     const { clinicId, userId } = ctx;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldUseConvexOnlyWritePath('services')) {
       const [recipeLine, service] = await Promise.all([
@@ -138,7 +138,7 @@ export async function PUT(
     }
     const { clinicId, userId } = ctx;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldUseConvexOnlyWritePath('services')) {
       const [recipeLine, service] = await Promise.all([

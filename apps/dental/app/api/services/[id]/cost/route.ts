@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import type { ServiceWithCost } from '@/lib/types';
 import { cookies } from 'next/headers';
-import { clinicError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId } from '@/lib/convex/server';
@@ -31,7 +31,7 @@ export async function GET(
     }
     const { clinicId, userId } = clinicContext;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldReturnConvexData('services')) {
       const service = await getConvexDocumentByLegacyId('services', params.id) as Record<string, any> | null

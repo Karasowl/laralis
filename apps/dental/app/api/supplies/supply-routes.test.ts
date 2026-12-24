@@ -6,6 +6,7 @@ type Row = Record<string, any>
 const { A, B } = vi.hoisted(() => ({ A: '00000000-0000-4000-8000-00000000000a', B: '00000000-0000-4000-8000-00000000000b' }))
 const tables: Record<string, Row[]> = {}
 let signedIn = true
+let allowed = true
 const rowOf = (table: string, id: string) => (tables[table] ?? []).find((row) => row.id === id)
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
@@ -19,7 +20,9 @@ vi.mock('@/lib/clinic', () => ({
       ? { clinicId: requestedClinicId || A, userId: 'u' }
       : { error: { status: 401, message: 'Unauthorized' } },
 }))
-vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
+vi.mock('@/lib/permissions', () => ({
+  forbiddenIfMissingPermission: async () => (allowed ? null : Response.json({ error: 'Forbidden' }, { status: 403 })),
+}))
 vi.mock('@/lib/notifications/product-push', () => ({ sendLowStockAlertPush: vi.fn() }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
@@ -63,6 +66,7 @@ const saved = (id: string) => rowOf('supplies', id)
 
 beforeEach(() => {
   signedIn = true
+  allowed = true
   tables.supplies = [
     structuredClone(gloves),
     { ...gloves, id: 'lidocaine', name: 'Anestesia lidocaína', price_cents: 115000, portions: 50 },
@@ -257,4 +261,12 @@ it('says in the language of the person that the session ended', async () => {
   for (const answer of [await GET(send('GET')), await create(), await edit('gloves'), await remove('gloves')]) {
     expect([answer.status, (await answer.json()).error]).toEqual([401, 'auth.errors.sessionError'])
   }
+})
+
+it('says in the language of the person that the role cannot do it', async () => {
+  allowed = false
+  for (const answer of [await GET(send('GET')), await create(), await edit('gloves'), await remove('gloves')]) {
+    expect([answer.status, (await answer.json()).message]).toEqual([403, 'permissions.denied.description'])
+  }
+  expect(tables.supplies).toHaveLength(3)
 })
