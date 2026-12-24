@@ -16,8 +16,7 @@ El encargo completo y sus reglas están en el mensaje con el que se abrió la se
 
 ## Qué falta, en este orden
 
-1. **Medir la velocidad** de `main` y de esta rama compiladas para producción, a 360 de ancho, procesador 4 veces más lento y 4G
-   lento, y contar las peticiones.
+1. La velocidad ya se midió y está en la sección 9 del documento.
 2. **Dos pasadas completas seguidas sin errores nuevos.** El barrido de tamaños ya se hizo: 320, 360, 390, 430, 768, 1024, 1280, 1440,
    1920 y 844x390, en claro y oscuro, en español e inglés, con la clínica de prueba, una vacía y una con un solo dato.
 3. **Los cinco usos reales** del encargo.

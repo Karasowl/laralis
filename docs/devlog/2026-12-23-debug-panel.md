@@ -17,7 +17,8 @@ Palabras que se repiten abajo:
 - **Meta sugerida**: el punto de equilibrio más un colchón de 20%. Son $90,092.30.
 - **CAC**: lo que cuesta en publicidad cada paciente nuevo.
 - **ROAS**: pesos que regresan por cada peso de publicidad.
-- **Red lenta**: la app abierta con el procesador cuatro veces más lento y la velocidad de un 4G malo.
+- **Red lenta**: la app compilada para producción, a 360 de ancho, con el procesador cuatro veces más lento, la
+  velocidad de un 4G malo y la memoria del navegador vacía.
 
 ## 1. Números del resumen
 
@@ -296,7 +297,9 @@ Palabras que se repiten abajo:
   1.04 a 3.7 cuando el mínimo para leer es 4.5.
 - **Causa:** cada archivo escogía su tono, casi siempre sin versión para el modo oscuro.
 - **Qué cambió:** `panel/tones.ts` tiene un solo juego de tonos para los dos modos.
-- **Cómo se comprobó:** pendiente de repetir en la app (GR-19).
+- **Cómo se comprobó:** se midió el contraste de todos los textos de la zona, en los dos modos y con tres clínicas.
+  Queda en 4.2 el gris claro sobre fondos de color en el modo claro, que sale del tema de la app y ya está corregido en
+  la rama de las piezas comunes.
 
 ### 4.8 Con el teclado no se podía leer el monto de cada día
 - **Qué veía la persona:** ninguna gráfica recibía el foco, y el monto de cada día no está escrito en otro lugar.
@@ -315,7 +318,8 @@ Palabras que se repiten abajo:
   columnas. En el teléfono los renglones no podían partirse.
 - **Qué cambió:** las cuatro columnas empiezan a 1280. En el teléfono, el monto que no cabe baja completo a su propio
   renglón.
-- **Cómo se comprobó:** pendiente de repetir en la app (RS-16).
+- **Cómo se comprobó:** se midió cada tarjeta en diez tamaños, de 320 a 1920 y con el teléfono acostado, en español y en
+  inglés. Ningún monto sale de su tarjeta ni se corta, tampoco con siete cifras.
 
 ### 4.10 Los montos del eje no eran los de sus líneas
 - **Qué veía la persona:** en Ingresos vs Gastos por semana, el eje decía $17 mil, $26 mil y $34 mil con líneas a la
@@ -400,7 +404,8 @@ Palabras que se repiten abajo:
   modo oscuro, y montos fuera de su tarjeta a 320.
 - **Causa:** tonos sin versión oscura y renglones que no bajaban de línea.
 - **Qué cambió:** mismos tonos que el resto y renglones que se acomodan.
-- **Cómo se comprobó:** pendiente de repetir en la app (RC-14).
+- **Cómo se comprobó:** con nombres de 35 letras y siete cifras, a 320, 360 y 1024 los nombres salen completos y ningún
+  monto sale de su tarjeta.
 
 ## 7. Marketing
 
@@ -456,7 +461,7 @@ Palabras que se repiten abajo:
   las frases terminaban en "Cada...".
 - **Causa:** cinco columnas a un ancho donde el menú ya ocupa 256 px, y textos cortados a dos líneas.
 - **Qué cambió:** las columnas dependen del espacio que hay y las frases salen completas.
-- **Cómo se comprobó:** pendiente de repetir en la app (MK-17).
+- **Cómo se comprobó:** a 768, 1024 y 1280 ningún monto toca a otro y las frases salen completas.
 
 ### 7.7 Una cita futura ya contaba como paciente nuevo
 - **Qué veía la persona:** el 20 de mayo, con $3,000.00 de publicidad, un paciente atendido y dos citas para el 28 y el
@@ -551,26 +556,44 @@ Palabras que se repiten abajo:
 ## 9. Velocidad
 
 ### 9.1 El panel pedía todo de las cuatro pestañas
-- **Qué veía la persona:** en un teléfono con red lenta, (pendiente de medir: segundos) hasta ver los ingresos del mes.
-- **Causa:** `app/page.tsx` tenía 893 líneas y cargaba al abrir los datos y las gráficas de las cuatro pestañas. La
-  lista de clínicas se pedía 14 veces, los permisos 4 y los costos fijos 4.
-- **Qué cambió:** cada pestaña pide lo suyo cuando se abre, cada dato se pide una vez y las gráficas se bajan después de
-  los números, en un hueco del tamaño final. `app/page.tsx` quedó en 122 líneas. El código que se baja al abrir pasó de
-  437 a 307 kB.
-- **Cómo se comprobó:** pendiente de repetir en la app (VELOCIDAD).
+- **Qué veía la persona:** en un teléfono con red lenta, primero un ingreso falso de $0.00 y 7.4 segundos hasta ver el
+  verdadero. Cada cambio de mes volvía a pedir todo.
+- **Causa:** `app/page.tsx` tenía 893 líneas y al abrir cargaba los datos y las gráficas de las cuatro pestañas. La
+  lista de clínicas se pedía 8 veces, y los costos fijos, los activos y el horario, 3 veces cada uno.
+- **Qué cambió:** cada pestaña pide lo suyo cuando se abre y cada dato se pide una vez. El código de las gráficas baja
+  mientras se lee la sesión, que es cuando la red está libre, y mientras llega su lugar ya tiene el tamaño final.
+  `app/page.tsx` quedó en 140 líneas. El código que se baja antes de pintar pasó de 437 a 308 kB.
+- **Cómo se comprobó:** con red lenta, tres veces cada versión.
 
-### 9.2 /reports se quedaba en blanco
-- **Qué veía la persona:** de medio segundo a siete segundos de pantalla vacía antes de llegar al panel.
-- **Causa:** la redirección se hacía en el navegador, después de bajar todo el código.
+| Al abrir | Antes | Ahora |
+|---|---|---|
+| Primera pintura | 4.6 s | 4.0 s |
+| Ingreso del mes a la vista | 7.4 s | 6.4 s |
+| Gráficas dibujadas | 7.5 s | 6.8 s |
+| Todo listo | 8.4 s | 6.8 s |
+| Peticiones | 46 | 23 |
+| Peticiones al cambiar de mes | 25 a 30 | 10 a 11 |
+| Clínica nueva y vacía, todo listo | 8.4 s | 7.1 s |
+
+Los primeros cuatro segundos se van en bajar el código común de la app y en leer la sesión, que son de otras zonas.
+Punto de equilibrio tarda lo mismo que antes, 6.3 segundos.
+
+### 9.2 /reports tardaba en llegar al panel
+- **Qué veía la persona:** con red lenta, el título del panel tardaba 5.9 segundos y el ingreso 8.2.
+- **Causa:** la redirección se hacía en el navegador, después de bajar el código de una pantalla que no se usa.
 - **Qué cambió:** la hace el servidor, sin pasar por la pantalla de carga.
-- **Cómo se comprobó:** pendiente de repetir en la app (MK-33).
+- **Cómo se comprobó:** el título sale a los 4.7 segundos y el ingreso a los 6.9.
 
-### 9.3 Las pestañas brincaban en el teléfono
-- **Qué veía la persona:** al pasar de Resumen a otra pestaña, los filtros bajaban de dos renglones a uno y las pestañas
-  subían 40 px, justo bajo el dedo.
-- **Causa:** el resumen tiene tres filtros y las demás pestañas uno.
-- **Qué cambió:** en el teléfono los filtros guardan siempre el lugar de dos renglones.
-- **Cómo se comprobó:** pendiente de repetir en la app (BRINCO).
+### 9.3 La página brincaba
+- **Qué veía la persona:** en el teléfono, al pasar de Resumen a otra pestaña, los filtros bajaban de dos renglones a
+  uno y las pestañas subían 40 px, justo bajo el dedo. Al cargar, la tarjeta de la meta empujaba 40 px las tarjetas de
+  abajo.
+- **Causa:** el resumen tiene tres filtros y las demás pestañas uno. El hueco de la meta era más bajo que la tarjeta.
+- **Qué cambió:** las demás pestañas guardan la altura que tenían los filtros en el resumen, y el hueco de la meta mide
+  lo mismo que la tarjeta.
+- **Cómo se comprobó:** de 320 a 768 las pestañas se quedan en el mismo lugar, también con una agrupación elegida, y al
+  cargar no se mueve nada de esta zona. En una clínica sin costos fijos la tarjeta de la meta es más alta en el teléfono
+  y todavía empuja 36 px, una sola vez.
 
 ## 10. Permisos
 

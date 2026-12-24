@@ -6,7 +6,7 @@ import { usePanelQuery } from './use-panel-query'
 const shared = vi.hoisted(() => ({
   data: null as { value: number } | null,
   loading: false,
-  finish: (_: { success: boolean; data?: unknown; error?: string }) => {},
+  finish: (() => {}) as (answer: { success: boolean; data?: unknown; error?: string }) => void,
 }))
 vi.mock('@/hooks/use-api', () => ({
   useApi: () => ({
