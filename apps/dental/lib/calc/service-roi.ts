@@ -199,15 +199,20 @@ export function buildRoiAnalysis(
     }
   })
 
-  // Calculate medians for classification
-  const salesValues = servicesWithoutCategory.map(s => s.total_sales)
-  const profitPerSaleValues = servicesWithoutCategory.map(s => s.avg_profit_per_sale_cents)
+  // Calculate medians for classification. Services that no longer exist are not one
+  // service, and nobody can promote them or change their price.
+  const rankedServices = servicesWithoutCategory.filter(s => s.service_id !== UNKNOWN_SERVICE_ID)
+  const salesValues = rankedServices.map(s => s.total_sales)
+  const profitPerSaleValues = rankedServices.map(s => s.avg_profit_per_sale_cents)
 
   const medianSales = calculateMedian(salesValues)
   const medianProfitPerSale = calculateMedian(profitPerSaleValues)
 
   // Classify services
   const services: ServiceROI[] = servicesWithoutCategory.map(service => {
+    if (service.service_id === UNKNOWN_SERVICE_ID) {
+      return { ...service, category: 'review' as const, category_label: service.service_name }
+    }
     const category = classifyService(service, medianSales, medianProfitPerSale)
     return {
       ...service,
@@ -228,16 +233,17 @@ export function buildRoiAnalysis(
     ? Math.round((totalProfitCents / totalCostCents) * 100)
     : null
 
-  const topProfitService = services[0] || null
-  const topProfitPerSaleService = [...services].sort((a, b) =>
+  const existing = services.filter(s => s.service_id !== UNKNOWN_SERVICE_ID)
+  const topProfitService = existing[0] || null
+  const topProfitPerSaleService = [...existing].sort((a, b) =>
     b.avg_profit_per_sale_cents - a.avg_profit_per_sale_cents
   )[0] || null
-  const topFrequencyService = [...services].sort((a, b) =>
+  const topFrequencyService = [...existing].sort((a, b) =>
     b.total_sales - a.total_sales
   )[0] || null
 
-  const hiddenGems = services.filter(s => s.category === 'gem')
-  const needsReview = services.filter(s => s.category === 'review')
+  const hiddenGems = existing.filter(s => s.category === 'gem')
+  const needsReview = existing.filter(s => s.category === 'review')
 
   return {
     services,

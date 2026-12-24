@@ -72,6 +72,19 @@ describe('service profitability', () => {
     expect(totals.total_revenue_cents).toBe(240000)
   })
 
+  it('does not rank or recommend the services that no longer exist', () => {
+    const { services, insights } = analyze([
+      row(), row({ id: 't-2' }), row({ id: 't-3' }),
+      row({ id: 't-4', service_id: 'deleted', services: null, price_cents: 900000 }),
+    ])
+
+    expect(services[0].service_id).toBe(UNKNOWN_SERVICE_ID)
+    expect(services[0].category_label).toBe('Servicio eliminado')
+    expect(insights.hidden_gems).toEqual([])
+    expect(insights.needs_review).toEqual([])
+    expect(insights.top_profit_service?.service_id).not.toBe(UNKNOWN_SERVICE_ID)
+  })
+
   it('reads the minutes of treatments that only have duration_minutes', () => {
     const { services } = analyze([row({ minutes: null, duration_minutes: 30 })])
     expect(services[0].total_cost_cents).toBe(10000)
