@@ -79,7 +79,7 @@ export function PermissionGate({
 }: PermissionGateProps) {
   const t = useTranslations('permissions');
   const tCommon = useTranslations('common');
-  const { canAll, canAny, loading, error, refetch } = usePermissions();
+  const { canAll, canAny, loading, error } = usePermissions();
 
   if (loading) {
     return null;
@@ -100,7 +100,8 @@ export function PermissionGate({
         icon={<WifiOff className="h-8 w-8" />}
         title={t('unknown.title')}
         description={t('unknown.description')}
-        action={<Button variant="outline" onClick={() => refetch()}>{tCommon('retry')}</Button>}
+        // The menu and the data of the page asked for the same list, so everything is read again
+        action={<Button variant="outline" onClick={() => window.location.reload()}>{tCommon('retry')}</Button>}
       />
     );
   }
