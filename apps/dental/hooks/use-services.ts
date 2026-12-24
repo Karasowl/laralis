@@ -60,9 +60,19 @@ export function useServices(_options: UseServicesOptions = {}) {
     revalidateOnFocus: true,
   })
 
-  const applyDiscount = useCallback(
-    (service: Service, discount: ServiceDiscount) => handleUpdate(service.id, discountFields(discount)),
+  // Each service says its clinic, because the cookie may be the one of another open tab
+  const updateService = useCallback(
+    (service: Service, changes: Record<string, unknown>) => handleUpdate(service.id, { ...changes, clinic_id: service.clinic_id }),
     [handleUpdate]
+  )
+  const deleteService = useCallback(
+    (service: Service) => handleDelete(`${service.id}?clinicId=${service.clinic_id}`),
+    [handleDelete]
+  )
+
+  const applyDiscount = useCallback(
+    (service: Service, discount: ServiceDiscount) => updateService(service, discountFields(discount)),
+    [updateService]
   )
 
   /** Returns true when every service took the discount. Trying again is safe. */
@@ -74,7 +84,7 @@ export function useServices(_options: UseServicesOptions = {}) {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify(discountFields(discount)),
+          body: JSON.stringify({ ...discountFields(discount), clinic_id: service.clinic_id }),
         }).catch(() => null)
         if (!response?.ok) failed.push(service)
       }))
@@ -98,8 +108,8 @@ export function useServices(_options: UseServicesOptions = {}) {
 
     fetchServices: refresh, // SWR uses refresh instead of fetchItems
     createService: handleCreate,
-    updateService: handleUpdate,
-    deleteService: handleDelete,
+    updateService,
+    deleteService,
     applyDiscount,
     applyDiscountToAll,
   }

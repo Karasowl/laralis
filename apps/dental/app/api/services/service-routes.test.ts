@@ -24,7 +24,10 @@ vi.mock('next-intl/server', () => ({
       has: (key: string) => /^[a-z_.]+$/i.test(key) && key.includes('.'),
     }),
 }))
-vi.mock('@/lib/clinic', () => ({ resolveClinicContext: async () => ({ clinicId: CLINIC, userId: 'u' }) }))
+vi.mock('@/lib/clinic', () => ({
+  // The cookie says CLINIC
+  resolveClinicContext: async ({ requestedClinicId }: Row) => ({ clinicId: requestedClinicId || CLINIC, userId: 'u' }),
+}))
 vi.mock('@/lib/permissions', () => ({ forbiddenIfMissingPermission: async () => null }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
@@ -48,8 +51,8 @@ import { DELETE, PUT } from './[id]/route'
 import { GET as GET_COST } from './[id]/cost/route'
 import { POST as SAVE_LINE } from './[id]/supplies/route'
 
-const request = (method: string, body?: unknown) =>
-  new NextRequest('http://localhost/api/services', { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const request = (method: string, body?: unknown, query = '') =>
+  new NextRequest(`http://localhost/api/services${query}`, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 const create = (body: object) => POST(request('POST', { name: 'Corona', est_minutes: 60, ...body }))
 const update = (body: object, id = 'resina') => PUT(request('PUT', body), { params: { id } })
 const saved = () => patch.mock.calls.find(([table]) => table === 'services')?.[2] as Row
@@ -207,11 +210,18 @@ describe('POST /api/services', () => {
 })
 
 describe('DELETE /api/services/[id]', () => {
-  const destroy = (id = 'resina') => DELETE(request('DELETE'), { params: { id } })
+  const destroy = (id = 'resina', query = '') => DELETE(request('DELETE', undefined, query), { params: { id } })
 
   it('removes the service and then its recipe', async () => {
     expect((await destroy()).status).toBe(200)
     expect(calls).toEqual(['delete services', 'delete service_supplies', 'delete service_supplies', 'delete service_supplies'])
+  })
+
+  it('counts the clinic of the request more than the cookie, which another tab may have moved', async () => {
+    expect((await destroy('ajena')).status).toBe(404)
+    expect((await destroy('ajena', '?clinicId=clinic-b')).status).toBe(200)
+    expect((await destroy('resina', '?clinicId=clinic-b')).status).toBe(404)
+    expect(calls).toEqual(['delete services'])
   })
 
   it('counts every treatment that uses it', async () => {

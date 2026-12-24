@@ -49,7 +49,7 @@ export async function GET(
 ): Promise<NextResponse> {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({ requestedClinicId: request.nextUrl.searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }
@@ -253,7 +253,7 @@ export async function DELETE(
 ): Promise<NextResponse> {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({ requestedClinicId: request.nextUrl.searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }

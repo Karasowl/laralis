@@ -77,7 +77,7 @@ export default function ServicesPage() {
   }
 
   const save = async (payload: Record<string, unknown>) => {
-    const saved = selected ? await updateService(selected.id, payload) : await createService(payload)
+    const saved = selected ? await updateService(selected, payload) : await createService(payload)
     if (saved) returnToSetup()
     return saved
   }
@@ -85,7 +85,7 @@ export default function ServicesPage() {
   const confirmDelete = async () => {
     if (!selected) return
     setDeleting(true)
-    await deleteService(selected.id)
+    await deleteService(selected)
     setDeleting(false)
     close()
   }
