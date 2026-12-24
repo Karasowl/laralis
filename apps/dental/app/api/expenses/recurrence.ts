@@ -35,7 +35,6 @@ export function dueDateAfterEdit(before: Repetition, after: Repetition, lastCrea
   const following = (from: string) =>
     nextDueDate(from, after.recurrence_interval, after.recurrence_day, after.expense_date)
   const sameInterval = before.recurrence_interval === after.recurrence_interval
-  const yearly = after.recurrence_interval === 'yearly'
 
   let created = lastCreated
   const pending = repeats(before) ? before.next_recurrence_date : null
@@ -43,16 +42,18 @@ export function dueDateAfterEdit(before: Repetition, after: Repetition, lastCrea
     let createdUntil = before.recurrence_interval === 'weekly'
       ? addDays(pending, -7)
       : addMonthsPgStyle(pending, before.recurrence_interval === 'yearly' ? -12 : -1)
-    // From May to August, every year moves three months
-    if (yearly && sameInterval) {
-      createdUntil = addMonthsPgStyle(createdUntil, (monthOf(after.expense_date) - monthOf(before.expense_date)) % 12)
+    // From May to August, every year moves three months. From May to April of the next year, one month back
+    if (after.recurrence_interval === 'yearly' && sameInterval) {
+      const sameYear = before.expense_date.slice(0, 4) === after.expense_date.slice(0, 4)
+      const months = monthOf(after.expense_date) - monthOf(before.expense_date)
+      createdUntil = addMonthsPgStyle(createdUntil, sameYear ? months : months - 12 * Math.round(months / 12))
     }
     // The person can move the date of an expense that was created, but not the pending one
     if (sameInterval || !created || createdUntil > created) created = createdUntil
   }
 
-  // It was monthly by mistake: the months already created do not say its day of the year
-  const startsOver = yearly && !sameInterval
+  // It was weekly or monthly by mistake: a copy created then is not the one of its month or its year
+  const startsOver = !sameInterval && after.recurrence_interval !== 'weekly'
   let due = following(!startsOver && created && created > after.expense_date ? created : after.expense_date)
   while (startsOver && created && due <= created) due = following(due)
 

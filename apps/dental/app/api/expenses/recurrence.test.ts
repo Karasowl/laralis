@@ -19,6 +19,8 @@ describe('dueDateAfterEdit', () => {
     ['the end of the year before', '2025-01-05', '2024-12-20', '2026-12-20'],
     ['the beginning of the next year', '2025-12-20', '2026-01-05', '2028-01-05'],
     ['the right year', '2016-05-10', '2025-05-10', '2027-05-10'],
+    ['a few days before the copy of that year', '2025-05-10', '2026-04-28', '2027-04-28'],
+    ['almost a year before', '2025-05-10', '2024-06-10', '2027-06-10'],
   ])('moves the next year together with the date when it is corrected to %s', (_name, wrong, right, next) => {
     const before = { ...insurance, expense_date: wrong, next_recurrence_date: `2027${wrong.slice(4)}` }
     expect(dueDateAfterEdit(before, { ...before, expense_date: right }, `2026${wrong.slice(4)}`)).toBe(next)
@@ -31,6 +33,15 @@ describe('dueDateAfterEdit', () => {
     const before = { ...rent, expense_date, next_recurrence_date }
     const lastCreated = `${next_recurrence_date.slice(0, 6)}${Number(next_recurrence_date[6]) - 1}-15`
     expect(dueDateAfterEdit(before, { ...before, recurrence_interval: 'yearly' }, lastCreated)).toBe(next)
+  })
+
+  it.each([
+    ['2026-03-10', '2026-04-14', '2026-04-07', '2026-04-10'],
+    ['2026-03-30', '2026-04-13', '2026-04-06', '2026-04-30'],
+  ])('does not skip a month when it was weekly by mistake (%s)', (expense_date, next_recurrence_date, lastCreated, next) => {
+    const before = { is_recurring: true, recurrence_interval: 'weekly', expense_date, next_recurrence_date }
+    const after = { ...before, recurrence_interval: 'monthly', recurrence_day: Number(expense_date.slice(8)) }
+    expect(dueDateAfterEdit(before, after, lastCreated)).toBe(next)
   })
 
   it('does not create the past months of an old expense that never repeated', () => {
