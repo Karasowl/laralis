@@ -154,10 +154,10 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const planned = startDate && endDate
       ? plannedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
       : null
-    const forPeriod = (monthlyCents: number) => planned
-      ? prorateMonthlyAmountForRange(monthlyCents, planned.from, planned.to)
-      : monthlyCents
-    const configuredFixedCents = forPeriod(monthlyConfiguredFixedCents)
+    // Cost by cost, the same cents as the comparison of planned and actual costs
+    const configuredFixedCents = planned
+      ? sum(fixedCosts.map(row => prorateMonthlyAmountForRange(row.amount_cents || 0, planned.from, planned.to)))
+      : monthlyConfiguredFixedCents
     // A chair bought today does not wear out the months before
     const depreciationCents = planned
       ? sum(assets.map(asset => {
