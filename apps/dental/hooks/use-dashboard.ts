@@ -228,7 +228,9 @@ const compare = (current: number, previous: number) => ({
 })
 
 // Main hook following Dependency Inversion
-export function useDashboard(options: UseDashboardOptions = {}): DashboardState {
+export function useDashboard(
+  options: UseDashboardOptions = {}
+): DashboardState & { refetch: () => Promise<void> } {
   const {
     clinicId,
     period = 'month',
@@ -391,5 +393,5 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
     })
   }, [clinicId, chartGranularity, chartEndpoint, fetchAll])
 
-  return state
+  return { ...state, refetch: () => loadDashboardData() }
 }
