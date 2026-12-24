@@ -9,8 +9,9 @@ let clock = 0
 let missingPermissions: string[] = []
 /** What the query in Convex answers for a page of the list */
 let convexPage: Row = {}
-/** Something that happens while a change is on its way to the database */
+/** Something that happens while a change, or a new row, is on its way to the database */
 let beforePatch = async () => {}
+let beforeUpsert = async () => {}
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/clinic', () => ({
@@ -43,6 +44,7 @@ vi.mock('@/lib/convex/server', () => ({
   },
   getConvexTreatmentsPage: async () => convexPage,
   upsertConvexDocumentByLegacyId: async (table: string, id: string, row: Row) => {
+    await beforeUpsert()
     const existing = (tables[table] ??= []).find((candidate) => candidate.id === id)
     if (existing) Object.assign(existing, row)
     else tables[table].push({ ...row, _creationTime: ++clock })
@@ -108,7 +110,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-06-10T18:00:00Z'))
   for (const table of Object.keys(tables)) delete tables[table]
   missingPermissions = []
-  beforePatch = async () => {}
+  beforePatch = beforeUpsert = async () => {}
   convexPage = { data: [], pagination: { total: 0, truncated: false } }
   tables.patients = [
     { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
@@ -276,6 +278,15 @@ describe('creating a treatment', () => {
 
     await create({ ...done, patient_id: OTHER_PATIENT, status: 'pending' })
     expect(firstVisits()).toEqual([null, null])
+  })
+
+  it('says that it failed when the database does not answer', async () => {
+    beforeUpsert = async () => { throw new Error('Too many reads') }
+
+    const response = await create({})
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ error: 'Internal server error' })
   })
 
   it('registers a service that uses no supplies, like a first visit', async () => {

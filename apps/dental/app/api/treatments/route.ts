@@ -566,7 +566,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      return createTreatmentsInConvex(
+      // With the await, a failure halfway reaches the catch below instead of leaving without an answer
+      return await createTreatmentsInConvex(
         clinicId,
         payloadBody,
         treatmentCount,
