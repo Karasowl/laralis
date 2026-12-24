@@ -27,7 +27,10 @@ export function TreatmentSummary({ filtered, overall, dates, hasFilters, loading
   const periodLabel = preset === 'allTime'
     ? undefined
     : t(`filters.datePresets.${preset === 'custom' ? 'customRange' : preset}`)
-  const show = (value: string) => loading ? <Skeleton className="h-7 w-24" /> : value
+  const show = (value: string) => loading
+    ? <Skeleton className="h-7 w-24" />
+    // Five cards in a row leave no room in a laptop for the size of the others, and a million was cut
+    : <span className="xl:text-xl 2xl:text-2xl">{value}</span>
 
   return (
     <SummaryCards

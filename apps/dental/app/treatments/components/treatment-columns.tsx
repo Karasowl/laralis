@@ -29,6 +29,8 @@ interface TreatmentActions {
 
 /** Less side space than the shared table, so a laptop shows every column at once */
 const CELL = 'lg:px-3'
+/** From 1024 the side menu takes the room that the screen gained, so it still shows what a tablet does */
+const LAPTOP_CELL = `${CELL} hidden xl:table-cell`
 
 export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatusChange }: TreatmentActions) {
   const t = useTranslations()
@@ -49,7 +51,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
         const day = treatment.treatment_date?.slice(0, 10)
         return (
           <div className="flex items-center justify-end gap-2 md:justify-start">
-            <Calendar className="h-4 w-4 flex-shrink-0 text-muted-foreground lg:hidden 2xl:block" />
+            <Calendar className="h-4 w-4 flex-shrink-0 text-muted-foreground md:hidden 2xl:block" />
             <div className="flex flex-col whitespace-nowrap">
               {/* One date saved wrong used to leave the whole list blank */}
               <span>{isCalendarDate(day) ? formatDay.format(parseLocalDate(day)) : t('common.notAvailable')}</span>
@@ -98,7 +100,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
             {formatCurrency(treatment.price_cents || 0)}
             {/* On a tablet the column that shows what is owed does not fit */}
             {balanceCents > 0 && (
-              <span className="hidden text-xs font-medium text-amber-700 dark:text-amber-400 md:block lg:hidden">
+              <span className="hidden text-xs font-medium text-amber-700 dark:text-amber-400 md:block xl:hidden">
                 {t('treatments.owes', { amount: formatCurrency(balanceCents) })}
               </span>
             )}
@@ -126,24 +128,22 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
     const notes: Column<Treatment> = {
       key: 'notes',
       label: t('treatments.fields.notes'),
-      hideOnTablet: true,
-      className: CELL,
+      className: LAPTOP_CELL,
       render: (_value, treatment) => <NotesCell treatment={treatment} />,
     }
 
     const minutes: Column<Treatment> = {
       key: 'minutes',
       label: t('fields.duration'),
-      hideOnTablet: true,
-      className: CELL,
+      // The first one to go when the screen is a little short
+      className: `${CELL} hidden min-[1360px]:table-cell`,
       render: (value) => <span className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</span>,
     }
 
     const profit: Column<Treatment> = {
       key: 'profit',
       label: t('treatments.fields.profit'),
-      hideOnTablet: true,
-      className: CELL,
+      className: LAPTOP_CELL,
       render: (_value, treatment) => {
         const profitCents = getTreatmentProfitCents(treatment)
         if (profitCents === null) return null
