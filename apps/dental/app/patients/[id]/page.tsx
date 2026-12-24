@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -17,6 +17,7 @@ import {
   User,
   type LucideIcon,
 } from 'lucide-react'
+import { SWRConfig } from 'swr'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,7 +26,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
-import { useApi } from '@/hooks/use-api'
+import { useSwrApi } from '@/hooks/use-swr-api'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
 import { formatCurrency } from '@/lib/money'
 import { useAllowed } from '@/lib/patients/use-allowed'
@@ -34,20 +35,36 @@ import type { Patient } from '@/lib/types'
 import { cn, getLocalDateISO } from '@/lib/utils'
 import { usePatientDate } from '../use-patient-date'
 
+/**
+ * The patient is forgotten when the visit ends. With the shared memory, a phone just corrected in the
+ * list came back as it was until the answer arrived.
+ */
+const VISIT_MEMORY = { provider: () => new Map() }
+
 export default function PatientDetailPage() {
-  const t = useTranslations()
   const patientId = String(useParams()?.id ?? '')
-  const endpoint = withClinic(`/api/patients/${patientId}`, useClinicId())
-  const { data, error, execute } = useApi<{ data: Patient }>(endpoint)
+  // These stay in the shared memory, where every change that is saved reaches them
   const history = useTreatments({ autoLoad: false, patientId })
+
+  return (
+    <SWRConfig value={VISIT_MEMORY}>
+      <PatientRecord patientId={patientId} history={history} />
+    </SWRConfig>
+  )
+}
+
+function PatientRecord({ patientId, history }: { patientId: string; history: History }) {
+  const t = useTranslations()
+  const endpoint = withClinic(`/api/patients/${patientId}`, useClinicId())
+  const { data, error, loading, refresh } = useSwrApi<{ data: Patient }>(endpoint, {
+    // The one before could be another patient
+    keepPreviousData: false,
+    // Or the screen would go back and forth between the error and loading by itself
+    shouldRetryOnError: false,
+  })
   const isAllowed = useAllowed()
 
-  useEffect(() => {
-    void execute({ showErrorToast: false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpoint])
-
-  if (!data && !error) {
+  if (loading) {
     return (
       <AppLayout>
         <div className="flex h-96 items-center justify-center text-muted-foreground">{t('common.loading')}</div>
@@ -55,8 +72,8 @@ export default function PatientDetailPage() {
     )
   }
 
-  if (!data) {
-    const isGone = error === 'patient_not_found'
+  const isGone = error === 'patient_not_found'
+  if (!data || isGone) {
     return (
       <AppLayout>
         <EmptyState
@@ -66,7 +83,7 @@ export default function PatientDetailPage() {
           title={t(isGone ? 'patients.notFound' : 'patients.load_failed_title')}
           description={t(isGone ? 'patients.errors.not_found' : 'treatments.loadFailedDescription')}
           action={isGone ? <BackButton /> : (
-            <Button onClick={() => execute({ showErrorToast: false })}>{t('treatments.retry')}</Button>
+            <Button onClick={() => refresh()}>{t('treatments.retry')}</Button>
           )}
         />
       </AppLayout>
