@@ -169,7 +169,7 @@ export default function TreatmentsPage() {
       key: 'patient_id',
       label: t('treatments.filters.patient'),
       type: 'multi-select',
-      options: toPatientOptions(patients),
+      options: toPatientOptions(patients).sort((a, b) => a.label.localeCompare(b.label, 'es')),
     },
     { key: 'price_cents', label: t('treatments.fields.price'), type: 'number-range' },
     { key: 'has_balance', label: t('treatments.filters.hasBalance'), type: 'boolean' },

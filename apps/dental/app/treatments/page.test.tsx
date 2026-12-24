@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { summarizeTreatments } from '@/convex/treatmentList'
 import type { Patient, Treatment, useTreatments } from '@/hooks/use-treatments'
@@ -143,4 +143,14 @@ describe('an appointment of the calendar that takes long to arrive', () => {
 
     expect(screen.getByRole('heading', { name: 'treatments.newTreatment' })).toBeDefined()
   })
+})
+
+it('offers the patients to filter by in the order of the alphabet', async () => {
+  const names = ['Zoe', 'Ñusta', 'Norma', 'Álvaro', 'Óscar', 'Ana']
+  list = listWith({ patients: names.map((name) => ({ id: name, first_name: name, last_name: '' })) })
+  open()
+  fireEvent.click(screen.getByRole('button', { name: 'treatments.filters.patient' }))
+
+  const options = within(await screen.findByRole('dialog')).getAllByRole('button')
+  expect(options.map(({ textContent }) => textContent)).toEqual(['Álvaro', 'Ana', 'Norma', 'Ñusta', 'Óscar', 'Zoe'])
 })
