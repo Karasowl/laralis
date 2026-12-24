@@ -68,17 +68,32 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Security headers
+  experimental: {
+    // What the server sends for a screen is only its frame, the same for everybody: the data comes
+    // from /api. Keeping it for five minutes saves asking for it each time that a person comes back.
+    staleTimes: { dynamic: 300 },
+  },
   async headers() {
     return [
       {
         source: '/:path*',
         headers: securityHeaders,
       },
+      {
+        // Every screen of the app starts by asking for the session. This way it travels at the same
+        // time as the code, instead of after it.
+        source: '/:path((?!api/|_next/|auth/|book/|invite/|terms|privacy).*)',
+        has: [{ type: 'header', key: 'sec-fetch-dest', value: 'document' }],
+        headers: [
+          { key: 'Link', value: '</api/permissions/session>; rel=preload; as=fetch; crossorigin=use-credentials' },
+        ],
+      },
     ];
   },
-  // Improve HMR reliability on WSL/Windows-mounted drives by enabling polling
   webpack: (config, { dev }) => {
+    // With AUTH_BACKEND=convex nobody calls it, and this lets the bundle leave it out.
+    config.module.rules.push({ test: /lib[\\/]supabase[\\/]browser-client\.ts$/, sideEffects: false });
+    // Improve HMR reliability on WSL/Windows-mounted drives by enabling polling
     if (dev) {
       config.watchOptions = {
         // Check for changes every 1s; helps when file watchers are unreliable

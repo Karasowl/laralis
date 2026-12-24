@@ -11,21 +11,7 @@ import {
   isConvexAuthEnabled,
   verifyConvexSessionToken,
 } from './lib/auth/convex-session';
-
-// Shared public-path list (used by both the supabase and convex middleware paths).
-const PUBLIC_PATHS = [
-  '/auth/login',
-  '/auth/register',
-  '/auth/forgot-password',
-  '/auth/reset-password',
-  '/auth/convex-reset-password',
-  '/auth/callback',
-  '/auth/logout',
-  '/auth/verify-email',
-  '/terms',
-  '/privacy',
-  '/book', // Public booking pages
-];
+import { isEntryPath, isPublicPath } from './lib/auth/route-access';
 
 /**
  * Rate limiting lives in the Vercel Firewall, not here.
@@ -204,8 +190,7 @@ async function supabaseMiddleware(request: NextRequest) {
   //   }
   // }
 
-  // Public paths that don't require authentication
-  const isPublicPath = PUBLIC_PATHS.some(path => pathname.startsWith(path));
+  const isPublic = isPublicPath(pathname);
   const isOnboarding = pathname === '/onboarding';
   const isSetup = pathname.startsWith('/setup');
   const workspaceLifecycleSelect = 'id, status, onboarding_completed';
@@ -315,19 +300,13 @@ async function supabaseMiddleware(request: NextRequest) {
     withTimeout<any[] | null>(getAccessibleWorkspaces(userId), null, WORKSPACE_LOOKUP_TIMEOUT_MS);
 
   // If no user and trying to access protected route
-  if (!authUser && !isPublicPath) {
+  if (!authUser && !isPublic) {
     const redirectUrl = new URL('/auth/login', request.url);
     redirectUrl.searchParams.set('redirectTo', pathname);
     return NextResponse.redirect(redirectUrl);
   }
 
-  // If has user and trying to access auth pages (except logout/callback/reset-password/verify-email/book)
-  if (authUser && isPublicPath &&
-      !pathname.includes('/logout') &&
-      !pathname.includes('/callback') &&
-      !pathname.includes('/reset-password') &&
-      !pathname.includes('/verify-email') &&
-      !pathname.startsWith('/book')) {
+  if (authUser && isEntryPath(pathname)) {
     // Check if user has workspace (cached check). If the lookup could not resolve,
     // send them home and let the page layer figure out the lifecycle screen.
     const workspaces = await getAccessibleWorkspacesOrUnknown(authUser.id);
@@ -349,7 +328,7 @@ async function supabaseMiddleware(request: NextRequest) {
 
   // If authenticated and not in onboarding, check for workspace
   // Do not bounce away from setup while the just-created workspace propagates.
-  if (authUser && !isPublicPath && !isOnboarding && !isSetup) {
+  if (authUser && !isPublic && !isOnboarding && !isSetup) {
     const cookieWs = request.cookies.get('workspaceId')?.value
 
     // Only check database if no workspace cookie exists
@@ -386,29 +365,23 @@ async function gateConvexAuthenticatedRoute(
   if (pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname.includes('.')) {
     return;
   }
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
   const authed = knownAuthenticated ?? await convexAuth.isAuthenticated();
 
-  if (!authed && !isPublic) {
+  if (!authed && !isPublicPath(pathname)) {
     return nextjsMiddlewareRedirect(request, '/auth/login');
   }
-
-  if (
-    authed &&
-    isPublic &&
-    !pathname.includes('/logout') &&
-    !pathname.includes('/callback') &&
-    !pathname.includes('/reset-password') &&
-    !pathname.includes('/verify-email') &&
-    !pathname.startsWith('/book')
-  ) {
+  if (authed && isEntryPath(pathname)) {
     return nextjsMiddlewareRedirect(request, '/');
   }
 }
 
+// By default the library takes any `?code=` for one of its own sign-in links. The app has none, and
+// Google Calendar comes back with one: the session was closed and the calendar was never connected.
+const convexAuthOptions = { shouldHandleCode: false };
+
 const convexMiddleware = convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
   return gateConvexAuthenticatedRoute(request, convexAuth);
-});
+}, convexAuthOptions);
 
 // Dual mode accepts three session states in order: @convex-dev/auth, the HMAC
 // Convex cookie handled by supabaseMiddleware, and finally Supabase. Wrapping the
@@ -420,7 +393,7 @@ const dualMiddleware = convexAuthNextjsMiddleware(async (request, { convexAuth }
     return gateConvexAuthenticatedRoute(request, convexAuth, true);
   }
   return supabaseMiddleware(request);
-});
+}, convexAuthOptions);
 
 export default function middleware(request: NextRequest, event: NextFetchEvent) {
   const authBackend = getAuthBackend();
@@ -445,5 +418,8 @@ export const config = {
     // so this match is a no-op there.
     '/api/auth',
     '/api/auth/:path*',
+    // The session of the browser. Passing through here renews it when it has expired, so a tab that
+    // slept for more than an hour goes on without signing in again.
+    '/api/permissions/session',
   ],
 };
