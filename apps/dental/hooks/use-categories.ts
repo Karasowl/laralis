@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { useApi } from '@/hooks/use-api'
 
 export type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets'
@@ -22,9 +24,28 @@ interface CategoriesResponse {
 }
 
 export function useCategories(type: CategoryType) {
+  const t = useTranslations()
   const categoriesApi = useApi<CategoriesResponse>(`/api/categories?type=${type}&active=true`, { autoFetch: true })
 
   const refresh = () => categoriesApi.get()
+
+  /** When the server refuses the change it says why, for example that the name is already taken. */
+  const send = async (path: string, init: RequestInit, noAnswer?: string): Promise<boolean> => {
+    const response = await fetch(`/api/categories${path}?type=${type}`, { ...init, credentials: 'include' }).catch(() => null)
+    if (response?.ok) {
+      await categoriesApi.get()
+      return true
+    }
+    const reason = (await response?.json().catch(() => null))?.error ?? noAnswer
+    if (reason) toast.error(reason)
+    return false
+  }
+
+  const withBody = (method: string, body: object): RequestInit => ({
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 
   const createCategory = async (name: string) => {
     const code = String(name)
@@ -32,34 +53,14 @@ export function useCategories(type: CategoryType) {
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
-    const res = await categoriesApi.post(
-      { name, code, is_active: true },
-      { showSuccessToast: true, successMessage: 'Category created successfully', updateState: false }
-    )
-    if (res.success) await categoriesApi.get()
-    return !!res.success
+    const created = await send('', withBody('POST', { name, code, is_active: true }), t('services.categoryError'))
+    if (created) toast.success(t('services.categoryCreated'))
+    return created
   }
 
-  const updateCategory = async (id: string, name: string) => {
-    try {
-      const res = await fetch(`/api/categories/${id}?type=${type}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
-        body: JSON.stringify({ name })
-      })
-      if (!res.ok) return false
-      await categoriesApi.get()
-      return true
-    } catch { return false }
-  }
+  const updateCategory = (id: string, name: string) => send(`/${id}`, withBody('PUT', { name }))
 
-  const deleteCategory = async (id: string) => {
-    try {
-      const res = await fetch(`/api/categories/${id}?type=${type}`, { method: 'DELETE', credentials: 'include' })
-      if (!res.ok) return false
-      await categoriesApi.get()
-      return true
-    } catch { return false }
-  }
+  const deleteCategory = (id: string) => send(`/${id}`, { method: 'DELETE' })
 
   // Extract the array from the nested data structure
   const categoriesArray = Array.isArray(categoriesApi.data)
