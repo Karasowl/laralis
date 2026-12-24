@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import enOverrides from '@/messages/en-overrides.json'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
+import { BulkDiscountModal } from './BulkDiscountModal'
 import { ServicesTable } from './ServicesTable'
 
 // The shared setup mocks next-intl. Here the real texts are under test.
@@ -31,24 +33,30 @@ const service = (name: string, est_minutes: number) => ({
 const check = service('Revisión', 1)
 const filling = service('Resina', 45)
 
+const renderIn = (locale: 'es' | 'en', screenPart: ReactElement) =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale] as unknown as AbstractIntlMessages} timeZone="America/Mexico_City">
+      {screenPart}
+    </NextIntlClientProvider>
+  )
+
 function show(locale: 'es' | 'en', size: 'phone' | 'desktop', services = [check, filling]) {
   window.matchMedia = vi.fn().mockReturnValue({
     matches: size === 'phone',
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })
-  render(
-    <NextIntlClientProvider locale={locale} messages={MESSAGES[locale] as unknown as AbstractIntlMessages} timeZone="America/Mexico_City">
-      <ServicesTable
-        services={services}
-        categories={categories}
-        loading={false}
-        onManageSupplies={vi.fn()}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onApplyDiscount={vi.fn()}
-      />
-    </NextIntlClientProvider>
+  renderIn(
+    locale,
+    <ServicesTable
+      services={services}
+      categories={categories}
+      loading={false}
+      onManageSupplies={vi.fn()}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
+      onApplyDiscount={vi.fn()}
+    />
   )
 }
 
@@ -90,5 +98,18 @@ describe.each([
     fireEvent.click(screen.getAllByRole('button', { name: MESSAGES[locale].services.filters.category })[0])
     const options = Array.from(screen.getByRole('dialog').querySelectorAll('button'), (option) => option.textContent)
     expect(options).toEqual([...texts.shared, 'Cirugía láser'].sort((a, b) => a.localeCompare(b)))
+  })
+})
+
+describe.each([
+  ['es', ['1 servicio', 'Volverá a su precio normal'], ['2 servicios', 'Volverán a su precio normal']],
+  ['en', ['1 service ', 'It will go back to its regular price'], ['2 services', 'They will go back to their regular price']],
+] as const)('taking the discount off all in %s', (locale, one, several) => {
+  it.each([[one], [several]])('says %s', (sentences) => {
+    // The browser of the tests does not have it
+    Element.prototype.scrollIntoView = vi.fn()
+    const discounted = [check, filling].slice(0, sentences === one ? 1 : 2).map((row) => ({ ...row, discount_type: 'percentage', discount_value: 10 }))
+    renderIn(locale, <BulkDiscountModal open services={discounted} onOpenChange={vi.fn()} onApply={vi.fn()} />)
+    for (const sentence of sentences) expect(screen.getByRole('dialog').textContent).toContain(sentence)
   })
 })

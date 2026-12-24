@@ -1846,7 +1846,7 @@
     "bulk_discount_description": "Change the discount of all the services at once",
     "bulk_discount_replaces": "{count, plural, one {# service already has a discount} other {# services already have a discount}}. The new one replaces it.",
     "bulk_discount_removes": "{count, plural, one {The discount of # service will be removed} other {The discount of # services will be removed}}",
-    "bulk_discount_removes_description": "They will go back to their regular price. This action cannot be undone.",
+    "bulk_discount_removes_description": "{count, plural, one {It will go back to its regular price} other {They will go back to their regular price}}. This action cannot be undone.",
     "bulk_discount_free": "{count, plural, one {# service will cost {price}} other {# services will cost {price}}}",
     "bulk_discount_below_cost": "{count, plural, one {# service will be priced below its cost} other {# services will be priced below their cost}}",
     "discount_free": "The final price will be {price}. The service will be free.",

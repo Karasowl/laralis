@@ -20,7 +20,7 @@ export function BulkDiscountModal({ services, ...state }: BulkDiscountModalProps
     discount_type === 'none' && discounted > 0 ? (
       <DiscountNotice tone="warning">
         <p className="font-medium">{t('bulk_discount_removes', { count: discounted })}</p>
-        <p>{t('bulk_discount_removes_description')}</p>
+        <p>{t('bulk_discount_removes_description', { count: discounted })}</p>
       </DiscountNotice>
     ) : (
       <DiscountNotice tone="warning">
