@@ -66,7 +66,7 @@ async function completeInConvex(clinicIds: string[], today: string) {
  * Cron endpoint to auto-complete past appointments.
  * Only affects clinics that have auto_complete_appointments enabled.
  *
- * Schedule: 1 0 * * * (daily at 00:01 UTC, 18:01 in Mexico)
+ * Schedule: 1 6 * * * (daily at 06:01 UTC, 00:01 in Mexico)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
@@ -106,8 +106,7 @@ export async function GET(request: NextRequest) {
 
     const clinicIds = clinics.map(c => c.id)
 
-    // Today in the clinic. It runs at 18:01 in Mexico, when UTC is already in the next day and
-    // would complete the appointments of tonight before they happen
+    // Today in the clinic and not in UTC, which would complete the appointments of tonight before they happen
     const today = getClinicToday()
 
     if (shouldUseConvexOnlyWritePath('treatments')) {

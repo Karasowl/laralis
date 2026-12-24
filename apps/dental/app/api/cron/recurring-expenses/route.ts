@@ -20,7 +20,7 @@ const recurringExpenseSchema = z.object({
  * Cron endpoint to process recurring expenses.
  * Creates new expense entries for recurring expenses that are due.
  *
- * Schedule: 5 0 * * * (daily at 00:05 UTC, which is still the day before in the clinic)
+ * Schedule: 5 6 * * * (daily at 06:05 UTC, 00:05 in Mexico, so the expense is there when the day starts)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
