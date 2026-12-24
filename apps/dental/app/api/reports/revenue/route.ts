@@ -94,8 +94,11 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       Math.max(1, Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86_400_000) + 1)
 
     if (shouldReturnConvexData('treatments')) {
-      const convexTreatments = (await listConvexDocumentsByClinic('treatments', clinicId, 10000))
-        .map((row: ImportedRecord) => normalizeConvexRecord(row))
+      const [treatmentRows, expenseRows] = await Promise.all([
+        listConvexDocumentsByClinic('treatments', clinicId, 10000),
+        listConvexDocumentsByClinic('expenses', clinicId, 10000),
+      ])
+      const convexTreatments = treatmentRows.map((row: ImportedRecord) => normalizeConvexRecord(row))
 
       // Replicate Supabase filters: status === 'completed' and treatment_date within [startISO, endISO]
       // (treatment_date is YYYY-MM-DD so lexicographic comparison matches gte/lte semantics)
@@ -108,8 +111,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
       const count = completedPaid.length
-      const datesOf = (rows: ImportedRecord[]) => rows.map(row => String(row.treatment_date || '').slice(0, 10))
-      const completedDates = datesOf(convexTreatments.filter(row => row.status === 'completed'))
+      const completedDates = convexTreatments
+        .filter(row => row.status === 'completed')
+        .map(row => String(row.treatment_date || '').slice(0, 10))
       // Days that have not come yet, or before the first patient, do not lower the average
       const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
@@ -118,7 +122,11 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       })
       const planned = plannedCostsPeriod({ from: startISO, to: endISO }, {
         today: todayISO,
-        firstRecord: firstRecordDate(datesOf(convexTreatments), todayISO),
+        // The same first record as the planned costs of the dashboard
+        firstRecord: firstRecordDate([
+          ...convexTreatments.map(row => row.treatment_date as string),
+          ...expenseRows.map((row: ImportedRecord) => row.expense_date),
+        ], todayISO),
       })
       const days = countDays(elapsed.from, elapsed.to)
 
