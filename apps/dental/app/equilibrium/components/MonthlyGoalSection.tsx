@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { TrendingUp, Calculator, Shield } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FitAmount } from '@/components/dashboard/panel/FitAmount'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import type { Scenario, evaluateScenario } from '../scenario'
 import { SectionTitle } from './SectionTitle'
@@ -44,7 +45,7 @@ export function MonthlyGoalSection({ scenario, result }: MonthlyGoalSectionProps
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             <p className="break-words text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-              {amount(result.monthlyTargetCents)}
+              <FitAmount amount={amount(result.monthlyTargetCents)} />
             </p>
             {hasTarget && <p className="mt-1 text-xs text-muted-foreground">{targetNote}</p>}
           </CardContent>
@@ -58,7 +59,9 @@ export function MonthlyGoalSection({ scenario, result }: MonthlyGoalSectionProps
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <p className="break-words text-2xl font-bold tabular-nums">{amount(result.dailyTargetCents)}</p>
+            <p className="break-words text-2xl font-bold tabular-nums">
+              <FitAmount amount={amount(result.dailyTargetCents)} />
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {t('sections.workDaysOfMonth', { days: scenario.workDays })}
             </p>
@@ -73,13 +76,14 @@ export function MonthlyGoalSection({ scenario, result }: MonthlyGoalSectionProps
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="break-words text-2xl font-bold tabular-nums">{amount(result.safetyMarginCents)}</span>
-              {hasTarget && (
-                <span className="text-sm tabular-nums text-muted-foreground">
-                  ({result.safetyMarginPercentage.toFixed(1)}%)
-                </span>
-              )}
+            <p className="break-words text-2xl font-bold tabular-nums">
+              <FitAmount amount={amount(result.safetyMarginCents)}>
+                {hasTarget && (
+                  <span className="ml-2 whitespace-nowrap text-sm font-normal text-muted-foreground">
+                    ({result.safetyMarginPercentage.toFixed(1)}%)
+                  </span>
+                )}
+              </FitAmount>
             </p>
             {hasTarget && <p className="mt-1 text-xs text-muted-foreground">{marginNote}</p>}
           </CardContent>

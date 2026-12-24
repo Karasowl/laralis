@@ -9,6 +9,7 @@ import type { CampaignROI } from '@/hooks/use-campaign-roi'
 import { cn } from '@/lib/utils'
 import { CampaignInsights } from './marketing/CampaignInsights'
 import { totalCampaigns } from './marketing/marketing-view'
+import { FitAmount } from './panel/FitAmount'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { BADGE_TONES, TEXT_TONES, roiTone, type Tone } from './panel/tones'
 
@@ -73,7 +74,9 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {label}
                 </dt>
-                <dd className={cn('break-words text-lg font-bold tabular-nums', TEXT_TONES[tone])}>{value}</dd>
+                <dd className={cn('break-words text-lg font-bold tabular-nums', TEXT_TONES[tone])}>
+                  <FitAmount amount={value} />
+                </dd>
               </div>
             ))}
           </dl>
@@ -126,11 +129,15 @@ export function MarketingROITable({ campaigns, isNew = false }: MarketingROITabl
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{t('table.investment')}</dt>
-                    <dd className="break-words font-medium tabular-nums">{format(campaign.investmentCents)}</dd>
+                    <dd className="break-words font-medium tabular-nums">
+                      <FitAmount amount={format(campaign.investmentCents)} />
+                    </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{t('table.revenue')}</dt>
-                    <dd className="break-words font-medium tabular-nums">{format(campaign.revenueCents)}</dd>
+                    <dd className="break-words font-medium tabular-nums">
+                      <FitAmount amount={format(campaign.revenueCents)} />
+                    </dd>
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{t('table.patients')}</dt>

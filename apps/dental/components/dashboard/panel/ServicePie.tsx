@@ -8,6 +8,7 @@ import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ChartTooltip } from './ChartTooltip'
+import { FitAmount } from './FitAmount'
 import { buildServiceSlices, type ServiceAmount } from './service-slices'
 
 interface ServicePieProps {
@@ -152,9 +153,9 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
             </Button>
           </div>
           <dl className="mt-2 grid grid-cols-2 gap-4">
-            <div>
+            <div className="min-w-0">
               <dt className="text-sm text-muted-foreground">{valueLabel}</dt>
-              <dd className="break-words text-lg font-semibold tabular-nums">{write(active.value)}</dd>
+              <dd className="break-words text-lg font-semibold tabular-nums"><FitAmount amount={write(active.value)} /></dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">{shareLabel}</dt>

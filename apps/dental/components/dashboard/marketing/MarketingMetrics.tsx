@@ -6,6 +6,7 @@ import { DollarSign, Target, TrendingUp, Users, type LucideIcon } from 'lucide-r
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
+import { FitAmount } from '../panel/FitAmount'
 import { HelpTip } from '../panel/HelpTip'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { BADGE_TONES, type Tone } from '../panel/tones'
@@ -44,7 +45,7 @@ function Metric({ icon: Icon, color, label, help, value, badge, note }: {
             <h3 className="text-xs text-muted-foreground sm:text-sm">{label}</h3>
             <HelpTip label={label} className="mt-0.5">{help}</HelpTip>
           </div>
-          <p className="break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p>
+          <p className="break-words text-lg font-bold tabular-nums sm:text-xl"><FitAmount amount={value} /></p>
           {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
       </CardContent>

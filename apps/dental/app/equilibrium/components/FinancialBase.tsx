@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { DollarSign, Target } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FitAmount } from '@/components/dashboard/panel/FitAmount'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import type { ScenarioStatus } from '../scenario'
 import { ScenarioNote } from './ScenarioNote'
@@ -34,7 +35,7 @@ export function FinancialBase({ fixedCostsCents, breakEvenRevenueCents, status }
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <p className="break-words text-2xl font-bold tabular-nums">{format(fixedCostsCents)}</p>
+            <p className="break-words text-2xl font-bold tabular-nums"><FitAmount amount={format(fixedCostsCents)} /></p>
             <p className="mt-1 text-xs text-muted-foreground">{t('sections.monthlyFixedWithDepreciation')}</p>
           </CardContent>
         </Card>
@@ -48,7 +49,7 @@ export function FinancialBase({ fixedCostsCents, breakEvenRevenueCents, status }
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             <p className="break-words text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
-              {missing ? tCommon('notAvailable') : format(breakEvenRevenueCents)}
+              <FitAmount amount={missing ? tCommon('notAvailable') : format(breakEvenRevenueCents)} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{t('minimum_revenue')}</p>
           </CardContent>

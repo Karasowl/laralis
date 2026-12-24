@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { calculatePercentageChange } from '@/lib/calc/metrics'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
+import { FitAmount } from '../panel/FitAmount'
 import { HelpTip } from '../panel/HelpTip'
 import { KeyboardChart } from '../panel/KeyboardChart'
 import { usePanelCurrency } from '../panel/PanelCurrency'
@@ -130,7 +131,7 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
         <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-center sm:grid-cols-3 md:grid-cols-1 2xl:grid-cols-3">
           <div className="min-w-0">
             <dt className="text-sm text-muted-foreground">{t('ad_spend')}</dt>
-            <dd className="break-words text-xl font-bold tabular-nums">{format(view.spendCents)}</dd>
+            <dd className="break-words text-xl font-bold tabular-nums"><FitAmount amount={format(view.spendCents)} /></dd>
             <dd className="mt-1 text-xs text-muted-foreground">
               {t('new_patients_count', { count: view.newPatients })}
             </dd>
@@ -138,7 +139,7 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
           <div className="min-w-0">
             <dt className="text-sm text-muted-foreground">{t('period_cac')}</dt>
             <dd className={cn('break-words text-xl font-bold tabular-nums', TEXT_TONES[tone])}>
-              {view.cacCents === null ? tCommon('notAvailable') : format(view.cacCents)}
+              <FitAmount amount={view.cacCents === null ? tCommon('notAvailable') : format(view.cacCents)} />
             </dd>
             <dd className="mt-1 text-xs text-muted-foreground">{t('period_cac_formula')}</dd>
           </div>
@@ -148,7 +149,7 @@ export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps)
               <HelpTip label={t('cac_target')}>{t('cac_target_help')}</HelpTip>
             </dt>
             <dd className="break-words text-xl font-bold tabular-nums">
-              {targetCents > 0 ? format(targetCents) : tCommon('notAvailable')}
+              <FitAmount amount={targetCents > 0 ? format(targetCents) : tCommon('notAvailable')} />
             </dd>
             {difference !== null && (
               <dd className="mt-1 text-xs text-muted-foreground">

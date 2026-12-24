@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import type { ROIAnalysis } from '@/app/api/analytics/service-roi/route'
+import { FitAmount } from './panel/FitAmount'
 import { FormulaHelp, HelpTip } from './panel/HelpTip'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { formatPeriod } from './panel/period-text'
@@ -87,7 +88,7 @@ export function ServiceROIAnalysis({ data }: { data: ROIAnalysis }) {
           }
         >
           <p className={cn(value, totals.total_profit_cents < 0 ? TEXT_TONES.bad : TEXT_TONES.good)}>
-            {format(totals.total_profit_cents)}
+            <FitAmount amount={format(totals.total_profit_cents)} />
           </p>
         </SummaryCard>
         <SummaryCard

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import type { BreakEvenNumbers } from './panel/break-even'
+import { FitAmount } from './panel/FitAmount'
 import { FormulaHelp, HelpTip, type FormulaHelpData } from './panel/HelpTip'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { comparePatientPace, perDayText, planPatients } from './panel/monthly-goal'
@@ -83,8 +84,9 @@ function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, n
             </HelpTip>
           </div>
           <p className="break-words text-lg font-bold tabular-nums sm:text-xl lg:text-2xl">
-            {value}
-            {perDay && <span className="ml-1 text-xs font-normal text-muted-foreground sm:text-sm">/{perDay}</span>}
+            <FitAmount amount={value}>
+              {perDay && <span className="ml-1 text-xs font-normal text-muted-foreground sm:text-sm">/{perDay}</span>}
+            </FitAmount>
           </p>
           <p className={cn('text-[11px] sm:text-xs', styles.text)}>{note}</p>
         </div>

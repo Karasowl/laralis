@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { FitAmount } from './panel/FitAmount'
 
 export interface MetricCardProps {
   title: string
@@ -35,7 +36,11 @@ export function MetricCard({
       <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
         {value === null
           ? <Skeleton className="h-7 w-32 sm:h-8" />
-          : <p className="break-words text-xl font-bold tabular-nums sm:text-2xl">{value}</p>}
+          : (
+            <p className="break-words text-xl font-bold tabular-nums sm:text-2xl">
+              <FitAmount amount={String(value)} />
+            </p>
+          )}
         {subtitle === null && <Skeleton className="mt-1 h-4 w-24" />}
         {subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}
       </CardContent>

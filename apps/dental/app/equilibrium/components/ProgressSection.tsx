@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { FitAmount } from '@/components/dashboard/panel/FitAmount'
 import { goalPercentText } from '@/components/dashboard/panel/monthly-goal'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES } from '@/components/dashboard/panel/tones'
@@ -111,14 +112,18 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
                   <dl className="grid grid-cols-2 gap-4">
                     <div className="min-w-0">
                       <dt className="text-xs text-muted-foreground">{t('amount_needed')}</dt>
-                      <dd className="break-words text-lg font-semibold tabular-nums">{format(result.revenueGapCents)}</dd>
+                      <dd className="break-words text-lg font-semibold tabular-nums">
+                        <FitAmount amount={format(result.revenueGapCents)} />
+                      </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="text-xs text-muted-foreground">
                         {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
                       </dt>
                       <dd className="break-words text-lg font-semibold tabular-nums">
-                        {days === null ? format(result.dailyNeededCents) : t('summary.daysLabel', { days })}
+                        {days === null
+                          ? <FitAmount amount={format(result.dailyNeededCents)} />
+                          : t('summary.daysLabel', { days })}
                       </dd>
                     </div>
                   </dl>
