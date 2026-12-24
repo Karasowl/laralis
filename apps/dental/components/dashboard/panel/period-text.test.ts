@@ -30,4 +30,13 @@ describe('gainFromDoubling', () => {
     expect(gainFromDoubling(500000, may, new Date(2026, 5, 10))).toEqual({ periodCents: 500000, yearCents: 5887097 })
     expect(gainFromDoubling(500000, may, new Date(2026, 4, 10)).yearCents).toBe(18250000)
   })
+
+  it('does not take a few days to a whole year', () => {
+    const today = { from: '2026-05-20', to: '2026-05-20' }
+    const may = { from: '2026-05-01', to: '2026-05-31' }
+
+    expect(gainFromDoubling(500000, today, new Date(2026, 4, 20))).toEqual({ periodCents: 500000, yearCents: null })
+    expect(gainFromDoubling(500000, may, new Date(2026, 4, 6)).yearCents).toBeNull()
+    expect(gainFromDoubling(500000, may, new Date(2026, 4, 7)).yearCents).toBe(26071429)
+  })
 })

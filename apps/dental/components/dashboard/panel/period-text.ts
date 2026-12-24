@@ -20,6 +20,9 @@ export function formatDuration(minutes: number, short = false): string {
   return short && rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
 }
 
+/** Fewer days leave out part of the week of the clinic, and one good day times 365 is no forecast. */
+const MIN_DAYS_FOR_A_YEAR = 7
+
 /**
  * Doing a service twice as often earns once more what it earned in the period.
  * The year takes that rhythm, counting only the days that already went by.
@@ -31,5 +34,8 @@ export function gainFromDoubling(profitCents: number, range: PeriodRange, now: D
   const until = end > today && from <= today ? today : end
   const days = Math.max(1, Math.round((until.getTime() - from.getTime()) / DAY_MS) + 1)
 
-  return { periodCents: profitCents, yearCents: Math.round((profitCents * 365) / days) }
+  return {
+    periodCents: profitCents,
+    yearCents: days < MIN_DAYS_FOR_A_YEAR ? null : Math.round((profitCents * 365) / days),
+  }
 }

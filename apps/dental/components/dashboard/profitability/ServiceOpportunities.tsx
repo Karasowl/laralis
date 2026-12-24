@@ -53,7 +53,9 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
                   <ul className="list-inside list-disc space-y-1 text-sm text-purple-800 dark:text-purple-300">
                     <li>{t('opportunities.current')}: {format(service.total_profit_cents)} ({t('treatmentCount', { count: service.total_sales })})</li>
                     <li>{t('opportunities.ifDoubled', { amount: format(gain.periodCents) })}</li>
-                    <li className="font-semibold">{t('opportunities.yearAtThisPace', { amount: format(gain.yearCents) })}</li>
+                    {gain.yearCents !== null && (
+                      <li className="font-semibold">{t('opportunities.yearAtThisPace', { amount: format(gain.yearCents) })}</li>
+                    )}
                   </ul>
                 </div>
               )
