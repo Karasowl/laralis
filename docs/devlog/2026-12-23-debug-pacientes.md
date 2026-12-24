@@ -130,6 +130,114 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   tiempo no comparten número.
 - **Comprobado:** pruebas de la ruta con fallos en cada paso.
 
+### Volver a enviar un formulario pisaba lo que alguien había hecho después
+- **Se veía:** se guardaba un tratamiento y se cortaba la conexión. Mientras tanto la recepción registraba un pago desde otro
+  aparato. Al volver a intentar, ese pago desaparecía.
+- **Causa:** el segundo envío escribía otra vez el registro completo.
+- **Cambio:** si alguien lo tocó después, contesta que ya estaba guardado y no escribe nada. Lo mismo si se habían guardado tres
+  tratamientos y el segundo envío pide uno.
+- **Comprobado:** pruebas de la ruta, y cortar la respuesta en el navegador.
+
+### Corregir el precio borraba una deuda o inventaba un cobro
+- **Se veía:** un tratamiento de $2,000 con $800 pagados se corregía a $2,500 y los $500 de diferencia quedaban como pagados. Si
+  al teclear el precio se pasaba por una cantidad menor que lo pagado, el saldo se vaciaba y al terminar quedaba pagado completo.
+- **Causa:** al editar se movía lo pagado en lugar del saldo.
+- **Cambio:** lo pagado se queda quieto y se mueve lo que se debe. Un precio menor que lo ya pagado se rechaza. Quien no tiene
+  permiso de cobrar tampoco puede dejar algo como pagado moviendo el precio. Si alguien cobró mientras el formulario estaba
+  abierto, enseña el saldo de ahora antes de guardar.
+- **Comprobado:** pruebas de la ruta y del formulario, y la cuenta hecha a mano con las cuentas de dueña y de doctor.
+
+### Un pago se cobraba dos veces si se perdía la respuesta
+- **Se veía:** el pago se guardaba pero la respuesta no llegaba. El aviso decía que se podía intentar otra vez sin repetirlo, y al
+  intentarlo se cobraba por segunda vez.
+- **Causa:** la ventana ya tenía el saldo nuevo, así que el segundo intento parecía un cobro distinto.
+- **Cambio:** la ventana recuerda el cobro que quedó en duda. Si el saldo bajó justo en esa cantidad lo da por hecho y se cierra.
+- **Comprobado:** prueba de la ventana, y cortar la respuesta en la app con un abono y con el pago completo.
+
+### Un Enter de más volvía a cobrar, o le cobraba a otra persona
+- **Se veía:** en la laptop, tres Enter seguidos cobraban todo lo que faltaba. Cuando el paciente ya no debía nada, el cursor caía
+  en el botón de cobrar del renglón de abajo, y dos Enter más le cobraban a esa persona.
+- **Causa:** al cerrarse la ventana el cursor regresaba al botón que cobra.
+- **Cambio:** después de cobrar el cursor queda en el menú del renglón, y si el renglón sale de la lista, en el menú del siguiente.
+  La tecla Enter que abrió la ventana tiene que soltarse antes de cobrar. La rueda del ratón ya no cambia el precio, la duración,
+  el saldo ni el pago cuando el cursor está ahí.
+- **Comprobado:** pruebas de las ventanas y cobrar en la app solo con el teclado.
+
+### Dos personas cambiando la misma cita a la vez
+- **Se veía:** la doctora marcaba la cita como completada en el instante en que la recepción cobraba, y el cobro desaparecía.
+  También se podía mover una cita a una hora que otra persona estaba tomando en ese momento.
+- **Causa:** al cambiar el estado se escribía otra vez el saldo leído un momento antes, y la hora solo se miraba antes de guardar.
+- **Cambio:** cambiar el estado escribe solo el estado. La hora se mira otra vez después de guardar y, si se encimó, el cambio se
+  deshace y lo dice.
+- **Comprobado:** pruebas de la ruta con las dos peticiones cruzadas, y peticiones al mismo tiempo en la app.
+
+### Un tratamiento reembolsado volvía a deber al editarlo
+- **Se veía:** corregir algo en un tratamiento reembolsado lo dejaba otra vez con deuda.
+- **Causa:** la edición calculaba el saldo como si nunca se hubiera devuelto el dinero.
+- **Cambio:** su precio, su margen, su saldo y su estado quedan fijos, y el formulario los enseña apagados con la palabra
+  Reembolsado. La fecha, la duración y las notas se pueden corregir.
+- **Comprobado:** pruebas de la ruta y del formulario, y editar uno en la app.
+
+### Un equipo sin meses de vida útil encarecía cada tratamiento
+- **Se veía:** un equipo de $60,000 sin vida útil anotada entraba completo en los costos de un solo mes. Con 9,600 minutos de
+  trabajo al mes eran $6.25 de más por minuto en cada tratamiento nuevo.
+- **Causa:** la cuenta de Tratamientos lo sumaba entero, y la pantalla de Tiempo no cobra nada por él.
+- **Cambio:** las dos hacen la misma cuenta.
+- **Comprobado:** prueba de la ruta con los mismos datos en las dos.
+
+### La primera visita se quedaba en un día sin tratamiento
+- **Se veía:** se capturaba un tratamiento con el año equivocado o a nombre de otro paciente, se corregía, y el expediente seguía
+  diciendo que la primera visita fue ese día. Los pacientes nuevos del mes se contaban mal.
+- **Causa:** la fecha solo podía moverse hacia atrás.
+- **Cambio:** al mover, cancelar, borrar o cambiar de paciente un tratamiento, se lee otra vez de los completados que quedan. El día
+  que alguien escribió a mano se respeta.
+- **Comprobado:** pruebas de la regla y de la ruta, y 126 pasos al azar comparados con una cuenta llevada aparte.
+
+### La reserva de un familiar caía en el expediente de otro
+- **Se veía:** una madre y una hija comparten teléfono y un nombre. La cita y la deuda de la hija podían quedar en el expediente de
+  la madre. Al revés, un expediente con dos teléfonos escritos en el mismo campo no se reconocía y se creaba otro paciente.
+- **Causa:** bastaba un nombre en común, y el campo del teléfono se leía como un solo número.
+- **Cambio:** el nombre más corto tiene que estar completo dentro del más largo. Si puede ser de dos personas, se crea un paciente
+  nuevo. Se reconoce cualquiera de los teléfonos del expediente. Si la persona corrige su nombre antes de enviar, se busca otra vez.
+- **Comprobado:** pruebas de la confirmación, y reservas de familias inventadas en la app.
+
+### Confirmar otra vez una reserva deshacía lo que se había hecho con la cita
+- **Se veía:** una confirmación que se quedó a medias se repetía más tarde, y la cita regresaba a su primera versión sin lo cobrado
+  ni el cambio de hora.
+- **Causa:** se escribía otra vez la cita completa.
+- **Cambio:** si la cita ya existe no se toca. Una reserva que ya tiene cita no se puede rechazar, y una hora que ya pasó no se
+  puede confirmar. El teléfono o el correo nuevo que dejó el paciente llena el campo vacío de su expediente, y si ya había otro,
+  queda en las notas de la cita.
+- **Comprobado:** pruebas de la ruta.
+
+### Cambiar de hora después de perder la conexión dejaba dos solicitudes
+- **Se veía:** la persona enviaba las 10:00, se cortaba la señal, elegía las 11:00 y la clínica recibía las dos. La primera dejaba
+  su hora ocupada.
+- **Causa:** cada hora se tomaba como una solicitud distinta.
+- **Cambio:** elegir otra hora mueve la misma solicitud.
+- **Comprobado:** pruebas de la ruta y uso en la app.
+
+### Una receta mezclaba medicamentos de dos versiones
+- **Se veía:** si un cambio se cortaba a la mitad, la receta se veía y se imprimía con los medicamentos que ya se habían quitado. Y
+  al corregir un segundo medicamento desde otra computadora regresaba la dosis vieja del primero, sin avisar.
+- **Causa:** los medicamentos se guardaban aparte, y Editar abría con lo que había en pantalla aunque ya hubiera cambiado.
+- **Cambio:** cada receta guarda la lista de sus medicamentos junto con el resto del cambio (campo nuevo `item_ids`, las recetas
+  viejas siguen sirviendo sin él). Si alguien la cambió mientras tanto, no guarda encima y enseña la versión actual.
+- **Comprobado:** pruebas de la ruta con fallos en cada paso y con dos personas editando.
+
+### La tarea de cada noche completaba citas que acababan de cambiar
+- **Se veía:** una cita cancelada o movida mientras corría la tarea quedaba como completada.
+- **Causa:** trabajaba con la lista leída al principio.
+- **Cambio:** mira cada cita otra vez antes de completarla.
+- **Comprobado:** pruebas de la tarea.
+
+### Las citas que pasan de la medianoche
+- **Se veía:** con una cita de 23:30 y 90 minutos se podía dar también la de las 00:15, y la vista de día decía "Ocupado hasta las
+  27:00".
+- **Causa:** solo se comparaban las citas del mismo día.
+- **Cambio:** compara también con el día anterior y el siguiente.
+- **Comprobado:** pruebas de la regla y de las rutas, y agendarlas en la app.
+
 ## Tratamientos
 
 - **"Todo el tiempo" escondía las citas futuras.** La lista pasaba de 898 a 793 y la tasa de finalización de 86.3% a 98.2%.
@@ -163,6 +271,30 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
 - **Un cancelado o reembolsado enseñaba saldo y ganancia en verde.** Prueba de la tabla.
 - **La ventana de guardar esperaba a que volviera a bajar toda la lista.** Ahora se cierra en cuanto el servidor confirma.
 - **Los avisos y las validaciones salían en inglés** o con claves sin traducir. Se tradujeron y se quitaron textos sin acentos.
+- **Un tratamiento viejo no se podía editar ni cancelar** si no tenía hora o si su saldo era mayor que el precio. Causa: el
+  formulario revisaba todas las reglas, también en lo que nadie había tocado. Ahora revisa solo lo que se cambia.
+- **Un servicio de $0 se registraba con un precio inventado,** su costo más 60%. Ahora queda en $0.
+- **El formulario ofrecía los precios y los pacientes de la mañana.** Un precio corregido o un paciente registrado en otra
+  computadora no llegaban hasta recargar. Ahora cada vez que se abre los lee otra vez, y si no puede, lo dice.
+- **Sin señal la ventana se quedaba trabada para siempre,** con todos los botones apagados. A los 30 segundos avisa y se puede
+  volver a enviar sin repetir. Si la sesión terminó, lo dice en lugar de pedir que se intente otra vez.
+- **Se perdía lo escrito de cuatro maneras:** cerrar mientras guardaba cerraba después la siguiente ventana, el botón Atrás del
+  teléfono sacaba de la página, corregir un campo y pasar al siguiente dejaba el cursor en ningún lado, y una cita tocada en el
+  calendario que llegaba tarde reemplazaba a la que se estaba escribiendo. Pruebas de cada una y uso en la app.
+- **Al avisar que faltaba configurar los costos, los enlaces para arreglarlo borraban lo escrito.** Ahora se abren en otra pestaña.
+- **Crear un paciente desde el formulario no decía por qué fallaba.** El motivo quedaba tapado por un mensaje general.
+- **Reembolsar y borrar no decían de quién era el tratamiento** ni cuánto dinero se devolvía, y en el teléfono la ventana tapa la
+  lista. Ahora lo dicen.
+- **El menú de estado abría en Pendiente con el teclado,** y un segundo Enter cambiaba un tratamiento completado sin que nadie se
+  diera cuenta. Ahora abre en el estado que tiene, las flechas eligen otro, y el cursor regresa al terminar.
+- **El buscador perdía letras en un teléfono lento** y la lista decía que no había nadie. Causa: copiaba lo que regresaba de la
+  dirección encima de lo que se estaba escribiendo.
+- **Con la página traducida por el navegador se caía la pantalla** al buscar, cobrar o reembolsar. Los teléfonos traducen solos.
+- **Un enlace a los tratamientos de un paciente de otra clínica enseñaba una lista vacía** sin explicar nada. Ahora lo dice.
+- **El monto rojo junto a las notas no decía qué era.** Ahora dice "Debe $300.00".
+- **A 1280 y 1366 la tabla se recorría de lado** entre 2 y 32 píxeles. Ahora cabe. Medido en nueve páginas.
+- **En tableta los botones medían 36 y 40 píxeles.** La regla miraba el ancho de la pantalla y no si se usa el dedo.
+- **Cuando un renglón salía de la lista, el cursor regresaba al principio de la página.** Ahora sigue en el renglón de al lado.
 
 ## Pacientes
 
@@ -189,6 +321,16 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   detrás de la ventana. Medido a 320 por 568, 360 por 740 y 844 por 390.
 - **La ficha decía "1 tratamiento completado" con cuatro completados y tres reembolsados.** Ahora dice "1 completado sin
   reembolso".
+- **Llamar y WhatsApp juntaban dos números en uno que no existe.** El campo es uno solo y la gente escribe dos teléfonos o una
+  extensión. Ahora usan el primero.
+- **Un teléfono copiado de WhatsApp no encontraba al paciente,** por el código del país y los signos invisibles que trae, y se
+  registraba dos veces. O'Farrill solo salía con el mismo tipo de apóstrofo. Pruebas de la búsqueda.
+- **Un paciente registrado sin apellido no se podía corregir,** porque el formulario lo exigía. Ahora solo lo pide en las altas.
+- **Un origen registrado por error no se podía quitar.** Ahora hay una opción "Sin registrar".
+- **Junto a quien refirió al paciente salía "null"** cuando esa persona no tiene apellido.
+- **Teléfono y Género tenían otro borde** y en oscuro no se veían.
+- **La ficha se cortaba en tableta,** el correo y el servicio se partían a media palabra, y la tasa de finalización no decía qué
+  contaba. Medida de 360 a 1440.
 
 ## Calendario
 
@@ -209,6 +351,9 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   había. Ahora salen dos y "+20 más", que abre el panel del día.
 - **Nada se podía usar con teclado** y las flechas no tenían nombre. Días, citas y huecos reciben el foco y dicen qué son.
 - **El número de hoy no se veía en claro,** el servicio casi no se leía y el último renglón quedaba debajo del micrófono.
+- **Abierto toda la noche seguía diciendo que hoy era ayer,** y el botón Hoy no hacía nada. Ahora cambia solo a medianoche.
+- **En el teléfono todos los nombres de un día lleno salían cortados,** y en el mes cabían cuatro letras junto a la hora. Ahora el
+  nombre sale completo.
 
 ## Recetas
 
@@ -229,6 +374,13 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
 - **Cancelar no decía cuál receta era,** con un botón Cancelar junto a otro Cancelar receta.
 - **Descargar el PDF no avisaba** ni al tardar ni al fallar.
 - **Elegir paciente era recorrer cientos de nombres sin orden.** Ahora hay buscador.
+- **Los filtros y la búsqueda se borraban** al abrir otra pantalla y volver. Ahora van en la dirección, igual que en Pacientes.
+- **Un PDF que no llegaba dejaba el botón girando.** A los 30 segundos avisa.
+- **Lo que otra persona recetó no salía hasta recargar.** La lista se lee otra vez al volver a la ventana.
+- **Lo pegado desde WhatsApp se imprimía mal.** Un reloj, un número en un recuadro o una viñeta pegada al texto salían como otro
+  signo o desaparecían. Ahora se imprimen con su equivalente. Pruebas con esos textos y lectura de las hojas.
+- **Al quitar un medicamento el cursor se perdía.** Queda en el de al lado.
+- **Dos pacientes con el mismo nombre se veían iguales al elegir.** Ahora llevan el teléfono o el correo.
 
 ## Reserva pública
 
@@ -248,6 +400,14 @@ Estos cambios tocan cómo se guardan los datos, los cobros o los permisos, y lle
   puede contestar la clínica.
 - **Una clínica desactivada seguía recibiendo solicitudes,** y un enlace con mayúscula decía que la clínica no existía.
 - **No se podía reservar con teclado,** el indicador prometía cuatro pasos de tres, y sin servicios la página quedaba vacía.
+- **Se aceptaba un teléfono al que le faltaba un dígito,** y la página decía que la clínica llamaría ahí. Ahora pide diez dígitos, o
+  el signo de más y la clave si es de otro país.
+- **Con la señal colgada el botón se quedaba en Enviando** y las horas en Buscando. A los 30 segundos avisa, y enviar otra vez no
+  repite la solicitud.
+- **Después de enviar, un corte de señal enseñaba la página de error del navegador** y la persona volvía a pedir la cita. Ahora la
+  confirmación abre en la misma página. También dice de qué clínica es y dónde está, y solo promete una llamada si la persona dejó
+  un teléfono.
+- **Con la página traducida por el teléfono, elegir otro día o enviar dejaba la pantalla en blanco.**
 
 ## Botones que no se pueden usar
 
