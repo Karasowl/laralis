@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AuthLayout } from '@/components/auth/AuthLayout'
@@ -14,6 +14,9 @@ import { toast } from 'sonner'
 
 const CONVEX_AUTH_MODE = process.env.NEXT_PUBLIC_AUTH_BACKEND !== 'supabase'
 
+// The code can come pasted from the email with spaces
+const withoutSpaces = (value: unknown) => String(value ?? '').replace(/\s/g, '')
+
 export default function VerifyEmailPage() {
   const t = useTranslations('auth.verifyEmail')
   const router = useRouter()
@@ -25,7 +28,13 @@ export default function VerifyEmailPage() {
   const supabase = useMemo(() => createClient(), [])
   const { verifyEmailCode, loading: verifying, error } = useAuth()
   const [code, setCode] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
   usePageTitle(t('title'))
+
+  // What was written before the page was awake
+  useEffect(() => {
+    if (formRef.current) setCode(withoutSpaces(new FormData(formRef.current).get('code')))
+  }, [])
 
   const handleVerifyCode = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -112,13 +121,13 @@ export default function VerifyEmailPage() {
           <div className="space-y-3 sm:space-y-4">
             {/* Convex Auth: enter the emailed OTP code to finish sign-up */}
             {CONVEX_AUTH_MODE && email && (
-              <form onSubmit={handleVerifyCode} className="space-y-3">
+              <form ref={formRef} method="post" onSubmit={handleVerifyCode} className="space-y-3">
                 <InputField
                   label={t('codeLabel')}
                   helperText={t('enterCode')}
+                  name="code"
                   value={code}
-                  // The code can come pasted from the email with spaces
-                  onChange={(value: unknown) => setCode(String(value).replace(/\s/g, ''))}
+                  onChange={(value: unknown) => setCode(withoutSpaces(value))}
                   error={error ?? undefined}
                   inputMode="numeric"
                   autoComplete="one-time-code"

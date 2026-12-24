@@ -115,14 +115,7 @@ export default function RegisterPage() {
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-      acceptTerms: false
-    },
+    // Without starting values: they would erase what was written before the page was awake
     mode: 'onBlur', // PERFORMANCE: Validate only on blur
   })
 

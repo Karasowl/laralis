@@ -26,9 +26,7 @@ export default function ForgotPasswordPage() {
 
   const form = useForm<ForgotPasswordForm>({
     resolver: zodResolver(z.object({ email: z.string().email(tValidation('email')) })),
-    defaultValues: {
-      email: '',
-    },
+    // Without starting values: they would erase what was written before the page was awake
     mode: 'onBlur', // PERFORMANCE: Validate only on blur
   })
 

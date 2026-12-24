@@ -7,6 +7,7 @@ import { Form } from '@/components/ui/form'
 import { UseFormReturn } from 'react-hook-form'
 import { Loader2 } from 'lucide-react'
 import { usePageTitle } from '@/components/ui/page-title'
+import { useMounted } from '@/components/layouts/use-frame-state'
 import Link from 'next/link'
 
 interface AuthFormProps {
@@ -37,6 +38,8 @@ export function AuthForm({
   error
 }: AuthFormProps) {
   usePageTitle(title)
+  // Until the page is awake the browser would send the form on its own, with the password in the address
+  const awake = useMounted()
 
   return (
     <div className="w-full">
@@ -48,7 +51,7 @@ export function AuthForm({
       </div>
 
       <Form {...form}>
-        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+        <form noValidate method="post" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           {error && (
             <div role="alert" className="p-2.5 sm:p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
               <p className="text-xs sm:text-sm text-destructive">{error}</p>
@@ -64,7 +67,7 @@ export function AuthForm({
               type="submit"
               className="w-full h-11 sm:h-12 font-semibold bg-gradient-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-700/90 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]"
               size="lg"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !awake}
             >
               {isSubmitting ? (
                 <>

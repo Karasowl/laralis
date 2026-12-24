@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AuthLayout } from '@/components/auth/AuthLayout'
@@ -18,6 +18,9 @@ import { Button } from '@/components/ui/button'
 
 const CONVEX_ONLY_AUTH_MODE = process.env.NEXT_PUBLIC_AUTH_BACKEND === 'convex'
 
+// The code can come pasted from the email with spaces
+const withoutSpaces = (value: unknown) => String(value ?? '').replace(/\s/g, '')
+
 // Convex Auth reset: enter the emailed OTP + a new password (reset-verification flow).
 function ConvexResetForm() {
   const t = useTranslations('auth.resetPassword')
@@ -30,6 +33,16 @@ function ConvexResetForm() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  // What was written before the page was awake
+  useEffect(() => {
+    if (!formRef.current) return
+    const written = new FormData(formRef.current)
+    setCode(withoutSpaces(written.get('code')))
+    setPassword(String(written.get('password') ?? ''))
+    setConfirm(String(written.get('confirm') ?? ''))
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -62,16 +75,16 @@ function ConvexResetForm() {
 
   return (
     <AuthLayout showLogo={false}>
-      <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto space-y-4">
+      <form ref={formRef} method="post" onSubmit={handleSubmit} className="w-full max-w-md mx-auto space-y-4">
         <div className="text-center space-y-1">
           <h2 className="text-xl sm:text-2xl font-bold">{t('title')}</h2>
           <p className="break-words text-xs text-muted-foreground sm:text-sm">{t('enterCodeAndPassword', { email })}</p>
         </div>
         <InputField
+          name="code"
           label={t('codeLabel')}
           value={code}
-          // The code can come pasted from the email with spaces
-          onChange={(value: unknown) => setCode(String(value).replace(/\s/g, ''))}
+          onChange={(value: unknown) => setCode(withoutSpaces(value))}
           placeholder={t('codePlaceholder')}
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -79,6 +92,7 @@ function ConvexResetForm() {
           required
         />
         <InputField
+          name="password"
           label={t('passwordLabel')}
           type="password"
           value={password}
@@ -88,6 +102,7 @@ function ConvexResetForm() {
           required
         />
         <InputField
+          name="confirm"
           label={t('confirmPasswordLabel')}
           type="password"
           value={confirm}

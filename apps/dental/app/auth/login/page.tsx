@@ -34,10 +34,7 @@ export default function LoginPage() {
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: '',
-      password: ''
-    },
+    // Without starting values: they would erase what was written before the page was awake
     mode: 'onBlur', // PERFORMANCE: Validate only on blur
   })
 
