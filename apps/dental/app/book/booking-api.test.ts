@@ -117,3 +117,20 @@ describe('fetchClinic', () => {
     })
   })
 })
+
+describe('a connection that hangs', () => {
+  it('ends like one that is lost, so the person can try again', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+
+    const answers = Promise.all([
+      sendBooking(request),
+      fetchClinic('clinica-demo'),
+      fetchTimes({ clinicId: 'clinic-1', serviceId: 'service-1', date: '2026-12-28' }),
+    ])
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(await answers).toEqual([{ error: { message: 'booking.errors.offline' } }, { problem: 'failed' }, null])
+    vi.useRealTimers()
+  })
+})

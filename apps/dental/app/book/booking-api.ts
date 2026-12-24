@@ -11,13 +11,20 @@ interface Answer<T> {
   code?: string
 }
 
+/** A connection that hangs never answers. After this it counts as one that is lost */
+const LONGEST_WAIT_MS = 30_000
+
 async function ask<T>(url: string, init?: RequestInit): Promise<Answer<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const tooLong = new Promise<never>((_, reject) => { timer = setTimeout(reject, LONGEST_WAIT_MS) })
   try {
-    const response = await fetch(url, init)
-    const body = await response.json().catch(() => null)
+    const response = await Promise.race([fetch(url, init), tooLong])
+    const body = await Promise.race([response.json().catch(() => null), tooLong])
     return { ...body, status: response.status }
   } catch {
     return { status: 0 }
+  } finally {
+    clearTimeout(timer)
   }
 }
 
