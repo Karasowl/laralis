@@ -103,7 +103,7 @@ async function getProfitRowsFromSupabase(
     treatmentsQuery,
     expensesQuery,
     supabaseAdmin.from('fixed_costs').select('amount_cents').eq('clinic_id', clinicId),
-    supabaseAdmin.from('assets').select('purchase_price_cents, depreciation_months').eq('clinic_id', clinicId),
+    supabaseAdmin.from('assets').select('purchase_price_cents, depreciation_months, purchase_date').eq('clinic_id', clinicId),
   ])
   for (const { error } of [treatments, expenses, fixedCosts, assets]) {
     if (error) throw error
@@ -158,7 +158,17 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       ? prorateMonthlyAmountForRange(monthlyCents, planned.from, planned.to)
       : monthlyCents
     const configuredFixedCents = forPeriod(monthlyConfiguredFixedCents)
-    const depreciationCents = forPeriod(monthlyDepreciationCents)
+    // A chair bought today does not wear out the months before
+    const depreciationCents = planned
+      ? sum(assets.map(asset => {
+          const purchased = String(asset.purchase_date || '').slice(0, 10)
+          return prorateMonthlyAmountForRange(
+            calculateTotalMonthlyDepreciation([asset]),
+            purchased > planned.from ? purchased : planned.from,
+            planned.to
+          )
+        }))
+      : monthlyDepreciationCents
 
     return NextResponse.json({
       revenue_cents: revenueCents,
