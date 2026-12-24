@@ -12,7 +12,7 @@ describe('an expense with a date that is not in the calendar', () => {
     const { result } = renderHook(() => useExpenseColumns({ onEdit: vi.fn(), onDelete: vi.fn() }))
     for (const columns of [result.current.columns, result.current.mobileColumns]) {
       const date = columns.find(({ key }) => key === 'expense_date')!
-      const { unmount } = render(<>{date.render!(stored, { expense_date: stored } as ExpenseWithRelations)}</>)
+      const { unmount } = render(<>{date.render!(stored, { expense_date: stored } as ExpenseWithRelations, 0)}</>)
       screen.getByText(stored)
       unmount()
     }
