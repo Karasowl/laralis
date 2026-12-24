@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { usePanelAccess } from './use-panel-access'
 
@@ -35,7 +35,13 @@ export function usePanelEntry({
 
   const isReady = !loading && !failed && !noClinics
   const leaves = isReady && !access.reports && access.treatments && (isEntry || !access.panel)
-  useEffect(() => { if (leaves) router.replace(TREATMENTS) }, [leaves, router])
+
+  // On a slow connection, pressing Panel, the logo or Back before the jump ends cancels it and leaves
+  // this same page open, so it jumps again. Whoever pressed another screen is already on their way there
+  const [isLeaving, startLeaving] = useTransition()
+  useEffect(() => {
+    if (leaves && !isLeaving) startLeaving(() => router.replace(TREATMENTS))
+  }, [leaves, isLeaving, router])
 
   return isKnown && !leaves
 }

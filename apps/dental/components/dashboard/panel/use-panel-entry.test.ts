@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Permission } from '@/lib/permissions/types'
+import { finishJump, pressSamePage, router, SlowBrowser } from '@/tests/helpers/slow-router'
 import { panelAccess } from './use-panel-access'
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 
 const as = (...granted: Permission[]) => panelAccess((permission) => granted.includes(permission))
@@ -25,7 +25,8 @@ async function openBrowser(path: string, type = 'navigate') {
     [{ type, name: `https://app.test${path}` }] as unknown as PerformanceEntryList
   )
   const { usePanelEntry } = await import('./use-panel-entry')
-  return (first: Panel) => renderHook((now: Panel) => usePanelEntry(now), { initialProps: first })
+  return (first: Panel) =>
+    renderHook((now: Panel) => usePanelEntry(now), { initialProps: first, wrapper: SlowBrowser })
 }
 
 describe('usePanelEntry', () => {
@@ -59,6 +60,17 @@ describe('usePanelEntry', () => {
     rerender(panel(as('treatments.view')))
     expect(result.current).toBe(false)
     expect(router.replace).toHaveBeenCalledTimes(1)
+  })
+
+  it('jumps again when the person pressed the logo or Back before the treatments arrived', async () => {
+    const visit = await openBrowser('/')
+    const { result } = visit(panel(KEEPS_EXPENSES))
+    await pressSamePage()
+    expect(router.replace.mock.calls).toEqual([['/treatments'], ['/treatments']])
+
+    await finishJump()
+    expect(result.current).toBe(false)
+    expect(router.replace).toHaveBeenCalledTimes(2)
   })
 
   it('opens the marketing tab to who asks for the panel in the menu', async () => {

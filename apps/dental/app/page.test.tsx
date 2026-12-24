@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { panelAccess } from '@/components/dashboard/panel/use-panel-access'
 import type { Permission } from '@/lib/permissions/types'
+import { finishJump, pressSamePage, router, SlowBrowser } from '@/tests/helpers/slow-router'
 import DashboardPage from './page'
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }))
 const state = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/' }))
@@ -35,8 +35,8 @@ const show = (loading: boolean, ...granted: Permission[]) => {
 describe('DashboardPage', () => {
   beforeEach(() => { router.replace.mockClear() })
 
-  it('never paints the panel for who works in the treatments', () => {
-    const { rerender } = render(show(true))
+  it('never paints the panel for who works in the treatments', async () => {
+    const { rerender } = render(show(true), { wrapper: SlowBrowser })
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.getByText('loading')).toBeTruthy()
@@ -45,6 +45,13 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByText('title')).toBeNull()
     expect(router.replace.mock.calls).toEqual([['/treatments']])
+
+    // Not even when they press the logo before the treatments arrive
+    await pressSamePage()
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(router.replace).toHaveBeenCalledTimes(2)
+    await finishJump()
+    expect(screen.queryByText('loading')).toBeNull()
   })
 
   it('opens the summary to who can see the money', async () => {
