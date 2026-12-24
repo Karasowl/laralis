@@ -8,11 +8,15 @@ vi.mock('@/hooks/use-api', () => ({
   useParallelApi: () => ({ fetchAll: mocks.fetchAll, loading: false }),
 }))
 
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+
 type Request = { endpoint: string }
 
 /** Answers like the dashboard routes do for a period with the given income and treatments. */
 function answer(requests: Request[], revenue: number, treatments: number) {
   return requests.map(({ endpoint }) => {
+    if (endpoint.includes('/charts/revenue')) return { revenue: [] }
+    if (endpoint.includes('/charts/categories')) return { categories: [] }
     if (endpoint.includes('/dashboard/revenue')) return { revenue: { current: revenue, previous: 0 } }
     if (endpoint.includes('/dashboard/expenses')) return { expenses: { current: 0, previous: 0 } }
     if (endpoint.includes('/dashboard/patients')) return { patients: { total: 30, new: 0, attended: 0, active: 0 } }
@@ -127,6 +131,24 @@ describe('useDashboard periods', () => {
     expect(result.current.metrics.revenue.current).toBe(1000)
   })
 
+  it('asks for the chart again when the person goes back to the first detail', async () => {
+    let release: () => void = () => {}
+    mocks.fetchAll.mockImplementation((requests: Request[]) => requests.length === 1
+      ? Promise.resolve([{ revenue: [{ month: requests[0].endpoint.match(/granularity=(\w+)/)![1], revenue: 5, expenses: 0 }] }])
+      : new Promise(resolve => { release = () => resolve(answer(requests, 1000, 1)) }))
+
+    const { result, rerender } = renderHook(
+      ({ chartGranularity }) => useDashboard({ clinicId: 'clinic-1', from: '2026-12-01', to: '2026-12-31', chartGranularity }),
+      { initialProps: { chartGranularity: 'day' as 'day' | 'week' } }
+    )
+    rerender({ chartGranularity: 'week' })
+    await waitFor(() => expect(result.current.charts.revenue[0]?.month).toBe('week'))
+    await act(async () => { release() })
+    rerender({ chartGranularity: 'day' })
+
+    await waitFor(() => expect(result.current.charts.revenue[0]?.month).toBe('day'))
+  })
+
   it('refreshes in the background without going back to the loading state', async () => {
     vi.useFakeTimers()
     mocks.fetchAll.mockImplementation(async (requests: Request[]) => answer(requests, 1000, 1))
@@ -147,5 +169,45 @@ describe('useDashboard periods', () => {
 
     await act(async () => { release() })
     expect(result.current.metrics.revenue.current).toBe(2000)
+  })
+  it('asks again only for what failed, and never takes the failure as a zero', async () => {
+    mocks.fetchAll.mockImplementationOnce(async (requests: Request[]) => {
+      const results: any[] = answer(requests, 1000, 1)
+      results[0] = {}
+      return results
+    })
+    mocks.fetchAll.mockImplementationOnce(async (requests: Request[]) => answer(requests, 1000, 1))
+    const { result } = renderHook(() => useDashboard({ clinicId: 'clinic-1', from: '2026-12-01', to: '2026-12-31' }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(mocks.fetchAll.mock.calls[1][0]).toHaveLength(1)
+    expect(result.current.error).toBeNull()
+    expect(result.current.metrics.revenue.current).toBe(1000)
+  })
+
+  it('says that something is missing and keeps what did arrive', async () => {
+    mocks.fetchAll.mockImplementation(async (requests: Request[]) =>
+      answer(requests, 1000, 1).map((data, index) => requests[index].endpoint.includes('/patients') ? {} : data))
+    const { result } = renderHook(() => useDashboard({ clinicId: 'clinic-1', from: '2026-12-01', to: '2026-12-31' }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.error).toBe('error_generic')
+    expect(result.current.metrics.revenue.current).toBe(1000)
+  })
+
+  it('compares every card with the previous period', async () => {
+    mocks.fetchAll.mockImplementation(async (requests: Request[]) => requests.map(({ endpoint }) => {
+      const isPrevious = endpoint.includes('2026-11-01')
+      return answer([{ endpoint }], isPrevious ? 2000 : 3000, isPrevious ? 4 : 5)[0]
+    }))
+    const { result } = renderHook(() => useDashboard({
+      clinicId: 'clinic-1', from: '2026-12-01', to: '2026-12-31',
+      previousFrom: '2026-11-01', previousTo: '2026-11-30', comparisonEnabled: true,
+    }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.comparison?.revenue).toMatchObject({ current: 3000, previous: 2000, change: 50, trend: 'up' })
+    expect(result.current.comparison?.treatments).toMatchObject({ current: 5, previous: 4, change: 25, trend: 'up' })
+    expect(result.current.comparison?.patients).toMatchObject({ current: 0, previous: 0 })
   })
 })

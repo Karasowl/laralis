@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { useParallelApi } from '@/hooks/use-api'
 import { ActivityItem } from '@/components/dashboard/RecentActivity'
 import { parseISO } from 'date-fns'
@@ -202,6 +203,23 @@ export class DashboardAggregator {
   }
 }
 
+/** What each request of the dashboard must bring, in the order they are asked. */
+const EXPECTED_ANSWERS = ['revenue', 'expenses', 'patients', 'treatments', null, 'revenue', 'categories']
+
+/**
+ * A request that failed comes back as {}. Taken as a zero, the month would show no
+ * income or no expenses.
+ */
+function findMissingAnswers(results: any[]): number[] {
+  return EXPECTED_ANSWERS.flatMap((key, index) => key && !results[index]?.[key] ? [index] : [])
+}
+
+const compare = (current: number, previous: number) => ({
+  current,
+  previous,
+  ...compareValues(current, previous),
+})
+
 // Main hook following Dependency Inversion
 export function useDashboard(options: UseDashboardOptions = {}): DashboardState {
   const {
@@ -236,6 +254,9 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
   })
 
   const { fetchAll } = useParallelApi()
+  const t = useTranslations('dashboard')
+  const translate = useRef(t)
+  translate.current = t
   // Only the last request may write: a slow answer of the previous period must not
   // replace the numbers of the one that is selected now.
   const lastRequest = useRef(0)
@@ -275,10 +296,8 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
         { endpoint: `/api/dashboard/patients?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/treatments?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/supplies?clinicId=${clinicId}` },
-        { endpoint: `/api/dashboard/appointments?clinicId=${clinicId}` },
         { endpoint: chartEndpoint(detail) },
         { endpoint: `/api/dashboard/charts/categories?clinicId=${clinicId}&period=${period}${range}` },
-        { endpoint: `/api/dashboard/charts/services?clinicId=${clinicId}&period=${period}${range}` },
         { endpoint: `/api/dashboard/activities?clinicId=${clinicId}&limit=10` }
       ]
 
@@ -286,75 +305,47 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
       const comparisonEndpoints = comparisonEnabled && previousFrom && previousTo ? [
         { endpoint: `/api/dashboard/revenue?clinicId=${clinicId}&period=${period}${previousRange}` },
         { endpoint: `/api/dashboard/expenses?clinicId=${clinicId}&period=${period}${previousRange}` },
-        { endpoint: `/api/dashboard/treatments?clinicId=${clinicId}&period=${period}${previousRange}` },
-        { endpoint: `/api/dashboard/patients?clinicId=${clinicId}&period=${period}${previousRange}` }
+        { endpoint: `/api/dashboard/patients?clinicId=${clinicId}&period=${period}${previousRange}` },
+        { endpoint: `/api/dashboard/treatments?clinicId=${clinicId}&period=${period}${previousRange}` }
       ] : []
 
-      const results = await fetchAll([...baseEndpoints, ...comparisonEndpoints])
+      const endpoints = [...baseEndpoints, ...comparisonEndpoints]
+      const results = await fetchAll<any[]>(endpoints)
       if (request !== lastRequest.current) return
+      const missing = findMissingAnswers(results)
+      if (missing.length > 0) {
+        const retried = await fetchAll<any[]>(missing.map(index => endpoints[index]))
+        if (request !== lastRequest.current) return
+        missing.forEach((index, position) => { results[index] = retried[position] })
+      }
+      const isComplete = findMissingAnswers(results).length === 0
+      // When the refresh of every five minutes fails, what is on screen is still true
+      if (background && !isComplete) return
 
       // Process metrics
-      const metricsData = results.slice(0, 6)
+      const metricsData = results.slice(0, 5)
       const metrics = DashboardAggregator.aggregateMetrics(metricsData)
 
       // Process chart data
-      const chartData = results.slice(6, 9)
+      const chartData = results.slice(5, 7)
       const charts = DashboardAggregator.processChartData(chartData)
 
       // Process activities
-      const activities = DashboardAggregator.processActivities(results[9]?.data || results[9])
+      const activities = DashboardAggregator.processActivities(results[7]?.data || results[7])
 
       // Process comparison data if enabled
       let comparison: ComparisonData | null = null
       if (comparisonEnabled && comparisonEndpoints.length > 0) {
-        const comparisonResults = results.slice(10) // Comparison results start at index 10
-
-        // Extract previous period data
-        const prevRevenue = comparisonResults[0]?.revenue?.current
-          ?? comparisonResults[0]?.total
-          ?? comparisonResults[0]?.total_cents
-          ?? 0
-        const prevExpenses = comparisonResults[1]?.expenses?.current
-          ?? comparisonResults[1]?.total
-          ?? comparisonResults[1]?.total_cents
-          ?? 0
-        const prevTreatments = comparisonResults[2]?.treatments?.total
-          ?? comparisonResults[2]?.total
-          ?? 0
-        const prevPatients = comparisonResults[3]?.patients?.attended
-          ?? comparisonResults[3]?.attended
-          ?? 0
-
-        const revenueComparison = compareValues(metrics.revenue.current, prevRevenue)
-        const expensesComparison = compareValues(metrics.expenses.current, prevExpenses)
-        const treatmentsComparison = compareValues(metrics.treatments.total, prevTreatments)
-        const patientsComparison = compareValues(metrics.patients.attended, prevPatients)
-
+        const previous = DashboardAggregator.aggregateMetrics(results.slice(baseEndpoints.length))
         comparison = {
-          revenue: {
-            current: metrics.revenue.current,
-            previous: prevRevenue,
-            ...revenueComparison
-          },
-          expenses: {
-            current: metrics.expenses.current,
-            previous: prevExpenses,
-            ...expensesComparison
-          },
-          treatments: {
-            current: metrics.treatments.total,
-            previous: prevTreatments,
-            ...treatmentsComparison
-          },
-          patients: {
-            current: metrics.patients.attended,
-            previous: prevPatients,
-            ...patientsComparison
-          }
+          revenue: compare(metrics.revenue.current, previous.revenue.current),
+          expenses: compare(metrics.expenses.current, previous.expenses.current),
+          treatments: compare(metrics.treatments.total, previous.treatments.total),
+          patients: compare(metrics.patients.attended, previous.patients.attended)
         }
       }
 
-      loadedGranularity.current = detail
+      if (chartRequest === lastChartRequest.current) loadedGranularity.current = detail
       setState(prev => ({
         metrics,
         // The person may have changed the detail of the chart while this was loading
@@ -364,14 +355,13 @@ export function useDashboard(options: UseDashboardOptions = {}): DashboardState 
         activities,
         comparison,
         loading: false,
-        error: null
+        error: isComplete ? null : translate.current('error_generic')
       }))
 
     } catch (err) {
       if (request !== lastRequest.current) return
-      const errorMsg = err instanceof Error ? err.message : 'Error loading dashboard'
-      setState(prev => ({ ...prev, error: errorMsg, loading: false }))
       console.error('Dashboard error:', err)
+      if (!background) setState(prev => ({ ...prev, error: translate.current('error_generic'), loading: false }))
     }
   }, [clinicId, period, range, chartEndpoint, previousFrom, previousTo, comparisonEnabled, fetchAll])
 
