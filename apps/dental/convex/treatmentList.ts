@@ -136,11 +136,11 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
   if (search) {
     const patient = row.patient as Record<string, unknown> | null | undefined
     const service = row.service as Record<string, unknown> | null | undefined
-    const textMatch = [
-      row.notes,
-      `${String(patient?.first_name ?? '')} ${String(patient?.last_name ?? '')}`,
-      service?.name,
-    ].some((text) => normalizeSearchText(text).includes(search))
+    const text = normalizeSearchText(
+      [patient?.first_name, patient?.last_name, service?.name, row.notes].filter(Boolean).join(' ')
+    )
+    // In any order, as in the list of patients: people also type the last name first
+    const textMatch = search.split(/\s+/).every((word) => text.includes(word))
     const patientMatch = filters.matchingPatientIds?.includes(patientId) ?? false
     const serviceMatch = filters.matchingServiceIds?.includes(serviceId) ?? false
     if (!textMatch && !patientMatch && !serviceMatch) return false

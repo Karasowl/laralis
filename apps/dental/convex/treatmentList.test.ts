@@ -111,4 +111,19 @@ describe('createTreatmentListPage', () => {
     expect(find('extraccion')).toEqual(['treatment-2'])
     expect(find('anestesico')).toEqual(['treatment-3'])
   })
+
+  it('finds a patient by the last name first, or whose name was pasted with spaces to spare', () => {
+    const rows = [
+      treatment(1, { patient: { first_name: 'María  José', last_name: "Núñez\tO'Connor" } }),
+      treatment(2, { patient: { first_name: 'María', last_name: 'Muñoz' } }),
+    ]
+    const find = (search: string) =>
+      createTreatmentListPage({ rows, filters: { today: '2026-08-12', search }, page: 0, pageSize: 50 })
+        .data.map((row) => row.id)
+
+    expect(find("nunez o'connor")).toEqual(['treatment-1'])
+    expect(find('núñez maría josé')).toEqual(['treatment-1'])
+    expect(find('muñoz  maria')).toEqual(['treatment-2'])
+    expect(find('maria perez')).toEqual([])
+  })
 })
