@@ -232,4 +232,20 @@ describe('what was added from the form of a treatment', () => {
       expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
     }
   )
+
+  // It was charged at the price of the catalog, which is zero when the wizard has just created it
+  it.each([
+    ['price', 'treatment-sale_price', '3800', ['90', '3800']],
+    ['duration', 'treatment-minutes', '45', ['45', '4500']],
+  ])('leaves the %s that is written while the list with the new service arrives', async (_name, field, value, expected) => {
+    render(dialog(newOne))
+    await screen.findByRole('dialog')
+    let arrive = () => {}
+    loadRelatedData.mockReturnValueOnce(new Promise((resolve) => { arrive = () => resolve({ services: [crown] }) }))
+    await finishWizard()
+    write(field, value)
+    await act(async () => arrive())
+
+    expect([box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
+  })
 })

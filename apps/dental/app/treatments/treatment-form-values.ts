@@ -205,10 +205,13 @@ export function emptyTreatmentForm(date: string): TreatmentFormData {
   }
 }
 
-/** What choosing a service fills in: the form shows the price that will be charged */
-export function getServiceDefaults(service: ServiceCosts) {
-  const minutes = Number(service.est_minutes) || DEFAULT_MINUTES
+/** What choosing a service fills in: the form shows the price that will be charged. What was already written stays */
+export function getServiceDefaults(service: ServiceCosts, written: { minutes?: number; sale_price?: number } = {}) {
+  const minutes = written.minutes ?? (Number(service.est_minutes) || DEFAULT_MINUTES)
   const costCents = getTreatmentCostCents(getServiceCostBasis(service), minutes)
+  if (written.sale_price !== undefined) {
+    return { minutes, sale_price: written.sale_price, margin_pct: marginFromPrice(costCents, written.sale_price) }
+  }
   // Zero is a price too: a first visit that is free
   if (service.price_cents === null || service.price_cents === undefined) {
     return {
