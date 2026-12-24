@@ -1,7 +1,7 @@
 'use client'
 
 /** The conversation. It follows the new messages unless the person is reading further up */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, ArrowDown, Loader2, RotateCcw } from 'lucide-react'
 import type { LaraClinic } from '../types'
@@ -50,11 +50,19 @@ function useFollowMessages({ messages, busy, sessionId }: LaraChat) {
 
   const count = messages.length
   const lastRole = messages[count - 1]?.role
+  const shown = useRef(sessionId)
   useLayoutEffect(() => {
     const box = container.current
+    // Another conversation starts from scratch. The one on the screen only got its id
+    const another = shown.current !== null && shown.current !== sessionId
+    shown.current = sessionId
     // Asking brings the person back to the end, wherever they were reading
-    if (busy && lastRole === 'user') following.current = true
+    if (another || count === 0 || (busy && lastRole === 'user')) following.current = true
     if (!box || !following.current) return
+    if (count === 0) {
+      box.scrollTo({ top: 0, behavior: 'auto' })
+      return
+    }
     const bubbles = box.querySelectorAll<HTMLElement>('[data-lara-message-role]')
     const last = bubbles[bubbles.length - 1]
     if (busy || lastRole !== 'assistant' || !last) return toEnd('auto')
@@ -63,13 +71,7 @@ function useFollowMessages({ messages, busy, sessionId }: LaraChat) {
     const target = question && last.offsetHeight + question.offsetHeight < box.clientHeight ? question : last
     box.scrollTo({ top: target.offsetTop - box.offsetTop - 16, behavior: 'auto' })
     onScroll()
-  }, [busy, count, lastRole, onScroll, toEnd])
-
-  // Another conversation opens at its end
-  useEffect(() => {
-    following.current = true
-    toEnd('auto')
-  }, [sessionId, toEnd])
+  }, [busy, count, lastRole, onScroll, sessionId, toEnd])
 
   return { container, away, onScroll, onUserScroll, toEnd }
 }

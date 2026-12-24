@@ -22,7 +22,9 @@ export function EntryPreview({ form, format, money, onCancel }: EntryPreviewProp
   const saving = step === 'saving'
   const title = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => title.current?.focus(), [])
+  useEffect(() => {
+    title.current?.focus()
+  }, [])
 
   // What the record gets without being asked: the monthly part of a cost, and the price of a treatment
   const notes: string[] = []

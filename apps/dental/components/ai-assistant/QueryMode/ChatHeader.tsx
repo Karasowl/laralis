@@ -29,8 +29,8 @@ function UsageMeter({ usage: { percentage, status } }: { usage: TokenUsage }) {
       <span className={cn('text-xs font-medium sm:text-sm', critical ? 'text-destructive' : 'text-muted-foreground')}>
         {percentage}%
       </span>
-      {/* Next to the sidebar the title needs the room more */}
-      <div className="h-2 w-16 overflow-hidden rounded-full bg-muted lg:hidden">
+      {/* On phones and next to the sidebar the others need the room more */}
+      <div className="hidden h-2 w-16 overflow-hidden rounded-full bg-muted sm:block lg:hidden">
         <div
           className={cn('h-full transition-all duration-300', critical ? 'bg-destructive' : 'bg-primary')}
           style={{ width: `${Math.min(percentage, 100)}%` }}

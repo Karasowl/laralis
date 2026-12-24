@@ -66,6 +66,13 @@ export function EntityFlow({ form, format, short, onCancel }: EntityFlowProps) {
     if (window.matchMedia('(pointer: fine)').matches) input.current?.focus()
   }, [])
 
+  // An answer that came back is selected: writing replaces it, and a tap corrects it
+  const sent = useRef('')
+  useEffect(() => {
+    const box = input.current
+    if (!reading && box && box.value !== '' && box.value === sent.current && document.activeElement === box) box.select()
+  }, [reading])
+
   const voice = <VoiceRecorder onTranscript={answer} onError={setProblem} disabled={reading} compact={short} />
 
   return (
@@ -135,6 +142,7 @@ export function EntityFlow({ form, format, short, onCancel }: EntityFlowProps) {
           className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault()
+            sent.current = draft.trim()
             void answer(draft)
           }}
         >
