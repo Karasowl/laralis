@@ -132,7 +132,9 @@ export function TreatmentDialog({
 
   // What a field asks for can be put right in another one, like the price of a completed treatment
   useEffect(() => {
-    const changes = form.watch(() => {
+    const changes = form.watch((_values, { name: changed }) => {
+      // Without a field it is another form being opened, and the errors are of the one before
+      if (!changed) return
       const wrong = FIELD_ORDER.filter((name) => form.getFieldState(name).error)
       if (wrong.length > 0) void form.trigger(wrong)
     })

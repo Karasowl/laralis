@@ -240,6 +240,24 @@ describe('an error that another field puts right', () => {
     await waitFor(() => expect(inRed()).toBeUndefined())
   })
 
+  it('is not there when another one is opened', async () => {
+    const dialog = (target: { kind: 'create'; values: object } | null) => (
+      <TreatmentDialog
+        target={target} onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={vi.fn()}
+      />
+    )
+    const { rerender } = render(dialog({ kind: 'create', values: {} }))
+    await screen.findByRole('dialog')
+    save()
+    await screen.findByText('treatments.errors.patientRequired')
+
+    rerender(dialog(null))
+    rerender(dialog({ kind: 'create', values: {} }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(screen.queryByText(/errors/)).toBeNull()
+  })
+
   it('goes when they correct what is owed instead of the price', async () => {
     await openWith({}, { ...treatment, amount_paid_cents: 30000, pending_balance_cents: 50000 })
     write('sale_price', '200')
