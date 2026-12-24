@@ -870,8 +870,8 @@
       "cac_description": "Customer acquisition cost",
       "cac_tooltip": "How much you spend on average (marketing, advertising, etc.) to acquire a new patient. A person counts as new on the day of their first completed treatment.",
       "ltv": "LTV",
-      "ltv_description": "Billed per patient seen",
-      "ltv_tooltip": "How much revenue a patient generates on average during their entire time as your customer",
+      "ltv_description": "Billed per patient in their whole history",
+      "ltv_tooltip": "What each patient has been billed on average since they came to the clinic. It uses their whole history, so it does not change with the dates you choose.",
       "ltv_cac_ratio": "LTV/CAC Ratio",
       "ratio_tooltip": "For every dollar you invest in acquiring a patient, how many dollars they pay you, before your costs. A 3x ratio means they pay you $3 for every $1 invested",
       "conversion_rate": "Conversion Rate",
@@ -985,7 +985,6 @@
       "cac_within_note": "Each new patient costs less than the target",
       "conversion_no_leads": "Calculated once there are leads recorded in the period",
       "cac_above_open_note": "There are still days left in the period. Each new patient who comes without more spending lowers this cost.",
-      "ltv_tooltip_period": "What was billed in the period divided by the patients seen. It approximates what a patient is worth, because it only looks at the chosen period and not at their whole history.",
       "cac_target": "Target CAC",
       "cac_target_help": "It is one third of the LTV, what each patient leaves on average. With a lower cost, every peso spent on getting patients returns at least three."
     },

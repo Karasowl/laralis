@@ -1042,8 +1042,8 @@
       "cac_description": "Costo de adquisición por cliente",
       "cac_tooltip": "Cuánto gastas en promedio (marketing, publicidad, etc.) para conseguir un nuevo paciente. Una persona cuenta como nueva el día de su primer tratamiento completado.",
       "ltv": "LTV",
-      "ltv_description": "Facturado por paciente atendido",
-      "ltv_tooltip": "Cuánto dinero genera un paciente en promedio durante todo el tiempo que es tu cliente",
+      "ltv_description": "Facturado por paciente en toda su historia",
+      "ltv_tooltip": "Lo que se le ha facturado en promedio a cada paciente desde que llegó a la clínica. Usa toda su historia, así que no cambia con las fechas que elijas.",
       "ltv_cac_ratio": "Ratio LTV/CAC",
       "ratio_tooltip": "Por cada peso que inviertes en conseguir un paciente, cuántos pesos te paga, antes de tus costos. Un ratio de 3x significa que por cada $1 invertido te pagan $3",
       "conversion_rate": "Tasa de Conversión",
@@ -1143,7 +1143,6 @@
       "cac_within_note": "Cada paciente nuevo cuesta menos que el objetivo",
       "conversion_no_leads": "Se calcula cuando hay prospectos registrados en el período",
       "cac_above_open_note": "Todavía quedan días del período. Cada paciente nuevo que llegue sin más gasto baja este costo.",
-      "ltv_tooltip_period": "Lo facturado en el período entre los pacientes atendidos. Es una aproximación de lo que vale un paciente, porque solo mira el período elegido y no toda su historia.",
       "cac_target": "CAC objetivo",
       "cac_target_help": "Es un tercio del LTV, lo que deja cada paciente en promedio. Con un costo menor, cada peso invertido en conseguir pacientes regresa al menos tres."
     },

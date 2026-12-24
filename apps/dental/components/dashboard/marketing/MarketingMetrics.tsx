@@ -63,8 +63,6 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
   const hasSpend = rawData.marketingExpensesCents > 0
   // With nothing billed yet the value of a patient is still unknown, not zero
   const hasRatio = hasSpend && cacCents !== null && metrics.ltv.cents > 0
-  // The value of a patient may come from the whole history of the clinic or only from the period
-  const isLifetime = 'lifetimePatients' in rawData
   const quality = metrics.ltvCacRatio.quality.label
   // Without leads the route sends another number: patients seen out of every one registered
   const conversion = rawData.conversionSource === 'leads' ? metrics.conversionRate.value : null
@@ -85,7 +83,7 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
         icon={TrendingUp}
         color="bg-emerald-600"
         label={t('ltv')}
-        help={t(isLifetime ? 'ltv_tooltip' : 'ltv_tooltip_period')}
+        help={t('ltv_tooltip')}
         value={format(metrics.ltv.cents)}
         note={t('ltv_description')}
       />
