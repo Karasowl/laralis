@@ -77,7 +77,8 @@ export function formatCurrency(
     showSymbol = true
   } = options;
 
-  const pesos = centsToPesos(cents);
+  // Adding zero turns -0, the opposite of having spent nothing, into 0
+  const pesos = centsToPesos(cents) + 0;
 
   // Use Intl.NumberFormat with currency style for proper symbol placement
   const formatter = new Intl.NumberFormat(locale, {

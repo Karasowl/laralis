@@ -155,7 +155,7 @@ export function normalizeCostCategory(value: string | null | undefined): string 
     .toLowerCase()
 
   const mappings: Array<[RegExp, string]> = [
-    [/salar|sueldo|nomina|personal|honorario/, 'Nómina'],
+    [/salar|sueldo|nomina|personal|honorario|seguro social|\bimss\b|infonavit/, 'Nómina'],
     [/renta|\brent\b|alquiler|arrendamiento/, 'Renta'],
     [/marketing|publicidad|anuncio|promocion|advertising/, 'Marketing'],
     [/agua|electric|\bluz\b|internet|telefono|servicios? publico|utilities/, 'Servicios'],

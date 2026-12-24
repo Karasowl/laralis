@@ -36,5 +36,9 @@ describe('comparePlannedVsActual', () => {
     expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')
     expect(plannedCostCategory({ concept: 'Cuota del colegio', category: 'education' })).toBe('Cuota del colegio')
     expect(plannedCostCategory({ concept: 'Contador', category: null })).toBe('Contador')
+    // The social security of the staff is not an insurance policy
+    expect(plannedCostCategory({ concept: 'Seguro Social', category: 'salaries' })).toBe('Nómina')
+    expect(plannedCostCategory({ concept: 'IMSS', category: 'other' })).toBe('Nómina')
+    expect(plannedCostCategory({ concept: 'Seguro del local', category: 'insurance' })).toBe('Seguros')
   })
 })

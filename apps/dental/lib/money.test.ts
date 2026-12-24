@@ -35,4 +35,8 @@ describe('full amounts', () => {
     expect(parseMoney('-0.99')).toBe(-99)
     expect(parseMoney('')).toBe(0)
   })
+
+  it('has no negative zero', () => {
+    expect(formatCurrency(-0)).toBe(formatCurrency(0))
+  })
 })
