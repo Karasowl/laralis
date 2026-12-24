@@ -43,7 +43,7 @@ export function OverviewTab({ clinicId, range, access, ...overview }: OverviewTa
   const [serviceMetric, setServiceMetric] = useState<ServiceMetric>('collected')
   const activities = useMemo(() => DashboardAggregator.processActivities(activity.data), [activity.data])
   // Only one of its requests depends on the period, so it stays above the part that starts again
-  const breakEven = useBreakEven(access.breakEven ? clinicId : null, range, { canSeeSettings: access.settings })
+  const breakEven = useBreakEven(access.breakEven ? clinicId : null, range)
 
   // Every supply at zero means that the clinic does not count its stock, not that it ran out of everything
   const { total = 0, lowStock = 0, inventoryValue = 0 } = supplies.data ?? {}

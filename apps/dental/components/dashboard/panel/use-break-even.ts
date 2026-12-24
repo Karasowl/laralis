@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { clinicToday } from '@/lib/date-utils'
 import { buildBreakEven, type BreakEvenAnswers, type BreakEvenNumbers } from './break-even'
 import type { PeriodRange } from './panel-period'
 import { usePanelQuery } from './use-panel-query'
@@ -16,20 +17,11 @@ export interface BreakEven {
   refresh: () => Promise<boolean>
 }
 
-interface BreakEvenOptions {
-  /** Without this permission there are no working days nor goal to read, which is not an error. */
-  canSeeSettings: boolean
-}
-
 /**
  * What the break-even point of a period needs. It waits for every answer, because with
  * one of them missing the goal would come out wrong instead of not coming out.
  */
-export function useBreakEven(
-  clinicId: string | null,
-  range: PeriodRange,
-  { canSeeSettings }: BreakEvenOptions
-): BreakEven {
+export function useBreakEven(clinicId: string | null, range: PeriodRange): BreakEven {
   const { from, to } = range
   const address = (path: string, extra = '') => (clinicId ? `/api/${path}?clinicId=${clinicId}${extra}` : null)
   const options = { autoRefresh: true }
@@ -37,7 +29,8 @@ export function useBreakEven(
   // The route sends 50 costs unless it is asked for more, and all of them have to be covered
   const fixedCosts = usePanelQuery<BreakEvenAnswers['fixedCosts']>(address('fixed-costs', '&limit=1000'), options)
   const assets = usePanelQuery<BreakEvenAnswers['assets']>(address('assets/summary'), options)
-  const time = usePanelQuery<BreakEvenAnswers['time']>(canSeeSettings ? address('settings/time') : null, options)
+  // Only the work days and the goal: whoever sees this may not be allowed to see the rest of the settings
+  const time = usePanelQuery<BreakEvenAnswers['time']>(address('settings/time', '&only=goal'), options)
   const variableCost = usePanelQuery<BreakEvenAnswers['variableCost']>(
     address('equilibrium/variable-cost', `&from=${from}&to=${to}`),
     options
@@ -45,15 +38,14 @@ export function useBreakEven(
   const queries = [fixedCosts, assets, time, variableCost]
 
   const answers = useMemo(() => {
-    if (!fixedCosts.data || !assets.data || !variableCost.data) return null
-    if (canSeeSettings && !time.data) return null
+    if (!fixedCosts.data || !assets.data || !time.data || !variableCost.data) return null
     return {
       fixedCosts: fixedCosts.data,
       assets: assets.data,
-      time: time.data ?? { data: null },
+      time: time.data,
       variableCost: variableCost.data,
     }
-  }, [fixedCosts.data, assets.data, time.data, variableCost.data, canSeeSettings])
+  }, [fixedCosts.data, assets.data, time.data, variableCost.data])
 
   // What was just saved on this screen, until the server sends it back
   const [saved, setSaved] = useState<{ goalCents: number | null; over: unknown } | null>(null)
@@ -77,7 +69,7 @@ export function useBreakEvenNumbers(
   income: RevenueAnswer | null
 ): BreakEvenNumbers | null {
   return useMemo(
-    () => answers && buildBreakEven(answers, { from, to }, new Date(), income?.data),
+    () => answers && buildBreakEven(answers, { from, to }, clinicToday(), income?.data),
     [answers, from, to, income]
   )
 }

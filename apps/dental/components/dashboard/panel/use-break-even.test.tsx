@@ -26,9 +26,9 @@ beforeEach(() => {
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-const render = (clinicId: string | null = clinic, canSeeSettings = true, income: RevenueAnswer | null = null) =>
+const render = (clinicId: string | null = clinic, income: RevenueAnswer | null = null) =>
   renderHook(() => {
-    const breakEven = useBreakEven(clinicId, MAY, { canSeeSettings })
+    const breakEven = useBreakEven(clinicId, MAY)
     return { ...breakEven, numbers: useBreakEvenNumbers(breakEven.answers, MAY, income) }
   })
 const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url))
@@ -45,7 +45,7 @@ describe('useBreakEven', () => {
 
   it('takes from the income the days that the clinic was open', async () => {
     const activity = { elapsed_from: '2026-05-17', elapsed_to: '2026-05-20', worked_days: 3 }
-    const { result } = render(clinic, true, { data: { total_cents: 1_000_000, ...activity } })
+    const { result } = render(clinic, { data: { total_cents: 1_000_000, ...activity } })
     await waitFor(() => expect(result.current.numbers).toMatchObject({ workDays: 26, workedDays: 3, remainingWorkDays: 9 }))
   })
 
@@ -61,11 +61,12 @@ describe('useBreakEven', () => {
     expect(asked().filter((url) => url.startsWith('/api/assets'))).toHaveLength(1)
   })
 
-  it('does not ask for settings that the person may not see', async () => {
-    const { result } = render(clinic, false)
-    await waitFor(() => expect(result.current.numbers).not.toBeNull())
-    expect(result.current).toMatchObject({ failed: false, goalCents: null })
-    expect(asked().some((url) => url.startsWith('/api/settings'))).toBe(false)
+  it('asks only for the goal, because the person may not be allowed to see the other settings', async () => {
+    const { result } = render()
+    await waitFor(() => expect(result.current.goalCents).toBe(9_000_000))
+    expect(asked().filter((url) => url.startsWith('/api/settings'))).toEqual([
+      `/api/settings/time?clinicId=${clinic}&only=goal`,
+    ])
   })
 
   it('asks for nothing without a clinic', () => {

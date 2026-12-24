@@ -95,18 +95,17 @@ function EquilibriumSkeleton() {
 
 interface EquilibriumContentProps {
   clinicId: string
-  canSeeSettings: boolean
   /** Without this permission the screen shows the costs and the goal, and leaves the progress out. */
   canSeeIncome: boolean
 }
 
-function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: EquilibriumContentProps) {
+function EquilibriumContent({ clinicId, canSeeIncome }: EquilibriumContentProps) {
   const t = useTranslations('equilibrium')
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format } = usePanelCurrency()
   const month = currentMonthRange()
 
-  const breakEven = useBreakEven(clinicId, month, { canSeeSettings })
+  const breakEven = useBreakEven(clinicId, month)
   const income = usePanelQuery<RevenueAnswer>(canSeeIncome ? revenueAddress(clinicId, month) : null, { autoRefresh: true })
   const numbers = useBreakEvenNumbers(breakEven.answers, month, income.data)
   const { goalCents } = breakEven
@@ -232,7 +231,6 @@ export default function EquilibriumPage() {
           <EquilibriumContent
             key={clinic.id}
             clinicId={clinic.id}
-            canSeeSettings={access.settings}
             canSeeIncome={access.reports}
           />
         </PanelCurrencyProvider>

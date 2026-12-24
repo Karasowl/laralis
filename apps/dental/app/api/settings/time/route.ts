@@ -90,12 +90,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cookieStore = cookies();
     const databaseReady = hasDatabase();
     const searchParams = request.nextUrl.searchParams;
+    // The break-even point needs the working days and the goal of the month, not the rest of the settings
+    const onlyGoal = searchParams.get('only') === 'goal';
 
     let clinicId: string | null = null;
     if (databaseReady) {
       const ctx = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
       if ('error' in ctx) return await clinicError(ctx.error);
-      const forbidden = await forbiddenIfMissingPermission(ctx.userId, ctx.clinicId, 'settings.view');
+      const permission = onlyGoal ? 'break_even.view' : 'settings.view';
+      const forbidden = await forbiddenIfMissingPermission(ctx.userId, ctx.clinicId, permission);
       if (forbidden) return forbidden;
       clinicId = ctx.clinicId;
     } else {
@@ -112,7 +115,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const stored = databaseReady
       ? await getStoredTimeSettings(clinicId, shouldReturnConvexData('settings_time'))
       : getLocalStore().get(clinicId);
-    return NextResponse.json({ data: normalizeTimeSettingsRecord(stored) });
+    const settings = normalizeTimeSettingsRecord(stored);
+    if (settings && onlyGoal) {
+      const { work_days, working_days_config, monthly_goal_cents } = settings;
+      return NextResponse.json({ data: { work_days, working_days_config, monthly_goal_cents } });
+    }
+    return NextResponse.json({ data: settings });
   } catch (error) {
     console.error('Unexpected error in GET /api/settings/time:', error);
     const t = await getTranslations('time.messages');

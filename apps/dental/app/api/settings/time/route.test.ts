@@ -7,6 +7,7 @@ const CLINIC = '11111111-1111-4111-8111-111111111111'
 let rows: Array<Record<string, unknown>> = []
 let signedIn = true
 let canEdit = true
+let granted: string[] | null = null
 const insert = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { rows.push({ ...row }) })
 const patch = vi.fn(async (_table: string, _id: string, row: Record<string, unknown>) => { Object.assign(rows[0], row) })
 
@@ -18,7 +19,8 @@ vi.mock('@/lib/clinic', () => ({
     signedIn ? { clinicId: CLINIC, userId: 'u' } : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/permissions', () => ({
-  forbiddenIfMissingPermission: async () => (canEdit ? null : Response.json({ error: 'Forbidden' }, { status: 403 })),
+  forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
+    (granted ? granted.includes(permission) : canEdit) ? null : Response.json({ error: 'Forbidden' }, { status: 403 }),
 }))
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: {} }))
 vi.mock('@/lib/data-backend', () => ({
@@ -66,6 +68,7 @@ beforeEach(() => {
   rows = [{ ...STORED }]
   signedIn = true
   canEdit = true
+  granted = null
 })
 
 describe('time settings route', () => {
@@ -79,6 +82,22 @@ describe('time settings route', () => {
     canEdit = false
     expect(await save({ work_days: 20 })).toMatchObject({ status: 403, json: { error: 't:description' } })
     expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('gives only the goal and the working days to who sees the break-even point but not the settings', async () => {
+    const goal = `${url}?only=goal`
+    granted = ['break_even.view']
+    const response = await GET(new NextRequest(goal))
+    expect((await response.json()).data).toEqual({ work_days: 22, working_days_config: DAYS, monthly_goal_cents: 5000000 })
+    expect((await GET(new NextRequest(url))).status).toBe(403)
+
+    granted = ['settings.view']
+    expect((await GET(new NextRequest(goal))).status).toBe(403)
+    expect((await GET(new NextRequest(url))).status).toBe(200)
+
+    granted = null
+    rows = []
+    expect(await (await GET(new NextRequest(goal))).json()).toEqual({ data: null })
   })
 
   it('returns the working days the clinic chose', async () => {
