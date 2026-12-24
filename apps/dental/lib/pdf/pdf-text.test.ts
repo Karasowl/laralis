@@ -16,7 +16,29 @@ describe('toPdfText', () => {
     ['10⁴ y 10⁻³', '10^4 y 10^-³'],
     ['H₂O, 5 ㎖, 38 ℃', 'H2O, 5 ml, 38 °C'],
     ['β-lactámicos', 'beta-lactámicos'],
+    ['1\ufe0f\u20e32 tabletas al despertar', '1. 2 tabletas al despertar'],
+    ['2\ufe0f\u20e3 1 tableta', '2. 1 tableta'],
+    ['cada 1\ufe0f\u20e32\ufe0f\u20e3 horas por 🔟 días', 'cada 12 horas por 10 días'],
+    ['1\ufe0f\u20e3 2\ufe0f\u20e3 y 3\ufe0f\u20e3-4\ufe0f\u20e3', '1 2 y 3-4'],
+    ['①2 tabletas ❷1 tableta ⒊5 ml', '1. 2 tabletas 2. 1 tableta 3. 5 ml'],
+    ['Días ①②③', 'Días 1 2 3'],
+    ['1💊3 veces al día', '1 • 3 veces al día'],
+    ['2💊.5 ml', '2 .5 ml'],
+    ['1✖\ufe0f3, 2➕1, 5➖2', '1×3, 2+1, 5-2'],
+    ['1➗2 tableta', '1÷2 tableta'],
   ])('does not let %s turn into another dose', (written, printed) => {
+    expect(toPdfText(written)).toBe(printed)
+  })
+
+  it.each([
+    // The same cross that was drawn. With a word in its place, the second one would say the opposite
+    ['❌ Fumar', '× Fumar'],
+    ['🛑 Suspender el ibuprofeno', '× Suspender el ibuprofeno'],
+    ['✖\ufe0f Tomar aspirina', '× Tomar aspirina'],
+    ['Lunes ➡\ufe0f viernes, 8 am ⏩ 8 pm', 'Lunes -> viernes, 8 am -> 8 pm'],
+    ['Si ⬆\ufe0f el dolor o 🔻 la fiebre', 'Si ? el dolor o ? la fiebre'],
+    ['\uf0b338 °C', '?38 °C'],
+  ])('does not hide what %s means', (written, printed) => {
     expect(toPdfText(written)).toBe(printed)
   })
 
@@ -27,6 +49,7 @@ describe('toPdfText', () => {
 
   it('takes out what is not seen and marks what cannot be printed', () => {
     expect(toPdfText('Con agua 😀\u200b\ufe0f')).toBe('Con agua')
+    expect(toPdfText('Con agua😀, y reposo 😀.\n👩\u200d⚕\ufe0f Ana👋y Luis (😀 los dos)')).toBe('Con agua, y reposo.\nAna y Luis (los dos)')
     expect(toPdfText('⏰ Cada 12 horas ⌛')).toBe('Cada 12 horas')
     expect(toPdfText('1\ufe0f\u20e3 Con alimentos\n2\ufe0f\u20e3 Solo 3 días')).toBe('1 Con alimentos\n2 Solo 3 días')
     expect(toPdfText('Uno\tdos\u00a0tres\r\ncuatro')).toBe('Uno dos tres\ncuatro')
@@ -34,7 +57,7 @@ describe('toPdfText', () => {
   })
 
   it('starts each line of a list with the same sign, whatever it had where it was copied from', () => {
-    for (const sign of '●■▪◦○□▫►▶▸◆◇‣⁃✓') expect(toPdfText(`${sign} Reposo`)).toBe('• Reposo')
+    for (const sign of '●■▪◦○□▫►▶▸◆◇‣⁃✓\uf0b7\uf0a7\uf0d8\uf0fc') expect(toPdfText(`${sign} Reposo`)).toBe('• Reposo')
     expect(toPdfText('Lunes ⇨ viernes, mañana ↔ noche')).toBe('Lunes -> viernes, mañana <-> noche')
     // These may mean more or less of something, so they are not hidden
     expect(toPdfText('▲ dosis')).toBe('? dosis')
