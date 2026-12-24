@@ -149,7 +149,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
       updated_at: now,
     })
   }
-  const portions = await movePurchasedStock(clinicId, null, expenseData, expenseId)
+  const boxes = await movePurchasedStock(clinicId, null, expenseData, expenseId)
 
   // It is stored last and complete, so finding it means that nothing is missing
   const expense = {
@@ -159,14 +159,14 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
     ...category,
     clinic_id: clinicId,
     ...(assetId && { related_asset_id: assetId }),
-    portions_per_presentation: portions,
-    auto_processed: Boolean(portions || assetId),
+    ...boxes,
+    auto_processed: Boolean(boxes.portions_per_presentation || assetId),
     next_recurrence_date: firstDueDate(expenseData),
     created_at: now,
     updated_at: now,
   }
   await upsertConvexDocumentByLegacyId('expenses', expenseId, expense)
-  if (portions) await refreshLastPurchase(clinicId, [expenseData.related_supply_id])
+  if (boxes.portions_per_presentation) await refreshLastPurchase(clinicId, [expenseData.related_supply_id])
 
   return NextResponse.json({ data: expense }, { status: 201 })
 }
@@ -217,9 +217,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   updateData.updated_at = new Date().toISOString()
 
   if (!buysTheSame(currentExpense, nextExpense)) {
-    const portions = await movePurchasedStock(clinicId, currentExpense, nextExpense)
-    updateData.portions_per_presentation = portions
-    updateData.auto_processed = Boolean(portions || currentExpense.related_asset_id)
+    const boxes = await movePurchasedStock(clinicId, currentExpense, nextExpense)
+    Object.assign(updateData, boxes)
+    updateData.auto_processed = Boolean(boxes.portions_per_presentation || currentExpense.related_asset_id)
   }
 
   await patchConvexDocumentByLegacyId('expenses', expenseId, updateData)

@@ -14,6 +14,8 @@ type Purchase = {
   quantity?: number | null
   /** Portions of each box when it was bought. The supply may come in another box since */
   portions_per_presentation?: number | null
+  /** By supply, what a correction could not take back from the stock because it was already used */
+  unreturned_portions?: Record<string, number> | null
   auto_processed?: boolean
   parent_expense_id?: string | null
   amount_cents?: number
@@ -22,7 +24,7 @@ type Purchase = {
 
 /** Returns the portions of each presentation, null when the clinic does not have the supply */
 async function addPresentations(
-  clinicId: string, supplyId: string | null | undefined, presentations: number,
+  clinicId: string, supplyId: string | null | undefined, presentations: number, unreturned: Record<string, number>,
   { bought, newExpenseId = null }: { bought?: Purchase | null, newExpenseId?: string | null } = {}
 ) {
   const supply = await getClinicRecord('supplies', supplyId, clinicId)
@@ -31,8 +33,10 @@ async function addPresentations(
   // A first attempt added them and stopped before the expense was stored
   if (newExpenseId && supply.last_stock_expense_id === newExpenseId) return portions
   if (presentations !== 0) {
+    const stock = (Number(supply.stock_quantity) || 0) + presentations * portions - (unreturned[supplyId] || 0)
+    unreturned[supplyId] = Math.max(0, -stock)
     await patchConvexDocumentByLegacyId('supplies', supplyId, {
-      stock_quantity: Math.max(0, (Number(supply.stock_quantity) || 0) + presentations * portions),
+      stock_quantity: Math.max(0, stock),
       last_stock_expense_id: newExpenseId,
       updated_at: new Date().toISOString(),
     })
@@ -51,7 +55,7 @@ export const paysTheSame = (before: Purchase, after: Purchase) =>
  * Moves the stock from what the expense had added to what it buys now. Only the difference
  * is applied, because part of the purchase may have been used already. With 5 portions,
  * 2 boxes of 10 make 25. After using 22 there are 3, and correcting the purchase to
- * 3 boxes must leave 13. Returns the portions that each box added, null when it added none.
+ * 3 boxes must leave 13. Returns what the expense has to remember of its boxes.
  */
 export async function movePurchasedStock(
   clinicId: string, before: Purchase | null, after: Purchase | null, newExpenseId?: string
@@ -59,14 +63,16 @@ export async function movePurchasedStock(
   const bought = before && isInStock(before) ? before : null
   const added = bought?.quantity || 0
   const wanted = after?.quantity || 0
+  const unreturned = { ...before?.unreturned_portions }
+  let portions: number | null
 
   if (before && after && before.related_supply_id === after.related_supply_id) {
-    const portions = await addPresentations(clinicId, after.related_supply_id, wanted - added, { bought })
-    return wanted > 0 ? portions : null
+    portions = await addPresentations(clinicId, after.related_supply_id, wanted - added, unreturned, { bought })
+  } else {
+    await addPresentations(clinicId, before?.related_supply_id, -added, unreturned, { bought })
+    portions = await addPresentations(clinicId, after?.related_supply_id, wanted, unreturned, { newExpenseId })
   }
-  await addPresentations(clinicId, before?.related_supply_id, -added, { bought })
-  const portions = await addPresentations(clinicId, after?.related_supply_id, wanted, { newExpenseId })
-  return wanted > 0 ? portions : null
+  return { portions_per_presentation: wanted > 0 ? portions : null, unreturned_portions: unreturned }
 }
 
 /**

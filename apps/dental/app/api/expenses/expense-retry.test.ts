@@ -49,7 +49,10 @@ const erase = (id: string) => DELETE(new NextRequest(`http://localhost/api/expen
 const reset = (failAt = -1) => {
   Object.assign(db, { writes: 0, failAt, tables: {
     categories: [{ id: '00000000-0000-4000-8000-000000000000', entity_type: 'expense', name: 'otros', display_name: 'Otros', is_system: true, is_active: true }],
-    supplies: [{ id: 'gloves', clinic_id: 'a', portions: 100, stock_quantity: 40 }],
+    supplies: [
+      { id: 'gloves', clinic_id: 'a', portions: 100, stock_quantity: 40 },
+      { id: 'resin', clinic_id: 'a', portions: 20, stock_quantity: 40 },
+    ],
   } })
 }
 const stored = () => ({
@@ -93,6 +96,19 @@ it('takes back the portions that a purchase added, although the supply comes in 
   expect(stored().stock).toBe(240)
   await erase(PURCHASE)
   expect(stored().stock).toBe(40)
+})
+
+it.each([
+  ['fewer boxes', { quantity: 1 }, { quantity: 2 }],
+  ['another supply', { related_supply_id: 'resin' }, { related_supply_id: 'gloves' }],
+  ['no supply', { related_supply_id: null, quantity: null }, { ...box, quantity: 2 }],
+])('leaves the stock as it was when somebody writes %s by mistake and undoes it, after using a part', async (_name, wrong, right) => {
+  await save({ ...box, quantity: 2 })
+  table('supplies').find(({ id }) => id === 'gloves')!.stock_quantity = 5
+  await correct(PURCHASE, wrong)
+  await correct(PURCHASE, right)
+  const stock = (supply: string) => table('supplies').find(({ id }) => id === supply)!.stock_quantity
+  expect([stock('gloves'), stock('resin')]).toEqual([5, 40])
 })
 
 describe('the months that a deleted recurring expense left', () => {
