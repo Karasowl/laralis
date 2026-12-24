@@ -1,6 +1,7 @@
 import type * as React from 'react'
 import { createPortal } from 'react-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import {
   SERVICES, Wizard, api, fillBasics, onCancel, onDone, press, requests, role, setup, type, withFakeClinic, writeSupply,
@@ -9,6 +10,7 @@ import {
 // The texts are part of what is checked, so the real ones are used
 vi.unmock('next-intl')
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'clinic-1' } }) }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 /** Chooses an option of a selector with the keyboard */
 async function choose(label: string, option: string) {
@@ -261,6 +263,26 @@ describe('ServiceQuickWizard', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     fireEvent.click(create)
     expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
+  })
+
+  it.each([
+    ['success', { status: 201, body: { data: { id: 'new-service', name: 'Pulpotomía' } } }, '«Pulpotomía» se creó en tu lista de servicios. El tratamiento se quedó como estaba.'],
+    ['error', { offline: true }, '«Pulpotomía» no se creó. No hay conexión. Revisa tu internet e inténtalo de nuevo.'],
+  ] as const)('leaves the treatment as it is when the answer arrives after closing the wizard, and says how it ended: %s', async (kind, reply, text) => {
+    let arrive = () => {}
+    api['POST /api/services'] = { ...reply, after: new Promise<void>((resolve) => { arrive = resolve }) }
+    const { unmount } = render(<Wizard />)
+    await fillBasics()
+    press('Siguiente')
+    press('Crear')
+    // Nothing can be corrected any more in what is already on its way
+    expect((screen.getByRole('button', { name: 'Atrás' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('combobox', { name: 'Redondear a' }) as HTMLButtonElement).disabled).toBe(true)
+
+    unmount()
+    arrive()
+    await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(text))
+    expect(onDone).not.toHaveBeenCalled()
   })
 
   it('reads and stores everything in the clinic on the screen when another tab changed the current one', async () => {

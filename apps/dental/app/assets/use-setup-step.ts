@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useOnScreen } from '@/components/pricing/use-on-screen';
 import { useWorkspace } from '@/contexts/workspace-context';
 
 /** The guide of the initial setup leaves it when it opens one of its screens */
@@ -14,14 +14,7 @@ const CAME_FROM_SETUP = 'return_to_setup';
 export function useSetupStep() {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const onScreen = useRef(true);
-
-  useEffect(() => {
-    onScreen.current = true;
-    return () => {
-      onScreen.current = false;
-    };
-  }, []);
+  const onScreen = useOnScreen();
 
   return () => {
     let cameFromSetup = false;
