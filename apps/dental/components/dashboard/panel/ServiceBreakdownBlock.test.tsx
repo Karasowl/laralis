@@ -26,17 +26,21 @@ const service = (service_name: string, total_profit_cents: number, total_sales: 
 })
 
 let results: string | null
+let waiting: Promise<void> | null
 const asked = () => vi.mocked(fetch).mock.calls.map(([address]) => String(address))
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const names = () => screen.getAllByRole('listitem').map((item) => item.textContent)
 
 beforeEach(() => {
+  waiting = null
   results = JSON.stringify({ services: [service('Limpieza', 20_000, 14), service('Endodoncia', 70_000, 3)] })
-  vi.stubGlobal('fetch', vi.fn(async (address: string) => (
-    address.startsWith('/api/analytics/service-roi')
-      ? new Response(results ?? '{}', { status: results ? 200 : 500 })
-      : new Response(JSON.stringify({ categories: [{ name: 'Resina', value: 90_000 }] }))
-  )))
+  vi.stubGlobal('fetch', vi.fn(async (address: string) => {
+    if (!address.startsWith('/api/analytics/service-roi')) {
+      return new Response(JSON.stringify({ categories: [{ name: 'Resina', value: 90_000 }] }))
+    }
+    await waiting
+    return new Response(results ?? '{}', { status: results ? 200 : 500 })
+  }))
 })
 afterEach(() => { vi.unstubAllGlobals() })
 
@@ -61,22 +65,23 @@ describe('ServiceBreakdownBlock', () => {
     expect(asked()).toHaveLength(2)
   })
 
-  it('keeps the measure in another period and never draws there what was collected', async () => {
+  it('keeps the measure in another period and does not draw there what was collected while it waits', async () => {
     const { rerender } = render(<Panel />)
     await screen.findByRole('button', { name: 'Resina' })
     tap('count')
     await screen.findByRole('button', { name: 'Limpieza' })
 
-    const drawn: string[] = []
-    const watcher = new MutationObserver(() => drawn.push(document.body.textContent ?? ''))
-    watcher.observe(document.body, { childList: true, subtree: true, characterData: true })
+    let answer = () => undefined as void
+    waiting = new Promise<void>((resolve) => { answer = resolve })
     rerender(<Panel period={april} />)
-    await screen.findByRole('button', { name: 'Limpieza' })
-    watcher.disconnect()
+    await waitFor(() => expect(asked().filter((address) => address.includes('2026-04-01'))).toHaveLength(2))
+    // Time for the collected amounts, which do arrive
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(screen.queryByRole('button', { name: 'Resina' })).toBeNull()
 
+    answer()
+    expect(await screen.findByRole('button', { name: 'Limpieza' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'count' }).getAttribute('aria-pressed')).toBe('true')
-    expect(asked().filter((address) => address.includes('2026-04-01'))).toHaveLength(2)
-    expect(drawn.some((text) => text.includes('Resina'))).toBe(false)
   })
 
   it('says so when they cannot be read, and what was collected stays at hand', async () => {

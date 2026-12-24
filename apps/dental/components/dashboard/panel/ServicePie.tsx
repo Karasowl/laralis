@@ -57,6 +57,8 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
             data={slices}
             dataKey="value"
             nameKey="name"
+            // The names below do the same with the keyboard, and they say what they are
+            rootTabIndex={-1}
             outerRadius="85%"
             labelLine={false}
             label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
