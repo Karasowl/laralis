@@ -4,7 +4,7 @@
  * visit, never on the day the record was created.
  */
 import { buildBuckets, findBucketKey, type BucketLocale, type TimeBucket } from './buckets'
-import { calculateLinearTrend } from './predictions'
+import { calculateLinearTrend, openedLate } from './predictions'
 import { formatDateToISO } from '@/lib/date-utils'
 
 const MIN_MONTHS_TO_PROJECT = 3
@@ -50,7 +50,8 @@ export function buildAcquisitionTrend(params: {
   const completeMonths = buckets.filter(bucket =>
     bucket.start.endsWith('-01') &&
     bucket.start.slice(0, 7) < todayIso.slice(0, 7) &&
-    bucket.start.slice(0, 7) >= firstVisit.slice(0, 7)
+    bucket.start.slice(0, 7) >= firstVisit.slice(0, 7) &&
+    !(openedLate(firstVisit) && bucket.start.slice(0, 7) === firstVisit.slice(0, 7))
   )
   if (completeMonths.length < MIN_MONTHS_TO_PROJECT) return history
 

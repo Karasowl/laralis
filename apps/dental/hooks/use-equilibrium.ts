@@ -10,7 +10,7 @@ import {
   getEffectivePattern,
   type WorkingDaysConfig
 } from '@/lib/calc/dates'
-import { parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
 
 export { EquilibriumCalculator }
@@ -250,7 +250,8 @@ export function useEquilibrium(
       const workingDaysConfig: WorkingDaysConfig | null =
         timeSettings?.working_days_config || null
 
-      const now = new Date()
+      // The month of the clinic: a device in another time zone can be in the one before
+      const now = clinicToday()
       const rangeStart = activeFrom ? parseLocalDate(activeFrom) : new Date(now.getFullYear(), now.getMonth(), 1)
       const rangeEnd = endDate ? parseLocalDate(endDate) : new Date(now.getFullYear(), now.getMonth() + 1, 0)
       const countWorkingDays = (from: Date, to: Date) => workingDaysConfig
@@ -261,11 +262,11 @@ export function useEquilibrium(
       // A clinic that opened on the 17th did not work the days before, and today still
       // is a day to work until the first treatment is done
       const elapsedFrom = revenuePayload?.elapsed_from ? parseLocalDate(revenuePayload.elapsed_from) : rangeStart
-      const elapsedTo = revenuePayload?.elapsed_to ? parseLocalDate(revenuePayload.elapsed_to) : rangeEnd
+      const elapsedTo = revenuePayload?.elapsed_to ? parseLocalDate(revenuePayload.elapsed_to) : now
       const elapsed = countWorkingDays(elapsedFrom, elapsedTo)
       // A clinic can open more days than its settings say, and they were days of work
-      const elapsedWorkingDays = Math.max(elapsed.elapsedWorkingDays, Number(revenuePayload?.worked_days) || 0)
-      const remainingWorkingDays = workingDays - countWorkingDays(rangeStart, elapsedTo).elapsedWorkingDays
+      const elapsedWorkingDays = Math.max(elapsed.workingDays, Number(revenuePayload?.worked_days) || 0)
+      const remainingWorkingDays = workingDays - countWorkingDays(rangeStart, elapsedTo).workingDays
 
       // API returns { data: { total_cents: ... } } - extract the correct field
       const currentRevenueCents = Number(revenuePayload?.total_cents ?? 0)
@@ -324,7 +325,7 @@ export function useEquilibrium(
         progressPercentage: progress.progressPercentage,
         actualDaysWorked: elapsedWorkingDays,
         totalWorkDaysInPeriod: elapsedWorkingDays + remainingWorkingDays,
-        elapsedDays: elapsed.elapsedDays,
+        elapsedDays: elapsed.totalDays,
         remainingWorkingDays
       })
     } catch (err) {

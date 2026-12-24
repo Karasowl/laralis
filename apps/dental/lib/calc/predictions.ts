@@ -75,6 +75,10 @@ function previousMonthKey(month: string): string {
 /** Opening after this day leaves less than half a month, which is not a month. */
 const LAST_OPENING_DAY_OF_A_MONTH = 15
 
+/** Tells if a clinic opened (YYYY-MM-DD) when more than half of that month had passed. */
+export const openedLate = (firstDay: string | undefined) =>
+  Number(firstDay?.slice(8, 10)) > LAST_OPENING_DAY_OF_A_MONTH
+
 /**
  * Prepares the income history for a forecast made today (YYYY-MM-DD at the clinic):
  * up to twelve complete months, with the month in progress kept apart. The month in
@@ -88,12 +92,11 @@ export function buildForecastBase(
   const runningMonth = today.slice(0, 7)
   const firstDay = data.map(item => item.treatment_date.slice(0, 10)).sort()[0]
   const openingMonth = firstDay?.slice(0, 7)
-  const openedLate = Number(firstDay?.slice(8, 10)) > LAST_OPENING_DAY_OF_A_MONTH
 
   const completeMonths: MonthlyRevenue[] = []
   let month = previousMonthKey(runningMonth)
   while (openingMonth && month >= openingMonth && completeMonths.length < MAX_FORECAST_MONTHS) {
-    if (openedLate && month === openingMonth) break
+    if (month === openingMonth && openedLate(firstDay)) break
     completeMonths.unshift({ month, revenue: revenueByMonth.get(month) || 0 })
     month = previousMonthKey(month)
   }

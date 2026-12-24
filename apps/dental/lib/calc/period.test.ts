@@ -51,8 +51,11 @@ describe('elapsedDaysPeriod', () => {
     expect(elapsedDaysPeriod({ from: '2026-12-08', to: '2026-12-31' }, morning)).toEqual({ from: '2026-12-08', to: '2026-12-07' })
   })
 
+  it('has no days in a period that has not started', () => {
+    expect(elapsedDaysPeriod({ from: '2027-01-01', to: '2027-01-31' }, context)).toEqual({ from: '2027-01-01', to: '2026-12-08' })
+  })
+
   it('has no days before the first patient of a clinic', () => {
-    // It opens today and nobody has come yet. The day after the period starts keeps what has passed
     expect(elapsedDaysPeriod({ from: '2026-12-01', to: '2026-12-31' }, { today: '2026-12-08', firstRecord: null, workedToday: false }))
       .toEqual({ from: '2026-12-08', to: '2026-12-07' })
   })

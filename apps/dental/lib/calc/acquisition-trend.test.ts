@@ -45,6 +45,22 @@ describe('buildAcquisitionTrend', () => {
     expect(projected.every(point => point.patients === undefined)).toBe(true)
   })
 
+  it('does not take as a whole month the end of the one in which the clinic opened', () => {
+    const points = buildAcquisitionTrend({
+      buckets: monthly('2025-06-01', '2026-06-10'),
+      firstVisitDates: [
+        // Opened on February 26
+        ...repeat('2026-02-26', 1),
+        ...repeat('2026-03-10', 6),
+        ...repeat('2026-04-10', 6),
+        ...repeat('2026-05-10', 6),
+      ],
+      today,
+      projectionMonths: 1,
+    })
+    expect(points.filter(point => point.projection !== undefined).map(point => point.projection)).toEqual([6])
+  })
+
   it('does not project a period that already ended', () => {
     const points = buildAcquisitionTrend({
       buckets: monthly('2024-01-01', '2025-12-31'),

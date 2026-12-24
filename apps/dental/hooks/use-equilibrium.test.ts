@@ -79,6 +79,18 @@ describe('useEquilibrium', () => {
     expect(result.current.data).toMatchObject({ actualDaysWorked: 19, daysToBreakEven: 5 })
   })
 
+  it('uses the month of the clinic in a device with another time zone', async () => {
+    // January 1st at 00:30 in Mexico City, still December 31 on the device
+    vi.setSystemTime(new Date('2027-01-01T06:30:00Z'))
+    vi.stubEnv('TZ', 'America/Tijuana')
+    mocks.fetchAll.mockResolvedValue(answers({ total_cents: 0, elapsed_from: '2027-01-01', elapsed_to: '2026-12-31' }))
+    const { result } = renderHook(() => useEquilibrium({ clinicId: 'clinic-1' }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.data).toMatchObject({ actualDaysWorked: 0, totalWorkDaysInPeriod: 20, remainingWorkingDays: 20 })
+    vi.unstubAllEnvs()
+  })
+
   it('uses the goal that the person saved only in its own page', async () => {
     const time = { work_days: 20, monthly_goal_cents: 5000000 }
     mocks.fetchAll.mockResolvedValue(answers({ total_cents: 500000, active_from: '2026-12-01' }, time))

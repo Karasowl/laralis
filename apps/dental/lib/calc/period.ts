@@ -52,12 +52,14 @@ export function resolveAllTimeStart(from: string, { today, firstRecord }: Activi
   return from <= ALL_TIME_START ? firstRecord ?? today : from
 }
 
-/** The day before a date (YYYY-MM-DD). */
-export function dayBefore(date: string): string {
+function addDays(date: string, days: number): string {
   const day = parseLocalDate(date)
-  day.setDate(day.getDate() - 1)
+  day.setDate(day.getDate() + days)
   return formatDateToISO(day)
 }
+
+/** The day before a date (YYYY-MM-DD). */
+export const dayBefore = (date: string) => addDays(date, -1)
 
 /**
  * Days to divide an average by. The ones that have not come yet, and the ones before
@@ -70,10 +72,10 @@ export function elapsedDaysPeriod(
   period: Period,
   { today, firstRecord, workedToday = true }: ActivityContext & { workedToday?: boolean }
 ): Period {
-  const isRunning = period.from <= today && period.to >= today
-  const to = isRunning ? (workedToday ? today : dayBefore(today)) : period.to
-  if (!firstRecord && isRunning) return { from: today, to }
-  const from = firstRecord && firstRecord > period.from && firstRecord <= to ? firstRecord : period.from
+  const lastPassed = workedToday ? today : dayBefore(today)
+  const to = period.to < lastPassed ? period.to : lastPassed
+  if (!firstRecord) return { from: addDays(to, 1), to }
+  const from = firstRecord > period.from && firstRecord <= to ? firstRecord : period.from
   return { from, to }
 }
 
