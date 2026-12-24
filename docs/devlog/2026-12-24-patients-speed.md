@@ -248,7 +248,7 @@ solo las notas, de los 14 datos guardados.
 
 ## Pendiente, fuera de esta parte
 
-- **Dos pestañas en clínicas distintas, con la unión `42a4262a`.** Al recargar la de atrás, por un momento enseña el nombre de la otra clínica y pide su
+- **(Hecho al juntar) Dos pestañas en clínicas distintas, con la unión `42a4262a`.** Al recargar la de atrás, por un momento enseña el nombre de la otra clínica y pide su
   lista, y después se queda en la suya. Pasa también sin estos cambios. Con ellos, además, alcanza a verse esa lista un cuarto de segundo, bajo su nombre
   correcto. Se arregla en `hooks/use-swr-crud.ts`, línea 91, con `tabClinicId() ?? storedClinicId()`, y en `components/layouts/ContextIndicator.tsx`, donde lee
   `selectedClinicName`, usándolo solo si `(tabClinicId() ?? storedClinicId()) === storedClinicId()`. Probado en una copia: enseña solo la suya, y su lista llega

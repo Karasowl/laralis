@@ -56,7 +56,8 @@ Ismael contestó lo que tenía dos respuestas razonables (`tasks/2026-12-24-debu
 - **Costos:** cada cuánto se paga y desde qué mes, un solo precio sugerido en todos los formularios, y compras repetidas que suman al llegar.
 - **Panel:** nuevo desde el primer tratamiento completado, comparación contra los mismos días, y publicidad sin campaña en su renglón.
 - **Cuenta:** "Recordarme" dura 30 días, la clínica se cambia desde el encabezado, cada pestaña guarda en la suya, y solo el dueño borra una clínica.
-- **Al juntar:** el menú ofrece el Panel solo a quien puede ver algo en él, y los ajustes de reservas preguntan antes de perder algo escrito.
+- **Rapidez:** en un teléfono lento, la lista de Pacientes sale en 6.4 segundos en vez de 9.1.
+- **Al juntar:** una segunda pestaña ya no enseña por un instante la lista de la clínica de la otra, el menú ofrece el Panel solo a quien puede ver algo en él, y los ajustes de reservas preguntan antes de perder algo escrito.
 
 ## Archivos principales
 

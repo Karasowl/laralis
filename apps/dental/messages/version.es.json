@@ -47,7 +47,8 @@
           "Todas las pantallas se acomodan al teléfono, con botones más fáciles de tocar y textos legibles en modo claro y oscuro."
         ],
         "performance": [
-          "Abrir una pantalla y volver a una ya vista tarda menos, sobre todo en teléfonos lentos."
+          "Abrir una pantalla y volver a una ya vista tarda menos, sobre todo en teléfonos lentos.",
+          "La lista de Pacientes sale antes, sobre todo en teléfonos lentos o con muchos años de datos."
         ],
         "security": [
           "Cada persona ve y cambia solo lo de su clínica y lo que su permiso le deja."

@@ -47,7 +47,8 @@
           "Every screen fits the phone, with buttons that are easier to tap and text you can read in light and dark mode."
         ],
         "performance": [
-          "Opening a screen and going back to one you already saw takes less time, above all on slow phones."
+          "Opening a screen and going back to one you already saw takes less time, above all on slow phones.",
+          "The Patients list shows sooner, above all on slow phones or with many years of data."
         ],
         "security": [
           "Each person sees and changes only what belongs to their clinic and what their permission allows."
