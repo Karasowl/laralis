@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { calculateVariableCostShare, resolveVariableCostWindow } from '@/lib/calc/variable-cost-share'
+import { toClinicDateISO } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
-
-const DEFAULT_LOOKBACK_DAYS = 90
 
 type ImportedRecord = Record<string, any>
 
@@ -17,7 +17,7 @@ function normalizeConvexRecord(row: ImportedRecord) {
 }
 
 // Replicates the exact Supabase read for the variable-cost branch:
-//   .from('treatments').select('price_cents, variable_cost_cents')
+//   .from('treatments')
 //     .eq('clinic_id', clinicId).eq('status', 'completed')
 //     .gte('treatment_date', fromISO).lte('treatment_date', toISO)
 // Date columns are ISO date strings (YYYY-MM-DD), so lexicographic string
@@ -37,29 +37,26 @@ async function getVariableCostTreatmentsFromConvex(
       return treatmentDate >= fromISO && treatmentDate <= toISO
     })
     .map(normalizeConvexRecord)
-    .map((row) => ({
-      price_cents: (row as ImportedRecord).price_cents,
-      variable_cost_cents: (row as ImportedRecord).variable_cost_cents,
-    }))
 }
 
 export const GET = withPermission('break_even.view', async (request, context) => {
   try {
-    const today = new Date()
-    const from = new Date(today)
-    from.setDate(from.getDate() - DEFAULT_LOOKBACK_DAYS)
+    const searchParams = request.nextUrl.searchParams
+    const period = resolveVariableCostWindow({
+      today: toClinicDateISO(),
+      from: searchParams.get('from'),
+      to: searchParams.get('to'),
+    })
+    const { from: fromISO, to: toISO } = period
 
-    const fromISO = from.toISOString().split('T')[0]
-    const toISO = today.toISOString().split('T')[0]
-
-    let data: Array<{ price_cents: unknown; variable_cost_cents: unknown }> | null = null
+    let data: ImportedRecord[] | null = null
 
     if (shouldReturnConvexData('treatments')) {
       data = await getVariableCostTreatmentsFromConvex(context.clinicId, fromISO, toISO)
     } else {
       const result = await supabaseAdmin
         .from('treatments')
-        .select('price_cents, variable_cost_cents')
+        .select('price_cents, variable_cost_cents, status, is_refunded')
         .eq('clinic_id', context.clinicId)
         .eq('status', 'completed')
         .gte('treatment_date', fromISO)
@@ -76,39 +73,15 @@ export const GET = withPermission('break_even.view', async (request, context) =>
       data = result.data
     }
 
-    const totals = (data || []).reduce(
-      (acc, row) => {
-        const price = Number(row.price_cents || 0)
-        const variable = Number(row.variable_cost_cents || 0)
-        if (price > 0) {
-          acc.revenueCents += price
-          acc.variableCostCents += Math.min(variable, price)
-          acc.sampleSize += 1
-        }
-        return acc
-      },
-      { revenueCents: 0, variableCostCents: 0, sampleSize: 0 }
-    )
-
-    const percentage =
-      totals.revenueCents > 0
-        ? Math.max(
-            0,
-            Math.min(100, (totals.variableCostCents / totals.revenueCents) * 100)
-          )
-        : 0
+    const share = calculateVariableCostShare(data || [])
 
     return NextResponse.json({
       data: {
-        variableCostPercentage: percentage,
-        revenueCents: totals.revenueCents,
-        variableCostCents: totals.variableCostCents,
-        sampleSize: totals.sampleSize,
-        period: {
-          from: fromISO,
-          to: toISO,
-          days: DEFAULT_LOOKBACK_DAYS
-        }
+        variableCostPercentage: share.percentage,
+        revenueCents: share.revenueCents,
+        variableCostCents: share.variableCostCents,
+        sampleSize: share.sampleSize,
+        period
       }
     })
   } catch (error) {
