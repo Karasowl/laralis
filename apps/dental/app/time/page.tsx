@@ -12,7 +12,7 @@ import { useAccess } from '@/components/pricing/use-access'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ErrorState } from '@/components/ui/error-state'
+import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTimeSettings, type TimeSettings } from '@/hooks/use-time-settings'
 import { formatCurrency, formatNumber } from '@/lib/format'
@@ -123,7 +123,7 @@ export default function TimeSettingsPage() {
       <AppLayout>
         <div className="p-4 lg:p-8 max-w-7xl mx-auto">
           <PageHeader title={t('title')} subtitle={t('subtitle')} />
-          <ErrorState error={error} retry={refreshData} />
+          <LoadFailed title={t('loadFailed')} onRetry={refreshData} />
         </div>
       </AppLayout>
     )
