@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatCurrency, pesosToCents } from '@/lib/money'
-import { callApi } from './call-api'
+import { useClinicApi } from './call-api'
 import { ROUNDINGS, servicePayload, type QuickService, type ServiceFigures } from './quick-service'
 import { useProblemText } from './use-problem-text'
 
@@ -24,6 +24,7 @@ export function PriceStep({ service, figures, onRoundTo, onBack, onCreated, onNa
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const problemText = useProblemText()
+  const callApi = useClinicApi()
   const roundingId = useId()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)

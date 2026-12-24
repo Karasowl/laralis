@@ -8,7 +8,7 @@ import type { z } from 'zod'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { Button } from '@/components/ui/button'
 import { zSettingsTimeForm } from '@/lib/zod'
-import { callApi } from './call-api'
+import { useClinicApi } from './call-api'
 import { useProblemText } from './use-problem-text'
 import { WizardField } from './WizardField'
 import { WizardForm } from './WizardForm'
@@ -29,6 +29,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
   const t = useTranslations()
   const fieldError = useFieldError()
   const problemText = useProblemText()
+  const callApi = useClinicApi()
   const [problem, setProblem] = useState<string | null>(null)
   const { register, handleSubmit, formState } = useForm<TypedSchedule, unknown, Schedule>({
     // The schema turns what was typed into numbers

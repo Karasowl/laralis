@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { callApi, type ApiResult } from './call-api'
+import { useClinicApi, type ApiResult } from './call-api'
 import { foldText, type CatalogSupply } from './quick-service'
 import { useNewSupplyForm, type NewSupply } from './use-new-supply-form'
 
 /** Supplies of the clinic and how much of each one the new service uses. */
 export function useRecipe() {
+  const callApi = useClinicApi()
   /** Undefined while it is being read */
   const [catalog, setCatalog] = useState<ApiResult<CatalogSupply[]>>()
   /** What was typed for each chosen supply, by its id. A supply stays chosen until it is removed. */
@@ -16,7 +17,7 @@ export function useRecipe() {
   const reload = useCallback(async () => {
     setCatalog(undefined)
     setCatalog(await callApi<CatalogSupply[]>('/api/supplies'))
-  }, [])
+  }, [callApi])
 
   useEffect(() => {
     void reload()
@@ -60,7 +61,7 @@ export function useRecipe() {
       removeLine(id)
       return result
     },
-    [changeCatalog, removeLine]
+    [callApi, changeCatalog, removeLine]
   )
 
   return { catalog, quantities, newSupply, reload, setQuantity, removeLine, createSupply, deleteSupply }

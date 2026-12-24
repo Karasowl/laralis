@@ -1,40 +1,14 @@
 import type * as React from 'react'
 import { createPortal } from 'react-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import messages from '@/messages/es.json'
-import { ServiceQuickWizard } from './ServiceQuickWizard'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  SERVICES, Wizard, api, fillBasics, onCancel, onDone, press, requests, setup, type, withFakeClinic, writeSupply,
+} from './wizard-test-tools'
 
 // The texts are part of what is checked, so the real ones are used
 vi.unmock('next-intl')
-
-type Reply = { status?: number; body?: unknown; after?: Promise<unknown>; offline?: boolean }
-type Sent = { method: string; url: string; body?: unknown }
-
-const OWNER = { workspaceRole: 'owner', clinicRole: 'admin', permissions: {} }
-// The cost of one minute is 4.24
-const SERVICES = [{ id: 'cleaning', name: 'Limpieza dental', est_minutes: 45, fixed_cost_cents: 19080 }]
-const SUPPLIES = [
-  { id: 'anesthesia', name: 'Anestesia lidocaína', price_cents: 115000, portions: 50 },
-  { id: 'gloves', name: 'Guantes', price_cents: 18990, portions: 100 },
-]
-
-const onDone = vi.fn()
-const onCancel = vi.fn()
-const requests: Sent[] = []
-let api: Record<string, Reply>
-
-function setup() {
-  render(
-    <NextIntlClientProvider locale="es" messages={messages as unknown as AbstractIntlMessages}>
-      <ServiceQuickWizard onDone={onDone} onCancel={onCancel} />
-    </NextIntlClientProvider>
-  )
-}
-
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
-const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'clinic-1' } }) }))
 
 /** Chooses an option of a selector with the keyboard */
 async function choose(label: string, option: string) {
@@ -44,7 +18,7 @@ async function choose(label: string, option: string) {
 }
 
 /** A clinic where no service has a cost, so the schedule and the monthly costs are read */
-const noCostYet = (changes: Record<string, Reply>) =>
+const noCostYet = (changes: typeof api) =>
   Object.assign(api, {
     'GET /api/services': { body: [] },
     'GET /api/settings/time': { body: { data: { work_days: 22, hours_per_day: 8, real_pct: 80 } } },
@@ -53,41 +27,8 @@ const noCostYet = (changes: Record<string, Reply>) =>
     ...changes,
   })
 
-/** Fills in the first step and leaves the wizard in the recipe */
-async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup = '60' } = {}) {
-  await screen.findByRole('button', { name: 'Siguiente' })
-  type('Nombre del Servicio', name)
-  type('Duración (minutos)', minutes)
-  type('Recargo sobre costo (%)', markup)
-  press('Siguiente')
-  await screen.findByRole('button', { name: 'Atrás' })
-}
-
 describe('ServiceQuickWizard', () => {
-  // The test browser does not scroll. A current Chrome answers with a promise
-  beforeAll(() => {
-    Element.prototype.scrollIntoView = vi.fn(async () => {})
-  })
-  beforeEach(() => {
-    document.cookie = 'clinicId=clinic-1; path=/'
-    requests.length = 0
-    onDone.mockReset()
-    onCancel.mockReset()
-    api = {
-      'GET /api/permissions/my': { body: OWNER },
-      'GET /api/services': { body: SERVICES },
-      'GET /api/supplies': { body: { data: SUPPLIES } },
-    }
-    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-      const method = init.method ?? 'GET'
-      requests.push({ method, url, body: init.body ? JSON.parse(String(init.body)) : undefined })
-      const { status = 200, body = {}, after, offline } = api[`${method} ${url.split('?')[0]}`] ?? { status: 404 }
-      await after
-      if (offline) throw new TypeError('Failed to fetch')
-      return new Response(JSON.stringify(body), { status })
-    })
-  })
-  afterEach(() => vi.unstubAllGlobals())
+  withFakeClinic()
 
   it('waits for the costs of the clinic before showing anything else', async () => {
     let arrive = () => {}
@@ -125,7 +66,7 @@ describe('ServiceQuickWizard', () => {
     api['GET /api/services'] = { body: SERVICES }
     press('Guardar')
     expect(await screen.findByRole('button', { name: 'Siguiente' })).toBeTruthy()
-    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
+    expect(requests.find(({ method }) => method === 'POST')?.body).toMatchObject({ work_days: 22, hours_per_day: 7.5, real_pct: 80 })
   })
 
   it('keeps the numbers as they are typed and explains the wrong ones', async () => {
@@ -186,9 +127,7 @@ describe('ServiceQuickWizard', () => {
     const submitTreatment = vi.fn((event: React.FormEvent) => event.preventDefault())
     render(
       <form onSubmit={submitTreatment}>
-        <NextIntlClientProvider locale="es" messages={messages as unknown as AbstractIntlMessages}>
-          {createPortal(<ServiceQuickWizard onDone={onDone} onCancel={onCancel} />, document.body)}
-        </NextIntlClientProvider>
+        {createPortal(<Wizard />, document.body)}
       </form>
     )
     await fillBasics({ name: 'Corona', minutes: '75', markup: '33.5' })
@@ -215,6 +154,7 @@ describe('ServiceQuickWizard', () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ value: 'new-service', label: 'Pulpotomía' }))
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      clinic_id: 'clinic-1',
       name: 'Pulpotomía',
       est_minutes: 30,
       margin_pct: 60,
@@ -303,170 +243,51 @@ describe('ServiceQuickWizard', () => {
     expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
   })
 
+  it('reads and stores everything in the clinic on the screen when another tab changed the current one', async () => {
+    const stored = (data: object) => ({ body: { data } })
+    noCostYet({
+      'GET /api/settings/time': { body: { data: null } },
+      'POST /api/settings/time': stored({}),
+      'POST /api/supplies': stored({ id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 }),
+      'DELETE /api/supplies/gloves': stored({}),
+      'POST /api/services': stored({ id: 'new-service', name: 'Pulpotomía' }),
+    })
+    document.cookie = 'clinicId=clinic-2; path=/'
+    setup()
+
+    await screen.findByText(/falta tu horario de trabajo/)
+    type('Días de Trabajo por Mes', '22')
+    type('Horas por Día', '8')
+    type('Porcentaje de Productividad', '80')
+    api['GET /api/services'] = { body: SERVICES }
+    press('Guardar')
+    await fillBasics()
+    writeSupply()
+    press('Agregar')
+    await screen.findByText('«Eyector» se agregó a la receta.')
+    press('Eliminar Guantes de los insumos de la clínica')
+    press('Eliminar')
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
+    press('Siguiente')
+    press('Crear')
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+
+    const sent = requests.filter(({ url }) => url !== '/api/permissions/my')
+    expect(sent.map(({ method }) => method).filter((method) => method !== 'GET')).toEqual(['POST', 'POST', 'DELETE', 'POST'])
+    for (const { method, url, body } of sent) {
+      const { clinic_id } = (body ?? {}) as { clinic_id?: string }
+      const inAddress = new URL(url, 'http://localhost').searchParams.get('clinicId')
+      // The API reads it from the body when it stores something
+      expect([method, url, method === 'POST' ? clinic_id : inAddress]).toEqual([method, url, 'clinic-1'])
+    }
+  })
+
   it('tells a role that cannot create services before it fills anything in', async () => {
     api['GET /api/permissions/my'] = { body: { workspaceRole: 'viewer', clinicRole: 'assistant', permissions: { 'services.view': true } } }
     setup()
     expect(await screen.findByText(/Tu cuenta no puede crear servicios/)).toBeTruthy()
     press('Cerrar')
     expect(onCancel).toHaveBeenCalledOnce()
-  })
-
-  it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {
-    setup()
-    await fillBasics()
-    type('Cantidad de Anestesia lidocaína', '0.25')
-    type('Cantidad de Guantes', '2')
-    type('Cantidad de Guantes', '')
-    // The wrong one is out of sight
-    type('Insumos del Servicio', 'anestesia LIDOCAINA')
-    expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull()
-
-    press('Siguiente')
-    expect(await screen.findByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Cantidad de Guantes'))
-    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
-
-    type('Cantidad de Guantes', '0')
-    press('Siguiente')
-    expect(screen.getByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
-
-    press('Quitar Guantes de la receta')
-    expect(screen.queryByText(/Escribe una cantidad mayor que cero/)).toBeNull()
-    expect(screen.getByText('$5.75')).toBeTruthy()
-    press('Siguiente')
-    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
-  })
-
-  it('lists every supply of the clinic, also the ones that share a name', async () => {
-    api['GET /api/supplies'] = { body: { data: [...SUPPLIES, { ...SUPPLIES[1], id: 'other-gloves', price_cents: 25000 }] } }
-    setup()
-    await fillBasics()
-    expect(requests.find(({ url }) => url.startsWith('/api/supplies'))?.url).toBe('/api/supplies')
-    expect(screen.getAllByLabelText('Cantidad de Guantes')).toHaveLength(2)
-    expect(screen.getByText('Costo por porción: $2.50')).toBeTruthy()
-  })
-
-  it('offers to load the supplies again when it failed', async () => {
-    api['GET /api/supplies'] = { status: 500, body: { message: 'Convex exploded' } }
-    setup()
-    await fillBasics()
-    expect(await screen.findByText('No se pudieron cargar los insumos')).toBeTruthy()
-    expect(screen.queryByText(/exploded/)).toBeNull()
-
-    api['GET /api/supplies'] = { body: { data: SUPPLIES } }
-    press('Intentar de nuevo')
-    expect(await screen.findByLabelText('Cantidad de Guantes')).toBeTruthy()
-  })
-
-  it('asks before deleting a supply of the clinic, and says why it could not', async () => {
-    api['DELETE /api/supplies/gloves'] = { status: 409, body: { message: 'No se puede eliminar porque lo usa el servicio Limpieza.' } }
-    setup()
-    await fillBasics()
-    type('Cantidad de Guantes', '2')
-    press('Eliminar Guantes de los insumos de la clínica')
-    expect(screen.getByText(/Se eliminará «Guantes»/)).toBeTruthy()
-    press('Cancelar')
-    expect(screen.queryByText(/Se eliminará/)).toBeNull()
-    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
-
-    press('Eliminar Guantes de los insumos de la clínica')
-    press('Eliminar')
-    expect(await screen.findByText('No se puede eliminar porque lo usa el servicio Limpieza.')).toBeTruthy()
-    expect(screen.getByText('$3.80')).toBeTruthy()
-
-    api['DELETE /api/supplies/gloves'] = { body: { data: null } }
-    press('Eliminar')
-    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
-    expect(screen.getByText('$0.00')).toBeTruthy()
-  })
-
-  it('does not offer to create or delete supplies to a role that cannot', async () => {
-    api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
-    setup()
-    await fillBasics()
-    expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
-    expect(screen.queryByText('Crear insumo rápido')).toBeNull()
-  })
-
-  /** Fills in a supply that is not in the catalog */
-  const writeSupply = ({ name = 'Eyector', price = '1234.50', portions = '100' } = {}) => {
-    type('Nombre del Insumo', name)
-    type('Precio por Presentación', price)
-    type('Porciones por presentación', portions)
-  }
-
-  it('creates a supply and puts it in the recipe', async () => {
-    api['POST /api/supplies'] = { status: 201, body: { data: { id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 } } }
-    setup()
-    await fillBasics()
-    writeSupply()
-    press('Agregar')
-
-    expect(await screen.findByText('«Eyector» se agregó a la receta.')).toBeTruthy()
-    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
-      name: 'Eyector',
-      category: 'insumo',
-      presentation: 'Paquete',
-      price_pesos: 1234.5,
-      portions: 100,
-    })
-    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
-    expect(screen.getByText('$12.35')).toBeTruthy()
-    // Ready for the next one
-    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('')
-    expect((screen.getByLabelText('Precio por Presentación') as HTMLInputElement).value).toBe('')
-  })
-
-  it('explains what is wrong in a new supply and keeps it when it could not be saved', async () => {
-    setup()
-    await fillBasics()
-    press('Agregar')
-    expect(await screen.findByText('Escribe el nombre del insumo')).toBeTruthy()
-    expect(screen.getByText(/Escribe cuánto cuesta/)).toBeTruthy()
-    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
-
-    writeSupply({ portions: '0' })
-    press('Agregar')
-    await waitFor(() => expect(screen.queryByText('Escribe el nombre del insumo')).toBeNull())
-    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
-    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
-
-    api['POST /api/supplies'] = { status: 500, body: { error: 'Convex exploded' } }
-    type('Porciones por presentación', '40')
-    press('Agregar')
-    expect(await screen.findByText('Error al guardar el insumo')).toBeTruthy()
-    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('Eyector')
-  })
-
-  it('uses the supply of the clinic when a new one has the same name', async () => {
-    setup()
-    await fillBasics()
-    writeSupply({ name: ' anestesia  LIDOCAINA', price: '900', portions: '10' })
-    press('Agregar')
-
-    expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
-    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
-    expect((screen.getByLabelText('Cantidad de Anestesia lidocaína') as HTMLInputElement).value).toBe('1')
-    expect(screen.getByText('$23.00')).toBeTruthy()
-  })
-
-  it('does not go on without a supply that was written but not added', async () => {
-    setup()
-    await fillBasics()
-    writeSupply()
-    press('Siguiente')
-    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
-
-    // Going back does not lose it either
-    press('Atrás')
-    press('Siguiente')
-    expect(((await screen.findByLabelText('Nombre del Insumo')) as HTMLInputElement).value).toBe('Eyector')
-
-    writeSupply({ name: '', price: '', portions: '' })
-    await waitFor(() => expect(screen.queryByText(/Este insumo todavía no está/)).toBeNull())
-    press('Siguiente')
-    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
   })
 
   it('says when the fixed costs are missing', async () => {

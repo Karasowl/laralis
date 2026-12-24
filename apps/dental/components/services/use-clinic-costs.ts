@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { useTimeSettings } from '@/hooks/use-time-settings'
-import { callApi, type ApiResult } from './call-api'
+import { useClinicApi, type ApiResult } from './call-api'
 
 interface ListedService {
   est_minutes: number
@@ -34,7 +35,8 @@ function whatIsMissing(time: ReturnType<typeof useTimeSettings>): ClinicCosts['m
  */
 export function useClinicCosts() {
   const [services, setServices] = useState<ApiResult<ListedService[]>>()
-  const time = useTimeSettings({ autoLoad: false })
+  const callApi = useClinicApi()
+  const time = useTimeSettings({ autoLoad: false, clinicId: useWorkspace().currentClinic?.id })
   const { refreshData } = time
 
   const reload = useCallback(async () => {
@@ -42,7 +44,7 @@ export function useClinicCosts() {
     const answer = await callApi<ListedService[]>('/api/services')
     if (answer.ok && !withFixedCost(answer.data)) await refreshData()
     setServices(answer)
-  }, [refreshData])
+  }, [callApi, refreshData])
 
   // useApi gives new functions whenever the texts change, and that would read everything again
   useEffect(() => {

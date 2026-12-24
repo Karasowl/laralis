@@ -1,0 +1,161 @@
+import { screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { SUPPLIES, api, fillBasics, press, requests, setup, type, withFakeClinic, writeSupply } from './wizard-test-tools'
+
+// The texts are part of what is checked, so the real ones are used
+vi.unmock('next-intl')
+
+describe('RecipeStep', () => {
+  withFakeClinic()
+
+  it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {
+    setup()
+    await fillBasics()
+    type('Cantidad de Anestesia lidocaína', '0.25')
+    type('Cantidad de Guantes', '2')
+    type('Cantidad de Guantes', '')
+    // The wrong one is out of sight
+    type('Insumos del Servicio', 'anestesia LIDOCAINA')
+    expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull()
+
+    press('Siguiente')
+    expect(await screen.findByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Cantidad de Guantes'))
+    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    type('Cantidad de Guantes', '0')
+    press('Siguiente')
+    expect(screen.getByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
+
+    press('Quitar Guantes de la receta')
+    expect(screen.queryByText(/Escribe una cantidad mayor que cero/)).toBeNull()
+    expect(screen.getByText('$5.75')).toBeTruthy()
+    press('Siguiente')
+    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
+  })
+
+  it('lists every supply of the clinic, also the ones that share a name', async () => {
+    api['GET /api/supplies'] = { body: { data: [...SUPPLIES, { ...SUPPLIES[1], id: 'other-gloves', price_cents: 25000 }] } }
+    setup()
+    await fillBasics()
+    expect(requests.find(({ url }) => url.startsWith('/api/supplies'))?.url).toBe('/api/supplies')
+    expect(screen.getAllByLabelText('Cantidad de Guantes')).toHaveLength(2)
+    expect(screen.getByText('Costo por porción: $2.50')).toBeTruthy()
+  })
+
+  it('offers to load the supplies again when it failed', async () => {
+    api['GET /api/supplies'] = { status: 500, body: { message: 'Convex exploded' } }
+    setup()
+    await fillBasics()
+    expect(await screen.findByText('No se pudieron cargar los insumos')).toBeTruthy()
+    expect(screen.queryByText(/exploded/)).toBeNull()
+
+    api['GET /api/supplies'] = { body: { data: SUPPLIES } }
+    press('Intentar de nuevo')
+    expect(await screen.findByLabelText('Cantidad de Guantes')).toBeTruthy()
+  })
+
+  it('asks before deleting a supply of the clinic, and says why it could not', async () => {
+    api['DELETE /api/supplies/gloves'] = { status: 409, body: { message: 'No se puede eliminar porque lo usa el servicio Limpieza.' } }
+    setup()
+    await fillBasics()
+    type('Cantidad de Guantes', '2')
+    press('Eliminar Guantes de los insumos de la clínica')
+    expect(screen.getByText(/Se eliminará «Guantes»/)).toBeTruthy()
+    press('Cancelar')
+    expect(screen.queryByText(/Se eliminará/)).toBeNull()
+    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
+
+    press('Eliminar Guantes de los insumos de la clínica')
+    press('Eliminar')
+    expect(await screen.findByText('No se puede eliminar porque lo usa el servicio Limpieza.')).toBeTruthy()
+    expect(screen.getByText('$3.80')).toBeTruthy()
+
+    api['DELETE /api/supplies/gloves'] = { body: { data: null } }
+    press('Eliminar')
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
+    expect(screen.getByText('$0.00')).toBeTruthy()
+  })
+
+  it('does not offer to create or delete supplies to a role that cannot', async () => {
+    api['GET /api/permissions/my'] = { body: { workspaceRole: 'admin', permissions: { 'services.create': true } } }
+    setup()
+    await fillBasics()
+    expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
+    expect(screen.queryByText('Crear insumo rápido')).toBeNull()
+  })
+
+  it('creates a supply and puts it in the recipe', async () => {
+    api['POST /api/supplies'] = { status: 201, body: { data: { id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 } } }
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Agregar')
+
+    expect(await screen.findByText('«Eyector» se agregó a la receta.')).toBeTruthy()
+    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      name: 'Eyector',
+      category: 'insumo',
+      presentation: 'Paquete',
+      price_pesos: 1234.5,
+      portions: 100,
+    })
+    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
+    expect(screen.getByText('$12.35')).toBeTruthy()
+    // Ready for the next one
+    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Precio por Presentación') as HTMLInputElement).value).toBe('')
+  })
+
+  it('explains what is wrong in a new supply and keeps it when it could not be saved', async () => {
+    setup()
+    await fillBasics()
+    press('Agregar')
+    expect(await screen.findByText('Escribe el nombre del insumo')).toBeTruthy()
+    expect(screen.getByText(/Escribe cuánto cuesta/)).toBeTruthy()
+    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
+
+    writeSupply({ portions: '0' })
+    press('Agregar')
+    await waitFor(() => expect(screen.queryByText('Escribe el nombre del insumo')).toBeNull())
+    expect(screen.getByText(/Escribe cuántas porciones trae/)).toBeTruthy()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+
+    api['POST /api/supplies'] = { status: 500, body: { error: 'Convex exploded' } }
+    type('Porciones por presentación', '40')
+    press('Agregar')
+    expect(await screen.findByText('Error al guardar el insumo')).toBeTruthy()
+    expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('Eyector')
+  })
+
+  it('uses the supply of the clinic when a new one has the same name', async () => {
+    setup()
+    await fillBasics()
+    writeSupply({ name: ' anestesia  LIDOCAINA', price: '900', portions: '10' })
+    press('Agregar')
+
+    expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+    expect((screen.getByLabelText('Cantidad de Anestesia lidocaína') as HTMLInputElement).value).toBe('1')
+    expect(screen.getByText('$23.00')).toBeTruthy()
+  })
+
+  it('does not go on without a supply that was written but not added', async () => {
+    setup()
+    await fillBasics()
+    writeSupply()
+    press('Siguiente')
+    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    // Going back does not lose it either
+    press('Atrás')
+    press('Siguiente')
+    expect(((await screen.findByLabelText('Nombre del Insumo')) as HTMLInputElement).value).toBe('Eyector')
+
+    writeSupply({ name: '', price: '', portions: '' })
+    await waitFor(() => expect(screen.queryByText(/Este insumo todavía no está/)).toBeNull())
+    press('Siguiente')
+    expect(await screen.findByRole('button', { name: 'Crear' })).toBeTruthy()
+  })
+})
