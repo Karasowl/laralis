@@ -44,7 +44,6 @@ export function ExpensePurchaseFields({
               }
             }}
             options={supplyOptions}
-            className="text-left"
             failedTitle={tRoot('supplies.loadFailed')}
             onRetry={onRetrySupplies}
           />

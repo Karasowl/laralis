@@ -194,7 +194,7 @@ export function ExpenseForm({
             failedTitle={tRoot('services.categories_error')}
             onRetry={failedLists.categories}
           />
-          <SelectField
+          <RemoteSelectField
             label={t('form.fields.subcategory')}
             value={form.watch('subcategory') || 'none'}
             onChange={(value) => form.setValue('subcategory', value === 'none' ? '' : value)}
@@ -275,7 +275,6 @@ export function ExpenseForm({
               form.setValue('related_fixed_cost_id', value === 'none' ? undefined : value)
             }}
             options={withCurrent(fixedCostOptions, expense?.related_fixed_cost_id, keptLink)}
-            className="text-left"
             helperText={t('form.fields.relatedFixedCostHelp')}
             failedTitle={tRoot('fixedCosts.loadFailed')}
             onRetry={failedLists.fixedCosts}

@@ -126,8 +126,6 @@ export function SupplyFormModal({
                   placeholder={t('categories.selectCategory')}
                   error={fieldError(fieldState.error?.message)}
                   required
-                  // A long name takes more lines instead of leaving the field
-                  className="h-auto min-h-11 gap-2 text-left [overflow-wrap:anywhere] [&>span]:line-clamp-none [&>svg]:shrink-0"
                   failedTitle={t('services.categories_error')}
                   onRetry={categories.failed ? categories.retry : undefined}
                 />
