@@ -95,7 +95,9 @@ export default function TimeSettingsPage() {
   if (!permissionsLoading && !allowed('settings.view')) {
     return (
       <AppLayout>
-        <PermissionGate permission="settings.view" fallbackType="message">{null}</PermissionGate>
+        <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+          <PermissionGate permission="settings.view" fallbackType="message">{null}</PermissionGate>
+        </div>
       </AppLayout>
     )
   }

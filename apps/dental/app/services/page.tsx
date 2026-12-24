@@ -112,7 +112,9 @@ export default function ServicesPage() {
   if (!loadingPermissions && !allowed('services.view')) {
     return (
       <AppLayout>
-        <PermissionGate permission="services.view" fallbackType="message">{null}</PermissionGate>
+        <div className="container mx-auto p-6 max-w-7xl">
+          <PermissionGate permission="services.view" fallbackType="message">{null}</PermissionGate>
+        </div>
       </AppLayout>
     )
   }

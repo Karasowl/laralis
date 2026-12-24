@@ -162,7 +162,9 @@ export default function ExpensesPage() {
   if (!permissionsLoading && !allowed('expenses.view')) {
     return (
       <AppLayout>
-        <PermissionGate permission="expenses.view" fallbackType="message">{null}</PermissionGate>
+        <div className="container mx-auto max-w-7xl px-4 py-6">
+          <PermissionGate permission="expenses.view" fallbackType="message">{null}</PermissionGate>
+        </div>
       </AppLayout>
     )
   }

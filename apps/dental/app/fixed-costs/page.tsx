@@ -140,7 +140,9 @@ export default function FixedCostsPage() {
   if (!permissionsLoading && !allowed('fixed_costs.view')) {
     return (
       <AppLayout>
-        <PermissionGate permission="fixed_costs.view" fallbackType="message">{null}</PermissionGate>
+        <div className="container mx-auto p-6 max-w-7xl">
+          <PermissionGate permission="fixed_costs.view" fallbackType="message">{null}</PermissionGate>
+        </div>
       </AppLayout>
     )
   }
