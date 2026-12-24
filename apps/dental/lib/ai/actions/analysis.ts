@@ -2,7 +2,7 @@
  * The read-only analyses Lara can run. Pure functions: they get the rows and return data.
  * Sales are the completed, non refunded treatments, with the panel's definition of income.
  */
-import { DEFAULT_MIN_STOCK, stockStatus } from '@/app/supplies/components/supply-row'
+import { DEFAULT_MIN_STOCK, stockStatus, type StockStatus } from '@/app/supplies/components/supply-row'
 import { sameDays } from '@/lib/calc/comparison'
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
@@ -190,7 +190,7 @@ export function suppliesToBuy(
     // The same warning as the Supplies screen. A zero without one is a supply that nobody counted
     const warning = stockStatus(supply as Partial<Supply>)
     const isRunningOut = stock > 0 && daysLeft !== null && daysLeft < daysAhead
-    const status = warning === 'ok' && isRunningOut ? 'running_out' : warning
+    const status: StockStatus | 'running_out' = warning === 'ok' && isRunningOut ? 'running_out' : warning
     return {
       name: String(supply.name ?? ''),
       stock,
