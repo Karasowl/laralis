@@ -24,6 +24,7 @@ import { formatCurrency } from '@/lib/money';
 import { evaluateRequirements } from '@/lib/requirements';
 import type { Asset } from '@/lib/types';
 import { AssetFormModal, type AssetChanges } from './components/AssetFormModal';
+import { reloadOnFailure } from './use-dialog-save';
 import { useItemDialog } from './use-item-dialog';
 
 const EXAMPLE_PRICE_CENTS = 100000;
@@ -61,16 +62,17 @@ export default function AssetsPage() {
   const summary = useMemo(() => summarizeAssets(assets), [assets]);
   const averageYears = Math.round((summary.average_depreciation_months / 12) * 10) / 10;
 
-  const handleSave = async (changes: AssetChanges) => {
+  const handleSave = async (changes: AssetChanges, newId?: string) => {
     if (formDialog.item) {
+      const { id, clinic_id } = formDialog.item;
       // The asset says its clinic, because the cookie may be the one of another open tab
-      return crud.handleUpdate(formDialog.item.id, { ...changes, clinic_id: formDialog.item.clinic_id });
+      return reloadOnFailure(crud.handleUpdate(id, { ...changes, clinic_id }), crud.refresh);
     }
 
     const fromSetup = sessionStorage.getItem('return_to_setup') === '1';
     savingInSetup.current = workspace?.onboarding_completed === false
       || (workspace?.onboarding_completed === undefined && fromSetup);
-    const created = await crud.handleCreate(changes);
+    const created = await reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh);
     if (created && savingInSetup.current) {
       try {
         sessionStorage.removeItem('return_to_setup');
@@ -304,7 +306,7 @@ export default function AssetsPage() {
         variant="destructive"
         onConfirm={async () => {
           const asset = deleteDialog.item;
-          if (asset) await crud.handleDelete(`${asset.id}?clinicId=${asset.clinic_id}`);
+          if (asset) await reloadOnFailure(crud.handleDelete(`${asset.id}?clinicId=${asset.clinic_id}`), crud.refresh);
         }}
       />
     </CrudPageLayout>

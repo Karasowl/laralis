@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { AssetsSummary } from '@/app/api/assets/asset-record'
+import { reloadOnFailure } from '@/app/assets/use-dialog-save'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 
@@ -72,11 +73,13 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     loading,
     failed,
     summary,
-    createFixedCost: crud.handleCreate as (changes: FixedCostChanges) => Promise<boolean>,
+    createFixedCost: (changes: FixedCostChanges, newId?: string) =>
+      reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh),
     // The cost says its clinic, because the cookie may be the one of another open tab
     updateFixedCost: (cost: FixedCost, changes: FixedCostChanges) =>
-      crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }),
-    deleteFixedCost: (cost: FixedCost) => crud.handleDelete(`${cost.id}?clinicId=${cost.clinic_id}`),
+      reloadOnFailure(crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }), crud.refresh),
+    deleteFixedCost: (cost: FixedCost) =>
+      reloadOnFailure(crud.handleDelete(`${cost.id}?clinicId=${cost.clinic_id}`), crud.refresh),
     /** Reads again the list, and the depreciation when it could not be read */
     retry: () => {
       void crud.refresh()

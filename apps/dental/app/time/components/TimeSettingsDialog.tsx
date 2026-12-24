@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { FormModal } from '@/components/ui/form-modal'
 import { useApi } from '@/hooks/use-api'
 import type { TimeSettings } from '@/hooks/use-time-settings'
@@ -87,16 +88,16 @@ export function TimeSettingsDialog({
     toast.success(t('workingDays.refreshFound'))
   }
 
-  const handleSave = async (data: z.output<typeof zSettingsTimeForm>) => {
+  const save = useDialogSave(open, onSave, () => onOpenChange(false))
+  const handleSave = (data: z.output<typeof zSettingsTimeForm>) => {
     const goalCents = pesosToCents(data.monthly_goal_pesos)
-    const saved = await onSave({
+    return save({
       work_days: data.work_days,
       hours_per_day: data.hours_per_day,
       real_pct: data.real_pct,
       monthly_goal_cents: goalCents > 0 ? goalCents : null,
       working_days_config: form.getValues('working_days_config'),
     })
-    if (saved) onOpenChange(false)
   }
 
   return (

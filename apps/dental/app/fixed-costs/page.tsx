@@ -63,14 +63,14 @@ export default function FixedCostsPage() {
     return true
   }
 
-  const handleSave = async (changes: FixedCostChanges) => {
+  const handleSave = async (changes: FixedCostChanges, newId?: string) => {
     if (formDialog.item) {
       const saved = await updateFixedCost(formDialog.item, changes)
       if (saved) finishSetupStep()
       return saved
     }
 
-    const saved = await createFixedCost(changes)
+    const saved = await createFixedCost(changes, newId)
     if (saved && finishSetupStep()) {
       toast.success(tSetup('toasts.finishSuccess'))
       router.push('/setup')

@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import type { z } from 'zod'
+import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
@@ -32,7 +33,7 @@ interface FixedCostFormModalProps {
   /** The cost to change, null to add one */
   cost: FixedCost | null
   onClose: () => void
-  onSave: (changes: FixedCostChanges) => Promise<boolean>
+  onSave: (changes: FixedCostChanges, newId?: string) => Promise<boolean>
 }
 
 // A stored cost is already the amount of one month, so it always opens as monthly
@@ -57,15 +58,13 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const handleSave = async (data: z.output<typeof zFixedCostForm>) => {
-    const saved = await onSave({
-      category: data.category,
-      concept: data.concept,
-      // The schema already turned the pesos into cents
-      amount_cents: toMonthlyCents(data.amount_pesos, data.frequency),
-    })
-    if (saved) onClose()
-  }
+  const save = useDialogSave(open, onSave, onClose)
+  const handleSave = (data: z.output<typeof zFixedCostForm>) => save({
+    category: data.category,
+    concept: data.concept,
+    // The schema already turned the pesos into cents
+    amount_cents: toMonthlyCents(data.amount_pesos, data.frequency),
+  })
 
   return (
     <FormModal

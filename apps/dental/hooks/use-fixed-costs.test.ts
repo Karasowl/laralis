@@ -8,6 +8,7 @@ const crud = vi.hoisted(() => ({
   handleCreate: vi.fn(),
   handleUpdate: vi.fn(),
   handleDelete: vi.fn(),
+  refresh: vi.fn(async () => {}),
 }))
 const toastError = vi.hoisted(() => vi.fn())
 vi.mock('./use-swr-crud', () => ({ useSwrCrud: () => crud }))
@@ -21,6 +22,8 @@ let summaryReply: () => Response
 beforeEach(() => {
   toastError.mockClear()
   Object.assign(crud, { items: [cost('A', 1850000), cost('A', 1525050)], response: {}, loading: false })
+  for (const change of [crud.handleCreate, crud.handleUpdate, crud.handleDelete]) change.mockReset().mockResolvedValue(true)
+  crud.refresh.mockClear()
   summaryReply = () => Response.json({ data: { monthly_depreciation_cents: 210000, asset_count: 2 } })
   vi.stubGlobal('fetch', vi.fn(async () => summaryReply()))
 })
@@ -64,6 +67,21 @@ describe('useFixedCosts', () => {
     const changes = { category: 'rent', concept: 'Renta', amount_cents: 100 }
     await result.current.updateFixedCost({ id: 'c1', clinic_id: 'A' } as FixedCost, changes)
     expect(crud.handleUpdate).toHaveBeenCalledWith('c1', { ...changes, clinic_id: 'A' })
+  })
+
+  it('reads the list again when a change fails, because it may have arrived without its answer', async () => {
+    const { result } = renderHook(() => useFixedCosts({ clinicId: 'A' }))
+    const [rent] = crud.items as unknown as FixedCost[]
+    const changes = { category: 'rent', concept: 'Renta', amount_cents: 100 }
+    expect(await result.current.createFixedCost(changes, 'new')).toBe(true)
+    expect(crud.handleCreate).toHaveBeenCalledWith({ ...changes, id: 'new' })
+    expect(crud.refresh).not.toHaveBeenCalled()
+
+    for (const change of [crud.handleCreate, crud.handleUpdate, crud.handleDelete]) change.mockResolvedValue(false)
+    expect(await result.current.createFixedCost(changes)).toBe(false)
+    expect(await result.current.updateFixedCost(rent, changes)).toBe(false)
+    expect(await result.current.deleteFixedCost(rent)).toBe(false)
+    expect(crud.refresh).toHaveBeenCalledTimes(3)
   })
 
   it('sends the clinic of the cost when it is deleted', async () => {
