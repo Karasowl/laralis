@@ -240,6 +240,9 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     return { services: latestServices }
   }, [loadPatients, loadServices])
 
+  /** The last change, when no answer came */
+  const lostChange = useRef('')
+
   /** Sends one change and shows it in the list. The person always hears how it ended */
   const { refresh } = crud
   const save = useCallback(async (
@@ -249,17 +252,20 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     messages: {
       failed: string
       saved: (result: any) => string
-      /** The server says no because what was asked is already so */
-      wasDone?: (status: number, result: any) => boolean
+      /** The server says no because what was asked is already so. `isRetry`: the answer to the same change got lost */
+      wasDone?: (status: number, result: any, isRetry: boolean) => boolean
     }
   ): Promise<SaveResult> => {
     // None for a new one: the list comes by pages, and only the server knows which one it goes in
     const id = path.split('/')[1]
+    const change = JSON.stringify([path, body])
+    const isRetry = lostChange.current === change
+    lostChange.current = ''
     try {
       const response = await sendChange(`/api/treatments${path}`, method, body, clinicId)
       const result = await response.json().catch(() => ({}))
 
-      if (!response.ok && !messages.wasDone?.(response.status, result)) {
+      if (!response.ok && !messages.wasDone?.(response.status, result, isRetry)) {
         const { code, price_cents: priceCents, balance_cents: balanceCents } = result
         const isGone = Boolean(id) && response.status === 404 && !code
         toast.error(isGone
@@ -283,6 +289,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     } catch (error) {
       console.error('Error saving treatment:', error)
       toast.error(t('treatments.errors.connectionLost'))
+      lostChange.current = change
       return { ok: false, isLost: true }
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer
@@ -304,6 +311,10 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
       saved: () => t('common.updateSuccess', { entity }),
+      // The money that is there now is the one of this change
+      wasDone: (_status, { code, price_cents: price, balance_cents: balance }, isRetry) =>
+        isRetry && code === 'balance_changed' &&
+        price === (changes.price_cents ?? price) && balance === (changes.pending_balance_cents ?? balance),
     }), [entity, save, t])
 
   const deleteTreatment = useCallback((id: string) =>
@@ -314,20 +325,15 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
       wasDone: (status) => status === 404,
     }), [entity, save, t])
 
-  const lostPayment = useRef('')
   /** With the balance the person has on screen, so a second try does not charge twice */
-  const registerPayment = useCallback(async (id: string, amountCents: number, balanceCents: number) => {
-    const payment = JSON.stringify([id, amountCents, balanceCents])
-    const result = await save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
+  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
+    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
       failed: t('treatments.payment.paymentError'),
       saved: () => t('treatments.payment.paymentSuccess'),
-      // By the first try, when its answer got lost and what is owed went down by just that
-      wasDone: (_status, { code, balance_cents: nowOwed }) =>
-        lostPayment.current === payment && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
-    })
-    lostPayment.current = result.isLost ? payment : ''
-    return result
-  }, [save, t])
+      // What is owed went down by just that
+      wasDone: (_status, { code, balance_cents: nowOwed }, isRetry) =>
+        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
+    }), [save, t])
 
   const refundTreatment = useCallback((id: string, reason: string) =>
     save(`/${id}/refund`, 'PATCH', { refund_reason: reason }, {
