@@ -12,7 +12,7 @@ La cadena es esta. Lo que se desgasta un activo cada mes se suma a los costos fi
 
 Se usó la aplicación como la usaría la doctora, en teléfono, tableta y laptop, con los cinco roles, en español y en inglés, en claro y en oscuro. Cada error se reprodujo antes de tocar nada. Si era una cuenta o una ruta, primero se escribió la prueba que fallaba y después el arreglo. Al final de cada arreglo se volvió a usar la pantalla.
 
-Quedaron corregidos 62 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
+Quedaron corregidos 84 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
 
 **Hay que desplegar Convex.** `apps/dental/convex/recurringExpenses.ts` cambió. La app nueva funciona con la versión publicada y la función nueva funciona con la app publicada, así que el orden no importa. Mientras no se despliegue siguen dos fallas de los gastos recurrentes: el día 31 se corre al pasar por un mes corto, y los meses creados solos pierden su vínculo con el costo fijo.
 
@@ -162,6 +162,24 @@ Quedaron corregidos 62 errores, agrupados abajo por pantalla. Los nombres, preci
 - **Causa:** el color del borde en modo oscuro es casi igual al de la ventana. Ese color vive en un archivo de otra zona.
 - **Qué cambió:** dentro de las ventanas de costos los campos usan el mismo borde que las demás líneas.
 - **Cómo se comprobó:** medido campo por campo en "Editar Servicio" y en el asistente rápido.
+
+### Un guardado lento cerraba el formulario siguiente
+- **Qué se veía:** con mala señal se guardaba un servicio, se cerraba la ventana sin esperar y se abría otro. Al llegar la respuesta del primero se cerraba el segundo y se perdía lo escrito.
+- **Causa:** al terminar de guardar se cerraba la ventana que estuviera abierta, fuera cual fuera.
+- **Qué cambió:** cada guardado cierra solo su propia ventana (`da8e937`).
+- **Cómo se comprobó:** en la aplicación, con una respuesta retrasada seis segundos. Antes el segundo formulario desaparecía. Ahora sigue abierto con "Corona a medio escribir".
+
+### La sesión vencida se avisaba en inglés
+- **Qué se veía:** al guardar con la sesión vencida, el aviso decía "Unauthorized". Pasaba en servicios, insumos y categorías.
+- **Causa:** el texto venía escrito en inglés desde la función que revisa la clínica.
+- **Qué cambió:** las rutas contestan en el idioma de la persona que su sesión terminó (`eaa92c2`).
+- **Cómo se comprobó:** tres pruebas que fallaban antes, una por cada grupo de rutas.
+
+### Un precio máximo de 19.99 dejaba fuera lo que cuesta $19.99
+- **Qué se veía:** en Insumos, el filtro de precio con máximo 19.99 escondía el insumo de $19.99.
+- **Causa:** el filtro convertía pesos a centavos y 19.99 por 100 da 1998.9999, que es menos que 1999.
+- **Qué cambió:** el filtro compara en pesos, igual que en Servicios (`df1888a`).
+- **Cómo se comprobó:** en la aplicación, con un insumo de prueba de $19.99, que ahora aparece. Quedó una prueba.
 
 ### La lista enseñaba un precio tachado, un recargo y un costo por minuto que no eran los reales
 - **Qué se veía:** Extracción vale $1,200.00 y con $150 de descuento se cobra en $1,050.00, pero la lista tachaba $490.62. Resina vale $899.50 y con 10% se cobra en $809.55, pero tachaba $606.06. Un servicio con recargo cero o sin recargo aparecía con 30%. Un doctor veía "120 minutos x $0.00/min" junto a un costo fijo de $625.20. En el teléfono, el desglose abierto se cerraba solo un segundo después de volver a la app.
@@ -377,7 +395,119 @@ Quedaron corregidos 62 errores, agrupados abajo por pantalla. Los nombres, preci
 
 ## Insumos y categorías
 
-Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar. Por ahora están en los mensajes de los commits.
+### Se podía renombrar o borrar una categoría de otra clínica
+- **Qué se veía:** Una persona de una clínica podía cambiar el nombre o borrar una categoría de otra clínica con solo conocer su identificador.
+- **Causa:** Las rutas de cambiar y borrar categoría buscaban por identificador y no comprobaban de qué clínica era. El permiso se pedía según el tipo que decía la dirección y no según el tipo real de la categoría.
+- **Qué cambió:** Una categoría de otra clínica ahora responde que no existe. El permiso se pide según el tipo real. Al crear se usa la clínica de la petición y ya no se listan filas de otra clínica marcadas como del sistema. (`c1c5741`)
+- **Cómo se comprobó:** Prueba que fallaba antes en app/api/categories/category-routes.test.ts. En la app con dos clínicas, el cambio y el borrado cruzados responden 404 y la categoría ajena queda igual. Con el rol doctor y clínicas donde no trabaja, todo responde 403.
+
+### Categorías mezcladas entre tipos, repetidas y con el nombre viejo en pantalla
+- **Qué se veía:** La lista de costos fijos traía unas 100 categorías de todo tipo y lo que se creaba ahí quedaba como categoría de servicio. Se podían crear nombres repetidos o en blanco. Al renombrar seguía el nombre viejo, y renombrar una categoría de Laralis dejaba dos visibles.
+- **Causa:** Un tipo sin categorías propias se leía como todos los tipos, 'expenses' apuntaba a 'fixed_cost' en una de las listas, y al renombrar se cambiaba el nombre interno pero no el que se muestra.
+- **Qué cambió:** Cada tipo lista, crea y renombra solo lo suyo. Los repetidos se rechazan sin importar acentos ni mayúsculas, igual que los nombres en blanco o de más de 100 letras. El nombre que se muestra siempre cambia y los insumos, servicios o gastos que usaban la categoría la siguen, la hayan guardado con la clave o con el nombre. Renombrar una categoría de Laralis crea la copia propia de esa clínica y oculta la original solo para ella. Usa un campo nuevo y opcional, replaces_id, que no necesita ningún despliegue en Convex. Los mensajes salen en español y en inglés. (`7ca137d`)
+- **Cómo se comprobó:** 18 pruebas de la ruta. En la app a 1280 y 360: crear, nombre repetido (Ya existe la categoría Materiales), renombrar y borrar desde el formulario de insumos. Al borrar pregunta antes, avisa que lo que esté en ella pasará a Otros y el insumo queda en Otros.
+
+### Al borrar un insumo en uso el aviso contaba mal los servicios
+- **Qué se veía:** Con 7 servicios que usaban el insumo decía 5 servicio(s), y siempre en español.
+- **Causa:** La búsqueda se cortaba en 5 antes de contar, y el texto estaba fijo en el código.
+- **Qué cambió:** Cuenta todos los servicios, muestra hasta 5 nombres y añade cuántos faltan, en el idioma de la persona. Una receta que quedó de un servicio ya borrado no impide borrar el insumo. (`1aad26f`)
+- **Cómo se comprobó:** Prueba con 7 servicios y con una receta huérfana. En la app a 360 los guantes dicen: No se puede eliminar porque lo usan 3 servicios, Extracción, Limpieza dental y Resina simple, y cómo resolverlo. El aviso dura 20 segundos para poder leerlo.
+
+### Existencias y mínimo inválidos se guardaban como 0 o 10 sin avisar
+- **Qué se veía:** Escribir 2.5 o un texto en las existencias guardaba 0, y en el mínimo guardaba 10. Se aceptaban nombres de puros espacios y precios absurdos. Con más de 1,000 insumos faltaban en la lista.
+- **Causa:** La ruta cambiaba en silencio todo lo que no entendía, no limpiaba los textos y pedía como máximo 1,000 filas. Además escribía los datos completos en el registro del servidor.
+- **Qué cambió:** Lo inválido se rechaza con el motivo traducido. Si un cambio no menciona las existencias o el mínimo, se conservan. Los nombres se guardan sin espacios sobrantes y no se repiten aunque cambien acentos, mayúsculas o espacios dobles. La lista llega completa y ya no se registran los datos. (`11f02e6`)
+- **Cómo se comprobó:** Pruebas con decimales, texto, negativos, vacío, cero y 1,200 insumos. En la app 9,999,999.99 se guarda como 999999999 centavos, 189.999 como 190.00, y -5 o un texto se rechazan.
+
+### Buscar lidocaina no encontraba lidocaína
+- **Qué se veía:** Sin acentos no aparecía nada.
+- **Causa:** La búsqueda comparaba letra por letra.
+- **Qué cambió:** La búsqueda ignora acentos y mayúsculas, y encuentra las palabras en cualquier lugar del nombre, tanto en la ruta como en la pantalla. (`ab90677`)
+- **Cómo se comprobó:** Prueba en supply-routes.test.ts. En la app a 1280 y 360, también sin conexión y con 200 insumos.
+
+### Nunca salía el aviso de existencias bajas
+- **Qué se veía:** Al bajar las existencias al mínimo no se mandaba ninguna notificación (hueco 37 de tasks/2026-12-23-convex-only-gaps.md, la parte de insumos).
+- **Causa:** El camino nuevo de Convex no llamaba a la función que ya existe para eso.
+- **Qué cambió:** Se llama a sendLowStockAlertPush al crear un insumo que ya tiene existencias y cuando cambian las existencias o el mínimo. Si el aviso falla, el guardado no se afecta. No envía correo, SMS ni WhatsApp. (`71294f6`)
+- **Cómo se comprobó:** 4 pruebas: sale cuando debe, no sale si se cambia otra cosa, no sale para un insumo nuevo con cero y nunca rompe el guardado.
+
+### Categorías: aviso en inglés y silencio cuando no se guardaba
+- **Qué se veía:** Decía Category created successfully en la app en español. Si el nombre ya existía no pasaba nada y no se explicaba.
+- **Causa:** El texto estaba fijo en inglés y los motivos se mandaban a un sistema de avisos que la app no dibuja.
+- **Qué cambió:** Los avisos salen traducidos y dicen el motivo que da el servidor. (`17d460d`)
+- **Cómo se comprobó:** Pruebas en hooks/use-categories.test.ts. En la app a 1280 y 360 se ve Ya existe la categoría Materiales.
+
+### El nombre del insumo salía en inglés en los avisos
+- **Qué se veía:** Decía Supply creado exitosamente.
+- **Causa:** El hook que comparten Insumos, Servicios y Gastos llevaba el nombre fijo en inglés.
+- **Qué cambió:** Usa el nombre traducido. Lo que devuelve el hook no cambió. (`51fdb3c`)
+- **Cómo se comprobó:** En la app en español e inglés al crear, cambiar y borrar.
+
+### Los números saltaban al escribir, los errores salían en inglés y la categoría aparecía vacía
+- **Qué se veía:** Al borrar las porciones aparecía un 1 y escribir 24 daba 124. No se podía escribir 0 en el mínimo. Los errores salían en inglés. Un insumo con una categoría vieja o borrada mostraba el campo vacío, y guardar otro dato podía cambiarla.
+- **Causa:** Cada tecla se convertía en número con un valor de repuesto, los mensajes estaban fijos en inglés y la lista de categorías solo conocía los nombres y no las claves guardadas.
+- **Qué cambió:** Se conserva lo que la persona escribe y se convierte al guardar. Los errores están en su idioma y desaparecen al corregir. El mínimo acepta 0. La categoría guardada siempre se ve y no cambia si no se toca. Las existencias y el mínimo solo se envían si la persona los cambió, para no pisar una compra registrada mientras el formulario estaba abierto. Las ayudas aclaran que las existencias se cuentan en porciones. (`d2d35bc`)
+- **Cómo se comprobó:** Pruebas de la categoría y del formulario. En la app a 1280 y 360: pegar $1,234.50, borrar y escribir 24, valores 1.5, -4, 2.5, -1 y uno enorme, y mínimo 0. Costo por porción de 1,234.50 entre 24 = 51.44, igual que a mano.
+
+### En el teléfono no se podía editar ni borrar, y una falla de red parecía lista vacía
+- **Qué se veía:** Debajo de 768 no había menú de acciones. Con internet lento o sin conexión decía No hay insumos registrados. El doctor veía botones que terminaban en acceso denegado.
+- **Causa:** La lista del teléfono no incluía las acciones, la pantalla no miraba los permisos, y la lectura fallida se trataba como lista vacía. También se escribía en el almacenamiento del navegador mientras se dibujaba la pantalla.
+- **Qué cambió:** Las tarjetas del teléfono tienen menú de 44 px y muestran las existencias. Cada rol ve solo lo que puede hacer. Mientras carga lo dice, y si falla lo explica. La tabla cabe a 1024 y 1280 con el menú siempre a la vista, y conserva la página después de editar o borrar. Hay filtros por categoría, precio y existencias. (`c7a4883`)
+- **Cómo se comprobó:** En 320, 360, 390, 768, 1024, 1280 y 844x390, claro y oscuro, español e inglés, con nombres de 120 letras, 9,999,999.99 y 200 insumos. Con los roles propietario, administrador, doctor, asistente y recepcionista.
+
+### El propietario leía Acceso Denegado cuando fallaba la lectura de permisos
+- **Qué se veía:** Con una falla de red al pedir los permisos, el dueño no veía sus insumos.
+- **Causa:** Un error de red se tomaba como falta de permiso.
+- **Qué cambió:** Si no se pudieron leer los permisos no se niega nada. El servidor revisa cada petición de todas formas. (`459ec34`)
+- **Cómo se comprobó:** En la app con esa petición cortada: el propietario ve la lista, el botón Agregar y los 4 menús.
+
+### Con otra clínica abierta en otra pestaña no se podía editar ni borrar un insumo
+- **Qué se veía:** Decía Este insumo ya no existe y no guardaba ni borraba nada.
+- **Causa:** Las rutas de cambiar y borrar tomaban la clínica guardada en el navegador, que la otra pestaña ya había cambiado.
+- **Qué cambió:** El insumo dice de qué clínica es al cambiarlo y al borrarlo, igual que ya hacía al crearlo. (`72c8d4d`)
+- **Cómo se comprobó:** Prueba que fallaba antes. En la app con la clínica cambiada desde otra pestaña, editar y borrar funcionan y afectan solo a la clínica de la pantalla.
+
+### Una categoría creada desde una pestaña vieja iba a la otra clínica
+- **Qué se veía:** Con dos pestañas en clínicas distintas, la categoría nueva se guardaba en la clínica de la otra pestaña.
+- **Causa:** El hook de categorías no decía de qué clínica era la petición.
+- **Qué cambió:** Leer, crear, renombrar y borrar categorías dicen siempre la clínica de la pantalla. (`50a8666`)
+- **Cómo se comprobó:** Dos pruebas que fallaban antes. En la app con la clínica cambiada: la categoría queda en la clínica correcta, y renombrarla y borrarla responde bien. Servicios y Gastos siguen mostrando sus categorías.
+
+### Un guardado lento cerraba el siguiente formulario y se perdía lo escrito
+- **Qué se veía:** Con internet lento, si se cerraba el formulario mientras guardaba y se abría otro, al terminar el primero se cerraba el segundo.
+- **Causa:** Al terminar de guardar se cerraba el formulario que estuviera abierto, aunque fuera otro.
+- **Qué cambió:** Solo se cierra el formulario que se guardó. (`50cd1cc`)
+- **Cómo se comprobó:** Prueba que fallaba antes. En la app a 1280 y 360 con un guardado de 5 segundos: lo escrito en el segundo formulario sigue ahí.
+
+### El insumo se guardó, pero al reintentar decía que ya existe
+- **Qué se veía:** Si la señal se cortaba justo después de guardar, al volver a guardar respondía Ya existe un insumo con ese nombre.
+- **Causa:** El servidor no tenía forma de saber que era el mismo guardado repetido.
+- **Qué cambió:** La pantalla elige el identificador del insumo nuevo y el servidor reconoce el que ya guardó. El identificador de un insumo de otra clínica no se usa ni se sobrescribe. (`cd60356`)
+- **Cómo se comprobó:** 3 pruebas: guardado repetido, identificador de otra clínica y texto que no es identificador.
+
+### Después de una falla la lista no mostraba lo que sí se guardó o se borró
+- **Qué se veía:** El insumo guardado no aparecía en la lista hasta recargar la página, y uno ya borrado seguía ahí.
+- **Causa:** La lista solo se volvía a leer cuando la respuesta llegaba bien.
+- **Qué cambió:** La lista se vuelve a leer también después de una falla, y guardar otra vez lo mismo termina bien. Reutiliza las piezas que ya usan Activos y Costos fijos. (`e19cc74`)
+- **Cómo se comprobó:** En la app a 1280 y 360 cortando la respuesta: el insumo aparece en la lista, el segundo intento dice Insumo creado exitosamente y queda uno solo. Lo mismo al borrar.
+
+### Si fallaba la primera lectura solo se podía elegir la categoría Insumo Médico
+- **Qué se veía:** Aunque la señal volviera, el formulario ofrecía una sola categoría hasta recargar. Si se perdía la señal al crear una categoría, la nueva no aparecía aunque se hubiera guardado.
+- **Causa:** La lista se leía una sola vez, no reintentaba y se vaciaba con cualquier falla.
+- **Qué cambió:** La lista se conserva si se corta la señal, se vuelve a leer sola cuando regresa y también después de un cambio fallido. No muestra las categorías de la clínica anterior. (`68582d3`)
+- **Cómo se comprobó:** 3 pruebas que fallaban antes. En la app: antes 1 opción a los 12 segundos y ahora las 9. A 1280 y 360 la categoría creada con la respuesta perdida aparece en la lista. Servicios y Gastos siguen ofreciendo las suyas.
+
+### Doble clic en Eliminar mandaba dos borrados
+- **Qué se veía:** El aviso de insumo eliminado salía dos veces.
+- **Causa:** El segundo clic llegaba al botón mientras el cuadro se cerraba.
+- **Qué cambió:** El segundo clic se ignora. (`caa30cd`)
+- **Cómo se comprobó:** Prueba que fallaba antes. En la app a 1280 y 360 se envía un solo borrado y sale un solo aviso.
+
+### Con teclado había que recorrer la página de atrás para llegar al formulario
+- **Qué se veía:** Hacían falta 10 pulsaciones de Tab para llegar al primer campo, y al cerrar se perdía el lugar.
+- **Causa:** El cuadro compartido no mueve el foco al abrir ni lo devuelve al cerrar.
+- **Qué cambió:** El formulario usa la misma pieza que ya usan Servicios, Activos y Gastos para tomar el foco y devolverlo. (`8837031`)
+- **Cómo se comprobó:** En la app a 1280 y 360: 1 pulsación para llegar al primer campo, y al cerrar el foco vuelve a Agregar Insumo o al menú de la fila. Revisado también en modo oscuro y con el cuadro de categorías encima.
 
 ## Activos, costos fijos y tiempo
 
@@ -398,6 +528,179 @@ Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar
 - **Cómo se comprobó:** prueba que fallaba y, en la aplicación, un gasto del 31 de octubre creó el del 30 de noviembre con su costo fijo. Correr el trabajo tres veces lo creó una sola.
 
 Los errores que corrigió el resto del equipo en esta parte se agregan al cerrar. Por ahora están en los mensajes de los commits.
+
+## Los cinco usos reales
+
+1. **Editar un servicio que ya existía, con descuento puesto.** "Resina simple" vale $899.50 y con 10% el paciente paga $809.55. Se abrió y se guardó sin tocar nada. Quedaron iguales el precio, el precio original, el descuento, el motivo, el recargo y las tres líneas de insumos.
+2. **Subir el precio de un insumo que usan tres servicios.** La anestesia pasó de $1,150.00 a $1,380.00 (50 porciones, de $23.00 a $27.60 cada una). A mano, la extracción cuesta 50 minutos x $4.24 más sus insumos, $302.40. La pulpotomía $184.30 y la resina $345.90. La lista dice lo mismo. Ningún precio se movió.
+3. **Pegar una cantidad copiada de una hoja de cálculo.** "$3,250.50" pegado en un costo fijo queda en 3250.50 y se guarda completo. Se repitió en gastos, insumos, activos, tiempo y servicios.
+4. **Borrar un costo fijo.** Al borrar "Luz y agua" ($3,250.50) el total bajó de $35,850.50 a $32,600.00 y el minuto de $4.24 a $3.86. Los costos de los servicios bajaron con él y ningún precio se movió.
+5. **Gasto recurrente desde un teléfono de 360 de ancho.** "Internet del consultorio", $1,499.50, cada mes. Se guardó con doble toque y quedó uno solo, con la fecha local aunque en el servidor ya era el día siguiente. Para cancelarlo se quitó "Es un gasto recurrente". El gasto de diciembre se conserva y ya no se repite.
+
+## Decisiones para Ismael
+
+Son casos con dos formas defendibles de trabajar. No se cambió ninguna. Los números son inventados.
+
+### 1. Cuánto recargo se propone al crear un servicio
+Cuando la doctora crea un servicio, la app ya trae escrito un porcentaje que se suma al costo. El formulario normal propone 30% y el asistente rápido propone 60%. Un servicio que cuesta $500 sale en $650 por un camino y en $800 por el otro, con los mismos datos.
+- **Opción A:** 60% en los dos. Es lo que hoy propone el asistente rápido.
+- **Opción B:** 30% en los dos. Protege menos: si algo del costo se quedó sin capturar, el consultorio puede perder.
+- **Opción C:** 40% en los dos, que es la utilidad de la hoja de cálculo del consultorio.
+- **Recomiendo C**, porque es el número con el que la doctora ya trabajaba. La persona lo puede cambiar siempre.
+
+### 2. Redondear el precio
+La hoja de cálculo redondea el precio al múltiplo de $50 más cercano. El asistente rápido hace lo mismo y deja escoger otro redondeo. El formulario normal guarda los centavos exactos. Un costo de $343.20 con 40% da $480.48 en el formulario y $500 en el asistente.
+- **Opción A:** que el formulario proponga el precio ya redondeado a $50 y deje escribir otro.
+- **Opción B:** dejarlo como está, con centavos exactos en el formulario.
+- **Recomiendo A**, porque nadie cobra $480.48 en caja y así los dos caminos dan el mismo precio.
+
+### 3. Activos que ya terminaron su vida útil
+Un sillón de $60,000 que dura 5 años suma $1,000 al mes a los costos fijos. Al sexto año sigue sumando $1,000, aunque ya se pagó.
+- **Opción A:** que deje de sumar al cumplir su vida. El costo por minuto baja de golpe ese mes.
+- **Opción B:** que siga sumando. El precio incluye así lo que se va ahorrando para reponerlo.
+- **Recomiendo B con un aviso en la pantalla de activos**, del tipo "ya cumplió su vida útil, revisa si lo sigues usando". Un consultorio que deja de cobrar el desgaste no junta para el siguiente sillón.
+
+### 4. Si un administrador puede cambiar precios
+En los permisos, "cambiar precios" está separado de "editar servicios". El rol de administrador tiene el segundo y no el primero. Lara lo respeta: si un administrador le pide subir un precio, se niega. La pantalla de servicios no lo mira, así que el mismo administrador abre el servicio, escribe otro precio o pone un descuento, y se guarda.
+- **Opción A:** que la pantalla también lo respete. El administrador podría corregir nombre, minutos e insumos, y el precio quedaría en manos de la dueña.
+- **Opción B:** darle ese permiso al administrador, y que Lara también se lo permita.
+- **Recomiendo A**, porque es lo que ya dice la tabla de permisos. No se cambió porque hoy hay quien trabaja así, y de un día para otro dejaría de poder.
+
+### 5. Consultorio sin activos
+La guía de configuración pide registrar al menos un activo antes del primer tratamiento. La ruta que guarda el tratamiento solo pide un costo por minuto. Un consultorio que renta todo el equipo se queda detenido en la guía.
+- **Opción A:** permitir "no tengo equipo propio" y seguir.
+- **Opción B:** exigir siempre un activo.
+- **Recomiendo A.** La cuenta sale bien con cero depreciación.
+
+### 6. Compra que se repite cada mes
+Un gasto recurrente ligado a un insumo ("2 cajas de guantes cada mes") sube el inventario la primera vez. Los meses siguientes se registra el gasto y el inventario se queda igual.
+- **Opción A:** que cada mes sume también las cajas.
+- **Opción B:** que sume solo cuando la persona confirme que llegaron.
+- **Recomiendo B.** El pago puede ser automático y la caja llegar una semana después.
+
+### 7. Redondear al más cercano o siempre hacia arriba
+El asistente rápido redondea al múltiplo más cercano, igual que la hoja. Con un recargo chico el precio puede quedar abajo del costo. Un servicio que cuesta $113.00 con 10% da $124.30 exactos. Con múltiplos de $50, el más cercano es $100.00 y se pierden $13.00 cada vez. Hacia arriba queda en $150.00.
+- **Opción A:** dejar el más cercano. La pantalla ya avisa en rojo cuando el precio queda abajo del costo, y ahí mismo se elige un redondeo más fino.
+- **Opción B:** redondear siempre hacia arriba. Nunca se pierde por redondear, y los precios suben un poco en todos los servicios.
+- **Recomiendo A**, porque es lo que hace la hoja y el aviso cubre el caso raro.
+
+### 8. Un insumo que se escribe otra vez con otro precio
+En el asistente rápido se puede crear un insumo. Si el nombre ya existe, la app usa el que está guardado y lo dice. Los guantes están guardados a $1.90 cada uno. La persona escribe "Guantes" con otro precio, porque subieron a $2.50. El servicio se calcula con $1.90.
+- **Opción A:** usar lo guardado y avisar, como hoy.
+- **Opción B:** preguntar ahí mismo si quiere cambiar el precio guardado. Eso mueve también el costo de los demás servicios que usan guantes.
+- **Recomiendo A.** Cambiar el precio de un insumo mueve otros servicios, y es mejor hacerlo a propósito en la pantalla de Insumos.
+
+### 9. Descuento para todos cuando algunos servicios ya tienen el suyo
+El descuento general cambia todos los servicios. Una extracción de $1,200 que ya tenía $150 de descuento se cobra en $1,050. Al aplicar 10% a todos queda en $1,080, así que el paciente paga más que antes. La ventana avisa que se cambian los descuentos de todos.
+- **Opción A:** reemplazar también los descuentos puestos uno por uno, como hoy.
+- **Opción B:** respetar los que ya tienen descuento y aplicar el general a los demás.
+- **Recomiendo B.** Un descuento puesto a mano en un servicio se puso por algo, y nadie espera que una promoción suba un precio.
+
+### 10. El botón Atrás de Android con una ventana abierta
+Si la doctora está llenando un servicio y toca Atrás en su teléfono, la aplicación sale de la pantalla y se pierde lo escrito. Pasa en todas las ventanas de Laralis.
+- **Opción A:** que Atrás cierre solo la ventana y la deje en la misma pantalla.
+- **Opción B:** dejarlo como está.
+- **Recomiendo A**, hecho una sola vez en la ventana compartida. Es de la zona base-visual.
+
+### 11. Si los tratamientos bajan el inventario
+Un documento del proyecto dice que al completar un tratamiento bajan las existencias. La aplicación nunca lo ha hecho. Con 40 pares de guantes y 10 limpiezas de 2 pares, la pantalla sigue diciendo 40 y en el cajón quedan 20.
+- **Opción A:** que al completar un tratamiento se descuente su receta, y que al cancelarlo se devuelva.
+- **Opción B:** que las existencias se sigan escribiendo a mano, y corregir el documento.
+- **Recomiendo A, como trabajo aparte.** Sin eso el aviso de "queda poco" solo sirve si alguien cuenta el cajón. Es una función nueva y toca datos, por eso no se hizo aquí.
+
+### 12. Insumos que cuestan menos de un centavo por pieza
+La aplicación redondea al centavo lo que cuesta una pieza y después multiplica. Una bolsa de 1,000 torundas de $45.00 da 4.5 centavos por pieza, que se vuelven 5. Veinte torundas cuentan como $1.00 y cuestan $0.90. Con una caja de 100,000 piezas de $189.90 la pieza cuenta como $0.00.
+- **Opción A:** guardar la fracción y redondear al final. Los costos se mueven unos centavos.
+- **Opción B:** dejarlo como está.
+- **Recomiendo A.** La hoja de cálculo no redondea en medio. La cuenta vive en `lib/calc/variable.ts`, de la zona calculo.
+
+### 13. Cuándo avisar que queda poco de un insumo
+Con un mínimo de 10 guantes, la pantalla avisa cuando quedan 10. Un documento del proyecto dice que avisa cuando quedan 9.
+- **Opción A:** avisar al llegar al mínimo, como hoy.
+- **Opción B:** avisar cuando baje del mínimo.
+- **Recomiendo A** y corregir el documento. Avisar un poco antes le da tiempo de comprar.
+
+## Errores en archivos de otra zona
+
+No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se propone. Las rutas parten de `apps/dental`.
+
+### Seguridad, para revisar primero
+
+- **El correo y la contraseña pueden quedar escritos en la dirección.** `components/auth/AuthForm.tsx:48`. Si la persona entra a su cuenta antes de que terminen de cargar los programas de la página, el navegador manda el formulario por su cuenta y los datos van a la dirección, al historial y a los registros del servidor. Reproducir: retrasar los archivos de `/_next/static/chunks`, escribir datos inventados en `/auth/login` y tocar Enter. Propuesta: agregar `method="post"`. Revisar también `/auth/reset-password` y `/auth/convex-reset-password`. (configuracion)
+- **Una petición que nombra una clínica ajena no se niega.** `lib/clinic.ts:237-263`. Contesta en silencio con la clínica guardada en el navegador, para leer y para guardar. No enseña datos ajenos, pero guarda en un lugar que la petición no pidió. Reproducir: `GET /api/supplies?clinicId=` con un identificador inventado contesta 200. Propuesta: contestar 403 cuando la persona no tiene acceso a la que nombró. (configuracion)
+
+### base-visual
+
+- `components/layouts/MobileHeader.tsx:27-48`, con el logo de `AppLayout.tsx:101-116`. **A 320 y 360 de ancho el botón del menú queda fuera de la pantalla** y el teléfono no tiene otra navegación. A 390 sale cortado. Reproducir: cualquier pantalla a 360 con un espacio y una clínica que sumen unas 25 letras, el botón va de 370 a 414. Propuesta probada en el navegador: `min-w-0 flex-1 overflow-hidden` en la caja del logo, `shrink-0` en la de los botones y `min-w-0` en el enlace. Sus nombres para lector de pantalla están en inglés.
+- `components/ui/form-modal.tsx:104`. En pantallas bajas los botones de guardar y cancelar no se alcanzan. Reproducir: Nuevo tratamiento a 844x390. Propuesta: `flex flex-col` en el contenido. Las ventanas de costos ya lo piden por su cuenta.
+- `components/ui/form-modal.tsx:60,61,111,216`, `mobile-modal.tsx:108` y `dialog.tsx:72`. Textos en inglés por defecto: "Cancel", "Save", "Close" y "Dialog content". Propuesta: `common.cancel`, `common.save` y `common.close`.
+- `components/ui/form-modal.tsx`. Un toque fuera de la ventana, Escape o el botón Atrás del teléfono cierran y se pierde lo escrito, sin preguntar.
+- `components/ui/mobile-modal.tsx:87-94`. Al abrir una ventana con el teclado, el tabulador sigue en la página de atrás. Propuesta: `contentRef.current?.focus({ preventScroll: true })` después de `preventDefault`. En costos se resolvió con `app/services/components/FocusedContent.tsx`, que entonces sobraría.
+- `components/ui/mobile-modal.tsx:78,105-109,178`. La X mide 20x20 y el pie se corta entre 7 y 13 puntos en pantallas cortas. Propuesta: 44x44 y columna flexible con `min-h-0`.
+- `components/ui/alert-dialog.tsx:21,39`. Una confirmación abierta desde un formulario queda detrás, porque usa `z-50` y el formulario `z-80`. Propuesta: `z-[90]` y `z-[100]`.
+- `components/ui/select-with-create.tsx:192-241`. En el selector de servicio de un tratamiento, "Agregar Servicio" queda fuera de la pantalla con unos 25 servicios. Propuesta probada: `flex flex-col max-h-[var(--radix-popover-content-available-height)]` y dejar que la lista se encoja. En `:100,128,219,287,321` hay mensajes de prueba en la consola, y el de la 219 incluye el nombre del paciente. La búsqueda distingue acentos.
+- `components/ui/smart-filters.tsx:579-580`. Un máximo de 19.99 deja fuera lo que cuesta $19.99, porque 19.99 por 100 da 1998.9999. Propuesta: `Math.round(Number(valor) * mult)`. En `:342,352` el filtro de minutos se enseña como dinero. El filtro de sí o no se dibuja y no filtra. Los botones miden 32 de alto.
+- `components/ui/DataTable.tsx:129-138`. Al ordenar por nombre, lo que empieza con acento o minúscula queda al final. Propuesta: `localeCompare` sin distinguir acentos. En `:136,189,227` el círculo de carga no se ve (`border-3` no existe). En `:422` el botón redondo de Lara tapa "página siguiente" con más de 50 renglones. En `:431,443` hay textos en inglés.
+- `components/ui/PageHeader.tsx:30,31,51`. Los botones no ceden espacio y tapan el título en tableta. En Servicios ya se resolvió desde la página.
+- `components/ui/form-field.tsx:151-180,253`. Los errores salen en rojo y un lector de pantalla no los anuncia. Propuesta: `aria-invalid` y `aria-describedby`. Los campos miden 40 de alto en el teléfono.
+- `components/ui/input.tsx`. Girar la rueda del ratón cambia el número que tiene el cursor, en toda la aplicación. En costos ya se evita con `components/pricing/leave-number-on-wheel.ts`.
+- `app/styles/base.css:88` y `tailwind.config.ts:21`. En modo oscuro el borde de los campos casi no se distingue (contraste 1.06). Propuesta: dar a `--input` el valor de `--border` (0 0% 28%) y poner `borderColor.DEFAULT` en `hsl(var(--border))`.
+- `components/ui/category-select.tsx:83`. En inglés las categorías que vienen con Laralis siguen en español.
+- `components/ui/crud-page-layout.tsx:147,214` y `ConfirmDialog.tsx:100,121`. Textos fijos en un idioma: "¿Eliminar registro?", "Procesando...", "Dialog confirmation". El buscador queda angosto y pegado a la derecha a 360. El botón de agregar desaparece cuando una búsqueda no encuentra nada.
+- `components/ui/ActionDropdown.tsx:40` y `dropdown-menu.tsx:91`. Los tres puntos miden 32x32 y cada opción 32 de alto.
+- `components/ui/loading.tsx:68`. "Cargando..." escrito a mano, sale en español con la aplicación en inglés.
+- `components/layouts/NavigationConfig.tsx:82` y `MobileBottomNav.tsx:80`. A la recepcionista se le ofrecen Insumos y Servicios y al entrar lee "Acceso Denegado".
+- `components/layouts/ContextIndicator.tsx:43`. Quien tiene varias clínicas no puede cambiar de una a otra dentro de la aplicación. `BusinessSwitcher` existe y ninguna pantalla lo usa.
+- `hooks/use-swr-crud.ts:184,194,199,228-230,255-258` y `hooks/use-crud-operations.ts:213`. Sin conexión la persona lee "Failed to fetch", y a veces "Missing prerequisites". `handleUpdate` y `handleDelete` no dicen la clínica. El error de carga no se expone, así que una lista que falló parece vacía.
+- `hooks/use-toast.ts` con `app/layout.tsx:36`. Los avisos de `useToast` nunca se dibujan, porque solo está montado el otro sistema. Los usan `useApi`, `useSwrApi`, recetas, perfil y varias pantallas de configuración.
+- `messages/es-overrides.json` tiene inglés en `actions.*`, y `messages/en-overrides.json` tiene español en `assets.form.*`. `common.createSuccess` dice "creado" para palabras femeninas.
+
+### pacientes
+
+- `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`.
+- `app/treatments/page.tsx:679,703`. Al editar un tratamiento, el precio y el saldo se redondean a pesos enteros. Uno de $809.55 queda en $810.00 con solo abrir y guardar. Propuesta: `price_cents / 100` sin redondear.
+- `app/treatments/page.tsx:277` y `TreatmentForm.tsx`. Al elegir un servicio, el precio dice $0 y el margen 60, sea cual sea el servicio. Al guardar sí usa el del servicio. Propuesta: llenar los dos campos al elegir.
+- `app/api/treatments/route.ts:246,616`. Un servicio sin insumos, como una valoración, no se puede registrar (contesta 412 y la persona lee "precondition_failed"). La regla del proyecto dice que un servicio no necesita insumos.
+- `hooks/use-treatments.ts:288,305`. Lee `fixed_per_minute_cents` de `/api/settings/time`, que nunca lo ha devuelto. `snapshot_costs` se guarda con costo fijo 0. La columna `fixed_cost_per_minute_cents` sí queda bien. Propuesta: que la ruta llene `snapshot_costs` con sus propios números.
+- `app/treatments/components/TreatmentForm.tsx:330-342`. Cada tecla en Duración y en Cantidad lanza un error en la página. Propuesta: `value` y `onChange` con `setValue` en lugar de `register`.
+- `app/treatments/components/TreatmentForm.tsx:221,263`. Ofrece "Agregar Servicio" a quien no puede crearlos.
+- `app/treatments/page.tsx:1017,1030,1056` y `hooks/use-treatments.ts:195,384,492`. Textos en inglés y sin acento: "Save", "Cancel", "Treatment creado exitosamente", "Duracion". `messages/es-overrides.json:441-442` tapa los textos correctos. Lo mismo en `use-patients.ts:40`, `use-medications.ts:48` y `use-prescriptions.ts:60`.
+- `app/api/treatments/route.ts:241-275,546-557,603-669`. Los motivos por los que no se guarda están en inglés.
+
+### calculo
+
+- `app/api/time/cost-per-minute/route.ts:81`, `app/api/treatments/route.ts:90`, `app/api/equilibrium/route.ts:83`, `app/api/reports/summary/route.ts:271` y `lib/ai/ClinicSnapshotService.ts:329,581-626`. Leen `work_days` antes que `working_days_per_month`. Con horarios guardados desde la aplicación toman el número viejo. La primera contesta $22.59 por minuto cuando el correcto es $5.21. Propuesta: `working_days_per_month ?? work_days`, como en `app/api/services/clinic-costs.ts`.
+- `lib/calc/variable.ts`. El costo por porción se redondea al centavo antes de multiplicarlo. Una bolsa de 1,000 torundas de $45.00 cuenta como 5 centavos cada una en lugar de 4.5, y una caja de 100,000 piezas de $189.90 cuenta como $0.00. Lo mismo el costo por minuto. Propuesta: guardar la fracción y redondear al final.
+- `lib/calc`: `calculateRequiredMargin` contesta 0 cuando el precio está por debajo del costo, así que una pérdida se lee como "sin ganancia". `calculateDiscountAmount` toma el descuento fijo en centavos y la aplicación lo guarda en pesos.
+- `components/pricing/service-price.ts` tiene las reglas de descuento y recargo de la zona, con pruebas. Podría vivir en `lib/calc`.
+
+### configuracion
+
+- `app/api/setup/status/route.ts:51-52`. Dice que no hay costos fijos ni activos cuando los guardados no traen la marca `is_active`. Propuesta: contar todo lo que no tenga `is_active` en `false`.
+- `contexts/workspace-context.tsx:330-341` con `GET /api/clinics`. A un miembro se le listan clínicas que no puede abrir y se escoge la primera, así que todo contesta 403.
+- `hooks/use-current-clinic.ts` y `hooks/use-permissions.ts`. Usan la clínica guardada en el navegador, que otra pestaña pudo cambiar, y no la del encabezado. Además se piden de nuevo en cada pantalla. En costos se resolvió con `components/pricing/use-screen-clinic.ts`.
+- `hooks/use-permissions.ts` y `components/auth/PermissionGate.tsx`. Una falla de red se lee como "Acceso Denegado". En costos se resolvió con `components/pricing/use-access.ts`.
+- `lib/permissions/check.ts:58`. El mensaje de falta de permiso está en inglés y llega a los avisos.
+- `lib/permissions/role-templates.ts:421`. El permiso `supplies.manage_stock` del asistente no sirve, ninguna ruta lo consulta.
+- `hooks/use-onboarding.ts:140,148`, `app/onboarding/page.tsx:108-122` y `components/onboarding/ChecklistStep.tsx:52`. La configuración inicial enseña nombres internos ("Faltan: fixed_costs"), pide un requisito que no existe (`tariffs`) y tiene pasos solo en español.
+- `messages/es.json:379-380`. La guía promete un "valor residual" y asignar activos a servicios. Ninguno existe.
+- `app/setup/page.tsx:96,98,149,154`. Mensajes de prueba en la consola.
+
+### panel
+
+- `hooks/use-dashboard.ts:127-128`. El aviso de existencias bajas nunca aparece. Lee `data[4].supplies.lowStock` y la ruta contesta `lowStock` sin ese nivel.
+- `app/api/dashboard/supplies/route.ts:25-32`. Un insumo sin mínimo guardado cuenta con 0 y el resto de la aplicación usa 10. El valor del inventario siempre es 0, porque lee campos que nadie guarda.
+- `lib/notifications/product-push.ts:12,13,31,32`. La notificación de existencias bajas está solo en español, dice unidades cuando se cuentan porciones y usa 0 como mínimo.
+- `app/api/analytics/inventory/alerts/route.ts:64`. Llama existencias bajas a que la caja traiga menos de 10 porciones. Ninguna pantalla la usa.
+
+### velocidad
+
+- `lib/convex/server.ts:133`. La lectura de recetas trae las de todas las clínicas, con un tope de 10,000 filas. Al pasar de ahí, un insumo en uso podría parecer libre y dejarse borrar. Propuesta: un índice por insumo en Convex.
+- Cada pantalla pide varias veces `/api/clinics`, `/api/permissions/my`, `/api/auth/me` y `/api/workspaces`.
+
+### lara
+
+- `lib/ai/actions/pricing-actions.ts:128-135,327-337`. Al cambiar un precio escribe solo `price_cents`. Si el servicio tiene descuento, el precio anterior queda viejo y la siguiente edición lo regresa. Debe escribir también `original_price_cents` y `final_price_with_discount_cents`.
 
 ## Cómo probarlo
 
