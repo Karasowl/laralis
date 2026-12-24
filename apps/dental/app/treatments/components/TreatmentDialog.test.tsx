@@ -1,19 +1,23 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { TreatmentDialog } from './TreatmentDialog'
 
 vi.mock('@/components/ui/select-with-create', () => ({
-  SelectWithCreate: ({ options, onValueChange, canCreate, createLabel, disabled }: any) => (
+  SelectWithCreate: ({ options, onValueChange, canCreate, createLabel, onCreateSubmit, disabled }: any) => (
     <div>
       {options.map((option: any) => (
         <button key={option.value} type="button" disabled={disabled} onClick={() => onValueChange(option.value)}>{option.label}</button>
       ))}
-      {canCreate && <button type="button">{createLabel}</button>}
+      {canCreate && (
+        <button type="button" onClick={() => onCreateSubmit(quickForm).catch(() => { toast.error('picker') })}>{createLabel}</button>
+      )}
     </div>
   ),
 }))
+const quickForm = { first_name: 'Eva', last_name: 'Prueba' }
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'c1' } }) }))
 
 const patient = { id: 'p1', first_name: 'Ana', last_name: 'Prueba' }
@@ -286,7 +290,7 @@ describe('the lists of the form', () => {
 describe('a new treatment', () => {
   const openNew = (isAllowed: IsAllowed) => render(
     <TreatmentDialog
-      target={{ kind: 'create', values: {} }} onClose={vi.fn()} patients={[]} services={[]} loadingOptions={false}
+      target={{ kind: 'create', values: {} }} onClose={vi.fn()} clinicId="c1" patients={[]} services={[]} loadingOptions={false}
       loadRelatedData={vi.fn()} isAllowed={isAllowed} onCreate={vi.fn()} onUpdate={vi.fn()}
     />
   )
@@ -303,5 +307,23 @@ describe('a new treatment', () => {
 
     expect(await screen.findByRole('button', { name: 'patients.addPatient' })).toBeDefined()
     expect(screen.queryByRole('button', { name: 'services.addService' })).toBeNull()
+  })
+
+  it('says why the patient was not added, and trying again is still the same patient', async () => {
+    const showError = vi.spyOn(toast, 'error')
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    openNew(() => true)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'patients.addPatient' }))
+    // After what the picker says on its own, so it is the one that can be read
+    await waitFor(() => expect(showError.mock.calls.map(([message]) => message)).toEqual([
+      'picker', 'treatments.errors.connectionLost',
+    ]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'patients.addPatient' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    const [first, second] = (fetchMock.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => JSON.parse(String(init.body)))
+    expect(first).toEqual({ ...quickForm, clinic_id: 'c1', request_id: expect.any(String) })
+    expect(second).toEqual(first)
   })
 })

@@ -12,8 +12,9 @@ import { FormModal } from '@/components/ui/form-modal'
 import type { SelectOption } from '@/components/ui/select-with-create'
 import type { Patient, SaveResult, Service, Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
+import { sendChange } from '@/lib/patients/send-change'
 import { getLocalDateISO } from '@/lib/utils'
-import { isMissingSetup } from '../error-messages'
+import { describeTreatmentError, isMissingSetup } from '../error-messages'
 import {
   balanceWithPrice,
   emptyTreatmentForm,
@@ -202,29 +203,39 @@ export function TreatmentDialog({
     form.setValue('pending_balance', balanceWithPrice(money, price))
   }
 
-  const createPatient = async (data: any) => {
-    try {
-      return toPatientOption(await quickCreate('/api/patients', { ...data, clinic_id: clinicId }, (status, error) => {
-        const reason = describePatientError(t, status, error, '')
-        if (reason) toast.error(reason)
-      }))
-    } finally {
-      // Also when it was refused: the patient may exist already, and has to be there to choose
-      await loadRelatedData()
-    }
+  /** Throws when it is not created, which is how the picker knows it has to stay open */
+  const quickCreate = async (endpoint: string, body: object, describe: typeof describePatientError) => {
+    const answer = await sendChange(endpoint, 'POST', body, clinicId)
+      .then(async (response) => ({ response, result: await response.json().catch(() => ({})) }))
+      .catch(() => null)
+    // Also when it was refused, or its answer got lost: it may exist, and has to be there to choose
+    void loadRelatedData()
+    if (answer?.response.ok) return answer.result.data ?? answer.result
+
+    const reason = answer
+      ? describe(t, answer.response.status, answer.result, '')
+      : t('treatments.errors.connectionLost')
+    // The picker only says that it failed. The reason goes after that, or it would be behind it
+    if (reason) setTimeout(() => toast.error(reason))
+    throw new Error(`${endpoint} did not create it`)
   }
 
-  const createService = async (data: any) => {
-    const service = await quickCreate('/api/services', {
-      name: data?.name,
-      est_minutes: Number(data?.est_minutes || data?.duration_minutes || 0),
-      description: data?.description || undefined,
-      category: data?.category || undefined,
-      clinic_id: clinicId,
-    })
-    await loadRelatedData()
-    return toServiceOption(service)
+  /** The last one that was tried. Sent again just the same, because its answer got lost, it is that patient */
+  const quickPatient = useRef<{ sent: string; id?: string }>({ sent: '' })
+
+  const createPatient = async (data: any) => {
+    const sent = JSON.stringify(data)
+    if (sent !== quickPatient.current.sent) quickPatient.current = { sent, id: crypto.randomUUID?.() }
+    const body = { ...data, request_id: quickPatient.current.id }
+    return toPatientOption(await quickCreate('/api/patients', body, describePatientError))
   }
+
+  const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
+    name: data?.name,
+    est_minutes: Number(data?.est_minutes || data?.duration_minutes || 0),
+    description: data?.description || undefined,
+    category: data?.category || undefined,
+  }, describeTreatmentError))
 
   const save = async (values: TreatmentFormData) => {
     if (!editing) return onCreate({ ...toCreatePayload(values), request_id: requestId.current })
@@ -235,17 +246,21 @@ export function TreatmentDialog({
   const showFirstError = (errors: object) =>
     focusField(`treatment-${FIELD_ORDER.find((name) => name in errors)}`)
 
+  const showFailure = ({ code, current }: SaveResult) => {
+    setFailedCode(code)
+    if (isMissingSetup(code)) focusField('missing-setup')
+    if (current) showMoney(current)
+  }
+
   const submit = form.handleSubmit(async (values) => {
     const result = await save(values)
-    setFailedCode(result.code)
-    if (result.current) showMoney(result.current)
     if (result.ok) onClose()
+    else showFailure(result)
   }, showFirstError)
 
   const submitAndAddAnother = form.handleSubmit(async (values) => {
     const result = await save(values)
-    setFailedCode(result.code)
-    if (!result.ok) return
+    if (!result.ok) return showFailure(result)
     start({
       ...emptyTreatmentForm(values.treatment_date),
       patient_id: values.patient_id,
@@ -305,7 +320,7 @@ function MissingSetup() {
   const links = [{ href: '/time', label: t('time.title') }, { href: '/fixed-costs', label: t('fixedCosts.title') }]
 
   return (
-    <div role="alert" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+    <div id="missing-setup" role="alert" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
       <p>{t('treatments.errors.costPerMinuteMissing')}</p>
       <div className="mt-1 flex flex-wrap gap-x-4">
         {links.map((link) => (
@@ -326,18 +341,3 @@ const toServiceOption = (service: Pick<Service, 'id' | 'name'>): SelectOption =>
   value: service.id,
   label: service.name,
 })
-
-/** Throws when it is not created, which is how the picker knows it has to stay open */
-async function quickCreate(endpoint: string, body: unknown, onError?: (status: number, error: any) => void) {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const result = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    onError?.(response.status, result)
-    throw new Error(`${endpoint} answered ${response.status}`)
-  }
-  return result.data ?? result
-}
