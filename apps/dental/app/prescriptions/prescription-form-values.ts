@@ -99,16 +99,22 @@ export function prescriptionToFormValues(prescription: Prescription): Prescripti
   }
 }
 
-export type PrescriptionChanges = Partial<PrescriptionFormData>
+export type PrescriptionChanges = Partial<PrescriptionFormData> & { expected_updated_at?: string | null }
 
 /** Only what the person changed since the form was opened. A blank text empties what was saved */
-export function toUpdatePayload(values: PrescriptionFormData, opened: PrescriptionFormData): PrescriptionChanges {
+export function toUpdatePayload(
+  values: PrescriptionFormData,
+  opened: PrescriptionFormData,
+  updatedAt?: string
+): PrescriptionChanges {
   const { items, ...fields } = values
   const changes: PrescriptionChanges = Object.fromEntries(
     Object.entries(fields).filter(([field, value]) => value !== opened[field as keyof typeof fields])
   )
   if (JSON.stringify(items) !== JSON.stringify(opened.items)) {
     changes.items = items.map((item) => keepCatalogLink(item, opened.items))
+    // They replace the whole list, so it has to be the one that was on screen
+    changes.expected_updated_at = updatedAt ?? null
   }
   return changes
 }

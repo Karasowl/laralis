@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import { describePrescriptionError } from '@/app/prescriptions/error-messages'
 import { readFileName, saveFile } from '@/app/prescriptions/pdf-file'
 import type { PrescriptionChanges, PrescriptionFormData } from '@/app/prescriptions/prescription-form-values'
-import { useLoadFailed } from '@/lib/patients/cached-lists'
+import { changeCachedLists, useLoadFailed, withSavedRow } from '@/lib/patients/cached-lists'
+import { sendChange } from '@/lib/patients/send-change'
 import { useChoices } from '@/lib/patients/use-choices'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient, Prescription } from '@/lib/types'
@@ -47,7 +48,7 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
 
   const patientChoices = useChoices<Patient>('/api/patients')
 
-  /** Sends one change and says how it ended, once. True when it was saved */
+  /** Sends one change, says how it ended, once, and shows it in the list. True when it was saved */
   const save = useCallback(async (
     path: string,
     method: 'POST' | 'PUT' | 'DELETE',
@@ -55,15 +56,15 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     savedMessage: string
   ): Promise<boolean> => {
     try {
-      const response = await fetch(withClinic(`/api/prescriptions${path}`, clinicId), {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: body && JSON.stringify({ clinic_id: clinicId, ...body }),
-      })
+      const response = await sendChange(`/api/prescriptions${path}`, method, body, clinicId)
+      const result = await response.json().catch(() => null)
+
+      // Correcting it again starts from the row on screen, so it has to be the one of now. When somebody
+      // else changed it first, the answer brings theirs
+      const now = method === 'DELETE' && response.ok ? { status: 'cancelled' as const } : result?.data
+      void changeCachedLists<Prescription>('/api/prescriptions', (rows) => withSavedRow(rows, path.slice(1), now))
 
       if (!response.ok) {
-        const result = await response.json().catch(() => null)
         toast.error(describePrescriptionError(t, response.status, result, t('prescriptions.messages.error')))
         return false
       }

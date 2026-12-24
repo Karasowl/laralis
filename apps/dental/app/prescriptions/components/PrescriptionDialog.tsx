@@ -79,7 +79,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
 
   const save = (values: PrescriptionFormData) => {
     if (!editing) return onCreate(values, requestId.current)
-    const changes = toUpdatePayload(values, opened.current)
+    const changes = toUpdatePayload(values, opened.current, editing.updated_at)
     return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : true
   }
 

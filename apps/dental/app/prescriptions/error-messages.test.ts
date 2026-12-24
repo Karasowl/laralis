@@ -11,7 +11,7 @@ describe('describePrescriptionError', () => {
       .toBe('prescriptions.errors.prescription_closed')
   })
 
-  it('says it when the person has no permission', () => {
+  it('says it when the person has no permission, or is no longer signed in', () => {
     expect(describePrescriptionError(t, 403, {}, 'general')).toBe('permissions.denied.description')
     expect(describePrescriptionError(t, 401, { }, 'general')).toBe('treatments.errors.sessionEnded')
   })

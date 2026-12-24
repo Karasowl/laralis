@@ -5071,6 +5071,7 @@
       "patient_not_found": "Ese paciente ya no existe en esta clínica",
       "prescription_closed": "Esta receta está cancelada y ya no se puede cambiar",
       "already_saved": "Esta receta ya se había guardado y después se cambió o se imprimió. Cierra esta ventana y búscala en la lista.",
+      "changed_meanwhile": "Esta receta cambió después de que la abriste. Cierra esta ventana y ábrela otra vez para corregir sobre lo último que se guardó.",
       "prescription_not_found": "Esa receta ya no existe",
       "treatment_not_found": "El tratamiento ligado a esta receta ya no existe",
       "valid_until_before_date": "No puede ser antes de la fecha de la receta",

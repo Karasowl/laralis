@@ -118,7 +118,9 @@ describe('toUpdatePayload', () => {
     const added = medication({ medication_name: 'Paracetamol' })
 
     expect(toUpdatePayload({ ...opened, items: [amoxicillin, added, ibuprofen] }, opened).items).toHaveLength(3)
-    expect(toUpdatePayload({ ...opened, items: [ibuprofen] }, opened)).toEqual({ items: [ibuprofen] })
+    expect(toUpdatePayload({ ...opened, items: [ibuprofen] }, opened)).toEqual({ items: [ibuprofen], expected_updated_at: null })
+    expect(toUpdatePayload({ ...opened, items: [ibuprofen] }, opened, '2026-12-23T10:00:00Z').expected_updated_at)
+      .toBe('2026-12-23T10:00:00Z')
   })
 
   it('keeps the link to the catalog until the medication is another one', () => {

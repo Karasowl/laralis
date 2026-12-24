@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 /** Reasons a prescription was not saved. The screen has its own words for each one */
 export type PrescriptionErrorCode =
   | 'already_saved'
+  | 'changed_meanwhile'
   | 'invalid_data'
   | 'items_required'
   | 'patient_not_found'

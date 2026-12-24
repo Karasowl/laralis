@@ -5,6 +5,7 @@ type Translate = (key: string) => string
 /** The words for each reason the server gives when it does not save */
 const MESSAGE_KEYS: Record<PrescriptionErrorCode, string> = {
   already_saved: 'prescriptions.errors.already_saved',
+  changed_meanwhile: 'prescriptions.errors.changed_meanwhile',
   invalid_data: 'prescriptions.errors.invalid_data',
   items_required: 'prescriptions.errors.items_required',
   patient_not_found: 'prescriptions.errors.patient_not_found',

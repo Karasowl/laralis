@@ -2,7 +2,7 @@ import type { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { prescriptionError } from './errors'
-import { endsBeforeItStarts } from './prescription-rules'
+import { endsBeforeItStarts, pick, type Row } from './prescription-rules'
 
 const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value)
 
@@ -43,11 +43,23 @@ const prescriptionSchema = z.object({
 // What does not come is left alone, what comes empty is cleared
 const changesSchema = prescriptionSchema
   .partial()
-  .extend({ status: z.enum(['active', 'cancelled', 'expired', 'dispensed']).optional() })
+  .extend({
+    status: z.enum(['active', 'cancelled', 'expired', 'dispensed']).optional(),
+    /** When the prescription on screen was last changed. It goes with the medicines */
+    expected_updated_at: z.string().nullish(),
+  })
 
 export type PrescriptionItemFields = z.infer<typeof itemSchema>
 export type PrescriptionFields = Omit<z.infer<typeof prescriptionSchema>, 'items'>
-export type PrescriptionChanges = Omit<z.infer<typeof changesSchema>, 'items'>
+export type PrescriptionChanges = Omit<z.infer<typeof changesSchema>, 'items' | 'expected_updated_at'>
+
+const ITEM_FIELDS = Object.keys(itemSchema.shape)
+
+/** Whether those medicines are the ones already saved, with everything they say */
+export function areSameItems(saved: Row[], items: PrescriptionItemFields[]): boolean {
+  const contentOf = (rows: Row[]) => JSON.stringify(rows.map((row) => pick(row, ITEM_FIELDS)))
+  return contentOf(saved) === contentOf(items)
+}
 
 function read<T extends z.ZodTypeAny>(schema: T, body: unknown): { data: z.infer<T> } | { invalid: NextResponse } {
   const result = schema.safeParse(body)

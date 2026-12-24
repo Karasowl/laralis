@@ -142,6 +142,47 @@ describe('saving', () => {
     expect(listRequests()).toHaveLength(2)
   })
 
+  describe('with a list that takes long to come again', () => {
+    const list = [
+      { id: 'rx-1', status: 'active', patient: { first_name: 'Ana' }, items: [{ dosage: '1 cápsula' }] },
+      { id: 'rx-2', status: 'active' },
+    ]
+    // With the memory that the whole app shares, like the real screen. Each test asks for a patient of its own
+    let patients = 0
+    const start = async (answer: Response) => {
+      const patientId = `patient-${(patients += 1)}`
+      server = () => reply(200, { data: list })
+      const { result } = renderHook(() => usePrescriptions({ patientId }))
+      await waitFor(() => expect(result.current.prescriptions).toHaveLength(2))
+      server = (method) => (method === 'GET' ? new Promise(() => {}) : answer)
+      return result
+    }
+
+    it('shows right away what was saved, so correcting it again starts from there', async () => {
+      const result = await start(reply(200, { data: { id: 'rx-1', items: [{ dosage: '2 cápsulas' }] } }))
+      await act(async () => { await result.current.updatePrescription('rx-1', { items: [] }) })
+
+      expect(result.current.prescriptions).toEqual([{ ...list[0], items: [{ dosage: '2 cápsulas' }] }, list[1]])
+    })
+
+    it('shows right away that it was cancelled', async () => {
+      const result = await start(reply(200, { message: 'cancelled' }))
+      await act(async () => { await result.current.cancelPrescription('rx-1') })
+
+      expect(result.current.prescriptions.map(({ status }) => status)).toEqual(['cancelled', 'active'])
+    })
+
+    it('shows what somebody else saved, when that is why this one was not', async () => {
+      const result = await start(reply(409, { code: 'changed_meanwhile', data: { id: 'rx-1', items: [{ dosage: '3 cápsulas' }] } }))
+      let saved
+      await act(async () => { saved = await result.current.updatePrescription('rx-1', { items: [] }) })
+
+      expect(saved).toBe(false)
+      expect(toast.error).toHaveBeenCalledWith('prescriptions.errors.changed_meanwhile')
+      expect(result.current.prescriptions[0].items).toEqual([{ dosage: '3 cápsulas' }])
+    })
+  })
+
   it('says once why it was not saved, in the words of the app', async () => {
     answerWrites(() => reply(404, { error: 'patient_not_found', code: 'patient_not_found', message: 'Patient not found' }))
     const { result } = open()
@@ -168,6 +209,27 @@ describe('saving', () => {
     expect(cancelled?.url.searchParams.get('clinicId')).toBe('clinic-1')
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('prescriptions.messages.error')
+  })
+
+  it('gives up when nobody answers, so the window can be closed', async () => {
+    const waiting = new AbortController()
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(waiting.signal)
+    const { result } = open()
+    await waitFor(() => expect(listRequests()).toHaveLength(1))
+    vi.stubGlobal('fetch', vi.fn((_input: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('No answer', 'TimeoutError')))
+    })))
+
+    let saved: boolean | undefined
+    await act(async () => {
+      const saving = result.current.cancelPrescription('rx-1')
+      waiting.abort()
+      saved = await saving
+    })
+    expect(saved).toBe(false)
+    expect(limit).toHaveBeenCalledWith(30_000)
+    expect(toast.error).toHaveBeenCalledWith('treatments.errors.connectionLost')
+    limit.mockRestore()
   })
 
   it('says that it may be saved when the connection is lost, and reads the list again', async () => {
