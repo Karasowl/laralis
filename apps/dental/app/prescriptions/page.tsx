@@ -18,7 +18,7 @@ import { PrescriptionFilters } from './components/PrescriptionFilters'
 import { PrescriptionTable } from './components/PrescriptionTable'
 import { PrescriptionView } from './components/PrescriptionView'
 import { usePrescriptionListState } from './list-query'
-import { hasFilters, toListQuery } from './prescription-list'
+import { toListQuery } from './prescription-list'
 
 export default function PrescriptionsPage() {
   const t = useTranslations('prescriptions')
@@ -94,7 +94,7 @@ export default function PrescriptionsPage() {
             <PrescriptionTable
               prescriptions={prescriptions}
               loading={loading}
-              isFiltered={hasFilters(filters)}
+              filters={filters}
               search={search}
               onSearch={(changed) => updateList({ search: changed })}
               onView={setViewTarget}

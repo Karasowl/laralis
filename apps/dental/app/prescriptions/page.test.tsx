@@ -167,6 +167,40 @@ describe('the list of prescriptions', () => {
   })
 })
 
+describe('more prescriptions than fit in a page', () => {
+  /** The most recent one comes first */
+  const many = Array.from({ length: 60 }, (_, index) => (
+    { ...active, id: `rx-${index}`, prescription_number: `2026-${String(60 - index).padStart(5, '0')}` }
+  ))
+  const goToSecondPage = async () => {
+    listAnswer = () => new Response(JSON.stringify({ data: many }))
+    render(<PrescriptionsPage />, { wrapper })
+    await screen.findByText('2026-00060')
+    press('Next page')
+    expect(screen.queryByText('2026-00060')).toBeNull()
+  }
+  const search = () => fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'ana' } })
+  const filter = () => fireEvent.change(screen.getByLabelText('filters.dateFrom'), { target: { value: '2026-12-01' } })
+
+  it.each([['search', search], ['filter', filter]])('shows the most recent ones after a %s from the second page', async (_name, change) => {
+    await goToSecondPage()
+    change()
+
+    expect(await screen.findByText('2026-00060')).toBeTruthy()
+    expect(screen.getByText('1 / 2')).toBeTruthy()
+  })
+
+  it('keeps the order that was chosen after a search', async () => {
+    await goToSecondPage()
+    fireEvent.click(screen.getByText('fields.number'))
+    press('Next page')
+    search()
+
+    expect(await screen.findByText('2026-00001')).toBeTruthy()
+    expect(screen.queryByText('2026-00060')).toBeNull()
+  })
+})
+
 describe('what each person can do', () => {
   const EVERYTHING = ['actions.view', 'edit', 'actions.download_pdf', 'actions.cancel']
 

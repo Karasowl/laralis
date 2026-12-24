@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, type MouseEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Download, Eye, FileText, MoreHorizontal, Pencil, XCircle } from 'lucide-react'
 import { ListSearch } from '@/app/treatments/components/ListSearch'
@@ -17,8 +17,10 @@ import type { Prescription } from '@/lib/types'
 import {
   canEditPrescription,
   formatDay,
+  hasFilters,
   searchPrescriptions,
   toPrescriptionRows,
+  type PrescriptionFilterValues,
   type PrescriptionRow,
 } from '../prescription-list'
 
@@ -34,8 +36,8 @@ interface PrescriptionActions {
 interface PrescriptionTableProps extends PrescriptionActions {
   prescriptions: Prescription[]
   loading: boolean
-  /** Some are left out by the filters above, so an empty list does not mean there are none */
-  isFiltered: boolean
+  /** Some are left out by them, so an empty list does not mean there are none */
+  filters: PrescriptionFilterValues
   search: string
   onSearch: (search: string) => void
 }
@@ -50,10 +52,12 @@ const STATUS_BADGE = {
 /** Less side space than the shared table, so a laptop shows every column at once */
 const CELL = 'lg:px-3'
 
+const NONE: PrescriptionRow[] = []
+
 export function PrescriptionTable({
   prescriptions,
   loading,
-  isFiltered,
+  filters,
   search,
   onSearch,
   ...actions
@@ -63,6 +67,12 @@ export function PrescriptionTable({
   const locale = useLocale()
   const rows = useMemo(() => toPrescriptionRows(prescriptions), [prescriptions])
   const found = useMemo(() => searchPrescriptions(rows, search), [rows, search])
+
+  // The shared table keeps its page, and what another search finds would open by its end. Without rows for
+  // a moment, which nobody sees, it goes back to the first page and keeps the order that the person chose
+  const listKey = JSON.stringify([filters, search])
+  const [shownKey, setShownKey] = useState(listKey)
+  useLayoutEffect(() => setShownKey(listKey), [listKey])
 
   const number: Column<PrescriptionRow> = {
     key: 'prescription_number',
@@ -115,7 +125,7 @@ export function PrescriptionTable({
     render: (_value, row) => <RowMenu prescription={row} {...actions} />,
   }
 
-  const isNarrowed = isFiltered || search !== ''
+  const isNarrowed = hasFilters(filters) || search !== ''
 
   // The shared table changes its page by itself, and leaves the person looking at the end of the next one
   const listTop = useRef<HTMLDivElement>(null)
@@ -132,7 +142,7 @@ export function PrescriptionTable({
         <DataTable
           columns={[number, date, patient, prescriber, medications, status, menu]}
           mobileColumns={[patient, number, date, medications, status, menu]}
-          data={found}
+          data={shownKey === listKey ? found : NONE}
           loading={loading}
           emptyState={{
             icon: FileText,
