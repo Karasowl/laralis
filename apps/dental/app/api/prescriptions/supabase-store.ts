@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import type { NewPrescription } from './convex-store'
-import { inOrder, type PrescriptionFilters, type Row } from './prescription-rules'
+import { inOrder, matchesFilters, type PrescriptionFilters, type Row } from './prescription-rules'
 import type { PrescriptionChanges, PrescriptionItemFields } from './request-body'
 
 /** The old database, with the same functions as convex-store. Its number comes from a trigger */
@@ -38,13 +38,13 @@ export async function listPrescriptions(clinicId: string, filters: PrescriptionF
 
   if (filters.patientId) query = query.eq('patient_id', filters.patientId)
   if (filters.treatmentId) query = query.eq('treatment_id', filters.treatmentId)
-  if (filters.status) query = query.eq('status', filters.status)
   if (filters.startDate) query = query.gte('prescription_date', filters.startDate)
   if (filters.endDate) query = query.lte('prescription_date', filters.endDate)
 
   const { data, error } = await query
   if (error) throw error
-  return (data as Row[]).map(withItemsInOrder)
+  // The state that people see also depends on the day
+  return (data as Row[]).filter((row) => matchesFilters(row, { status: filters.status })).map(withItemsInOrder)
 }
 
 export async function getPrescription(id: string, clinicId: string): Promise<Row | null> {

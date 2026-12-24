@@ -114,10 +114,10 @@ export function PrescriptionTable({
     render: (value) => <Badge variant="outline">{value}</Badge>,
   }
   const status: Column<PrescriptionRow> = {
-    key: 'status',
+    key: 'shownStatus',
     label: t('fields.status'),
     className: CELL,
-    render: (_value, row) => <Badge variant={STATUS_BADGE[row.status]}>{t(`status.${row.status}`)}</Badge>,
+    render: (_value, { shownStatus }) => <Badge variant={STATUS_BADGE[shownStatus]}>{t(`status.${shownStatus}`)}</Badge>,
   }
   const menu: Column<PrescriptionRow> = {
     key: 'actions',

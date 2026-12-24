@@ -4,7 +4,9 @@ import {
   endsBeforeItStarts,
   inOrder,
   isNumberTakenFirst,
+  matchesFilters,
   nextPrescriptionNumber,
+  shownStatus,
   type Row,
 } from './prescription-rules'
 
@@ -20,6 +22,36 @@ describe('nextPrescriptionNumber', () => {
 
   it('does not count the ones written in another way', () => {
     expect(nextPrescriptionNumber(numbered(null, undefined, 20, 'RX-9', '2026-', '2026-x'), '2026')).toBe('2026-00001')
+  })
+})
+
+describe('shownStatus', () => {
+  const lastDay = '2026-12-08'
+
+  it('is expired from the day after the last one it is valid', () => {
+    expect(shownStatus({ status: 'active', valid_until: lastDay }, '2026-12-08')).toBe('active')
+    expect(shownStatus({ status: 'active', valid_until: lastDay }, '2026-12-09')).toBe('expired')
+    expect(shownStatus({ status: 'active', valid_until: `${lastDay}T00:00:00.000Z` }, '2026-12-08')).toBe('active')
+  })
+
+  it('stays active without a last day, or with one that is not a date', () => {
+    for (const valid_until of [undefined, null, '', '08/12/2025', '2025']) {
+      expect(shownStatus({ status: 'active', valid_until }, '2026-12-09')).toBe('active')
+    }
+  })
+
+  it('leaves the rest as they were saved', () => {
+    for (const status of ['cancelled', 'dispensed', 'expired']) {
+      expect(shownStatus({ status, valid_until: lastDay }, '2026-12-24')).toBe(status)
+    }
+  })
+
+  it('is the one the filter looks for', () => {
+    const row = { status: 'active', valid_until: lastDay }
+    const found = (status: string, today: string) => matchesFilters(row, { status }, today)
+
+    expect([found('active', '2026-12-08'), found('expired', '2026-12-08')]).toEqual([true, false])
+    expect([found('active', '2026-12-09'), found('expired', '2026-12-09')]).toEqual([false, true])
   })
 })
 

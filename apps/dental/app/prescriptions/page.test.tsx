@@ -88,6 +88,25 @@ describe('the list of prescriptions', () => {
     expect(within(row('2026-00002')).getByText('notAvailable')).toBeTruthy()
   })
 
+  it('says that it is expired from the day after its last one, and can still be corrected or cancelled', async () => {
+    listAnswer = () => new Response(JSON.stringify({ data: [{ ...active, valid_until: '2025-02-08' }] }))
+    expect(await openMenu('2026-00001')).toEqual(['actions.view', 'edit', 'actions.download_pdf', 'actions.cancel'])
+    expect(within(row('2026-00001')).getByText('status.expired')).toBeTruthy()
+
+    choose('actions.view')
+    expect(within(await screen.findByRole('dialog')).getByText('prescriptions.status.expired')).toBeTruthy()
+  })
+
+  it('still reads one that was saved as dispensed, and does not offer to look for them', async () => {
+    listAnswer = () => new Response(JSON.stringify({ data: [{ ...active, status: 'dispensed' }] }))
+    render(<PrescriptionsPage />, { wrapper })
+    expect(await screen.findByText('status.dispensed')).toBeTruthy()
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'filters.status' }), { key: 'Enter' })
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent))
+      .toEqual(['filters.all', 'status.active', 'status.expired', 'status.cancelled'])
+  })
+
   it('comes back as it was left', async () => {
     window.history.replaceState(null, '', '/prescriptions?status=cancelled&search=00002')
     render(<PrescriptionsPage />, { wrapper })

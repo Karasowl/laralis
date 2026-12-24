@@ -1,3 +1,5 @@
+import { getClinicToday, isCalendarDate } from '@/lib/calendar/clinic-time'
+
 /** Small decisions about prescriptions. Pure functions over the rows as Convex returns them */
 
 // Convex checks no shape here, so a row can hold anything
@@ -65,6 +67,18 @@ export function currentItems(prescription: Row, items: Row[]): Row[] {
   return inOrder(listed.length > 0 ? listed : own)
 }
 
+/**
+ * The state that people see. Nobody marks a prescription as expired: it is, from the day after the last
+ * one it is valid. What is saved stays, so with a later day it is active again.
+ */
+export function shownStatus<Status extends string>(
+  { status, valid_until: validUntil }: { status: Status; valid_until?: string | null },
+  today: string = getClinicToday()
+): Status | 'expired' {
+  const lastDay = String(validUntil ?? '').slice(0, 10)
+  return status === 'active' && isCalendarDate(lastDay) && lastDay < today ? 'expired' : status
+}
+
 export interface PrescriptionFilters {
   patientId: string | null
   treatmentId: string | null
@@ -74,11 +88,11 @@ export interface PrescriptionFilters {
 }
 
 /** Whether the list shows it. The filter that does not come leaves nobody out */
-export function matchesFilters(row: Row, filters: Partial<PrescriptionFilters>): boolean {
+export function matchesFilters(row: Row, filters: Partial<PrescriptionFilters>, today?: string): boolean {
   const date = String(row.prescription_date ?? '')
   if (filters.patientId && String(row.patient_id) !== filters.patientId) return false
   if (filters.treatmentId && String(row.treatment_id) !== filters.treatmentId) return false
-  if (filters.status && row.status !== filters.status) return false
+  if (filters.status && shownStatus({ status: row.status, valid_until: row.valid_until }, today) !== filters.status) return false
   if (filters.startDate && date < filters.startDate) return false
   if (filters.endDate && date > filters.endDate) return false
   return true

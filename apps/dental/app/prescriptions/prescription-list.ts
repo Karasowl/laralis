@@ -1,4 +1,4 @@
-import { matchesFilters } from '@/app/api/prescriptions/prescription-rules'
+import { matchesFilters, shownStatus } from '@/app/api/prescriptions/prescription-rules'
 import { normalizeSearchText } from '@/convex/treatmentList'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
@@ -22,10 +22,12 @@ export interface PrescriptionRow extends Prescription {
   patientName: string
   patientSort: string
   medicationCount: number
+  shownStatus: PrescriptionStatus
   searchText: string
 }
 
-export const PRESCRIPTION_STATUSES: PrescriptionStatus[] = ['active', 'dispensed', 'expired', 'cancelled']
+/** The ones to look for. Nothing marks a prescription as dispensed */
+export const PRESCRIPTION_STATUSES: PrescriptionStatus[] = ['active', 'expired', 'cancelled']
 
 /** A cancelled prescription stays as it was, for the record */
 export const canEditPrescription = ({ status }: Pick<Prescription, 'status'>) => status !== 'cancelled'
@@ -63,6 +65,7 @@ export function toPrescriptionRows(prescriptions: Prescription[]): PrescriptionR
       patientName,
       patientSort: normalizeSearchText(patientName),
       medicationCount: items.length,
+      shownStatus: shownStatus(prescription),
       searchText: normalizeSearchText([
         prescription.prescription_number,
         patientName,
