@@ -90,8 +90,6 @@ export const treatmentFormSchema = z
       if (paid < 0) fail('paid', 'treatments.errors.depositInvalid')
       else if (!hasWholeCents(paid)) fail('paid', 'treatments.errors.tooManyDecimals')
       else if (pesosToCents(paid) > pesosToCents(data.sale_price)) fail('paid', 'treatments.errors.depositExceedsPrice')
-    } else if (data.paid !== undefined && data.sale_price < data.paid) {
-      fail('sale_price', 'treatments.errors.priceBelowPaid')
     } else if (data.pending_balance !== undefined) {
       if (data.pending_balance === null || data.pending_balance <= 0) {
         fail('pending_balance', 'treatments.errors.balanceRequired')
@@ -114,7 +112,6 @@ export type TreatmentFormData = Omit<TreatmentFormInput, 'sale_price' | 'minutes
 const RULE_FIELDS: Record<string, Array<keyof TreatmentFormData>> = {
   status: ['status', 'sale_price'],
   treatment_time: ['treatment_time', 'treatment_date', 'status'],
-  paid: ['paid', 'sale_price'],
   pending_balance: ['pending_balance', 'sale_price'],
 }
 
@@ -317,11 +314,10 @@ export function toUpdatePayload(values: TreatmentFormData, maybeSaved: Treatment
   if (isDifferent('margin_pct')) changes.margin_pct = Math.max(0, values.margin_pct ?? 0)
   const owed = maybeSaved.map(owedCents)
   if (isDifferent('sale_price')) changes.price_cents = pesosToCents(values.sale_price ?? 0)
-  // With another price, the same balance means that something was paid. What is on screen is what is saved
-  const movesDebt = changes.price_cents !== undefined && owed.some((balance) => balance > 0)
   // The form does not ask for the money of one that is cancelled, nor of one that gets it back from the credit
   const asksMoney = values.status !== 'cancelled' && !values.credit_left
-  if (asksMoney && (movesDebt || owed.some((balance) => balance !== owedCents(values)))) {
+  // With another price, the same balance means that something was paid. What is on screen is what is saved
+  if (asksMoney && (changes.price_cents !== undefined || owed.some((balance) => balance !== owedCents(values)))) {
     changes.pending_balance_cents = owedCents(values)
   }
   if (changes.price_cents !== undefined || changes.pending_balance_cents !== undefined) {

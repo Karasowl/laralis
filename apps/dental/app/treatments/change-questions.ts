@@ -1,6 +1,6 @@
 import { readMoney } from '@/app/api/treatments/treatment-money'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
-import { isCancelledStatus, planMoneyChange } from '@/lib/calc/treatment-money'
+import { planMoneyChange } from '@/lib/calc/treatment-money'
 import { formatCurrency } from '@/lib/money'
 import type { TreatmentChanges } from './treatment-form-values'
 
@@ -64,7 +64,7 @@ export function findQuestion(change: Change, canCharge: boolean): ChangeQuestion
   if (!canCharge) return undefined
   const { treatment, changes } = change
   const plan = planChange(change)
-  if ('unansweredCents' in plan) return isCancelledStatus(changes.status) ? 'money' : undefined
+  if ('unansweredCents' in plan) return 'money'
 
   const isCompleting = changes.status === 'completed' && treatment.status !== 'completed'
   return isCompleting && plan.money.priceCents > plan.money.paidCents ? 'charge' : undefined
@@ -79,11 +79,15 @@ export const saysMoney = ({ pending_balance_cents, money_answer }: TreatmentChan
  * as it was stored, because giving back the money of one that is done refunds it instead of cancelling it.
  */
 export function describeSavedChange(t: Translate, changes: TreatmentChanges, saved?: Partial<Treatment>): string | undefined {
-  const { status, money_answer, pending_balance_cents: owes, expected_money } = changes
+  const { status, price_cents: price, money_answer, pending_balance_cents: owes, expected_money } = changes
+  const before = expected_money?.[0] ?? { price_cents: 0, balance_cents: 0 }
   if (money_answer === 'returned' && saved?.is_refunded) return t('treatments.refund.success')
   if (money_answer === 'credit' && saved?.credit_left_cents) {
     return t('treatments.money.leftInFavor', { amount: formatCurrency(saved.credit_left_cents) })
   }
-  const isCharged = owes !== undefined && owes < (expected_money?.[0]?.balance_cents ?? 0)
+  if (money_answer === 'credit' && price !== undefined) {
+    return t('treatments.money.restInFavor', { amount: formatCurrency(before.price_cents - before.balance_cents - price) })
+  }
+  const isCharged = owes !== undefined && owes < before.balance_cents
   return status === 'completed' && isCharged ? t('treatments.complete.charged') : undefined
 }

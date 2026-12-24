@@ -3428,6 +3428,7 @@
     "money": {
       "title": "What happened with the money?",
       "paid": "The patient already paid {amount}.",
+      "priceLowered": "The new price is {price} and the patient already paid {paid}. {amount} is left over.",
       "choose": "Choose what happened with the money",
       "credit": "It stays in the patient's favor",
       "creditHelp": "It is kept as credit. They can use it in another treatment, or get it back later.",
@@ -3437,6 +3438,7 @@
       "back": "Go back",
       "cancel": "Cancel treatment",
       "leftInFavor": "Treatment cancelled. {amount} was left in the patient's favor.",
+      "restInFavor": "Price saved. {amount} was left in the patient's favor.",
       "comesBack": "Reactivating it brings back to this treatment the {amount} that was left in the patient's favor.",
       "usedTitle": "The credit was already used",
       "usedDescription": "Cancelling this treatment left {left} in the patient's favor, and now they have {available}. If you reactivate it, it comes back owing everything and the patient's credit does not change.",
@@ -3486,7 +3488,6 @@
       "priceInvalid": "The price must be between $0 and $21,474,836",
       "depositInvalid": "The deposit cannot be negative.",
       "depositExceedsPrice": "The deposit cannot be higher than the price.",
-      "priceBelowPaid": "The patient already paid more than that price. If what was paid is wrong, correct the balance first.",
       "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
       "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",

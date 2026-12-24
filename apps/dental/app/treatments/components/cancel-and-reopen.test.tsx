@@ -220,6 +220,27 @@ describe('the form', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('leaves the difference owed when the price goes up, and asks about the rest when it goes down', async () => {
+    const { onUpdate } = await openForm(cleaning)
+    const price = document.getElementById('treatment-sale_price')!
+    fireEvent.change(price, { target: { value: '1200' } })
+    expect((document.getElementById('treatment-pending_balance') as HTMLInputElement).value).toBe('200')
+
+    fireEvent.change(price, { target: { value: '700' } })
+    expect(document.getElementById('treatment-pending_balance')).toBeNull()
+    await press('common.save')
+    expect(within(await asked('title')).getByText('priceLowered $700.00 $1,000.00 $300.00')).toBeDefined()
+    expect(onUpdate).not.toHaveBeenCalled()
+
+    // It is not a refund, so the button does not say so
+    await press(/^returned returnedHelp/)
+    fireEvent.change(screen.getByLabelText(/^reason/), { target: { value: 'Descuento' } })
+    await press('save')
+    expect(onUpdate.mock.calls[0][1]).toMatchObject({
+      price_cents: 70000, pending_balance_cents: 0, expected_money: [paid], money_answer: 'returned', refund_reason: 'Descuento',
+    })
+  })
+
   it('says that the credit comes back instead of asking for the money', async () => {
     const { onUpdate } = await openForm(cancelled)
     expect(screen.queryByText(/comesBack/)).toBeNull()

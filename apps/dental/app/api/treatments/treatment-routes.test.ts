@@ -478,77 +478,19 @@ describe('editing a treatment', () => {
     expect(saved('booked')).toMatchObject({ price_cents, ...expected })
   })
 
-  it('does not forget the debt for a price typed wrong, under what was paid', async () => {
-    const response = await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
-
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ code: 'price_below_paid' })
-    expect(saved('booked')).toMatchObject({ price_cents: 100000, amount_paid_cents: 40000, pending_balance_cents: 60000 })
-  })
-
-  it('keeps as paid the one that owed nothing when its price changes', async () => {
+  it.each([[], ['treatments.mark_paid']])('leaves owed what a higher price adds to one that was paid', async (...missing: string[]) => {
+    missingPermissions = missing
     Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
 
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 120000, pending_balance_cents: 0 })
+    expect((await PUT(request('PUT', { price_cents: 120000 }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ price_cents: 120000, amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
   })
 
-  it('leaves as owed what a higher price adds when who edits may not charge', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
-
-    // Down to nothing and up again does not pay it either
-    await PUT(request('PUT', { price_cents: 0, pending_balance_cents: 0 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 120000 }), on('booked'))
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 120000, is_paid: false })
-  })
-
-  it('does not make a debt out of a price typed wrong and corrected by who may not charge', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    const priceIs = async (price_cents: number) => {
-      expect((await PUT(request('PUT', { price_cents }), on('booked'))).status).toBe(200)
-      return saved('booked')
-    }
-
-    expect(await priceIs(10000)).toMatchObject({ amount_paid_cents: 10000, pending_balance_cents: 0, is_paid: true })
-    expect(await priceIs(1000)).toMatchObject({ amount_paid_cents: 1000, pending_balance_cents: 0 })
-    expect(await priceIs(100000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    // Nobody paid more than that
-    expect(await priceIs(120000)).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 20000, is_paid: false })
-  })
-
-  it('believes whoever may charge when they lower the price', async () => {
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-    await PUT(request('PUT', { price_cents: 50000 }), on('booked'))
-
-    missingPermissions = ['treatments.mark_paid']
-    await PUT(request('PUT', { price_cents: 80000 }), on('booked'))
-
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 50000, pending_balance_cents: 30000, is_paid: false })
-  })
-
-  it('believes the debt that somebody wrote after the price went down', async () => {
-    missingPermissions = ['treatments.mark_paid']
-    Object.assign(saved('booked')!, { amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
-
-    await PUT(request('PUT', { price_cents: 10000 }), on('booked'))
-    await PUT(request('PUT', { pending_balance_cents: 4000 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 6000 }), on('booked'))
-    await PUT(request('PUT', { price_cents: 100000 }), on('booked'))
-
-    expect(saved('booked')).toMatchObject({ amount_paid_cents: 6000, pending_balance_cents: 94000, is_paid: false })
-  })
-
-  it('lets who may not charge correct the price of an old one that only says it is paid', async () => {
-    missingPermissions = ['treatments.mark_paid']
+  it('reads an old one that only says it is paid as paid in full', async () => {
     Object.assign(saved('booked')!, { amount_paid_cents: 0, pending_balance_cents: null, is_paid: true })
 
-    expect((await PUT(request('PUT', { price_cents: 90000 }), on('booked'))).status).toBe(200)
-    expect(saved('booked')).toMatchObject({ price_cents: 90000, amount_paid_cents: 90000 })
+    expect((await PUT(request('PUT', { price_cents: 110000 }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 10000 })
   })
 
   it('does not undo a payment that was registered with the form open', async () => {

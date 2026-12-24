@@ -150,16 +150,13 @@ describe('the money of a treatment that is owed', () => {
   })
 
   it('remembers what is owed after a price typed wrong', async () => {
-    const onUpdate = vi.fn(async () => ({ ok: true }))
-    await openOwed(onUpdate)
+    await openOwed(vi.fn(async () => ({ ok: true })))
 
+    // Under what was paid nothing is owed
     type('sale_price', '80')
-    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
-    expect(await screen.findByText('treatments.errors.priceBelowPaid')).toBeDefined()
-    expect(onUpdate).not.toHaveBeenCalled()
+    expect(field('pending_balance')).toBeNull()
 
     type('sale_price', '800')
-    await waitFor(() => expect(screen.queryByText('treatments.errors.priceBelowPaid')).toBeNull())
     expect(field('pending_balance').value).toBe('500')
   })
 
@@ -281,14 +278,14 @@ describe('an error that another field puts right', () => {
     expect(screen.queryByText(/errors/)).toBeNull()
   })
 
-  it('goes when they correct what is owed instead of the price', async () => {
+  it('goes when they correct the price instead of what is owed', async () => {
     await openWith({}, { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 })
-    write('sale_price', '200')
+    write('pending_balance', '900')
     save()
-    await screen.findByText('treatments.errors.priceBelowPaid')
+    await screen.findByText('treatments.errors.balanceExceedsPrice')
 
-    write('pending_balance', '150')
-    await goes('treatments.errors.priceBelowPaid')
+    write('sale_price', '900')
+    await goes('treatments.errors.balanceExceedsPrice')
   })
 })
 

@@ -23,7 +23,6 @@ const MESSAGE_KEYS: Record<TreatmentErrorCode, string> = {
   patient_not_found: 'treatments.errors.patientNotFound',
   payment_exceeds_balance: 'treatments.payment.amountExceedsBalance',
   payment_not_allowed: 'treatments.errors.paymentNotAllowed',
-  price_below_paid: 'treatments.errors.priceBelowPaid',
   price_required: 'treatments.errors.completedRequiresPrice',
   refund_not_allowed: 'treatments.errors.refundNotAllowed',
   same_slot_batch: 'treatments.errors.sameSlotBatch',

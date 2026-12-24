@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
+import { isCancelledStatus } from '@/lib/calc/treatment-money'
 import { formatCurrency } from '@/lib/money'
 import { planChange, withChanges, type PendingChange } from '../change-questions'
 import type { TreatmentChanges } from '../treatment-form-values'
@@ -25,6 +26,7 @@ const nameOf = ({ patient, service }: Treatment) =>
 export function ChangeWindows({ asking, onClose, onAnswer }: ChangeWindowsProps) {
   const shown = useLastShown(asking)
   const plan = shown && planChange(shown)
+  const isCancelling = isCancelledStatus(shown?.changes.status)
 
   /** The window stays open while it can be tried again */
   const answer = async (answers: TreatmentChanges) => {
@@ -47,7 +49,8 @@ export function ChangeWindows({ asking, onClose, onAnswer }: ChangeWindowsProps)
         onClose={onClose}
         name={shown ? nameOf(shown.treatment) : ''}
         cents={plan && 'unansweredCents' in plan ? plan.unansweredCents : 0}
-        isDone={shown?.treatment.status === 'completed'}
+        newPriceCents={isCancelling ? undefined : shown?.changes.price_cents}
+        isRefund={isCancelling && shown?.treatment.status === 'completed'}
         onAnswer={answer}
       />
       <CreditUsedDialog

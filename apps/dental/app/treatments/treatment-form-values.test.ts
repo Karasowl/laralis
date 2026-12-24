@@ -139,7 +139,7 @@ describe('treatmentToFormValues', () => {
 
   it.each([0, null])('leaves the balance unmarked when nothing is owed (%s)', (pending_balance_cents) => {
     expect(treatmentToFormValues({ ...treatment, status: 'completed', pending_balance_cents })).toMatchObject({
-      sale_price: 850.5, pending_balance: undefined, paid: undefined,
+      sale_price: 850.5, pending_balance: undefined, paid: 850.5,
     })
   })
 
@@ -219,11 +219,8 @@ describe('treatmentFormSchema', () => {
     expect(errorsOf({ paid: -1 })).toEqual({ paid: 'treatments.errors.depositInvalid' })
   })
 
-  it('does not take a price under what was already paid, and says it only once', () => {
-    expect(errorsOf({ ...done, paid: 400, pending_balance: 600, sale_price: 100 })).toEqual({
-      sale_price: 'treatments.errors.priceBelowPaid',
-    })
-    expect(errorsOf({ ...done, paid: 400, pending_balance: undefined, sale_price: 400 })).toEqual({})
+  it('takes a price under what was already paid, because saving it asks what happened with the rest', () => {
+    expect(errorsOf({ ...done, paid: 400, pending_balance: undefined, sale_price: 100 })).toEqual({})
   })
 
   it('asks for a price to complete a treatment', () => {
@@ -255,6 +252,17 @@ describe('errorsOfChanges', () => {
   it('asks for the hour when the day or the state changes, and for the balance when the money does', () => {
     expect(errorsAfter({ treatment_date: '2099-01-02' })).toEqual({ treatment_time: 'settings.calendar.timeRequired' })
     expect(errorsAfter({ sale_price: 800 })).toEqual({ pending_balance: 'treatments.errors.balanceExceedsPrice' })
+  })
+})
+
+describe('the deposit of a saved appointment', () => {
+  const saved: TreatmentFormData = { ...validForm, paid: 400 }
+  const errorsAfter = (changes: Partial<TreatmentFormData>) =>
+    errorsOfChanges(errorsOf({ ...saved, ...changes }), { ...saved, ...changes }, [saved])
+
+  it('is wrong over the price only when it is the deposit that changes', () => {
+    expect(errorsAfter({ sale_price: 300 })).toEqual({})
+    expect(errorsAfter({ paid: 900 })).toEqual({ paid: 'treatments.errors.depositExceedsPrice' })
   })
 })
 
@@ -327,6 +335,17 @@ describe('toUpdatePayload', () => {
     })
     expect(toUpdatePayload({ ...opened, pending_balance: undefined }, [opened])).toEqual({ pending_balance_cents: 0, expected_money, seen })
     expect(toUpdatePayload({ ...opened, pending_balance: 100.1 }, [opened])).toEqual({ pending_balance_cents: 10010, expected_money, seen })
+  })
+
+  it('leaves the difference owed when the price of a paid one goes up, unless somebody says that it was paid', () => {
+    const paid = treatmentToFormValues({ ...treatment, status: 'completed', amount_paid_cents: 85050, pending_balance_cents: 0 })
+    const expected_money = [{ price_cents: 85050, balance_cents: 0 }]
+    expect(paid).toMatchObject({ paid: 850.5, pending_balance: undefined })
+    expect(toUpdatePayload({ ...paid, sale_price: 900, pending_balance: 49.5 }, [paid])).toMatchObject({
+      price_cents: 90000, pending_balance_cents: 4950, expected_money,
+    })
+    // Without the mark on screen it is paid, and the server has to be told
+    expect(toUpdatePayload({ ...paid, sale_price: 900 }, [paid])).toMatchObject({ price_cents: 90000, pending_balance_cents: 0 })
   })
 
   it('puts back the price that was there when the answer to the wrong one got lost', () => {

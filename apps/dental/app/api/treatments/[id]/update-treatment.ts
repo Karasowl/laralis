@@ -35,7 +35,7 @@ export const treatmentUpdateSchema = z.object({
   /** What may be saved, as far as the form knows. More than one when the answer to a change got lost */
   expected_money: z.array(z.object({ price_cents: z.number(), balance_cents: z.number() })).optional(),
   seen: z.array(z.object({ patient_id: z.string(), notes: z.string().nullable() }).partial()).optional(),
-  /** What happened with the money already paid, when it is cancelled: given back, or in favor of the patient */
+  /** What happened with money already paid, when it is cancelled or its price goes below: given back, or in favor of the patient */
   money_answer: z.enum(['returned', 'credit']).optional(),
   refund_reason: z.string().trim().min(1).optional(),
   /** Opens again a cancelled one whose credit was already used in something else */
@@ -101,18 +101,19 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
     return treatmentError(409, 'ALREADY_REFUNDED', 'A refunded treatment keeps its status and its money.')
   }
 
-  const opensOrCancels = payload.status !== undefined && isCancelledStatus(payload.status) !== isCancelledStatus(current.status)
-  const changesMoney = [payload.price_cents, payload.pending_balance_cents, payload.amount_paid_cents]
-    .some((cents) => cents !== undefined)
-  const cannotCharge = opensOrCancels || changesMoney
-    ? await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid')
-    : null
-  if (payload.amount_paid_cents !== undefined) {
-    payload.pending_balance_cents ??= Math.max(0, (payload.price_cents ?? priceBefore) - payload.amount_paid_cents)
+  const priceCents: number = payload.price_cents ?? priceBefore
+  if ((payload.pending_balance_cents ?? 0) + (payload.amount_paid_cents ?? 0) > priceCents) {
+    return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.')
   }
+  // The screens edit the price and the balance, and what was paid follows from both
+  if (payload.amount_paid_cents !== undefined) payload.pending_balance_cents ??= priceCents - payload.amount_paid_cents
+
+  const opensOrCancels = payload.status !== undefined && isCancelledStatus(payload.status) !== isCancelledStatus(current.status)
+  const asksForMoney = opensOrCancels || payload.price_cents !== undefined || payload.pending_balance_cents !== undefined
   let credits: CreditMovement[] = []
 
-  if (opensOrCancels) {
+  if (asksForMoney) {
+    const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid') !== null
     const before = readMoney(current)
     const plan = planMoneyChange(before, {
       status: payload.status,
@@ -120,10 +121,10 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
       balanceCents: payload.pending_balance_cents,
       answer: money_answer,
       // Whoever may not charge leaves it owed. The credit stays with the patient, to be used when it is charged
-      withoutCredit: body.without_credit === true || cannotCharge !== null,
+      withoutCredit: body.without_credit === true || cannotCharge,
     })
     const movesMoney = 'unansweredCents' in plan || plan.isRefund || plan.credits.length > 0
-      || plan.money.paidCents !== before.paidCents
+      || plan.money.paidCents > before.paidCents
     if (movesMoney && cannotCharge) {
       return treatmentError(403, 'charge_permission_required', 'It moves money that was already paid, which takes the permission treatments.mark_paid.')
     }
@@ -131,7 +132,7 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
       return treatmentError(
         409,
         'money_answer_required',
-        'The patient already paid. Send money_answer "returned" with a refund_reason, or "credit" to leave it in favor of the patient.',
+        'The patient already paid that money. Send money_answer "returned" with a refund_reason, or "credit" to leave it in favor of the patient.',
         { paid_cents: plan.unansweredCents, ...moneyOfNow(current) }
       )
     }
@@ -142,47 +143,16 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
       Object.assign(payload, toMoneyFields(plan.money, current))
       credits = plan.credits
     }
-  } else if (changesMoney) {
-    const priceCents: number = payload.price_cents ?? priceBefore
-    // Read from the balance, because some old ones do not say how much was paid
-    const paidOfPrice = Math.max(0, priceBefore - balanceBefore)
-    // Whoever may not charge takes part of what was paid with a price typed wrong. It is back when they correct it
-    const paidBefore = balanceBefore > 0 ? paidOfPrice : Math.max(paidOfPrice, current.paid_before_lower_price_cents ?? 0)
-    let paidBeforeLowerPrice: number | null = null
-
-    if (payload.pending_balance_cents === undefined) {
-      if (balanceBefore > 0 && priceCents < paidBefore) {
-        return treatmentError(400, 'price_below_paid', 'The patient already paid more than that price.')
-      }
-      // A new price does not change what was paid, so what is owed moves with it. One that was paid in
-      // full stays that way, unless whoever raises the price may not say that the difference was paid
-      const isStillPaid = balanceBefore === 0 && (!cannotCharge || priceCents <= paidBefore)
-      payload.pending_balance_cents = isStillPaid ? 0 : priceCents - paidBefore
-      if (cannotCharge && priceCents < paidBefore) paidBeforeLowerPrice = paidBefore
-    }
-    if (paidBeforeLowerPrice !== (current.paid_before_lower_price_cents ?? null)) {
-      payload.paid_before_lower_price_cents = paidBeforeLowerPrice
-    }
-    // The screens edit the price and the balance, and what was paid follows from both
-    payload.amount_paid_cents ??= Math.max(0, priceCents - payload.pending_balance_cents)
-
-    const paidNow = Math.max(payload.amount_paid_cents, priceCents - payload.pending_balance_cents)
-    if (cannotCharge && paidNow > paidBefore) return cannotCharge
   }
 
   const problem = await findUpdateProblem(clinicId, current, payload)
   if (problem) return problem
 
-  // Whether it is paid also depends on the state
-  if (payload.status !== undefined || payload.pending_balance_cents !== undefined) {
-    const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
-      pendingBalanceCents: payload.pending_balance_cents ?? balanceBefore,
-      status: payload.status ?? current.status,
-    })
-    if (payload.pending_balance_cents !== undefined || current.pending_balance_cents == null) {
-      payload.pending_balance_cents = pendingBalanceCents
-    }
+  // Whether it is paid also depends on the state, and some old ones do not say what they owe
+  if (payload.status !== undefined && !asksForMoney) {
+    const { isPaid } = deriveTreatmentPaymentState({ pendingBalanceCents: balanceBefore, status: payload.status })
     if (isPaid !== current.is_paid) payload.is_paid = isPaid
+    if (current.pending_balance_cents == null) payload.pending_balance_cents = balanceBefore
   }
 
   const creditRows = toCreditRows(credits, {
@@ -256,12 +226,6 @@ async function findUpdateProblem(clinicId: string, current: TreatmentRow, change
     if (service?.clinic_id !== clinicId) {
       return treatmentError(404, 'service_not_found', 'Service not found in this clinic.')
     }
-  }
-
-  const changesMoney = changes.price_cents !== undefined || changes.pending_balance_cents !== undefined
-  const accountedCents = Number(next.pending_balance_cents || 0) + (changes.amount_paid_cents ?? 0)
-  if (changesMoney && accountedCents > Number(next.price_cents || 0)) {
-    return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.')
   }
 
   return findTimeProblem(clinicId, current, next)

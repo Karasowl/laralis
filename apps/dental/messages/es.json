@@ -3624,6 +3624,7 @@
     "money": {
       "title": "¿Qué pasó con el dinero?",
       "paid": "El paciente ya pagó {amount}.",
+      "priceLowered": "El precio nuevo es {price} y el paciente ya pagó {paid}. Sobran {amount}.",
       "choose": "Elige qué pasó con el dinero",
       "credit": "Queda a favor del paciente",
       "creditHelp": "Se guarda como saldo a favor. Lo puede usar en otro tratamiento o se le devuelve después.",
@@ -3633,6 +3634,7 @@
       "back": "Volver",
       "cancel": "Cancelar tratamiento",
       "leftInFavor": "Tratamiento cancelado. Quedaron {amount} a favor del paciente.",
+      "restInFavor": "Precio guardado. Quedaron {amount} a favor del paciente.",
       "comesBack": "Al reactivarlo vuelven a este tratamiento los {amount} que quedaron a favor del paciente.",
       "usedTitle": "El saldo a favor ya se usó",
       "usedDescription": "Al cancelar este tratamiento quedaron {left} a favor del paciente, y ahora tiene {available}. Si lo reactivas, vuelve debiendo todo y el saldo del paciente no cambia.",
@@ -3708,7 +3710,6 @@
       "priceInvalid": "El precio debe estar entre $0 y $21,474,836",
       "depositInvalid": "El anticipo no puede ser negativo.",
       "depositExceedsPrice": "El anticipo no puede ser mayor que el precio.",
-      "priceBelowPaid": "El paciente ya pagó más que ese precio. Si lo pagado está mal, corrige primero el saldo.",
       "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
       "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",

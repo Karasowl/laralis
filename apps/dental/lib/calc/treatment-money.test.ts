@@ -95,7 +95,7 @@ describe('planMoneyChange', () => {
     it('leaves alone one that was already cancelled', () => {
       const old = treatment({ status: 'cancelled', paidCents: 100000 })
       expect(after(old, { status: 'cancelled' })).toMatchObject({ paid: 100000, credits: {} })
-      expect(after(old, { status: 'no_show', priceCents: 80000 })).toMatchObject({ paid: 80000, credits: {} })
+      expect(after(old, { status: 'no_show', priceCents: 120000 })).toMatchObject({ paid: 100000, credits: {} })
       const left = treatment({ status: 'cancelled', paidCents: 0, creditLeftCents: 70000 })
       expect(after(left, { priceCents: 120000 })).toMatchObject({ owes: 120000, left: 70000, credits: {} })
     })
@@ -151,6 +151,13 @@ describe('planMoneyChange', () => {
         .toMatchObject({ paid: 70000, owes: 0, credits: { price_lowered: 30000 } })
       expect(after(treatment(), { priceCents: 70000, answer: 'returned' }))
         .toMatchObject({ paid: 70000, owes: 0, credits: { price_lowered: 30000, returned: -30000 } })
+    })
+
+    it('asks it too of one that was cancelled before the credit existed, which still has what was paid', () => {
+      const old = treatment({ status: 'cancelled' })
+      expect(after(old, { priceCents: 70000 })).toEqual({ unansweredCents: 30000 })
+      expect(after(old, { priceCents: 70000, answer: 'credit' }))
+        .toMatchObject({ paid: 70000, left: 0, credits: { price_lowered: 30000 } })
     })
   })
 

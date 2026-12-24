@@ -47,6 +47,18 @@ describe('cancelling', () => {
   })
 })
 
+describe('another price', () => {
+  const paid = { ...appointment, status: 'completed', price_cents: 100000, amount_paid_cents: 100000, pending_balance_cents: 0 } as Treatment
+
+  it('asks what happened with the rest when it goes under what was paid', () => {
+    expect(question(paid, { price_cents: 70000, pending_balance_cents: 0 })).toBe('money')
+    expect(question(appointment, { price_cents: 40000, pending_balance_cents: 0 })).toBe('money')
+    expect(question(paid, { price_cents: 120000, pending_balance_cents: 20000 })).toBeUndefined()
+    expect(question(paid, { price_cents: 70000 }, false)).toBeUndefined()
+    expect(question({ ...paid, status: 'cancelled' }, { price_cents: 70000 })).toBe('money')
+  })
+})
+
 describe('opening again a cancelled one that left 500.00 in favor of the patient', () => {
   const cancelled = { ...appointment, status: 'cancelled', pending_balance_cents: 250000, amount_paid_cents: 0, credit_left_cents: 50000 } as Treatment
 
@@ -72,6 +84,7 @@ describe('what the person reads when it was saved', () => {
     ['it was charged', { status: 'completed', pending_balance_cents: 0, expected_money }, {}, 'treatments.complete.charged'],
     ['it was refunded', { status: 'cancelled', money_answer: 'returned' }, { is_refunded: true }, 'treatments.refund.success'],
     ['it left a credit', { status: 'cancelled', money_answer: 'credit' }, { credit_left_cents: 50000 }, 'treatments.money.leftInFavor {"amount":"$500.00"}'],
+    ['its price left a credit', { price_cents: 30000, money_answer: 'credit', expected_money }, {}, 'treatments.money.restInFavor {"amount":"$200.00"}'],
     ['its deposit was given back', { status: 'cancelled', money_answer: 'returned' }, {}, undefined],
     ['what is owed was corrected', { pending_balance_cents: 210000, expected_money }, {}, undefined],
   ] as const)('says that %s', (_name, changes, saved, words) => {

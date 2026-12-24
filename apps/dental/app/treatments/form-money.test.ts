@@ -53,6 +53,17 @@ describe('changing the state in the form', () => {
     expect(owedCents(ahead)).toBe(0)
   })
 
+  it('remembers what was paid with a price under it, whatever the state', () => {
+    const lower = (saved: TreatmentFormData) => ({ ...saved, sale_price: 300, pending_balance: balanceWithPrice(saved, 300) })
+    const ahead = after(lower({ ...resin, status: 'completed', ...moneyToFormValues(250000, 0, 'completed') }), 'pending', false)
+    expect(ahead).toMatchObject({ paid: 2500, sale_price: 300 })
+    expect(balanceWithPrice(after(ahead, 'completed', false), 3000)).toBe(500)
+
+    // The deposit of a new one that pays for all of it
+    const done = after({ ...resin, paid: 2500 }, 'completed', true)
+    expect(after(done, 'pending', true)).toMatchObject({ paid: 2500 })
+  })
+
   it('goes through cancelled without touching the money', () => {
     const saved = { ...resin, ...moneyToFormValues(250000, 200000, 'pending') }
     const cancelled = after(saved, 'cancelled', false)
@@ -90,10 +101,17 @@ describe('balanceWithPrice', () => {
     expect(balanceWithPrice(owed, 400)).toBeUndefined()
   })
 
-  it('comes back with the right price after one typed wrong', () => {
+  it('owes nothing under what was paid, and comes back with the right price after one typed wrong', () => {
     const wrong = { ...owed, pending_balance: balanceWithPrice(owed, 100) }
-    expect(wrong.pending_balance).toBe(600)
+    expect(wrong.pending_balance).toBeUndefined()
     expect(balanceWithPrice(wrong, 1000)).toBe(600)
+  })
+
+  it('knows what was paid of one that owes nothing, so a higher price leaves the difference owed', () => {
+    const paid = moneyToFormValues(100000, 0, 'completed')
+    expect(paid).toEqual({ sale_price: 1000, paid: 1000, pending_balance: undefined })
+    expect(balanceWithPrice(paid, 1200)).toBe(200)
+    expect(balanceWithPrice(paid, 700)).toBeUndefined()
   })
 
   it('leaves alone the balance that somebody typed', () => {

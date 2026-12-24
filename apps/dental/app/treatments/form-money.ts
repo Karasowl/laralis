@@ -28,15 +28,14 @@ export function toStoredMoney(values: TreatmentFormData) {
   return { price_cents: pesosToCents(values.sale_price ?? 0), pending_balance_cents: owedCents(values) }
 }
 
-/** The money of a saved treatment */
+/** The money of a saved treatment. What was paid is known, so another price leaves it as it is */
 export function moneyToFormValues(priceCents: number, balanceCents: number, status: TreatmentFormData['status']) {
   const paidCents = Math.max(0, priceCents - balanceCents)
   return {
     sale_price: centsToPesos(priceCents),
     pending_balance: orNothing(balanceCents),
-    ...(status === 'pending'
-      ? { paid: orNothing(paidCents) }
-      : { paid: balanceCents > 0 ? centsToPesos(paidCents) : undefined }),
+    // The box of a deposit is empty when there is none
+    paid: status === 'pending' ? orNothing(paidCents) : centsToPesos(paidCents),
   }
 }
 
@@ -56,17 +55,18 @@ export function moneyWithStatus(
     if (isNew && !paid) return { paid: undefined, pending_balance: undefined }
     return { paid: paid ?? 0, pending_balance: orNothing(owedCents(values)) }
   }
+  // Known, so it is not worked out again: with a price under it, it would be forgotten
+  if (paid !== undefined) return { paid: orNothing(pesosToCents(paid)), pending_balance }
   if (isNew && !pending_balance) return { paid: undefined, pending_balance: undefined }
   return { paid: orNothing(pesosToCents(values.sale_price ?? 0) - pesosToCents(pending_balance ?? 0)), pending_balance }
 }
 
 /**
  * What is owed with another price. What was already paid stays the same, so the balance is what moves.
- * A price under what was paid can not be saved, so until it is corrected the balance waits as it was.
+ * Under what was paid nothing is owed, and before saving it somebody says what happened with the rest.
  */
 export function balanceWithPrice({ paid, pending_balance }: FormMoney, price: number): FormMoney['pending_balance'] {
-  if (paid === undefined || price < paid) return pending_balance
-  return orNothing(pesosToCents(price) - pesosToCents(paid))
+  return paid === undefined ? pending_balance : orNothing(pesosToCents(price) - pesosToCents(paid))
 }
 
 /**

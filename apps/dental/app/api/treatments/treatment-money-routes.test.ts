@@ -180,6 +180,55 @@ describe('cancelling one that was paid', () => {
   })
 })
 
+describe('a price under what was paid', () => {
+  it('asks what happened with the rest, and nothing is saved meanwhile', async () => {
+    expect(await change('cleaning', { price_cents: 70000 })).toMatchObject({
+      http: 409, code: 'money_answer_required', paid_cents: 30000, price_cents: 100000, balance_cents: 0,
+    })
+    expect(await change('filling', { price_cents: 40000, pending_balance_cents: 0 })).toMatchObject({ http: 409, paid_cents: 10000 })
+    expect(treatment()).toMatchObject(paid)
+    expect(movements()).toEqual([])
+  })
+
+  it('leaves the rest in favor of the patient', async () => {
+    await change('cleaning', { price_cents: 120000 })
+    await change('cleaning', { price_cents: 70000, pending_balance_cents: 0, money_answer: 'credit' })
+
+    expect(treatment()).toMatchObject({ price_cents: 70000, amount_paid_cents: 70000, pending_balance_cents: 0, is_paid: true })
+    expect(movements()).toEqual([['price_lowered', 30000]])
+    // It is not what a cancellation left: opening it again would not bring it back
+    expect(treatment().credit_left_cents).toBeUndefined()
+  })
+
+  it('leaves written that the rest was given back, and it is not a refund', async () => {
+    await change('cleaning', { price_cents: 70000, money_answer: 'returned', refund_reason: 'Descuento' })
+    expect(treatment()).toMatchObject({ status: 'completed', price_cents: 70000, amount_paid_cents: 70000, pending_balance_cents: 0 })
+    expect(treatment().is_refunded).toBeUndefined()
+    expect(stored.patient_credits).toMatchObject([
+      { kind: 'price_lowered', amount_cents: 30000, note: null }, { kind: 'returned', amount_cents: -30000, note: 'Descuento' },
+    ])
+  })
+
+  it('goes to the credit once when its answer got lost', async () => {
+    const lower = () => change('cleaning', {
+      price_cents: 70000, money_answer: 'credit', request_id: FORM, expected_money: [{ price_cents: 100000, balance_cents: 0 }],
+    })
+    await lower()
+    expect(await lower()).toMatchObject({ http: 200, data: { price_cents: 70000 } })
+    expect(movements()).toEqual([['price_lowered', 30000]])
+  })
+
+  it('takes the permission to charge', async () => {
+    missingPermissions = ['treatments.mark_paid']
+    expect(await change('cleaning', { price_cents: 70000, money_answer: 'credit' }))
+      .toMatchObject({ http: 403, code: 'charge_permission_required' })
+    expect(treatment()).toMatchObject({ price_cents: 100000 })
+    // What is owed is not money that anybody paid
+    expect(await change('crown', { price_cents: 70000 })).toMatchObject({ http: 200 })
+    expect(treatment('crown')).toMatchObject({ amount_paid_cents: 0, pending_balance_cents: 70000 })
+  })
+})
+
 describe('charging and refunding at the same time as somebody else', () => {
   const meanwhile = (action: () => Promise<unknown>) => {
     onTheWay.do = async () => {

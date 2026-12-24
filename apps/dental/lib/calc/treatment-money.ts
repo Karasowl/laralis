@@ -98,9 +98,9 @@ export function planMoneyChange(saved: TreatmentMoney, change: MoneyChange): Mon
   const plan = (paidCents: number, creditUsedCents: number, creditLeftCents: number): MoneyPlan =>
     ({ money: { status, priceCents, paidCents, creditUsedCents, creditLeftCents }, credits, isRefund: false })
 
-  if (isCancelledStatus(status)) {
+  const isCancelled = isCancelledStatus(status)
+  if (isCancelled && !wasCancelled) {
     const leaves = saved.paidCents
-    if (wasCancelled) return plan(Math.min(leaves, priceCents), 0, saved.creditLeftCents)
     if (leaves > 0 && !change.answer) return { unansweredCents: leaves }
     if (change.answer === 'returned' && leaves > 0 && saved.status === 'completed') {
       return { money: saved, credits: [], isRefund: true }
@@ -111,7 +111,7 @@ export function planMoneyChange(saved: TreatmentMoney, change: MoneyChange): Mon
   }
 
   let { paidCents, creditUsedCents } = saved
-  if (wasCancelled && saved.creditLeftCents > 0 && !change.withoutCredit) {
+  if (wasCancelled && !isCancelled && saved.creditLeftCents > 0 && !change.withoutCredit) {
     // As far as it is needed, when somebody says what is owed afterwards
     paidCents = creditUsedCents = usableCredit(saved.creditLeftCents, priceCents - (change.balanceCents ?? 0))
     add('reactivated', -paidCents)
@@ -125,6 +125,8 @@ export function planMoneyChange(saved: TreatmentMoney, change: MoneyChange): Mon
     paidCents = priceCents
     creditUsedCents = Math.min(creditUsedCents, paidCents)
   }
+  // One that stays cancelled is not charged. Those from before the credit existed still have what was paid
+  if (isCancelled) return plan(paidCents, creditUsedCents, saved.creditLeftCents)
 
   if (change.balanceCents !== undefined) {
     const nowPaid = Math.max(0, priceCents - change.balanceCents)
