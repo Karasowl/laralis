@@ -43,6 +43,26 @@ export function answersTo(patient: PatientRecord, name: string): boolean {
 }
 
 /**
+ * What they left that the record does not have. It can fill in an empty field. It does not replace
+ * another one, because anybody can write it on the public page: it goes to the notes, in sight.
+ */
+export function getNewContact(patient: PatientRecord, contact: PatientContact, isEmailTaken: boolean) {
+  const missing: Pick<PatientRecord, 'email' | 'phone'> = {}
+  const notes: string[] = []
+
+  const lines = phoneLines(patient.phone)
+  if (contact.phone && !phoneLines(contact.phone).some((line) => lines.includes(line))) {
+    if (patient.phone) notes.push(`Tel. ${contact.phone}`)
+    else missing.phone = contact.phone
+  }
+  if (contact.email && normalizeEmail(contact.email) !== normalizeEmail(patient.email)) {
+    if (patient.email || isEmailTaken) notes.push(contact.email)
+    else missing.email = contact.email
+  }
+  return { missing, notes }
+}
+
+/**
  * The patient with that email or phone who also answers to that name. A family shares a phone:
  * without the name, the appointment of a daughter would end up in the record of her mother, and
  * what she owes too. When it could be more than one, it is nobody.

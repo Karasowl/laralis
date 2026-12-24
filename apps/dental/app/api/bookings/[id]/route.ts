@@ -10,7 +10,7 @@ import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
 import { getClinicNow, getClinicToday, minutesUntil, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
-import { answersTo, findPatientByContact, normalizeEmail } from '@/lib/patients/contact-match'
+import { answersTo, findPatientByContact, getNewContact, normalizeEmail } from '@/lib/patients/contact-match'
 import { idFromRequest } from '@/lib/patients/request-id'
 import { sendAllTreatmentCreatedNotifications } from '@/lib/sms/service'
 import {
@@ -288,31 +288,36 @@ async function rejectBooking(params: {
 async function resolveBookingPatientInConvex(booking: any, clinicId: string, now: string) {
   const patients = (await listConvexDocumentsByClinic('patients', clinicId)) as ImportedRecord[]
   const idOf = (patient: ImportedRecord) => String(patient.id ?? patient.legacyId)
+  const contact = { name: booking.patient_name, email: booking.patient_email, phone: booking.patient_phone }
 
   // The first version of the public page linked a request to anyone with that phone
   const known =
     patients.find((patient) =>
       booking.patient_id && idOf(patient) === booking.patient_id && answersTo(patient, booking.patient_name)
     ) ??
-    findPatientByContact(patients, {
-      name: booking.patient_name,
-      email: booking.patient_email,
-      phone: booking.patient_phone,
-    })
-  if (known) return idOf(known)
+    findPatientByContact(patients, contact)
+
+  // Two patients of a clinic can not have the same email
+  const email = normalizeEmail(booking.patient_email)
+  const isEmailTaken = patients.some((patient) => patient !== known && normalizeEmail(patient.email) === email)
+  const { missing, notes: contactNotes } = getNewContact(known ?? {}, contact, isEmailTaken)
+  if (known) {
+    const patientId = idOf(known)
+    if (Object.keys(missing).length > 0) {
+      await patchConvexDocumentByLegacyId('patients', patientId, { ...missing, updated_at: now })
+    }
+    return { patientId, contactNotes }
+  }
 
   const { firstName, lastName } = splitPatientName(booking.patient_name)
   const patientId = idFromRequest(clinicId, booking.id, 'patient')
-  const email = normalizeEmail(booking.patient_email)
-  // Two patients of a clinic can not have the same email. The request still has it
-  const isEmailTaken = patients.some((patient) => normalizeEmail(patient.email) === email)
   await upsertConvexDocumentByLegacyId('patients', patientId, {
     id: patientId,
     clinic_id: clinicId,
     first_name: firstName,
     last_name: lastName,
-    email: email && !isEmailTaken ? booking.patient_email : null,
-    phone: booking.patient_phone || null,
+    email: missing.email ?? null,
+    phone: missing.phone ?? null,
     notes: booking.patient_notes || null,
     // They have not come yet. It is recorded when the appointment is completed
     first_visit_date: null,
@@ -321,7 +326,7 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
     updated_at: now,
   })
 
-  return patientId
+  return { patientId, contactNotes }
 }
 
 /**
@@ -421,7 +426,7 @@ async function confirmBookingInConvex(params: {
   }
 
   const now = new Date().toISOString()
-  const [patientId, costs] = await Promise.all([
+  const [{ patientId, contactNotes }, costs] = await Promise.all([
     resolveBookingPatientInConvex(booking, clinicId, now),
     loadTreatmentCosts(clinicId, serviceId),
   ])
@@ -450,7 +455,7 @@ async function confirmBookingInConvex(params: {
     pending_balance_cents: pendingBalanceCents,
     is_paid: isPaid,
     status: 'scheduled',
-    notes: booking.patient_notes || null,
+    notes: [booking.patient_notes, ...contactNotes].filter(Boolean).join('\n') || null,
     snapshot_costs: {
       ...buildCostSnapshot({ costs, minutes: durationMinutes, marginPct, priceCents }),
       source: 'public_booking',

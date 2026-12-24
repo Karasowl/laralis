@@ -154,6 +154,13 @@ describe('whose record the appointment goes to', () => {
     expect((await confirm()).patient_id).toBe('ana')
   })
 
+  it('does not lose the email that another patient already has', async () => {
+    askedBy({ patient_name: 'Luz López', patient_email: 'ana@example.com', patient_phone: null })
+    await confirm()
+    expect(tables.patients[1]).toMatchObject({ first_name: 'Luz', email: null })
+    expect(tables.treatments[0].notes).toBe('ana@example.com')
+  })
+
   it('does not put a son in the record of his mother, who lent him her phone and email', async () => {
     askedBy({ patient_name: 'Luis López', patient_email: 'Ana@example.com', patient_phone: '7221234567' })
 
@@ -162,6 +169,27 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients).toHaveLength(2)
     // One email can not be of two patients, and the request keeps it
     expect(tables.patients[1]).toMatchObject({ id: patient_id, first_name: 'Luis', phone: '7221234567', email: null })
+  })
+
+  it.each(['phone', 'email'])('fills in the %s their record was missing', async (field) => {
+    tables.patients[0][field] = null
+    askedBy({ patient_name: 'Ana López', patient_email: 'ana@example.com', patient_phone: '722 123 4567' })
+    await confirm()
+
+    expect(tables.patients).toMatchObject([{ email: 'ana@example.com', phone: '722 123 4567' }])
+    expect(tables.treatments[0].notes).toBeNull()
+  })
+
+  it('leaves another phone in the notes of the appointment, without replacing the one of the record', async () => {
+    askedBy({ patient_name: 'Ana López', patient_email: 'Ana.Nueva@example.com', patient_phone: '+52 722 123 4567' })
+    await confirm()
+    expect(tables.treatments[0].notes).toBe('Ana.Nueva@example.com')
+
+    tables.treatments = []
+    askedBy({ status: 'pending', patient_email: 'ana@example.com', patient_phone: '55 8765 0599', patient_notes: 'Me duele una muela' })
+    await confirm()
+    expect(tables.treatments[0].notes).toBe('Me duele una muela\nTel. 55 8765 0599')
+    expect(tables.patients).toMatchObject([{ email: 'ana@example.com', phone: '722 123 4567' }])
   })
 
   it('looks again when the request points to a relative', async () => {
