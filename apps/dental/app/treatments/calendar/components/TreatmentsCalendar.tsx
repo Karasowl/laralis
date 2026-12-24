@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@/components/ui/card'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAllowed } from '@/lib/patients/use-allowed'
-import { getLocalDateISO } from '@/lib/utils'
 import { hasOverlaps, toCalendarDay } from '../appointments'
 import { getVisibleDays, stepDate } from '../calendar-dates'
 import { useCalendarState } from '../calendar-query'
 import { useMonthTreatments } from '../use-month-treatments'
+import { useToday } from '../use-today'
 import { KeepPlace } from '../../components/KeepPlace'
 import { CanAddContext } from './AddAppointment'
 import { LoadFailed } from './CalendarNotices'
@@ -27,7 +27,7 @@ export function TreatmentsCalendar() {
   const t = useTranslations()
   const isWide = useMediaQuery('(min-width: 768px)')
   const isAllowed = useAllowed()
-  const today = getLocalDateISO()
+  const today = useToday()
   const [{ view, date }, update] = useCalendarState(today)
   const dates = useMemo(() => getVisibleDays(date, view), [date, view])
 

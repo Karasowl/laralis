@@ -183,6 +183,16 @@ describe('days and hours', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toContain('miércoles, 23 de diciembre de 2026')
   })
 
+  it('moves on to the new day by itself, for whoever leaves it open overnight', async () => {
+    rows = [row('today', '2026-12-23', '10:00'), row('tomorrow', '2026-12-24', '10:00')]
+    await open('?view=day')
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 60 * 1000) })
+
+    expect(editLinks('tomorrow').length).toBeGreaterThan(0)
+    expect(editLinks('today')).toHaveLength(0)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)).toContain('jueves, 24 de diciembre de 2026')
+  })
+
   it('puts each appointment of the week under its own day', async () => {
     rows = [row('1', '2026-12-23', '10:00')]
     await open('?view=week')
