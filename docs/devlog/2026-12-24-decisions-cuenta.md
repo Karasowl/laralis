@@ -43,16 +43,25 @@ aparte.
   conserva la pantalla en la que estaba la persona, salvo la ficha de un paciente, que regresa a la lista.
 - **Lo escrito sin guardar:** se pregunta antes, con "Seguir aquí" elegido de entrada. Escape y Atrás también significan quedarse. Cada pantalla que
   guarda algo escrito lo avisa con `useUnsavedWork`. Las ventanas ya preguntaban por su cuenta.
-- **Dos pestañas en clínicas distintas:** cada una recuerda la suya. La cookie `clinicId` es una sola para todo el navegador, y es la que usa el servidor
-  cuando una petición no dice de qué clínica es. Ahora la pestaña que no coincide con la cookie dice la suya en la cabecera `x-clinic-id`, y el servidor
-  comprueba el permiso como con cualquier clínica nombrada en una petición.
-- **Causa raíz de un error que salió al probarlo:** una pestaña que terminaba de cargar detrás tomaba la cookie, y lo que se guardaba en la pestaña en uso
-  iba a la otra clínica. Ahora la cookie es de la pestaña en uso.
+- **Dos pestañas en clínicas distintas [DATOS]:** cada una recuerda la suya y la dice en todas sus peticiones, en la cabecera `x-clinic-id`. El servidor
+  comprueba el permiso como con cualquier clínica nombrada en una petición. La cookie `clinicId` es una sola para todo el navegador, y ya solo decide en
+  qué clínica se abre una pestaña nueva.
+- **Corrección después de la revisión:** la pestaña en uso podía pasar sola a la clínica de la otra, y lo que la persona tenía escrito se guardaba allí.
+  Ahora una pestaña cambia nada más en tres casos: la persona la cambia en ella, algo que hizo en ella abre otra clínica (crear un espacio, seguir con su
+  configuración, importar), o ya no puede entrar a la que tenía.
+- **Causa raíz:** eran dos. La pestaña seguía a la cookie, que cualquier otra puede cambiar, cada vez que volvía a preguntar por la sesión. Y la primera
+  pregunta por la sesión sale antes que el código de la página, porque `next.config.mjs` la adelanta para que la app abra más rápido, así que no podía decir
+  la clínica de la pestaña. El navegador reutiliza esa respuesta adelantada aunque después se pida con otra cabecera. Por eso, cuando la respuesta no es de
+  la clínica de la pestaña, se pide otra vez con `?clinicId=` en la dirección.
+- **Una pregunta que sobraba:** la sesión se renueva al abrir cada página, y durante cerca de un segundo su biblioteca hace que el navegador pregunte
+  "¿Salir del sitio?". Le salía a quien cambiaba de clínica justo entonces, sin tener nada escrito. Ahora el cambio espera a que termine
+  (`lib/leave-page.ts`).
 - **Archivos:** `components/layouts/ClinicSwitcher.tsx`, `components/layouts/use-open-clinic.tsx`, `components/layouts/ContextIndicator.tsx`,
   `components/layouts/AppLayout.tsx`, `components/layouts/MobileHeader.tsx`, `components/ui/close-on-back.tsx`,
   `components/providers/swr-provider.tsx`, `contexts/active-clinic.ts`, `contexts/use-active-clinic.ts`, `contexts/workspace-context.tsx`,
   `hooks/use-unsaved-work.ts`, `lib/tab-clinic.ts`, `lib/api/browser.ts`, `lib/clinic.ts` y las pantallas que avisan de lo escrito: Notificaciones,
-  Preferencias, Cuenta, Seguridad, Bandeja de entrada y Lara. (`77f03bd4`)
+  Preferencias, Cuenta, Seguridad, Bandeja de entrada y Lara. (`77f03bd4`) La corrección agrega `app/api/permissions/session/route.ts` y
+  `lib/leave-page.ts`. (`cdbba3b9`)
 
 ### 3. Textos legales, ayuda y correos
 
@@ -100,7 +109,8 @@ servidor y la página no puede leer. La sesión firmada tiene un dato más, `end
 
 ## Qué se probó con la app compilada
 
-Con la clínica ficticia, a 360 y 1280 px. Lo de la entrada se repitió en los dos modos que puede tener producción, `convex` y `dual`.
+Con la clínica ficticia, a 360 y 1280 px, y el encabezado también en tableta. La entrada, las dos pestañas y borrar una clínica se repitieron en los dos
+modos que puede tener producción, `convex` y `dual`.
 
 | Uso | Qué se vio |
 |---|---|
@@ -108,6 +118,9 @@ Con la clínica ficticia, a 360 y 1280 px. Lo de la entrada se repitió en los d
 | Entrar con y sin "Recordarme", cerrar el navegador y volver | Marcada sigue dentro. Sin marcar pide entrar |
 | Cerrar sesión en los dos casos | No queda ninguna cookie de sesión y el servidor contesta que no hay nadie dentro |
 | Dos pestañas en clínicas distintas, guardar en cada una | Cada paciente quedó en la clínica que enseñaba su pestaña |
+| Dos pestañas, una pierde la conexión y vuelve, o tiene una ventana a medias, o se regresa a ella antes de que conteste el servidor | Ninguna pasó sola a la clínica de la otra |
+| Crear un espacio, seguir con otro a medias, cancelarlo, importar uno y borrar la clínica en uso | La pestaña abre la que corresponde y la otra no se mueve |
+| Quitarle a alguien una clínica mientras trabaja en ella | Lo que guarda no se va a otra. Al volver a cargar abre la que sí puede ver |
 | Cambiar con un formulario a medias | Pregunta. Quedarse conserva lo escrito y cambiar abre la otra clínica |
 | Cambiar sin conexión o con un servidor que no contesta | Avisa y se queda en la clínica en la que estaba |
 | Administrar e intentar borrar una clínica, también llamando a la ruta | No sale el botón, la ruta contesta que no y no se pierde nada |
@@ -126,8 +139,9 @@ Con `npm run dev:cloud` y las cuentas ficticias. `qa-owner` y `qa-admin` tienen 
 Pruebas cortas de esta parte, desde `apps/dental`:
 
 ```bash
-npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/clinic.test.ts lib/contact.test.tsx lib/security \
-  hooks/use-auth.test.tsx contexts components/layouts components/auth app/auth app/settings app/api/auth app/api/clinics app/api/settings
+npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/clinic.test.ts lib/contact.test.tsx lib/leave-page.test.ts lib/security \
+  hooks/use-auth.test.tsx contexts components/layouts components/auth components/providers app/auth app/settings app/api/auth app/api/clinics \
+  app/api/permissions app/api/settings
 ```
 
 ## Riesgos y cómo volver atrás
@@ -135,9 +149,10 @@ npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/
 - Cada decisión está en su commit y se puede deshacer sola con `git revert`.
 - Un navegador configurado para reabrir sus pestañas conserva la sesión aunque no se haya marcado "Recordarme". Lo decide el navegador.
 - El cambio de clínica carga la página entera. Tarda lo mismo que abrirla.
+- Si alguien borra una clínica mientras otra persona trabaja en ella, guardar contesta que no. Lo escrito no se va a otra clínica.
 
 ## Qué sigue
 
 - Escribir el correo de contacto en `lib/contact.ts` cuando exista uno que alguien lea.
-- Reservas: avisar de lo escrito en `app/settings/booking/BookingSettingsClient.tsx` con `useUnsavedWork(hasChanges)`, después de la línea 61. Es de otra
-  parte y va en el informe.
+- Reservas: avisar de lo escrito en `app/settings/booking/BookingSettingsClient.tsx`. Va junto a los demás estados, después de la línea 32, porque más abajo
+  la pantalla ya pudo terminar antes: `useUnsavedWork(stored !== null && JSON.stringify(form) !== JSON.stringify(stored.form))`. El archivo es de otra parte.
