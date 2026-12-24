@@ -7,13 +7,12 @@ import { Package } from 'lucide-react';
 import { useItemDialog } from '@/app/assets/use-item-dialog';
 import { matchesSearch } from '@/app/services/components/matches-search';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { useAccess } from '@/components/pricing/use-access';
 import { AppLayout } from '@/components/layouts/AppLayout';
 import { CrudPageLayout } from '@/components/ui/crud-page-layout';
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { usePermissions } from '@/hooks/use-permissions';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
-import type { Permission } from '@/lib/permissions/types';
 import type { Supply } from '@/lib/types';
 import { DeleteSupplyDialog } from './components/DeleteSupplyDialog';
 import { SupplyFormModal, type SupplyChanges } from './components/SupplyFormModal';
@@ -25,9 +24,7 @@ export default function SuppliesPage() {
   const t = useTranslations();
   const router = useRouter();
   const { currentClinic, workspace } = useWorkspace();
-  const { can, loading: permissionsLoading, error: permissionsUnknown } = usePermissions();
-  // A dropped signal is not a missing permission, and the server checks every change anyway
-  const allowed = (permission: Permission) => Boolean(permissionsUnknown) || can(permission);
+  const { allowed, loading: permissionsLoading } = useAccess();
   const canCreate = allowed('supplies.create');
   const canEdit = allowed('supplies.edit');
 

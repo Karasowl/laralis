@@ -10,6 +10,7 @@ import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
+import { useAccess } from '@/components/pricing/use-access'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -19,8 +20,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useExpenses } from '@/hooks/use-expenses'
-import { usePermissions } from '@/hooks/use-permissions'
-import type { Permission } from '@/lib/permissions/types'
 import { expenseFormSchema, type ExpenseFormData, type ExpenseWithRelations } from '@/lib/types/expenses'
 
 import {
@@ -58,9 +57,7 @@ export default function ExpensesPage() {
     refresh,
     clinicId,
   } = useExpenses()
-  const { can, error: permissionsUnknown } = usePermissions()
-  // A dropped signal is not a missing permission, and the server checks every change anyway
-  const allowed = (permission: Permission) => Boolean(permissionsUnknown) || can(permission)
+  const { allowed, loading: permissionsLoading } = useAccess()
   const canCreate = allowed('expenses.create')
   const canEdit = allowed('expenses.edit')
   const canDelete = allowed('expenses.delete')
@@ -166,8 +163,8 @@ export default function ExpensesPage() {
     if (success) closeEditModal()
   })
 
-  // The gate shows nothing while it reads the permissions, and says when they are missing
-  if (!allowed('expenses.view')) {
+  // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
+  if (!permissionsLoading && !allowed('expenses.view')) {
     return (
       <AppLayout>
         <PermissionGate permission="expenses.view" fallbackType="message">{null}</PermissionGate>
@@ -182,8 +179,9 @@ export default function ExpensesPage() {
           title={t('title')}
           subtitle={t('subtitle')}
           actions={
-            canCreate ? (
-              <Button onClick={openCreateModal} className="gap-2">
+            // The button keeps its place while the permissions are read, so the page does not jump
+            permissionsLoading || canCreate ? (
+              <Button onClick={openCreateModal} disabled={!canCreate} className="gap-2">
                 <Plus className="h-4 w-4" />
                 {t('actions.new')}
               </Button>
