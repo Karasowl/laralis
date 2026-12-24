@@ -251,9 +251,6 @@ async function createTreatmentsInConvex(
   if (costs.fixedPerMinuteCents <= 0) {
     return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
   }
-  if (!costs.hasRecipe) {
-    return treatmentError(412, 'recipe_missing', 'Service has no recipe. Define supplies for the service.');
-  }
 
   const ids = Array.from({ length: treatmentCount }, (_, index) => idFromRequest(clinicId, payloadBody.request_id, index));
 

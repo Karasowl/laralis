@@ -202,6 +202,13 @@ describe('creating a treatment', () => {
     expect(tables.treatments).toHaveLength(1)
   })
 
+  it('registers a service that uses no supplies, like a first visit', async () => {
+    tables.service_supplies = []
+
+    expect((await create({})).status).toBe(200)
+    expect(tables.treatments[1]).toMatchObject({ variable_cost_cents: 0, price_cents: 90000 })
+  })
+
   it('schedules one reminder for the form that was sent twice', async () => {
     tables.clinics = [{ id: CLINIC, notification_settings: { reminder_enabled: true } }]
 

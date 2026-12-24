@@ -6,7 +6,6 @@ type ImportedRecord = Record<string, any>
 export interface TreatmentCosts {
   fixedPerMinuteCents: number
   variableCostCents: number
-  hasRecipe: boolean
 }
 
 export function calculateFixedCostPerMinute(
@@ -28,7 +27,7 @@ export function calculateFixedCostPerMinute(
   return effectiveMinutes > 0 && totalFixed > 0 ? Math.round(totalFixed / effectiveMinutes) : 0
 }
 
-/** Materials one treatment uses today, from the recipe. Same math the service catalog shows */
+/** Materials one treatment uses today, zero when it needs none. Same math the service catalog shows */
 export function calculateRecipeCostCents(recipe: ImportedRecord[], supplies: ImportedRecord[]): number {
   const suppliesById = new Map(
     supplies.flatMap((supply) =>
@@ -71,7 +70,6 @@ export async function loadTreatmentCosts(clinicId: string, serviceId: string): P
   return {
     fixedPerMinuteCents: calculateFixedCostPerMinute(timeRows[0], fixedCosts, assets),
     variableCostCents: calculateRecipeCostCents(recipe, supplies),
-    hasRecipe: recipe.length > 0,
   }
 }
 

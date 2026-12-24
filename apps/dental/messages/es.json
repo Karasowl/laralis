@@ -3055,7 +3055,6 @@
       "costPerMinuteMissing": "Falta configurar el costo por minuto de la clínica. Completa el tiempo de trabajo y los costos fijos.",
       "patientNotFound": "Ese paciente ya no existe en esta clínica",
       "paymentNotAllowed": "No se puede cobrar un tratamiento cancelado o reembolsado",
-      "recipeMissing": "Este servicio no tiene insumos. Agrégalos en Servicios para poder registrarlo.",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
       "serviceNotFound": "Ese servicio ya no existe en esta clínica"
     },

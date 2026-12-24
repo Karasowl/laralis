@@ -217,7 +217,7 @@ export function TreatmentDialog({
         maxWidth="2xl"
         secondaryAction={editing ? undefined : { label: t('common.saveAndAddAnother'), onClick: submitAndAddAnother }}
       >
-        {isMissingSetup(failedCode) && <MissingSetup code={failedCode} />}
+        {isMissingSetup(failedCode) && <MissingSetup />}
         <TreatmentForm
           form={form}
           patients={patientOptions}
@@ -246,15 +246,13 @@ export function TreatmentDialog({
 }
 
 /** Where to fix what the clinic has not set up yet */
-function MissingSetup({ code }: { code?: TreatmentErrorCode }) {
+function MissingSetup() {
   const t = useTranslations()
-  const links = code === 'recipe_missing'
-    ? [{ href: '/services', label: t('services.title') }]
-    : [{ href: '/time', label: t('time.title') }, { href: '/fixed-costs', label: t('fixedCosts.title') }]
+  const links = [{ href: '/time', label: t('time.title') }, { href: '/fixed-costs', label: t('fixedCosts.title') }]
 
   return (
     <div role="alert" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
-      <p>{t(code === 'recipe_missing' ? 'treatments.errors.recipeMissing' : 'treatments.errors.costPerMinuteMissing')}</p>
+      <p>{t('treatments.errors.costPerMinuteMissing')}</p>
       <div className="mt-1 flex flex-wrap gap-x-4">
         {links.map((link) => (
           <Link key={link.href} href={link.href} className="inline-flex min-h-[44px] items-center underline">

@@ -13,7 +13,6 @@ export type TreatmentErrorCode =
   | 'payment_exceeds_balance'
   | 'payment_not_allowed'
   | 'price_required'
-  | 'recipe_missing'
   | 'same_slot_batch'
   | 'service_not_found'
 

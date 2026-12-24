@@ -37,7 +37,7 @@ describe('describeTreatmentError', () => {
 
 describe('isMissingSetup', () => {
   it('tells apart what is fixed in the clinic settings', () => {
-    expect(isMissingSetup('recipe_missing')).toBe(true)
+    expect(isMissingSetup('cost_per_minute_missing')).toBe(true)
     expect(isMissingSetup('appointment_conflict')).toBe(false)
     expect(isMissingSetup(undefined)).toBe(false)
   })
