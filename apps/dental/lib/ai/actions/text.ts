@@ -33,6 +33,8 @@ export function formatValue(value: ChangeValue, { t, money, locale }: ActionText
       if (value.type === 'percentage') return formatPercent(value.value, locale)
       // Fixed discounts are saved in pesos
       return value.type === 'fixed' ? money(Math.round(value.value * 100)) : t('actions.noDiscount')
+    case 'note':
+      return t(`actions.notes.${value.key}`)
     default:
       return value.text
   }

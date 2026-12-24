@@ -7,6 +7,8 @@ export type ChangeValue =
   | { kind: 'date'; day: string }
   | { kind: 'text'; text: string }
   | { kind: 'discount'; type: string; value: number }
+  /** One of the phrases under actions.notes */
+  | { kind: 'note'; key: 'followsPrice' }
 
 export type ChangeField =
   | 'price'

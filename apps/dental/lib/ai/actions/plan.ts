@@ -228,16 +228,20 @@ export function planBulkPrices(params: ActionParams['bulk_update_prices'], rows:
   )
   if (changed.length === 0) throw new ActionError('NO_CHANGES', 'No price would change.')
 
+  const updates = changed.map(({ row, service, price }) => ({ row, patch: priceWithPromotion(service, price) }))
+  const changes: ActionChange[] = changed.map(({ service, price }) => ({
+    field: 'price',
+    label: service.name,
+    before: money(service.price_cents),
+    after: money(price),
+  }))
+  if (updates.some(({ patch }) => patch.margin_pct !== undefined)) {
+    changes.push({ field: 'markup', after: { kind: 'note', key: 'followsPrice' }, effect: true })
+  }
+
   return {
-    preview: {
-      changes: changed.map(({ service, price }) => ({
-        field: 'price',
-        label: service.name,
-        before: money(service.price_cents),
-        after: money(price),
-      })),
-    },
-    writes: changed.map(({ row, service, price }) => patchOf('services', row, priceWithPromotion(service, price))),
+    preview: { changes },
+    writes: updates.map(({ row, patch }) => patchOf('services', row, patch)),
   }
 }
 

@@ -109,6 +109,7 @@ describe('planBulkPrices', () => {
       { field: 'price', label: 'Limpieza', before: { kind: 'money', cents: 50_000 }, after: { kind: 'money', cents: 55_000 } },
       { field: 'price', label: 'Blanqueamiento', before: { kind: 'money', cents: 270_000 }, after: { kind: 'money', cents: 297_000 } },
       { field: 'price', label: 'Férula', before: { kind: 'money', cents: 130_000 }, after: { kind: 'money', cents: 143_000 } },
+      { field: 'markup', after: { kind: 'note', key: 'followsPrice' }, effect: true },
     ])
     expect(plan.writes.map((write) => write.patch)).toEqual([
       expect.objectContaining({ price_cents: 55_000, original_price_cents: 55_000 }),

@@ -394,6 +394,9 @@
         "FORBIDDEN": "You do not have permission to make this change.",
         "OFFLINE": "There is no connection. Check your internet and try again. If it was already saved, it will not be repeated.",
         "SIGNED_OUT": "Your session ended. Sign in again to confirm it."
+      },
+      "notes": {
+        "followsPrice": "It follows the new price of each service"
       }
     },
     "results": {
