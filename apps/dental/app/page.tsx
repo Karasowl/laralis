@@ -9,8 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MetricCard } from '@/components/dashboard/MetricCard'
-import { RevenueChart } from '@/components/dashboard/RevenueChart'
-import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown'
+import { OverviewCharts } from '@/components/dashboard/panel/OverviewCharts'
 import { RecentActivity } from '@/components/dashboard/RecentActivity'
 import { BreakEvenProgress } from '@/components/dashboard/BreakEvenProgress'
 import { BusinessMetricsGrid } from '@/components/dashboard/BusinessMetricsGrid'
@@ -45,9 +44,7 @@ import { useProfitAnalysis } from '@/hooks/use-profit-analysis'
 import { usePlannedVsActual } from '@/hooks/use-planned-vs-actual'
 import { useServices } from '@/hooks/use-services'
 import { useTimeSettings } from '@/hooks/use-time-settings'
-import { useCategories } from '@/hooks/use-categories'
 import { PlannedVsActualCard } from '@/components/dashboard/PlannedVsActualCard'
-import type { MetricType } from '@/components/dashboard/CategoryBreakdown'
 import { ProfitBreakdownCard } from '@/components/dashboard/ProfitBreakdownCard'
 import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
 import { formatCurrency } from '@/lib/format'
@@ -136,10 +133,6 @@ export default function InsightsPage() {
   const { currentClinic } = useWorkspace()
   const { canAny, loading: permissionsLoading } = usePermissions()
   const [mounted, setMounted] = useState(false)
-
-  // State for category filter and metric selector
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [breakdownMetric, setBreakdownMetric] = useState<MetricType>('revenue')
 
   // Use centralized date filter hook
   const {
@@ -274,12 +267,6 @@ export default function InsightsPage() {
     settings: timeSettings,
     refreshData: reloadTimeSettings
   } = useTimeSettings({ clinicId: dashboardClinicId, autoLoad: canViewFinance })
-
-  // Categories for service filtering
-  const {
-    categories: serviceCategories,
-    loading: categoriesLoading
-  } = useCategories('services')
 
   // Profit Analysis - Correct financial metrics
   const {
@@ -781,37 +768,15 @@ export default function InsightsPage() {
                   )}
                 </div>
 
-                {/* GRAFICOS PRINCIPALES - Mobile-first: stack on mobile, 2 cols on tablet+ */}
-                <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2">
-                  <RevenueChart
-                    data={charts.revenue}
-                    title={t('revenue_vs_expenses')}
-                    description={t('monthly_comparison')}
-                    onGranularityChange={(g) => {
-                      // RevenueChart supports 'biweek' but our filter doesn't, map it to 'week'
-                      if (g === 'biweek') {
-                        setGranularity('week')
-                      } else {
-                        setGranularity(g)
-                      }
-                    }}
-                    currentGranularity={granularity}
+                {dashboardClinicId && currentRange && (
+                  <OverviewCharts
+                    clinicId={dashboardClinicId}
+                    range={currentRange}
+                    granularity={granularity}
+                    // The filter bar has no half months yet
+                    onGranularityChange={(value) => setGranularity(value === 'biweek' ? 'week' : value)}
                   />
-                  <CategoryBreakdown
-                    data={charts.categories}
-                    title={t('services_breakdown')}
-                    description={t('by_category')}
-                    categories={serviceCategories.map(cat => ({
-                      id: cat.id || '',
-                      name: cat.name || ''
-                    }))}
-                    selectedCategories={selectedCategories}
-                    onCategoryChange={setSelectedCategories}
-                    metric={breakdownMetric}
-                    onMetricChange={setBreakdownMetric}
-                    showMetricSelector={true}
-                  />
-                </div>
+                )}
 
                 {/* Alertas y Actividad Reciente */}
                 <div className="grid gap-4 md:gap-6 grid-cols-1">

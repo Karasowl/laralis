@@ -4557,6 +4557,25 @@
       "title": "Alertas",
       "message": "{count, plural, one {Hay # insumo agotado o por acabarse} other {Hay # insumos agotados o por acabarse}}",
       "action": "Ver insumos"
+    },
+    "revenueChart": {
+      "title": "Ingresos vs Gastos",
+      "description": {
+        "day": "Comparación por día",
+        "week": "Comparación por semana",
+        "biweek": "Comparación por quincena",
+        "month": "Comparación por mes"
+      },
+      "groupBy": "Agrupar por",
+      "empty": "Sin ingresos ni gastos en este período"
+    },
+    "serviceBreakdown": {
+      "title": "Desglose de servicios",
+      "description": "Lo cobrado por cada servicio en el período",
+      "empty": "Sin cobros en este período",
+      "others": "{count, plural, one {Otro servicio} other {Otros # servicios}}",
+      "collected": "Cobrado",
+      "share": "Parte del total"
     }
   },
   "aiAssistant": {

@@ -4289,6 +4289,25 @@
       "title": "Alerts",
       "message": "{count, plural, one {# supply is out of stock or running low} other {# supplies are out of stock or running low}}",
       "action": "View supplies"
+    },
+    "revenueChart": {
+      "title": "Revenue vs Expenses",
+      "description": {
+        "day": "Comparison by day",
+        "week": "Comparison by week",
+        "biweek": "Comparison by half month",
+        "month": "Comparison by month"
+      },
+      "groupBy": "Group by",
+      "empty": "No revenue or expenses in this period"
+    },
+    "serviceBreakdown": {
+      "title": "Services Breakdown",
+      "description": "What each service collected in the period",
+      "empty": "No collections in this period",
+      "others": "{count, plural, one {Another service} other {# other services}}",
+      "collected": "Collected",
+      "share": "Share of the total"
     }
   },
   "aiAssistant": {
