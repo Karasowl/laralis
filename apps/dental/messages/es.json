@@ -1874,7 +1874,8 @@
     "category_delete_moves": "Lo que esté en ella pasará a {category}.",
     "suggested_price_before_discount": "Precio antes del descuento para que te quede {margin}% de recargo",
     "cost_unknown": "No se pudo saber cuánto te cuesta cada minuto, así que el costo y el recargo no se pueden calcular ahora. Puedes escribir el precio y guardar.",
-    "categories_error": "No se pudieron cargar las categorías"
+    "categories_error": "No se pudieron cargar las categorías",
+    "time_settings_warning_view_only": "El costo fijo por minuto de la clínica está en cero, así que a estos costos les falta una parte. Pide a quien administra la clínica que lo revise."
   },
   "businessSetup": {
     "assets": {

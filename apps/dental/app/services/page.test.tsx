@@ -3,14 +3,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { toast, ensureReady } = vi.hoisted(() => ({
+const { toast, ensureReady, access } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   ensureReady: vi.fn(async () => ({ allowed: false })),
+  access: { can: (_permission: string) => true, loading: false, error: null },
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'norte' } }) }))
-vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => ({ can: () => true, loading: false, error: null }) }))
+vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => access }))
 vi.mock('@/lib/requirements/useGuard', () => ({ useRequirementsGuard: () => ({ ensureReady, checking: false }) }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('./components/ServicesTable', () => ({ ServicesTable: () => null }))
@@ -26,6 +27,7 @@ let replies: Record<string, Reply>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  access.can = () => true
   replies = {
     '/api/services': () => Response.json([]),
     '/api/supplies': found([]),
@@ -45,6 +47,9 @@ const open = async () => {
   await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+const service = (id: string, fixed_cost_cents: number, est_minutes = 30) => ({ id, name: id, est_minutes, fixed_cost_cents })
+const warning = () => screen.queryByText(/^time_settings_warning/)?.textContent
 
 describe('ServicesPage', () => {
   it.each([
@@ -83,5 +88,25 @@ describe('ServicesPage', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
     expect(screen.getByText('Coronas')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['to complete the costs, to whoever can do it', () => true, 'time_settings_warning'],
+    ['to ask for it, to whoever can only look', (permission: string) => permission === 'services.view', 'time_settings_warning_view_only'],
+  ])('says %s, when the minutes of the clinic cost nothing', async (_case, can, text) => {
+    access.can = can
+    replies['/api/services'] = () => Response.json([service('sin minutos', 0, 0), service('limpieza', 0)])
+    await open()
+    expect(warning()).toBe(text)
+  })
+
+  it.each([
+    ['the minutes have a cost', () => Response.json([service('limpieza', 12720)])],
+    ['there are no services', () => Response.json([])],
+    ['the services could not be read', failed],
+  ])('does not say that the cost of the minutes is missing when %s', async (_case, reply) => {
+    replies['/api/services'] = reply
+    await open()
+    expect(warning()).toBeUndefined()
   })
 })

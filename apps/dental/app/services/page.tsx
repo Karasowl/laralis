@@ -42,6 +42,7 @@ export default function ServicesPage() {
   // While the permissions are read the buttons keep their place, so the list does not jump
   const showCreate = loadingPermissions || canCreate
   const showEdit = loadingPermissions || canEdit
+  const canCompleteCosts = allowed('settings.edit') || allowed('fixed_costs.create')
 
   const {
     services, loading, loadFailed, fetchServices, createService, updateService, deleteService,
@@ -160,6 +161,12 @@ export default function ServicesPage() {
             </div>
           }
         />
+
+        {costPerMinuteCents === 0 && services.length > 0 && !loadingPermissions && (
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            {t(canCompleteCosts ? 'time_settings_warning' : 'time_settings_warning_view_only')}
+          </p>
+        )}
 
         {loadFailed ? (
           <LoadFailed title={t('errors.load')} onRetry={fetchServices} />
