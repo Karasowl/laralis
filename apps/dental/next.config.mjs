@@ -68,12 +68,20 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Security headers
   async headers() {
     return [
       {
         source: '/:path*',
         headers: securityHeaders,
+      },
+      {
+        // Every screen of the app starts by asking for the session. This way it travels at the same
+        // time as the code, instead of after it.
+        source: '/:path((?!api/|_next/|auth/|book/|invite/|terms|privacy).*)',
+        has: [{ type: 'header', key: 'sec-fetch-dest', value: 'document' }],
+        headers: [
+          { key: 'Link', value: '</api/permissions/session>; rel=preload; as=fetch; crossorigin=use-credentials' },
+        ],
       },
     ];
   },

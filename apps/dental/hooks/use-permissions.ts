@@ -1,22 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useApi } from './use-api';
-import type {
-  Permission,
-  PermissionMap,
-  WorkspaceRole,
-  ClinicRole,
-} from '@/lib/permissions/types';
+import { useCallback, useMemo } from 'react';
+import { useWorkspace } from '@/contexts/workspace-context';
+import { getJson } from '@/lib/api/browser';
+import type { Permission, PermissionMap, WorkspaceRole } from '@/lib/permissions/types';
 
-interface PermissionsResponse {
-  workspaceRole: WorkspaceRole | null;
-  clinicRole: ClinicRole | null;
-  permissions: PermissionMap;
-}
+const SUPER_ROLES: WorkspaceRole[] = ['owner', 'super_admin'];
+const ADMIN_ROLES: WorkspaceRole[] = [...SUPER_ROLES, 'admin'];
+const NO_PERMISSIONS: PermissionMap = {};
 
 /**
- * Hook to get and check user permissions.
+ * Hook to get and check user permissions in the active clinic. They come with the session, so every
+ * component that asks shares the same answer and none of them sends a request.
  *
  * @example
  * const { can, canAll, canAny, loading } = usePermissions();
@@ -30,91 +25,46 @@ interface PermissionsResponse {
  * }
  */
 export function usePermissions() {
-  const { data, loading, error, refetch } = useApi<PermissionsResponse>(
-    '/api/permissions/my',
-    { autoFetch: true }
+  const { access, currentClinic, loading: loadingSession, error, refreshUser } = useWorkspace();
+  // After changing the clinic, what is known is about the previous one.
+  const loading = loadingSession || (currentClinic !== null && access === null && !error);
+
+  const workspaceRole = access?.workspaceRole ?? null;
+  const clinicRole = access?.clinicRole ?? null;
+  const permissions = access?.permissions ?? NO_PERMISSIONS;
+  const isSuperUser = workspaceRole !== null && SUPER_ROLES.includes(workspaceRole);
+  const isAdmin = (workspaceRole !== null && ADMIN_ROLES.includes(workspaceRole)) || clinicRole === 'admin';
+
+  /** Check if user has a specific permission. Owners have all of them. */
+  const can = useCallback(
+    (permission: Permission): boolean => isSuperUser || permissions[permission] === true,
+    [isSuperUser, permissions]
   );
-  const hasResolved = Boolean(data) || Boolean(error);
-  const isLoading = loading || !hasResolved;
 
-  const permissions = useMemo(() => data?.permissions ?? {}, [data?.permissions]);
+  return useMemo(
+    () => ({
+      // Data
+      workspaceRole,
+      clinicRole,
+      permissions,
 
-  /**
-   * Check if user has a specific permission
-   */
-  const can = (permission: Permission): boolean => {
-    if (!data) return false;
+      // Permission checks
+      can,
+      canAll: (list: Permission[]): boolean => list.every(can),
+      canAny: (list: Permission[]): boolean => list.some(can),
+      cannot: (permission: Permission): boolean => !can(permission),
 
-    // Owners have all permissions
-    if (data.workspaceRole === 'owner' || data.workspaceRole === 'super_admin') {
-      return true;
-    }
+      // Role checks
+      isAdmin,
+      isSuperUser,
 
-    return permissions[permission] === true;
-  };
-
-  /**
-   * Check if user has ALL of the specified permissions
-   */
-  const canAll = (permissionList: Permission[]): boolean => {
-    return permissionList.every((p) => can(p));
-  };
-
-  /**
-   * Check if user has ANY of the specified permissions
-   */
-  const canAny = (permissionList: Permission[]): boolean => {
-    return permissionList.some((p) => can(p));
-  };
-
-  /**
-   * Check if user CANNOT do something
-   */
-  const cannot = (permission: Permission): boolean => {
-    return !can(permission);
-  };
-
-  /**
-   * Check if user is an admin (workspace or clinic level)
-   */
-  const isAdmin = useMemo(() => {
-    if (!data) return false;
-    const wsAdminRoles: WorkspaceRole[] = ['owner', 'super_admin', 'admin'];
-    return (
-      (data.workspaceRole && wsAdminRoles.includes(data.workspaceRole)) ||
-      data.clinicRole === 'admin'
-    );
-  }, [data]);
-
-  /**
-   * Check if user is owner or super_admin
-   */
-  const isSuperUser = useMemo(() => {
-    if (!data) return false;
-    return data.workspaceRole === 'owner' || data.workspaceRole === 'super_admin';
-  }, [data]);
-
-  return {
-    // Data
-    workspaceRole: data?.workspaceRole ?? null,
-    clinicRole: data?.clinicRole ?? null,
-    permissions,
-
-    // Permission checks
-    can,
-    canAll,
-    canAny,
-    cannot,
-
-    // Role checks
-    isAdmin,
-    isSuperUser,
-
-    // State
-    loading: isLoading,
-    error,
-    refetch,
-  };
+      // State
+      loading,
+      error,
+      refetch: refreshUser,
+    }),
+    [workspaceRole, clinicRole, permissions, can, isAdmin, isSuperUser, loading, error, refreshUser]
+  );
 }
 
 /**
@@ -151,20 +101,11 @@ export function usePermissionCheck() {
     permission: Permission,
     options?: { clinicId?: string }
   ): Promise<boolean> => {
+    const params = new URLSearchParams({ permission });
+    if (options?.clinicId) params.set('clinicId', options.clinicId);
     try {
-      const params = new URLSearchParams({
-        resource: permission.split('.')[0],
-        action: permission.split('.')[1],
-      });
-
-      if (options?.clinicId) {
-        params.set('clinicId', options.clinicId);
-      }
-
-      const response = await fetch(`/api/permissions/check?${params}`);
-      const data = await response.json();
-
-      return data.allowed === true;
+      const answer = await getJson<{ allowed?: boolean }>(`/api/permissions/check?${params}`);
+      return answer.allowed === true;
     } catch {
       return false;
     }
