@@ -175,6 +175,40 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings).toMatchObject([{ requested_time: '10:00' }, { requested_time: '11:00' }])
   })
 
+  describe('when it is sent again after the clinic rejected it', () => {
+    beforeEach(async () => {
+      await book()
+      Object.assign(tables.public_bookings[0], { status: 'rejected', rejection_reason: 'Ese día no abrimos' })
+      push.mockClear()
+    })
+
+    it('reaches the clinic as a new one', async () => {
+      expect(await book({ attempt: 2, patient_phone: '7229876543' })).toMatchObject({ status: 201 })
+
+      expect(tables.public_bookings).toMatchObject([
+        { status: 'pending', rejection_reason: null, patient_phone: '7229876543', requested_time: '10:00' },
+      ])
+      expect(push).toHaveBeenCalledTimes(1)
+    })
+
+    it('goes behind whoever asked for that time since', async () => {
+      await book({ request_id: OTHER_FORM })
+
+      expect(await book({ attempt: 2 })).toMatchObject({ status: 409, code: 'slot_taken' })
+      expect(tables.public_bookings.map((row) => row.status)).toEqual(['rejected', 'pending'])
+    })
+
+    it.each([
+      ['before', [OTHER_FORM, FORM]],
+      ['after', [FORM, OTHER_FORM]],
+    ])('leaves only one when somebody else asks for it at that moment, just %s', async (_name, forms) => {
+      const answers = await Promise.all(forms.map((request_id) => book({ request_id, attempt: 2 })))
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409])
+      expect(tables.public_bookings.filter((row) => row.status === 'pending')).toHaveLength(1)
+    })
+  })
+
   it('still offers their own time to whoever goes back to look, and to nobody else', async () => {
     await book()
 

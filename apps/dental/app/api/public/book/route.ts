@@ -625,14 +625,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const bookingId = bookingIdFor(data.clinic_id, data.request_id, data)
+    let wasRejected = false
     if (useConvexOnly && data.request_id) {
       const sentBefore = await findSentByForm(data.clinic_id, data.request_id)
       const later = findLaterTry(sentBefore, data.attempt)
       if (later) return bookingSavedResponse(later, service.name, clinic.name, [])
 
       const saved = sentBefore.find((booking) => booking.id === bookingId)
+      wasRejected = saved?.status === 'rejected'
       // The answer got lost on the way. Without this, their own request would have taken the time
-      if (saved) {
+      if (saved && !wasRejected) {
         if (saved.status === 'pending') {
           await patchConvexDocumentByLegacyId('public_bookings', bookingId, {
             patient_name: data.patient_name,
@@ -754,6 +756,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         updated_at: now,
       }
       try {
+        // On top of the rejected one it would keep its place in the queue, ahead of whoever asked since
+        if (wasRejected) await deleteConvexDocumentByLegacyId('public_bookings', id)
         await upsertConvexDocumentByLegacyId('public_bookings', id, bookingRow)
 
         const later = data.request_id && await keepLastTry(bookingRow, data.request_id)
