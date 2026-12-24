@@ -296,8 +296,10 @@ export interface ApiWatcher {
   onChanged: () => void
   onSignedOut: () => void
   activeClinicId: () => string | undefined
-  /** The clinic of this tab, when the cookie does not say it to the server. */
+  /** The clinic of this tab. */
   clinicToName: (path: string) => string | undefined
+  /** After each POST that worked, with the clinic that it named. */
+  onPosted: (path: string, body: unknown, answer: Response, clinicId?: string) => Promise<void> | void
 }
 
 /**
@@ -309,14 +311,15 @@ export interface ApiWatcher {
  * - The session lasts an hour and only the middleware renews it, so a tab that slept for longer gets
  *   a 401. The session is renewed and the request sent again: a 401 means that nothing was done. A
  *   change is not sent again if the clinic is another one by then, because it would be saved there.
- * - The cookie with the active clinic is shared by all the tabs. While it has the one of another tab, the
- *   request says its own, so nobody saves in a clinic that is not the one on their screen.
+ * - The cookie with the active clinic is shared by all the tabs, and another one can change it at any time.
+ *   Each request says the clinic of its tab, so nobody saves in one that is not on their screen.
  * - Without connection, the error carries a text that can be shown as it is, except in /api/auth.
  *
  * It also takes care of the requests with which Next.js opens a screen. When one fails, Next.js loads
  * the address again from the start, and without connection that takes the person out of the app.
  */
-export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeClinicId, clinicToName }: ApiWatcher) {
+export function watchApiRequests(watcher: ApiWatcher) {
+  const { onChanging, onChanged, onSignedOut, activeClinicId, clinicToName, onPosted } = watcher
   const send = window.fetch.bind(window)
   let renewal: Promise<boolean> | null = null
   const renewSession = () => {
@@ -334,18 +337,21 @@ export function watchApiRequests({ onChanging, onChanged, onSignedOut, activeCli
       return opensScreen(options) ? whenConnected(() => send(input, options)) : send(input, options)
     }
 
-    const init = withClinicOfTab(input, options, clinicToName(path))
+    const named = clinicToName(path)
+    const init = withClinicOfTab(input, options, named)
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     const changes = !READING_METHODS.includes(method) && !NOT_A_CHANGE.test(path)
     if (changes) onChanging()
     const clinicId = activeClinicId()
     try {
-      const response = await send(input, init)
-      if (path === LOGOUT_URL && response.ok) onSignedOut()
+      let response = await send(input, init)
       const canRenew = signedIn && !path.startsWith('/api/auth') && path !== SESSION_URL && !(input instanceof Request)
-      if (response.status !== 401 || !canRenew || !(await renewSession())) return response
-      if (changes && activeClinicId() !== clinicId) return response
-      return await send(input, init)
+      if (response.status === 401 && canRenew && (await renewSession())) {
+        if (!changes || activeClinicId() === clinicId) response = await send(input, init)
+      }
+      if (path === LOGOUT_URL && response.ok) onSignedOut()
+      if (method === 'POST' && response.ok) await onPosted(path, init?.body, response, named)
+      return response
     } catch (error) {
       // The screens show the message of the error. The one of the browser is always in English.
       // Those of the session word their own, and their library tries again only if it reads the original.

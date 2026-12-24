@@ -1,5 +1,4 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { mutate } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
@@ -134,66 +133,6 @@ describe('WorkspaceProvider', () => {
     act(() => void window.dispatchEvent(new Event('focus')))
     expect([activeCookie(), localStorage.getItem('selectedClinicName')]).toEqual(['north', 'Clínica Norte'])
     expect(result.current.currentClinic?.id).toBe('north')
-  })
-
-  describe('with another tab in another clinic', () => {
-    /** Only one of them can have the focus. */
-    const useThisTab = (isUsed: boolean) => vi.spyOn(document, 'hasFocus').mockReturnValue(isUsed)
-    const openInNorth = async () => {
-      document.cookie = 'clinicId=north; path=/'
-      const view = renderHook(useEverything, { wrapper })
-      await waitFor(() => expect(view.result.current.currentClinic?.id).toBe('north'))
-      return view
-    }
-    const otherTabTakesTheCookie = () => {
-      document.cookie = 'clinicId=south; path=/'
-      localStorage.setItem('selectedClinicId', 'south')
-      window.dispatchEvent(new StorageEvent('storage', { key: 'selectedClinicId', newValue: 'south' }))
-    }
-    afterEach(() => void vi.restoreAllMocks())
-
-    it.each([true, false])('loads and saves in the clinic that it shows (in use: %s)', async (isUsed) => {
-      useThisTab(isUsed)
-      api.on('/api/expenses', ({ clinicId }) => ({ body: `expenses of ${clinicId}` }))
-      await openInNorth()
-
-      document.cookie = 'clinicId=south; path=/'
-      const answers = [await fetch('/api/expenses'), await fetch('/api/expenses', { method: 'POST', body: '{}' })]
-      expect(await Promise.all(answers.map((answer) => answer.json()))).toEqual(['expenses of north', 'expenses of north'])
-      expect(activeCookie()).toBe('south')
-    })
-
-    it('comes back in its clinic when it loads again behind the other', async () => {
-      await openInNorth()
-      cleanup()
-      void mutate(() => true, undefined, { revalidate: true })
-      document.cookie = 'clinicId=south; path=/'
-      useThisTab(false)
-
-      const { result } = renderHook(useEverything, { wrapper })
-      await waitFor(() => expect(result.current.currentClinic).toBeTruthy())
-      expect(result.current.currentClinic?.id).toBe('north')
-    })
-
-    it('keeps the cookie while it is the one in use, so it loads again in its clinic', async () => {
-      const focus = useThisTab(false)
-      await openInNorth()
-      otherTabTakesTheCookie()
-      expect(activeCookie()).toBe('south')
-
-      focus.mockReturnValue(true)
-      otherTabTakesTheCookie()
-      expect(activeCookie()).toBe('north')
-    })
-
-    it('goes to the clinic that the server chose for it', async () => {
-      useThisTab(true)
-      const { result } = await openInNorth()
-      // As when the person creates a clinic: the answer brings its cookie
-      document.cookie = 'clinicId=south; path=/'
-      await act(async () => result.current.refreshClinics())
-      await waitFor(() => expect(result.current.currentClinic?.id).toBe('south'))
-    })
   })
 
   it('tells the server about two changes in a row one after another, so the last one stays', async () => {

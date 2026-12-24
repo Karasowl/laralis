@@ -145,6 +145,22 @@ describe('the clinic in the header', () => {
     await waitFor(() => expect(load).toHaveBeenCalledWith('/expenses'))
   })
 
+  it('waits while the session renews, or the browser would ask whether to leave', async () => {
+    let isRenewing = true
+    const hold = (event: Event) => void (isRenewing && event.preventDefault())
+    window.addEventListener('beforeunload', hold)
+    await open()
+    await choose('Clínica Sur')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
+    expect(changes()).toBe(1)
+    expect(load).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'navigation.openingClinic Clínica Sur' })).toBeTruthy()
+
+    isRenewing = false
+    await waitFor(() => expect(load).toHaveBeenCalledWith('/expenses'))
+    window.removeEventListener('beforeunload', hold)
+  })
+
   it.each([
     ['there is no connection', new TypeError('Failed to fetch'), 'settings.places.errors.open'],
     ['they cannot enter any more', { status: 403 }, 'settings.places.errors.notAllowed'],

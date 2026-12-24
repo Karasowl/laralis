@@ -11,6 +11,7 @@ import { storeClinicId, storeOpenedClinic, type OpenedClinic } from '@/contexts/
 import { useWorkspace } from '@/contexts/workspace-context'
 import { hasUnsavedWork } from '@/hooks/use-unsaved-work'
 import { ApiError, sendJson } from '@/lib/api/browser'
+import { untilFreeToLeave } from '@/lib/leave-page'
 
 const GIVE_UP_MS = 20_000
 
@@ -49,6 +50,7 @@ export function useOpenClinic() {
     }
     storeOpenedClinic(clinic, workspaces.find(({ id }) => id === clinic.workspace_id)?.name)
     await dropClosedLayers()
+    await untilFreeToLeave()
     window.location.replace(pageInTheOther(window.location.pathname))
   }
 

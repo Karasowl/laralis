@@ -190,6 +190,7 @@ describe('watchApiRequests', () => {
   const onChanging = vi.fn()
   const onChanged = vi.fn()
   const onSignedOut = vi.fn()
+  const onPosted = vi.fn()
   let clinicId: string
   let named: string | undefined
   let stop: () => void
@@ -198,6 +199,7 @@ describe('watchApiRequests', () => {
     onChanging.mockReset()
     onChanged.mockReset()
     onSignedOut.mockReset()
+    onPosted.mockReset()
     clinicId = 'north'
     named = undefined
     stop = watchApiRequests({
@@ -206,6 +208,7 @@ describe('watchApiRequests', () => {
       onSignedOut,
       activeClinicId: () => clinicId,
       clinicToName: (path) => (path === '/api/permissions/session' ? undefined : named),
+      onPosted,
     })
   })
 
@@ -268,7 +271,7 @@ describe('watchApiRequests', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/fixed-costs', '/api/permissions/session'])
   })
 
-  it('says which clinic a request is for while the cookie has the one of another tab', async () => {
+  it('says which clinic each request is for', async () => {
     setSignedIn(true)
     fetchMock.mockImplementation(async (url: string) => json({}, url === '/api/expenses' ? 401 : 200))
     const sent = () => fetchMock.mock.calls.map(([url, init]) => [url, new Headers(init?.headers).get('x-clinic-id')])
@@ -289,6 +292,22 @@ describe('watchApiRequests', () => {
     ])
     expect(new Headers(fetchMock.mock.calls[2][1].headers).get('Content-Type')).toBe('application/json')
     expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'POST', body: '{}' })
+  })
+
+  it('tells what was done here before the screen goes on, also when the session had to be renewed', async () => {
+    setSignedIn(true)
+    named = 'north'
+    const order: string[] = []
+    onPosted.mockImplementation(async (path: string, body: unknown, answer: Response, clinic?: string) => {
+      await Promise.resolve()
+      order.push([path, body, answer.status, clinic].join(' '))
+    })
+    for (const status of [401, 200, 200, 403, 200]) fetchMock.mockResolvedValueOnce(json({}, status))
+
+    await fetch('/api/clinics', { method: 'POST', body: '{"clinicId":"south"}' }).then(() => order.push('the screen'))
+    await fetch('/api/clinics', { method: 'POST', body: '{"clinicId":"west"}' })
+    await fetch('/api/clinics')
+    expect(order).toEqual(['/api/clinics {"clinicId":"south"} 200 north', 'the screen'])
   })
 
   it('renews once for all the requests that found the session expired', async () => {

@@ -278,7 +278,7 @@ interface ClinicContextRequest {
   canMove?: boolean;
 }
 
-/** The clinic of the tab that sends the request, when the cookie has the one of another tab. */
+/** The clinic of the tab that sends the request. The cookie can have the one of another tab. */
 function clinicNamedByTheTab(): string | null {
   try {
     return headers().get(TAB_CLINIC_HEADER);

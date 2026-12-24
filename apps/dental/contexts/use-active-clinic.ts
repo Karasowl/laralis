@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { SESSION_URL, expireAnswers, sendJson } from '@/lib/api/browser'
 import { clearScreen, useBrowserLayoutEffect } from '@/lib/api/browser-cache'
-import { keepCookieInUse, storeClinicId, storeWorkspaceId, storedClinicId, takeCookie } from './active-clinic'
+import {
+  keepCookieInUse,
+  storeClinicId,
+  storeFirstClinicId,
+  storeWorkspaceId,
+  storedClinicId,
+  takeCookie,
+} from './active-clinic'
 import type { Clinic, Workspace } from './workspace-selection'
 
 /**
@@ -42,7 +49,7 @@ export function useActiveClinic({
       return
     }
     last.current = clinicId
-    storeClinicId(clinicId)
+    storeFirstClinicId(clinicId)
   }, [activate, clinicId, serverClinicId])
 
   // Two tabs can show two clinics and share the cookie. The one in use decides.

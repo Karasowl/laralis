@@ -9,7 +9,7 @@ import { ApiError, SESSION_URL, getJson, getJsonNow, requestErrorMessage, setSig
 import { useOnScreen } from '@/lib/api/browser-cache';
 import { closeSession } from '@/lib/auth/close-session';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
-import { storedClinicId, storedWorkspaceId } from './active-clinic';
+import { storedClinicId, storedWorkspaceId, tabClinicId } from './active-clinic';
 import { keepsOpenWindow, signedOutOnPurpose } from './open-window';
 import { useActiveClinic } from './use-active-clinic';
 import { isAppPath, useWorkspaceRedirects } from './use-workspace-redirects';
@@ -83,11 +83,23 @@ interface Shown {
  */
 async function loadSession(url: string): Promise<WorkspaceSession | null> {
   try {
-    return await getJson<WorkspaceSession>(url);
+    return await inClinicOfTab(url, await getJson<WorkspaceSession>(url));
   } catch (error) {
     if (error instanceof ApiError && error.status === 401 && !keepsOpenWindow()) return null;
     throw error;
   }
+}
+
+/**
+ * The session is for the clinic of the cookie, which can be the one of another tab. This one stays in its
+ * own while the person can enter it, or what they are writing here would be saved in the other clinic.
+ */
+async function inClinicOfTab(url: string, session: WorkspaceSession): Promise<WorkspaceSession> {
+  const clinicId = tabClinicId();
+  const canStay = session.clinics.some(({ id }) => id === clinicId);
+  if (!canStay || session.access?.clinicId === clinicId) return session;
+  const own = await getJson<WorkspaceSession>(`${url}?clinicId=${clinicId}`);
+  return own.access ? own : session;
 }
 
 /**

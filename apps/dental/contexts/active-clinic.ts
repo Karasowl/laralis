@@ -3,9 +3,10 @@ import { SESSION_URL } from '@/lib/api/browser'
 /**
  * Where the browser keeps the workspace and the clinic that the person chose.
  *
- * The clinicId cookie is the one that counts: the server answers with the data of that clinic when a
- * request does not name one. All the tabs share it and it is for the one in use, so each tab also remembers
- * its own. Everything here can fail in a private window, and then there is no choice.
+ * Each tab remembers its own clinic and says it in every request, so two tabs can work in two of them. All
+ * of them share the clinicId cookie. It has the clinic of the tab in use, and it counts for who has not
+ * chosen yet, such as a tab that has just opened. Everything here can fail in a private window, and then
+ * there is no choice.
  */
 
 const YEAR_IN_SECONDS = 31536000
@@ -36,9 +37,16 @@ export function storedWorkspaceId(): string | undefined {
 
 /** Returns false when the cookie belongs to the server and the browser cannot change it. */
 export function storeClinicId(clinicId: string): boolean {
-  quietly(() => sessionStorage.setItem(CLINIC_KEY, clinicId))
+  storeInTab(clinicId)
   quietly(() => localStorage.setItem(CLINIC_KEY, clinicId))
   return storeCookie(clinicId)
+}
+
+/** The clinic that this tab opens in. When it loads behind, the cookie stays with the tab in use. */
+export function storeFirstClinicId(clinicId: string) {
+  const inCookie = quietly(() => readCookie('clinicId'))
+  if (inCookie && inCookie !== clinicId && !isInUse()) storeInTab(clinicId)
+  else storeClinicId(clinicId)
 }
 
 function storeCookie(clinicId: string): boolean {
@@ -49,17 +57,32 @@ function storeCookie(clinicId: string): boolean {
 }
 
 /** The clinic of this tab. It is still there when the page loads again. */
-const tabClinicId = () => quietly(() => sessionStorage.getItem(CLINIC_KEY) ?? undefined)
+export const tabClinicId = () => quietly(() => sessionStorage.getItem(CLINIC_KEY) ?? undefined)
+const storeInTab = (clinicId: string) => quietly(() => sessionStorage.setItem(CLINIC_KEY, clinicId))
 const isInUse = () => document.hasFocus()
 
+/** The clinic that a request of this tab names. The page asks for the session before anybody can name it. */
+export const clinicToName = (path: string) => (path === SESSION_URL ? undefined : tabClinicId())
+
+// Choosing one, creating a workspace, and going on with its setup
+const OPENS_A_CLINIC = /^\/api\/(clinics|workspaces(\/[^/]+\/lifecycle)?)$/
+
 /**
- * The clinic that a request of this tab has to name, because the cookie has another one. The session is
- * how the tab in use learns that the server chose another, for example after creating a clinic.
+ * What is done in this tab can make the server open another clinic, and then it is the one of the tab. The
+ * person may have chosen one more while the request travelled, and in that case it is the one that counts.
  */
-export function clinicToName(path: string): string | undefined {
-  const clinicId = tabClinicId()
-  if (!clinicId || clinicId === quietly(() => readCookie('clinicId'))) return undefined
-  return path === SESSION_URL && isInUse() ? undefined : clinicId
+export async function followOpenedClinic(path: string, body: unknown, answer: Response, previous?: string) {
+  if (!OPENS_A_CLINIC.test(path)) return
+  const opened = await openedClinicId(body, answer)
+  if (opened && tabClinicId() === previous) storeInTab(opened)
+}
+
+async function openedClinicId(body: unknown, answer: Response): Promise<string | undefined> {
+  try {
+    return JSON.parse(String(body)).clinicId ?? (await answer.clone().json()).clinic?.id
+  } catch {
+    return undefined
+  }
 }
 
 /** Another tab that opens a clinic takes the cookie, also when the person is already in this one. */

@@ -14,10 +14,12 @@ export const dynamic = 'force-dynamic'
  *
  * Everything the app needs before showing a screen, in one request: who is signed in, their
  * workspaces and clinics, the active clinic and what they can do in it. It used to take four
- * requests, each waiting for the one before.
+ * requests, each waiting for the one before. A tab in another clinic than the cookie asks for its own
+ * with ?clinicId=.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const cookieStore = cookies()
+  const requestedClinicId = new URL(request.url).searchParams.get('clinicId')
 
   try {
     const { user, error } = await getCurrentUser(cookieStore)
@@ -28,7 +30,7 @@ export async function GET() {
     }
 
     const access = await getUserAccess(user.id)
-    const context = await resolveClinicContext({ cookieStore, canMove: true })
+    const context = await resolveClinicContext({ requestedClinicId, cookieStore, canMove: true })
     if ('error' in context && context.error.status !== 403) {
       return NextResponse.json({ error: context.error.message }, { status: context.error.status })
     }
