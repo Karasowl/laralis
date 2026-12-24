@@ -31,7 +31,7 @@ function RankedService({ position, accent, name, badge, stats, footer }: {
             <h4 className="break-words text-base font-semibold">{name}</h4>
             {badge}
           </div>
-          <p className="text-sm text-muted-foreground">{stats}</p>
+          <p className="break-words text-sm text-muted-foreground">{stats}</p>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2">
             {footer}
           </div>
