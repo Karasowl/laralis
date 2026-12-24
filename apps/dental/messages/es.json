@@ -997,7 +997,7 @@
       "above": "sobre",
       "below": "bajo",
       "cac_alert_title": "CAC por encima de tu promedio",
-      "cac_alert_desc": "Cada paciente nuevo ha costado {diff}% más que en toda tu historia. Es normal a principio de mes, si la publicidad ya está pagada y faltan pacientes por llegar",
+      "cac_alert_desc": "Cada paciente nuevo ha costado {diff}% más que en toda tu historia. Si el período sigue en curso, puede bajar conforme lleguen pacientes. Si ya terminó, revisa qué publicidad trajo menos",
       "cac_improving": "CAC mejorando",
       "cac_improving_desc": "El costo por paciente viene bajando en este período y no supera tu promedio histórico",
       "excellent_cac": "CAC excelente",

@@ -864,7 +864,7 @@
       "above": "above",
       "below": "below",
       "cac_alert_title": "CAC above your average",
-      "cac_alert_desc": "Each new patient has cost {diff}% more than in your whole history. That is normal at the beginning of a month, when the advertising is paid and patients are still to come",
+      "cac_alert_desc": "Each new patient has cost {diff}% more than in your whole history. If the period is still running, it can go down as patients arrive. If it is over, check which advertising brought fewer",
       "cac_improving": "CAC improving",
       "cac_improving_desc": "The cost per patient has been going down in this period and is not above your historical average",
       "excellent_cac": "Excellent CAC",
