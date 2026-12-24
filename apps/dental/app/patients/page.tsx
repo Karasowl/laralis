@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { DeleteDialog } from '@/app/treatments/components/DeleteDialog'
+import { KeepPlace } from '@/app/treatments/components/KeepPlace'
 import { ListSearch } from '@/app/treatments/components/ListSearch'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -126,6 +127,8 @@ export default function PatientsPage() {
             />
           </div>
         )}
+
+        <KeepPlace ready={!loading} />
 
         <PatientDialog
           target={dialogTarget}

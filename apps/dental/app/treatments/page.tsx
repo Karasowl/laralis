@@ -17,6 +17,7 @@ import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { cn, getLocalDateISO } from '@/lib/utils'
 import { DeleteDialog } from './components/DeleteDialog'
+import { KeepPlace } from './components/KeepPlace'
 import { PatientBanner, TreatmentTabs } from './components/ListControls'
 import { ListSearch } from './components/ListSearch'
 import { PaymentDialog } from './components/PaymentDialog'
@@ -227,6 +228,8 @@ export default function TreatmentsPage() {
             />
           </div>
         )}
+
+        <KeepPlace ready={paginationReady} />
 
         <TreatmentDialog
           target={dialogTarget}

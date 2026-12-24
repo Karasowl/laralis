@@ -10,6 +10,7 @@ import { hasOverlaps, toCalendarDay } from '../appointments'
 import { getVisibleDays, stepDate } from '../calendar-dates'
 import { useCalendarState } from '../calendar-query'
 import { useMonthTreatments } from '../use-month-treatments'
+import { KeepPlace } from '../../components/KeepPlace'
 import { CanAddContext } from './AddAppointment'
 import { LoadFailed } from './CalendarNotices'
 import { CalendarToolbar, StatusLegend } from './CalendarToolbar'
@@ -48,6 +49,7 @@ export function TreatmentsCalendar() {
 
   return (
     <CanAddContext.Provider value={isAllowed('treatments.create')}>
+      <KeepPlace ready={!isLoading} />
       <Card>
         <CardContent className="p-3 md:p-4">
           <CalendarToolbar
