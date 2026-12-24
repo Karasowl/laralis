@@ -287,6 +287,34 @@ describe('booking from the public page', () => {
     expect(tables.public_bookings.map((row) => row.patient_id)).toEqual(['eva', null])
   })
 
+  describe('in a clinic that wants 15 minutes between appointments', () => {
+    const visit = (treatment_time: string) => (
+      { id: treatment_time, clinic_id: CLINIC, treatment_date: '2026-06-22', treatment_time, duration_minutes: 45, status: 'scheduled' }
+    )
+
+    beforeEach(() => { tables.clinics[0].booking_config.buffer_minutes = 15 })
+
+    it('leaves them next to an appointment, and says the same when somebody asks for that time anyway', async () => {
+      tables.treatments = [visit('09:45')]
+      const offered = await times()
+      expect(offered.slice(0, 3)).toEqual(['09:00', '10:45', '11:00'])
+
+      for (const requested_time of ['09:15', '10:30']) {
+        expect(offered).not.toContain(requested_time)
+        expect(await book({ requested_time })).toMatchObject({ status: 409, code: 'slot_taken' })
+      }
+      expect(await book({ requested_time: '10:45' })).toMatchObject({ status: 201 })
+    })
+
+    it('leaves them next to another request, also when both are sent at once', async () => {
+      const answers = await Promise.all([book(), book({ request_id: OTHER_FORM, requested_time: '10:30' })])
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409])
+
+      expect(await book({ request_id: OTHER_FORM, requested_time: '10:45' })).toMatchObject({ status: 201 })
+      expect(tables.public_bookings.map((row) => row.requested_time)).toEqual(['10:00', '10:45'])
+    })
+  })
+
   it('keeps only one of two people who book the same time at once', async () => {
     const answers = await Promise.all([book(), book({ request_id: OTHER_FORM })])
 

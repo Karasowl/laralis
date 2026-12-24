@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import type { BusyRange } from './booking-rules'
+import type { BusyTimes } from './booking-rules'
 import { minutesUntil, timeToMinutes } from './clinic-time'
 import {
   checkConflicts,
@@ -164,17 +164,21 @@ export async function findBlockingAppointments(params: ScheduleConflictParams): 
 /**
  * Two people can pass the check at the same moment and both save. Called right after
  * saving, tells whether an overlapping appointment got there first, so the caller can
- * take its own back.
+ * take its own back. With `bufferMinutes` one that is too close counts too.
  */
 export async function wasSlotTakenFirst({
   clinicId,
   date,
   ownId,
-}: ExistingAppointmentParams & { ownId: string }): Promise<boolean> {
-  return lostSlotRace(
-    await fetchExistingScheduleAppointments({ clinicId, date, withPatients: false }),
-    ownId
-  )
+  bufferMinutes = 0,
+}: ExistingAppointmentParams & { ownId: string; bufferMinutes?: number }): Promise<boolean> {
+  const appointments = await fetchExistingScheduleAppointments({ clinicId, date, withPatients: false })
+  // With those minutes at the end of each one, two that are closer than that overlap
+  const withBuffer = appointments.map((appointment) => ({
+    ...appointment,
+    duration_minutes: appointment.duration_minutes + bufferMinutes,
+  }))
+  return lostSlotRace(withBuffer, ownId)
 }
 
 type BlockedSlot = { start_time?: string | null; end_time?: string | null }
@@ -195,14 +199,14 @@ async function fetchBlockedSlots({ clinicId, date }: ExistingAppointmentParams):
   return data || []
 }
 
-/** Everything that keeps the public page from offering a time: appointments, requests and blocked hours */
-export async function fetchBusyRanges(params: ExistingAppointmentParams): Promise<BusyRange[]> {
-  const [appointments, blockedSlots] = await Promise.all([
+/** Everything that keeps the public page from offering a time */
+export async function fetchBusyTimes(params: ExistingAppointmentParams): Promise<BusyTimes> {
+  const [taken, blockedSlots] = await Promise.all([
     fetchExistingScheduleAppointments({ ...params, withPatients: false }),
     fetchBlockedSlots(params),
   ])
 
-  const taken = appointments.flatMap((appointment) => {
+  const appointments = taken.flatMap((appointment) => {
     const minutes = timeToMinutes(appointment.treatment_time)
     if (minutes === null) return []
     const start = minutesUntil({ date: params.date, minutes: 0 }, { date: appointment.treatment_date, minutes })
@@ -214,5 +218,5 @@ export async function fetchBusyRanges(params: ExistingAppointmentParams): Promis
     end: timeToMinutes(slot.end_time) ?? 24 * 60,
   }))
 
-  return [...taken, ...blocked]
+  return { appointments, blocked }
 }

@@ -16,15 +16,16 @@ import {
 } from '@/lib/convex/server'
 import {
   getBookingTimeProblem,
+  getBufferMinutes,
   getMaxAdvanceDays,
   getMinAdvanceHours,
-  overlaps,
+  isTimeFree,
   type BookingTimeProblem,
 } from '@/lib/calendar/booking-rules'
 import { bookingIdFor } from '@/lib/calendar/booking-request'
 import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
-import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
+import { fetchBusyTimes, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
 import { isFullPhone } from '@/lib/patients/phone-numbers'
 import {
@@ -675,8 +676,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const requestedRange = { start: startMinutes, end: startMinutes + serviceDurationMinutes }
     let isAvailable: boolean
     try {
-      const busy = await fetchBusyRanges({ clinicId: data.clinic_id, date: data.requested_date })
-      isAvailable = !busy.some((range) => overlaps(requestedRange, range))
+      const busy = await fetchBusyTimes({ clinicId: data.clinic_id, date: data.requested_date })
+      isAvailable = isTimeFree(config, requestedRange, busy)
     } catch (availabilityError) {
       console.error('Error checking availability:', availabilityError)
       return NextResponse.json(
@@ -768,6 +769,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           clinicId: data.clinic_id,
           date: data.requested_date,
           ownId: onlineRequestId(id),
+          bufferMinutes: getBufferMinutes(config),
         })
         if (takenFirst) {
           await deleteConvexDocumentByLegacyId('public_bookings', id)

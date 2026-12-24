@@ -11,7 +11,7 @@ import {
   type BookingSlot,
 } from '@/lib/calendar/booking-rules'
 import { getClinicNow, isCalendarDate } from '@/lib/calendar/clinic-time'
-import { fetchBusyRanges } from '@/lib/calendar/server-conflicts'
+import { fetchBusyTimes } from '@/lib/calendar/server-conflicts'
 
 // QA route contract: @qa-public-route public booking availability lookup.
 export const dynamic = 'force-dynamic'
@@ -119,7 +119,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const loadContext = shouldReturnConvexData('clinics') ? loadContextFromConvex : loadContextFromSupabase
     const [context, busy] = await Promise.all([
       loadContext(clinicId, serviceId),
-      fetchBusyRanges({ clinicId, date, requestId }),
+      fetchBusyTimes({ clinicId, date, requestId }),
     ])
 
     if (!context) {
