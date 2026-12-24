@@ -7,6 +7,7 @@ import { detectPreset } from '@/components/ui/smart-filters'
 import type { CACTrendData } from '@/hooks/use-cac-trend'
 import type { CampaignROIResponse } from '@/hooks/use-campaign-roi'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
+import type { Granularity } from '@/lib/calc/buckets'
 import { calculateTargetCAC } from '@/lib/calc/marketing'
 import { AcquisitionTrendsChart } from '../marketing/AcquisitionTrendsChart'
 import { CACTrendChart } from '../marketing/CACTrendChart'
@@ -35,15 +36,27 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   const metrics = usePanelQuery<MarketingMetricsData>(`/api/analytics/marketing-metrics?${query}`)
   // One answer for the table, the chart and the return of the cards, so they cannot disagree
   const campaigns = usePanelQuery<CampaignROIResponse>(`/api/marketing/campaigns/roi?${query}&includeArchived=true`)
-  const cac = usePanelQuery<CACTrendData>(`/api/analytics/cac-trend?${query}`)
-  const acquisition = usePanelQuery<{ data: AcquisitionPoint[] }>(
+  const cac = usePanelQuery<CACTrendData & { granularity?: Granularity }>(`/api/analytics/cac-trend?${query}`)
+  const acquisition = usePanelQuery<{ data: AcquisitionPoint[]; granularity?: Granularity }>(
     `/api/analytics/acquisition-trends?${query}&projectionMonths=3`
   )
 
-  const view = useMemo(() => ({
-    acquisition: acquisition.data && buildAcquisitionView(acquisition.data.data, { from, to }, { locale, allTime }),
-    cac: cac.data && buildCacView(cac.data.trend, { from, to }, { locale, allTime }),
-  }), [acquisition.data, cac.data, from, to, locale, allTime])
+  const spentCents = metrics.data?.rawData.marketingExpensesCents
+  const view = useMemo(() => {
+    const options = { locale, allTime }
+    return {
+      acquisition: acquisition.data && buildAcquisitionView(
+        acquisition.data.data,
+        { from, to },
+        { ...options, unit: acquisition.data.granularity }
+      ),
+      cac: cac.data && buildCacView(
+        cac.data.trend,
+        { from, to },
+        { ...options, unit: cac.data.granularity, spentCents }
+      ),
+    }
+  }, [acquisition.data, cac.data, from, to, locale, allTime, spentCents])
 
   const all = [metrics, campaigns, cac, acquisition]
   if (all.every((item) => item.failed)) {
@@ -82,6 +95,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
               <CACTrendChart
                 view={view.cac}
                 targetCents={metrics.data ? calculateTargetCAC(metrics.data.metrics.ltv.cents) : 0}
+                isOpen={to !== range.to}
               />
             )}
           </PanelBlock>

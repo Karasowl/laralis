@@ -1,8 +1,8 @@
 import { chooseGranularity, type Granularity } from '@/lib/calc/buckets'
 import { calculateCAC } from '@/lib/calc/marketing'
 import { calculatePercentageChange } from '@/lib/calc/metrics'
-import { parseLocalDate } from '@/lib/date-utils'
-import { labelPoints, skipEmptyStart } from '../panel/chart-points'
+import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { labelPoints, pointDays, skipEmptyStart } from '../panel/chart-points'
 import type { PeriodRange } from '../panel/panel-period'
 
 interface ViewOptions {
@@ -10,11 +10,21 @@ interface ViewOptions {
   now?: Date
   /** The range starts long before the clinic did. */
   allTime?: boolean
+  /** Size of each point, as the route says it. Without it, the one it picks for that range. */
+  unit?: Granularity
 }
 
-/** Size of each point. The routes pick it with this same function. */
 function pointUnit(range: PeriodRange): Granularity {
   return chooseGranularity(parseLocalDate(range.from), parseLocalDate(range.to))
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Part of a whole day, week or month that a point covers. The period may cut the first and the last one. */
+function coveredPart([first, last]: [Date, Date], unit: Granularity): number {
+  if (unit === 'day') return 1
+  const days = Math.round((last.getTime() - first.getTime()) / DAY_MS) + 1
+  return days / (unit === 'week' ? 7 : new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate())
 }
 
 export interface AcquisitionPoint {
@@ -29,7 +39,9 @@ export interface AcquisitionView {
   hasProjection: boolean
   average: number
   last: number
-  /** Second half of the period against the first one, in percent. */
+  /** The last point is the day, week or month of today, which is not over. */
+  lastInProgress: boolean
+  /** Second half of the whole points against the first half, in percent. */
   change: number | null
 }
 
@@ -37,18 +49,24 @@ const MIN_POINTS_FOR_CHANGE = 4
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
+/** The range has to end today at the latest, as it was asked to the route. */
 export function buildAcquisitionView(
   data: AcquisitionPoint[],
   range: PeriodRange,
-  { locale, now = new Date(), allTime = false }: ViewOptions
+  { locale, now = new Date(), allTime = false, unit = pointUnit(range) }: ViewOptions
 ): AcquisitionView {
-  const unit = pointUnit(range)
   const labelled = labelPoints(data.filter((point) => point.projection === undefined), range, unit, locale)
   const real = allTime ? skipEmptyStart(labelled, (point) => point.patients > 0) : labelled
+  const projected = data.filter((point) => point.projection !== undefined)
 
   const counts = real.map((point) => point.patients)
-  const half = Math.floor(counts.length / 2)
-  const projected = data.filter((point) => point.projection !== undefined)
+  const parts = pointDays(range, unit, counts.length).map((days) => coveredPart(days, unit))
+  const lastInProgress = range.to === formatDateToISO(now)
+  // A month that has just begun is not a month with few patients
+  const whole = counts.filter((_, index) => (
+    (parts[index] ?? 1) === 1 && !(lastInProgress && index === counts.length - 1)
+  ))
+  const half = Math.floor(whole.length / 2)
 
   const points: AcquisitionView['points'] = real.map(({ month, patients }) => ({ label: month, patients }))
   if (projected.length > 0 && points.length > 0) {
@@ -66,11 +84,12 @@ export function buildAcquisitionView(
     unit,
     points,
     hasProjection: projected.length > 0,
-    average: counts.length > 0 ? sum(counts) / counts.length : 0,
+    average: counts.length > 0 ? sum(counts) / sum(parts) : 0,
     last: counts[counts.length - 1] ?? 0,
-    change: counts.length < MIN_POINTS_FOR_CHANGE
+    lastInProgress,
+    change: whole.length < MIN_POINTS_FOR_CHANGE
       ? null
-      : calculatePercentageChange(sum(counts.slice(-half)), sum(counts.slice(0, half))),
+      : calculatePercentageChange(sum(whole.slice(-half)), sum(whole.slice(0, half))),
   }
 }
 
@@ -90,6 +109,11 @@ export interface CacView {
   cacCents: number | null
 }
 
+interface CacOptions extends ViewOptions {
+  /** Everything spent in the period, the same number as in the summary card. */
+  spentCents?: number
+}
+
 /** Money spent with nobody new has no cost per patient, and that is not a cost of zero. */
 export function costPerNewPatient(spendCents: number, newPatients: number): number | null {
   return newPatients > 0 ? calculateCAC(spendCents, newPatients) : null
@@ -103,16 +127,17 @@ export function costPerNewPatient(spendCents: number, newPatients: number): numb
 export function buildCacView(
   trend: CacTrendPoint[],
   range: PeriodRange,
-  { locale, allTime = false }: ViewOptions
+  { locale, allTime = false, unit = pointUnit(range), spentCents }: CacOptions
 ): CacView {
-  const unit = pointUnit(range)
   const accumulated = unit !== 'month'
   const labelled = labelPoints(trend, range, unit, locale)
   const shown = allTime
     ? skipEmptyStart(labelled, (point) => point.expensesCents > 0 || point.newPatients > 0)
     : labelled
 
-  let spendCents = 0
+  // The route may start at the first patient and leave out what was spent before
+  const listedCents = sum(trend.map((point) => point.expensesCents))
+  let spendCents = Math.max(listedCents, spentCents ?? 0) - listedCents
   let newPatients = 0
   const points = shown.map((point) => {
     spendCents += point.expensesCents

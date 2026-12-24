@@ -12,6 +12,9 @@ import { KeyboardChart } from '../panel/KeyboardChart'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
 import type { AcquisitionView } from './marketing-view'
 
+/** Names of the point that is not over yet. */
+const CURRENT_POINT = { day: 'today', week: 'thisWeek', month: 'thisMonth' } as const
+
 const REAL_COLOR = 'hsl(217 91% 60%)'
 const PROJECTION_COLOR = 'hsl(271 81% 60%)'
 
@@ -26,6 +29,7 @@ function trendOf(change: number | null): { key: string; tone: Tone } | null {
 export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
+  const tPeriod = useTranslations('filters.datePresets')
   const { change, unit } = view
   const trend = trendOf(change)
   const isEmpty = !view.points.some((point) => point.patients)
@@ -125,7 +129,9 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
             <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.average.toFixed(1)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground sm:text-sm">{t(`last_${unit}`)}</dt>
+            <dt className="text-xs text-muted-foreground sm:text-sm">
+              {view.lastInProgress ? tPeriod(CURRENT_POINT[unit]) : t(`last_${unit}`)}
+            </dt>
             <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.last}</dd>
           </div>
         </dl>

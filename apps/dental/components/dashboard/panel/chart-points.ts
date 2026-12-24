@@ -1,16 +1,33 @@
-import { buildBuckets } from '@/lib/calc/buckets'
+import { buildBuckets, type Granularity } from '@/lib/calc/buckets'
 import { parseLocalDate } from '@/lib/date-utils'
 import type { ChartGranularity } from '../RevenueChart'
 import type { PeriodRange } from './panel-period'
 
-/** First and last day that each point adds up, in the order the routes send them. */
-export function pointDays(range: PeriodRange, granularity: ChartGranularity): [Date, Date][] {
+/** Where the period would start if it only had its latest points. */
+function startOfLatest(to: Date, granularity: Granularity, count: number): Date {
+  const [year, month, day] = [to.getFullYear(), to.getMonth(), to.getDate()]
+  if (granularity === 'month') return new Date(year, month - count + 1, 1)
+  if (granularity === 'day') return new Date(year, month, day - count + 1)
+  const daysSinceMonday = (to.getDay() + 6) % 7
+  return new Date(year, month, day - daysSinceMonday - 7 * (count - 1))
+}
+
+/**
+ * First and last day that each point adds up, in the order the routes send them.
+ * A route may leave out what came before the first record, so they count from the end.
+ */
+export function pointDays(range: PeriodRange, granularity: Granularity, count: number): [Date, Date][] {
   const from = parseLocalDate(range.from)
   const to = parseLocalDate(range.to)
-  if (granularity !== 'biweek') {
-    return buildBuckets(from, to, granularity).map(({ start, end }) => [parseLocalDate(start), parseLocalDate(end)])
-  }
+  const start = startOfLatest(to, granularity, count)
+  return buildBuckets(start > from ? start : from, to, granularity)
+    .map(({ start: first, end: last }) => [parseLocalDate(first), parseLocalDate(last)])
+}
 
+/** The two halves of each month of the period. */
+function halfMonths(range: PeriodRange): [Date, Date][] {
+  const from = parseLocalDate(range.from)
+  const to = parseLocalDate(range.to)
   const halves: [Date, Date][] = []
   const year = from.getFullYear()
   for (let month = from.getMonth(); new Date(year, month, 1) <= to; month += 1) {
@@ -22,8 +39,7 @@ export function pointDays(range: PeriodRange, granularity: ChartGranularity): [D
   return halves
 }
 
-function pointLabels(range: PeriodRange, granularity: ChartGranularity, locale: string): string[] {
-  const days = pointDays(range, granularity)
+function pointLabels(days: [Date, Date][], granularity: ChartGranularity, locale: string): string[] {
   const day = granularity === 'month' ? undefined : 'numeric'
   const write = (year?: 'numeric') => {
     const format = new Intl.DateTimeFormat(locale, { day, month: 'short', year })
@@ -46,8 +62,9 @@ export function labelPoints<T extends { month: string }>(
   granularity: ChartGranularity,
   locale: string
 ): T[] {
-  const labels = pointLabels(range, granularity, locale)
-  if (labels.length !== points.length) return points
+  const days = granularity === 'biweek' ? halfMonths(range) : pointDays(range, granularity, points.length)
+  if (days.length !== points.length) return points
+  const labels = pointLabels(days, granularity, locale)
   return points.map((point, index) => ({ ...point, month: labels[index] }))
 }
 

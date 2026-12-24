@@ -1029,7 +1029,7 @@
       "average_by_month": "Promedio por mes",
       "last_day": "Último día",
       "last_week": "Última semana",
-      "growth_rate_help": "Compara los pacientes nuevos de la segunda mitad del período con los de la primera. Solo cuenta el tiempo que ya pasó.",
+      "growth_rate_help": "Compara los pacientes nuevos de la segunda mitad del período con los de la primera. Solo cuenta días, semanas o meses que ya terminaron.",
       "no_new_patients": "Sin pacientes nuevos en el período",
       "cac_evolution_accumulated": "Costo por paciente nuevo, acumulado desde el inicio del período",
       "cac_evolution_monthly": "Costo por paciente nuevo en cada mes",
@@ -1041,7 +1041,8 @@
       "cac_below_by": "{percent} por debajo del objetivo",
       "cac_above_note": "Cada paciente nuevo cuesta más de lo que conviene. Revisa qué campañas traen pocos pacientes.",
       "cac_within_note": "Cada paciente nuevo cuesta menos que el objetivo",
-      "conversion_no_leads": "Se calcula cuando hay prospectos registrados en el período"
+      "conversion_no_leads": "Se calcula cuando hay prospectos registrados en el período",
+      "cac_above_open_note": "Todavía quedan días del período. Cada paciente nuevo que llegue sin más gasto baja este costo."
     },
     "quick_actions": "Acciones rápidas",
     "common_tasks": "Tareas comunes",

@@ -19,12 +19,14 @@ interface CACTrendChartProps {
   view: CacView
   /** A third of what each patient leaves. Zero when that is still unknown. */
   targetCents: number
+  /** Days of the period are still to come, and so are their patients. */
+  isOpen: boolean
 }
 
 const CAC_COLOR = 'hsl(217 91% 60%)'
 const TARGET_COLOR = 'hsl(142 71% 40%)'
 
-export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
+export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
   const gradientId = useId()
@@ -163,7 +165,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
             {isAbove
               ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               : <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-            <span>{isAbove ? t('cac_above_note') : t('cac_within_note')}</span>
+            <span>{t(!isAbove ? 'cac_within_note' : isOpen ? 'cac_above_open_note' : 'cac_above_note')}</span>
           </p>
         )}
       </CardContent>

@@ -20,10 +20,42 @@ describe('buildAcquisitionView', () => {
   })
 
   it('compares the two halves, so one quiet day does not read as a decline', () => {
-    const view = buildAcquisitionView(daily([...Array(10).fill(2), ...Array(9).fill(3), 0]), may, may20)
+    const view = buildAcquisitionView(daily([...Array(10).fill(2), ...Array(8).fill(3), 0, 3]), may, may20)
 
-    expect(view.last).toBe(0)
-    expect(view.change).toBe(35)
+    expect(view.change).toBe(33.3)
+  })
+
+  it('does not read a day that has just begun as a day without patients', () => {
+    const toMay4 = { from: '2026-05-01', to: '2026-05-04' }
+    const morning = buildAcquisitionView(daily([1, 1, 1, 0]), toMay4, { locale, now: new Date(2026, 4, 4, 9) })
+    const toMay9 = { from: '2026-05-01', to: '2026-05-09' }
+    const later = buildAcquisitionView(daily([1, 1, 1, 1, 1, 1, 1, 1, 0]), toMay9, { locale, now: new Date(2026, 4, 9, 9) })
+
+    expect(morning.change).toBeNull()
+    expect(later.change).toBe(0)
+    expect(later).toMatchObject({ last: 0, lastInProgress: true })
+  })
+
+  it('does not read a month that has just begun as a decline', () => {
+    const now = new Date(2026, 5, 2, 9)
+    const months = [...Array(13).fill(20), 1].map((patients, index) => ({ month: `m${index}`, patients }))
+    const view = buildAcquisitionView(months, { from: '2025-05-01', to: '2026-06-02' }, { locale, now })
+
+    expect(view.unit).toBe('month')
+    expect(view.change).toBe(0)
+    expect(view.average).toBeCloseTo(20, 0)
+    expect(view).toMatchObject({ last: 1, lastInProgress: true })
+  })
+
+  it('does not count the weeks that the period cuts as whole weeks', () => {
+    // From a Friday to a Monday: 3 days, nine whole weeks and one day, one patient a day
+    const weeks = [3, ...Array(9).fill(7), 1].map((patients, index) => ({ month: `w${index}`, patients }))
+    const view = buildAcquisitionView(weeks, { from: '2026-03-13', to: '2026-05-18' }, { locale, now: new Date(2026, 4, 30) })
+
+    expect(view.unit).toBe('week')
+    expect(view.change).toBe(0)
+    expect(view.average).toBeCloseTo(7)
+    expect(view.lastInProgress).toBe(false)
   })
 
   it('gives no growth without a base or with too little time', () => {
@@ -53,12 +85,24 @@ describe('buildAcquisitionView', () => {
     expect(view.points[0].label).toBe('May 1')
   })
 
+  it('reads the points of a route that already starts all time at the first record', () => {
+    const range = { from: '2000-01-01', to: '2026-05-20' }
+    const view = buildAcquisitionView(daily([...Array(9).fill(1), 0]), range, { ...may20, allTime: true, unit: 'day' })
+
+    expect(view.unit).toBe('day')
+    expect(view.points.map((point) => point.label)).toEqual([
+      '11 may', '12 may', '13 may', '14 may', '15 may', '16 may', '17 may', '18 may', '19 may', '20 may',
+    ])
+    expect(view.change).toBe(0)
+  })
+
   it('starts all time at the first patient, not at the first year of the calendar', () => {
     const data = Array.from({ length: 18 }, (_, index) => ({ month: '', patients: index === 16 ? 3 : index === 17 ? 1 : 0 }))
     const view = buildAcquisitionView(data, { from: '2024-12-01', to: '2026-05-20' }, { ...may20, allTime: true })
 
     expect(view.points.map((point) => point.label)).toEqual(['abr 2026', 'may 2026'])
-    expect(view.average).toBe(2)
+    // 4 patients in a month and 20 of the 31 days of the next one
+    expect(view.average).toBeCloseTo(4 / (1 + 20 / 31))
   })
 })
 
@@ -100,11 +144,35 @@ describe('buildCacView', () => {
   })
 
   it('starts all time at the first month with spending or patients', () => {
-    const quiet = { month: 'Mar 2026', period: '2026-03-01', expensesCents: 0, newPatients: 0 }
-    const first = { month: 'Abr 2026', period: '2026-04-01', expensesCents: 1000, newPatients: 0 }
+    const quiet = { month: 'Abr 2026', period: '2026-04-01', expensesCents: 0, newPatients: 0 }
+    const first = { month: 'May 2026', period: '2026-05-01', expensesCents: 1000, newPatients: 0 }
     const view = buildCacView([quiet, first], { from: '2020-01-01', to: '2026-05-20' }, { ...may20, allTime: true })
 
-    expect(view.points).toEqual([{ label: 'Abr 2026', cacCents: null }])
+    expect(view.points).toEqual([{ label: 'may', cacCents: null }])
+  })
+
+  it('counts what was spent before the first patient, which the route may leave out', () => {
+    // $6,600 on the 5th and nobody new until the 18th
+    const view = buildCacView([bucket(18, 0, 1), bucket(19, 0, 0), bucket(20, 0, 2)], may, { ...may20, spentCents: 660000 })
+
+    expect(view.points).toEqual([
+      { label: '18 may', cacCents: 660000 },
+      { label: '19 may', cacCents: 660000 },
+      { label: '20 may', cacCents: 220000 },
+    ])
+    expect(view).toMatchObject({ spendCents: 660000, newPatients: 3, cacCents: 220000 })
+  })
+
+  it('does not charge the first month with what was spent on the ones before', () => {
+    const trend = [
+      { month: 'Abr 2026', period: '2026-04-01', expensesCents: 1000, newPatients: 1 },
+      { month: 'May 2026', period: '2026-05-01', expensesCents: 3000, newPatients: 1 },
+    ]
+    const range = { from: '2000-01-01', to: '2026-05-20' }
+    const view = buildCacView(trend, range, { ...may20, allTime: true, unit: 'month', spentCents: 6000 })
+
+    expect(view.points.map((point) => point.cacCents)).toEqual([1000, 3000])
+    expect(view).toMatchObject({ spendCents: 6000, cacCents: 3000 })
   })
 })
 

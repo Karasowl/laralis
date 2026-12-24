@@ -896,7 +896,7 @@
       "average_by_month": "Average per month",
       "last_day": "Last day",
       "last_week": "Last week",
-      "growth_rate_help": "Compares the new patients of the second half of the period with those of the first half. It only counts the time that has already passed.",
+      "growth_rate_help": "Compares the new patients of the second half of the period with those of the first half. It only counts days, weeks or months that are over.",
       "no_new_patients": "No new patients in the period",
       "cac_evolution_accumulated": "Cost per new patient, accumulated since the start of the period",
       "cac_evolution_monthly": "Cost per new patient in each month",
@@ -908,7 +908,8 @@
       "cac_below_by": "{percent} below target",
       "cac_above_note": "Each new patient costs more than advisable. Check which campaigns bring few patients.",
       "cac_within_note": "Each new patient costs less than the target",
-      "conversion_no_leads": "Calculated once there are leads recorded in the period"
+      "conversion_no_leads": "Calculated once there are leads recorded in the period",
+      "cac_above_open_note": "There are still days left in the period. Each new patient who comes without more spending lowers this cost."
     },
     "quick_actions": "Quick actions",
     "common_tasks": "Common tasks",
