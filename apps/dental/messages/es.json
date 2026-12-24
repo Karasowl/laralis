@@ -1414,8 +1414,7 @@
     "table": {
       "supply": "Insumo",
       "price": "Precio",
-      "portions": "Porciones",
-      "costPerPortion": "Costo/Porción"
+      "portions": "Porciones"
     },
     "listTitle": "Lista de Insumos",
     "name": "Nombre del Insumo",

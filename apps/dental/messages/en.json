@@ -1396,8 +1396,7 @@
     "table": {
       "supply": "Supply",
       "price": "Price",
-      "portions": "Portions",
-      "costPerPortion": "Cost/Portion"
+      "portions": "Portions"
     },
     "name": "Supply Name",
     "category": "Category",

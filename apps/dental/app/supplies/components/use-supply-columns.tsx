@@ -8,10 +8,13 @@ import { formatCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { SupplyRow } from './supply-row';
 
-// With these every column and the menu fit beside the side bar on a laptop
-const TIGHT = 'lg:px-2';
+// With these every column and the menu fit on a tablet, and beside the side bar on a laptop
+const TIGHT = 'px-2 lg:px-2';
 const TWO_LINES = `${TIGHT} whitespace-normal`;
-const ONLY_WIDE = `${TIGHT} hidden xl:table-cell`;
+// A long code is split, so it does not push the other columns behind the menu. Ordinary words fit whole.
+const LONG_TEXT = `${TIGHT} [overflow-wrap:anywhere]`;
+const LONG_TEXT_WIDTH = '7.5rem';
+const ONLY_WIDE = 'hidden xl:table-cell';
 
 interface RowActions {
   /** Missing when this person cannot do it */
@@ -39,7 +42,7 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
   };
   const cost: Column<SupplyRow> = {
     key: 'cost_per_portion_cents',
-    label: t('supplies.table.costPerPortion'),
+    label: t('supplies.costPerPortion'),
     className: TWO_LINES,
     render: (_value, supply) => (
       <span className="font-medium text-green-700 dark:text-green-500">{formatCurrency(supply.cost_per_portion_cents ?? 0)}</span>
@@ -48,7 +51,8 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
   const stock: Column<SupplyRow> = {
     key: 'stock_quantity',
     label: t('supplies.inventory.stock'),
-    className: TWO_LINES,
+    // The menu covers the end of the table on a tablet
+    className: `${TWO_LINES} md:pr-8 lg:pr-2`,
     render: (_value, supply) => {
       const status = supply.stock_status;
       return (
@@ -97,15 +101,22 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
       {
         key: 'name',
         label: t('supplies.form.name'),
-        className: TIGHT,
-        render: (_value, supply) => <span className="block max-w-xs break-words">{supply.name}</span>,
+        className: LONG_TEXT,
+        minWidth: LONG_TEXT_WIDTH,
+        render: (_value, supply) => <span className="block max-w-xs">{supply.name}</span>,
       },
-      { key: 'category_name', label: t('supplies.form.category'), className: ONLY_WIDE },
+      {
+        key: 'category_name',
+        label: t('supplies.form.category'),
+        className: `${LONG_TEXT} ${ONLY_WIDE}`,
+        minWidth: LONG_TEXT_WIDTH,
+      },
       {
         key: 'presentation',
         label: t('supplies.form.presentation'),
-        className: ONLY_WIDE,
-        render: (_value, supply) => <span className="block max-w-xs break-words">{supply.presentation || '-'}</span>,
+        className: `${LONG_TEXT} ${ONLY_WIDE}`,
+        minWidth: LONG_TEXT_WIDTH,
+        render: (_value, supply) => <span className="block max-w-xs">{supply.presentation || '-'}</span>,
       },
       price,
       portions,
