@@ -92,6 +92,8 @@ describe('SupplyFormModal', () => {
     screen.getByText('services.categories_error')
     fireEvent.click(screen.getByRole('button', { name: 'retry' }))
     expect(categories.retry).toHaveBeenCalledTimes(1)
+    // The notice goes away while it is read again, and the keyboard would go back to the start of the window
+    expect(document.activeElement).toBe(field('form.category'))
     fireEvent.click(screen.getByText('services.manage_categories'))
     screen.getByText('categories_error')
     fireEvent.click(screen.getByRole('button', { name: 'retry' }))

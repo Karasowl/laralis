@@ -8,12 +8,12 @@ import type { z } from 'zod';
 import { ownNames } from '@/app/api/categories/category-names';
 import { changedValues } from '@/app/assets/changed-values';
 import { useDialogSave } from '@/app/assets/use-dialog-save';
+import { RemoteSelectField } from '@/app/expenses/components/RemoteSelectField';
 import { CategoryModal } from '@/app/services/components/CategoryModal';
 import { FocusedContent } from '@/app/services/components/FocusedContent';
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
-import { LoadFailedLine } from '@/components/pricing/LoadFailedLine';
 import { useFieldError } from '@/components/pricing/use-field-error';
-import { FormGrid, InputField, SelectField } from '@/components/ui/form-field';
+import { FormGrid, InputField } from '@/components/ui/form-field';
 import { FormModal } from '@/components/ui/form-modal';
 import { costPerPortion } from '@/lib/calc/variable';
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money';
@@ -117,7 +117,7 @@ export function SupplyFormModal({
               control={form.control}
               name="category"
               render={({ field, fieldState }) => (
-                <SelectField
+                <RemoteSelectField
                   label={t('supplies.form.category')}
                   value={String(field.value)}
                   // The list reports an empty choice by itself when its options change
@@ -128,12 +128,11 @@ export function SupplyFormModal({
                   required
                   // A long name takes more lines instead of leaving the field
                   className="h-auto min-h-11 gap-2 text-left [overflow-wrap:anywhere] [&>span]:line-clamp-none [&>svg]:shrink-0"
+                  failedTitle={t('services.categories_error')}
+                  onRetry={categories.failed ? categories.retry : undefined}
                 />
               )}
             />
-            {categories.failed && (
-              <LoadFailedLine title={t('services.categories_error')} onRetry={categories.retry} />
-            )}
             {canManageCategories && (
               <button
                 type="button"
