@@ -5,7 +5,6 @@ import {
   campaignsOfPeriod,
   compareCampaigns,
   isLonePoint,
-  totalCampaigns,
 } from './marketing-view'
 
 const may = { from: '2026-05-01', to: '2026-05-20' }
@@ -23,33 +22,21 @@ describe('buildAcquisitionView', () => {
     expect(view.points[19]).toEqual({ label: '20 may', patients: 1 })
     expect(view.average).toBe(1)
     expect(view.last).toBe(1)
-    expect(view.change).toBe(0)
   })
 
-  it('compares the two halves, so one quiet day does not read as a decline', () => {
-    const view = buildAcquisitionView(daily([...Array(10).fill(2), ...Array(8).fill(3), 0, 3]), may, may20)
-
-    expect(view.change).toBe(33.3)
-  })
-
-  it('does not read a day that has just begun as a day without patients', () => {
-    const toMay4 = { from: '2026-05-01', to: '2026-05-04' }
-    const morning = buildAcquisitionView(daily([1, 1, 1, 0]), toMay4, { locale, now: new Date(2026, 4, 4, 9) })
+  it('knows that today is not over', () => {
     const toMay9 = { from: '2026-05-01', to: '2026-05-09' }
-    const later = buildAcquisitionView(daily([1, 1, 1, 1, 1, 1, 1, 1, 0]), toMay9, { locale, now: new Date(2026, 4, 9, 9) })
+    const morning = buildAcquisitionView(daily([1, 1, 1, 1, 1, 1, 1, 1, 0]), toMay9, { locale, now: new Date(2026, 4, 9, 9) })
 
-    expect(morning.change).toBeNull()
-    expect(later.change).toBe(0)
-    expect(later).toMatchObject({ last: 0, lastInProgress: true })
+    expect(morning).toMatchObject({ last: 0, lastInProgress: true })
   })
 
-  it('does not read a month that has just begun as a decline', () => {
+  it('does not take a month that has just begun as a month with few patients', () => {
     const now = new Date(2026, 5, 2, 9)
     const months = [...Array(13).fill(20), 1].map((patients, index) => ({ month: `m${index}`, patients }))
     const view = buildAcquisitionView(months, { from: '2025-05-01', to: '2026-06-02' }, { locale, now })
 
     expect(view.unit).toBe('month')
-    expect(view.change).toBe(0)
     expect(view.average).toBeCloseTo(20, 0)
     expect(view).toMatchObject({ last: 1, lastInProgress: true })
   })
@@ -60,25 +47,8 @@ describe('buildAcquisitionView', () => {
     const view = buildAcquisitionView(weeks, { from: '2026-03-13', to: '2026-05-18' }, { locale, now: new Date(2026, 4, 30) })
 
     expect(view.unit).toBe('week')
-    expect(view.change).toBe(0)
     expect(view.average).toBeCloseTo(7)
     expect(view.lastInProgress).toBe(false)
-  })
-
-  it('gives no growth without a base or with too little time', () => {
-    const noBase = buildAcquisitionView(daily([...Array(10).fill(0), ...Array(10).fill(1)]), may, may20)
-    const tooSoon = buildAcquisitionView(daily([3, 1, 2]), { from: '2026-05-01', to: '2026-05-03' }, may20)
-
-    expect(noBase.change).toBeNull()
-    expect(tooSoon.change).toBeNull()
-  })
-
-  it('gives no growth with fewer than five new patients, one of them changes it all', () => {
-    const only = (patients: number) => daily(Array.from({ length: 20 }, (_, index) => (index === 3 ? patients : 0)))
-
-    expect(buildAcquisitionView(only(1), may, may20).change).toBeNull()
-    expect(buildAcquisitionView(only(4), may, may20).change).toBeNull()
-    expect(buildAcquisitionView(only(5), may, may20).change).toBe(-100)
   })
 
   it('keeps a projection of zero as projection and joins it to the last real month', () => {
@@ -108,7 +78,6 @@ describe('buildAcquisitionView', () => {
     expect(view.points.map((point) => point.label)).toEqual([
       '11 may', '12 may', '13 may', '14 may', '15 may', '16 may', '17 may', '18 may', '19 may', '20 may',
     ])
-    expect(view.change).toBe(0)
   })
 
   it('starts all time at the first patient, not at the first year of the calendar', () => {
@@ -211,14 +180,6 @@ const campaign = (id: string, investmentCents: number, revenueCents: number) => 
 })
 
 describe('campaigns', () => {
-  it('uses the money of the campaigns for both the return and the pesos per peso', () => {
-    const totals = totalCampaigns([campaign('Meta', 660000, 6300000)])
-
-    expect(totals.roi).toBeCloseTo(854.5, 1)
-    expect(totals.roas).toBeCloseTo(9.5, 1)
-    expect(totalCampaigns([campaign('Recomendados', 0, 500000)])).toMatchObject({ roi: null, roas: null })
-  })
-
   it('keeps a finished one in the periods where it had results', () => {
     const finished = { ...campaign('Mayo', 300000, 750000), status: 'archived' }
     const older = { ...campaign('Abril', 0, 0), status: 'archived', patientsCount: 0 }

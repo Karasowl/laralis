@@ -49,13 +49,18 @@ const DOCTOR_CANNOT = [
 describe('buildOverviewPrompt', () => {
   it('gives the owner the numbers of the panel', async () => {
     const prompt = await promptFor([])
-    expect(prompt).toContain('| Income (money received) | $1,111.00 | $0.00 | $1,111.00 |')
+    expect(prompt).toContain('| Income (money received, by treatment date) | $1,111.00 | $0.00 | $0.00 | $1,111.00 |')
+    // The panel compares the month that goes halfway with these days, so she does too
+    expect(prompt).toContain('| Dates | 2026-12-01 to 2026-12-31 | 2026-11-01 to 2026-11-23 | 2026-11-01 to 2026-11-30 |')
     expect(prompt).toContain('| Recorded expenses | $222.00 |')
     expect(prompt).toContain('| Profit, "Ganancia Real" (income - expenses) | $889.00 |')
     // Fixed costs $3,333 + depreciation $444.40
     expect(prompt).toContain('Total $3,777.40')
     expect(prompt).toContain('Servicios / Luz: c2')
     expect(prompt).not.toContain('c3')
+    // From December 10 to 22, with 20 days a month
+    expect(prompt).toContain('Patients per day: 0.13 (visits 1 / work days so far 8)')
+    expect(await promptFor(['patients.view'])).not.toContain('Patients per day')
   })
 
   it('leaves out of the message everything a doctor may not see on the screens', async () => {
@@ -63,7 +68,7 @@ describe('buildOverviewPrompt', () => {
     expect(prompt).toContain('WHAT THIS PERSON MAY NOT SEE')
     expect(prompt).not.toMatch(/\$(222|889|3,333|3,777|444)/)
     expect(prompt).not.toMatch(/Income \(money|Profit \(income|BREAK-EVEN POINT \(|MONTHLY FIXED COSTS|EXPENSE CATEGORIES/)
-    expect(prompt).toContain('| Patients attended | 1 | 0 | 1 |')
+    expect(prompt).toContain('| Patients attended | 1 | 0 | 0 | 1 |')
   })
 
   it('never carries the notes of the patients', async () => {

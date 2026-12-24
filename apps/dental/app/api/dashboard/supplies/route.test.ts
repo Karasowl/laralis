@@ -35,7 +35,8 @@ describe('GET /api/dashboard/supplies', () => {
       { price_cents: 100, portions: 1, stock_quantity: 10 },
       { price_cents: 100, portions: 1, stock_quantity: 11, min_stock_alert: null },
       { price_cents: 100, portions: 1, stock_quantity: 3, min_stock_alert: 0 },
-      { price_cents: 100, portions: 1 },
+      // Somebody wrote that there is none
+      { price_cents: 100, portions: 1, stock_counted: true },
     ]
     expect(await read()).toMatchObject({ total: 4, lowStock: 2, inventoryValue: 2_400, trend: 'warning' })
   })

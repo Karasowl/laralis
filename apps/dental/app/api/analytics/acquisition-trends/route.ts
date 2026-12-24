@@ -3,11 +3,11 @@ import { getLocale } from 'next-intl/server'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { cookies } from 'next/headers'
-import { buildAcquisitionTrend } from '@/lib/calc/acquisition-trend'
+import { buildAcquisitionTrend, newPatientGrowth } from '@/lib/calc/acquisition-trend'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
-import { firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
+import { ALL_TIME_START, firstRecordDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
@@ -68,6 +68,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       granularity,
+      // There is nothing before all time
+      growth: startDate && startDate <= ALL_TIME_START
+        ? null
+        : newPatientGrowth(firstTreatmentDate.values(), { from: start, to: endDate ?? todayISO }, todayISO),
       data: buildAcquisitionTrend({
         buckets,
         firstVisitDates: firstTreatmentDate.values(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildChannelRoi, type ChannelRoiInput } from './channel-roi'
+import { buildChannelRoi, totalCampaigns, type ChannelRoiInput } from './channel-roi'
 
 const base: ChannelRoiInput = {
   from: '2026-09-01',
@@ -38,27 +38,31 @@ describe('buildChannelRoi', () => {
     expect(result.summary.bestChannel).toMatchObject({ name: 'Facebook' })
   })
 
-  it('shares only the marketing money without a campaign', () => {
+  it('leaves the marketing money without a campaign apart, so a free one stays free', () => {
     const result = buildChannelRoi({
       ...base,
-      expenses: [...base.expenses, { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
+      expenses: [
+        ...base.expenses,
+        { amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' },
+        // Its campaign does not exist any more
+        { amount_cents: 5000, expense_date: '2026-09-08', campaign_id: 'gone', category_id: 'mkt' },
+      ],
     })
 
-    // Facebook has its own expenses, so all the money without a campaign is of the flyers
     expect(byId(result, 'fb').investmentCents).toBe(100000)
-    expect(byId(result, 'vol').investmentCents).toBe(40000)
-    const invested = result.channels.reduce((sum, channel) => sum + channel.investmentCents, 0)
-    expect(invested).toBe(result.summary.totalMarketingExpensesCents)
+    expect(byId(result, 'vol')).toMatchObject({ investmentCents: 0, roi: { value: null } })
+    expect(result.withoutCampaignCents).toBe(45000)
+    // Nothing is lost on the way: the parts add up to what was spent on marketing
+    expect(result.summary.totalMarketingExpensesCents).toBe(145000)
   })
 
-  it('shares it by the patients that each campaign brought', () => {
+  it('counts who was new in the period and what they paid in it, not who came back', () => {
     const result = buildChannelRoi({
       ...base,
-      expenses: [{ amount_cents: 40000, expense_date: '2026-09-07', category_id: 'mkt' }],
+      firstVisitDates: new Map(base.firstVisitDates).set('p1', '2026-05-02'),
     })
 
-    expect(byId(result, 'fb').investmentCents).toBe(30000)
-    expect(byId(result, 'vol').investmentCents).toBe(10000)
+    expect(byId(result, 'fb')).toMatchObject({ patients: 2, revenueCents: 100000, investmentCents: 100000 })
   })
 
   it('stops charging a campaign for an expense that is no longer marketing', () => {
@@ -82,5 +86,33 @@ describe('buildChannelRoi', () => {
     })
 
     expect(byId(result, 'fb').revenueCents).toBe(50000)
+  })
+})
+
+describe('totalCampaigns', () => {
+  const facebook = { investmentCents: 600000, revenueCents: 1200000 }
+  const flyers = { investmentCents: 0, revenueCents: 800000 }
+
+  it('measures the return only with the campaigns that cost something', () => {
+    // With all the income it would say 233%
+    expect(totalCampaigns([facebook, flyers])).toEqual({
+      investmentCents: 600000,
+      revenueCents: 2000000,
+      paidInvestmentCents: 600000,
+      paidRevenueCents: 1200000,
+      roi: 100,
+      roas: 2,
+    })
+  })
+
+  it('adds the money without a campaign to what was spent, but nobody knows what it brought', () => {
+    expect(totalCampaigns([facebook, flyers], 300000)).toMatchObject({
+      investmentCents: 900000, paidInvestmentCents: 600000, roi: 100, roas: 2,
+    })
+  })
+
+  it('has no return when no campaign cost anything', () => {
+    expect(totalCampaigns([flyers], 300000)).toMatchObject({ investmentCents: 300000, roi: null, roas: null })
+    expect(totalCampaigns([])).toMatchObject({ investmentCents: 0, revenueCents: 0, roi: null, roas: null })
   })
 })

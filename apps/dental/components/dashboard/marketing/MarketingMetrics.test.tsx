@@ -43,13 +43,9 @@ describe('MarketingMetrics', () => {
     expect(screen.getByText('critical')).toBeTruthy()
   })
 
-  it.each([
-    ['only the period', {}, 'ltv_tooltip_period'],
-    ['the whole history of the clinic', { lifetimeRevenueCents: 9_000_000, lifetimePatients: 30 }, 'ltv_tooltip'],
-  ])('explains what a patient leaves when the server looks at %s', async (_, history, explanation) => {
-    const data = answer(660_000, 20)
-    render(<MarketingMetrics data={{ ...data, rawData: { ...data.rawData, ...history } }} roas={null} />)
+  it('explains that what a patient leaves comes from their whole history', async () => {
+    render(<MarketingMetrics data={answer(660_000, 20)} roas={null} />)
     fireEvent.click(screen.getByRole('button', { name: 'ltv' }))
-    expect(await screen.findByText(explanation)).toBeTruthy()
+    expect(await screen.findByText('ltv_tooltip')).toBeTruthy()
   })
 })

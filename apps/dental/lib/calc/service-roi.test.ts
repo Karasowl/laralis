@@ -14,6 +14,9 @@ const row = (overrides: Partial<RoiTreatmentRow> = {}): RoiTreatmentRow => ({
   ...overrides,
 })
 
+const times = (count: number, overrides: Partial<RoiTreatmentRow> = {}) =>
+  Array.from({ length: count }, (_, index) => row({ id: `${overrides.service_id ?? 't'}-${index}`, ...overrides }))
+
 const analyze = (rows: RoiTreatmentRow[]) =>
   buildRoiAnalysis(rows, '2026-11-01', '2026-11-30', { unknownService: 'Servicio eliminado' })
 
@@ -57,14 +60,14 @@ describe('service profitability', () => {
     })
   })
 
-  it('sends to review a service that only has refunds, without an amount per sale', () => {
+  it('gives no amount per sale to a service that only has refunds', () => {
     const { services, insights } = analyze([row({ is_refunded: true })])
     expect(services[0]).toMatchObject({
       total_sales: 0,
       total_profit_cents: -10000,
       avg_profit_per_sale_cents: 0,
       avg_revenue_per_sale_cents: 0,
-      category: 'review',
+      category: 'few_sales',
     })
     expect(insights.top_frequency_service).toBeNull()
   })
@@ -102,9 +105,32 @@ describe('service profitability', () => {
     expect(services[0].total_cost_cents).toBe(10000)
   })
 
+  describe('groups', () => {
+    const resina = { service_id: 's-resina', services: { id: 's-resina', name: 'Resina' }, price_cents: 200000 }
+    const endodoncia = { service_id: 's-endodoncia', services: { id: 's-endodoncia', name: 'Endodoncia' }, price_cents: 600000 }
+    const groupsOf = (rows: RoiTreatmentRow[]) =>
+      Object.fromEntries(analyze(rows).services.map((service) => [service.service_name, service.category]))
+
+    it('gives no group to a service with fewer than five sales', () => {
+      const rows = [...times(13), ...times(5, resina), ...times(1, endodoncia)]
+      const { services, insights } = analyze(rows)
+
+      expect(groupsOf(rows)).toEqual({ Limpieza: 'volume', Resina: 'star', Endodoncia: 'few_sales' })
+      expect(services.find((service) => service.service_name === 'Endodoncia')?.category_label).toBe('Pocos datos')
+      expect(insights.hidden_gems).toEqual([])
+      expect(insights.needs_review).toEqual([])
+    })
+
+    it('starts to group at the fifth sale, and a refund is not one', () => {
+      expect(groupsOf(times(4))).toEqual({ Limpieza: 'few_sales' })
+      expect(groupsOf([...times(4), row({ id: 'refund', is_refunded: true })])).toEqual({ Limpieza: 'few_sales' })
+      expect(groupsOf(times(5))).toEqual({ Limpieza: 'star' })
+    })
+  })
+
   it('never calls star or hidden gem a service that loses money', () => {
-    const { services, insights } = analyze([row({ price_cents: 5000 })])
-    expect(services[0].total_profit_cents).toBe(-5000)
+    const { services, insights } = analyze(times(5, { price_cents: 5000 }))
+    expect(services[0].total_profit_cents).toBe(-25000)
     expect(services[0].category).toBe('volume')
     expect(insights.hidden_gems).toEqual([])
   })

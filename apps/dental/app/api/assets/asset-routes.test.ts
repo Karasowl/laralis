@@ -7,6 +7,7 @@ const OTHER_TAB_CLINIC = '22222222-2222-4222-8222-222222222222'
 
 type Row = Record<string, any>
 let assets: Row[] = []
+let clinics: Record<string, Row> = {}
 let denied: string | null = null
 let signedIn = true
 const askedPermissions: string[] = []
@@ -43,10 +44,11 @@ vi.mock('@/lib/convex/server', () => ({
   listConvexDocumentsByClinic: async (_table: string, clinicId: string, limit = 10000) =>
     assets.filter((row) => row.clinic_id === clinicId).slice(0, limit),
   getConvexDocumentByLegacyId: async (table: string, id: string) =>
-    table === 'clinics' ? { id, workspace_id: 'w' } : assets.find((row) => row.id === id) ?? null,
+    table === 'clinics' ? { id, workspace_id: 'w', ...clinics[id] } : assets.find((row) => row.id === id) ?? null,
   upsertConvexDocumentByLegacyId: async (_table: string, _id: string, row: Row) => { assets.push({ ...row }) },
-  patchConvexDocumentByLegacyId: async (_table: string, id: string, patch: Row) => {
-    Object.assign(assets.find((row) => row.id === id)!, patch)
+  patchConvexDocumentByLegacyId: async (table: string, id: string, patch: Row) => {
+    if (table === 'clinics') clinics[id] = { ...clinics[id], ...patch }
+    else Object.assign(assets.find((row) => row.id === id)!, patch)
   },
   deleteConvexDocumentByLegacyId: async (_table: string, id: string) => {
     assets = assets.filter((row) => row.id !== id)
@@ -56,6 +58,7 @@ vi.mock('@/lib/convex/server', () => ({
 import { GET as LIST, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 import { GET as SUMMARY } from './summary/route'
+import { POST as OWNS_NO_EQUIPMENT } from '../setup/equipment/route'
 
 const send = (path: string, method = 'GET', body?: object) =>
   new NextRequest(`http://localhost/api/assets${path}`, { method, body: body && JSON.stringify(body) })
@@ -86,6 +89,7 @@ const FROM_EXPENSE = {
 beforeEach(() => {
   signedIn = true
   assets = []
+  clinics = {}
   denied = null
   askedPermissions.length = 0
 })
@@ -126,6 +130,7 @@ describe('assets saved from an expense', () => {
       asset_count: 2,
       average_depreciation_months: 60,
       minimal_asset_present: true,
+      no_own_equipment: false,
     })
   })
 
@@ -168,6 +173,44 @@ describe('two devices with the same asset', () => {
       name: 'Sillón uno', category: 'Dental', purchase_price_cents: 9000000, depreciation_months: 36, depreciation_years: 3, purchase_date: '2026-01-15',
     })
     expect((await edit('chair', { name: '' })).status).toBe(400)
+  })
+})
+
+describe('assets that are still to be bought, or that already lasted what they had to', () => {
+  const stored = (id: string, purchase_date: string) =>
+    ({ id, clinic_id: OPEN_CLINIC, name: id, purchase_price_cents: 6000000, depreciation_months: 60, purchase_date })
+
+  it('add from the month of the purchase, and go on adding after their useful life', async () => {
+    assets = [stored('next chair', '2999-03-01')]
+    expect(await summary()).toMatchObject({ monthly_depreciation_cents: 0, total_investment_cents: 6000000, minimal_asset_present: true })
+    assets.push(stored('first chair', '2001-01-01'))
+    expect(await summary()).toMatchObject({ monthly_depreciation_cents: 100000, asset_count: 2 })
+  })
+})
+
+describe('a clinic that owns no equipment', () => {
+  const ownsNoEquipment = async () => (await OWNS_NO_EQUIPMENT(send(`?clinicId=${OPEN_CLINIC}`, 'POST'))).status
+
+  it('says it once in the guide, and it is remembered for that clinic only', async () => {
+    expect((await summary()).no_own_equipment).toBe(false)
+    expect(await ownsNoEquipment()).toBe(200)
+    expect(await summary()).toMatchObject({ no_own_equipment: true, asset_count: 0, monthly_depreciation_cents: 0, minimal_asset_present: false })
+    const other = await SUMMARY(send(`/summary?clinicId=${OTHER_TAB_CLINIC}`))
+    expect((await other.json()).data.no_own_equipment).toBe(false)
+  })
+
+  it('stops saying it when it buys its first asset', async () => {
+    await ownsNoEquipment()
+    expect((await create(CHAIR)).status).toBe(201)
+    expect(await summary()).toMatchObject({ no_own_equipment: false, asset_count: 1, monthly_depreciation_cents: 160000 })
+  })
+
+  it('is only answered by who can add assets', async () => {
+    denied = 'assets.create'
+    expect(await ownsNoEquipment()).toBe(403)
+    signedIn = false
+    expect(await ownsNoEquipment()).toBe(401)
+    expect(clinics).toEqual({})
   })
 })
 

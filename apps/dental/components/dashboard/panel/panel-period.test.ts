@@ -18,31 +18,28 @@ describe('resolvePeriodSelection', () => {
     const last30 = { from: '2026-04-21', to: '2026-05-20' }
     const thisYear = { from: '2026-01-01', to: '2026-05-20' }
 
-    expect(resolvePeriodSelection(last7, may, as('last7days'), false)).toEqual({ action: 'custom', range: last7 })
-    expect(resolvePeriodSelection(last30, may, as('last30days'), false)).toEqual({ action: 'custom', range: last30 })
-    expect(resolvePeriodSelection(thisYear, may, as('thisYear'), false)).toEqual({ action: 'custom', range: thisYear })
+    expect(resolvePeriodSelection(last7, may, as('last7days'))).toEqual({ action: 'custom', range: last7 })
+    expect(resolvePeriodSelection(last30, may, as('last30days'))).toEqual({ action: 'custom', range: last30 })
+    expect(resolvePeriodSelection(thisYear, may, as('thisYear'))).toEqual({ action: 'custom', range: thisYear })
   })
 
   it('uses the named period when both ranges are the same', () => {
     const week = { from: '2026-05-18', to: '2026-05-24' }
-    expect(resolvePeriodSelection(week, may, as('thisWeek'), false)).toEqual({ action: 'period', period: 'week' })
-    expect(resolvePeriodSelection(may, week, as('thisMonth'), false)).toEqual({ action: 'period', period: 'month' })
+    expect(resolvePeriodSelection(week, may, as('thisWeek'))).toEqual({ action: 'period', period: 'week' })
+    expect(resolvePeriodSelection(may, week, as('thisMonth'))).toEqual({ action: 'period', period: 'month' })
   })
 
   it('does not move the period when another filter changes', () => {
-    expect(resolvePeriodSelection({ ...may }, may, as('thisMonth'), true)).toEqual({ action: 'keep' })
-    expect(resolvePeriodSelection(undefined, may, as('custom'), true)).toEqual({ action: 'keep' })
+    expect(resolvePeriodSelection({ ...may }, may, as('thisMonth'))).toEqual({ action: 'keep' })
+    expect(resolvePeriodSelection(undefined, may, as('custom'))).toEqual({ action: 'keep' })
   })
 
-  it('goes back to the month when every filter is cleared, and to all time when only the period is', () => {
-    const custom = { from: '2026-05-04', to: '2026-05-09' }
-    const none = { from: '', to: '' }
-    expect(resolvePeriodSelection(none, custom, as('allTime'), true)).toEqual({ action: 'period', period: 'month' })
-    expect(resolvePeriodSelection(none, custom, as('allTime'), false)).toEqual({ action: 'period', period: 'allTime' })
+  it('takes a period without limits as all time', () => {
+    expect(resolvePeriodSelection({ from: '', to: '' }, may, as('allTime'))).toEqual({ action: 'period', period: 'allTime' })
   })
 
   it('ignores a range without one of its ends', () => {
-    expect(resolvePeriodSelection({ from: '2026-05-04', to: '' }, may, as('custom'), false)).toEqual({ action: 'keep' })
+    expect(resolvePeriodSelection({ from: '2026-05-04', to: '' }, may, as('custom'))).toEqual({ action: 'keep' })
   })
 })
 

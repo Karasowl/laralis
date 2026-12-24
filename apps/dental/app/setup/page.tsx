@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, RotateCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -15,6 +14,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { ApiError, requestErrorMessage, sendJson } from '@/lib/api/browser'
 import { evaluateRequirements } from '@/lib/requirements'
 import { toast } from 'sonner'
+import { StepPanel } from './components/StepPanel'
 
 type RequirementId =
   | 'depreciation'
@@ -50,6 +50,9 @@ const STEP_ROUTES: Record<RequirementId, string> = {
   service_recipe: '/services'
 }
 
+/** A service may use no material, so the guide suggests its supplies and does not wait for them */
+const SUGGESTED_STEP: RequirementId = 'supplies'
+
 export default function SetupPage() {
   const router = useRouter()
   const { workspace, currentClinic, loading, refreshWorkspaces, setWorkspace } = useWorkspace()
@@ -81,9 +84,12 @@ export default function SetupPage() {
   const activeStep = steps.find((step) => step.id === activeStepId) ?? steps[0]
   const activeIndex = steps.findIndex((step) => step.id === activeStepId)
   const nextStep = activeIndex >= 0 ? steps[activeIndex + 1] : undefined
-  const firstPendingIndex = useMemo(() => steps.findIndex((step) => !isStepDone(step.id)), [steps, isStepDone])
+  const firstPendingIndex = useMemo(
+    () => steps.findIndex((step) => step.id !== SUGGESTED_STEP && !isStepDone(step.id)),
+    [steps, isStepDone]
+  )
   const maxAccessibleIndex = firstPendingIndex === -1 ? steps.length - 1 : firstPendingIndex
-  const canAdvance = isStepDone(activeStepId)
+  const canAdvance = activeStepId === SUGGESTED_STEP || isStepDone(activeStepId)
 
   const completedSteps = steps.filter((step) => isStepDone(step.id)).length
   const allChecked = steps.every((step) => checked.done[step.id] !== undefined)
@@ -271,8 +277,13 @@ export default function SetupPage() {
   // Each check leads to the first pending step. After that the person can open a finished one to adjust it.
   useEffect(() => {
     if (!ready || !checked.clinicId) return
-    const firstPending = steps.find((step) => !checked.done[step.id])
-    setActiveStepId((firstPending ?? steps[steps.length - 1]).id)
+    const [firstPending, secondPending] = steps.filter((step) => !checked.done[step.id])
+    setActiveStepId((active) =>
+      // Whoever already went past the suggested one stays where they are
+      firstPending?.id === SUGGESTED_STEP && secondPending?.id === active
+        ? active
+        : (firstPending ?? steps[steps.length - 1]).id
+    )
   }, [ready, checked, steps])
 
   if (!ready) {
@@ -381,36 +392,14 @@ export default function SetupPage() {
                 </Badge>
               </div>
 
-              <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-primary/20 p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase text-primary">
-                  {t('primaryPanel.title')}
-                </p>
-                <h4 className="mt-2 text-lg font-semibold leading-tight">{activeStep?.title}</h4>
-                <p className="mt-2 text-sm text-muted-foreground">{activeStep?.caption}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button
-                    size="lg"
-                    onClick={() => {
-                      try { if (typeof window !== 'undefined') sessionStorage.setItem('return_to_setup', '1') } catch {}
-                      const href = activeStep?.action.href ?? '#'
-                      const parts = href.split('?')[0]
-                      const params = new URLSearchParams(href.includes('?') ? href.split('?')[1] : '')
-                      params.set('from', 'setup')
-                      if (currentClinic?.id) params.set('clinicId', currentClinic.id)
-                      const target = `${parts}?${params.toString()}`
-                      router.push(target)
-                    }}
-                    className="flex-1 min-w-[200px] justify-center"
-                  >
-                    {activeStep?.action.label}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" onClick={refreshStatus} disabled={checking}>
-                    <RotateCw className="mr-2 h-4 w-4" />
-                    {checking ? t('primaryPanel.refreshing') : t('primaryPanel.refresh')}
-                  </Button>
-                </div>
-              </div>
+              <StepPanel
+                step={activeStep}
+                missing={checked.done[activeStepId] === false}
+                clinicId={clinicId}
+                checking={checking}
+                onRefresh={refreshStatus}
+              />
+
               <div className="flex justify-end gap-2 pt-2">
                 {/* With every step ready the way out is always in view, whatever step is open */}
                 <Button

@@ -118,6 +118,47 @@ describe('new category', () => {
   })
 })
 
+describe('a new category that is still being saved when its window closes', () => {
+  const onCreated = vi.fn()
+  const window = (open: boolean) => (
+    <CategoryModal
+      open={open}
+      onOpenChange={onOpenChange}
+      categories={[others]}
+      onCreateCategory={create}
+      onCreated={onCreated}
+      onUpdateCategory={rename}
+      onDeleteCategory={remove}
+    />
+  )
+  let arrive: (saved: boolean) => void = () => {}
+
+  beforeEach(() => {
+    create.mockImplementation(() => new Promise<boolean>((resolve) => { arrive = resolve }))
+  })
+
+  it('is chosen, and closes the window, when the person waited for it', async () => {
+    render(window(true))
+    type(newName(), ' Implantología ')
+    press('addCategory')
+    await act(async () => arrive(true))
+    expect(onCreated.mock.calls).toEqual([['Implantología']])
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('does not touch what the person is doing now, not even the same window open again', async () => {
+    const { rerender } = render(window(true))
+    type(newName(), 'Implantología')
+    press('addCategory')
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    rerender(window(false))
+    rerender(window(true))
+    type(newName(), 'Láser')
+    await act(async () => arrive(true))
+    expect([onCreated.mock.calls.length, onOpenChange.mock.calls.length, newName().value]).toEqual([0, 0, 'Láser'])
+  })
+})
+
 describe('existing category', () => {
   it('leaves alone the ones that come with Laralis', () => {
     render(modal())

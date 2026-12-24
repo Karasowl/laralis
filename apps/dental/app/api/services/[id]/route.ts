@@ -3,13 +3,16 @@ import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
+import { hasOwnDiscount } from '@/app/services/components/service-row';
+import { mergeRecipe } from '@/components/pricing/recipe';
 import { resolveClinicContext } from '@/lib/clinic';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import type { ImportedRecord } from '../clinic-costs';
-import { describeInputProblem, mergeRecipe, serviceChanges, serviceInputSchema } from '../service-input';
+import { canSetPrices, pricePermissionError } from '../price-permission';
+import { describeInputProblem, discountOrigin, movesPrice, serviceChanges, serviceInputSchema } from '../service-input';
 import {
   byId,
   deleteRecipeRows,
@@ -161,8 +164,15 @@ export async function PUT(
       return NextResponse.json({ error: 'Service not found', message: t('services.errors.not_found') }, { status: 404 });
     }
 
+    // Somebody may have given it its own discount after the window of the one for all read the list
+    if (parsed.data.discount_is_general && hasOwnDiscount(current)) {
+      return NextResponse.json({ data: normalizeConvexRecord(current), message: 'Service keeps its own discount' });
+    }
+
     const changes = serviceChanges(current, parsed.data);
     if (typeof changes === 'string') return invalid(t(changes));
+    const origin = discountOrigin(parsed.data);
+    if (movesPrice(current, { ...changes, ...origin }) && !(await canSetPrices(userId, clinicId))) return pricePermissionError();
     const recipe = supplies && mergeRecipe(supplies);
     const updated_at = new Date().toISOString();
 
@@ -174,11 +184,14 @@ export async function PUT(
       if (taken) return duplicated();
       if (unknownSupply) return invalid(t('services.errors.supply_missing'));
 
-      if (recipe) await replaceRecipe(clinicId, params.id, recipe);
-      await patchConvexDocumentByLegacyId('services', params.id, { ...changes, updated_at });
+      if (recipe && !(await replaceRecipe(clinicId, params.id, recipe, parsed.data.recipe_before))) {
+        return NextResponse.json({ error: 'recipe_changed', message: t('services.errors.recipe_changed') }, { status: 409 });
+      }
+      const columns = { ...changes, ...origin, updated_at };
+      await patchConvexDocumentByLegacyId('services', params.id, columns);
 
       return NextResponse.json({
-        data: { ...normalizeConvexRecord(current), ...changes, updated_at },
+        data: { ...normalizeConvexRecord(current), ...columns },
         message: 'Service updated successfully'
       });
     }

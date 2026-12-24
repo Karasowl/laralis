@@ -35,6 +35,21 @@ describe('useDateFilter', () => {
       result.current.setPeriod('allTime')
       result.current.setComparison('last-year')
     })
-    expect(result.current.previousRange).toBeUndefined()
+    expect(result.current.compared).toBeUndefined()
+  })
+
+  it('compares the days gone by with the same ones, and one more after midnight', () => {
+    // Tuesday 15 December, 23:58 in Mexico City. In UTC it is already Wednesday
+    vi.setSystemTime(new Date('2026-12-16T05:58:00Z'))
+    const { result } = renderHook(() => useDateFilter())
+    act(() => result.current.setComparison('previous'))
+    expect(result.current.currentRange).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(result.current.compared).toEqual({
+      current: { from: '2026-12-01', to: '2026-12-15' },
+      previous: { from: '2026-11-01', to: '2026-11-15' },
+    })
+
+    act(() => { vi.advanceTimersByTime(3 * 60_000) })
+    expect(result.current.compared?.previous).toEqual({ from: '2026-11-01', to: '2026-11-16' })
   })
 })

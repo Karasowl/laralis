@@ -1,6 +1,6 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, fireEvent, render as renderPage, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { detectPreset, getPresetRange } from '@/components/ui/smart-filters'
+import { detectPreset, getPresetRange, SmartFilters } from '@/components/ui/smart-filters'
 import { usePanelFilters } from './use-panel-filters'
 
 const dateFilter = vi.hoisted(() => ({ allTimeFrom: '' }))
@@ -25,6 +25,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   if (timeZone === undefined) delete process.env.TZ
   else process.env.TZ = timeZone
 })
@@ -99,26 +100,50 @@ describe('usePanelFilters', () => {
     expect(result.current.granularity).toBe('week')
   })
 
-  it('compares with the same dates it shows', () => {
+  it('compares a month that goes halfway with the same days', () => {
     const { result } = render()
     choose(result, { comparison: 'previous' })
     expect(result.current.comparison).toEqual({
-      type: 'previous',
-      range: { from: '2026-04-01', to: '2026-04-30' },
+      current: { from: '2026-05-01', to: '2026-05-20' },
+      previous: { from: '2026-04-01', to: '2026-04-20' },
     })
     choose(result, { comparison: 'lastYear' })
-    expect(result.current.comparison).toMatchObject({ type: 'last-year', range: { from: '2025-05-01' } })
+    expect(result.current.comparison).toMatchObject({ previous: { from: '2025-05-01', to: '2025-05-20' } })
+    // What is over is compared whole
+    choose(result, { dateRange: getPresetRange('lastMonth'), comparison: 'previous' })
+    expect(result.current.comparison).toEqual({
+      current: { from: '2026-04-01', to: '2026-04-30' },
+      previous: { from: '2026-03-01', to: '2026-03-31' },
+    })
   })
 
-  it('goes back to how it opened with "clear all"', () => {
-    const { result } = render()
-    choose(result, { dateRange: getPresetRange('allTime'), comparison: 'previous' })
-    act(() => { result.current.onChange({ dateRange: { from: '', to: '' }, granularity: 'day', comparison: 'none' }) })
-    expect(result.current).toMatchObject({
-      range: { from: '2026-05-01', to: '2026-05-31' },
-      granularity: 'day',
-      comparison: null,
-    })
+  it('goes back to this month with "clear all" and with the X of the period', () => {
+    // The X is a shortcut of the phone
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    let panel!: ReturnType<typeof usePanelFilters>
+    function Bar() {
+      panel = usePanelFilters({ periodOnly: false })
+      return <SmartFilters filters={panel.filters} values={panel.values} onChange={panel.onChange} />
+    }
+    renderPage(<Bar />)
+    const change = (next: object) => act(() => panel.onChange({ ...panel.values, ...next }))
+    const shortcut = () => document.querySelector('button span[aria-hidden="true"]')
+    const opened = { range: { from: '2026-05-01', to: '2026-05-31' }, granularity: 'day', comparison: null }
+    expect(panel).toMatchObject(opened)
+    expect(shortcut()).toBeNull()
+
+    for (const preset of ['allTime', 'lastMonth'] as const) {
+      change({ dateRange: getPresetRange(preset) })
+      expect(panel.range.from).not.toBe('2026-05-01')
+      fireEvent.click(shortcut()!)
+      expect(panel).toMatchObject(opened)
+      expect(panel.range.allTime).toBeUndefined()
+    }
+
+    change({ dateRange: getPresetRange('allTime'), comparison: 'previous' })
+    fireEvent.click(screen.getByRole('button', { name: 'clearAll' }))
+    expect(panel).toMatchObject(opened)
+    expect(panel.range.allTime).toBeUndefined()
   })
 
   it('only offers the period where the other two change nothing', () => {
@@ -129,7 +154,7 @@ describe('usePanelFilters', () => {
     choose(result, { dateRange: getPresetRange('lastMonth') })
 
     rerender({ periodOnly: false })
-    expect(result.current).toMatchObject({ granularity: 'week', comparison: { type: 'previous' } })
+    expect(result.current).toMatchObject({ granularity: 'week', comparison: { previous: { from: '2026-03-01' } } })
   })
 
   it('moves on with the calendar while the panel stays open', () => {

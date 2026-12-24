@@ -140,26 +140,59 @@ describe('BulkDiscountModal', () => {
     return { onApply, again: (extra: object) => rerender(modal(extra)) }
   }
 
-  it('adds the exact price of each service', () => {
-    show()
-    type('type', 'percentage')
-    type('percentage', '15')
-    expect(text()).toContain('$2,749.50')
-    expect(text()).toContain('$2,337.08')
-    expect(text()).toContain('-$412.42')
+  it('opens ready to put a discount, and does not take any off with the first tap', async () => {
+    const { onApply } = show()
+    expect(field('type').value).toBe('percentage')
+    expect(field('percentage').value).toBe('')
+    press('apply_bulk_discount')
+    expect(await screen.findByText('services.errors.discount_amount')).not.toBeNull()
+    expect(onApply).not.toHaveBeenCalled()
   })
 
-  it('tells how many discounts it replaces, and how many services end up free or below their cost', () => {
+  it('leaves out the discounts put by hand, so a promotion never raises a price', () => {
     show()
+    expect(text()).toContain('bulk_discount_changes 1')
+    expect(text()).toContain('bulk_discount_keeps 2')
+    expect(text()).not.toContain('bulk_discount_replaces')
+    type('percentage', '10')
+    // Only the cleaning: the extraction of $1,200 keeps its $150 off and is still $1,050
+    expect(text()).toContain('total_services1')
+    expect(text()).toContain('$650.00')
+    expect(text()).toContain('$585.00')
+    expect(text()).toContain('-$65.00')
+  })
+
+  it('replaces the discount that it had put before in all of them', () => {
+    show({ services: [cleaning, { ...filling, discount_is_general: true }, extraction] })
+    expect(text()).toContain('bulk_discount_changes 2')
+    expect(text()).toContain('bulk_discount_replaces 1')
+    expect(text()).toContain('bulk_discount_keeps 1')
+    type('percentage', '15')
+    expect(text()).toContain('$1,549.50')
+    expect(text()).toContain('$1,317.08')
+  })
+
+  it('tells how many services end up free or below their cost', () => {
+    show({ services: [cleaning, { ...filling, discount_type: 'none', discount_value: 0, price_cents: 89950 }, extraction] })
     type('type', 'fixed')
-    expect(text()).toContain('bulk_discount_replaces 2')
     type('amount', '700')
     expect(text()).toContain('bulk_discount_free 1 $0.00')
     expect(text()).toContain('bulk_discount_below_cost 1')
   })
 
-  it('says that choosing no discount removes the ones there are', async () => {
+  it('explains that there is nothing to change when every service has its own discount', async () => {
+    const { onApply } = show({ services: [filling, extraction] })
+    expect(text()).toContain('bulk_discount_all_own_description')
+    type('percentage', '10')
+    expect(text()).not.toContain('bulk_discount_preview')
+    press('apply_bulk_discount')
+    expect(await screen.findByText('services.errors.discount_all_own')).not.toBeNull()
+    expect(onApply).not.toHaveBeenCalled()
+  })
+
+  it('takes off the ones there are only when somebody chooses it', async () => {
     const { onApply } = show()
+    type('type', 'none')
     expect(text()).toContain('bulk_discount_removes 2')
     press('remove_discount')
     await waitFor(() => expect(onApply).toHaveBeenCalledWith({ type: 'none', value: 0, reason: undefined }))
@@ -167,6 +200,7 @@ describe('BulkDiscountModal', () => {
 
   it('does nothing when there is no discount to remove', async () => {
     const { onApply } = show({ services: [cleaning] })
+    type('type', 'none')
     press('apply_bulk_discount')
     expect(await screen.findByText('services.errors.discount_type')).not.toBeNull()
     expect(onApply).not.toHaveBeenCalled()
@@ -178,8 +212,7 @@ describe('BulkDiscountModal', () => {
     type('amount', '700')
     again({ open: false })
     again({ open: true })
-    expect(field('type').value).toBe('none')
-    type('type', 'fixed')
-    expect(field('amount').value).toBe('')
+    expect(field('type').value).toBe('percentage')
+    expect(field('percentage').value).toBe('')
   })
 })

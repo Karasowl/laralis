@@ -55,6 +55,11 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
     focusSupply(index)
   }
 
+  // A service may use no material, so this only reminds of it
+  if (!loading && !loadFailed && options.length === 0 && !lines.some((line) => line.supply_id)) {
+    return <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">{t('no_supplies_yet')}</p>
+  }
+
   return (
     <div ref={box} className="space-y-3">
       {loadFailed && <LoadFailedLine title={t('wizard.supplies_error')} onRetry={retryFromNotice} />}

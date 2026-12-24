@@ -5,13 +5,14 @@ import {
   getEffectivePattern,
   type WorkingDaysConfig,
 } from '@/lib/calc/dates'
+import { amountOfMonth, type DatedCost } from '@/lib/calc/fixed-costs'
 import { prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
 import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import type { PeriodRange } from './panel-period'
 
 /** What the clinic configured, as each route sends it. None of it depends on the period. */
 export interface BreakEvenAnswers {
-  fixedCosts: { data: { amount_cents: number }[] }
+  fixedCosts: { data: DatedCost[] }
   assets: { data: { monthly_depreciation_cents: number } }
   time: {
     data: {
@@ -70,9 +71,13 @@ export function buildBreakEven(
   const { active_from: from = range.from } = activity
   const { elapsed_from: elapsedFrom = from, elapsed_to: elapsedTo } = activity
 
-  const monthlyFixedCents = answers.fixedCosts.data.reduce((sum, cost) => sum + Number(cost.amount_cents || 0), 0)
-    + Number(answers.assets.data.monthly_depreciation_cents || 0)
-  const fixedCostsCents = prorateMonthlyAmountForRange(monthlyFixedCents, from, range.to)
+  const depreciationCents = Number(answers.assets.data.monthly_depreciation_cents || 0)
+  const addCosts = (amountOf: (cost: DatedCost) => number | null | undefined) =>
+    answers.fixedCosts.data.reduce((sum, cost) => sum + Number(amountOf(cost) || 0), depreciationCents)
+  const monthlyFixedCents = addCosts(cost => cost.amount_cents)
+  // A rent that went up leaves the months before with the one that they had
+  const fixedCostsCents = prorateMonthlyAmountForRange(
+    month => addCosts(cost => amountOfMonth(cost, month)), from, range.to)
 
   const time = answers.time.data
   const countDays = (first: string, last: string) => (time?.working_days_config

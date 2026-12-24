@@ -80,12 +80,38 @@ describe('requirements to register a treatment', () => {
     expect([...requested].sort()).toEqual(Array.from(new Set(requested)).sort())
   })
 
+  it('does not ask for the first asset of a clinic that said it owns no equipment', async () => {
+    answers['/api/assets/summary'] = { data: { monthly_depreciation_cents: 0, asset_count: 0, no_own_equipment: false } }
+    expect(await missing(['depreciation'])).toEqual(['depreciation'])
+    answers['/api/assets/summary'] = { data: { monthly_depreciation_cents: 0, asset_count: 0, no_own_equipment: true } }
+    expect(await canRegisterTreatment()).toEqual({ allowed: true, missing: [] })
+  })
+
+  it('does without supplies as soon as there is a service, because a consultation uses none', async () => {
+    answers['/api/supplies'] = { data: [] }
+    answers['/api/services'] = []
+    expect(await missing(['supplies', 'service_recipe'])).toEqual(['supplies', 'service_recipe'])
+    answers['/api/services'] = [{ id: 'service-1' }]
+    expect(await missing(['supplies', 'service_recipe'])).toEqual([])
+  })
+
+  it('does not say that the supplies are missing while one of the two could not be read', async () => {
+    const { hasAnySupply } = await import('./validators')
+    answers['/api/supplies'] = { data: [] }
+    answers['/api/services'] = forbidden
+    expect(await hasAnySupply(ctx)).toBeNull()
+    answers['/api/supplies'] = forbidden
+    answers['/api/services'] = []
+    expect(await hasAnySupply(ctx)).toBeNull()
+  })
+
   it('looks again at what was missing, because it may have just been added', async () => {
+    answers['/api/services'] = []
     answers['/api/supplies'] = { data: [] }
     expect(await missing(['supplies'])).toEqual(['supplies'])
     answers['/api/supplies'] = { data: [{ id: 'supply-1' }] }
     expect(await missing(['supplies'])).toEqual([])
     await missing(['supplies'])
-    expect(requested).toHaveLength(2)
+    expect(requested.filter((path) => path === '/api/supplies')).toHaveLength(2)
   })
 })

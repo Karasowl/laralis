@@ -10,7 +10,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
-import { isInStock, matchesExpenseFilters, newestFirst } from './expense-filters'
+import { buysSupply, isInStock, matchesExpenseFilters, newestFirst, waitsForArrival } from './expense-filters'
 import { findLinkError, getClinicRecord, resolveCategory } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
@@ -223,7 +223,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
     : dueDateAfterEdit(currentExpense, nextExpense, await lastCreatedDate(expenseId, clinicId))
   updateData.updated_at = new Date().toISOString()
 
-  if (!buysTheSame(currentExpense, nextExpense)) {
+  if (!buysTheSame(currentExpense, nextExpense) && waitsForArrival(currentExpense)) {
+    updateData.arrival_pending = buysSupply(nextExpense)
+  } else if (!buysTheSame(currentExpense, nextExpense)) {
     const boxes = await movePurchasedStock(clinicId, currentExpense, nextExpense)
     Object.assign(updateData, boxes)
     updateData.auto_processed = Boolean(boxes.portions_per_presentation || currentExpense.related_asset_id)
@@ -236,6 +238,21 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
 
   const updatedExpense = await getExpenseFromConvex(expenseId, clinicId)
   return NextResponse.json({ data: updatedExpense })
+}
+
+/** The boxes of a repeated purchase arrived, so now they enter the stock. Saying it twice adds them once. */
+export async function confirmArrivalInConvex(expenseId: string, clinicId: string) {
+  const expense = await getExpenseFromConvex(expenseId, clinicId)
+  if (!expense) return notFound()
+
+  if (waitsForArrival(expense)) {
+    if (!expense.supply) return refuse('expenses.validation.supplyNotFound')
+    const boxes = await movePurchasedStock(clinicId, null, expense, expenseId)
+    const updated_at = new Date().toISOString()
+    await patchConvexDocumentByLegacyId('expenses', expenseId, { ...boxes, auto_processed: true, arrival_pending: false, updated_at })
+    await refreshLastPurchase(clinicId, [expense.related_supply_id])
+  }
+  return NextResponse.json({ data: await getExpenseFromConvex(expenseId, clinicId) })
 }
 
 export async function deleteExpenseInConvex(expenseId: string, clinicId: string) {

@@ -6,7 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { CACTrendData } from '@/hooks/use-cac-trend'
 import type { CampaignROIResponse } from '@/hooks/use-campaign-roi'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
+import type { NewPatientGrowth } from '@/lib/calc/acquisition-trend'
 import type { Granularity } from '@/lib/calc/buckets'
+import { totalCampaigns } from '@/lib/calc/channel-roi'
 import { calculateTargetCAC } from '@/lib/calc/marketing'
 import { AcquisitionTrendsChart } from '../marketing/AcquisitionTrendsChart'
 import { CACTrendChart } from '../marketing/CACTrendChart'
@@ -16,7 +18,6 @@ import {
   buildAcquisitionView,
   buildCacView,
   campaignsOfPeriod,
-  totalCampaigns,
   type AcquisitionPoint,
 } from '../marketing/marketing-view'
 import { MarketingROITable } from '../MarketingROITable'
@@ -36,9 +37,12 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   // One answer for the table, the chart and the return of the cards, so they cannot disagree
   const campaigns = usePanelQuery<CampaignROIResponse>(`/api/marketing/campaigns/roi?${query}&includeArchived=true`)
   const cac = usePanelQuery<CACTrendData & { granularity?: Granularity }>(`/api/analytics/cac-trend?${query}`)
-  const acquisition = usePanelQuery<{ data: AcquisitionPoint[]; granularity?: Granularity }>(
-    `/api/analytics/acquisition-trends?${query}&projectionMonths=3`
-  )
+  // It stops at today by itself, and needs the whole period to find the one before
+  const acquisition = usePanelQuery<{
+    data: AcquisitionPoint[]
+    granularity?: Granularity
+    growth: NewPatientGrowth | null
+  }>(`/api/analytics/acquisition-trends?clinicId=${clinicId}&startDate=${from}&endDate=${range.to}&projectionMonths=3`)
 
   const spentCents = metrics.data?.rawData.marketingExpensesCents
   const view = useMemo(() => {
@@ -79,11 +83,15 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
       )}
 
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
-        {() => <MarketingROITable campaigns={shown} isNew={isNew} />}
+        {({ summary }) => (
+          <MarketingROITable campaigns={shown} withoutCampaignCents={summary.withoutCampaignCents} isNew={isNew} />
+        )}
       </PanelBlock>
 
       <PanelBlock query={acquisition} skeleton={<Skeleton className="h-96" />}>
-        {() => view.acquisition && <AcquisitionTrendsChart view={view.acquisition} />}
+        {({ growth }) => view.acquisition && (
+          <AcquisitionTrendsChart view={view.acquisition} growth={growth} isOpen={to !== range.to} />
+        )}
       </PanelBlock>
 
       <div className={TWO_COLUMNS}>

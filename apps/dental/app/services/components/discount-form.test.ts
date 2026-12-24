@@ -47,6 +47,11 @@ describe('discountSchema', () => {
   it('asks for a kind of discount when there is none to remove', () => {
     expect(problem(draft('none'), { removable: false })).toEqual(['discount_type', 'services.errors.discount_type'])
   })
+
+  it('does not apply the one for all when every service has its own, but still takes them off', () => {
+    expect(problem(draft('percentage', '10'), { applicable: false })).toEqual(['discount_type', 'services.errors.discount_all_own'])
+    expect(problem(draft('none'), { applicable: false })).toBeUndefined()
+  })
 })
 
 describe('draft of a discount', () => {

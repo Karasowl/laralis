@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Gem, Lightbulb } from 'lucide-react'
+import { AlertTriangle, Gem, Info, Lightbulb } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ROIAnalysis } from '@/app/api/analytics/service-roi/route'
+import { MIN_SALES_TO_CLASSIFY } from '@/lib/calc/service-roi'
 import { gainFromDoubling } from '../panel/period-text'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { categoryOf } from './service-category'
@@ -28,6 +29,7 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
   const period = { from: data.period_start, to: data.period_end }
   const gems = data.services.filter((service) => categoryOf(service) === 'gem')
   const toReview = data.services.filter((service) => categoryOf(service) === 'review')
+  const fewSales = data.services.filter((service) => categoryOf(service) === 'few_sales').length
 
   return (
     <Card>
@@ -36,7 +38,7 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
         <CardDescription>{t('opportunities.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {gems.length === 0 && toReview.length === 0 && (
+        {gems.length === 0 && toReview.length === 0 && fewSales < data.services.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">{t('opportunities.empty')}</p>
         )}
 
@@ -82,6 +84,13 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
               </div>
             ))}
           </Group>
+        )}
+
+        {fewSales > 0 && (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('opportunities.fewSales', { count: fewSales, min: MIN_SALES_TO_CLASSIFY })}
+          </p>
         )}
       </CardContent>
     </Card>

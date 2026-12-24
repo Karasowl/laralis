@@ -11,8 +11,10 @@ import { NoClinics, PanelDenied, PanelError } from '@/components/dashboard/panel
 import { TabSkeleton } from '@/components/dashboard/panel/PanelSkeletons'
 import { PanelTab } from '@/components/dashboard/panel/PanelTab'
 import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
+import { usePanelEntry } from '@/components/dashboard/panel/use-panel-entry'
 import { usePanelFilters } from '@/components/dashboard/panel/use-panel-filters'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { SmartFilters } from '@/components/ui/smart-filters'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -43,7 +45,9 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard')
   const tReports = useTranslations('reports')
   const [tab, setTab] = useState('overview')
-  const { clinic, access, loading, failed, noClinics } = usePanelAccess()
+  const panel = usePanelAccess()
+  const { clinic, access, loading, failed, noClinics } = panel
+  const isOpen = usePanelEntry(panel)
   const { range, comparison, granularity, setGranularity, filters, values, onChange } = usePanelFilters({
     periodOnly: tab !== 'overview',
   })
@@ -66,6 +70,9 @@ export default function DashboardPage() {
     dataKey: clinicId ? `${clinicId}|${range.from}|${range.to}` : null,
     skeleton: <TabSkeleton />,
   }
+
+  // Who works in the treatments never sees the panel go by
+  if (!isOpen) return <AppLayout><PageSkeleton /></AppLayout>
 
   return (
     <AppLayout>

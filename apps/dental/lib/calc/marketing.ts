@@ -10,7 +10,7 @@
  *
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
-import { normalizeCostCategory } from './metrics'
+import { calculatePercentageChange, normalizeCostCategory } from './metrics'
 
 /**
  * Calcula el CAC (Costo de Adquisición por Cliente)
@@ -199,6 +199,23 @@ export function calculateTargetCAC(
   if (desiredLTVCents < 0) return 0
 
   return Math.round(desiredLTVCents / targetRatio)
+}
+
+/** From this percentage over the target, the cost of a new patient deserves a warning. */
+export const CAC_WARNING_PERCENT = 10
+
+export interface TargetCACComparison {
+  /** Whole percentage over the target, negative when it costs less. */
+  percent: number
+  level: 'within' | 'near' | 'above'
+}
+
+/** How far a new patient is from the target cost. Null when one of the two is not known. */
+export function compareWithTargetCAC(cacCents: number | null, targetCents: number): TargetCACComparison | null {
+  if (cacCents === null || targetCents <= 0) return null
+  // Rounded like the text, so the percentage that is read and the warning always agree
+  const percent = calculatePercentageChange(cacCents, targetCents, 0) || 0
+  return { percent, level: percent >= CAC_WARNING_PERCENT ? 'above' : percent > 0 ? 'near' : 'within' }
 }
 
 /**

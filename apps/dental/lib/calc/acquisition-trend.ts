@@ -4,6 +4,9 @@
  * visit, never on the day the record was created.
  */
 import { buildBuckets, findBucketKey, type BucketLocale, type TimeBucket } from './buckets'
+import { comparablePeriods, type ComparedPeriods } from './comparison'
+import { calculatePercentageChange } from './metrics'
+import type { Period } from './period'
 import { calculateLinearTrend, openedLate } from './predictions'
 import { formatDateToISO } from '@/lib/date-utils'
 
@@ -69,4 +72,31 @@ export function buildAcquisitionTrend(params: {
   }
 
   return [...history, ...projection]
+}
+
+export interface NewPatientGrowth extends ComparedPeriods {
+  /** Percentage over the new patients of the previous period. Null when there are too few to tell. */
+  change: number | null
+}
+
+/** With fewer between the two periods, one person more or less turns the growth around. */
+const MIN_PATIENTS_FOR_GROWTH = 5
+
+/** New patients of a period against the one before it, with the same days while it goes by. */
+export function newPatientGrowth(
+  firstVisitDates: Iterable<string>,
+  period: Period,
+  today: string
+): NewPatientGrowth | null {
+  if (period.from > today) return null
+  const compared = comparablePeriods(period, 'previous', today)
+  const dates = Array.from(firstVisitDates)
+  const newIn = ({ from, to }: Period) => dates.filter(date => date >= from && date <= to).length
+  const current = newIn(compared.current)
+  const previous = newIn(compared.previous)
+
+  return {
+    ...compared,
+    change: current + previous < MIN_PATIENTS_FOR_GROWTH ? null : calculatePercentageChange(current, previous),
+  }
 }

@@ -99,12 +99,13 @@ export function getSamePeriodLastYear(
   }
 }
 
+/** Part of some dates in a monthly amount. It can be a different one in each month (YYYY-MM). */
 export function prorateMonthlyAmountForRange(
-  monthlyCents: number,
+  monthlyCents: number | ((month: string) => number),
   fromIso: string,
   toIso: string
 ): number {
-  if (monthlyCents <= 0) return 0
+  const amountOf = typeof monthlyCents === 'number' ? () => monthlyCents : monthlyCents
   const start = parseLocalDate(fromIso)
   const end = parseLocalDate(toIso)
   if (end < start) return 0
@@ -118,7 +119,7 @@ export function prorateMonthlyAmountForRange(
     const overlapEnd = end < monthEnd ? end : monthEnd
     if (overlapStart <= overlapEnd) {
       const coveredDays = Math.round((overlapEnd.getTime() - overlapStart.getTime()) / 86_400_000) + 1
-      total += monthlyCents * (coveredDays / monthEnd.getDate())
+      total += Math.max(0, amountOf(formatDateToISO(monthStart).slice(0, 7))) * (coveredDays / monthEnd.getDate())
     }
     cursor.setMonth(cursor.getMonth() + 1)
   }

@@ -7,6 +7,7 @@ import {
   calculateLTVCACRatio,
   getLTVCACRatioQuality,
   calculateTargetCAC,
+  compareWithTargetCAC,
   calculateGrowthRate,
   calculatePaybackPeriod,
   createMarketingExpenseFilter
@@ -204,6 +205,28 @@ describe('Marketing Calculations', () => {
       expect(result.label).toBe('unknown')
       expect(result.color).toBe('gray')
       expect(result.message).toContain('Datos insuficientes')
+    })
+  })
+
+  describe('compareWithTargetCAC', () => {
+    it.each([
+      [50000, -50, 'within'],
+      [100000, 0, 'within'],
+      [109000, 9, 'near'],
+      [110000, 10, 'above'],
+      [250000, 150, 'above'],
+    ])('reads a cost of %i cents against a target of $1,000', (cacCents, percent, level) => {
+      expect(compareWithTargetCAC(cacCents, 100000)).toEqual({ percent, level })
+    })
+
+    it('decides with the percentage that is read on screen', () => {
+      expect(compareWithTargetCAC(109600, 100000)).toEqual({ percent: 10, level: 'above' })
+      expect(compareWithTargetCAC(100300, 100000)).toEqual({ percent: 0, level: 'within' })
+    })
+
+    it('has nothing to say without new patients or without a target', () => {
+      expect(compareWithTargetCAC(null, 100000)).toBeNull()
+      expect(compareWithTargetCAC(50000, 0)).toBeNull()
     })
   })
 

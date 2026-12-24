@@ -1,6 +1,8 @@
 import { z } from 'zod'
-import { priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing } from '@/components/pricing/service-price'
-import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+import {
+  isDiscountOverPrice, priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing,
+} from '@/components/pricing/service-price'
+import { proposedPriceCents } from '@/lib/calc/tarifa'
 import { numberFrom } from '@/lib/validation'
 
 // Some imported price columns were INTEGER, so prices keep that limit
@@ -9,7 +11,6 @@ const MAX_DISCOUNT_VALUE = 99_999_999.99
 const MAX_QUANTITY = 99_999_999.99
 const MIN_QUANTITY = 0.0001
 const MAX_MINUTES = 24 * 60
-export const DEFAULT_MARGIN_PCT = 30
 
 /** The messages are translation keys. An empty value counts as not sent. */
 const optionalNumber = (message: string, rule: (schema: z.ZodNumber) => z.ZodNumber) =>
@@ -74,18 +75,14 @@ export const serviceInputSchema = z.object({
     schema.min(0, 'services.errors.discount').max(MAX_DISCOUNT_VALUE, 'services.errors.discount')
   ),
   discount_reason: optionalText(500, 'services.errors.reason_long'),
+  /** It is the discount for all the services, not one for this service */
+  discount_is_general: z.boolean().nullish(),
   supplies: z.array(recipeLineSchema).optional(),
+  /** The recipe that the person had in front. When it is no longer the stored one, nothing is saved */
+  recipe_before: z.array(z.object({ supply_id: z.string(), qty: z.number() })).optional(),
 })
 
 export type ServiceInput = z.infer<typeof serviceInputSchema>
-export type RecipeEntry = { supply_id: string; qty: number }
-
-/** One line for each supply. The decimals beyond the fourth are noise from adding fractions. */
-export function mergeRecipe(lines: RecipeEntry[]): RecipeEntry[] {
-  const totals = new Map<string, number>()
-  for (const { supply_id, qty } of lines) totals.set(supply_id, (totals.get(supply_id) ?? 0) + qty)
-  return Array.from(totals, ([supply_id, qty]) => ({ supply_id, qty: Math.round(qty * 10_000) / 10_000 }))
-}
 
 /** Price before the discount that a request asks for, or undefined when it does not mention a price. */
 export function requestedPriceCents(input: ServiceInput): number | undefined {
@@ -95,11 +92,34 @@ export function requestedPriceCents(input: ServiceInput): number | undefined {
 }
 
 /** A new service without a price takes the one its cost and its markup give. */
-export function newServicePriceCents(input: ServiceInput): number {
+export function newServicePriceCents(input: ServiceInput, costCents = 0): number {
   const requested = requestedPriceCents(input)
   if (requested !== undefined) return requested
-  return calcularPrecioFinal(Math.round(input.base_price_cents ?? 0), input.margin_pct ?? DEFAULT_MARGIN_PCT)
+  return proposedPriceCents(Math.round(input.base_price_cents ?? costCents), input.margin_pct)
 }
+
+interface PricedService extends ServicePricing {
+  margin_pct?: number | string | null
+  discount_reason?: string | null
+  discount_is_general?: boolean | null
+}
+
+function pricingKey(service: PricedService): string {
+  const { price_cents, discount_type, discount_value, discount_reason, discount_is_general, margin_pct } = service
+  const discount = (discount_type ?? 'none') === 'none'
+    ? []
+    : [discount_type, Number(discount_value ?? 0), discount_reason || null, discount_is_general === true]
+  const markup = margin_pct == null || margin_pct === '' ? null : Number(margin_pct)
+  return JSON.stringify([Number(price_cents ?? 0), priceBeforeDiscount(service), markup, ...discount])
+}
+
+/**
+ * True when the columns to write move what the patient pays or what decides it: the price, the markup
+ * and the discount, with its place in the one for all. Sending back the ones that were already stored
+ * moves nothing.
+ */
+export const movesPrice = (current: PricedService, changes: PricedService): boolean =>
+  pricingKey({ ...current, ...changes }) !== pricingKey(current)
 
 /**
  * Columns to write for an edit. The price only moves when the request brings a price or a discount,
@@ -120,10 +140,19 @@ export function serviceChanges(current: ServicePricing, input: ServiceInput): Re
   if (requested !== undefined || discount_type !== undefined || discount_value !== undefined) {
     const original_price_cents = requested ?? priceBeforeDiscount(current)
     const price_cents = priceAfterDiscount(original_price_cents, type, value)
+    // The window of the discount for all counts the services that it leaves free, so there it is on purpose
+    const isMistake = !input.discount_is_general && isDiscountOverPrice(original_price_cents, type, value)
+    if (isMistake && movesPrice(current, { original_price_cents, price_cents, discount_type: type, discount_value: value })) {
+      return 'services.errors.discount_over_price'
+    }
     Object.assign(changes, { original_price_cents, price_cents, final_price_with_discount_cents: price_cents })
   }
   return Object.fromEntries(Object.entries(changes).filter(([, column]) => column !== undefined))
 }
+
+/** Remembers where a discount came from, so the next one for all the services changes only the one before */
+export const discountOrigin = ({ discount_type, discount_value, discount_is_general }: ServiceInput) =>
+  discount_type === undefined && discount_value === undefined ? {} : { discount_is_general: discount_is_general === true }
 
 /** The text of the first problem in the language of the person. */
 export function describeInputProblem(

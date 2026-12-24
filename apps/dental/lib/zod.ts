@@ -185,8 +185,11 @@ export const zSupplyForm = z.object({
     .int('supplies.errors.portions_whole')
     .min(1, 'supplies.errors.portions')
     .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
-  // Inventory fields
-  stock_quantity: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
+  // Inventory fields. An empty stock is one that nobody counted, not a zero
+  stock_quantity: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional()
+  ),
   min_stock_alert: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
 });
 
@@ -211,8 +214,8 @@ export const zSettingsTimeForm = z.object({
     .min(1, 'time.validation.min_hours')
     .max(16, 'time.validation.max_hours'),
   real_pct: typedNumber('time.validation.must_be_number')
-    .min(50, 'time.validation.min_pct')
-    .max(95, 'time.validation.max_pct'),
+    .min(10, 'time.validation.min_pct')
+    .max(100, 'time.validation.max_pct'),
   monthly_goal_pesos: typedNumber('time.validation.must_be_number')
     .min(0, 'time.validation.min_goal')
     .refine((pesos) => Math.round(pesos * 100) <= Number.MAX_SAFE_INTEGER, {

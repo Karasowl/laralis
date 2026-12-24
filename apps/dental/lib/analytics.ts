@@ -1,5 +1,6 @@
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils';
-import { completedBilledRevenueCents } from '@/lib/calc/metrics';
+import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/metrics';
+import { countCompletedVisits } from '@/lib/calc/patient-metrics';
 import { dayBefore, type Period } from '@/lib/calc/period';
 import { buildForecastBase, calculateConfidence, monthlyDeviation, monthlyTrend } from '@/lib/calc/predictions';
 import { findDecliningServices } from '@/lib/calc/service-trend';
@@ -162,6 +163,7 @@ export interface DecliningService {
 }
 
 export interface PatientInsights {
+  /** What each patient seen in the period paid on average: times the patients, it is the income. */
   lifetime_value: number;
   retention_rate: number;
   acquisition_rate: number;
@@ -176,7 +178,8 @@ export interface OperationalMetrics {
 
 export interface BusinessInsightOptions {
   workingDaysInPeriod?: number;
-  hoursPerDay?: number;
+  /** Productive time of a working day. Zero while the clinic has not saved its hours. */
+  availableMinutesPerDay?: number;
   /** All the treatments of the clinic: a forecast does not depend on the period on screen. */
   history?: TreatmentData[];
   /** Today at the clinic, YYYY-MM-DD. */
@@ -366,7 +369,7 @@ function calculatePatientInsights(treatments: TreatmentData[], patients: Patient
   const byPatient = new Map<string, { revenue: number; treatments: number; firstDate: Date }>();
   for (const treatment of treatments) {
     const entry = byPatient.get(treatment.patient_id) ?? { revenue: 0, treatments: 0, firstDate: normaliseDate(treatment.treatment_date) };
-    entry.revenue += completedBilledRevenueCents(treatment);
+    entry.revenue += collectedRevenueCents(treatment);
     entry.treatments += 1;
     const treatmentDate = normaliseDate(treatment.treatment_date);
     if (treatmentDate < entry.firstDate) entry.firstDate = treatmentDate;
@@ -392,7 +395,7 @@ function calculateOperationalMetrics(
   treatments: TreatmentData[],
   options: BusinessInsightOptions = {}
 ): OperationalMetrics {
-  const availableMinutesPerDay = Math.max(0, Number(options.hoursPerDay || 0) * 60);
+  const availableMinutesPerDay = Math.max(0, options.availableMinutesPerDay || 0);
   if (!treatments.length) {
     return {
       capacity_utilization: 0,
@@ -429,8 +432,6 @@ export function calculateKPIs(
     daysInPeriod?: number;
     workingDaysInPeriod?: number;
     totalPatients?: number;
-    /** Working days since the first appointment, when they are not the ones since the first treatment. */
-    newPatientsDays?: number;
   }
 ): {
   avgTreatmentValue: number;
@@ -449,26 +450,26 @@ export function calculateKPIs(
   const avgTreatmentValue = Math.round(totalRevenue / Math.max(1, salesCount));
   const avgMargin = totalRevenue > 0 ? ((totalRevenue - totalCost) / totalRevenue) * 100 : 0;
 
-  // avgPatientsPerDay = unique patients SEEN (with completed treatment) in the period / days
-  // This is the ratio the break-even comparison expects and matches the card label "Current Patients / Pacientes Actuales".
-  // avgNewPatientsPerDay = newly acquired patients (first_visit_date in period) / days. Used as an acquisition rate KPI.
-  const uniqueSeenPatients = new Set(completed.map((treatment) => treatment.patient_id).filter(Boolean) as string[]);
+  // avgPatientsPerDay = visits (a patient on a day) of the period / days. Who comes back takes up a place
+  // again, which is what the patients needed to break even count.
+  // avgNewPatientsPerDay = patients whose first completed treatment is in the period / days. Used as an acquisition rate KPI.
+  const visits = countCompletedVisits(completed);
 
   let avgPatientsPerDay = 0;
   let avgNewPatientsPerDay = 0;
 
   const divisorDays = options?.workingDaysInPeriod || options?.daysInPeriod;
   if (divisorDays && divisorDays > 0) {
-    avgPatientsPerDay = uniqueSeenPatients.size / divisorDays;
+    avgPatientsPerDay = visits / divisorDays;
     const newPatientsInPeriod = options.totalPatients ?? patients.length;
-    avgNewPatientsPerDay = newPatientsInPeriod / (options.newPatientsDays || divisorDays);
+    avgNewPatientsPerDay = newPatientsInPeriod / divisorDays;
   } else {
     const activeDays = new Set<string>();
     for (const treatment of completed) {
       const date = normaliseDate(treatment.treatment_date);
       activeDays.add(date.toISOString().slice(0, 10));
     }
-    avgPatientsPerDay = activeDays.size ? uniqueSeenPatients.size / activeDays.size : uniqueSeenPatients.size;
+    avgPatientsPerDay = activeDays.size ? visits / activeDays.size : visits;
     avgNewPatientsPerDay = activeDays.size ? patients.length / activeDays.size : patients.length;
   }
 
@@ -499,12 +500,7 @@ export function generateBusinessInsights(
         declining_services: [],
       },
       patient_insights: calculatePatientInsights([], patients),
-      operational_metrics: {
-        capacity_utilization: 0,
-        average_minutes_per_day: 0,
-        available_minutes_per_day: Math.max(0, Number(options.hoursPerDay || 0) * 60),
-        average_treatment_minutes: 0,
-      },
+      operational_metrics: calculateOperationalMetrics([], options),
     };
   }
 

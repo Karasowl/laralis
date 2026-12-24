@@ -74,6 +74,7 @@ export default function SuppliesPage() {
           { value: 'out', label: t('supplies.inventory.outOfStock') },
           { value: 'low', label: t('supplies.inventory.lowStock') },
           { value: 'ok', label: t('supplies.inventory.inStock') },
+          { value: 'uncounted', label: t('supplies.inventory.notCounted') },
         ],
       },
     ];

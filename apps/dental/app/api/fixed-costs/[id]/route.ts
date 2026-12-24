@@ -2,16 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { defaultStart, withAmountSince } from '@/lib/calc/fixed-costs';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { zFixedCost } from '@/lib/zod';
 import { normalizeFixedCostRecord, type ImportedRecord } from '../fixed-cost-record';
-import { fixedCostError, readFixedCostRequest } from '../fixed-cost-request';
+import { clinicMonth, fixedCostError, readFixedCostRequest } from '../fixed-cost-request';
 
 export const dynamic = 'force-dynamic'
 
 async function getFixedCostFromConvex(id: string, clinicId: string) {
   const row = await getConvexDocumentByLegacyId('fixed_costs', id) as ImportedRecord | null;
   return row?.clinic_id === clinicId ? normalizeFixedCostRecord(row) : null;
+}
+
+/** Another amount starts this month unless the person says when, so the months before keep the one they had */
+function changedAmounts(current: ImportedRecord, amountCents?: number, effectiveFrom?: string | null) {
+  if (amountCents === undefined && effectiveFrom === undefined) return {};
+  const amount = amountCents ?? current.amount_cents;
+  const from = effectiveFrom === undefined ? defaultStart(current, amount, clinicMonth()) : effectiveFrom;
+  return withAmountSince(current, amount, from);
 }
 
 export const GET = withPermission(
@@ -55,13 +64,18 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
 
     const received = await readFixedCostRequest(request, 'fixed_costs.edit', zFixedCost.partial());
     if ('response' in received) return received.response as NextResponse;
-    const { clinicId, cost } = received;
+    const { clinicId, cost, payment, effectiveFrom } = received;
 
     if (shouldUseConvexOnlyWritePath('fixed_costs')) {
       const current = await getFixedCostFromConvex(fixedCostId, clinicId);
       if (!current) return fixedCostError('fixedCosts.messages.notFound', 404);
 
-      const patch = { ...cost, updated_at: new Date().toISOString() };
+      const patch = {
+        ...cost,
+        ...payment,
+        ...changedAmounts(current, cost.amount_cents, effectiveFrom),
+        updated_at: new Date().toISOString(),
+      };
       await patchConvexDocumentByLegacyId('fixed_costs', fixedCostId, patch);
       return NextResponse.json({
         data: { ...current, ...patch },

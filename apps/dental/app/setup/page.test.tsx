@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import SetupPage from './page'
 
@@ -41,6 +41,7 @@ const COUNT = /^setupWizard\.progress\.count/
 const count = () => screen.queryByText(COUNT)?.textContent
 const check = () => fireEvent.click(screen.getByRole('button', { name: 'setupWizard.progress.refresh' }))
 const step = (id: string) => screen.getByRole('button', { name: new RegExp(`setupWizard\\.steps\\.${id}\\.title`) })
+const isOpen = (id: string) => step(id).getAttribute('aria-current') === 'step'
 const answer = (status: number, body: unknown) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
 
@@ -90,13 +91,78 @@ it('does not ask to finish a step that could not be checked', async () => {
 })
 
 it('lets go back to a finished step, and shows all of them on a phone', async () => {
-  state.missing = ['supplies', 'service_recipe']
+  state.missing = ['cost_per_min', 'supplies', 'service_recipe']
   render(<SetupPage />)
-  await waitFor(() => expect(step('supplies').getAttribute('aria-current')).toBe('step'))
+  await waitFor(() => expect(isOpen('cost_per_min')).toBe(true))
   expect(step('depreciation').closest('.hidden')).toBeNull()
   fireEvent.click(step('depreciation'))
-  expect(step('depreciation').getAttribute('aria-current')).toBe('step')
-  expect((step('service_recipe') as HTMLButtonElement).disabled).toBe(true)
+  expect(isOpen('depreciation')).toBe(true)
+  for (const id of ['supplies', 'service_recipe']) expect((step(id) as HTMLButtonElement).disabled).toBe(true)
+})
+
+describe('a clinic whose services use no material', () => {
+  beforeEach(async () => {
+    state.missing = ['supplies', 'service_recipe']
+    render(<SetupPage />)
+    await waitFor(() => expect(isOpen('supplies')).toBe(true))
+    screen.getByText('setupWizard.withoutSupplies')
+  })
+
+  it('goes on to its first service without adding supplies', async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'setupWizard.navigation.nextShort' }))
+    expect(isOpen('service_recipe')).toBe(true)
+    expect(toast.info).not.toHaveBeenCalled()
+
+    // It is not taken back to the supplies each time it asks how it is going
+    check()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'setupWizard.progress.refresh' })).toHaveProperty('disabled', false))
+    expect(isOpen('service_recipe')).toBe(true)
+    expect(screen.queryByText('setupWizard.withoutSupplies')).toBeNull()
+  })
+
+  it('opens the services from their own card too', () => {
+    fireEvent.click(step('service_recipe'))
+    expect(isOpen('service_recipe')).toBe(true)
+  })
+})
+
+describe('a clinic that owns no equipment', () => {
+  const answerButton = () => screen.findByRole('button', { name: 'setupWizard.withoutEquipment.action' })
+
+  it('goes on to the fixed costs without adding an asset', async () => {
+    state.missing = [...IDS]
+    render(<SetupPage />)
+    const button = await answerButton()
+    state.missing = IDS.slice(1)
+    fireEvent.click(button)
+    await waitFor(() => expect(isOpen('fixed_costs')).toBe(true))
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
+    expect([url, init?.method]).toEqual(['/api/setup/equipment?clinicId=north', 'POST'])
+    expect(screen.queryByRole('button', { name: 'setupWizard.withoutEquipment.action' })).toBeNull()
+  })
+
+  it('stays in the step, and knows why, when the answer could not be saved', async () => {
+    state.missing = [...IDS]
+    render(<SetupPage />)
+    const button = await answerButton()
+    answer(403, { error: 'Forbidden', message: 'You do not have permission: assets.create' })
+    fireEvent.click(button)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('connection.forbidden'))
+    expect(isOpen('depreciation')).toBe(true)
+    expect(((await answerButton()) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('is not asked when the clinic already has assets, nor while nobody can tell', async () => {
+    state.unknown = ['depreciation']
+    render(<SetupPage />)
+    await waitFor(() => expect(isOpen('depreciation')).toBe(true))
+    expect(screen.queryByRole('button', { name: 'setupWizard.withoutEquipment.action' })).toBeNull()
+    state.unknown = []
+    check()
+    await screen.findByText('setupWizard.progress.count 5/5')
+    fireEvent.click(step('depreciation'))
+    expect(screen.queryByRole('button', { name: 'setupWizard.withoutEquipment.action' })).toBeNull()
+  })
 })
 
 it.each([

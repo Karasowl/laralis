@@ -30,12 +30,43 @@ describe('GET /api/reports/summary', () => {
     ['a month that is halfway', [treatment('2026-11-03'), treatment('2026-12-01'), treatment('2026-12-10', { minutes: null, duration_minutes: 300 })]],
     ['a clinic that opened this month', [treatment('2026-12-10'), treatment('2026-12-15')]],
     ['a month without treatments', [treatment('2026-11-03')]],
-  ])('gives the same used capacity as Lara in %s', async (_case, treatments) => {
+  ])('gives the same used capacity and patients per day as Lara in %s', async (_case, treatments) => {
     db.tables = { treatments, services: [{ id: 's', name: 'Resina' }], settings_time: [schedule] }
+    const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
+    const { insights: { operational_metrics: panel }, kpis } = (await response.json()).data
+    const lara = capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!
+
+    expect(Math.round(panel.capacity_utilization * 100)).toBe(Math.round(lara.used_pct))
+    expect(kpis.avgPatientsPerDay).toBe(lara.visits / lara.work_days)
+  })
+
+  it('takes as full a day with its productive hours filled, not with every hour open', async () => {
+    // 8 hours at 80%. The first patient came yesterday, and today is not over
+    db.tables = { treatments: [treatment('2026-12-14', { minutes: 384 })], settings_time: [schedule] }
     const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
     const { operational_metrics: panel } = (await response.json()).data.insights
 
-    expect(Math.round(panel.capacity_utilization * 100))
-      .toBe(Math.round(capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!.used_pct))
+    expect(panel).toMatchObject({ capacity_utilization: 1, average_minutes_per_day: 384, available_minutes_per_day: 384 })
+  })
+
+  it('counts as new only who came, and not who booked and never did', async () => {
+    db.tables = {
+      patients: ['ana', 'beto', 'carla'].map(id => ({ id })),
+      treatments: [
+        treatment('2026-05-10', { id: 'may' }),
+        // Ana came back in December, Beto came for the first time and Carla never did
+        treatment('2026-12-01'),
+        treatment('2026-12-02', { patient_id: 'beto' }),
+        treatment('2026-12-03', { patient_id: 'carla', status: 'scheduled' }),
+      ],
+      settings_time: [schedule],
+    }
+    const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
+    const { counts, insights, kpis } = (await response.json()).data
+
+    expect(counts.patients).toBe(1)
+    expect(insights.patient_insights.acquisition_rate).toBe(1)
+    // From Monday to Friday, 10 days went by until the 14th
+    expect(kpis.avgNewPatientsPerDay).toBeCloseTo(1 / 10)
   })
 })

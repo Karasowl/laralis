@@ -6,12 +6,12 @@
     { "id": "cost_per_min",  "level": 3, "dependsOn": ["fixed_costs"],  "validatorKey": "hasCostPerMinute" },
     { "id": "break_even",    "level": 4, "dependsOn": ["cost_per_min"], "validatorKey": "hasBreakEven" },
     { "id": "supplies",      "level": 5, "validatorKey": "hasAnySupply", "autofixKey": "openBulkImportSupplies" },
-    { "id": "service_recipe","level": 6, "dependsOn": ["supplies"], "validatorKey": "hasAnyServiceRecipe", "autofixKey": "openQuickRecipeWizard" }
+    { "id": "service_recipe","level": 6, "validatorKey": "hasAnyServiceRecipe", "autofixKey": "openQuickRecipeWizard" }
   ],
   "actions": [
     {
       "id": "create_service",
-      "minRequirements": ["supplies"],
+      "minRequirements": [],
       "defaults": { "minutes": 60, "marginPctDefault": 40, "roundingPolicyDefault": { "mode": "nearest", "multipleCents": 5000 } }
     },
     {

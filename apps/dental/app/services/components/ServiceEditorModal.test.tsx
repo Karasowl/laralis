@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RecipeModal } from './RecipeModal'
 import { ServiceEditorModal } from './ServiceEditorModal'
 
@@ -43,6 +43,7 @@ function open(props: Partial<React.ComponentProps<typeof ServiceEditorModal>> = 
       clinicSupplies={clinicSupplies}
       categories={categories}
       costPerMinuteCents={424}
+      canSetPrices
       onClose={onClose}
       onSave={onSave}
       {...props}
@@ -75,11 +76,14 @@ describe('ServiceEditorModal', () => {
 
   it('works out the price from the markup and the markup from the price, on each key', () => {
     const { field, type } = open()
-    expect(field('target_price').value).toBe('165.36')
+    // 127.20 of cost x 1.4 = 178.08, to the nearest 50 pesos
+    expect(field('fields.margin_pct').value).toBe('40')
+    expect(field('target_price').value).toBe('200.00')
+    // 254.40 x 1.4 = 356.16
     type(/fields\.duration/, '60')
-    expect(field('target_price').value).toBe('330.72')
-    type('fields.margin_pct', '0')
-    expect(field('target_price').value).toBe('254.40')
+    expect(field('target_price').value).toBe('350.00')
+    type('fields.margin_pct', '60')
+    expect(field('target_price').value).toBe('400.00')
     type('target_price', '508.80')
     expect(field('fields.margin_pct').value).toBe('100')
     type('target_price', '200')
@@ -96,7 +100,7 @@ describe('ServiceEditorModal', () => {
     type('fields.margin_pct', '50')
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 19080, supplies: [],
+      name: 'Corona', category: 'otros', est_minutes: 30, description: null, margin_pct: 50, original_price_cents: 20000, supplies: [],
     }, expect.any(String)))
   })
 
@@ -113,7 +117,7 @@ describe('ServiceEditorModal', () => {
     const { onSave, field, type, save } = open({ costPerMinuteCents: null })
     expect(field('fields.base_price_auto').value).toBe('-')
     expect(screen.getByRole('dialog').textContent).toContain('fixedPerMinute: - x 30')
-    expect(screen.getByText('cost_unknown')).toBeTruthy()
+    expect(screen.getByText('cost_unknown cost_unknown_price')).toBeTruthy()
     type(/fields\.name/, 'Corona')
     save()
     await waitFor(() => expect(screen.getByText('services.errors.price_missing')).toBeTruthy())
@@ -124,6 +128,28 @@ describe('ServiceEditorModal', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       name: 'Corona', category: 'otros', est_minutes: 30, description: null, original_price_cents: 30000, supplies: [],
     }, expect.any(String)))
+  })
+
+  it('does not save a price below its discount in pesos, and says it with the words of the discount window', async () => {
+    const extraction = { ...service, original_price_cents: 120000, price_cents: 105000, discount_type: 'fixed' as const, discount_value: 150 }
+    const { onSave, type, save } = open({ service: extraction })
+    type('price_before_discount', '100')
+    save()
+    await screen.findByText('services.errors.discount_over_price')
+    expect(onSave).not.toHaveBeenCalled()
+
+    type('price_before_discount', '150')
+    expect(screen.queryByText('services.errors.discount_over_price')).toBeNull()
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ original_price_cents: 15000 }), expect.any(String)))
+  })
+
+  it('still changes the name of a service that was stored with a price below its discount', async () => {
+    const free = { ...service, original_price_cents: 10000, price_cents: 0, discount_type: 'fixed' as const, discount_value: 150 }
+    const { onSave, type, save } = open({ service: free })
+    type(/fields\.name/, 'Extracción simple')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Extracción simple' }, expect.any(String)))
   })
 
   it('stays open with what was typed when it could not be saved', async () => {
@@ -151,11 +177,47 @@ describe('ServiceEditorModal', () => {
   })
 })
 
+describe('ServiceEditorModal for somebody who cannot set prices', () => {
+  it('shows the price and the markup without letting them move, says why, and saves the rest', async () => {
+    const { onSave, field, type, save } = open({ service, canSetPrices: false })
+    expect(field('price_before_discount').value).toBe('899.50')
+    expect(field('price_before_discount').readOnly).toBe(true)
+    expect(field('fields.margin_pct').readOnly).toBe(true)
+    expect(screen.getByText('errors.price_permission')).toBeTruthy()
+    // The keyboard still gets to them, so the screen reader says the price too
+    expect(field('price_before_discount').disabled).toBe(false)
+    type(/fields\.name/, 'Resina compuesta')
+    type(/fields\.duration/, '90')
+    expect(field('price_before_discount').value).toBe('899.50')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: 'Resina compuesta', est_minutes: 90 }, expect.any(String)))
+  })
+
+  it('shows the proposed price of a new service and leaves it to the API', async () => {
+    const { onSave, field, type, save } = open({ canSetPrices: false })
+    type(/fields\.name/, 'Corona')
+    type(/fields\.duration/, '60')
+    expect(field('target_price').value).toBe('350.00')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      name: 'Corona', category: 'otros', est_minutes: 60, description: null, supplies: [],
+    }, expect.any(String)))
+  })
+
+  it('does not ask for a price that they cannot type when the cost is not known', async () => {
+    const { onSave, type, save } = open({ canSetPrices: false, costPerMinuteCents: null })
+    expect(screen.getByText('cost_unknown')).toBeTruthy()
+    type(/fields\.name/, 'Corona')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce())
+  })
+})
+
 describe('both windows of a recipe', () => {
   const shared = { clinicSupplies: notRead, onClose: vi.fn(), onSave: vi.fn() }
 
   it.each([
-    ['ServiceEditorModal', <ServiceEditorModal key="editor" {...shared} service={null} categories={categories} costPerMinuteCents={424} />],
+    ['ServiceEditorModal', <ServiceEditorModal key="editor" {...shared} service={null} categories={categories} costPerMinuteCents={424} canSetPrices />],
     ['RecipeModal', <RecipeModal key="recipe" {...shared} service={service} />],
   ])('%s says that the supplies could not be read, also when adding several', (_name, view) => {
     render(view)
@@ -163,6 +225,71 @@ describe('both windows of a recipe', () => {
     fireEvent.click(screen.getByRole('button', { name: 'add_multiple_supplies_button' }))
     expect(screen.getByRole('dialog', { name: 'add_multiple_supplies' }).textContent).toContain('wizard.supplies_error')
     expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+  })
+})
+
+describe('when somebody else changed the recipe while its window was open', () => {
+  const opened = [{ supply_id: 'guantes', qty: 2 }]
+  const cleaning = { ...service, clinic_id: 'centro', service_supplies: opened }
+  // The assistant added the anesthetic from the phone, and that supply is not in the list of the clinic yet
+  const now = [...opened, { supply_id: 'anestesia', qty: 1, supplies: { id: 'anestesia', name: 'Anestesia', price_cents: 115000, portions: 50 } }]
+  const answers = (supplies: object[]) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { id: 's1', supplies } }))))
+  const threeGloves = () => fireEvent.change(screen.getAllByRole('spinbutton', { name: 'wizard.quantity_of' })[0], { target: { value: '3' } })
+  const press = () => fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0])
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the new recipe with what was typed here, and saves it when asked again', async () => {
+    answers(now)
+    const onSave = vi.fn(async () => true).mockResolvedValueOnce(false)
+    const onClose = vi.fn()
+    render(<RecipeModal service={cleaning} clinicSupplies={clinicSupplies} onClose={onClose} onSave={onSave} />)
+    await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true))
+    threeGloves()
+    press()
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('recipe_changed.added')
+    expect(document.activeElement).toBe(notice)
+    expect(fetch).toHaveBeenCalledWith('/api/services/s1?clinicId=centro', expect.anything())
+    expect(onSave).toHaveBeenCalledWith({ supplies: [{ supply_id: 'guantes', qty: 3 }], recipe_before: opened }, undefined)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('spinbutton', { name: 'wizard.quantity_of' }).map((input) => (input as HTMLInputElement).value)).toEqual(['3', '1'])
+    expect(screen.getAllByRole('combobox').at(-1)?.textContent).toContain('Anestesia')
+
+    press()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onSave).toHaveBeenLastCalledWith({
+      supplies: [{ supply_id: 'guantes', qty: 3 }, { supply_id: 'anestesia', qty: 1 }],
+      recipe_before: [...opened, { supply_id: 'anestesia', qty: 1 }],
+    }, undefined)
+  })
+
+  it('does the same in the window with the rest of the service', async () => {
+    answers(now)
+    const onSave = vi.fn(async () => true).mockResolvedValueOnce(false)
+    const { onClose, save } = open({ service: cleaning, onSave })
+    threeGloves()
+    save()
+    expect((await screen.findByRole('alert')).textContent).toContain('recipe_changed.added')
+    save()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onSave).toHaveBeenLastCalledWith({
+      supplies: [{ supply_id: 'guantes', qty: 3 }, { supply_id: 'anestesia', qty: 1 }],
+      recipe_before: [...opened, { supply_id: 'anestesia', qty: 1 }],
+    }, expect.any(String))
+  })
+
+  it('says nothing about the recipe when what failed was something else', async () => {
+    answers(opened)
+    const onSave = vi.fn(async () => false)
+    render(<RecipeModal service={cleaning} clinicSupplies={clinicSupplies} onClose={vi.fn()} onSave={onSave} />)
+    threeGloves()
+    press()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect((screen.getAllByRole('button', { name: 'save' })[0] as HTMLButtonElement).disabled).toBe(false))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect((screen.getByRole('spinbutton', { name: 'wizard.quantity_of' }) as HTMLInputElement).value).toBe('3')
   })
 })
 

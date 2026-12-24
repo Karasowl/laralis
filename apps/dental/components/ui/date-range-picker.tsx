@@ -23,6 +23,8 @@ export interface DateRangePickerProps {
   name?: string
   value?: DateRange
   onChange: (value: DateRange, preset?: DatePreset) => void
+  /** What the X and "Clear" go back to. By default, every date. */
+  clearsTo?: DatePreset
   /** By default, the language of the app. */
   locale?: 'es' | 'en'
   className?: string
@@ -38,6 +40,7 @@ export function DateRangePicker({
   name,
   value = EMPTY,
   onChange,
+  clearsTo = 'allTime',
   locale: givenLocale,
   className,
   align = 'start',
@@ -69,7 +72,7 @@ export function DateRangePicker({
     setOpen(false)
   }
 
-  const clear = () => choose(getPresetRange('allTime'), 'allTime')
+  const clear = () => choose(getPresetRange(clearsTo), clearsTo)
 
   // A single day is a range of one day
   const apply = () => choose({ from: draft.from, to: draft.to || draft.from }, 'custom')
@@ -101,7 +104,7 @@ export function DateRangePicker({
     >
       <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
       <span className="max-w-[180px] truncate">{(isEmpty && name) || period}</span>
-      {isMobile && hasValue ? (
+      {isMobile && preset !== clearsTo ? (
         // A shortcut for the finger. With a keyboard or a screen reader, "Clear" is inside
         <span
           aria-hidden="true"

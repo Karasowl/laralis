@@ -29,6 +29,19 @@ describe('business analytics contracts', () => {
     expect(result.avgNewPatientsPerDay).toBe(0.05)
   })
 
+  it('counts every visit in the patients per day, which is what the needed ones are', () => {
+    // Ana came five times and Beto once, with two treatments that day
+    const visits = [1, 3, 10, 20, 24].map(day => treatment({
+      id: `ana-${day}`, patient_id: 'ana', treatment_date: `2026-07-${String(day).padStart(2, '0')}`,
+    }))
+    const beto = ['b-1', 'b-2'].map(id => treatment({ id, patient_id: 'beto', treatment_date: '2026-07-03' }))
+    const booked = treatment({ id: 'c-1', patient_id: 'carla', status: 'scheduled' })
+
+    expect(calculateKPIs([...visits, ...beto, booked], [], { workingDaysInPeriod: 20 }).avgPatientsPerDay).toBe(0.3)
+    // Without the days of the period, the ones with patients: 1, 3, 10, 20 and 24
+    expect(calculateKPIs([...visits, ...beto, booked], []).avgPatientsPerDay).toBe(1.2)
+  })
+
   it('keeps new-patient metrics even when there are no treatments', () => {
     const result = calculateKPIs([], [patient('p-1'), patient('p-2')], {
       workingDaysInPeriod: 20,
@@ -41,7 +54,7 @@ describe('business analytics contracts', () => {
   it('does not publish forecasts with fewer than three months', () => {
     const insights = generateBusinessInsights([treatment()], [patient('p-1')], {
       workingDaysInPeriod: 20,
-      hoursPerDay: 6,
+      availableMinutesPerDay: 360,
     })
     expect(insights.revenue_predictions.next_month.available).toBe(false)
     expect(insights.revenue_predictions.next_month.confidence).toBe(0)
@@ -111,17 +124,6 @@ describe('business analytics contracts', () => {
     expect(trendOf(6000000)).toBe('increasing')
   })
 
-  it('divides the new patients by their own days', () => {
-    // Nobody marks the appointments as completed: 30 people in 10 working days
-    const { avgNewPatientsPerDay, avgPatientsPerDay } = calculateKPIs([], [], {
-      workingDaysInPeriod: 1,
-      totalPatients: 30,
-      newPatientsDays: 10,
-    })
-    expect(avgNewPatientsPerDay).toBe(3)
-    expect(avgPatientsPerDay).toBe(0)
-  })
-
   it('never forecasts a quarter below one of its months', () => {
     const history = [
       treatment({ id: 'a', treatment_date: '2026-09-10', price_cents: 20000 }),
@@ -162,8 +164,8 @@ describe('business analytics contracts', () => {
 
   it('treats a refund as lost cost, never as income', () => {
     const treatments = [
-      treatment({ id: 't-1', patient_id: 'p-1' }),
-      treatment({ id: 't-2', patient_id: 'p-2', is_refunded: true }),
+      treatment({ id: 't-1', patient_id: 'p-1', is_paid: true }),
+      treatment({ id: 't-2', patient_id: 'p-2', is_paid: true, is_refunded: true }),
     ]
     const kpis = calculateKPIs(treatments, [], { workingDaysInPeriod: 2 })
     const insights = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
@@ -191,13 +193,25 @@ describe('business analytics contracts', () => {
 
   it('measures returning patients in a period without new ones', () => {
     const treatments = [
-      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000 }),
-      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000 }),
-      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000 }),
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000, is_paid: true }),
+      treatment({ id: 't-2', patient_id: 'p-1', price_cents: 10000, is_paid: true }),
+      treatment({ id: 't-3', patient_id: 'p-2', price_cents: 20000, is_paid: true }),
     ]
     const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
 
     expect(insights).toEqual({ lifetime_value: 30000, retention_rate: 0.5, acquisition_rate: 0 })
+  })
+
+  it('splits what was collected among who came, so it matches the income of the period', () => {
+    const treatments = [
+      treatment({ id: 't-1', patient_id: 'p-1', price_cents: 30000, amount_paid_cents: 30000 }),
+      // Still owes 25,000
+      treatment({ id: 't-2', patient_id: 'p-2', price_cents: 65000, amount_paid_cents: 40000 }),
+      treatment({ id: 't-3', patient_id: 'p-3', price_cents: 20000, amount_paid_cents: 20000, status: 'scheduled' }),
+    ]
+    const { patient_insights: insights } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    expect(insights.lifetime_value).toBe(35000)
   })
 
   it('survives treatments without a service and periods with only appointments', () => {
@@ -216,7 +230,7 @@ describe('business analytics contracts', () => {
     ]
     const insights = generateBusinessInsights(treatments, [patient('p-1')], {
       workingDaysInPeriod: 2,
-      hoursPerDay: 4,
+      availableMinutesPerDay: 240,
     })
     expect(insights.operational_metrics.available_minutes_per_day).toBe(240)
     expect(insights.operational_metrics.average_treatment_minutes).toBe(60)

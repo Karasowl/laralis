@@ -1,6 +1,5 @@
 import { chooseGranularity, type Granularity } from '@/lib/calc/buckets'
 import { calculateCAC } from '@/lib/calc/marketing'
-import { calculatePercentageChange } from '@/lib/calc/metrics'
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { labelPoints, pointDays, skipEmptyStart } from '../panel/chart-points'
 import type { PeriodRange } from '../panel/panel-period'
@@ -41,13 +40,7 @@ export interface AcquisitionView {
   last: number
   /** The last point is the day, week or month of today, which is not over. */
   lastInProgress: boolean
-  /** Second half of the whole points against the first half, in percent. */
-  change: number | null
 }
-
-const MIN_POINTS_FOR_CHANGE = 4
-/** With fewer, one person more or less turns the growth around. */
-const MIN_PATIENTS_FOR_CHANGE = 5
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
@@ -63,12 +56,6 @@ export function buildAcquisitionView(
 
   const counts = real.map((point) => point.patients)
   const parts = pointDays(range, unit, counts.length).map((days) => coveredPart(days, unit))
-  const lastInProgress = range.to === formatDateToISO(now)
-  // A month that has just begun is not a month with few patients
-  const whole = counts.filter((_, index) => (
-    (parts[index] ?? 1) === 1 && !(lastInProgress && index === counts.length - 1)
-  ))
-  const half = Math.floor(whole.length / 2)
 
   const points: AcquisitionView['points'] = real.map(({ month, patients }) => ({ label: month, patients }))
   if (projected.length > 0 && points.length > 0) {
@@ -88,10 +75,7 @@ export function buildAcquisitionView(
     hasProjection: projected.length > 0,
     average: counts.length > 0 ? sum(counts) / sum(parts) : 0,
     last: counts[counts.length - 1] ?? 0,
-    lastInProgress,
-    change: whole.length < MIN_POINTS_FOR_CHANGE || sum(whole) < MIN_PATIENTS_FOR_CHANGE
-      ? null
-      : calculatePercentageChange(sum(whole.slice(-half)), sum(whole.slice(0, half))),
+    lastInProgress: range.to === formatDateToISO(now),
   }
 }
 
@@ -179,19 +163,6 @@ export function campaignsOfPeriod<T extends CampaignResult & { status: string }>
     campaign.revenueCents > 0 ||
     campaign.patientsCount > 0
   ))
-}
-
-export function totalCampaigns(campaigns: CampaignResult[]) {
-  const investmentCents = sum(campaigns.map((campaign) => campaign.investmentCents))
-  const revenueCents = sum(campaigns.map((campaign) => campaign.revenueCents))
-
-  return {
-    investmentCents,
-    revenueCents,
-    roi: investmentCents > 0 ? ((revenueCents - investmentCents) / investmentCents) * 100 : null,
-    /** Pesos that came back for each peso spent. */
-    roas: investmentCents > 0 ? revenueCents / investmentCents : null,
-  }
 }
 
 type ComparableCampaign<T> = T & { roi: number }

@@ -9,6 +9,8 @@ import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useDoubleTapGuard } from '@/components/pricing/use-double-tap-guard'
 import { Loading } from '@/components/ui/loading'
 import { usePermissions } from '@/hooks/use-permissions'
+import { PROPOSED_MARKUP_PCT, PROPOSED_PRICE_STEP_CENTS } from '@/lib/calc/tarifa'
+import { centsToPesos } from '@/lib/money'
 import { BasicsStep } from './BasicsStep'
 import { PriceStep } from './PriceStep'
 import { serviceFigures, type QuickService, type ServiceBasics } from './quick-service'
@@ -23,7 +25,7 @@ interface ServiceQuickWizardProps {
   onCancel: () => void
 }
 
-const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: '60' }
+const NEW_SERVICE: ServiceBasics = { name: '', minutes: '30', markup: String(PROPOSED_MARKUP_PCT) }
 
 /** Creates a service without leaving the treatment that needs it. */
 export function ServiceQuickWizard(props: ServiceQuickWizardProps) {
@@ -43,7 +45,9 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
 
   const [step, setStep] = useState<'basics' | 'recipe' | 'price'>('basics')
   const [basics, setBasics] = useState(NEW_SERVICE)
-  const [roundTo, setRoundTo] = useState(50)
+  const [roundTo, setRoundTo] = useState(centsToPesos(PROPOSED_PRICE_STEP_CENTS))
+  // The last one touched rules: the price that was typed, or the markup and the rounding
+  const [price, setPrice] = useState<string | null>(null)
   const [takenName, setTakenName] = useState<string>()
   const { idFor } = useNewId()
 
@@ -56,6 +60,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   }, [step])
 
   // When the role could not be read the API still decides
+  const canSetPrices = Boolean(roleError) || can('services.set_prices')
   if (!loadingRole && !roleError && !can('services.create')) return <WizardNotice onClose={onCancel}>{t('no_permission')}</WizardNotice>
   if (loadingRole || costs === undefined) return <Loading compact message={t('loading')} />
   if (costs === null) {
@@ -68,7 +73,7 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
   }
   if (costs.missing) return <WizardNotice onClose={onCancel}>{t('costs_hidden')}</WizardNotice>
 
-  const service: QuickService = { basics, quantities: recipe.quantities, roundTo }
+  const service: QuickService = { basics, quantities: recipe.quantities, roundTo, price }
   const figures = serviceFigures(service, recipe.catalog?.ok ? recipe.catalog.data : [], costs.perMinuteCents)
 
   return (
@@ -78,8 +83,10 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
         <BasicsStep
           basics={basics}
           takenName={takenName}
+          canSetPrices={canSetPrices}
           onCancel={onCancel}
           onNext={(typed) => {
+            if (typed.markup !== basics.markup) setPrice(null)
             setBasics(typed)
             setStep('recipe')
           }}
@@ -99,8 +106,13 @@ function WizardSteps({ onDone, onCancel }: ServiceQuickWizardProps) {
         <PriceStep
           service={service}
           figures={figures}
+          canSetPrices={canSetPrices}
           idFor={idFor}
-          onRoundTo={setRoundTo}
+          onPrice={setPrice}
+          onRoundTo={(pesos) => {
+            setRoundTo(pesos)
+            setPrice(null)
+          }}
           onBack={() => setStep('recipe')}
           onCreated={({ id, name }) => onDone({ value: id, label: name })}
           onNameTaken={() => {

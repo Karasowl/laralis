@@ -106,7 +106,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const { id, stored } = await resolveSentId('fixed_costs', received.sentId, received.clinicId);
       if (stored) return NextResponse.json({ data: normalizeFixedCostRecord(stored) });
 
-      const data = await createFixedCostInConvex(id, row);
+      const data = await createFixedCostInConvex(id, {
+        ...row,
+        ...received.payment,
+        effective_from: received.effectiveFrom ?? null,
+        previous_amounts: [],
+      });
       return NextResponse.json({ data, message: 'Fixed cost created successfully' }, { status: 201 });
     }
 

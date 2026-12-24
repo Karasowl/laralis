@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
@@ -17,24 +17,30 @@ interface CategoryModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   categories: CategoryRow[]
+  /** A name that makes sense in this list, to show in the empty field */
+  example?: string
   /** The categories could not be read, so an empty list does not mean that there are none */
   loadFailed?: boolean
   onRetry?: () => void
   onCreateCategory: (name: string) => Promise<boolean>
+  /** It was created and the person was still in this window, so the form behind can choose it */
+  onCreated?: (name: string) => void
   onUpdateCategory: (id: string, name: string) => Promise<boolean>
   onDeleteCategory: (id: string) => Promise<boolean>
 }
 
 const keyOf = ({ id, code, name }: CategoryRow) => id || code || name
 
-/** Services, supplies and expenses use it, each one with its own categories. */
+/** Services, supplies, assets and fixed costs use it, each one with its own categories. */
 export function CategoryModal({
   open,
   onOpenChange,
   categories,
+  example,
   loadFailed = false,
   onRetry,
   onCreateCategory,
+  onCreated,
   onUpdateCategory,
   onDeleteCategory,
 }: CategoryModalProps) {
@@ -45,8 +51,11 @@ export function CategoryModal({
   const labelOf = useCategoryLabeler(categories)
   const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  // Each time that the window opens or closes it is another one
+  const opening = useRef({})
 
   useEffect(() => {
+    opening.current = {}
     setName('')
     setProblem(null)
   }, [open])
@@ -64,7 +73,13 @@ export function CategoryModal({
   const create = async () => {
     const wrong = nameProblem(name)
     setProblem(wrong)
-    if (!wrong && !isTaken(name) && (await onCreateCategory(name.trim()))) onOpenChange(false)
+    if (wrong || isTaken(name)) return
+    const askedFrom = opening.current
+    const created = await onCreateCategory(name.trim())
+    // Whoever closed it without waiting may be doing something else by now
+    if (!created || opening.current !== askedFrom) return
+    onCreated?.(name.trim())
+    onOpenChange(false)
   }
 
   return (
@@ -88,7 +103,7 @@ export function CategoryModal({
               setName(event.target.value)
               setProblem(null)
             }}
-            placeholder={t('categoryNamePlaceholder')}
+            placeholder={example ?? t('categoryNamePlaceholder')}
             error={fieldError(problem ?? undefined)}
             className="h-11"
           />

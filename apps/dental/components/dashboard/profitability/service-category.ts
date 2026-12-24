@@ -1,10 +1,11 @@
-import { AlertTriangle, Gem, Package, Star, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, Gem, Info, Package, Star, type LucideIcon } from 'lucide-react'
 import type { ServiceROI } from '@/app/api/analytics/service-roi/route'
 
 export type ServiceCategory = ServiceROI['category']
 
 /** One that earns nothing is never worth keeping as it is, no matter how often it is done. */
 export function categoryOf(service: ServiceROI): ServiceCategory {
+  if (service.category === 'few_sales') return 'few_sales'
   return service.avg_profit_per_sale_cents > 0 ? service.category : 'review'
 }
 
@@ -16,7 +17,7 @@ interface CategoryStyle {
 }
 
 /** Order of the matrix. The colors keep enough contrast in light and dark. */
-export const SERVICE_CATEGORIES: ServiceCategory[] = ['star', 'gem', 'volume', 'review']
+export const SERVICE_CATEGORIES: ServiceCategory[] = ['star', 'gem', 'volume', 'review', 'few_sales']
 
 export const CATEGORY_STYLES: Record<ServiceCategory, CategoryStyle> = {
   star: {
@@ -42,5 +43,11 @@ export const CATEGORY_STYLES: Record<ServiceCategory, CategoryStyle> = {
     badge: 'border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
     border: 'border-red-200 dark:border-red-900',
     title: 'text-red-700 dark:text-red-400',
+  },
+  few_sales: {
+    icon: Info,
+    badge: 'border-transparent bg-muted text-foreground',
+    border: 'border-border',
+    title: 'text-foreground',
   },
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DashboardAggregator } from '@/hooks/use-dashboard'
+import type { ComparedPeriods } from '@/lib/calc/comparison'
 import { RecentActivity } from '../RecentActivity'
 import type { ChartGranularity } from '../RevenueChart'
 import { PanelBlock } from './PanelBlock'
@@ -12,13 +13,12 @@ import { PeriodOverview } from './PeriodOverview'
 import type { ServiceMetric } from './service-slices'
 import { useBreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
-import type { PanelComparison } from './use-panel-filters'
 import { usePanelQuery } from './use-panel-query'
 
 interface OverviewTabProps {
   clinicId: string
   range: PeriodRange
-  comparison: PanelComparison | null
+  comparison: ComparedPeriods | null
   granularity: ChartGranularity
   onGranularityChange: (granularity: ChartGranularity) => void
   access: PanelAccess

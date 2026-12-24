@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { reloadOnFailure } from '@/app/assets/use-dialog-save'
-import { hasDiscount } from '@/app/services/components/service-row'
+import { hasDiscount, hasOwnDiscount } from '@/app/services/components/service-row'
 import type { DiscountType } from '@/components/pricing/service-price'
 import { useSwrCrud } from './use-swr-crud'
 
@@ -23,6 +23,7 @@ export interface Service {
   discount_type?: DiscountType | null
   discount_value?: number | string | null
   discount_reason?: string | null
+  discount_is_general?: boolean | null
   /** Costs of today, worked out by the API */
   fixed_cost_cents: number
   variable_cost_cents: number
@@ -82,10 +83,15 @@ export function useServices(_options: UseServicesOptions = {}) {
     [updateService]
   )
 
-  /** Returns true when every service took the discount. Trying again is safe. */
+  /**
+   * Puts the discount in every service without one of its own, or takes off all the ones there are.
+   * Returns true when it was saved in all of them. Trying again is safe.
+   */
   const applyDiscountToAll = useCallback(async (all: Service[], discount: ServiceDiscount): Promise<boolean> => {
-    // The same ones that the window counts before taking the discount off
-    const services = discount.type === 'none' ? all.filter(hasDiscount) : all
+    // The same ones that the window counts
+    const isRemoval = discount.type === 'none'
+    const services = all.filter((service) => (isRemoval ? hasDiscount(service) : !hasOwnDiscount(service)))
+    const fields = { ...discountFields(discount), ...(!isRemoval && { discount_is_general: true }) }
     const failed: Service[] = []
     for (let start = 0; start < services.length; start += DISCOUNTS_AT_ONCE) {
       await Promise.all(services.slice(start, start + DISCOUNTS_AT_ONCE).map(async (service) => {
@@ -93,7 +99,7 @@ export function useServices(_options: UseServicesOptions = {}) {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ ...discountFields(discount), clinic_id: service.clinic_id }),
+          body: JSON.stringify({ ...fields, clinic_id: service.clinic_id }),
         }).catch(() => null)
         if (!response?.ok) failed.push(service)
       }))

@@ -19,6 +19,7 @@ import {
 import { ExpensePurchaseFields } from './ExpensePurchaseFields'
 import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
 import { RemoteSelectField } from './RemoteSelectField'
+import { RepeatedAmountNotice } from './RepeatedAmountNotice'
 import { useExpenseLabels } from './useExpenseLabels'
 import type { FailedLists } from './useExpenseOptions'
 
@@ -76,6 +77,11 @@ export function ExpenseForm({
 
   return (
     <div className="space-y-6" onWheel={leaveNumberOnWheel}>
+      {expense?.asset && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
+          {tRoot('expenses.form.boughtAsset', { name: expense.asset.name })}
+        </p>
+      )}
       <FormSection title={t('form.sections.basic')}>
         <FormGrid columns={2}>
           <Controller
@@ -104,17 +110,22 @@ export function ExpenseForm({
             control={form.control}
             name="amount_pesos"
             render={({ field, fieldState }) => (
-              <InputField
-                ref={field.ref}
-                type="number"
-                label={t('form.fields.amount')}
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                // Without limits, so the browser does not answer first in its own words
-                step="any"
-                error={fieldError(fieldState.error?.message)}
-                required
-              />
+              <div>
+                <InputField
+                  ref={field.ref}
+                  type="number"
+                  label={t('form.fields.amount')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  // Without limits, so the browser does not answer first in its own words
+                  step="any"
+                  error={fieldError(fieldState.error?.message)}
+                  required
+                />
+                {expense?.is_recurring && form.watch('is_recurring') && (
+                  <RepeatedAmountNotice expense={expense} amount={field.value} />
+                )}
+              </div>
             )}
           />
           <Controller
@@ -288,6 +299,7 @@ export function ExpenseForm({
         supplyOptions={withCurrent(supplyOptions, expense?.related_supply_id, expense?.supply?.name ?? keptLink)}
         onRetrySupplies={failedLists.supplies}
         canCreateAsset={!expense}
+        arrivalPending={expense?.arrival_pending}
       />
     </div>
   )

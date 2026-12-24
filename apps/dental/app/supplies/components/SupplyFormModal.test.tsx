@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Supply } from '@/lib/types'
 import { SupplyFormModal } from './SupplyFormModal'
 
@@ -60,6 +60,29 @@ describe('SupplyFormModal', () => {
     expect(onSave.mock.calls[1][0]).toEqual({ price_pesos: 200, stock_quantity: 0 })
   })
 
+  it('leaves the stock empty while nobody has counted it, so a zero is only stored when somebody writes it', async () => {
+    const { show } = openForm(null)
+    type('form.name', 'Eyector')
+    type('form.presentation', 'Bolsa')
+    type('form.price', '85')
+    expect([field('inventory.stockQuantity').value, field('inventory.stockQuantity').placeholder]).toEqual(['', 'supplies.inventory.notCounted'])
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0].stock_quantity).toBeUndefined()
+
+    show({ open: false, supply: null })
+    show({ open: true, supply: { ...gloves, stock_quantity: 0 } })
+    expect(field('inventory.stockQuantity').value).toBe('')
+    type('form.price', '200')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+    expect(onSave.mock.calls[1][0]).toEqual({ price_pesos: 200 })
+    type('inventory.stockQuantity', '0')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3))
+    expect(onSave.mock.calls[2][0]).toEqual({ price_pesos: 200, stock_quantity: 0 })
+  })
+
   it('completes a supply that was stored without portions, which the recipes count as $0, and without category', async () => {
     openForm({ ...gloves, portions: null, category: null } as unknown as Supply)
     type('form.price', '200')
@@ -100,6 +123,57 @@ describe('SupplyFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'supplies.form.save', hidden: true }))
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     expect(onSave.mock.calls[0][0]).toEqual({ price_pesos: 200, ...(stored && { category: chosen }) })
+  })
+
+  describe('while a category is still being saved, and the person goes on with another supply', () => {
+    const latex = { id: 'latex', clinic_id: 'norte', name: 'latex', display_name: 'Látex' }
+    const lists = [categories.rows, categories.shownRows] as object[][]
+    let arrive: (saved: boolean) => void = () => {}
+    const waiting = () => new Promise<boolean>((resolve) => { arrive = resolve })
+    const closeWindow = async () => {
+      fireEvent.keyDown(screen.getByLabelText('categoryName'), { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByLabelText('categoryName')).toBeNull())
+    }
+    const savedAfterwards = async () => {
+      await act(async () => arrive(true))
+      type('form.price', '200')
+      save()
+      await waitFor(() => expect(onSave).toHaveBeenCalled())
+      return onSave.mock.calls[0][0]
+    }
+
+    beforeEach(() => lists.forEach((rows) => rows.push(latex)))
+    afterEach(() => lists.forEach((rows) => rows.pop()))
+
+    it('a new one does not take the place of the category of the other supply', async () => {
+      vi.spyOn(categories, 'createCategory').mockImplementation(waiting)
+      const { show } = openForm(gloves, true)
+      fireEvent.click(screen.getByText('services.manage_categories'))
+      type('categoryName', 'Endodoncia')
+      fireEvent.click(screen.getByRole('button', { name: 'addCategory' }))
+      await waitFor(() => expect(categories.createCategory).toHaveBeenCalled())
+      await closeWindow()
+      show({ open: false, supply: gloves })
+      show({ open: true, supply: { ...gloves, id: 'masks', category: 'Bioseguridad' } })
+      expect(await savedAfterwards()).toEqual({ price_pesos: 200 })
+    })
+
+    it.each([
+      ['stays with its own category', 'Bioseguridad', { price_pesos: 200 }],
+      ['takes the new name when it had the old one', 'Látex', { price_pesos: 200, category: 'Nitrilo' }],
+    ])('and one is renamed, the other supply %s', async (_name, category, sent) => {
+      vi.spyOn(categories, 'updateCategory').mockImplementation(waiting)
+      const { show } = openForm({ ...gloves, category: 'Látex' }, true)
+      fireEvent.click(screen.getByText('services.manage_categories'))
+      fireEvent.click(screen.getByRole('button', { name: 'edit: Látex' }))
+      fireEvent.change(screen.getByLabelText('edit: Látex', { selector: 'input' }), { target: { value: 'Nitrilo' } })
+      fireEvent.click(screen.getByRole('button', { name: 'update' }))
+      await waitFor(() => expect(categories.updateCategory).toHaveBeenCalled())
+      await closeWindow()
+      show({ open: false, supply: gloves })
+      show({ open: true, supply: { ...gloves, id: 'masks', category } })
+      expect(await savedAfterwards()).toEqual(sent)
+    })
   })
 
   it('says that the categories could not be read, in the form and in their window, and reads them again', () => {

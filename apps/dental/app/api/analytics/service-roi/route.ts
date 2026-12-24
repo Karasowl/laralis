@@ -110,6 +110,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         gem: t('categories.gem'),
         volume: t('categories.volume'),
         review: t('categories.review'),
+        few_sales: t('categories.few_sales'),
       },
     }
 

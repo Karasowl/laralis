@@ -4,11 +4,18 @@ import type { PeriodRange } from './panel-period'
 const DAY_MS = 86_400_000
 
 /** "1–31 may 2026", in the language of the screen. */
-export function formatPeriod(range: PeriodRange, locale: string): string {
+export function formatPeriod(range: PeriodRange, locale: string, withYear = true): string {
   const from = parseLocalDate(range.from)
   const to = parseLocalDate(range.to)
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return ''
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(from, to)
+  const format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: withYear ? 'numeric' : undefined }
+  return new Intl.DateTimeFormat(locale, format).formatRange(from, to)
+}
+
+/** The other period of a comparison. Its year is only written when it is not the one on screen. */
+export function formatComparedPeriod(other: PeriodRange, current: PeriodRange, locale: string): string {
+  const isSameYear = [other.from, other.to].every((day) => day.slice(0, 4) === current.to.slice(0, 4))
+  return formatPeriod(other, locale, !isSameYear)
 }
 
 /** Minutes as "2h 15m". With `short`, whole hours lose the "0m". */

@@ -1,14 +1,16 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { AlertCircle, TrendingUp } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { NewPatientGrowth } from '@/lib/calc/acquisition-trend'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
 import { HelpTip } from '../panel/HelpTip'
 import { KeyboardChart } from '../panel/KeyboardChart'
+import { formatComparedPeriod } from '../panel/period-text'
 import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
 import type { AcquisitionView } from './marketing-view'
 
@@ -26,11 +28,25 @@ function trendOf(change: number | null): { key: string; tone: Tone } | null {
   return { key: 'declining', tone: 'bad' }
 }
 
-export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
+interface AcquisitionTrendsChartProps {
+  view: AcquisitionView
+  /** Against the previous period. Null when there is none, as in all time. */
+  growth: NewPatientGrowth | null
+  /** The period goes by, so the growth only looks at its days until today. */
+  isOpen?: boolean
+}
+
+/** Room for two lines on a phone, so the three numbers stay at the same height. */
+const TILE_LABEL = 'flex min-h-8 items-end justify-center gap-1.5 text-xs text-muted-foreground sm:min-h-5 sm:text-sm'
+
+export function AcquisitionTrendsChart({ view, growth, isOpen = false }: AcquisitionTrendsChartProps) {
+  const locale = useLocale()
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
   const tPeriod = useTranslations('filters.datePresets')
-  const { change, unit } = view
+  const tCompared = useTranslations('dashboardComponents.periodMetrics')
+  const { unit } = view
+  const change = growth?.change ?? null
   const trend = trendOf(change)
   const isEmpty = !view.points.some((point) => point.patients)
 
@@ -123,21 +139,28 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
         </div>
 
         <dl className="grid grid-cols-3 gap-2 border-t pt-4 text-center sm:gap-4">
-          <div className="flex min-w-0 flex-col justify-between">
-            <dt className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+          <div className="min-w-0">
+            <dt className={TILE_LABEL}>
               {t('growth_rate')}
               <HelpTip label={t('growth_rate')}>{t('growth_rate_help')}</HelpTip>
             </dt>
             <dd className={cn('text-lg font-bold tabular-nums sm:text-2xl', TEXT_TONES[trend?.tone ?? 'neutral'])}>
               {change === null ? tCommon('notAvailable') : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
             </dd>
+            {growth && (
+              <dd className="text-balance text-xs text-muted-foreground">
+                {tCompared(isOpen ? 'comparedUntilToday' : 'comparedWith', {
+                  dates: formatComparedPeriod(growth.previous, growth.current, locale),
+                })}
+              </dd>
+            )}
           </div>
-          <div className="flex min-w-0 flex-col justify-between">
-            <dt className="text-xs text-muted-foreground sm:text-sm">{t(`average_by_${unit}`)}</dt>
+          <div className="min-w-0">
+            <dt className={TILE_LABEL}>{t(`average_by_${unit}`)}</dt>
             <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.average.toFixed(1)}</dd>
           </div>
-          <div className="flex min-w-0 flex-col justify-between">
-            <dt className="text-xs text-muted-foreground sm:text-sm">
+          <div className="min-w-0">
+            <dt className={TILE_LABEL}>
               {view.lastInProgress ? tPeriod(CURRENT_POINT[unit]) : t(`last_${unit}`)}
             </dt>
             <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.last}</dd>

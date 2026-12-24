@@ -1,6 +1,8 @@
 /** The clinic's numbers, as the part of Lara's system prompt that changes with every question */
 import { formatCurrency } from '@/lib/money'
+import type { Capacity } from '../snapshot/capacity'
 import type { Appointment, ClinicOverview, VisibleTotals } from '../snapshot/overview'
+import { round2 } from '../snapshot/rows'
 import type { ServiceCost } from '../snapshot/service-costs'
 
 type Money = (cents: number) => string
@@ -12,19 +14,19 @@ export const label = (value: string) => value.replace(/\s+/g, ' ').trim().slice(
 
 function periodsSection({ periods, sees }: ClinicOverview, money: Money): string {
   if (!periods) return ''
-  const columns = [periods.this_month, periods.last_month, periods.last_30_days]
+  const columns = [periods.this_month, periods.last_month_same_days, periods.last_month, periods.last_30_days]
   const row = (name: string, value: (totals: VisibleTotals) => string | number | undefined) =>
     `| ${name} | ${columns.map((totals) => value(totals) ?? '').join(' | ')} |`
   const amount = (value: number | undefined) => (value === undefined ? undefined : money(value))
 
   const lines = [
-    '| | This month | Last month | Last 30 days |',
-    '|---|---|---|---|',
+    '| | This month | Last month until the same day | Last month | Last 30 days |',
+    '|---|---|---|---|---|',
     row('Dates', (totals) => `${totals.from} to ${totals.to}`),
   ]
   if (sees.finances) {
     lines.push(
-      row('Income (money received)', (totals) => amount(totals.income_cents)),
+      row('Income (money received, by treatment date)', (totals) => amount(totals.income_cents)),
       row('Billed (price of completed treatments)', (totals) => amount(totals.billed_cents)),
       row('Billed and not collected yet', (totals) => amount(totals.uncollected_cents)),
       row('Materials of the completed treatments', (totals) => amount(totals.materials_cents)),
@@ -49,7 +51,7 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
   if (sees.patients) {
     lines.push(
       row('Patients attended', (totals) => totals.patients?.attended),
-      row('New patients (first appointment)', (totals) => totals.patients?.new)
+      row('New patients (first completed treatment)', (totals) => totals.patients?.new)
     )
   }
 
@@ -103,6 +105,9 @@ function appointmentLine(item: Appointment, money: Money): string {
   return `- ${item.date} ${item.time ?? 'no time'}: ${label(item.patient)}, ${label(item.service)}, ${state}${payment}`
 }
 
+const patientsPerDay = ({ visits, work_days }: Capacity) =>
+  ` Patients per day: ${round2(visits / work_days)} (visits ${visits} / work days so far ${work_days}). A visit is one patient on one day, so whoever came on 5 days counts 5 times.`
+
 export function buildOverviewPrompt(overview: ClinicOverview): string {
   const money: Money = (cents) => formatCurrency(cents, overview.clinic)
   const { schedule, capacity, fixed_costs: fixed, break_even: even, services, patients, appointments, supplies, sees } = overview
@@ -130,7 +135,7 @@ export function buildOverviewPrompt(overview: ClinicOverview): string {
         ? `### WORK SCHEDULE\n${schedule.work_days} days a month x ${schedule.hours_per_day} hours x ${schedule.productivity_pct}% productive = ${Math.round(schedule.effective_minutes)} productive minutes a month.`
         : '### WORK SCHEDULE\nNot configured yet, so there is no cost per minute.'),
     capacity &&
-      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the working time of the month so far went into completed treatments (${capacity.used_minutes} of ${Math.round(capacity.available_minutes)} minutes).`,
+      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the productive time of the month so far went into completed treatments (${capacity.used_minutes} of ${capacity.available_minutes} productive minutes).${sees.patients ? patientsPerDay(capacity) : ''}`,
     fixed &&
       [
         '### MONTHLY FIXED COSTS',

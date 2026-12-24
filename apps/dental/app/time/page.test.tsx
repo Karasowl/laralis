@@ -69,6 +69,19 @@ describe('Time screen', () => {
     expect(screen.queryByText('fixed_costs_missing')).not.toBeNull()
   })
 
+  it('says that the marked weekdays are not the written days, for who saved them like that', () => {
+    const manual = { monday: true, tuesday: false, wednesday: true, thursday: false, friday: true, saturday: false, sunday: false }
+    const settings = (work_days: number) => ({
+      work_days, hours_per_day: 8, real_pct: 80, working_days_config: { manual, detected: null, useHistorical: false },
+    })
+    time.current = { ...time.current, settings: settings(22) }
+    const { rerender } = render(<TimeSettingsPage />)
+    expect(screen.queryByText('days_differ')).not.toBeNull()
+    time.current = { ...time.current, settings: settings(13) }
+    rerender(<TimeSettingsPage />)
+    expect(screen.queryByText('days_differ')).toBeNull()
+  })
+
   it('does not say it when there are costs, nor when they are not known', () => {
     const { rerender } = render(<TimeSettingsPage />)
     expect(screen.queryByText('fixed_costs_missing')).toBeNull()

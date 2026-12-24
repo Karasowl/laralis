@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
 import { ProfitBreakdownCard } from './ProfitBreakdownCard'
@@ -17,6 +17,21 @@ describe('ProfitBreakdownCard', () => {
 
     expect(screen.getByText('realBelowTheoretical')).toBeTruthy()
     expect(screen.queryByText('realAboveTheoretical')).toBeNull()
+  })
+
+  it('explains when a payment counts, next to the money that came in', () => {
+    render(<ProfitBreakdownCard data={answer(500_000, 800_000, 40_000)} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'revenue' }))
+    expect(screen.getByText('revenueTooltip')).toBeTruthy()
+  })
+
+  it('says which days the configured costs are of', () => {
+    const { rerender } = render(<ProfitBreakdownCard data={answer(500_000, 800_000, 40_000)} />)
+    expect(screen.getByText('theoreticalProfitUntilToday')).toBeTruthy()
+
+    rerender(<ProfitBreakdownCard data={answer(500_000, 800_000, 40_000)} isFinished />)
+    expect(screen.getByText('theoreticalProfitSubtitle')).toBeTruthy()
   })
 
   // The configured costs of the period are there before anything happens in it

@@ -53,19 +53,23 @@ export async function isSupplyNameTaken(clinicId: string, name: string, current?
   return rows.some((row) => fold(row.name) === fold(name))
 }
 
+/** Whoever writes how much there is has counted it, also when there is none */
+const countedBy = ({ stock_quantity }: SupplyChanges) => (stock_quantity === undefined ? {} : { stock_counted: true })
+
 export async function createSupply(clinicId: string, input: SupplyInput, sentId?: string): Promise<SupplyRecord> {
   const now = new Date().toISOString()
   // The supply of another clinic may have the id that was sent, and it must not be written over
   const isFree = sentId && !(await getConvexDocumentByLegacyId('supplies', sentId))
   const id = isFree ? sentId : crypto.randomUUID()
   // Column defaults Postgres used to apply
-  const row = { stock_quantity: 0, min_stock_alert: 10, ...input, id, clinic_id: clinicId, created_at: now, updated_at: now }
+  const defaults = { stock_quantity: 0, min_stock_alert: 10 }
+  const row = { ...defaults, ...input, ...countedBy(input), id, clinic_id: clinicId, created_at: now, updated_at: now }
   await upsertConvexDocumentByLegacyId('supplies', id, row)
   return presentSupply(row)
 }
 
 export async function updateSupply(id: string, current: SupplyRecord, edited: SupplyChanges): Promise<SupplyRecord> {
-  const changes = { ...edited, updated_at: new Date().toISOString() }
+  const changes = { ...edited, ...countedBy(edited), updated_at: new Date().toISOString() }
   await patchConvexDocumentByLegacyId('supplies', id, changes)
   return presentSupply({ ...current, ...changes })
 }

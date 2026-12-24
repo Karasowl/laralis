@@ -2,6 +2,9 @@
  * Summary of the clinic that Lara gets with every question, already limited to what the
  * person may see on the screens. A part they cannot see is left out, not sent as zero.
  */
+import { stockStatus, type StockStatus } from '@/app/supplies/components/supply-row'
+import { sameDays } from '@/lib/calc/comparison'
+import type { Supply } from '@/lib/types'
 import { categoryPath, isExpenseCategory } from '../actions/plan'
 import type { ClinicDataLoader } from '../data-tools'
 import { breakEven, type BreakEven } from './break-even'
@@ -37,7 +40,13 @@ export interface ClinicOverview {
   today: string
   clinic: { id: string; name: string; currency: string; locale: string }
   sees: { finances: boolean; expenses: boolean; treatments: boolean; patients: boolean }
-  periods: { this_month: VisibleTotals; last_month: VisibleTotals; last_30_days: VisibleTotals } | null
+  periods: {
+    this_month: VisibleTotals
+    /** What the panel compares this month with while it goes by. */
+    last_month_same_days: VisibleTotals
+    last_month: VisibleTotals
+    last_30_days: VisibleTotals
+  } | null
   schedule?: Schedule | null
   capacity?: Capacity
   fixed_costs?: {
@@ -128,17 +137,26 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
   }))
 
   const month = monthRange(today)
+  const lastMonth = previousMonth(today)
   const recent = lastDays(today, 30)
   const sees = { finances, expenses, treatments: seesTreatments, patients: seesPatients }
   const totals = (range: DateRange) => visible(periodTotals({ treatments: named, expenses: expenseRows }, range, today), sees)
   const fixed = monthlyFixedCosts(costs)
+  // The same warnings as the Supplies screen
+  const suppliesWith = (status: StockStatus) =>
+    supplies.filter((row) => stockStatus(row as Partial<Supply>) === status).map((row) => nameOf(row))
 
   return {
     today,
     clinic,
     sees,
     periods: Object.values(sees).some(Boolean)
-      ? { this_month: totals(month), last_month: totals(previousMonth(today)), last_30_days: totals(recent) }
+      ? {
+          this_month: totals(month),
+          last_month_same_days: totals(sameDays(month, lastMonth, today).previous),
+          last_month: totals(lastMonth),
+          last_30_days: totals(recent),
+        }
       : null,
     ...(seesSettings && { schedule: clinicSchedule(costs.timeSettings) }),
     ...(finances && { capacity: capacityIn(month, named, costs.timeSettings, today) }),
@@ -160,13 +178,8 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
     ...(seesSupplies && {
       supplies: {
         total: supplies.length,
-        out: supplies.filter((row) => (Number(row.stock_quantity) || 0) <= 0).map((row) => nameOf(row)),
-        low: supplies
-          .filter((row) => {
-            const stock = Number(row.stock_quantity) || 0
-            return stock > 0 && stock <= Number(row.min_stock_alert ?? 10)
-          })
-          .map((row) => nameOf(row)),
+        out: suppliesWith('out'),
+        low: suppliesWith('low'),
       },
     }),
     ...(categories && {

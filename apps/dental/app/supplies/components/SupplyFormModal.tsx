@@ -19,7 +19,7 @@ import { costPerPortion } from '@/lib/calc/variable';
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money';
 import type { Supply } from '@/lib/types';
 import { zSupplyForm } from '@/lib/zod';
-import { DEFAULT_MIN_STOCK } from './supply-row';
+import { DEFAULT_MIN_STOCK, isStockCounted } from './supply-row';
 import type { SupplyCategories } from './use-supply-categories';
 
 export type SupplyChanges = z.output<typeof zSupplyForm>;
@@ -47,7 +47,8 @@ const toFormValues = (supply: Supply | null, usualCategory: string): SupplyFormV
   price_pesos: supply ? centsToPesos(supply.price_cents) : '',
   // Without them it costs $0 in every recipe, so the form asks for them instead of proposing a number
   portions: supply ? supply.portions || '' : 1,
-  stock_quantity: supply?.stock_quantity ?? 0,
+  // Empty while nobody has counted it, so writing a zero means that there is none left
+  stock_quantity: supply && isStockCounted(supply) ? supply.stock_quantity ?? 0 : '',
   min_stock_alert: supply?.min_stock_alert ?? DEFAULT_MIN_STOCK,
 });
 
@@ -69,22 +70,27 @@ export function SupplyFormModal({
   }, [open]);
 
   const saveAndClose = useDialogSave(open, onSave, onClose);
+  const isCounted = Boolean(supply && isStockCounted(supply));
   const save = (sent: SupplyChanges) => {
     if (!supply) return saveAndClose(sent);
     // The form fills in the usual category when there is none, and saving stores what it shows
     const stored = { ...toFormValues(supply, categories.usual), category: supply.category };
+    // Erasing what was counted leaves a zero, as its placeholder says
+    const wanted = isCounted ? { ...sent, stock_quantity: sent.stock_quantity ?? 0 } : sent;
     // A purchase may also have changed the stock while the form was open
-    return saveAndClose(changedValues(sent, stored, form.getValues()));
+    return saveAndClose(changedValues(wanted, stored, form.getValues()));
   };
 
-  const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
+  const [typedPrice, typedPortions] = form.watch(['price_pesos', 'portions']);
   const priceCents = pesosToCents(Number(typedPrice) || 0);
   const portions = Number(typedPortions) || 0;
 
   const changeCategory = async (id: string, moveTo: string, change: () => Promise<boolean>) => {
     const row = categories.rows.find((known) => known.id === id);
     const changed = await change();
-    if (changed && row && ownNames(row, categories.rows).includes(String(category))) form.setValue('category', moveTo);
+    // The one that the form has now: while it was saved the person may have opened another supply
+    const chosen = String(form.getValues('category'));
+    if (changed && row && ownNames(row, categories.rows).includes(chosen)) form.setValue('category', moveTo);
     if (changed) onCategoriesMoved();
     return changed;
   };
@@ -162,7 +168,7 @@ export function SupplyFormModal({
             <FormGrid columns={2}>
               {input('stock_quantity', t('supplies.inventory.stockQuantity'), {
                 ...number,
-                placeholder: '0',
+                placeholder: isCounted ? '0' : t('supplies.inventory.notCounted'),
                 helperText: t('supplies.inventory.stockHelp'),
               })}
               {input('min_stock_alert', t('supplies.inventory.minAlert'), {
@@ -192,11 +198,8 @@ export function SupplyFormModal({
         categories={categories.shownRows}
         loadFailed={categories.failed}
         onRetry={categories.retry}
-        onCreateCategory={async (name) => {
-          const created = await categories.createCategory(name);
-          if (created) form.setValue('category', name);
-          return created;
-        }}
+        onCreateCategory={categories.createCategory}
+        onCreated={(name) => form.setValue('category', name)}
         onUpdateCategory={(id, name) => changeCategory(id, name, () => categories.updateCategory(id, name))}
         onDeleteCategory={(id) => changeCategory(id, 'otros', () => categories.deleteCategory(id))}
       />

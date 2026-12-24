@@ -1,4 +1,5 @@
 import { idFrom } from '@/app/api/assets/sent-id'
+import { recipeChanges, type RecipeEntry } from '@/components/pricing/recipe'
 import { recipeCostCents, type RecipeLine } from '@/components/pricing/service-price'
 import { calculateTreatmentCost } from '@/lib/calc/variable'
 import {
@@ -9,7 +10,6 @@ import {
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
 import { readFixedCostPerMinuteCents, type ImportedRecord } from './clinic-costs'
-import type { RecipeEntry } from './service-input'
 
 export function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
   if (!row) return null
@@ -41,6 +41,17 @@ export function costOfService(estMinutes: unknown, costPerMinuteCents: number, r
     recipeCostCents(recipe)
   )
   return { fixed_cost_cents: fixedCostCents, variable_cost_cents: variableCostCents, total_cost_cents: baseCostCents }
+}
+
+/** What a service that is not stored yet costs today. */
+export async function costOfNewService(clinicId: string, estMinutes: unknown, recipe: RecipeEntry[]): Promise<number> {
+  const [costPerMinuteCents, supplies] = await Promise.all([
+    readFixedCostPerMinuteCents(clinicId),
+    listConvexDocumentsByClinic('supplies', clinicId) as Promise<ImportedRecord[]>,
+  ])
+  const suppliesById = byId(supplies)
+  const lines = recipe.map(({ supply_id, qty }) => ({ qty, supply: suppliesById.get(supply_id) }))
+  return costOfService(estMinutes, costPerMinuteCents, lines).total_cost_cents
 }
 
 /** Recipe lines of one service together with their supply. */
@@ -111,13 +122,23 @@ async function addRecipeRows(clinicId: string, serviceId: string, recipe: Recipe
 export const deleteRecipeRows = (rows: ImportedRecord[]) =>
   Promise.all(rows.map(recordId).filter(Boolean).map((id) => deleteConvexDocumentByLegacyId('service_supplies', id)))
 
-/** Writes only what is different and removes at the end, so a failure halfway never loses the recipe. */
-export async function replaceRecipe(clinicId: string, serviceId: string, recipe: RecipeEntry[]) {
+/**
+ * Writes only what is different and removes at the end, so a failure halfway never loses the recipe.
+ * With `before`, the recipe that the person had in front, it writes nothing and returns false when somebody
+ * else changed it meanwhile. Repeating a save whose answer got lost is not a change of somebody else.
+ */
+export async function replaceRecipe(
+  clinicId: string, serviceId: string, recipe: RecipeEntry[], before?: RecipeEntry[]
+): Promise<boolean> {
+  const rows = await listRecipeRows(serviceId)
+  const stored = rows.map((row) => ({ supply_id: String(row.supply_id), qty: Number(row.qty) || 0 }))
+  if (before && recipeChanges(before, stored).length > 0 && recipeChanges(recipe, stored).length > 0) return false
+
   const pending = new Map(recipe.map((line) => [line.supply_id, line]))
   const changed: Array<{ id: string; qty: number }> = []
   const leftOver: ImportedRecord[] = []
 
-  for (const row of await listRecipeRows(serviceId)) {
+  for (const row of rows) {
     const line = pending.get(String(row.supply_id))
     if (!line) {
       leftOver.push(row)
@@ -133,4 +154,5 @@ export async function replaceRecipe(clinicId: string, serviceId: string, recipe:
     addRecipeRows(clinicId, serviceId, Array.from(pending.values())),
   ])
   await deleteRecipeRows(leftOver)
+  return true
 }

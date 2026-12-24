@@ -13,7 +13,7 @@ export interface ProfitInput {
   variableCostsCents: number
   /** Registered expenses. */
   expensesCents: number
-  /** Planned fixed costs and depreciation for the days of the period. */
+  /** Planned fixed costs and depreciation for the days of the period that already went by. */
   configuredFixedCents: number
   depreciationCents: number
 }

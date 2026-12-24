@@ -107,7 +107,7 @@
         "frequency": {
           "monthly": "Monthly",
           "weekly": "Weekly",
-          "biweekly": "Every two weeks",
+          "biweekly": "Twice a month",
           "quarterly": "Quarterly",
           "yearly": "Yearly"
         },
@@ -128,7 +128,7 @@
         "record": "Say or type the name.",
         "category": "Say or type one of those you already have.",
         "gender": "Female, Male or Other.",
-        "frequency": "Monthly, Weekly, Every two weeks, Quarterly or Yearly.",
+        "frequency": "Monthly, Weekly, Twice a month, Quarterly or Yearly.",
         "type": "Service, Supply or Expense.",
         "presentation": "How it is sold. For example: box of 100 or 5 ml bottle.",
         "portions": "How many uses you get from what you buy. For example: 100.",

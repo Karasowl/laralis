@@ -80,10 +80,20 @@ describe('useServices', () => {
       expect(toast.success).not.toHaveBeenCalled()
     })
 
-    it('is applied to every one of them, also to the ones that already had another', async () => {
+    it('is applied to the ones without a discount, and respects the ones that somebody put by hand', async () => {
+      const { saved, bodies } = await apply({ type: 'percentage', value: 15 })
+      expect(saved).toEqual(['cleaning', 'old', 'nothing-off'])
+      expect(bodies[0]).toEqual({
+        discount_type: 'percentage', discount_value: 15, discount_reason: null, discount_is_general: true, clinic_id: 'A',
+      })
+      expect(toast.success).toHaveBeenCalledWith('discount_applied 3')
+    })
+
+    it('changes the one that it had put in all of them before', async () => {
+      all[1].discount_is_general = true
       const { saved } = await apply({ type: 'percentage', value: 15 })
-      expect(saved).toEqual(['cleaning', 'filling', 'old', 'extraction', 'nothing-off'])
-      expect(toast.success).toHaveBeenCalledWith('discount_applied 5')
+      expect(saved).toEqual(['cleaning', 'filling', 'old', 'nothing-off'])
+      expect((await apply({ type: 'none', value: 0 })).saved).toEqual(['filling', 'extraction'])
     })
   })
 })

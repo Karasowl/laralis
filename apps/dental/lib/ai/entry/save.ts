@@ -1,6 +1,9 @@
 /** What to send to save each record, the same way its screen does */
+import { toMonthlyCents } from '@/lib/calc/fixed-costs'
 import { calculateRequiredMargin } from '@/lib/calc/tarifa'
 import { toClinicDateISO } from '@/lib/date-utils'
+import { pesosToCents } from '@/lib/money'
+import type { FixedCostFrequency } from '@/lib/types'
 import type { EntityType } from '../contexts/EntityContextBuilder'
 
 export interface EntryValue {
@@ -16,19 +19,11 @@ export interface EntryRequest {
   body: Record<string, unknown>
 }
 
-/** Payments of each frequency in one month, as in the Fixed Costs screen */
-const PAYMENTS_A_MONTH: Record<string, number> = {
-  monthly: 1,
-  weekly: 52 / 12,
-  biweekly: 26 / 12,
-  quarterly: 1 / 3,
-  yearly: 1 / 12,
-}
-
 const CATEGORY_TYPES: Record<string, string> = { service: 'services', supply: 'supplies', expense: 'expenses' }
 
+/** What a fixed cost takes in a month, as its screen counts it. The person sees it before saving */
 export const monthlyCents = (pesos: number, frequency: string): number =>
-  Math.round(Math.round(pesos * 100) * (PAYMENTS_A_MONTH[frequency] ?? 1))
+  toMonthlyCents(pesosToCents(pesos), frequency as FixedCostFrequency)
 
 /** Same default as the Treatments form when the service has no cost */
 const DEFAULT_MARKUP_PCT = 60
@@ -83,16 +78,8 @@ export function entryRequest(entity: EntityType, data: EntryData, { clinicId, wo
     case 'asset':
       return { url: at('assets'), body: once }
     case 'fixedCost':
-      return {
-        url: at('fixed-costs'),
-        body: {
-          ...(requestId && { id: requestId }),
-          clinic_id: clinicId,
-          category: plain.category,
-          concept: plain.concept,
-          amount_cents: monthlyCents(Number(plain.amount_pesos), String(plain.frequency)),
-        },
-      }
+      // What is paid each time and how often. The endpoint works out the month, as it does for its screen
+      return { url: at('fixed-costs'), body: once }
     case 'expense':
       return { url: at('expenses'), body: { ...once, ...data.category?.detail } }
     case 'campaign':
