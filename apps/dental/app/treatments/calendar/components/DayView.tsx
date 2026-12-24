@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { hasOverlaps, toDaySchedule, type CalendarAppointment, type CalendarDay } from '../appointments'
+import { hasOverlaps, isRequest, toDaySchedule, type CalendarAppointment, type CalendarDay } from '../appointments'
 import { AddAppointment, FreeSpace, FreeSpaceSign } from './AddAppointment'
-import { AppointmentChip, AppointmentRow, AppointmentSigns } from './CalendarEvent'
+import { AppointmentChip, AppointmentRow, AppointmentSigns, StatusBadge } from './CalendarEvent'
 import { LoadingRows, OverlapNotice } from './CalendarNotices'
 
 export function DayView({ day }: { day: CalendarDay }) {
@@ -109,7 +109,8 @@ function SlotRow({ label, appointments, busyUntil, isHalfHour, freeSpace, classN
               <AppointmentSigns appointment={appointment} className="h-4 w-4" />
               {appointment.time && <span className="font-medium">{appointment.time}</span>}
               <span className="min-w-0 [overflow-wrap:anywhere]">{appointment.patientName || t('common.unknown')}</span>
-              <Badge variant="secondary" className="ml-auto whitespace-nowrap text-xs">
+              {isRequest(appointment) && <StatusBadge status="request" className="ml-auto" />}
+              <Badge variant="secondary" className={cn('whitespace-nowrap text-xs', !isRequest(appointment) && 'ml-auto')}>
                 {t('treatments.calendar.minutes', { count: appointment.minutes })}
               </Badge>
             </div>

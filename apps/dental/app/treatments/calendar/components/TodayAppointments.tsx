@@ -1,13 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Calendar, Clock, User } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { hasOverlaps, type CalendarAppointment, type CalendarDay } from '../appointments'
-import { getEditHref, StatusBadge } from './CalendarEvent'
+import { EventTarget, StatusBadge } from './CalendarEvent'
 import { LoadFailed, LoadingRows, OverlapNotice } from './CalendarNotices'
 
 interface TodayAppointmentsProps {
@@ -49,12 +48,11 @@ export function TodayAppointments({ day, failed, isRetrying, onRetry }: TodayApp
 
 function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
   const t = useTranslations()
-  const { id, time, minutes, patientName, serviceName, priceCents, status, hasOverlap } = appointment
+  const { time, minutes, patientName, serviceName, priceCents, status, hasOverlap } = appointment
 
   return (
-    <Link
-      href={getEditHref(id)}
-      prefetch={false}
+    <EventTarget
+      appointment={appointment}
       className={cn(
         'flex items-center justify-between gap-4 rounded-lg border p-3 transition-colors hover:bg-muted/50',
         hasOverlap && 'border-red-300 bg-red-50/50 dark:border-red-800 dark:bg-red-900/20'
@@ -85,6 +83,6 @@ function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
         <span className="text-sm font-medium">{formatCurrency(priceCents)}</span>
         <StatusBadge status={status} />
       </div>
-    </Link>
+    </EventTarget>
   )
 }

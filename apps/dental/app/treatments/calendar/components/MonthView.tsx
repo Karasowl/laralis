@@ -6,10 +6,11 @@ import { AlertTriangle, Plus } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { parseLocalDate } from '@/lib/date-utils'
 import { cn } from '@/lib/utils'
-import { hasOverlaps, type CalendarDay } from '../appointments'
+import { hasOverlaps, pickShown, type CalendarDay } from '../appointments'
 import { formatDay } from '../calendar-dates'
 import { CanAddContext } from './AddAppointment'
 import { AppointmentChip, AppointmentSigns, STATUS_STYLES } from './CalendarEvent'
+import { useDayCount } from './day-count'
 import { getDayTone } from './day-tone'
 import { DayPanel } from './DayPanel'
 
@@ -55,7 +56,7 @@ export function MonthView({ days, weekDays, isPhone }: MonthViewProps) {
       <DayPanel
         day={days.find(({ date }) => date === openDate)}
         open={isPanelOpen}
-        side={isPhone ? 'bottom' : 'right'}
+        isPhone={isPhone}
         onOpenChange={setIsPanelOpen}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
@@ -76,11 +77,12 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
   const t = useTranslations()
   const locale = useLocale()
   const canAdd = useContext(CanAddContext)
+  const countDay = useDayCount()
   const { date, isToday, appointments } = day
   const overlaps = hasOverlaps(day)
   const label = [
     formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long' }),
-    appointments && t('settings.calendar.appointmentsCount', { count: appointments.length }),
+    appointments && countDay(appointments),
     overlaps && t('treatments.calendar.overlapNotice'),
   ].filter(Boolean).join(', ')
 
@@ -122,7 +124,7 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
           <>
             <div className="flex flex-wrap items-center justify-center gap-0.5 md:hidden">
               {overlaps && <AlertTriangle aria-hidden className="h-2.5 w-2.5 shrink-0 text-red-500" />}
-              {appointments.slice(0, MAX_DOTS).map(({ id, status }) => (
+              {pickShown(appointments, MAX_DOTS).map(({ id, status }) => (
                 <span key={id} className={cn('h-1.5 w-1.5 shrink-0 rounded-full', STATUS_STYLES[status].dot)} />
               ))}
               {appointments.length > MAX_DOTS && (
@@ -131,7 +133,7 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
             </div>
 
             <div className="hidden space-y-1.5 md:block">
-              {appointments.slice(0, MAX_CHIPS).map((appointment) => (
+              {pickShown(appointments, MAX_CHIPS).map((appointment) => (
                 <AppointmentChip
                   key={appointment.id}
                   appointment={appointment}

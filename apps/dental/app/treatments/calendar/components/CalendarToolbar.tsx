@@ -5,7 +5,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { APPOINTMENT_STATUSES } from '../appointments'
+import { APPOINTMENT_STATUSES, type CalendarStatus } from '../appointments'
 import { formatPeriod } from '../calendar-dates'
 import { VIEW_MODES, type ViewMode } from '../calendar-query'
 import { STATUS_STYLES } from './CalendarEvent'
@@ -78,13 +78,20 @@ export function CalendarToolbar({ view, dates, onStep, onToday, onViewChange }: 
   )
 }
 
+interface StatusLegendProps {
+  view: ViewMode
+  showRequests: boolean
+  showOverlap: boolean
+}
+
 /** What each sign means. The month on a phone only has room for dots, the rest carries the icons */
-export function StatusLegend({ view, showOverlap }: { view: ViewMode; showOverlap: boolean }) {
+export function StatusLegend({ view, showRequests, showOverlap }: StatusLegendProps) {
   const t = useTranslations()
+  const statuses: CalendarStatus[] = [...(showRequests ? ['request' as const] : []), ...APPOINTMENT_STATUSES]
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 md:gap-3">
-      {APPOINTMENT_STATUSES.map((status) => {
+      {statuses.map((status) => {
         const { icon: Icon, tone, dot } = STATUS_STYLES[status]
         return (
           <Badge key={status} variant="outline" className="gap-1 text-xs">

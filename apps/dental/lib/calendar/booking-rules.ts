@@ -27,6 +27,13 @@ export interface BusyRange {
   end: number
 }
 
+export interface BusyTimes {
+  /** Appointments and requests, that need the minutes between one and the next */
+  appointments: BusyRange[]
+  /** What the clinic closed, that does not */
+  blocked: BusyRange[]
+}
+
 export interface BookingSlot {
   time: string
   available: boolean
@@ -37,6 +44,8 @@ export type BookingTimeProblem = 'invalid' | 'past' | 'too_soon' | 'too_far' | '
 export const DEFAULT_MIN_ADVANCE_HOURS = 2
 export const DEFAULT_MAX_ADVANCE_DAYS = 30
 export const DEFAULT_SLOT_MINUTES = 30
+/** The public page offers a time this often, for whatever service */
+const SLOT_STEP_MINUTES = 15
 
 export function getMinAdvanceHours(rules: BookingRules): number {
   return rules.min_advance_hours ?? DEFAULT_MIN_ADVANCE_HOURS
@@ -57,8 +66,15 @@ function isTooSoon(rules: BookingRules, date: string, minutes: number, now: Clin
   return minutesUntil(now, { date, minutes }) < getMinAdvanceHours(rules) * 60
 }
 
-export function overlaps(a: BusyRange, b: BusyRange): boolean {
-  return a.start < b.end && b.start < a.end
+const overlaps = (a: BusyRange, b: BusyRange) => a.start < b.end && b.start < a.end
+
+export const getBufferMinutes = (rules: BookingRules) => Math.max(0, rules.buffer_minutes ?? 0)
+
+/** Whether nobody has that time, with the minutes that the clinic wants between appointments */
+export function isTimeFree(rules: BookingRules, wanted: BusyRange, { appointments, blocked }: BusyTimes): boolean {
+  const buffer = getBufferMinutes(rules)
+  const withBuffer = { start: wanted.start - buffer, end: wanted.end + buffer }
+  return !appointments.some((range) => overlaps(withBuffer, range)) && !blocked.some((range) => overlaps(wanted, range))
 }
 
 /** Why a whole day can not be booked, or null when it can */
@@ -95,20 +111,16 @@ export function getBookingTimeProblem(
 /** Every time of the day with whether it can still be booked. Empty when the clinic is closed */
 export function buildBookingSlots(
   rules: BookingRules,
-  { date, durationMinutes, busy }: { date: string; durationMinutes: number; busy: BusyRange[] },
+  { date, durationMinutes, busy }: { date: string; durationMinutes: number; busy?: BusyTimes },
   now: ClinicMoment
 ): BookingSlot[] {
   const open = getOpenHours(rules, date)
   if (!open || durationMinutes <= 0) return []
 
   const slots: BookingSlot[] = []
-  const step = durationMinutes + Math.max(0, rules.buffer_minutes ?? 0)
-  for (let start = open.start; start + durationMinutes <= open.end; start += step) {
-    const slot = { start, end: start + durationMinutes }
-    slots.push({
-      time: minutesToTime(start),
-      available: !isTooSoon(rules, date, start, now) && !busy.some((range) => overlaps(slot, range)),
-    })
+  for (let start = open.start; start + durationMinutes <= open.end; start += SLOT_STEP_MINUTES) {
+    const isFree = !busy || isTimeFree(rules, { start, end: start + durationMinutes }, busy)
+    slots.push({ time: minutesToTime(start), available: isFree && !isTooSoon(rules, date, start, now) })
   }
   return slots
 }

@@ -2,22 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { resolveClinicContext } from '@/lib/clinic'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { forbiddenIfMissingPermission, userHasPermission } from '@/lib/permissions'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { withoutConvexFields } from './answer'
+import { listPendingRequests } from './pending'
 
 export const dynamic = 'force-dynamic'
 
 const statusSchema = z.enum(['pending', 'confirmed', 'rejected', 'cancelled']).optional()
 
 type ImportedRecord = Record<string, any>
-
-function normalizeConvexRecord(row: ImportedRecord | null | undefined) {
-  if (!row) return null
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
-}
 
 function byId(rows: ImportedRecord[]) {
   return new Map(
@@ -52,9 +48,8 @@ async function getBookingsFromConvex(clinicId: string, status?: 'pending' | 'con
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
     .slice(0, 100)
     .map((row) => {
-      const normalized = normalizeConvexRecord(row) as ImportedRecord
       return {
-        ...normalized,
+        ...withoutConvexFields(row),
         service: row.service_id
           ? pick(servicesById.get(String(row.service_id)), ['id', 'name', 'est_minutes', 'price_cents', 'variable_cost_cents'])
           : null,
@@ -87,6 +82,10 @@ export async function GET(request: NextRequest) {
     }
 
     if (shouldReturnConvexData('public_bookings')) {
+      if (parsedStatus.data === 'pending') {
+        const withContact = await userHasPermission(userId, clinicId, 'patients.view')
+        return NextResponse.json({ data: await listPendingRequests(clinicId, withContact) })
+      }
       const data = await getBookingsFromConvex(clinicId, parsedStatus.data)
       return NextResponse.json({ data })
     }

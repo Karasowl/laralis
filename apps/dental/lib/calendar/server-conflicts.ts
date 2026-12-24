@@ -1,7 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import type { BusyRange } from './booking-rules'
-import { cameFromForm } from './booking-request'
-import { addCalendarDays, isCalendarDate, minutesUntil, timeToMinutes } from './clinic-time'
+import type { BusyTimes } from './booking-rules'
+import { minutesUntil, timeToMinutes } from './clinic-time'
 import {
   checkConflicts,
   isOnlineRequest,
@@ -10,6 +9,7 @@ import {
   type Appointment,
   type ConflictDetail,
 } from './conflict-detection'
+import { listAppointments, normalizeTime, readScheduleRows } from './schedule'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 
@@ -50,10 +50,6 @@ const treatmentSelectWithLegacyMinutes = `
   service:services (name)
 `
 
-function normalizeTime(value: unknown) {
-  return typeof value === 'string' ? value.slice(0, 5) : null
-}
-
 function relatedService(row: any) {
   if (Array.isArray(row?.service)) return row.service[0]
   return row?.service
@@ -81,102 +77,6 @@ async function fetchTreatmentsForConflicts({ clinicId, date }: ExistingAppointme
   return legacy.data || []
 }
 
-/**
- * Convex port of fetchExistingScheduleAppointments. Supabase is unreachable in
- * convex-only mode (DATA_READ_BACKEND=convex), so we read the same two sources —
- * treatments + public_bookings for the requested date — from Convex and rebuild the
- * Appointment[] the pure checkConflicts() consumes. The Supabase path resolves
- * patient/service via PostgREST joins; Convex returns flat rows, so we fetch
- * patients + services for the clinic and join in memory (keyed by id and legacyId).
- * Filters mirror the Supabase query:
- *  - treatments: status in (pending,scheduled,in_progress), treatment_time not null,
- *    and nobody asked for the money back
- *  - public_bookings: status in (pending,confirmed), treatment_id is null
- *    (id prefixed `public_booking:` so excludeId can drop it)
- * The days before and after come too: an appointment that starts late ends on the next day.
- * A booking lasts what the public page announced: the published duration of the
- * service when it has one, the usual one otherwise.
- */
-async function fetchExistingScheduleAppointmentsFromConvex({
-  clinicId,
-  date,
-  withPatients = true,
-  requestId,
-}: ExistingAppointmentParams): Promise<Appointment[]> {
-  const [treatments, bookings, patients, services, publishedServices] = await Promise.all([
-    listConvexDocumentsByClinic('treatments', clinicId) as Promise<ConvexRow[]>,
-    listConvexDocumentsByClinic('public_bookings', clinicId) as Promise<ConvexRow[]>,
-    (withPatients ? listConvexDocumentsByClinic('patients', clinicId) : []) as Promise<ConvexRow[]>,
-    listConvexDocumentsByClinic('services', clinicId) as Promise<ConvexRow[]>,
-    listConvexDocumentsByClinic('public_booking_services', clinicId) as Promise<ConvexRow[]>,
-  ])
-
-  const nearDays = isCalendarDate(date) ? [addCalendarDays(date, -1), date, addCalendarDays(date, 1)] : [date]
-  const indexByIds = (rows: ConvexRow[]) =>
-    new Map(
-      rows.flatMap((row) =>
-        [row.id, row.legacyId]
-          .filter((id) => id != null)
-          .map((id) => [String(id), row] as const)
-      )
-    )
-
-  const patientsById = indexByIds(patients)
-  const servicesById = indexByIds(services)
-  const publishedMinutes = new Map(
-    publishedServices.map((row) => [String(row.service_id), row.custom_duration_minutes] as const)
-  )
-
-  const treatmentAppointments: Appointment[] = treatments
-    .filter(
-      (t) =>
-        nearDays.includes(t.treatment_date) &&
-        normalizeTime(t.treatment_time) != null &&
-        !t.is_refunded &&
-        ['pending', 'scheduled', 'in_progress'].includes(String(t.status))
-    )
-    .map((t) => {
-      const patient = t.patient_id ? patientsById.get(String(t.patient_id)) : null
-      const service = t.service_id ? servicesById.get(String(t.service_id)) : null
-      return {
-        id: String(t.id ?? t.legacyId),
-        treatment_date: t.treatment_date,
-        treatment_time: normalizeTime(t.treatment_time),
-        duration_minutes: Number(t.duration_minutes || t.minutes || 30),
-        patient_name: patient
-          ? `${patient.first_name || ''} ${patient.last_name || ''}`.trim() || undefined
-          : undefined,
-        service_name: service?.name,
-        created_order: Number(t._creationTime) || undefined,
-      }
-    })
-
-  const bookingAppointments: Appointment[] = bookings
-    .filter(
-      (b) =>
-        nearDays.includes(b.requested_date) &&
-        ['pending', 'confirmed'].includes(String(b.status)) &&
-        (b.treatment_id === null || b.treatment_id === undefined) &&
-        !cameFromForm(b, requestId)
-    )
-    .map((b) => {
-      const service = b.service_id ? servicesById.get(String(b.service_id)) : null
-      return {
-        id: onlineRequestId(b.id ?? b.legacyId),
-        treatment_date: b.requested_date,
-        treatment_time: normalizeTime(b.requested_time),
-        duration_minutes: Number(
-          publishedMinutes.get(String(b.service_id)) || service?.est_minutes || 30
-        ),
-        patient_name: b.patient_name,
-        service_name: service?.name,
-        created_order: Number(b._creationTime) || undefined,
-      }
-    })
-
-  return [...treatmentAppointments, ...bookingAppointments]
-}
-
 export async function fetchExistingScheduleAppointments({
   clinicId,
   date,
@@ -184,7 +84,7 @@ export async function fetchExistingScheduleAppointments({
   requestId,
 }: ExistingAppointmentParams): Promise<Appointment[]> {
   if (shouldReturnConvexData('treatments')) {
-    return fetchExistingScheduleAppointmentsFromConvex({ clinicId, date, withPatients, requestId })
+    return listAppointments(await readScheduleRows(clinicId, { withPatients }), date, { requestId })
   }
 
   const treatments = await fetchTreatmentsForConflicts({ clinicId, date })
@@ -264,17 +164,21 @@ export async function findBlockingAppointments(params: ScheduleConflictParams): 
 /**
  * Two people can pass the check at the same moment and both save. Called right after
  * saving, tells whether an overlapping appointment got there first, so the caller can
- * take its own back.
+ * take its own back. With `bufferMinutes` one that is too close counts too.
  */
 export async function wasSlotTakenFirst({
   clinicId,
   date,
   ownId,
-}: ExistingAppointmentParams & { ownId: string }): Promise<boolean> {
-  return lostSlotRace(
-    await fetchExistingScheduleAppointments({ clinicId, date, withPatients: false }),
-    ownId
-  )
+  bufferMinutes = 0,
+}: ExistingAppointmentParams & { ownId: string; bufferMinutes?: number }): Promise<boolean> {
+  const appointments = await fetchExistingScheduleAppointments({ clinicId, date, withPatients: false })
+  // With those minutes at the end of each one, two that are closer than that overlap
+  const withBuffer = appointments.map((appointment) => ({
+    ...appointment,
+    duration_minutes: appointment.duration_minutes + bufferMinutes,
+  }))
+  return lostSlotRace(withBuffer, ownId)
 }
 
 type BlockedSlot = { start_time?: string | null; end_time?: string | null }
@@ -295,14 +199,14 @@ async function fetchBlockedSlots({ clinicId, date }: ExistingAppointmentParams):
   return data || []
 }
 
-/** Everything that keeps the public page from offering a time: appointments, requests and blocked hours */
-export async function fetchBusyRanges(params: ExistingAppointmentParams): Promise<BusyRange[]> {
-  const [appointments, blockedSlots] = await Promise.all([
+/** Everything that keeps the public page from offering a time */
+export async function fetchBusyTimes(params: ExistingAppointmentParams): Promise<BusyTimes> {
+  const [taken, blockedSlots] = await Promise.all([
     fetchExistingScheduleAppointments({ ...params, withPatients: false }),
     fetchBlockedSlots(params),
   ])
 
-  const taken = appointments.flatMap((appointment) => {
+  const appointments = taken.flatMap((appointment) => {
     const minutes = timeToMinutes(appointment.treatment_time)
     if (minutes === null) return []
     const start = minutesUntil({ date: params.date, minutes: 0 }, { date: appointment.treatment_date, minutes })
@@ -314,5 +218,5 @@ export async function fetchBusyRanges(params: ExistingAppointmentParams): Promis
     end: timeToMinutes(slot.end_time) ?? 24 * 60,
   }))
 
-  return [...taken, ...blocked]
+  return { appointments, blocked }
 }
