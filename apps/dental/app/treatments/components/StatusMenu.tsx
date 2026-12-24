@@ -40,18 +40,18 @@ export function StatusMenu({ value, onChange }: StatusMenuProps) {
       <DropdownMenuTrigger
         className="inline-flex min-h-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         disabled={isSaving}
-        aria-label={`${t('fields.status')}: ${t(`status.${value}`)}`}
+        aria-label={`${t('fields.status')}: ${t(`states.${value}`)}`}
       >
         <Badge variant={BADGE_VARIANT[value]} className="cursor-pointer whitespace-nowrap">
           {isSaving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-          {t(`status.${value}`)}
+          {t(`states.${value}`)}
         </Badge>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={change}>
           {STATUSES.map((status) => (
             <DropdownMenuRadioItem key={status} value={status} className="min-h-[44px]">
-              {t(`status.${status}`)}
+              {t(`states.${status}`)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

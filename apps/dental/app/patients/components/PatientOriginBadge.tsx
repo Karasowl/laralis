@@ -21,7 +21,7 @@ export function PatientOriginBadge({ patient, className = '' }: { patient: Patie
       case 'organic':
         return patient.platform?.display_name || patient.platform?.name || t('organic')
       case 'direct':
-        return t('direct')
+        return t('came_directly')
       default:
         return null
     }

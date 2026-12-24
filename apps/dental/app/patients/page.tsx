@@ -156,7 +156,7 @@ function useFilterConfigs(): FilterConfig[] {
       campaign: t('patients.acquisition.campaigns'),
       referral: t('patients.acquisition.referrals'),
       organic: t('patients.acquisition.organic'),
-      direct: t('patients.acquisition.direct'),
+      direct: t('patients.acquisition.came_directly'),
       not_recorded: t('patients.acquisition.not_recorded'),
     }
     const ageLabels: Record<keyof typeof AGE_RANGES, string> = {

@@ -29,7 +29,7 @@ const LABELS: Record<AcquisitionType, string> = {
   campaign: 'patients.acquisition.campaigns',
   referral: 'patients.acquisition.referrals',
   organic: 'patients.acquisition.organic',
-  direct: 'patients.acquisition.direct',
+  direct: 'patients.acquisition.came_directly',
 }
 
 const EXPLANATIONS = {

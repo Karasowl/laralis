@@ -10,7 +10,7 @@ interface ListSearchProps {
   placeholder: string
   /** How many were found. Undefined while the list has not arrived */
   total: number | undefined
-  /** What the list is made of, in plural */
+  /** What the list is made of, for that many */
   noun: string
   className?: string
 }
@@ -39,7 +39,7 @@ export function ListSearch({ search, onSearch, placeholder, total, noun, classNa
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
               {total}
             </span>{' '}
-            {noun.toLowerCase()}
+            {noun}
           </>
         )}
       </p>

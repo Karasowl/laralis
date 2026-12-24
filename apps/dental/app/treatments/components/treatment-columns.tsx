@@ -112,7 +112,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       className: CELL,
       render: (_value, treatment) => treatment.is_refunded ? (
         <Badge variant="outline" className="whitespace-nowrap border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400">
-          {t('treatments.status.refunded')}
+          {t('treatments.states.refunded')}
         </Badge>
       ) : (
         <StatusMenu value={treatment.status} onChange={(next) => onStatusChange(treatment.id, next)} />
@@ -129,7 +129,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
 
     const minutes: Column<Treatment> = {
       key: 'minutes',
-      label: t('treatments.fields.duration'),
+      label: t('fields.duration'),
       hideOnTablet: true,
       className: CELL,
       render: (value) => <span className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</span>,

@@ -55,7 +55,7 @@ export function TreatmentForm({
   const serviceName = services.find((service) => service.value === serviceId)?.label
   const statusOptions = useMemo(() => (['pending', 'completed', 'cancelled'] as const).map((value) => ({
     value,
-    label: t(`treatments.status.${value}`),
+    label: t(`treatments.states.${value}`),
   })), [t])
 
   return (
@@ -142,7 +142,7 @@ export function TreatmentForm({
 
       <PendingBalanceFields form={form} errorText={errorText} />
 
-      <FormSection title={t('treatments.additionalInfo')}>
+      <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField
           id="treatment-notes"
           label={t('treatments.fields.notes')}

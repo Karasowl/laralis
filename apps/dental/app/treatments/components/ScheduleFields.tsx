@@ -64,14 +64,14 @@ export function ScheduleFields({ form, showQuantityField, treatmentId, onMinutes
 
         <InputField
           id="treatment-minutes"
-          label={t('treatments.fields.duration')}
+          label={t('fields.duration')}
           type="number"
           className={FIELD_HEIGHT}
           value={minutes ?? ''}
           onChange={(value: unknown) => onMinutesChange(readNumber(value))}
           placeholder="30"
           step="any"
-          helperText={t('treatments.durationHelp')}
+          helperText={t('treatments.minutesHelp')}
           error={errorText('minutes')}
           required
         />
