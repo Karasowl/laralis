@@ -32,17 +32,20 @@ describe('formatPanelPercent', () => {
 })
 
 describe('formatPanelAxis', () => {
+  /** The chart breaks a label at its normal spaces, so there cannot be any. */
+  const oneLine = (text: string) => text.replace(/ /g, '\u00a0')
+
   it('reads the value as cents', () => {
     expect(formatPanelAxis(65_000, 'es', mxn)).toBe('$650')
-    expect(formatPanelAxis(800_000, 'es', mxn)).toBe('$8 mil')
-    expect(formatPanelAxis(3_500_000, 'es', mxn)).toBe('$35 mil')
+    expect(formatPanelAxis(800_000, 'es', mxn)).toBe(oneLine('$8 mil'))
+    expect(formatPanelAxis(3_500_000, 'es', mxn)).toBe(oneLine('$35 mil'))
     expect(formatPanelAxis(150_000_000, 'es', mxn)).toBe('$1.5M')
     expect(formatPanelAxis(0, 'es', mxn)).toBe('$0')
   })
 
   it('writes the amount where the line is drawn, not the nearest thousand', () => {
-    expect(formatPanelAxis(1_950_000, 'es', mxn)).toBe('$19.5 mil')
-    expect(formatPanelAxis(195_000, 'es', mxn)).toBe('$1.95 mil')
+    expect(formatPanelAxis(1_950_000, 'es', mxn)).toBe(oneLine('$19.5 mil'))
+    expect(formatPanelAxis(195_000, 'es', mxn)).toBe(oneLine('$1.95 mil'))
     expect(formatPanelAxis(135_000_000, 'en', mxn)).toBe('$1.35M')
   })
 
@@ -55,7 +58,7 @@ describe('formatPanelAxis', () => {
   })
 
   it('keeps the minus sign first and separates long symbols', () => {
-    expect(formatPanelAxis(-500_000, 'es', mxn)).toBe('-$5 mil')
-    expect(formatPanelAxis(500_000, 'es', { currency: 'USD', locale: 'es-MX' })).toBe('USD 5 mil')
+    expect(formatPanelAxis(-500_000, 'es', mxn)).toBe(oneLine('-$5 mil'))
+    expect(formatPanelAxis(500_000, 'es', { currency: 'USD', locale: 'es-MX' })).toBe(oneLine('USD 5 mil'))
   })
 })

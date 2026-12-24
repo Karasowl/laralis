@@ -38,5 +38,6 @@ export function formatPanelAxis(cents: number, uiLocale: string, format: MoneyFo
     : amount >= 1_000 ? [amount / 1_000, uiLocale.startsWith('es') ? ' mil' : 'K'] : [amount, '']
   const symbol = currencySymbol(format)
   const prefix = symbol.length > 1 ? `${symbol} ` : symbol
-  return `${cents < 0 ? '-' : ''}${prefix}${Number(value.toFixed(2))}${unit}`
+  // The chart would break the label at a normal space
+  return `${cents < 0 ? '-' : ''}${prefix}${Number(value.toFixed(2))}${unit}`.replace(/ /g, '\u00a0')
 }
