@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
@@ -100,9 +100,15 @@ export interface Treatment {
 export interface SaveResult {
   ok: boolean
   code?: TreatmentErrorCode
+  /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
+  isFinal?: boolean
+  /** No answer came, so it may be saved */
+  isLost?: boolean
   /** The money that is saved now, when it is not what the person had on screen */
   current?: { priceCents: number; balanceCents: number }
 }
+
+const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
 
 interface UseTreatmentsOptions {
   /** Also bring the patients and services the form offers */
@@ -240,20 +246,31 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     path: string,
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     body: object | undefined,
-    messages: { failed: string; saved: (result: any) => string }
+    messages: {
+      failed: string
+      saved: (result: any) => string
+      /** The server says no because what was asked is already so */
+      wasDone?: (status: number, result: any) => boolean
+    }
   ): Promise<SaveResult> => {
     // None for a new one: the list comes by pages, and only the server knows which one it goes in
     const id = path.split('/')[1]
     try {
       const response = await sendChange(`/api/treatments${path}`, method, body, clinicId)
       const result = await response.json().catch(() => ({}))
-      // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
-      const alreadyDeleted = method === 'DELETE' && response.status === 404
 
-      if (!response.ok && !alreadyDeleted) {
-        toast.error(describeTreatmentError(t, response.status, result, messages.failed))
+      if (!response.ok && !messages.wasDone?.(response.status, result)) {
         const { code, price_cents: priceCents, balance_cents: balanceCents } = result
-        return { ok: false, code, ...(code === 'balance_changed' && { current: { priceCents, balanceCents } }) }
+        const isGone = Boolean(id) && response.status === 404 && !code
+        toast.error(isGone
+          ? t('treatments.errors.treatmentNotFound')
+          : describeTreatmentError(t, response.status, result, messages.failed))
+        return {
+          ok: false,
+          code,
+          isFinal: isGone || FINAL_REASONS.includes(code),
+          ...(code === 'balance_changed' && { current: { priceCents, balanceCents } }),
+        }
       }
 
       showCalendarSyncToast(result.calendarSync, t)
@@ -266,7 +283,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     } catch (error) {
       console.error('Error saving treatment:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      return { ok: false }
+      return { ok: false, isLost: true }
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer
       void refresh()
@@ -293,14 +310,24 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     save(`/${id}`, 'DELETE', undefined, {
       failed: t('common.deleteError', { entity }),
       saved: () => t('common.deleteSuccess', { entity }),
+      // From another tab, or by a first try whose answer got lost
+      wasDone: (status) => status === 404,
     }), [entity, save, t])
 
+  const lostPayment = useRef('')
   /** With the balance the person has on screen, so a second try does not charge twice */
-  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
-    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
+  const registerPayment = useCallback(async (id: string, amountCents: number, balanceCents: number) => {
+    const payment = JSON.stringify([id, amountCents, balanceCents])
+    const result = await save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
       failed: t('treatments.payment.paymentError'),
       saved: () => t('treatments.payment.paymentSuccess'),
-    }), [save, t])
+      // By the first try, when its answer got lost and what is owed went down by just that
+      wasDone: (_status, { code, balance_cents: nowOwed }) =>
+        lostPayment.current === payment && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
+    })
+    lostPayment.current = result.isLost ? payment : ''
+    return result
+  }, [save, t])
 
   const refundTreatment = useCallback((id: string, reason: string) =>
     save(`/${id}/refund`, 'PATCH', { refund_reason: reason }, {

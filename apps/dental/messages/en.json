@@ -2894,6 +2894,7 @@
       "refundNotAllowed": "Only a completed treatment can be refunded",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
       "serviceNotFound": "That service no longer exists in this clinic",
+      "treatmentNotFound": "This treatment no longer exists in this clinic",
       "optionsNotUpdated": "The list of patients and services could not be updated."
     },
     "batchCreateSuccess": "{count} treatments were created successfully",

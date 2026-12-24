@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PaymentDialog } from './PaymentDialog'
 
+const toast = vi.hoisted(() => ({ success: vi.fn() }))
+vi.mock('sonner', () => ({ toast }))
+
 const treatment = {
   id: 'treatment-1',
   price_cents: 10000,
@@ -42,23 +45,50 @@ describe('PaymentDialog', () => {
     expect(amountInput.value).toBe('10.10')
   })
 
-  it('asks to look again when the balance changes with the window open', async () => {
-    const onSubmit = vi.fn(async () => ({ ok: false }))
+  /** Pays 10.00 of the 25.00 that are owed, and then the list says that `left` are owed */
+  const payAndLeave = async (left: number, result: { ok: false; isLost?: boolean }) => {
+    const onSubmit = vi.fn(async () => result)
+    const onOpenChange = vi.fn()
     const dialog = (pending_balance_cents: number) => (
-      <PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment, pending_balance_cents }} onSubmit={onSubmit} />
+      <PaymentDialog open onOpenChange={onOpenChange} treatment={{ ...treatment, pending_balance_cents }} onSubmit={onSubmit} />
     )
     const { rerender } = render(dialog(2500))
     const amountInput = screen.getByLabelText('paymentAmount') as HTMLInputElement
     fireEvent.change(amountInput, { target: { value: '10' } })
     fireEvent.submit(amountInput)
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    rerender(dialog(left))
+    return { amountInput, onOpenChange }
+  }
 
-    // The first 10.00 were saved and the answer got lost: 15.00 are left
-    rerender(dialog(1500))
+  it.each([
+    ['nothing got lost', 1500, { ok: false }],
+    ['it is not what was paid here', 500, { ok: false, isLost: true }],
+  ] as const)('asks to look again when the balance changes and %s', async (_name, left, result) => {
+    const { amountInput, onOpenChange } = await payAndLeave(left, result)
 
     await waitFor(() => expect(amountInput.value).toBe(''))
     expect(screen.getByText('balanceChanged')).toBeDefined()
     expect((screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('is done when the list shows the payment whose answer got lost', async () => {
+    const { onOpenChange } = await payAndLeave(1500, { ok: false, isLost: true })
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    expect(toast.success).toHaveBeenCalledWith('paymentSuccess')
+    expect(screen.queryByText('balanceChanged')).toBeNull()
+  })
+
+  it('closes when there is nothing to charge anymore', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <PaymentDialog open onOpenChange={onOpenChange} treatment={treatment} onSubmit={async () => ({ ok: false, isFinal: true })} />
+    )
+    fireEvent.submit(screen.getByLabelText('paymentAmount'))
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
   it('keeps the amount typed when the list refreshes and nothing changed', async () => {

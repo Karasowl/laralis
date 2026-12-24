@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import {
   Dialog,
   DialogContent,
@@ -48,20 +49,32 @@ export function PaymentDialog({
 
   const treatmentId = treatment?.id
   const balanceCents = treatment ? getTreatmentOutstandingBalanceCents(treatment) : 0
-  const shown = useRef<{ treatmentId?: string; balanceCents?: number }>({})
+  /** `ifSavedCents` is what would be owed if the payment that got no answer was saved */
+  const shown = useRef<{ treatmentId?: string; balanceCents?: number; ifSavedCents?: number }>({})
+
+  const close = useCallback(() => {
+    leaveOpener()
+    onOpenChange(false)
+  }, [leaveOpener, onOpenChange])
 
   // It opens with everything that is owed. When the balance changes with the window open, because
-  // someone else charged or the answer to this payment got lost, the person has to look at it again
+  // someone else charged, the person has to look at it again
   useEffect(() => {
     if (!open) shown.current = {}
     if (!open || isSubmitting) return
     const isOpening = shown.current.treatmentId !== treatmentId
     if (!isOpening && shown.current.balanceCents === balanceCents) return
 
+    const wasSaved = !isOpening && shown.current.ifSavedCents === balanceCents
     shown.current = { treatmentId, balanceCents }
+    if (wasSaved) {
+      toast.success(t('paymentSuccess'))
+      close()
+      return
+    }
     setAmount(isOpening ? String(centsToPesos(balanceCents)) : '')
     setBalanceChanged(!isOpening)
-  }, [open, treatmentId, balanceCents, isSubmitting])
+  }, [open, treatmentId, balanceCents, isSubmitting, close, t])
 
   if (!treatment) return null
 
@@ -74,11 +87,10 @@ export function PaymentDialog({
     if (!isValid || isSubmitting) return
 
     setIsSubmitting(true)
-    const { ok } = await onSubmit(treatment.id, amountCents, balanceCents)
+    const { ok, isFinal, isLost } = await onSubmit(treatment.id, amountCents, balanceCents)
+    shown.current.ifSavedCents = isLost ? balanceCents - amountCents : undefined
     setIsSubmitting(false)
-    if (!ok) return
-    leaveOpener()
-    onOpenChange(false)
+    if (ok || isFinal) close()
   }
 
   const patientName = treatment.patient

@@ -22,7 +22,7 @@ interface RefundDialogProps {
   onOpenChange: (open: boolean) => void
   title?: string
   description?: string
-  /** Answers whether it was saved. The dialog stays open, with the reason typed, when it was not */
+  /** Answers whether it is over. The dialog stays open, with the reason typed, when it can be tried again */
   onConfirm: (reason: string) => Promise<boolean>
 }
 
@@ -46,9 +46,9 @@ export function RefundDialog({
 
   const handleConfirm = async () => {
     setIsSubmitting(true)
-    const saved = await onConfirm(reason.trim())
+    const isOver = await onConfirm(reason.trim())
     setIsSubmitting(false)
-    if (saved) handleOpenChange(false)
+    if (isOver) handleOpenChange(false)
   }
 
   return (

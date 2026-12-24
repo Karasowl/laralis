@@ -3103,6 +3103,7 @@
       "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
       "serviceNotFound": "Ese servicio ya no existe en esta clínica",
+      "treatmentNotFound": "Este tratamiento ya no existe en esta clínica",
       "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
     },
     "batchCreateSuccess": "Se crearon {count} tratamientos correctamente",

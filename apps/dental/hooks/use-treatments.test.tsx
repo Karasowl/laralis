@@ -19,7 +19,7 @@ import { useTreatments } from './use-treatments'
 
 const fetchMock = vi.fn()
 const answers = (status: number, body: unknown = {}) =>
-  fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status }))
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }))
 function saving<T>(change: (treatments: ReturnType<typeof useTreatments>) => Promise<T>) {
   const { result } = renderHook(() => useTreatments({ autoLoad: false }))
   return act(() => change(result.current))
@@ -127,9 +127,48 @@ describe('saving a treatment', () => {
 
     const result = await saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
 
-    expect(result).toEqual({ ok: false })
+    expect(result).toEqual({ ok: false, isLost: true })
     expect(refresh).toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('connectionLost'))
+  })
+
+  it('knows that a payment was saved when it is sent again after its answer got lost', async () => {
+    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    const pay = (amountCents: number) => act(() => result.current.registerPayment('t1', amountCents, 60000))
+    const loseAnswer = () => fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const leaves = (balance_cents: number) => answers(409, { code: 'balance_changed', balance_cents, price_cents: 60000 })
+
+    loseAnswer()
+    await pay(25000)
+    leaves(35000)
+    expect(await pay(25000)).toEqual({ ok: true })
+    expect(toast.success).toHaveBeenCalledTimes(1)
+
+    // The same answer, when nothing got lost or for another amount, is about what somebody else charged
+    expect(await pay(25000)).toMatchObject({ ok: false, code: 'balance_changed', current: { balanceCents: 35000 } })
+    loseAnswer()
+    await pay(25000)
+    expect(await pay(10000)).toMatchObject({ ok: false, code: 'balance_changed' })
+    loseAnswer()
+    await pay(25000)
+    leaves(50000)
+    expect(await pay(25000)).toMatchObject({ ok: false, code: 'balance_changed' })
+    expect(toast.success).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells apart what trying again would not change', async () => {
+    const pay = () => saving((treatments) => treatments.registerPayment('t1', 25000, 60000))
+
+    answers(409, { code: 'payment_not_allowed' })
+    expect(await pay()).toMatchObject({ ok: false, isFinal: true })
+    answers(404, { error: 'Treatment not found' })
+    expect(await pay()).toMatchObject({ ok: false, isFinal: true })
+    expect(toast.error).toHaveBeenLastCalledWith('treatments.errors.treatmentNotFound')
+
+    answers(409, { code: 'balance_changed', balance_cents: 100, price_cents: 60000 })
+    expect(await pay()).toMatchObject({ ok: false, isFinal: false })
+    answers(500, {})
+    expect(await pay()).toMatchObject({ ok: false, isFinal: false })
   })
 
   it('takes as deleted what is not there anymore', async () => {
@@ -146,7 +185,7 @@ describe('saving a treatment', () => {
 
     const result = await saving((treatments) => treatments.updateTreatment('t1', { notes: 'x' }))
 
-    expect(result).toEqual({ ok: false })
+    expect(result).toMatchObject({ ok: false })
     expect(toast.error).toHaveBeenCalled()
   })
 })

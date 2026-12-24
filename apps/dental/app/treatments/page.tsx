@@ -273,7 +273,11 @@ export default function TreatmentsPage() {
           onOpenChange={(open) => !open && setRefundTarget(null)}
           title={t('treatments.refund.title')}
           description={t('treatments.refund.confirmDescription')}
-          onConfirm={async (reason) => refundTarget !== null && (await refundTreatment(refundTarget.id, reason)).ok}
+          onConfirm={async (reason) => {
+            if (!refundTarget) return true
+            const { ok, isFinal } = await refundTreatment(refundTarget.id, reason)
+            return ok || isFinal === true
+          }}
         />
 
         <PaymentDialog
