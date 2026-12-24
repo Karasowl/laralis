@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import type { ApiResult } from './call-api'
 import { DeleteSupply } from './DeleteSupply'
 import type { CatalogSupply } from './quick-service'
+import { leaveOnWheel } from './WizardField'
 
 interface SupplyRowProps {
   supply: CatalogSupply
@@ -53,6 +54,7 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
           aria-invalid={wrong}
           aria-describedby={wrong ? errorId : undefined}
           value={quantity ?? ''}
+          onWheel={leaveOnWheel}
           onChange={(event) => onQuantity(id, event.target.value)}
         />
         {quantity !== undefined && (

@@ -145,6 +145,21 @@ describe('ServiceQuickWizard', () => {
     expect(minutes.value).toBe('45')
   })
 
+  it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', async () => {
+    setup()
+    await fillBasics()
+    const quantity = screen.getByLabelText('Cantidad de Guantes')
+    quantity.focus()
+    fireEvent.wheel(quantity)
+    expect(document.activeElement).not.toBe(quantity)
+
+    press('Atrás')
+    const minutes = screen.getByLabelText('Duración (minutos)')
+    minutes.focus()
+    fireEvent.wheel(minutes)
+    expect(document.activeElement).not.toBe(minutes)
+  })
+
   it('does not submit the form of the treatment around it, and keeps what was typed when going back', async () => {
     const submitTreatment = vi.fn((event: React.FormEvent) => event.preventDefault())
     render(
@@ -420,6 +435,11 @@ describe('ServiceQuickWizard', () => {
     press('Siguiente')
     expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+
+    // Going back does not lose it either
+    press('Atrás')
+    press('Siguiente')
+    expect(((await screen.findByLabelText('Nombre del Insumo')) as HTMLInputElement).value).toBe('Eyector')
 
     writeSupply({ name: '', price: '', portions: '' })
     await waitFor(() => expect(screen.queryByText(/Este insumo todavía no está/)).toBeNull())

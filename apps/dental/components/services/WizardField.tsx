@@ -10,6 +10,9 @@ interface WizardFieldProps extends InputProps {
   error?: string
 }
 
+/** The wheel of the mouse changes the number that has the focus, and nobody notices. */
+export const leaveOnWheel = (event: React.WheelEvent<HTMLInputElement>) => event.currentTarget.blur()
+
 /** Label, input and error of one field of the wizard. It works with register() of react-hook-form. */
 export const WizardField = React.forwardRef<HTMLInputElement, WizardFieldProps>(
   ({ label, error, className, ...input }, ref) => {
@@ -23,6 +26,7 @@ export const WizardField = React.forwardRef<HTMLInputElement, WizardFieldProps>(
           className={cn(error && 'border-destructive', className)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
+          onWheel={input.type === 'number' ? leaveOnWheel : undefined}
           {...input}
         />
         {error && <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>}
