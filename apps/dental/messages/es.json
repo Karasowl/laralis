@@ -134,7 +134,18 @@
     "previousPage": "Página anterior",
     "nextPage": "Página siguiente",
     "noResultsHint": "Prueba con otras palabras o quita los filtros.",
-    "notifications": "Avisos"
+    "notifications": "Avisos",
+    "notFoundPage": {
+      "title": "No encontramos esta página",
+      "description": "Puede que el enlace esté incompleto o que la página ya no exista.",
+      "goHome": "Ir al inicio"
+    },
+    "errorPage": {
+      "title": "Algo falló en esta pantalla",
+      "description": "Lo que ya habías guardado sigue ahí. Vuelve a intentarlo.",
+      "retry": "Reintentar",
+      "goHome": "Ir al inicio"
+    }
   },
   "filters": {
     "title": "Filtros",
@@ -320,7 +331,9 @@
     "resumeError": "No se pudo continuar la configuración.",
     "archiveError": "No se pudo archivar la configuración.",
     "deleteError": "No se pudo eliminar la configuración.",
-    "hasCriticalData": "Esta configuración tiene pacientes o tratamientos; se debe archivar, no eliminar."
+    "hasCriticalData": "Esta configuración tiene pacientes o tratamientos; se debe archivar, no eliminar.",
+    "statusDraft": "sin terminar",
+    "statusExpired": "vencida"
   },
   "setupWizard": {
     "header": {
@@ -601,10 +614,10 @@
     "reset_email_sent": "Correo de recuperación enviado",
     "forgotPassword": {
       "title": "¿Olvidaste tu contraseña?",
-      "description": "Ingresa tu correo y te enviaremos un enlace para resetearla",
+      "description": "Ingresa tu correo y te enviaremos un mensaje para cambiarla",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "Ingresa tu correo",
-      "submit": "Enviar enlace de recuperación",
+      "submit": "Enviar correo de recuperación",
       "rememberPassword": "¿Recordaste tu contraseña?",
       "backToLogin": "Volver al inicio de sesión",
       "emailSentTitle": "¡Correo enviado!",
@@ -615,7 +628,7 @@
       "title": "Confirma tu cuenta",
       "subtitle": "Ya casi terminas de crear tu cuenta",
       "successTitle": "Te enviamos un enlace de verificación",
-      "sentTo": "Hemos enviado un enlace de verificación a {email}",
+      "sentTo": "Te enviamos un correo a {email}",
       "checkInbox": "Por favor revisa tu bandeja de entrada",
       "instructions": "Haz clic en el enlace del correo electrónico para activar tu cuenta y comenzar a usar Laralis.",
       "whatToDo": "¿Qué hacer ahora?",
@@ -634,8 +647,8 @@
       "resendSuccess": "¡Correo reenviado exitosamente!",
       "resendError": "Error al reenviar el correo. Intenta de nuevo.",
       "resendAttempts": "Correos reenviados: {count}",
-      "enterCode": "Ingresa el código que te enviamos por correo",
-      "codePlaceholder": "123456",
+      "enterCode": "Escribe el código que viene en el correo",
+      "codePlaceholder": "12345678",
       "verify": "Verificar",
       "backToLogin": "Volver al inicio de sesión",
       "needHelp": "¿Necesitas ayuda?",
@@ -645,13 +658,15 @@
       "issue3": "Algunos proveedores de correo pueden bloquear correos automáticos",
       "issue4": "Asegúrate de hacer clic en el enlace, no busques un código",
       "contactSupport": "Si sigues teniendo problemas, contáctanos en",
-      "supportEmail": "soporte@laralis.com"
+      "supportEmail": "soporte@laralis.com",
+      "codeLabel": "Código",
+      "notReceived": "Puede tardar unos minutos y llegar al correo no deseado. Si no llega, vuelve a iniciar sesión con tu correo y tu contraseña para que te enviemos otro. Si tampoco llega, escribe a soporte@laralis.com."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
       "description": "Ingresa tu nueva contraseña",
       "passwordLabel": "Nueva contraseña",
-      "passwordPlaceholder": "Mínimo 6 caracteres",
+      "passwordPlaceholder": "Mínimo 8 caracteres",
       "confirmPasswordLabel": "Confirmar contraseña",
       "confirmPasswordPlaceholder": "Repite tu contraseña",
       "submit": "Cambiar contraseña",
@@ -667,23 +682,31 @@
       "redirecting": "Redirigiendo...",
       "updateError": "Error al actualizar la contraseña",
       "linkExpiration": "Los enlaces de recuperación vencen después de 1 hora o al usarse.",
-      "enterCodeAndPassword": "Ingresa el código que te enviamos y elige una nueva contraseña.",
-      "codePlaceholder": "123456",
-      "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
-      "passwordsDontMatch": "Las contraseñas no coinciden"
+      "enterCodeAndPassword": "Escribe el código que enviamos a {email} y elige una nueva contraseña.",
+      "codePlaceholder": "12345678",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+      "passwordsDontMatch": "Las contraseñas no coinciden",
+      "codeLabel": "Código",
+      "missingEmail": "Para cambiar tu contraseña, primero pide el código con tu correo.",
+      "askForCode": "Pedir el código"
     },
     "errors": {
-      "invalidCredentials": "Correo o contraseña inválidos",
+      "invalidCredentials": "El correo o la contraseña no son correctos.",
       "weakPassword": "La contraseña debe tener al menos 6 caracteres",
-      "emailExists": "Ya existe una cuenta con este correo electrónico",
+      "emailExists": "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.",
       "passwordMismatch": "Las contraseñas no coinciden",
-      "signUpError": "Error al crear cuenta. Por favor intenta de nuevo",
-      "signInError": "Error al iniciar sesión. Por favor intenta de nuevo",
-      "signOutError": "Error al cerrar sesión",
+      "signUpError": "No pudimos terminar tu registro. Si ya tenías una cuenta con este correo, inicia sesión. Si es nueva, el correo con tu código no salió: inténtalo más tarde o escribe a soporte@laralis.com.",
+      "signInError": "No pudimos iniciar tu sesión. Revisa el correo y la contraseña. Si acabas de crear tu cuenta, falta confirmar el código que se envía por correo.",
+      "signOutError": "No pudimos cerrar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
       "sessionError": "Sesión expirada. Por favor inicia sesión nuevamente",
-      "networkError": "Error de red. Por favor verifica tu conexión",
+      "networkError": "No hay conexión. Revisa tu internet y vuelve a intentarlo.",
       "requiredField": "Este campo es requerido",
-      "invalidEmail": "Por favor ingresa un correo válido"
+      "invalidEmail": "Por favor ingresa un correo válido",
+      "tooManyAttempts": "Hubo varios intentos fallidos seguidos. Espera unos minutos y vuelve a intentarlo.",
+      "codeNotSent": "No pudimos enviarte el correo con el código, y sin él todavía no puedes entrar. Inténtalo más tarde o escribe a soporte@laralis.com.",
+      "invalidCode": "El código no es correcto o ya venció. Usa el del último correo que te llegó.",
+      "resetError": "No pudimos enviarte el código. Revisa que sea el correo de tu cuenta. Si lo es, inténtalo más tarde o escribe a soporte@laralis.com.",
+      "newPasswordError": "No pudimos cambiar tu contraseña. El código puede ser incorrecto o haber vencido. Pide otro y vuelve a intentarlo."
     },
     "success": {
       "signUp": "¡Cuenta creada exitosamente! Por favor revisa tu correo para verificación",
@@ -1160,8 +1183,8 @@
     },
     "workspaceStep": {
       "title": "Crea tu Espacio de Trabajo",
-      "subtitle": "Como una marca en Metricool",
-      "nameLabel": "Nombre del Espacio de Trabajo *",
+      "subtitle": "Es el nombre que agrupa a todas tus clínicas",
+      "nameLabel": "Nombre del espacio de trabajo",
       "namePlaceholder": "Ej: Clínicas Dentales García",
       "nameHelp": "Este es el nombre principal de tu organización",
       "descLabel": "Descripción (opcional)",
@@ -1176,7 +1199,8 @@
       "addressPlaceholder": "Ej: Av. Principal 123",
       "phoneLabel": "Teléfono",
       "phonePlaceholder": "Ej: +52 555 1234567",
-      "emailPlaceholder": "contacto@clinica.com"
+      "emailPlaceholder": "contacto@clinica.com",
+      "emailLabel": "Correo electrónico"
     },
     "tips": {
       "title": "Consejo:",
@@ -1223,8 +1247,9 @@
       "clinicNameRequired": "Por favor ingresa un nombre para tu clínica",
       "createWorkspace": "Error creando espacio de trabajo",
       "genericTitle": "Error",
-      "genericDescription": "Hubo un problema al crear tu configuración",
-      "missingRequiredFields": "Completa los campos obligatorios"
+      "genericDescription": "No pudimos crear tu clínica. Revisa tu conexión y vuelve a intentarlo.",
+      "missingRequiredFields": "Completa los campos obligatorios",
+      "clinicEmailInvalid": "Escribe un correo válido o deja el campo vacío"
     },
     "success": {
       "title": "✅ ¡Configuración completada!",
@@ -2763,7 +2788,13 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Revisa este dato",
+    "greaterThan": "Debe ser mayor que {min}",
+    "lessThan": "Debe ser menor que {max}",
+    "multipleOf": "Debe ser múltiplo de {value}",
+    "minItems": "Agrega al menos {min}",
+    "date": "Escribe una fecha válida"
   },
   "settings_duplicate1": {
     "reports": {

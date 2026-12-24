@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 type LoadingProps = {
@@ -15,6 +16,7 @@ type LoadingProps = {
 // - fullscreen: covers viewport with branded gradient
 // - compact: smaller footprint (e.g., inside cards/sections)
 export function Loading({ className, fullscreen, message, subtitle, compact }: LoadingProps) {
+  const t = useTranslations('common')
   const Container = ({ children }: { children: React.ReactNode }) => (
     <div
       className={cn(
@@ -65,7 +67,7 @@ export function Loading({ className, fullscreen, message, subtitle, compact }: L
         {/* Texts */}
         <div className="text-center">
           <div className="text-sm font-medium text-foreground/80">
-            {message || 'Cargando...'}
+            {message || t('loading')}
           </div>
           {subtitle && (
             <div className="mt-1 text-xs text-muted-foreground">
@@ -87,7 +89,8 @@ export function Loading({ className, fullscreen, message, subtitle, compact }: L
         )}
       </div>
     </Container>
-  )}
+  )
+}
 
 export default Loading
 

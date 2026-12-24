@@ -85,6 +85,7 @@ interface InputFieldProps extends BaseFieldProps {
   name?: string;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
   autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   /** Icon at the start of the field. */
   icon?: React.ReactNode;
 }
@@ -112,6 +113,7 @@ export const InputField = React.memo(
     name,
     onBlur,
     autoComplete,
+    inputMode,
     icon,
   }: InputFieldProps, ref) {
     const t = useTranslations('auth.login');
@@ -156,6 +158,7 @@ export const InputField = React.memo(
             value={displayValue}
             readOnly={readOnly}
             autoComplete={autoComplete}
+            inputMode={inputMode}
             aria-required={required || undefined}
             {...describe}
             onChange={(e) => {

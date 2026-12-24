@@ -40,4 +40,13 @@ describe('useToast', () => {
 
     expect(sonner.error).not.toHaveBeenCalled()
   })
+
+  it('does not report what loads on its own and this person cannot see', () => {
+    toast({ title: 'Error', description: 'Clinic access denied', variant: 'destructive' })
+    toast({ title: 'Error', description: 'Forbidden: Missing permission expenses.view', variant: 'destructive' })
+    expect(sonner.error).not.toHaveBeenCalled()
+
+    toast({ title: 'No se pudo guardar la receta', description: 'Forbidden', variant: 'destructive' })
+    expect(sonner.error).toHaveBeenCalledTimes(1)
+  })
 })

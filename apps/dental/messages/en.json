@@ -134,7 +134,18 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "noResultsHint": "Try other words or remove the filters.",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "notFoundPage": {
+      "title": "We could not find this page",
+      "description": "The link may be incomplete or the page may no longer exist.",
+      "goHome": "Go to the home page"
+    },
+    "errorPage": {
+      "title": "Something failed on this screen",
+      "description": "What you had already saved is still there. Try again.",
+      "retry": "Try again",
+      "goHome": "Go to the home page"
+    }
   },
   "filters": {
     "title": "Filters",
@@ -320,7 +331,9 @@
     "resumeError": "Could not continue setup.",
     "archiveError": "Could not archive setup.",
     "deleteError": "Could not delete setup.",
-    "hasCriticalData": "This setup has patients or treatments; archive it instead of deleting it."
+    "hasCriticalData": "This setup has patients or treatments; archive it instead of deleting it.",
+    "statusDraft": "not finished",
+    "statusExpired": "expired"
   },
   "setupWizard": {
     "header": {
@@ -1013,8 +1026,8 @@
     },
     "workspaceStep": {
       "title": "Create your Workspace",
-      "subtitle": "Like a brand in Metricool",
-      "nameLabel": "Workspace Name *",
+      "subtitle": "It is the name that groups all your clinics",
+      "nameLabel": "Workspace name",
       "namePlaceholder": "e.g., Garcia Dental Clinics",
       "nameHelp": "This is the main name of your organization",
       "descLabel": "Description (optional)",
@@ -1029,7 +1042,8 @@
       "addressPlaceholder": "e.g., Main Ave 123",
       "phoneLabel": "Phone",
       "phonePlaceholder": "e.g., +52 555 1234567",
-      "emailPlaceholder": "contact@clinic.com"
+      "emailPlaceholder": "contact@clinic.com",
+      "emailLabel": "Email"
     },
     "tips": {
       "title": "Tip:",
@@ -1076,8 +1090,9 @@
       "clinicNameRequired": "Please enter a name for your clinic",
       "createWorkspace": "Failed to create workspace",
       "genericTitle": "Error",
-      "genericDescription": "There was a problem creating your setup",
-      "missingRequiredFields": "Fill in the required fields"
+      "genericDescription": "We could not create your clinic. Check your connection and try again.",
+      "missingRequiredFields": "Fill in the required fields",
+      "clinicEmailInvalid": "Enter a valid email or leave the field empty"
     },
     "success": {
       "title": "✅ Setup completed!",
@@ -3128,10 +3143,10 @@
     },
     "forgotPassword": {
       "title": "Forgot your password?",
-      "description": "Enter your email and we'll send you a reset link",
+      "description": "Enter your email and we will send you a message to change it",
       "emailLabel": "Email",
       "emailPlaceholder": "Enter your email",
-      "submit": "Send reset link",
+      "submit": "Send recovery email",
       "rememberPassword": "Remember your password?",
       "backToLogin": "Back to login",
       "emailSentTitle": "Email sent!",
@@ -3142,7 +3157,7 @@
       "title": "Confirm your account",
       "subtitle": "You're almost done creating your account",
       "successTitle": "We sent you a verification link",
-      "sentTo": "We've sent a verification link to {email}",
+      "sentTo": "We sent an email to {email}",
       "checkInbox": "Please check your inbox",
       "instructions": "Click the link in the email to activate your account and start using Laralis.",
       "whatToDo": "What to do now?",
@@ -3161,8 +3176,8 @@
       "resendSuccess": "Email resent successfully!",
       "resendError": "Error resending email. Please try again.",
       "resendAttempts": "Emails resent: {count}",
-      "enterCode": "Enter the code we emailed you",
-      "codePlaceholder": "123456",
+      "enterCode": "Enter the code from the email",
+      "codePlaceholder": "12345678",
       "verify": "Verify",
       "backToLogin": "Back to login",
       "needHelp": "Need help?",
@@ -3172,13 +3187,15 @@
       "issue3": "Some email providers may block automated emails",
       "issue4": "Make sure to click the link, not look for a code",
       "contactSupport": "If you continue having issues, contact us at",
-      "supportEmail": "support@laralis.com"
+      "supportEmail": "support@laralis.com",
+      "codeLabel": "Code",
+      "notReceived": "It can take a few minutes and end up in spam. If it does not arrive, sign in again with your email and password and we will send you another one. If that one does not arrive either, write to soporte@laralis.com."
     },
     "resetPassword": {
       "title": "New password",
       "description": "Enter your new password",
       "passwordLabel": "New password",
-      "passwordPlaceholder": "At least 6 characters",
+      "passwordPlaceholder": "At least 8 characters",
       "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Repeat your password",
       "submit": "Reset password",
@@ -3194,23 +3211,31 @@
       "redirecting": "Redirecting...",
       "updateError": "Error updating password",
       "linkExpiration": "Recovery links expire after 1 hour or when used.",
-      "enterCodeAndPassword": "Enter the code we emailed you and choose a new password.",
-      "codePlaceholder": "123456",
-      "passwordTooShort": "Password must be at least 6 characters",
-      "passwordsDontMatch": "Passwords don't match"
+      "enterCodeAndPassword": "Enter the code we sent to {email} and choose a new password.",
+      "codePlaceholder": "12345678",
+      "passwordTooShort": "The password must have at least 8 characters",
+      "passwordsDontMatch": "Passwords don't match",
+      "codeLabel": "Code",
+      "missingEmail": "To change your password, first ask for the code with your email.",
+      "askForCode": "Ask for the code"
     },
     "errors": {
-      "invalidCredentials": "Invalid email or password",
+      "invalidCredentials": "The email or the password is not correct.",
       "weakPassword": "Password should be at least 6 characters",
-      "emailExists": "An account with this email already exists",
+      "emailExists": "There is already an account with this email. Sign in or recover your password.",
       "passwordMismatch": "Passwords don't match",
-      "signUpError": "Error creating account. Please try again",
-      "signInError": "Error signing in. Please try again",
-      "signOutError": "Error signing out",
+      "signUpError": "We could not finish your registration. If you already had an account with this email, sign in. If it is new, the email with your code was not sent: try again later or write to soporte@laralis.com.",
+      "signInError": "We could not sign you in. Check the email and the password. If you just created your account, the code we send by email still has to be confirmed.",
+      "signOutError": "We could not sign you out. Check your connection and try again.",
       "sessionError": "Session expired. Please sign in again",
-      "networkError": "Network error. Please check your connection",
+      "networkError": "There is no connection. Check your internet and try again.",
       "requiredField": "This field is required",
-      "invalidEmail": "Please enter a valid email address"
+      "invalidEmail": "Please enter a valid email address",
+      "tooManyAttempts": "There were several failed attempts in a row. Wait a few minutes and try again.",
+      "codeNotSent": "We could not send you the email with the code, and you cannot get in without it yet. Try again later or write to soporte@laralis.com.",
+      "invalidCode": "The code is not correct or has expired. Use the one in the last email you received.",
+      "resetError": "We could not send you the code. Check that it is the email of your account. If it is, try again later or write to soporte@laralis.com.",
+      "newPasswordError": "We could not change your password. The code may be wrong or expired. Ask for another one and try again."
     },
     "success": {
       "signUp": "Account created successfully! Please check your email for verification",
@@ -3246,7 +3271,13 @@
       "defaultHours7": "7",
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
-    }
+    },
+    "invalid": "Check this value",
+    "greaterThan": "It must be greater than {min}",
+    "lessThan": "It must be less than {max}",
+    "multipleOf": "It must be a multiple of {value}",
+    "minItems": "Add at least {min}",
+    "date": "Enter a valid date"
   },
   "equilibrium": {
     "title": "Break-even Point",
