@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
-import { detectPreset } from '@/components/ui/smart-filters'
 import { RevenueChart, type ChartGranularity } from '../RevenueChart'
 import { labelPoints, skipEmptyStart } from './chart-points'
 import { PanelBlock } from './PanelBlock'
@@ -43,7 +42,7 @@ export function OverviewCharts({
 
   const points = useMemo(() => {
     const labelled = labelPoints(income.data?.revenue ?? [], range, drawn, locale)
-    return detectPreset(range) === 'allTime'
+    return range.allTime
       ? skipEmptyStart(labelled, (point) => point.revenue !== 0 || point.expenses !== 0)
       : labelled
   }, [income.data, range, drawn, locale])

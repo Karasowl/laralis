@@ -4,6 +4,8 @@ import type { DatePreset } from '@/components/ui/date-range-picker'
 export interface PeriodRange {
   from: string
   to: string
+  /** "All time" begins long before the clinic did, so its first days say nothing. */
+  allTime?: true
 }
 
 export type PeriodSelection =
@@ -23,18 +25,22 @@ const EXACT_PERIODS: Partial<Record<DatePreset, Exclude<DatePeriod, 'custom'>>> 
   allTime: 'allTime',
 }
 
-/** Decides what a change in the period picker means for the panel. */
+/** The dates that the picker calls "all time", whatever the routes are asked for. */
+export const allTimeInPicker = (now: Date = new Date()): PeriodRange => ({ from: '2020-01-01', to: toIso(now) })
+
+/** Decides what a change in the period picker means for the panel. `isReset` comes with "clear all". */
 export function resolvePeriodSelection(
   incoming: Partial<PeriodRange> | undefined,
   current: PeriodRange,
-  detectPreset: (range: PeriodRange) => DatePreset
+  detectPreset: (range: PeriodRange) => DatePreset,
+  isReset: boolean
 ): PeriodSelection {
   if (!incoming) return { action: 'keep' }
 
   const range = { from: incoming.from || '', to: incoming.to || '' }
 
-  // "Clear all" sends an empty range: go back to how the panel opens
-  if (!range.from && !range.to) return { action: 'period', period: 'month' }
+  // A period without limits is all time, unless every filter goes back to how the panel opens
+  if (!range.from && !range.to) return { action: 'period', period: isReset ? 'month' : 'allTime' }
   if (!range.from || !range.to) return { action: 'keep' }
   if (range.from === current.from && range.to === current.to) return { action: 'keep' }
 

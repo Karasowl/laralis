@@ -1,10 +1,33 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getPresetRange } from '@/components/ui/smart-filters'
+import { detectPreset, getPresetRange } from '@/components/ui/smart-filters'
 import { usePanelFilters } from './use-panel-filters'
 
-beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 4, 20, 12) }) })
-afterEach(() => { vi.useRealTimers() })
+const dateFilter = vi.hoisted(() => ({ allTimeFrom: '' }))
+vi.mock('@/hooks/use-date-filter', async (original) => {
+  const { useDateFilter } = await original<typeof import('@/hooks/use-date-filter')>()
+  return {
+    useDateFilter: () => {
+      const state = useDateFilter()
+      return dateFilter.allTimeFrom && state.period === 'allTime'
+        ? { ...state, currentRange: { ...state.currentRange, from: dateFilter.allTimeFrom } }
+        : state
+    },
+  }
+})
+
+const timeZone = process.env.TZ
+beforeEach(() => {
+  // The days of a clinic change at its own midnight, not at the one of the machine that runs this
+  process.env.TZ = 'America/Mexico_City'
+  dateFilter.allTimeFrom = ''
+  vi.useFakeTimers({ now: new Date(2026, 4, 20, 12) })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  if (timeZone === undefined) delete process.env.TZ
+  else process.env.TZ = timeZone
+})
 
 const render = () => renderHook(({ periodOnly }) => usePanelFilters({ periodOnly }), {
   initialProps: { periodOnly: false },
@@ -31,6 +54,32 @@ describe('usePanelFilters', () => {
     expect(result.current.range).toEqual({ from: '2026-04-21', to: '2026-05-20' })
     choose(result, { dateRange: { from: '2026-05-04', to: '2026-05-08' } })
     expect(result.current.range).toEqual({ from: '2026-05-04', to: '2026-05-08' })
+  })
+
+  it.each([
+    ['its dates', { from: '2020-01-01', to: '2026-05-20' }],
+    ['a period without limits', { from: '', to: '' }],
+  ])('shows all time when the picker sends %s', (_, dateRange) => {
+    const { result } = render()
+    choose(result, { dateRange })
+    expect(result.current.range).toEqual({ from: '2020-01-01', to: '2026-05-20', allTime: true })
+    expect(detectPreset(result.current.values.dateRange)).toBe('allTime')
+
+    // Another filter leaves it as it is
+    choose(result, { comparison: 'previous' })
+    expect(result.current.range.allTime).toBe(true)
+    choose(result, { dateRange: getPresetRange('thisMonth') })
+    expect(result.current.range).toEqual({ from: '2026-05-01', to: '2026-05-31' })
+  })
+
+  it('keeps the name of all time when it is asked from an earlier date', () => {
+    dateFilter.allTimeFrom = '2000-01-01'
+    const { result } = render()
+    choose(result, { dateRange: getPresetRange('allTime') })
+    expect(result.current.range).toEqual({ from: '2000-01-01', to: '2026-05-20', allTime: true })
+    expect(detectPreset(result.current.values.dateRange)).toBe('allTime')
+    choose(result, { comparison: 'previous' })
+    expect(result.current.range.allTime).toBe(true)
   })
 
   it('groups a long period so the chart can be read, and goes back to days', () => {

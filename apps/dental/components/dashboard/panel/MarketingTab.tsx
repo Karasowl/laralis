@@ -3,7 +3,6 @@
 import { useMemo } from 'react'
 import { useLocale } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
-import { detectPreset } from '@/components/ui/smart-filters'
 import type { CACTrendData } from '@/hooks/use-cac-trend'
 import type { CampaignROIResponse } from '@/hooks/use-campaign-roi'
 import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marketing-metrics'
@@ -31,7 +30,7 @@ import { usePanelQuery } from './use-panel-query'
 export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   const locale = useLocale()
   const { from, to } = untilToday(range)
-  const allTime = detectPreset(range) === 'allTime'
+  const { allTime } = range
   const query = `clinicId=${clinicId}&startDate=${from}&endDate=${to}`
   const metrics = usePanelQuery<MarketingMetricsData>(`/api/analytics/marketing-metrics?${query}`)
   // One answer for the table, the chart and the return of the cards, so they cannot disagree

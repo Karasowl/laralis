@@ -5,7 +5,7 @@ import { useDateFilter } from '@/hooks/use-date-filter'
 import { chooseGranularity, type Granularity } from '@/lib/calc/buckets'
 import { parseLocalDate } from '@/lib/date-utils'
 import type { ChartGranularity } from '../RevenueChart'
-import { resolvePeriodSelection, type PeriodRange } from './panel-period'
+import { allTimeInPicker, resolvePeriodSelection, type PeriodRange } from './panel-period'
 
 export interface PanelComparison {
   type: 'previous' | 'last-year'
@@ -43,6 +43,7 @@ function useNewDay(onNewDay: () => void) {
 export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
   const t = useTranslations('dashboardComponents.dateFilter')
   const {
+    period,
     customRange,
     currentRange,
     previousRange,
@@ -54,6 +55,11 @@ export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
 
   // The panel stays open at the front desk, and "this month" has to move on with the calendar
   useNewDay(() => setCustomRange({ ...customRange }))
+
+  const [range, shownRange] = useMemo<[PeriodRange, PeriodRange]>(() => (period === 'allTime'
+    ? [{ ...currentRange, allTime: true }, allTimeInPicker()]
+    : [currentRange, currentRange]
+  ), [period, currentRange])
 
   // A choice lasts while the period has a similar length: days suit a month, not six years
   const automatic = chooseGranularity(parseLocalDate(currentRange.from), parseLocalDate(currentRange.to))
@@ -75,12 +81,14 @@ export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
   }, [periodOnly, t])
 
   const values = useMemo<FilterValues>(() => (periodOnly
-    ? { dateRange: currentRange }
-    : { dateRange: currentRange, granularity, comparison: comparison === 'last-year' ? 'lastYear' : comparison }
-  ), [periodOnly, currentRange, granularity, comparison])
+    ? { dateRange: shownRange }
+    : { dateRange: shownRange, granularity, comparison: comparison === 'last-year' ? 'lastYear' : comparison }
+  ), [periodOnly, shownRange, granularity, comparison])
 
   const onChange = useCallback((next: FilterValues) => {
-    const selection = resolvePeriodSelection(next.dateRange, currentRange, detectPreset)
+    // "Clear all" is only offered when another filter has something to clear
+    const isReset = next.granularity !== values.granularity || next.comparison !== values.comparison
+    const selection = resolvePeriodSelection(next.dateRange, shownRange, detectPreset, isReset)
     if (selection.action === 'period') {
       setCustomRange({ from: '', to: '' })
       setPeriod(selection.period)
@@ -92,12 +100,12 @@ export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
     // The bar sends all its values, only a different one is a choice of the person
     if (next.granularity && next.granularity !== granularity) setGranularity(next.granularity)
     if (next.comparison) setComparison(next.comparison === 'lastYear' ? 'last-year' : next.comparison)
-  }, [currentRange, granularity, setComparison, setCustomRange, setGranularity, setPeriod])
+  }, [shownRange, values, granularity, setComparison, setCustomRange, setGranularity, setPeriod])
 
   const compareWith = useMemo<PanelComparison | null>(
     () => (previousRange && comparison !== 'none' ? { type: comparison, range: previousRange } : null),
     [comparison, previousRange]
   )
 
-  return { range: currentRange, comparison: compareWith, granularity, setGranularity, filters, values, onChange }
+  return { range, comparison: compareWith, granularity, setGranularity, filters, values, onChange }
 }
