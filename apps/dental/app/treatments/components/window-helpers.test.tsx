@@ -43,6 +43,8 @@ class FakeCloseWatcher {
     FakeCloseWatcher.waiting = FakeCloseWatcher.waiting.filter((watcher) => watcher !== this)
   }
 }
+/** Another one also gives the focus back, a moment after the window is gone */
+const settle = () => act(() => new Promise((resolve) => { setTimeout(resolve, 50) }))
 const goBack = () => act(() => FakeCloseWatcher.waiting.pop()?.onclose?.())
 
 describe('the windows of the zone', () => {
@@ -197,7 +199,40 @@ describe('the windows of the zone', () => {
       openFrom('pay ana')
       fireEvent.submit(await screen.findByLabelText('paymentAmount'))
 
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByText(expected)))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await settle()
+      expect(document.activeElement).toBe(screen.getByText(expected))
+    })
+
+    it('goes on in the next row when what was saved in a form takes this one out', async () => {
+      let leave: () => void = () => undefined
+      render(<List Window={({ open, close, remove }) => {
+        leave = remove
+        useWindowFocus(open)
+        return <FormModal open={open} onOpenChange={close} title="form"><input /></FormModal>
+      }} />)
+      openFrom('menu ana')
+      await screen.findByRole('dialog')
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      await settle()
+      expect(document.activeElement).toBe(screen.getByText('menu ana'))
+
+      act(() => leave())
+      await settle()
+      expect(document.activeElement).toBe(screen.getByText('menu beto'))
+    })
+
+    it('goes on in the next row when it is already out before the form closes', async () => {
+      render(<List Window={({ open, close, remove }) => {
+        useWindowFocus(open)
+        return <FormModal open={open} onOpenChange={() => { remove(); close() }} title="form"><input /></FormModal>
+      }} />)
+      openFrom('menu ana')
+      await screen.findByRole('dialog')
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+      await settle()
+
+      expect(document.activeElement).toBe(screen.getByText('menu beto'))
     })
   })
 

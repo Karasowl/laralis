@@ -64,6 +64,16 @@ describe('the record of a patient', () => {
     expect(screen.getByText('finished')).toBeDefined()
   })
 
+  it('says that a treatment whose patient did not show up is cancelled', async () => {
+    treatments = () => new Response(JSON.stringify({ data: [
+      { id: 't1', patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 50000, minutes: 1, status: 'no_show' },
+    ] }))
+    await open()
+
+    expect((await screen.findAllByText('treatments.states.cancelled')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('treatments.states.no_show')).toBeNull()
+  })
+
   it('does not say that nothing was charged when the history could not be read', async () => {
     treatments = () => new Response('{"error":"boom"}', { status: 500 })
     await open()

@@ -21,6 +21,11 @@ const ALL = 'all'
 export function PrescriptionFilters({ filters, onFiltersChange, patients }: PrescriptionFiltersProps) {
   const t = useTranslations('prescriptions')
   const change = (changes: Partial<PrescriptionFilterValues>) => onFiltersChange({ ...filters, ...changes })
+  const clear = () => {
+    onFiltersChange(NO_FILTERS)
+    // This button goes away with the filters, and the keyboard would start the page again
+    document.getElementById('prescriptions-status')?.focus({ preventScroll: true })
+  }
 
   return (
     <Card>
@@ -31,7 +36,7 @@ export function PrescriptionFilters({ filters, onFiltersChange, patients }: Pres
             {t('filters.title')}
           </span>
           {hasFilters(filters) && (
-            <Button variant="ghost" onClick={() => onFiltersChange(NO_FILTERS)} className="-my-2.5 px-2 text-muted-foreground">
+            <Button variant="ghost" onClick={clear} className="-my-2.5 px-2 text-muted-foreground">
               <X className="mr-1 h-4 w-4" />
               {t('filters.reset')}
             </Button>

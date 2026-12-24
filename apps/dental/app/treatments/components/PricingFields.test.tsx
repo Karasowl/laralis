@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it, vi } from 'vitest'
@@ -80,5 +80,27 @@ describe('the price and the balance of several treatments that are the same', ()
   it('leave their place to what is wrong', () => {
     show({ values: { quantity: 3 }, error: 'wrong' })
     expect(helps()).toEqual(['wrong', 'wrong'])
+  })
+})
+
+describe('the box of an amount', () => {
+  const box = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
+
+  // A new treatment starts with a zero, and 650 was read as 0650
+  it.each(['margin_pct', 'sale_price', 'pending_balance'])('has %s selected on entering, so what is typed takes its place', (name) => {
+    show({ values: {} })
+    const select = vi.spyOn(box(name), 'select')
+    act(() => box(name).focus())
+
+    expect(select).toHaveBeenCalled()
+  })
+
+  it.each(['margin_pct', 'sale_price', 'pending_balance'])('does not keep the zero in front of %s', (name) => {
+    show({ values: {} })
+    act(() => box(name).focus())
+    fireEvent.change(box(name), { target: { value: '0650' } })
+    act(() => box(name).blur())
+
+    expect(box(name).value).toBe('650')
   })
 })

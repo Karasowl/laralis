@@ -1,5 +1,6 @@
 'use client'
 
+import type { FocusEvent } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { Wallet } from 'lucide-react'
@@ -7,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useStayInField } from '@/components/ui/numeric-input'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { balanceWithPrice, marginFromPrice, priceFromMargin, sumOfCopies, type TreatmentFormData } from '../treatment-form-values'
@@ -23,6 +25,17 @@ interface PriceFieldsProps extends MoneyFieldsProps {
   disabled: boolean
 }
 
+/**
+ * What is typed takes the place of the number that was there: 650 behind the 0 of a new treatment was read
+ * as 0650. The value goes as a text, or the box would keep a zero typed in front because it is the same number.
+ */
+function useReplaceNumber() {
+  const stayInField = useStayInField()
+  return { ...stayInField, onFocus: (event: FocusEvent<HTMLInputElement>) => event.currentTarget.select() }
+}
+
+const asText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value))
+
 /** The price rules and the markup follows it. Typing the markup sets the price instead */
 export function PriceFields({ form, errorText, costCents, disabled }: PriceFieldsProps) {
   const t = useTranslations()
@@ -34,6 +47,7 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
     ? t('treatments.sale_price_helper')
     : t('treatments.sale_price_helper_each', { count: quantity, total: formatCurrency(priceOfAll) })
   const priceError = errorText('sale_price')
+  const replaceNumber = useReplaceNumber()
 
   const setPrice = (price: number | undefined, shouldValidate = false) => {
     if (price !== undefined) {
@@ -63,7 +77,8 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
           <Input
             id="treatment-margin_pct"
             type="number"
-            value={marginPct ?? ''}
+            {...replaceNumber}
+            value={asText(marginPct)}
             onChange={(event) => changeMargin(readNumber(event.target.value))}
             placeholder="60"
             step="any"
@@ -87,7 +102,8 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
           <Input
             id="treatment-sale_price"
             type="number"
-            value={salePrice ?? ''}
+            {...replaceNumber}
+            value={asText(salePrice)}
             onChange={(event) => changePrice(readNumber(event.target.value))}
             placeholder="500"
             step="any"
@@ -117,6 +133,7 @@ export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
     ? t('treatments.pendingBalance.helperText')
     : t('treatments.pendingBalance.helperTextEach', { count: quantity, total: formatCurrency(owedForAll) })
   const error = errorText('pending_balance')
+  const replaceNumber = useReplaceNumber()
 
   const change = (value: number | null | undefined) => {
     // From here on it is the balance they typed, whatever happens to the price
@@ -150,7 +167,8 @@ export function PendingBalanceFields({ form, errorText }: MoneyFieldsProps) {
               <Input
                 id="treatment-pending_balance"
                 type="number"
-                value={balance ?? ''}
+                {...replaceNumber}
+                value={asText(balance)}
                 onChange={(event) => change(readNumber(event.target.value) ?? null)}
                 placeholder="0.00"
                 step="any"

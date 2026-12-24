@@ -1,6 +1,7 @@
 import type { Treatment } from '@/hooks/use-treatments'
 import { minutesToTime, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { findAllConflictsForDate, holdsSlot } from '@/lib/calendar/conflict-detection'
+import { getShownStatus } from '../treatment-status'
 
 export const APPOINTMENT_STATUSES = ['pending', 'completed', 'cancelled', 'refunded'] as const
 
@@ -33,9 +34,7 @@ export interface CalendarDay {
 }
 
 function getStatus({ status, is_refunded }: Treatment): AppointmentStatus {
-  if (is_refunded) return 'refunded'
-  // Whatever is neither open nor done did not take place, like a patient who did not show up
-  return status === 'pending' || status === 'completed' ? status : 'cancelled'
+  return is_refunded ? 'refunded' : getShownStatus(status)
 }
 
 function toAppointment(treatment: Treatment, today: string, hasOverlap: boolean): CalendarAppointment {

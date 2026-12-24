@@ -171,7 +171,8 @@ export default function TreatmentsPage() {
       type: 'multi-select',
       options: toPatientOptions(patients).sort((a, b) => a.label.localeCompare(b.label, 'es')),
     },
-    { key: 'price_cents', label: t('treatments.fields.price'), type: 'number-range' },
+    // The filter writes the $ sign only when it has a multiplier. It holds pesos, and `toServerQuery` turns them into cents
+    { key: 'price_cents', label: t('treatments.fields.price'), type: 'number-range', multiplier: 1 },
     { key: 'has_balance', label: t('treatments.filters.hasBalance'), type: 'boolean' },
   ], [t, services, patients])
 

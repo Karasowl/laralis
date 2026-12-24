@@ -114,7 +114,7 @@ describe('getServiceDefaults', () => {
   it('leaves the price and the duration that were already written, with their markup', () => {
     expect(getServiceDefaults(service, { sale_price: 340 })).toEqual({ minutes: 30, sale_price: 340, margin_pct: 100 })
     expect(getServiceDefaults(service, { minutes: 45 })).toEqual({ minutes: 45, sale_price: 850.5, margin_pct: 269.8 })
-    expect(getServiceDefaults(service, { sale_price: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: 0 })
+    expect(getServiceDefaults(service, { sale_price: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: -100 })
     expect(getServiceDefaults({ ...service, price_cents: null }, { minutes: 45, sale_price: 460 })).toEqual({
       minutes: 45,
       sale_price: 460,

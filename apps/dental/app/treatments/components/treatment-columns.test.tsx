@@ -4,6 +4,13 @@ import type { Treatment } from '@/hooks/use-treatments'
 import { translatePage } from '@/lib/patients/translated-page'
 import { useTreatmentColumns } from './treatment-columns'
 
+// The shared setup gives back only the key, and one minute is not written like the rest
+vi.mock('next-intl', () => ({
+  useLocale: () => 'es',
+  useTranslations: () => (key: string, values?: { count?: number }) =>
+    values?.count === undefined ? key : `${values.count} ${key}`,
+}))
+
 const actions = { onEdit: vi.fn(), onPay: vi.fn(), onRefund: vi.fn(), onDelete: vi.fn(), onStatusChange: vi.fn() }
 
 const columnsWith = (allowed: Partial<typeof actions>) => renderHook(() => useTreatmentColumns(allowed)).result.current
@@ -40,7 +47,7 @@ it('says what the amount next to the notes is', () => {
 // Somebody corrected it, the list was read again and the old one stayed on screen
 it.each([
   ['price', '$900.00'],
-  ['minutes', '45 common.minutes'],
+  ['minutes', '45 services.minutesCount'],
 ])('shows the %s of now with the page translated by the browser', async (key, shown) => {
   const { render: renderCell } = columnsWith(actions).columns.find((column) => column.key === key)!
   const cellOf = (treatment: Treatment) => <>{renderCell?.(treatment[key as keyof Treatment], treatment, 0)}</>

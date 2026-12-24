@@ -8,15 +8,13 @@ vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentC
 
 /** What the wizard of the services says when it ends. It has screens of its own, which are not under test here */
 let wizard: { onValueChange: (value: string) => void; onCreatedOption: (option: SelectOption) => void }
-let isWizardOpen: boolean
 vi.mock('@/components/ui/select-with-create', async (importOriginal) => {
   const { SelectWithCreate } = await importOriginal<typeof import('@/components/ui/select-with-create')>()
   return {
     SelectWithCreate: (props: any) => {
       if (props.createMode !== 'serviceWizard') return <SelectWithCreate {...props} />
       wizard = props
-      // As in the real one, the button is not there while the wizard is open
-      return <p data-testid="service" role={isWizardOpen ? undefined : 'combobox'} aria-expanded={false}>{props.value}</p>
+      return <p data-testid="service">{props.value}</p>
     },
   }
 })
@@ -45,7 +43,6 @@ const dialog = (target: TreatmentDialogTarget | null) => (
 
 beforeEach(() => {
   sent = []
-  isWizardOpen = false
   vi.stubGlobal('fetch', (_path: string, { body }: { body: string }) => new Promise<Response>((resolve, reject) => {
     sent.push({
       body: JSON.parse(body),
@@ -60,7 +57,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 const patientPicker = () => within(document.getElementById('treatment-patient_id')!).getByRole('combobox')
 const box = (name: string) => (document.getElementById(name) as HTMLInputElement).value
-const write = (name: string, value: string) => fireEvent.change(document.querySelector(`[id$="-${name}"]`)!, { target: { value } })
+/** The boxes of the quick window have another name before their own */
+const write = (name: string, value: string) => fireEvent.change(
+  document.getElementById(name) ?? document.querySelector(`[id$="-${name}"]`)!,
+  { target: { value } }
+)
 const openQuickWindow = async () => {
   fireEvent.click(patientPicker())
   fireEvent.click(await screen.findByRole('button', { name: 'patients.addPatient' }))
@@ -220,18 +221,14 @@ describe('what was added from the form of a treatment', () => {
     expect(patientPicker().textContent).toBe('Eva Prueba')
   })
 
-  const withCleaning: TreatmentDialogTarget = { kind: 'create', values: { service_id: 's1', minutes: 30, sale_price: 600 } }
-  it.each([['closed', false, ['s1', '30', '600']], ['still open', true, ['s9', '90', '4500']]])(
-    'chooses a service over the one there was only with its wizard open: %s',
-    async (_name, isOpen, expected) => {
-      isWizardOpen = isOpen
-      render(dialog(withCleaning))
-      await screen.findByRole('dialog')
-      await finishWizard()
+  // Once it is closed the wizard says nothing, and that is tested where it lives
+  it('takes the place of the service chosen before, with its duration and its price', async () => {
+    render(dialog({ kind: 'create', values: { service_id: 's1', minutes: 30, sale_price: 600 } }))
+    await screen.findByRole('dialog')
+    await finishWizard()
 
-      expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(expected)
-    }
-  )
+    expect([screen.getByTestId('service').textContent, box('treatment-minutes'), box('treatment-sale_price')]).toEqual(['s9', '90', '4500'])
+  })
 
   // It was charged at the price of the catalog, which is zero when the wizard has just created it
   it.each([

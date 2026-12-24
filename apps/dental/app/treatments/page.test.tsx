@@ -10,7 +10,12 @@ vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { c
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'c1' } }) }))
 vi.mock('@/lib/patients/use-allowed', () => ({ useAllowed: () => () => true }))
 vi.mock('@/components/ui/select-with-create', () => ({ SelectWithCreate: () => null }))
-vi.mock('@/hooks/use-treatments', () => ({ useTreatments: () => list }))
+vi.mock('@/hooks/use-treatments', () => ({
+  useTreatments: (options: { listQuery?: object }) => {
+    asked = options.listQuery
+    return list
+  },
+}))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }))
 vi.mock('next-intl', () => ({
   useLocale: () => 'es',
@@ -56,6 +61,8 @@ const listWith = (changes: Partial<List> = {}): Partial<List> => ({
 })
 
 let list: Partial<List>
+/** What the page asks the server for */
+let asked: object | undefined
 
 const open = (query = '') => {
   window.history.replaceState(null, '', `/treatments${query}`)
@@ -154,6 +161,13 @@ it('offers the patients to filter by in the order of the alphabet', async () => 
 
   const options = within(await screen.findByRole('dialog')).getAllByRole('button')
   expect(options.map(({ textContent }) => textContent)).toEqual(['Álvaro', 'Ana', 'Norma', 'Ñusta', 'Óscar', 'Zoe'])
+})
+
+it('says the price to filter by in pesos, and asks for it in cents', () => {
+  open('?min=500&max=900.50')
+
+  expect(screen.getByRole('button', { name: /treatments\.fields\.price/ }).textContent).toContain('$500 - $900.50')
+  expect(asked).toMatchObject({ priceFrom: 50000, priceTo: 90050 })
 })
 
 // After charging a treatment in full the card said 360 and the button went on saying 361

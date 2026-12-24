@@ -130,8 +130,8 @@ function ConflictWarning({ conflicts }: { conflicts: ConflictDetail[] }) {
             {conflicts.map((conflict) => (
               <li key={conflict.appointmentId} className="break-words">
                 {conflict.startTime.slice(0, 5)} {conflict.patientName || t('treatments.errors.anotherPatient')}
-                {conflict.serviceName && ` (${conflict.serviceName})`}
-                {isOnlineRequest(conflict.appointmentId) && `. ${t('treatments.onlineRequest')}`}
+                {conflict.serviceName && <span>{` (${conflict.serviceName})`}</span>}
+                {isOnlineRequest(conflict.appointmentId) && <span>{`. ${t('treatments.onlineRequest')}`}</span>}
               </li>
             ))}
           </ul>

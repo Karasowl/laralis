@@ -138,7 +138,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       label: t('fields.duration'),
       // The first one to go when the screen is a little short
       className: `${CELL} hidden min-[1400px]:table-cell`,
-      render: (value) => <span className="whitespace-nowrap">{`${value ?? 0} ${t('common.minutes')}`}</span>,
+      render: (value) => <span className="whitespace-nowrap">{t('services.minutesCount', { count: Number(value) || 0 })}</span>,
     }
 
     const profit: Column<Treatment> = {

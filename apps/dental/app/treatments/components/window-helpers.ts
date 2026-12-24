@@ -34,15 +34,6 @@ export function useIsOpen() {
 }
 
 /**
- * Whether what a picker gives was being added in a quick window that the person closed, to go on with the
- * one that was chosen. The button of the picker is gone while its quick window is open, and says that its
- * list is open while somebody chooses in it.
- */
-export function comesLate(pickerId: string) {
-  return document.querySelector(`#${pickerId} [role="combobox"]`)?.getAttribute('aria-expanded') === 'false'
-}
-
-/**
  * The shared form window opens without taking the focus, and the keyboard would go on behind it.
  * This takes it there, and back to the button that opened it when it closes.
  */
@@ -52,6 +43,7 @@ export function useWindowFocus(isOpen: boolean) {
     if (!isOpen) return
     // After the window before this one, if there was one, has given the focus back
     const opener = findOpener()
+    const places = [opener, ...findRowMenus(opener)]
     const frame = requestAnimationFrame(() => {
       const windows = document.querySelectorAll<HTMLElement>('[role="dialog"]')
       const newest = windows[windows.length - 1]
@@ -62,8 +54,7 @@ export function useWindowFocus(isOpen: boolean) {
     })
     return () => {
       cancelAnimationFrame(frame)
-      opener?.focus({ preventScroll: true })
-      waitForRelease()
+      goOnIn(places)
     }
   }, [isOpen])
 }
@@ -82,16 +73,18 @@ export function useReturnFocus(isOpen: boolean) {
   // Once the window has let it go, or it would take it back
   useEffect(() => {
     if (!isOpen) return
-    return () => {
-      const places = [opener.current, ...menus.current]
-      places.find((button) => button?.isConnected)?.focus({ preventScroll: true })
-      keepCursor(places)
-      waitForRelease()
-    }
+    return () => goOnIn([opener.current, ...menus.current])
   }, [isOpen])
 
   /** For when one more Enter on the button that opened it would do the same thing again */
   return useCallback(() => { opener.current = null }, [])
+}
+
+/** The window is over: the cursor goes to the first of these places that is still there */
+function goOnIn(places: (HTMLElement | null)[]) {
+  places.find((place) => place?.isConnected)?.focus({ preventScroll: true })
+  keepCursor(places)
+  waitForRelease()
 }
 
 /**
@@ -121,8 +114,12 @@ export function findRowMenus(button: HTMLElement | null) {
   const cell = button?.closest('td')
   const row = cell?.parentElement
   const neighbour = row?.nextElementSibling ?? row?.previousElementSibling
-  return [cell ?? button?.parentElement, cell && neighbour?.children[cell.cellIndex]]
-    .map((place) => place?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? null)
+  const menuIn = (place?: Element | null) => place?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? null
+  return [
+    menuIn(cell ?? button?.parentElement),
+    // The state of a refunded one is only a text, and its row has another menu
+    cell ? menuIn(neighbour?.children[cell.cellIndex]) ?? menuIn(neighbour) : null,
+  ]
 }
 
 /** The list has been read again long before this, also on a slow connection */

@@ -10,7 +10,7 @@ import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 import { StatusField } from './StatusField'
-import { comesLate, keepNumber, useIsOpen } from './window-helpers'
+import { keepNumber, useIsOpen } from './window-helpers'
 
 interface TreatmentFormProps {
   form: UseFormReturn<TreatmentFormData>
@@ -59,9 +59,6 @@ export function TreatmentForm({
   const isEditing = editingId !== undefined
   // A patient or a service added from here can arrive with another treatment open, and would change that one
   const isOpen = useIsOpen()
-  /** Or with its quick window closed, and it would take the place of the one that was chosen */
-  const mayChange = (field: 'patient_id' | 'service_id') =>
-    isOpen.current && !(form.getValues(field) && comesLate(`treatment-${field}`))
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
   const notes = form.register('notes')
@@ -88,7 +85,7 @@ export function TreatmentForm({
           <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
             <SelectWithCreate
               value={patientId}
-              onValueChange={(value) => mayChange('patient_id') && form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
+              onValueChange={(value) => isOpen.current && form.setValue('patient_id', value, { shouldDirty: true, shouldValidate: true })}
               options={patients}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectPatient')}
               disabled={loadingOptions && patients.length === 0}
@@ -110,7 +107,7 @@ export function TreatmentForm({
           <PickerField id="treatment-service_id" label={t('treatments.fields.service')} error={errorText('service_id')} required>
             <SelectWithCreate
               value={serviceId}
-              onValueChange={(value) => mayChange('service_id') && onServiceChange(value)}
+              onValueChange={(value) => isOpen.current && onServiceChange(value)}
               options={services}
               placeholder={loadingOptions ? t('common.loading') : t('treatments.selectService')}
               disabled={isEditing || (loadingOptions && services.length === 0)}

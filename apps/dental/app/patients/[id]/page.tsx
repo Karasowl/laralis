@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { SWRConfig } from 'swr'
+import { getShownStatus } from '@/app/treatments/treatment-status'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -256,7 +257,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
     key: 'minutes',
     label: t('fields.duration'),
     className: CELL,
-    render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{`${value ?? 0} ${t('common.minutes')}`}</Cell>,
+    render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{t('services.minutesCount', { count: Number(value) || 0 })}</Cell>,
   }
   const price: Column<Treatment> = {
     key: 'price_cents',
@@ -269,9 +270,9 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
     label: t('treatments.fields.status'),
     className: CELL,
     render: (_value, treatment) => {
-      const shown = treatment.is_refunded ? 'refunded' : treatment.status
+      const shown = treatment.is_refunded ? 'refunded' : getShownStatus(treatment.status)
       return (
-        <Badge className={cn('whitespace-nowrap', STATUS_COLORS[shown as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.pending)}>
+        <Badge className={cn('whitespace-nowrap', STATUS_COLORS[shown])}>
           {t(`treatments.states.${shown}`)}
         </Badge>
       )

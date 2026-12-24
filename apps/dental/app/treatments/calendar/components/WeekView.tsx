@@ -82,7 +82,8 @@ function WeekDayList({ day, weekDay }: { day: CalendarDay; weekDay: string }) {
 
   return (
     <div>
-      <div className="mb-2 flex items-center gap-3">
+      {/* Stays under the header of the app while its appointments go by, or nobody knows whose day they are */}
+      <div className="sticky top-16 z-10 mb-2 flex items-center gap-3 bg-card">
         <div
           aria-hidden
           className={cn(

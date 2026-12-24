@@ -111,7 +111,11 @@ export function PaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
-      <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-[425px]">
+      <DialogContent
+        className="max-h-[95vh] overflow-y-auto sm:max-w-[425px]"
+        // The shared window would give the cursor back to the button that charges, and `leaveOpener` avoids it
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CreditCard className="h-5 w-5" />

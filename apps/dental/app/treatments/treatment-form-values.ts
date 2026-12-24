@@ -10,6 +10,7 @@ import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-paymen
 import { centsToPesos, pesosToCents } from '@/lib/money'
 import { withSeen } from '@/lib/patients/changed-meanwhile'
 import { getLocalDateISO } from '@/lib/utils'
+import { getShownStatus } from './treatment-status'
 
 /**
  * Values of the treatment form and what is sent to the server. The form works in pesos,
@@ -245,7 +246,7 @@ export function treatmentToFormValues(treatment: StoredTreatment): TreatmentForm
     treatment_time: (treatment.treatment_time || '').slice(0, 5),
     minutes: treatment.minutes || DEFAULT_MINUTES,
     margin_pct: costCents > 0 ? marginFromPrice(costCents, money.sale_price) : treatment.margin_pct ?? 0,
-    status: treatment.status || 'pending',
+    status: treatment.status ? getShownStatus(treatment.status) : 'pending',
     notes: treatment.notes || '',
     ...money,
   }

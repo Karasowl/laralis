@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { StatusMenu } from './StatusMenu'
@@ -19,6 +19,21 @@ it('opens on the state it has, so one more Enter leaves it as it was', async () 
 
   await press('Enter')
   expect(onChange).not.toHaveBeenCalled()
+})
+
+it('says that a patient who did not show up is cancelled, and lets it be opened again', async () => {
+  const onChange = vi.fn(async () => undefined)
+  render(<StatusMenu value={'no_show' as never} />)
+  expect(screen.getByText('states.cancelled')).toBeDefined()
+  cleanup()
+
+  render(<StatusMenu value={'no_show' as never} onChange={onChange} />)
+  screen.getByRole('button', { name: 'fields.status: states.cancelled' }).focus()
+  await press('Enter')
+  expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'states.cancelled' }))
+  await press('ArrowUp')
+  await press('Enter')
+  expect(onChange).toHaveBeenCalledWith('completed')
 })
 
 it('is changed with the keyboard, and gives the cursor back once it is saved', async () => {
@@ -44,7 +59,10 @@ it('is changed with the keyboard, and gives the cursor back once it is saved', a
   expect(screen.queryByRole('menu')).not.toBeNull()
 })
 
-it('goes on in the next row when the change takes this one out of the list', async () => {
+it.each([
+  ['its state', <StatusMenu key="state" value="pending" onChange={async () => undefined} />, 'fields.status: states.pending'],
+  ['its actions, when its state is only a text', <p key="state">states.refunded</p>, 'actions'],
+])('goes on in the next row when the change takes this one out of the list, in %s', async (_name, stateOfBeto, expected) => {
   function List() {
     const [rows, setRows] = useState(['ana', 'beto'])
     const change = async () => { setTimeout(() => setRows(['beto']), 50) }
@@ -52,7 +70,10 @@ it('goes on in the next row when the change takes this one out of the list', asy
       <table>
         <tbody>
           {rows.map((row) => (
-            <tr key={row}><td data-testid={row}><StatusMenu value="pending" onChange={change} /></td></tr>
+            <tr key={row} data-testid={row}>
+              <td>{row === 'ana' ? <StatusMenu value="pending" onChange={change} /> : stateOfBeto}</td>
+              <td><button aria-haspopup="menu">actions</button></td>
+            </tr>
           ))}
         </tbody>
       </table>
@@ -66,5 +87,5 @@ it('goes on in the next row when the change takes this one out of the list', asy
   await press('Enter')
 
   await waitFor(() => expect(screen.queryByTestId('ana')).toBeNull())
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('beto').querySelector('button')))
+  await waitFor(() => expect(document.activeElement).toBe(within(screen.getByTestId('beto')).getByRole('button', { name: expected })))
 })

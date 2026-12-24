@@ -109,6 +109,7 @@ export function PatientDialog({
       <FormModal
         open={target !== null}
         onOpenChange={(open) => !open && requestClose()}
+        asksToDiscard={false}
         title={t(patient ? 'patients.edit_patient' : 'patients.create_patient')}
         description={patient ? undefined : t('patients.formDescription')}
         onSubmit={(event: FormEvent) => submit(event)}

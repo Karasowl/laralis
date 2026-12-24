@@ -308,6 +308,7 @@ export function TreatmentDialog({
       <FormModal
         open={target !== null}
         onOpenChange={(open) => !open && requestClose()}
+        asksToDiscard={false}
         title={t(
           readOnly ? 'treatments.treatmentDetails' : editing ? 'treatments.editTreatment' : 'treatments.newTreatment'
         )}

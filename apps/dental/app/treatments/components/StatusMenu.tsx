@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Treatment } from '@/hooks/use-treatments'
+import { getShownStatus } from '../treatment-status'
 import { findRowMenus, keepCursor } from './window-helpers'
 
 type Status = Treatment['status']
@@ -26,8 +27,9 @@ interface StatusMenuProps {
 }
 
 /** Changes the status from the list, without opening the form */
-export function StatusMenu({ value, onChange }: StatusMenuProps) {
+export function StatusMenu({ value: savedStatus, onChange }: StatusMenuProps) {
   const t = useTranslations('treatments')
+  const value = getShownStatus(savedStatus)
   const trigger = useRef<HTMLButtonElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)

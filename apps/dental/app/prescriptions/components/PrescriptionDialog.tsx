@@ -99,6 +99,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
       <FormModal
         open={target !== null}
         onOpenChange={(open) => !open && requestClose()}
+        asksToDiscard={false}
         title={t(editing ? 'prescriptions.modal.edit_title' : 'prescriptions.modal.create_title')}
         description={editing ? editing.prescription_number : t('prescriptions.modal.create_description')}
         onSubmit={submit}

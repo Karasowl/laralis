@@ -168,6 +168,18 @@ describe('the list of prescriptions', () => {
   })
 })
 
+it('keeps the keyboard in the filters after clearing them, because the button to clear goes away', async () => {
+  render(<PrescriptionsPage />, { wrapper })
+  await screen.findByText('2026-00001')
+  fireEvent.change(screen.getByLabelText('filters.dateFrom'), { target: { value: '2026-12-01' } })
+  const clear = await screen.findByRole('button', { name: 'filters.reset' })
+  clear.focus()
+  fireEvent.click(clear)
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'filters.reset' })).toBeNull())
+  expect(document.activeElement).toBe(screen.getByLabelText('filters.status'))
+})
+
 describe('more prescriptions than fit in a page', () => {
   /** The most recent one comes first */
   const many = Array.from({ length: 60 }, (_, index) => (
@@ -177,7 +189,7 @@ describe('more prescriptions than fit in a page', () => {
     listAnswer = () => new Response(JSON.stringify({ data: many }))
     render(<PrescriptionsPage />, { wrapper })
     await screen.findByText('2026-00060')
-    press('Next page')
+    press('nextPage')
     expect(screen.queryByText('2026-00060')).toBeNull()
   }
   const search = () => fireEvent.change(screen.getByPlaceholderText('search_placeholder'), { target: { value: 'ana' } })
@@ -194,7 +206,7 @@ describe('more prescriptions than fit in a page', () => {
   it('keeps the order that was chosen after a search', async () => {
     await goToSecondPage()
     fireEvent.click(screen.getByText('fields.number'))
-    press('Next page')
+    press('nextPage')
     search()
 
     expect(await screen.findByText('2026-00001')).toBeTruthy()
