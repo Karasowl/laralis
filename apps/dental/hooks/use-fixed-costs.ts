@@ -46,12 +46,14 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
     [crud.items, clinicId]
   )
   const assets = assetsApi.loading ? null : assetsApi.data?.data ?? null
-  const loaded = crud.response !== undefined
+  // Only the first time. A refresh in the background keeps the list on the screen.
+  const loading = crud.loading && fixedCosts.length === 0
+  const failed = !crud.loading && crud.response === undefined
 
   const summary = useMemo(() => {
-    const manualCents = loaded
-      ? fixedCosts.reduce((sum, cost) => sum + cost.amount_cents, 0)
-      : null
+    const manualCents = loading || failed
+      ? null
+      : fixedCosts.reduce((sum, cost) => sum + cost.amount_cents, 0)
     const depreciationCents = assets?.monthly_depreciation_cents ?? null
 
     return {
@@ -63,13 +65,12 @@ export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOpt
       // Without one of the parts the total would be a wrong number, so it stays unknown
       totalCents: manualCents === null || depreciationCents === null ? null : manualCents + depreciationCents,
     }
-  }, [loaded, fixedCosts, assets, assetsApi.error])
+  }, [loading, failed, fixedCosts, assets, assetsApi.error])
 
   return {
     fixedCosts,
-    // Only the first time. A refresh in the background keeps the list on the screen.
-    loading: crud.loading && fixedCosts.length === 0,
-    failed: !crud.loading && !loaded,
+    loading,
+    failed,
     summary,
     createFixedCost: crud.handleCreate as (changes: FixedCostChanges) => Promise<boolean>,
     // The cost says its clinic, because the cookie may be the one of another open tab
