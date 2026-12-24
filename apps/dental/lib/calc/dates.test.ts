@@ -324,8 +324,8 @@ describe('dates.ts - Working Days Calculations', () => {
     })
 
     it('should not count the weeks before a new clinic opened as closed days', () => {
-      // Open from Monday 20 October 2025, Monday to Friday
-      const days = [20, 21, 22, 23, 24, 27, 28, 29, 30, 31]
+      // Open from Monday 13 October 2025, Monday to Friday
+      const days = [13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31]
       const treatments: TreatmentRecord[] = days.map(day => ({ treatment_date: `2025-10-${day}` }))
 
       const result = detectWorkingDayPattern(treatments, 60, referenceDate)
@@ -335,9 +335,26 @@ describe('dates.ts - Working Days Calculations', () => {
       })
     })
 
+    it('should not count the weeks of vacation as closed days', () => {
+      // Every Monday and Tuesday, closed from September 22 to October 17
+      const treatments: TreatmentRecord[] = [
+        '2025-09-08', '2025-09-09', '2025-09-15', '2025-09-16', '2025-10-20', '2025-10-21', '2025-10-27', '2025-10-28',
+      ].map(treatment_date => ({ treatment_date }))
+
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)!.pattern).toMatchObject({ monday: 1, tuesday: 1, friday: 0 })
+    })
+
+    it('should wait two weeks before saying which days a new clinic opens', () => {
+      // Opened on Thursday 30: Monday to Wednesday have not come yet, they are not closed days
+      const treatments: TreatmentRecord[] = Array.from({ length: 10 }, (_, index) => ({
+        treatment_date: index % 2 === 0 ? '2025-10-30' : '2025-10-31',
+      }))
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)).toBeNull()
+    })
+
     it('should never report more than 100% frequency or confidence', () => {
       const treatments: TreatmentRecord[] = Array.from({ length: 40 }, (_, index) => ({
-        treatment_date: index % 2 === 0 ? '2025-10-20' : '2025-10-27',
+        treatment_date: index % 2 === 0 ? '2025-10-13' : '2025-10-27',
       }))
 
       const result = detectWorkingDayPattern(treatments, 60, referenceDate)

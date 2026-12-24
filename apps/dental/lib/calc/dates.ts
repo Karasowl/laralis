@@ -289,6 +289,11 @@ export interface TreatmentRecord {
   treatment_date: string // ISO date string
 }
 
+const MIN_DAYS_TO_DETECT = 13
+
+/**
+ * Days of the week that the clinic opens, learned from two weeks of records at least.
+ */
 export function detectWorkingDayPattern(
   treatments: TreatmentRecord[],
   lookbackDays: number = 60,
@@ -348,10 +353,18 @@ export function detectWorkingDayPattern(
   const endDate = new Date(referenceDate)
   endDate.setHours(0, 0, 0, 0)
   const currentDate = new Date(Math.min(...Array.from(workedDates)))
+  // In its first days most weekdays have not come yet, and they would look closed
+  if (endDate.getTime() - currentDate.getTime() < MIN_DAYS_TO_DETECT * 86_400_000) return null
+
+  const weekOf = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)).getTime()
+  const workedWeeks = new Set(Array.from(workedDates, time => weekOf(new Date(time))))
 
   while (currentDate <= endDate) {
-    const dayName = getDayName(getCivilDayOfWeek(currentDate))
-    dayOpportunities[dayName]++
+    // A week without a single patient is a vacation, it says nothing about its days
+    if (workedWeeks.has(weekOf(currentDate))) {
+      dayOpportunities[getDayName(getCivilDayOfWeek(currentDate))]++
+    }
     currentDate.setDate(currentDate.getDate() + 1)
   }
 
