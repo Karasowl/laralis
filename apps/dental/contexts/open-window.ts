@@ -1,0 +1,31 @@
+import { mutate } from 'swr'
+import { SESSION_URL } from '@/lib/api/browser'
+
+/**
+ * What the person is writing in a window when the session ends.
+ *
+ * The session can expire while a window with fields is open. The window says so, and what was written
+ * has to be there after signing in again in another tab, to be able to save it. When the person signed
+ * out themselves, nothing stays.
+ */
+
+let signedOut = false
+
+const hasOpenWindow = () => document.querySelector('[role="dialog"] input, [role="dialog"] textarea') !== null
+
+if (typeof window !== 'undefined') {
+  // Registered before the listener of the auth library. When it hears that another tab signed in, it loads
+  // the screen anew, and the window would close.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== null) {
+      if (hasOpenWindow()) event.stopImmediatePropagation()
+      return
+    }
+    // Signing out empties the whole storage, which is told without the name of a key.
+    signedOut = true
+    void mutate(SESSION_URL)
+  })
+}
+
+/** Whether what is on screen has to stay although the server no longer knows the session. */
+export const keepsOpenWindow = () => !signedOut && hasOpenWindow()

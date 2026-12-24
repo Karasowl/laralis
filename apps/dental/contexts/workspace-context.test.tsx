@@ -239,6 +239,56 @@ describe('WorkspaceProvider', () => {
     expect(assign).toHaveBeenCalledWith('/auth/login')
   })
 
+  describe('with a window that the person is filling in', () => {
+    let assign: ReturnType<typeof vi.fn>
+    let open: HTMLElement
+    const start = async () => {
+      assign = vi.fn()
+      vi.stubGlobal('location', { origin: window.location.origin, assign })
+      const { result } = renderHook(useEverything, { wrapper })
+      await waitFor(() => expect(result.current.user).not.toBeNull())
+      open = document.body.appendChild(document.createElement('div'))
+      open.setAttribute('role', 'dialog')
+      open.append(document.createElement('input'))
+      session = () => ({ status: 401, body: { error: 'Unauthorized' } })
+      return result
+    }
+    afterEach(() => open.remove())
+
+    it('keeps the screen when the session expires, until the window closes', async () => {
+      const result = await start()
+      await act(async () => result.current.refreshUser())
+      expect(result.current).toMatchObject({ user: { id: 'u' }, currentClinic: { id: 'north' }, error: null })
+      expect(assign).not.toHaveBeenCalled()
+
+      open.remove()
+      await act(async () => result.current.refreshUser())
+      expect(result.current.user).toBeNull()
+      expect(assign).toHaveBeenCalledWith('/auth/login')
+    })
+
+    it('does not let the auth library load the screen anew when another tab signs in', async () => {
+      await start()
+      const library = vi.fn()
+      window.addEventListener('storage', library)
+      window.dispatchEvent(new StorageEvent('storage', { key: '__convexAuthJWT', newValue: 'new' }))
+      expect(library).not.toHaveBeenCalled()
+
+      open.remove()
+      window.dispatchEvent(new StorageEvent('storage', { key: '__convexAuthJWT', newValue: 'new' }))
+      expect(library).toHaveBeenCalledTimes(1)
+      window.removeEventListener('storage', library)
+    })
+
+    // The last one, because from here on this tab knows that they signed out.
+    it('leaves at once when they signed out in another tab', async () => {
+      const result = await start()
+      await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: null })))
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('/auth/login'))
+      expect(result.current.user).toBeNull()
+    })
+  })
+
   it('starts from nothing when somebody else signs in from another tab', async () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { origin: window.location.origin, reload })
