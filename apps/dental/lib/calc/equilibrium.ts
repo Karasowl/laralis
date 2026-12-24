@@ -18,6 +18,13 @@ export interface EquilibriumProgress {
   progressPercentage: number
 }
 
+/**
+ * With materials that cost almost as much as the price the goal grows without limit.
+ * It stops at one hundred times the fixed costs: no clinic gets there, and the screens
+ * can still divide it by days and patients.
+ */
+const MIN_USABLE_MARGIN = 1
+
 export class EquilibriumCalculator {
   static calculate(
     fixedCostsCents: number,
@@ -28,21 +35,9 @@ export class EquilibriumCalculator {
   ): EquilibriumTargets {
     const contributionMargin = Math.max(0, 100 - variableCostPercentage)
 
-    // When the materials cost as much as the price, no income covers the fixed costs
-    if (contributionMargin === 0 && fixedCostsCents > 0) {
-      return {
-        contributionMargin,
-        breakEvenRevenueCents: Infinity,
-        dailyTargetCents: Infinity,
-        safetyMarginCents: 0,
-        safetyMarginPercentage: 0,
-        monthlyTargetCents: Infinity,
-      }
-    }
-
-    const breakEvenRevenueCents = contributionMargin > 0
-      ? Math.round(fixedCostsCents / (contributionMargin / 100))
-      : 0
+    const breakEvenRevenueCents = Math.round(
+      fixedCostsCents / (Math.max(contributionMargin, MIN_USABLE_MARGIN) / 100)
+    )
 
     const monthlyTargetCents = manualMonthlyTargetCents && manualMonthlyTargetCents > 0
       ? Math.max(breakEvenRevenueCents, manualMonthlyTargetCents)
@@ -75,9 +70,7 @@ export class EquilibriumCalculator {
       ? currentRevenueCents / actualDaysWorked
       : 0
     const dailyPace = currentDailyRevenue > 0 ? currentDailyRevenue : dailyTargetCents
-    const daysToBreakEven = !Number.isFinite(revenueGapCents)
-      ? Infinity
-      : dailyPace > 0 ? Math.ceil(revenueGapCents / dailyPace) : 0
+    const daysToBreakEven = dailyPace > 0 ? Math.ceil(revenueGapCents / dailyPace) : 0
 
     // Over 100 when the goal was passed. The bar on screen has its own limit.
     const progressPercentage = targetRevenueCents > 0

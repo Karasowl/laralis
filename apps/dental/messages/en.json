@@ -3245,11 +3245,11 @@
       "line3": "You currently have {currentRevenue} in revenue this month. You need {revenueGap} more to reach your target, which requires approximately {days} days at current pace.",
       "line3_goalReached": "Congratulations! You've reached your monthly target of {monthlyTarget}. Keep up the excellent work!",
       "goalBadge": "Goal Reached!",
-      "gapBadge": "{days} days needed at current pace",
-      "gapBadgeAtRisk": "⚠️ {days} days needed (only {remaining} left)",
-      "daysLabel": "{days} days",
+      "gapBadge": "{days, number} days needed at current pace",
+      "gapBadgeAtRisk": "⚠️ {days, number} days needed (only {remaining} left)",
+      "daysLabel": "{days, number} days",
       "goalMessage": "You've successfully reached your monthly target! Continue monitoring to maintain profitability.",
-      "atRiskWarning": "⚠️ At current pace you need {days} days, but only {remaining} working days remain this month. You need to increase your daily pace."
+      "atRiskWarning": "⚠️ At current pace you need {days, number} days, but only {remaining} working days remain this month. You need to increase your daily pace."
     },
     "simulation": {
       "title": "Simulate Scenarios",
@@ -3847,7 +3847,7 @@
       "progress": "Progress",
       "remaining": "Remaining",
       "daysWorked": "Days worked",
-      "projection": "At current pace, you'll reach the goal in {days} days out of {remaining} remaining",
+      "projection": "At current pace, you'll reach the goal in {days, number} days out of {remaining} remaining",
       "atRisk": "⚠️ You need to accelerate the pace to reach the goal this month",
       "congratulations": "Congratulations! 🎉",
       "goalReached": "You exceeded your goal by {excess}",

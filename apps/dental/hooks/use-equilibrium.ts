@@ -332,7 +332,10 @@ export function useEquilibrium(options: UseEquilibriumOptions = {}): IEquilibriu
   const simulate = useCallback((settings: Partial<SimulationSettings>) => {
     setData(prev => recalculate(prev, {
       workDays: settings.workDays ?? prev.workDays,
-      variableCostPercentage: settings.variableCostPercentage ?? prev.variableCostPercentage,
+      // The form shows one decimal: the same number coming back rounded is not a change
+      variableCostPercentage: Math.abs((settings.variableCostPercentage ?? Infinity) - prev.variableCostPercentage) > 0.05
+        ? settings.variableCostPercentage ?? prev.variableCostPercentage
+        : prev.variableCostPercentage,
       customSafetyMarginPercentage: settings.safetyMarginPercentage ?? prev.customSafetyMarginPercentage,
       manualMonthlyTargetCents: settings.manualMonthlyTargetPesos !== undefined
         ? Math.max(0, Math.round((settings.manualMonthlyTargetPesos || 0) * 100))

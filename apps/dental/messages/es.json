@@ -3220,11 +3220,11 @@
       "line3": "Actualmente tienes {currentRevenue} en ingresos este mes. Necesitas {revenueGap} más para alcanzar tu meta, lo que requiere aproximadamente {days} días al ritmo actual.",
       "line3_goalReached": "¡Felicidades! Has alcanzado tu meta mensual de {monthlyTarget}. ¡Sigue con el excelente trabajo!",
       "goalBadge": "¡Meta Alcanzada!",
-      "gapBadge": "Faltan {days} días al ritmo actual",
-      "gapBadgeAtRisk": "⚠️ Faltan {days} días (solo quedan {remaining})",
-      "daysLabel": "{days} días",
+      "gapBadge": "Faltan {days, number} días al ritmo actual",
+      "gapBadgeAtRisk": "⚠️ Faltan {days, number} días (solo quedan {remaining})",
+      "daysLabel": "{days, number} días",
       "goalMessage": "¡Has alcanzado exitosamente tu meta mensual! Continúa monitoreando para mantener la rentabilidad.",
-      "atRiskWarning": "⚠️ Al ritmo actual necesitas {days} días, pero solo quedan {remaining} días laborables este mes. Necesitas aumentar tu ritmo diario."
+      "atRiskWarning": "⚠️ Al ritmo actual necesitas {days, number} días, pero solo quedan {remaining} días laborables este mes. Necesitas aumentar tu ritmo diario."
     },
     "simulation": {
       "title": "Simular Escenarios",
@@ -4112,7 +4112,7 @@
       "progress": "Progreso",
       "remaining": "Te faltan",
       "daysWorked": "Días trabajados",
-      "projection": "Al ritmo actual, alcanzarás la meta en {days} días de los {remaining} restantes",
+      "projection": "Al ritmo actual, alcanzarás la meta en {days, number} días de los {remaining} restantes",
       "atRisk": "⚠️ Necesitas acelerar el ritmo para alcanzar la meta este mes",
       "congratulations": "¡Felicitaciones! 🎉",
       "goalReached": "Superaste tu meta por {excess}",

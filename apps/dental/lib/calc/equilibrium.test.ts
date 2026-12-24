@@ -25,15 +25,14 @@ describe('break-even point', () => {
     expect(EquilibriumCalculator.calculate(6500000, 35, 20, 20, 100).monthlyTargetCents).toBe(10000000)
   })
 
-  it('is unreachable when the materials cost as much as the price', () => {
+  it('puts the goal out of reach when the materials cost as much as the price', () => {
     const result = EquilibriumCalculator.calculate(5000000, 100, 20)
 
-    expect(result).toMatchObject({ contributionMargin: 0, breakEvenRevenueCents: Infinity, safetyMarginCents: 0 })
-    expect(EquilibriumCalculator.calculateProgress(8000000, result.monthlyTargetCents, result.dailyTargetCents, 10)).toEqual({
-      revenueGapCents: Infinity,
-      daysToBreakEven: Infinity,
-      progressPercentage: 0,
-    })
+    // Zero would say that the goal is already reached
+    expect(result).toMatchObject({ contributionMargin: 0, breakEvenRevenueCents: 500000000 })
+    for (const value of Object.values(result)) expect(Number.isFinite(value)).toBe(true)
+    expect(EquilibriumCalculator.calculateProgress(8000000, result.monthlyTargetCents, result.dailyTargetCents, 10))
+      .toMatchObject({ daysToBreakEven: 740 })
   })
 
   it('has nothing to cover without fixed costs', () => {
