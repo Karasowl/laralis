@@ -1064,7 +1064,8 @@
       "insight": {
         "over": "En costos fijos gastaste más de lo planeado. Considera ajustar precios o reducir costos.",
         "under": "En costos fijos gastaste menos de lo planeado. Revisa que todos los gastos del período estén registrados.",
-        "onTrack": "Tus costos fijos van de acuerdo con lo planeado."
+        "onTrack": "Tus costos fijos van de acuerdo con lo planeado.",
+        "partial": "La renta y los sueldos se pagan por mes. Elige el mes completo para saber si gastaste más o menos de lo planeado."
       },
       "categories": {
         "payroll": "Nómina",

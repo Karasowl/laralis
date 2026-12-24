@@ -25,7 +25,7 @@ import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
 import { comparePlannedVsActual, type ActualCost, type PlannedCost } from '@/lib/calc/planned-vs-actual'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
-import { toClinicDateISO } from '@/lib/date-utils'
+import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -131,6 +131,10 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const t = await getTranslations('dashboard.plannedVsActual')
     const comparison = comparePlannedVsActual(plannedCosts, expenses)
     const variance = comparison.total_variance_cents
+    // In a few days the rent of the month looks like an excess, and it is not
+    const isPartOfAMonth = startDate && endDate
+      && parseLocalDate(endDate).getTime() - parseLocalDate(startDate).getTime() < 27 * 86_400_000
+    const insight = isPartOfAMonth ? 'partial' : variance > 0 ? 'over' : variance < 0 ? 'under' : 'onTrack'
 
     return NextResponse.json({
       ...comparison,
@@ -146,7 +150,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       actual_count: expenses.length,
       metadata: {
         description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-        insight: t(`insight.${variance > 0 ? 'over' : variance < 0 ? 'under' : 'onTrack'}`)
+        insight: t(`insight.${insight}`)
       }
     })
   } catch (error) {

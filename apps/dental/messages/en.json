@@ -918,7 +918,8 @@
       "insight": {
         "over": "You spent more than planned on fixed costs. Consider adjusting prices or reducing costs.",
         "under": "You spent less than planned on fixed costs. Check that every expense of the period is registered.",
-        "onTrack": "Your fixed costs match the plan."
+        "onTrack": "Your fixed costs match the plan.",
+        "partial": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned."
       },
       "categories": {
         "payroll": "Payroll",
