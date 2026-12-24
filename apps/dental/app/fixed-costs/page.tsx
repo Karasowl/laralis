@@ -81,7 +81,9 @@ export default function FixedCostsPage() {
     key: 'category',
     label: t('fixedCosts.category'),
     render: (_value: unknown, cost: FixedCost) => (
-      <Badge variant="outline">{getCategoryDisplayName(cost.category, t)}</Badge>
+      <Badge variant="outline" className="max-w-[7rem] xl:max-w-[9rem]" title={getCategoryDisplayName(cost.category, t)}>
+        <span className="truncate">{getCategoryDisplayName(cost.category, t)}</span>
+      </Badge>
     ),
   }
   const mobileColumns = [
@@ -89,7 +91,8 @@ export default function FixedCostsPage() {
       key: 'concept',
       label: t('fixedCosts.concept'),
       render: (_value: unknown, cost: FixedCost) => (
-        <div className="font-medium max-w-md break-words">{cost.concept}</div>
+        // It fills its column but asks for little width, so a long name does not push the actions away
+        <div className="font-medium break-words md:w-[4.5rem] md:min-w-full xl:w-40">{cost.concept}</div>
       ),
     },
     {

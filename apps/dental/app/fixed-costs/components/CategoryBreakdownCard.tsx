@@ -63,7 +63,7 @@ function BreakdownSection({ title, lines, totalCents }: BreakdownSectionProps) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full shrink-0 ${color}`} />
-                  <span className="text-xs sm:text-sm font-medium truncate">{line.label}</span>
+                  <span className="text-xs sm:text-sm font-medium min-w-0 break-words">{line.label}</span>
                 </div>
                 <span className="text-xs sm:text-sm font-semibold tabular-nums shrink-0">
                   {formatCurrency(line.totalCents)}
