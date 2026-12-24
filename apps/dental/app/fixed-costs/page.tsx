@@ -122,7 +122,7 @@ export default function FixedCostsPage() {
             return (
               // On a phone the button needs 44 px to be easy to touch
               <div className="[&>button]:h-11 [&>button]:w-11 md:[&>button]:h-8 md:[&>button]:w-8">
-                <ActionDropdown actions={actions} triggerLabel={t('common.actions')} />
+                <ActionDropdown actions={actions} triggerLabel={`${t('common.actions')}: ${cost.concept}`} />
               </div>
             )
           },
