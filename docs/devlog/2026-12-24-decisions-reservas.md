@@ -69,6 +69,7 @@ sale de ahí: sin alguien que mire la solicitud, la app decidía sola la ficha, 
   navegador nunca lo manda.
 - La cita nace con ese precio y con ese saldo. Si hoy cuesta otra cosa, la ventana lo dice: "Es el precio que vio el paciente al pedirla. Hoy
   cuesta $1,700.00."
+- Si el paciente manda otra vez el mismo formulario y el precio cambió entre los dos envíos, queda el menor.
 
 ### 6. Confirmar sin costos configurados (`7fff577f`)
 
@@ -80,6 +81,24 @@ sale de ahí: sin alguien que mire la solicitud, la app decidía sola la ficha, 
 
 - Rechazar una solicitud terminaba diciendo "Su hora vuelve a estar libre" aunque ahí ya hubiera una cita (`9d017c83`). Ahora lo dice solo cuando
   es cierto.
+- En el teléfono, el correo del paciente medía 20 px de alto y costaba tocarlo (`bc40aeba`). Ahora mide 44, como los botones de llamar y escribir.
+
+### Lo que encontró la revisión de los datos (`43e26bd1`, `1f0ad973` y `5cc714f8`, datos)
+
+Otro agente revisó una sola vez los cambios que tocan datos guardados. Encontró tres coincidencias raras, las tres nacidas en esta rama:
+
+1. **Una cita movida y cobrada podía volver a como nació.** Un envío del formulario que se queda atorado puede llegar tarde y devolver a la lista una
+   solicitud ya confirmada. Confirmarla de nuevo regresaba la cita a su primera hora y sin lo pagado. Ahora confirmar y rechazar buscan primero esa
+   cita. Si está, no la tocan: la solicitud vuelve a quedar confirmada y la persona lee "Esta solicitud ya estaba confirmada".
+2. **Una cita podía quedarse sin su paciente.** Si alguien tomaba la hora en ese mismo instante, la app deshacía la confirmación y borraba la ficha
+   recién creada, que otra solicitud de la misma persona ya podía estar usando. Ahora la ficha se queda, y el siguiente intento va a esa misma sin
+   escribir encima de lo que alguien haya corregido. Si entre los dos intentos el paciente cambió el nombre o el contacto, se abre otra ficha: la
+   cita de la hija no cae en la de la madre.
+3. **Un formulario reenviado después de una rebaja guardaba el precio de antes.** Ahora queda el menor.
+
+La regla de fondo está en `answerRequest`: una fila nueva nunca se escribe sobre una que ya existe, y una solicitud no queda confirmada sin su cita.
+El mismo revisor miró solo esta corrección y no encontró más pérdidas, ni en las 2,357 rondas al azar en las que una solicitud volvía a la lista en
+cualquier momento.
 
 ## Campos y tablas nuevas de Convex
 
@@ -146,8 +165,12 @@ Pruebas automáticas: `npx vitest run app/api/bookings app/api/public app/book a
    permite.
 7. **Pegar y deshacer.** Nombre, teléfono, correo y nota pegados desde otra app. Cancelar después la cita libera la hora y la solicitud no reaparece.
 8. **Con otros ajustes.** 15 minutos entre citas, teléfono opcional, precio que sube antes de confirmar y clínica sin costos.
+9. **Lo que encontró la revisión.** Una cita movida a las 17:00 y con $500 pagados siguió igual cuando su solicitud volvió a la lista y alguien la
+   contestó. Un formulario reenviado después de bajar de $1,500 a $1,300 quedó en $1,300. En dieciocho intentos de confirmar una solicitud mientras
+   otra persona agendaba a mano la misma hora quedó siempre una sola cita, con su ficha. Una madre que reenvió el formulario a nombre de su hija dejó
+   la cita en la ficha de la hija.
 
-También Escape y Atrás, que cierran una ventana a la vez.
+También Escape y Atrás, que cierran una ventana a la vez. Los ocho primeros usos se repitieron con la corrección puesta y dieron lo mismo.
 
 ## Riesgos y cómo volver atrás
 
@@ -155,11 +178,14 @@ También Escape y Atrás, que cierran una ventana a la vez.
   nada a medias.
 - Al publicar van a aparecer todas las solicitudes que nadie contestó, también las de hace meses.
 - Las que ya estaban guardadas no tienen `quoted_price_cents`. Se confirman con el precio de ese día, como hasta ahora.
+- Un envío atorado del formulario todavía puede devolver a la lista una solicitud ya confirmada. Su cita no cambia, y contestarla la quita de ahí.
 - Revertir regresa la app a como estaba. El campo nuevo y la función de Convex pueden quedarse.
 
 ## Para después
 
 - El panel cuenta las solicitudes sin contestar como citas del día y de la semana, también las viejas
   (`app/api/dashboard/appointments/route.ts`). Es de la parte de panel.
+- Si el precio sube mientras el paciente llena el formulario, la solicitud guarda el nuevo sin avisarle. Falta que la página se lo diga.
+- Si el primer envío se atora y llega después del segundo, justo cuando el precio bajó, queda el alto. Quien confirma ve los dos precios.
 - Ideas que no se construyeron: confirmar a otra hora, rechazar de una vez todas las que ya pasaron, y abrir desde el aviso la cita que ocupa la
   hora.
