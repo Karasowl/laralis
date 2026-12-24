@@ -47,6 +47,10 @@ function discountText(service: ListedService): string | null {
   return service.discount_type === 'percentage' ? `${value}%` : formatCurrency(pesosToCents(value))
 }
 
+/** A tiny loss rounds to zero, and "-0%" says nothing to the person. */
+export const markupText = (markup: number, decimals: number) =>
+  `${markup.toFixed(decimals).replace(/^-(?=0\.?0*$)/, '')}%`
+
 /** The price to write in the form: once the discount is taken it leaves the configured markup. */
 function suggestedPrice({ discount_type, discount_value }: ServicePricing, costCents: number, markup: number | null) {
   if (markup === null) return null

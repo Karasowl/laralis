@@ -6,7 +6,7 @@ import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { PROFIT_STRIP, ServicePricePopover } from './ServicePricePopover'
-import type { ListedService, ProfitStatus, ServiceRow } from './service-row'
+import { markupText, type ListedService, type ProfitStatus, type ServiceRow } from './service-row'
 
 const MARKUP_BADGE: Record<ProfitStatus, string> = {
   loss: 'border-destructive/50 text-red-700 dark:text-red-300',
@@ -85,7 +85,7 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
           <span className="font-bold text-base">{formatCurrency(figures.profitCents)}</span>
         </div>
         <Badge variant="outline" className={cn('text-xs', MARKUP_BADGE[status])}>
-          {markup === null ? tCommon('notAvailable') : `${markup.toFixed(0)}% ${t('margin_label_short')}`}
+          {markup === null ? tCommon('notAvailable') : `${markupText(markup, 0)} ${t('margin_label_short')}`}
         </Badge>
       </div>
     </div>

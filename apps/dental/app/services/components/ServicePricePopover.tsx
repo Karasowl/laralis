@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { BreakdownLine, BreakdownPopover } from './BreakdownPopover'
-import type { PriceFigures, ProfitStatus } from './service-row'
+import { markupText, type PriceFigures, type ProfitStatus } from './service-row'
 
 const PRICE_COLOR: Record<ProfitStatus, string> = {
   loss: 'text-red-600 dark:text-red-400',
@@ -54,7 +54,7 @@ export function ServicePricePopover({ figures, large = false }: ServicePricePopo
       <div className="border-t" />
       <BreakdownLine
         label={t('real_margin')}
-        value={markup === null ? tCommon('notAvailable') : `${markup.toFixed(1)}%`}
+        value={markup === null ? tCommon('notAvailable') : markupText(markup, 1)}
         valueClassName={cn('font-bold', PRICE_COLOR[status])}
       />
       {configuredMarkup !== null && (

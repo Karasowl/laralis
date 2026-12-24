@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryLabeler, hasDiscount, priceFigures } from './service-row'
+import { categoryLabeler, hasDiscount, markupText, priceFigures } from './service-row'
 
 const cleaning = {
   id: 's1',
@@ -75,6 +75,13 @@ describe('priceFigures', () => {
     expect(with60('fixed', 500)).toBe(31744 + 50000)
     expect(with60('percentage', 50)).toBe(63488)
     expect(with60('percentage', 100)).toBeNull()
+  })
+
+  it('writes a markup that rounds to zero without a minus sign', () => {
+    expect(markupText(-0.157, 0)).toBe('0%')
+    expect(markupText(-0.04, 1)).toBe('0.0%')
+    expect(markupText(-0.2, 1)).toBe('-0.2%')
+    expect(markupText(331.95, 0)).toBe('332%')
   })
 
   it('works out the cost per minute from the service itself', () => {
