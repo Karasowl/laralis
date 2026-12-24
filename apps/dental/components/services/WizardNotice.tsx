@@ -18,8 +18,8 @@ export function WizardNotice({ children, onClose, action }: WizardNoticeProps) {
     <div className="space-y-4">
       <p role="alert" className="text-sm text-muted-foreground">{children}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>{tCommon(action ? 'cancel' : 'close')}</Button>
-        {action && <Button type="button" onClick={action.onClick}>{action.label}</Button>}
+        <Button type="button" variant="outline" className="px-5" onClick={onClose}>{tCommon(action ? 'cancel' : 'close')}</Button>
+        {action && <Button type="button" className="px-5" onClick={action.onClick}>{action.label}</Button>}
       </div>
     </div>
   )
