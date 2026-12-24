@@ -1,10 +1,9 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
 import { TrendingUp, ShoppingCart, AlertTriangle } from 'lucide-react'
+import { useSupplyCategories } from '@/app/supplies/components/use-supply-categories'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { getSupplyCategoryLabel } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 
 type BudgetAlertSeverity = 'high' | 'medium' | 'low'
@@ -25,7 +24,7 @@ interface LowStockItem {
   name: string
   stock_quantity: number
   min_stock_alert: number
-  category: string
+  category?: string | null
 }
 
 interface PriceChangeItem {
@@ -67,7 +66,7 @@ function severityBadgeClass(severity: BudgetAlertSeverity): string {
 }
 
 export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
-  const tRoot = useTranslations()
+  const { nameOf } = useSupplyCategories()
 
   const moreInSupplies = (count: number) =>
     count > 0 && <p className="text-xs text-muted-foreground">{t('alerts.more', { count })}</p>
@@ -134,7 +133,7 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                     </p>
                   </div>
                   <Badge variant="outline" className="border-red-300 text-red-700 dark:border-red-800 dark:text-red-300">
-                    {getSupplyCategoryLabel(item.category, tRoot)}
+                    {nameOf(item.category ?? '')}
                   </Badge>
                 </div>
               ))}
