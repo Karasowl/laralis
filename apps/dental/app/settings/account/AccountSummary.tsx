@@ -6,10 +6,10 @@ import { useTheme } from 'next-themes'
 import { User } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { profileOf } from '@/app/profile/ProfileClient'
+import { profileOf, type UserMetadata } from '@/app/profile/ProfileClient'
 
 interface AccountSummaryProps {
-  user: { email?: string | null; user_metadata?: Record<string, any> } | null
+  user: { email?: string | null; user_metadata?: UserMetadata } | null
 }
 
 /** Who is signed in and how this device is set up. */

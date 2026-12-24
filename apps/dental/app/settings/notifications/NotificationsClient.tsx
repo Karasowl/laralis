@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePermissions } from '@/hooks/use-permissions'
 import { EmailSettings } from './EmailSettings'
@@ -27,17 +27,17 @@ export function NotificationsClient() {
   const { can } = usePermissions()
   const [stored, setStored] = useState<Stored | null>(null)
   const [state, setState] = useState<NotificationSettings | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<{ status?: number } | null>(null)
   const [saving, setSaving] = useState(false)
   const [version, setVersion] = useState(0)
   const [replyToError, setReplyToError] = useState<string>()
 
   const load = useCallback(async () => {
-    setFailed(false)
+    setFailure(null)
     const response = await fetch(URL).catch(() => null)
     if (!response?.ok) {
       // Without the real settings there is no form: saving an empty one would replace them.
-      setFailed(true)
+      setFailure({ status: response?.status })
       return
     }
     const { saved_secrets: savedSecrets, ...data } = (await response.json()).data
@@ -50,16 +50,7 @@ export function NotificationsClient() {
     void load()
   }, [load])
 
-  if (failed) {
-    return (
-      <Card className="space-y-4 p-8 text-center">
-        <p role="alert">{t('load_error')}</p>
-        <Button variant="outline" onClick={load}>
-          {t('retry')}
-        </Button>
-      </Card>
-    )
-  }
+  if (failure) return <LoadProblem status={failure.status} message={t('load_error')} onRetry={load} />
   if (!state || !stored) {
     return (
       <div className="space-y-6">

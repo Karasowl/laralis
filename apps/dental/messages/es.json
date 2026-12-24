@@ -1865,9 +1865,65 @@
     }
   },
   "settings": {
+    "hub": {
+      "title": "Configuración",
+      "subtitle": "Tu cuenta, tu clínica y tus datos",
+      "groups": {
+        "personal": "Tu cuenta",
+        "organization": "Tu clínica",
+        "integrations": "Citas y pacientes",
+        "maintenance": "Tus datos"
+      },
+      "items": {
+        "account": {
+          "title": "Cuenta y perfil",
+          "description": "Tu nombre y tu teléfono"
+        },
+        "preferences": {
+          "title": "Preferencias",
+          "description": "Idioma, zona horaria, tema y avisos"
+        },
+        "security": {
+          "title": "Seguridad",
+          "description": "Contraseña, verificación en dos pasos y otros equipos"
+        },
+        "workspaces": {
+          "title": "Espacios y clínicas",
+          "description": "Cambia de clínica, agrega otra o edita sus datos"
+        },
+        "team": {
+          "title": "Equipo",
+          "description": "Quién entra a tus clínicas y qué puede hacer"
+        },
+        "booking": {
+          "title": "Reservas en línea",
+          "description": "Una página donde tus pacientes piden su cita"
+        },
+        "notifications": {
+          "title": "Notificaciones",
+          "description": "Correos, WhatsApp y SMS para tus pacientes"
+        },
+        "calendar": {
+          "title": "Google Calendar",
+          "description": "Tus citas en tu calendario de Google"
+        },
+        "snapshots": {
+          "title": "Respaldos",
+          "description": "Guarda una copia de la clínica y vuelve a ella si algo sale mal"
+        },
+        "export-import": {
+          "title": "Exportar e importar",
+          "description": "Descarga todos tus datos o trae los de otro espacio"
+        },
+        "reset": {
+          "title": "Vaciar o eliminar",
+          "description": "Vacía una clínica o elimina tu cuenta"
+        }
+      }
+    },
     "removeAccount": {
       "title": "Eliminar tu cuenta",
-      "description": "Borra tu cuenta y los espacios que son tuyos. Si solo quieres empezar de cero, vacía la clínica arriba.",
+      "description": "Borra tu cuenta y los espacios que son tuyos, con todas sus clínicas.",
       "action": "Eliminar mi cuenta",
       "confirmTitle": "¿Eliminar tu cuenta para siempre?",
       "confirm": "Eliminar para siempre",
@@ -2175,8 +2231,8 @@
       "description": "Configura reportes y análisis"
     },
     "reset": {
-      "title": "Reiniciar y Eliminar",
-      "subtitle": "Borra los datos de una clínica o tu cuenta",
+      "title": "Vaciar o eliminar",
+      "subtitle": "Vacía una clínica o elimina tu cuenta",
       "description": "Elimina los datos de la clínica o cierra tu cuenta permanentemente",
       "warning": "Advertencia",
       "warning_description": "Lo que se borra aquí no se puede recuperar con un botón de deshacer.",
@@ -2770,6 +2826,10 @@
         "LAST_CLINIC": "Es tu única clínica. Para eliminarla, crea antes otra.",
         "LAST_WORKSPACE": "Es tu único espacio con clínicas, así que no se puede eliminar."
       }
+    },
+    "loadProblem": {
+      "forbidden": "No tienes permiso para ver esto. Pídeselo a la persona dueña de la clínica.",
+      "retry": "Reintentar"
     }
   },
   "validation": {
@@ -4155,7 +4215,8 @@
       "importFailed": "No se pudo importar. Intenta de nuevo.",
       "importNotAllowed": "No tienes permiso para importar.",
       "openFailed": "No se pudo abrir. Ábrelo desde Ajustes, Espacios y clínicas.",
-      "nothingChanged": "No se guardó nada: todo sigue como estaba."
+      "nothingChanged": "No se guardó nada: todo sigue como estaba.",
+      "permissions": "No se pudieron revisar tus permisos."
     },
     "info": {
       "title": "Antes de compartir el archivo",

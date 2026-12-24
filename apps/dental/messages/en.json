@@ -1747,9 +1747,65 @@
     "formSaveButton": "Save"
   },
   "settings": {
+    "hub": {
+      "title": "Settings",
+      "subtitle": "Your account, your clinic and your data",
+      "groups": {
+        "personal": "Your account",
+        "organization": "Your clinic",
+        "integrations": "Appointments and patients",
+        "maintenance": "Your data"
+      },
+      "items": {
+        "account": {
+          "title": "Account and profile",
+          "description": "Your name and phone"
+        },
+        "preferences": {
+          "title": "Preferences",
+          "description": "Language, time zone, theme and alerts"
+        },
+        "security": {
+          "title": "Security",
+          "description": "Password, two-step verification and other devices"
+        },
+        "workspaces": {
+          "title": "Workspaces and clinics",
+          "description": "Switch clinics, add another one or edit their details"
+        },
+        "team": {
+          "title": "Team",
+          "description": "Who enters your clinics and what they can do"
+        },
+        "booking": {
+          "title": "Online booking",
+          "description": "A page where your patients ask for an appointment"
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "E-mails, WhatsApp and SMS for your patients"
+        },
+        "calendar": {
+          "title": "Google Calendar",
+          "description": "Your appointments in your Google calendar"
+        },
+        "snapshots": {
+          "title": "Backups",
+          "description": "Keep a copy of the clinic and go back to it if something goes wrong"
+        },
+        "export-import": {
+          "title": "Export and import",
+          "description": "Download all your data or bring the data of another workspace"
+        },
+        "reset": {
+          "title": "Empty or delete",
+          "description": "Empty a clinic or delete your account"
+        }
+      }
+    },
     "removeAccount": {
       "title": "Delete your account",
-      "description": "Deletes your account and the workspaces that are yours. If you only want to start over, empty the clinic above.",
+      "description": "Deletes your account and the workspaces that are yours, with all their clinics.",
       "action": "Delete my account",
       "confirmTitle": "Delete your account forever?",
       "confirm": "Delete forever",
@@ -2292,8 +2348,8 @@
       "description": "Configure reports and analytics"
     },
     "reset": {
-      "title": "Reset & Delete",
-      "subtitle": "Delete the data of a clinic, or your account",
+      "title": "Empty or delete",
+      "subtitle": "Empty a clinic or delete your account",
       "description": "Delete clinic data or permanently close your account",
       "warning": "Warning",
       "warning_description": "What you delete here cannot be recovered with an undo button.",
@@ -2678,6 +2734,10 @@
         "LAST_CLINIC": "It is your only clinic. To delete it, create another one first.",
         "LAST_WORKSPACE": "It is your only workspace with clinics, so it cannot be deleted."
       }
+    },
+    "loadProblem": {
+      "forbidden": "You are not allowed to see this. Ask the owner of the clinic.",
+      "retry": "Try again"
     }
   },
   "patients": {
@@ -3890,7 +3950,8 @@
       "importFailed": "It could not be imported. Try again.",
       "importNotAllowed": "You are not allowed to import.",
       "openFailed": "It could not be opened. Open it from Settings, Workspaces and clinics.",
-      "nothingChanged": "Nothing was saved: everything is as it was."
+      "nothingChanged": "Nothing was saved: everything is as it was.",
+      "permissions": "Your permissions could not be checked."
     },
     "info": {
       "title": "Before you share the file",

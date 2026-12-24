@@ -19,14 +19,16 @@ const INPUT = {
   phone: { type: 'tel', autoComplete: 'tel', maxLength: 40 },
 } as const
 
+export type UserMetadata = Partial<Profile & { full_name: string }>
+
 /** Accounts that only have the full name start with it as the first name, so it is not lost. */
-export function profileOf(metadata: Record<string, any> | null | undefined): Profile {
+export function profileOf(metadata: UserMetadata | null | undefined): Profile {
   const { first_name: first, last_name: last, full_name: full, phone } = metadata ?? {}
   return { first_name: first || (last ? '' : full) || '', last_name: last || '', phone: phone || '' }
 }
 
 /** Name and phone of the person, to read and to edit. */
-export function ProfileClient({ user }: { user: { user_metadata?: Record<string, any> } | null }) {
+export function ProfileClient({ user }: { user: { user_metadata?: UserMetadata } | null }) {
   const t = useTranslations('settings.account.profile')
   const { refreshUser } = useWorkspace()
   const [draft, setDraft] = useState<Profile | null>(null)

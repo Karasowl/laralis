@@ -1,191 +1,122 @@
-'use client';
+'use client'
 
-import { useTranslations } from 'next-intl';
-import Link from 'next/link';
-import { AppLayout } from '@/components/layouts/AppLayout';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
-  UserCog,
-  SlidersHorizontal,
-  ShieldCheck,
+  Archive,
   Building2,
-  Users,
-  RefreshCw,
-  ChevronRight,
-  PackageOpen,
   Calendar,
   CalendarCheck,
+  ChevronRight,
   Mail,
-  Archive,
-} from 'lucide-react';
+  PackageOpen,
+  RefreshCw,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { AppLayout } from '@/components/layouts/AppLayout'
+import { Card, CardContent } from '@/components/ui/card'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Skeleton } from '@/components/ui/skeleton'
+import { usePermissions } from '@/hooks/use-permissions'
+import type { Permission } from '@/lib/permissions/types'
+
+interface Item {
+  id: string
+  icon: LucideIcon
+  color: string
+  /** Any of these is enough to open it. Without them it is for everybody. */
+  needs?: Permission[]
+}
+
+const GROUPS: Array<{ id: string; items: Item[] }> = [
+  {
+    id: 'personal',
+    items: [
+      { id: 'account', icon: UserCog, color: 'text-sky-600' },
+      { id: 'preferences', icon: SlidersHorizontal, color: 'text-violet-600' },
+      { id: 'security', icon: ShieldCheck, color: 'text-emerald-600' },
+    ],
+  },
+  {
+    id: 'organization',
+    items: [
+      { id: 'workspaces', icon: Building2, color: 'text-primary' },
+      { id: 'team', icon: Users, color: 'text-indigo-600', needs: ['team.view'] },
+    ],
+  },
+  {
+    id: 'integrations',
+    items: [
+      { id: 'booking', icon: CalendarCheck, color: 'text-emerald-600', needs: ['settings.view'] },
+      { id: 'notifications', icon: Mail, color: 'text-amber-600', needs: ['settings.view'] },
+      { id: 'calendar', icon: Calendar, color: 'text-blue-600', needs: ['settings.view'] },
+    ],
+  },
+  {
+    id: 'maintenance',
+    items: [
+      { id: 'snapshots', icon: Archive, color: 'text-teal-600', needs: ['export_import.export', 'export_import.import'] },
+      { id: 'export-import', icon: PackageOpen, color: 'text-purple-600', needs: ['export_import.export', 'export_import.import'] },
+      { id: 'reset', icon: RefreshCw, color: 'text-destructive' },
+    ],
+  },
+]
 
 export default function SettingsPage() {
-  const t = useTranslations();
-
-  const settingsGroups = [
-    {
-      id: 'personal',
-      title: t('settings.groups.personal.title'),
-      subtitle: t('settings.groups.personal.subtitle'),
-      items: [
-        {
-          id: 'account',
-          title: t('settings.account.cardTitle'),
-          description: t('settings.account.cardDescription'),
-          href: '/settings/account',
-          icon: UserCog,
-          color: 'text-sky-600',
-        },
-        {
-          id: 'preferences',
-          title: t('settings.preferences.cardTitle'),
-          description: t('settings.preferences.cardDescription'),
-          href: '/settings/preferences',
-          icon: SlidersHorizontal,
-          color: 'text-violet-600',
-        },
-        {
-          id: 'security',
-          title: t('settings.security.cardTitle'),
-          description: t('settings.security.cardDescription'),
-          href: '/settings/security',
-          icon: ShieldCheck,
-          color: 'text-emerald-600',
-        },
-      ],
-    },
-    {
-      id: 'organization',
-      title: t('settings.groups.organization.title'),
-      subtitle: t('settings.groups.organization.subtitle'),
-      items: [
-        {
-          id: 'workspaces',
-          title: t('settings.workspaces.title'),
-          description: t('settings.workspaces.subtitle'),
-          href: '/settings/workspaces',
-          icon: Building2,
-          color: 'text-primary',
-        },
-        {
-          id: 'team',
-          title: t('settings.team.title'),
-          description: t('settings.team.description'),
-          href: '/settings/team',
-          icon: Users,
-          color: 'text-indigo-600',
-        },
-      ],
-    },
-    {
-      id: 'integrations',
-      title: t('settings.groups.integrations.title'),
-      subtitle: t('settings.groups.integrations.subtitle'),
-      items: [
-        {
-          id: 'calendar',
-          title: t('settings.calendar.cardTitle'),
-          description: t('settings.calendar.cardDescription'),
-          href: '/settings/calendar',
-          icon: Calendar,
-          color: 'text-blue-600',
-        },
-        {
-          id: 'booking',
-          title: t('settings.booking.title'),
-          description: t('settings.booking.description'),
-          href: '/settings/booking',
-          icon: CalendarCheck,
-          color: 'text-emerald-600',
-        },
-        {
-          id: 'notifications',
-          title: t('settings.notifications.title'),
-          description: t('settings.notifications.description'),
-          href: '/settings/notifications',
-          icon: Mail,
-          color: 'text-amber-600',
-        },
-      ],
-    },
-    {
-      id: 'maintenance',
-      title: t('settings.groups.maintenance.title'),
-      subtitle: t('settings.groups.maintenance.subtitle'),
-      items: [
-        {
-          id: 'snapshots',
-          title: t('settings.snapshots.title'),
-          description: t('settings.snapshots.description'),
-          href: '/settings/snapshots',
-          icon: Archive,
-          color: 'text-teal-600',
-        },
-        {
-          id: 'export-import',
-          title: t('settings.exportImport.title'),
-          description: t('settings.exportImport.description'),
-          href: '/settings/export-import',
-          icon: PackageOpen,
-          color: 'text-purple-600',
-        },
-        {
-          id: 'reset',
-          title: t('settings.reset.title'),
-          description: t('settings.reset.description'),
-          href: '/settings/reset',
-          icon: RefreshCw,
-          color: 'text-destructive',
-        },
-      ],
-    },
-  ];
+  const t = useTranslations('settings.hub')
+  const { canAny, loading } = usePermissions()
 
   return (
     <AppLayout>
-      <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-        <PageHeader
-          title={t('settings.title')}
-          subtitle={t('settings.subtitle')}
-        />
-
+      <div className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-8">
+        <PageHeader title={t('title')} subtitle={t('subtitle')} />
         <div className="space-y-8">
-          {settingsGroups.map((group) => (
-            <section key={group.id} className="space-y-4">
-              <div>
-                <h2 className="text-lg font-semibold">{group.title}</h2>
-                <p className="text-sm text-muted-foreground">{group.subtitle}</p>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link key={item.id} href={item.href}>
-                      <Card className="group h-full cursor-pointer transition-all duration-200 hover:shadow-lg">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="mb-2 flex items-center gap-3">
-                                <div className={`rounded-lg bg-muted p-2 bg-opacity-10 ${item.color}`}>
-                                  <Icon className={`h-5 w-5 ${item.color}`} />
-                                </div>
-                                <h3 className="text-lg font-semibold">{item.title}</h3>
-                              </div>
-                              <p className="text-sm text-muted-foreground">{item.description}</p>
-                            </div>
-                            <ChevronRight className="mt-1 h-5 w-5 text-muted-foreground transition-colors group-hover:text-foreground" />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          {GROUPS.map((group) => {
+            const items = group.items.filter(({ needs }) => !needs || loading || canAny(needs))
+            if (items.length === 0) return null
+            return (
+              <section key={group.id} className="space-y-4" aria-labelledby={`settings-${group.id}`}>
+                <h2 id={`settings-${group.id}`} className="text-lg font-semibold">
+                  {t(`groups.${group.id}`)}
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {items.map(({ id, icon: Icon, color, needs }) =>
+                    loading && needs ? (
+                      <Skeleton key={id} className="h-32 rounded-lg" />
+                    ) : (
+                      <Link
+                        key={id}
+                        href={`/settings/${id}`}
+                        className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        <Card className="group h-full transition-all duration-200 hover:shadow-lg">
+                          <CardContent className="flex items-start gap-3 p-4 sm:p-6">
+                            <span className="rounded-lg bg-muted p-2">
+                              <Icon className={`h-5 w-5 ${color}`} aria-hidden />
+                            </span>
+                            <span className="min-w-0 flex-1 space-y-2">
+                              <span className="block text-lg font-semibold leading-9">{t(`items.${id}.title`)}</span>
+                              <span className="block text-sm text-muted-foreground">{t(`items.${id}.description`)}</span>
+                            </span>
+                            <ChevronRight
+                              className="mt-2 h-5 w-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                              aria-hidden
+                            />
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    )
+                  )}
+                </div>
+              </section>
+            )
+          })}
         </div>
       </div>
     </AppLayout>
-  );
+  )
 }

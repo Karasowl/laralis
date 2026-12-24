@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Calendar, CheckCircle, ExternalLink, Loader2, Unlink, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,7 +24,7 @@ const RETURN_ERRORS = ['denied', 'expired', 'not_allowed', 'no_calendars', 'fail
 export function CalendarConnection() {
   const t = useTranslations('settings.calendar')
   const { can } = usePermissions()
-  const [status, setStatus] = useState<CalendarStatus | 'failed' | null>(null)
+  const [status, setStatus] = useState<CalendarStatus | { failure?: number } | null>(null)
   const [connecting, setConnecting] = useState(false)
   const [asking, setAsking] = useState(false)
   const mayEdit = can('settings.edit')
@@ -31,7 +32,7 @@ export function CalendarConnection() {
   const load = useCallback(async () => {
     setStatus(null)
     const response = await fetch('/api/auth/google-calendar').catch(() => null)
-    setStatus(response?.ok ? await response.json() : 'failed')
+    setStatus(response?.ok ? await response.json() : { failure: response?.status })
   }, [])
 
   useEffect(() => {
@@ -63,7 +64,12 @@ export function CalendarConnection() {
     await load()
   }
 
-  const connection = status && status !== 'failed' && status.connected ? status.config : null
+  const known = status && 'connected' in status ? status : null
+  const connection = known?.connected ? known.config : null
+
+  if (status && 'failure' in status) {
+    return <LoadProblem status={status.failure} message={t('errors.load')} onRetry={load} />
+  }
 
   return (
     <Card>
@@ -78,7 +84,7 @@ export function CalendarConnection() {
               <CardDescription>{t('connectDescription')}</CardDescription>
             </div>
           </div>
-          {status && status !== 'failed' && (
+          {known && (
             <Badge variant={connection ? 'default' : 'secondary'} className="shrink-0 gap-1 self-start">
               {connection ? <CheckCircle className="h-3 w-3" aria-hidden /> : <XCircle className="h-3 w-3" aria-hidden />}
               {t(connection ? 'connected' : 'disconnected')}
@@ -88,14 +94,6 @@ export function CalendarConnection() {
       </CardHeader>
       <CardContent className="space-y-4">
         {!status && <Skeleton className="h-24 w-full" />}
-        {status === 'failed' && (
-          <div className="space-y-3 text-sm">
-            <p role="alert">{t('errors.load')}</p>
-            <Button variant="outline" onClick={load}>
-              {t('retry')}
-            </Button>
-          </div>
-        )}
         {connection && (
           <>
             <dl className="grid gap-x-4 gap-y-1 rounded-lg border p-4 text-sm sm:grid-cols-[auto_1fr] sm:gap-y-3">
@@ -120,7 +118,7 @@ export function CalendarConnection() {
             </div>
           </>
         )}
-        {status && status !== 'failed' && !connection && mayEdit && (
+        {known && !connection && mayEdit && (
           <Button onClick={connect} disabled={connecting}>
             {connecting ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Loader2, RefreshCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -80,14 +81,7 @@ export function PreferencesClient() {
   }
 
   if (failed) {
-    return (
-      <Card className="space-y-4 p-8 text-center">
-        <p role="alert">{t('messages.loadFailed')}</p>
-        <Button variant="outline" onClick={load}>
-          {t('actions.retry')}
-        </Button>
-      </Card>
-    )
+    return <LoadProblem message={t('messages.loadFailed')} onRetry={load} />
   }
   if (!state) {
     return (

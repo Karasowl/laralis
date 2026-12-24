@@ -3,8 +3,9 @@
 /** Backups of the clinic: create, download, restore and delete. */
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, FileArchive, Info, Loader2, Plus, Shield } from 'lucide-react'
+import { FileArchive, Info, Loader2, Plus, Shield } from 'lucide-react'
 import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,7 +22,7 @@ export function SnapshotsClient() {
     snapshots,
     canManage,
     loading,
-    loadFailed,
+    loadFailure,
     creating,
     refresh,
     createSnapshot,
@@ -91,17 +92,9 @@ export function SnapshotsClient() {
         </div>
       )}
 
-      {loadFailed && (
-        <Card className="p-8 text-center">
-          <AlertTriangle className="mx-auto mb-3 h-6 w-6 text-destructive" aria-hidden />
-          <p className="mb-4 text-foreground">{t('errors.fetchFailed')}</p>
-          <Button variant="outline" onClick={refresh}>
-            {t('actions.retry')}
-          </Button>
-        </Card>
-      )}
+      {loadFailure && <LoadProblem status={loadFailure.status} message={t('errors.fetchFailed')} onRetry={refresh} />}
 
-      {!loading && !loadFailed && snapshots.length === 0 && (
+      {!loading && !loadFailure && snapshots.length === 0 && (
         <Card className="p-8 text-center sm:p-12">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
             <FileArchive className="h-6 w-6 text-muted-foreground" aria-hidden />
@@ -127,7 +120,7 @@ export function SnapshotsClient() {
         </div>
       )}
 
-      {!loading && !loadFailed && !canManage && (
+      {!loading && !loadFailure && !canManage && (
         <Card className="border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
           <div className="flex items-start gap-3">
             <Shield className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />

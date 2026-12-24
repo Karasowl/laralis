@@ -1,11 +1,8 @@
 import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { Download, Upload } from 'lucide-react'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ExportSection } from './components/ExportSection'
-import { ImportSection } from './components/ImportSection'
+import { TransferTabs } from './components/TransferTabs'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('export')
@@ -17,27 +14,9 @@ export default async function ExportImportPage() {
 
   return (
     <AppLayout>
-      <div className="container mx-auto max-w-5xl px-4 py-8">
-        <PageHeader title={t('pageTitle')} description={t('pageDescription')} backHref="/settings" />
-
-        <Tabs defaultValue="export" className="mt-8">
-          <TabsList className="grid h-auto w-full max-w-md grid-cols-2">
-            <TabsTrigger value="export" className="flex min-h-11 items-center gap-2">
-              <Download className="h-4 w-4" aria-hidden />
-              {t('tabs.export')}
-            </TabsTrigger>
-            <TabsTrigger value="import" className="flex min-h-11 items-center gap-2">
-              <Upload className="h-4 w-4" aria-hidden />
-              {t('tabs.import')}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="export" className="mt-6">
-            <ExportSection />
-          </TabsContent>
-          <TabsContent value="import" className="mt-6">
-            <ImportSection />
-          </TabsContent>
-        </Tabs>
+      <div className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
+        <PageHeader title={t('pageTitle')} subtitle={t('pageDescription')} backHref="/settings" />
+        <TransferTabs />
       </div>
     </AppLayout>
   )

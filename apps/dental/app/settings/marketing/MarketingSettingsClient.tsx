@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -36,7 +37,7 @@ export default function MarketingSettingsClient() {
   const [platforms, setPlatforms] = useState<Platform[] | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadFailure, setLoadFailure] = useState<{ status?: number } | null>(null)
   const [editing, setEditing] = useState<Editing>({ kind: 'platform', id: null, name: '' })
   const [formOpen, setFormOpen] = useState(false)
   const [deleting, setDeleting] = useState<Editing | null>(null)
@@ -48,11 +49,10 @@ export default function MarketingSettingsClient() {
     async <T,>(url: string): Promise<T[] | null> => {
       try {
         const response = await fetch(`${url}clinicId=${clinicId}`, { cache: 'no-store' })
-        if (!response.ok) throw new Error(String(response.status))
-        setLoadFailed(false)
-        return (await response.json()).data
+        setLoadFailure(response.ok ? null : { status: response.status })
+        return response.ok ? (await response.json()).data : null
       } catch {
-        setLoadFailed(true)
+        setLoadFailure({})
         return null
       }
     },
@@ -145,15 +145,9 @@ export default function MarketingSettingsClient() {
   const canEdit = can('campaigns.edit')
   const canDelete = can('campaigns.delete')
 
-  if (loadFailed) {
-    return (
-      <Card className="space-y-4 p-8 text-center">
-        <p>{t('errors.load')}</p>
-        <Button variant="outline" onClick={() => Promise.all([loadPlatforms(), loadCampaigns()])}>
-          {t('retry')}
-        </Button>
-      </Card>
-    )
+  if (loadFailure) {
+    const retry = () => Promise.all([loadPlatforms(), loadCampaigns()])
+    return <LoadProblem status={loadFailure.status} message={t('errors.load')} onRetry={retry} />
   }
 
   return (

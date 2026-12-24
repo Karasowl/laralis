@@ -18,7 +18,10 @@ export interface SnapshotListItem {
 type SnapshotList = { snapshots: SnapshotListItem[]; canManage: boolean }
 
 class RequestError extends Error {
-  constructor(public readonly code: string) {
+  constructor(
+    public readonly code: string,
+    public readonly status: number
+  ) {
     super(code)
   }
 }
@@ -26,7 +29,7 @@ class RequestError extends Error {
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init)
   const body = await response.json().catch(() => null)
-  if (!response.ok) throw new RequestError(body?.code ?? 'FAILED')
+  if (!response.ok) throw new RequestError(body?.code ?? 'FAILED', response.status)
   return body as T
 }
 
@@ -44,7 +47,7 @@ export function useSnapshots() {
   shownClinic.current = clinicId
 
   const [list, setList] = useState<SnapshotList | null>(null)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadFailure, setLoadFailure] = useState<{ status?: number } | null>(null)
   const [creating, setCreating] = useState(false)
 
   const notifyFailure = useCallback(
@@ -63,9 +66,10 @@ export function useSnapshots() {
       const next = await request<SnapshotList>(url())
       if (shownClinic.current !== clinicId) return
       setList(next)
-      setLoadFailed(false)
-    } catch {
-      if (shownClinic.current === clinicId) setLoadFailed(true)
+      setLoadFailure(null)
+    } catch (error) {
+      if (shownClinic.current !== clinicId) return
+      setLoadFailure({ status: error instanceof RequestError ? error.status : undefined })
     }
   }, [clinicId, url])
 
@@ -130,7 +134,7 @@ export function useSnapshots() {
     async (id: string) => {
       try {
         const response = await fetch(url(`/${id}`))
-        if (!response.ok) throw new RequestError((await response.json().catch(() => null))?.code ?? 'FAILED')
+        if (!response.ok) throw new RequestError((await response.json().catch(() => null))?.code ?? 'FAILED', response.status)
         const href = URL.createObjectURL(await response.blob())
         const link = document.createElement('a')
         link.href = href
@@ -151,8 +155,8 @@ export function useSnapshots() {
     clinicName: currentClinic?.name ?? '',
     snapshots: list?.snapshots ?? [],
     canManage: list?.canManage ?? false,
-    loading: !list && !loadFailed,
-    loadFailed: loadFailed && !list,
+    loading: !list && !loadFailure,
+    loadFailure: list ? null : loadFailure,
     creating,
     refresh,
     createSnapshot,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import { LoadProblem } from '@/components/settings/LoadProblem'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -24,16 +25,16 @@ export function BookingSettingsClient() {
   const { can } = usePermissions()
   const [stored, setStored] = useState<{ form: BookingForm; services: BookingService[] } | null>(null)
   const [form, setForm] = useState<BookingForm | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<{ status?: number } | null>(null)
   const [saving, setSaving] = useState(false)
   const [problems, setProblems] = useState(NO_PROBLEMS)
   const [slugError, setSlugError] = useState<string>()
 
   const load = useCallback(async () => {
-    setFailed(false)
+    setFailure(null)
     const response = await fetch(URL).catch(() => null)
     if (!response?.ok) {
-      setFailed(true)
+      setFailure({ status: response?.status })
       return
     }
     const { data } = await response.json()
@@ -46,16 +47,7 @@ export function BookingSettingsClient() {
     void load()
   }, [load])
 
-  if (failed) {
-    return (
-      <Card className="space-y-4 p-8 text-center">
-        <p role="alert">{t('load_error')}</p>
-        <Button variant="outline" onClick={load}>
-          {t('retry')}
-        </Button>
-      </Card>
-    )
-  }
+  if (failure) return <LoadProblem status={failure.status} message={t('load_error')} onRetry={load} />
   if (!form || !stored) {
     return (
       <div className="space-y-6">
