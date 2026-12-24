@@ -42,6 +42,15 @@ describe('entryRequest', () => {
     })
   })
 
+  it('tells the endpoint which try it is, so saving again after losing the answer does not repeat the record', () => {
+    const again = { ...clinic, requestId: 'r1' }
+    expect(entryRequest('patient', data({ first_name: 'Ana' }), again).body).toMatchObject({ request_id: 'r1' })
+    expect(entryRequest('treatment', data({}), again).body).toMatchObject({ request_id: 'r1' })
+    for (const entity of ['supply', 'asset', 'fixedCost', 'expense'] as const) {
+      expect(entryRequest(entity, data({}), again).body).toMatchObject({ id: 'r1' })
+    }
+  })
+
   it('uses the names each endpoint expects', () => {
     expect(entryRequest('platform', data({ name: 'Volantes' }), clinic)).toEqual({
       url: '/api/marketing/platforms', body: { display_name: 'Volantes', clinic_id: 'c1' },

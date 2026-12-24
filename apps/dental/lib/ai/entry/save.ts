@@ -46,35 +46,43 @@ function treatmentBody(plain: Record<string, unknown>, service: Record<string, u
   }
 }
 
-/** Creates the record in the clinic. `workspaceId` is only needed for a new clinic */
-export function entryRequest(
-  entity: EntityType,
-  data: EntryData,
-  { clinicId, workspaceId }: { clinicId: string; workspaceId?: string }
-): EntryRequest {
+interface EntryContext {
+  clinicId: string
+  /** Only a new clinic needs it */
+  workspaceId?: string
+  /** The same one in every try to save these answers */
+  requestId?: string
+}
+
+/** Creates the record in the clinic */
+export function entryRequest(entity: EntityType, data: EntryData, { clinicId, workspaceId, requestId }: EntryContext): EntryRequest {
   const plain: Record<string, unknown> = Object.fromEntries(
     Object.entries(data).flatMap(([name, entry]) => (entry ? [[name, entry.value]] : []))
   )
   const inClinic = { ...plain, clinic_id: clinicId }
+  // The endpoints that recognize a repeated try read one name or the other
+  const once = { ...inClinic, ...(requestId && { id: requestId }) }
+  const onceByRequest = { ...inClinic, ...(requestId && { request_id: requestId }) }
 
   switch (entity) {
     case 'patient':
-      return { url: '/api/patients', body: inClinic }
+      return { url: '/api/patients', body: onceByRequest }
     case 'treatment':
-      return { url: '/api/treatments', body: treatmentBody(inClinic, data.service_id?.detail ?? {}) }
+      return { url: '/api/treatments', body: treatmentBody(onceByRequest, data.service_id?.detail ?? {}) }
     case 'service': {
       const { base_price_cents, ...service } = inClinic as Record<string, unknown>
       // The person says what the patient pays. A base price would get the margin on top
       return { url: '/api/services', body: { ...service, original_price_cents: base_price_cents } }
     }
     case 'supply':
-      return { url: '/api/supplies', body: inClinic }
+      return { url: '/api/supplies', body: once }
     case 'asset':
-      return { url: '/api/assets', body: inClinic }
+      return { url: '/api/assets', body: once }
     case 'fixedCost':
       return {
         url: '/api/fixed-costs',
         body: {
+          ...(requestId && { id: requestId }),
           clinic_id: clinicId,
           category: plain.category,
           concept: plain.concept,
@@ -82,7 +90,7 @@ export function entryRequest(
         },
       }
     case 'expense':
-      return { url: '/api/expenses', body: { ...inClinic, ...data.category?.detail } }
+      return { url: '/api/expenses', body: { ...once, ...data.category?.detail } }
     case 'campaign':
       return { url: '/api/marketing/campaigns', body: inClinic }
     case 'platform':

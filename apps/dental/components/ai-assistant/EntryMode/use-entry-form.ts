@@ -62,11 +62,17 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
   const request = useRef<AbortController | null>(null)
   // The state changes on the next render, and two quick taps arrive before it
   const busy = useRef(false)
+  /** One for these answers. Changing any of them makes another record */
+  const requestId = useRef<string>()
 
   useEffect(() => () => request.current?.abort(), [])
 
   const fields = entity ? getEntityFields(entity) : []
   const field = fields[index]
+  const keep = (change: (current: EntryData) => EntryData) => {
+    requestId.current = undefined
+    setData(change)
+  }
   const missing = fields.filter(({ name, required }) => required && !data[name])
   const label = (name: string) => t(`fields.${name}`)
 
@@ -76,6 +82,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     (next: EntityType | null) => {
       request.current?.abort()
       busy.current = false
+      requestId.current = undefined
       setEntity(next)
       setStep('asking')
       setIndex(0)
@@ -141,13 +148,13 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
         return
       }
       if (result.extracted_value === null) {
-        setData(({ [field.name]: _skipped, ...rest }) => rest)
+        keep(({ [field.name]: _skipped, ...rest }) => rest)
         say('assistant', t('skipped', { field: label(field.name) }))
       } else {
         const entry = { value: result.extracted_value, label: result.display_value, detail: result.detail }
         // A treatment lasts what its service lasts, until the person says something else
         const minutes = field.name === 'service_id' ? Number(entry.detail?.est_minutes) : 0
-        setData((current) => ({ ...current, ...(minutes > 0 && { minutes: { value: minutes } }), [field.name]: entry }))
+        keep((current) => ({ ...current, ...(minutes > 0 && { minutes: { value: minutes } }), [field.name]: entry }))
         say('assistant', t('noted', { field: label(field.name), value: format(field, entry) }))
       }
       next()
@@ -182,7 +189,12 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
       setProblem(t(`problems.${key}`))
     }
 
-    const { url, body } = entryRequest(entity, data, { clinicId: clinic.id, workspaceId: clinic.workspace_id })
+    requestId.current ??= crypto.randomUUID?.()
+    const { url, body } = entryRequest(entity, data, {
+      clinicId: clinic.id,
+      workspaceId: clinic.workspace_id,
+      requestId: requestId.current,
+    })
     try {
       if (entity === 'timeSetting') body.monthly_goal_cents = await currentMonthlyGoal(url, clinic.id)
     } catch (error) {
