@@ -237,13 +237,12 @@ export const treatmentsPageByClinic = query({
   returns: v.any(),
   handler: async (ctx, args) => {
     assertQueryAuth(args.secret)
-    const { secret: _secret, clinicId, ...request } = args
     // Newest first: a clinic too big for one query would miss its oldest rows, never today's.
     // The Next.js server then sees `truncated` and builds the page from every row.
     const newestOfClinic = (table: string) =>
       (ctx.db as any)
         .query(table)
-        .withIndex('by_clinic', (q: any) => q.eq('clinic_id', clinicId))
+        .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
         .order('desc')
     const nameRows = (table: string): Promise<ImportedDocument[]> =>
       args.search?.trim() ? newestOfClinic(table).take(MAX_SEARCH_ROWS + 1) : Promise.resolve([])
@@ -259,7 +258,7 @@ export const treatmentsPageByClinic = query({
     ])
 
     return buildTreatmentPage({
-      request,
+      request: args,
       treatments: treatments.page,
       patients,
       services,
