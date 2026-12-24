@@ -14,13 +14,15 @@ export function calculateFixedCostPerMinute(
   assets: ImportedRecord[]
 ) {
   const fixedSum = fixedCosts.reduce((sum, row) => sum + (Number(row.amount_cents) || 0), 0)
+  // Without a useful life there is no part of the month to charge
   const depreciation = assets.reduce((sum, asset) => {
-    const months = Number(asset.depreciation_months) || 1
-    return sum + Math.round((Number(asset.purchase_price_cents) || 0) / months)
+    const months = Number(asset.depreciation_months) || 0
+    return months > 0 ? sum + Math.round((Number(asset.purchase_price_cents) || 0) / months) : sum
   }, 0)
-  const workDays = Number(timeSettings?.work_days || 0)
+  // Both spellings are saved, and the time screen reads these first
+  const workDays = Number(timeSettings?.working_days_per_month ?? timeSettings?.work_days ?? 0)
   const hoursPerDay = Number(timeSettings?.hours_per_day || 0)
-  const rawRealPct = Number(timeSettings?.real_pct || 0)
+  const rawRealPct = Number(timeSettings?.real_hours_percentage ?? timeSettings?.real_pct ?? 0)
   const realPct = rawRealPct > 1 ? rawRealPct / 100 : rawRealPct
   const effectiveMinutes = Math.round(workDays * hoursPerDay * 60 * Math.max(0, Math.min(1, realPct)))
   const totalFixed = fixedSum + depreciation
@@ -66,9 +68,10 @@ export async function loadTreatmentCosts(clinicId: string, serviceId: string): P
     listConvexDocumentsByClinic('supplies', clinicId),
   ])) as ImportedRecord[][]
   const recipe = serviceSupplies.filter((row) => row.service_id === serviceId)
+  const [timeSettings] = [...timeRows].sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
 
   return {
-    fixedPerMinuteCents: calculateFixedCostPerMinute(timeRows[0], fixedCosts, assets),
+    fixedPerMinuteCents: calculateFixedCostPerMinute(timeSettings, fixedCosts, assets),
     variableCostCents: calculateRecipeCostCents(recipe, supplies),
   }
 }

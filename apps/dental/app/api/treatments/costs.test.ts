@@ -55,6 +55,22 @@ describe('calculateFixedCostPerMinute', () => {
     ).toBe(Math.round(1900000 / 6300))
   })
 
+  it('charges nothing for equipment without a useful life, as the time screen does', () => {
+    expect(
+      calculateFixedCostPerMinute(
+        time,
+        [{ amount_cents: 1800000 }],
+        [{ purchase_price_cents: 3600000, depreciation_months: null }, { purchase_price_cents: 3600000, depreciation_months: 0 }]
+      )
+    ).toBe(Math.round(1800000 / 6300))
+  })
+
+  it('reads the hours the way the time screen saves them', () => {
+    const fromTheScreen = { working_days_per_month: 20, hours_per_day: 7, real_hours_percentage: 0.75 }
+
+    expect(calculateFixedCostPerMinute(fromTheScreen, [{ amount_cents: 1800000 }], [])).toBe(Math.round(1800000 / 6300))
+  })
+
   it('is zero while the clinic has not set its hours', () => {
     expect(calculateFixedCostPerMinute(null, [{ amount_cents: 1800000 }], [])).toBe(0)
   })
