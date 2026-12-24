@@ -51,6 +51,27 @@ describe('getJson', () => {
     expect(second).toBe(first)
   })
 
+  it('delivers together what arrives together, without waiting for a slow one', async () => {
+    const [first, second, slow] = [deferred(), deferred(), deferred()]
+    const requests = [first, second, slow]
+    fetchMock.mockImplementation(() => requests.shift()!.promise)
+    const delivered: string[] = []
+    for (const name of ['first', 'second', 'slow']) void getJson(newUrl()).then(() => delivered.push(name))
+
+    first.resolve(json(1))
+    await vi.advanceTimersByTimeAsync(20)
+    second.resolve(json(2))
+    await vi.advanceTimersByTimeAsync(20)
+    expect(delivered).toEqual([])
+    await vi.advanceTimersByTimeAsync(20)
+    expect(delivered).toEqual(['first', 'second'])
+
+    // The last one has nobody to wait for.
+    slow.resolve(json(3))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(delivered).toEqual(['first', 'second', 'slow'])
+  })
+
   it('returns the same object while the content does not change', async () => {
     const url = newUrl()
     fetchMock.mockImplementation(async () => json({ data: [1] }))

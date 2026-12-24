@@ -177,7 +177,33 @@ async function receive(url: string, askedAt: number): Promise<unknown> {
   answers.delete(url)
   answers.set(url, { text, body, version: askedAt, at: Date.now() })
   forgetOldest()
+  await theOthers()
   return body
+}
+
+/** Enough for the answers of a screen to arrive, and too short to be noticed. */
+const TOGETHER_MS = 50
+let arrived: Array<() => void> = []
+let delivery: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Waits a moment for the other answers on their way. A screen asks for several things at once, and to
+ * deliver them one by one is to draw all of it for each one, which a slow phone takes a second to do.
+ */
+function theOthers(): Promise<void> {
+  return new Promise((resolve) => {
+    arrived.push(resolve)
+    if (arrived.length >= inFlight.size) deliver()
+    else delivery ??= setTimeout(deliver, TOGETHER_MS)
+  })
+}
+
+function deliver() {
+  clearTimeout(delivery)
+  delivery = undefined
+  const ready = arrived
+  arrived = []
+  ready.forEach((resolve) => resolve())
 }
 
 /** The newest always stays, whatever its size. */
