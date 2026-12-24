@@ -92,6 +92,18 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result.workingDays).toBe(20) // 28 - 8 weekend days
     })
 
+    it('should count a past month as fully elapsed and a future one as not started', () => {
+      const pattern = getDefaultWorkingDaysConfig().manual
+      const now = new Date()
+      const past = calculateWorkingDaysInMonth(now.getFullYear() - 1, now.getMonth() + 1, pattern)
+      const future = calculateWorkingDaysInMonth(now.getFullYear() + 1, now.getMonth() + 1, pattern)
+
+      expect(past.elapsedDays).toBe(past.totalDays)
+      expect(past.remainingWorkingDays).toBe(0)
+      expect(future.elapsedDays).toBe(0)
+      expect(future.remainingWorkingDays).toBe(future.workingDays)
+    })
+
     it('should calculate elapsed days correctly', () => {
       const pattern = getDefaultWorkingDaysConfig().manual
       const today = new Date()
@@ -291,6 +303,40 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result).not.toBeNull()
       expect(result!.confidence).toBeGreaterThan(0)
       expect(result!.confidence).toBeLessThanOrEqual(100)
+    })
+
+    it('should count worked days, not treatments', () => {
+      // 1 November 2025 is a Saturday. The clinic opened one Saturday out of nine
+      // and saw six patients that day.
+      const mondays = ['2025-09-08', '2025-09-15', '2025-09-22', '2025-09-29', '2025-10-06', '2025-10-13', '2025-10-20', '2025-10-27']
+      const treatments: TreatmentRecord[] = [
+        ...mondays.map(treatment_date => ({ treatment_date })),
+        ...Array.from({ length: 6 }, () => ({ treatment_date: '2025-10-11' })),
+      ]
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(result!.sampleSize).toBe(14)
+      expect(result!.pattern.monday).toBe(1)
+      expect(result!.pattern.saturday).toBeCloseTo(1 / 9, 5)
+      expect(patternToBoolean(result!.pattern)).toMatchObject({ monday: true, saturday: false })
+    })
+
+    it('should never report more than 100% frequency or confidence', () => {
+      const treatments: TreatmentRecord[] = Array.from({ length: 40 }, (_, index) => ({
+        treatment_date: index % 2 === 0 ? '2025-10-20' : '2025-10-27',
+      }))
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(Math.max(...Object.values(result!.pattern))).toBeLessThanOrEqual(1)
+      expect(result!.confidence).toBeLessThanOrEqual(100)
+    })
+
+    it('should ignore treatments dated after the reference day', () => {
+      const treatments: TreatmentRecord[] = Array.from({ length: 6 }, () => ({ treatment_date: '2025-11-09' }))
+
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)).toBeNull()
     })
 
     it('should filter old treatments outside lookback window', () => {

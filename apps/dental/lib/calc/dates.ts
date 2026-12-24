@@ -129,7 +129,6 @@ export function calculateWorkingDaysInMonth(
   pattern: WorkingDaysConfig['manual']
 ): WorkingDaysResult {
   const today = new Date()
-  const startDate = new Date(year, month - 1, 1)
   const endDate = new Date(year, month, 0) // Last day of month
 
   const totalDays = endDate.getDate()
@@ -147,11 +146,7 @@ export function calculateWorkingDaysInMonth(
     }
 
     // Check if this day has elapsed
-    if (
-      currentDate.getFullYear() === today.getFullYear() &&
-      currentDate.getMonth() === today.getMonth() &&
-      day <= today.getDate()
-    ) {
+    if (currentDate <= today) {
       elapsedDays++
       if (isWorking) {
         elapsedWorkingDays++
@@ -310,9 +305,11 @@ export function detectWorkingDayPattern(
   cutoffDate.setDate(cutoffDate.getDate() - lookbackDays)
   cutoffDate.setHours(0, 0, 0, 0)
 
+  const lastDate = toCivilDateStart(referenceDate)
+
   const recentTreatments = treatments.filter(t => {
     const treatmentDate = toCivilDateStart(new Date(t.treatment_date))
-    return treatmentDate >= cutoffDate
+    return treatmentDate >= cutoffDate && treatmentDate <= lastDate
   })
 
   if (recentTreatments.length < minSampleSize) {
@@ -353,11 +350,12 @@ export function detectWorkingDayPattern(
     currentDate.setDate(currentDate.getDate() + 1)
   }
 
-  // Count actual treatment days
-  recentTreatments.forEach(t => {
-    const date = new Date(t.treatment_date)
-    const dayName = getDayName(getCivilDayOfWeek(date))
-    dayCounts[dayName]++
+  // Count worked days: several treatments on the same date are one day of work
+  const workedDates = new Set(
+    recentTreatments.map(t => toCivilDateStart(new Date(t.treatment_date)).getTime())
+  )
+  workedDates.forEach(time => {
+    dayCounts[getDayName(new Date(time).getDay())]++
   })
 
   // Calculate frequency for each day (0-1)
