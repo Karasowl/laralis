@@ -69,16 +69,16 @@
   "settings": {
     "clinics": {
       "entity": "Clínica",
-      "emptyTitle": "No hay clinicas",
-      "selectWorkspaceDesc": "Selecciona un espacio de trabajo para administrar clinicas",
+      "emptyTitle": "No hay clínicas",
+      "selectWorkspaceDesc": "Selecciona un espacio de trabajo para administrar clínicas",
       "selectWorkspaceTitle": "Selecciona espacio de trabajo",
       "workspace": "Espacio de trabajo",
       "goToWorkspaces": "Ir a Espacios de trabajo",
-      "movedDesc": "Esta seccion se movio a Configuracion > Clinicas",
-      "movedTitle": "Clinicas movidas",
-      "nameRequired": "El nombre de la clinica es obligatorio",
-      "selectedAsCurrent": "Seleccionada como clinica actual",
-      "useAsCurrent": "Usar como clinica actual"
+      "movedDesc": "Esta sección se movió a Configuración > Clínicas",
+      "movedTitle": "Clínicas movidas",
+      "nameRequired": "El nombre de la clínica es obligatorio",
+      "selectedAsCurrent": "Seleccionada como clínica actual",
+      "useAsCurrent": "Usar como clínica actual"
     },
     "no_clinic_selected": "No hay una clínica elegida",
     "saved_successfully": "Configuración guardada",
@@ -97,8 +97,8 @@
       "emptyTitle": "No hay espacios de trabajo",
       "nameRequired": "El nombre del espacio es obligatorio",
       "slugHelp": "Minusculas, letras y guiones",
-      "slugInvalid": "Slug invalido",
-      "validationError": "Corrige los errores e intentalo de nuevo"
+      "slugInvalid": "Identificador inválido",
+      "validationError": "Corrige los errores e inténtalo de nuevo"
     }
   },
   "assets": {
@@ -148,7 +148,7 @@
     "confirm_message": "¿Seguro que deseas continuar?",
     "success": "Reinicio completado",
     "partial_success": "Completado con algunos errores",
-    "error": "Fallo al reiniciar",
+    "error": "No se pudo reiniciar",
     "patients": "Pacientes",
     "patients_desc": "Registros de pacientes e historiales clínicos",
     "expenses": "Gastos",

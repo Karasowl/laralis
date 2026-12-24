@@ -616,7 +616,7 @@
       "signInLink": "Inicia sesión aquí",
       "terms": "Al crear una cuenta, aceptas nuestros Términos de Servicio y Política de Privacidad"
     },
-    "register_success": "Cuenta creada. Revisa tu correo, enviamos un codigo de verificacion",
+    "register_success": "Cuenta creada. Revisa tu correo, enviamos un código de verificación",
     "logout_success": "Sesión cerrada exitosamente",
     "reset_email_sent": "Correo de recuperación enviado",
     "forgotPassword": {
@@ -1138,7 +1138,7 @@
       "variance": "Varianza",
       "overBudget": "Gasto mayor a lo planeado",
       "underBudget": "Gasto menor a lo planeado",
-      "onTrack": "En linea con lo planeado",
+      "onTrack": "En línea con lo planeado",
       "varianceByCategory": "Variación por categoría",
       "noData": "No hay datos de costos planeados o gastos reales para comparar",
       "noReference": "Sin base"
@@ -1470,7 +1470,7 @@
       "supply": "Insumo",
       "price": "Precio",
       "portions": "Porciones",
-      "costPerPortion": "Costo/Porcion"
+      "costPerPortion": "Costo/Porción"
     },
     "listTitle": "Lista de Insumos",
     "name": "Nombre del Insumo",
@@ -5091,7 +5091,7 @@
       "financial": "Finanzas",
       "marketing": "Marketing",
       "inbox": "Bandeja",
-      "admin": "Administracion",
+      "admin": "Administración",
       "ai": "Asistente de IA"
     },
     "resources": {
