@@ -15,8 +15,7 @@ Lo ya corregido está en `2026-12-23-debug-pacientes.md`, en esta misma carpeta.
 
 ## Qué falta
 
-- [ ] Volver a usar en la app compilada todo lo corregido desde `2176583`. Hecho: recetas, ficha del paciente, tabla de
-      tratamientos, paciente sin apellido, quitar el origen y editar un reembolsado.
+- [x] Volver a usar en la app compilada lo corregido desde `2176583`, y repetir los guiones que encontraron los errores.
 - [ ] Repetir los cinco usos reales.
 - [ ] Tercera búsqueda, y las que hagan falta hasta dos seguidas sin errores nuevos.
 - [ ] Revisión de otro agente de los commits de "Commits que llevan revisión" que están después de `56e76e1`. Los anteriores ya los
@@ -148,6 +147,13 @@ informe final de esta sesión.
 - `convex/migration.ts:87-113` y `288-300`: buscar por número lee la tabla entera, y los medicamentos recetados se cortan en los
   10,000 más viejos.
 - `lib/convex/server.ts:253-272` y `lib/clinic.ts:188`, `291-303`: una sesión vencida contesta 500 en lugar de 401.
+- `middleware.ts:383-405`: cuando la sesión ya no se puede renovar, abrir cualquier pantalla da una página en blanco. La librería de
+  entrada (`@convex-dev/auth/dist/nextjs/server/index.js:110-115`) envuelve la redirección con `NextResponse.next` y le quita el 307,
+  así que el navegador recibe un 200 vacío con la dirección de entrar en la cabecera. Al recargar sí sale la pantalla de entrar. Pasa
+  a los 30 días de haber entrado, o si se pierde la respuesta que renovaba la sesión. Propuesta: en `middleware()`, si la respuesta
+  trae `location` y su estado no es una redirección, contestar `NextResponse.redirect` con las mismas cookies.
+- `app/styles/base.css:88`: en oscuro `--input` vale `0 0% 14%` y la caja de casi todos los campos tiene un contraste de 1.03 a 1.06
+  contra el fondo. No se ve dónde empieza un campo. Propuesta: `0 0% 28%`, como `--border`.
 - `lib/format.ts:77-91`: una fecha mal guardada tumba la pantalla.
 - `components/BusinessSwitcher.tsx:64`: al cambiar de clínica no avisa al contexto. Falta confirmarlo.
 - `app/api/settings/preferences/route.ts:92-99`: entrar a Preferencias quita el modo oscuro.
