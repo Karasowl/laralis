@@ -439,6 +439,23 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result.sunday).toBe(false)
     })
 
+    it('should use manual when no weekday reaches half of its dates', () => {
+      const { manual } = getDefaultWorkingDaysConfig()
+      const result = getEffectivePattern({
+        manual,
+        detected: {
+          pattern: { monday: 0.33, tuesday: 0.44, wednesday: 0.33, thursday: 0.375, friday: 0.375, saturday: 0, sunday: 0 },
+          confidence: 78,
+          sampleSize: 32,
+          lastUpdated: new Date().toISOString()
+        },
+        useHistorical: true
+      })
+
+      // A clinic with patients is never a clinic without working days
+      expect(result).toEqual(manual)
+    })
+
     it('should use manual when confidence < 60%', () => {
       const config: WorkingDaysConfig = {
         manual: {

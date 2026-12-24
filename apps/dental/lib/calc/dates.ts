@@ -406,7 +406,9 @@ export function getEffectivePattern(
     config.detected &&
     config.detected.confidence >= 60
   ) {
-    return patternToBoolean(config.detected.pattern)
+    const detected = patternToBoolean(config.detected.pattern)
+    // Who opens on different days every week has no pattern, but does work
+    if (Object.values(detected).some(Boolean)) return detected
   }
 
   // Priority 2: Use manual configuration
