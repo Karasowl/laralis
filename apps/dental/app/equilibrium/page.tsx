@@ -1,231 +1,249 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { useState, useEffect } from 'react'
-import { useWorkspace } from '@/contexts/workspace-context'
-import { PageHeader } from '@/components/ui/PageHeader'
-import { Card, CardHeader } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Settings, RefreshCw } from 'lucide-react'
-import { useEquilibrium } from '@/hooks/use-equilibrium'
-import { usePermissions } from '@/hooks/use-permissions'
-import { AppLayout } from '@/components/layouts/AppLayout'
-import { centsToPesos } from '@/lib/money'
+import { useTranslations } from 'next-intl'
+import { FlaskConical, RefreshCw, Settings } from 'lucide-react'
 import { toast } from 'sonner'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { AppLayout } from '@/components/layouts/AppLayout'
+import { currentMonthRange } from '@/components/dashboard/panel/panel-period'
+import { PanelCurrencyProvider, usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
+import { NoClinics, PanelDenied, PanelError } from '@/components/dashboard/panel/PanelNotices'
+import { TOUCH_BUTTON } from '@/components/dashboard/panel/touch'
+import { useBreakEven, useBreakEvenNumbers } from '@/components/dashboard/panel/use-break-even'
+import { usePanelAccess } from '@/components/dashboard/panel/use-panel-access'
+import { usePanelQuery } from '@/components/dashboard/panel/use-panel-query'
+import { revenueAddress, type RevenueAnswer } from '@/components/dashboard/panel/use-period-numbers'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardHeader } from '@/components/ui/card'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import {
-  FinancialBase,
   ContributionAnalysis,
+  FinancialBase,
   MonthlyGoalSection,
   ProgressSection,
   SimulationControls,
+  simulationFieldId,
 } from './components'
+import {
+  baseScenario,
+  evaluateScenario,
+  isSameScenario,
+  parseScenarioForm,
+  scenarioToForm,
+  type Scenario,
+  type ScenarioField,
+  type ScenarioForm,
+} from './scenario'
 
-export default function EquilibriumPage() {
+/** Title and buttons, the same in every state so nothing moves when the numbers arrive. */
+function EquilibriumFrame({ children, onRefresh, refreshing = false }: {
+  children: ReactNode
+  /** Missing while there is nothing to refresh. */
+  onRefresh?: () => void
+  refreshing?: boolean
+}) {
   const t = useTranslations('equilibrium')
-  const { currentClinic } = useWorkspace()
   const router = useRouter()
-  const { can } = usePermissions()
-  const canView = can('break_even.view')
 
-  const roundPercent = (value: number) =>
-    Number.isFinite(value) ? Number(Number(value).toFixed(1)) : 0
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 p-4 lg:p-8">
+      <PageHeader
+        title={t('title')}
+        subtitle={t('subtitle')}
+        actions={
+          <>
+            <Button variant="outline" size="sm" className={TOUCH_BUTTON} onClick={() => router.push('/time')}>
+              <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
+              {t('go_to_time_settings')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className={TOUCH_BUTTON}
+              onClick={onRefresh}
+              disabled={!onRefresh || refreshing}
+            >
+              <RefreshCw className={cn('mr-2 h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
+              {t('refresh')}
+            </Button>
+          </>
+        }
+      />
+      {children}
+    </div>
+  )
+}
 
-  const {
-    data,
-    loading,
-    simulate,
-    resetSimulation,
-    refreshData,
-  } = useEquilibrium({
-    clinicId: canView ? currentClinic?.id : undefined,
-    defaultWorkDays: 20,
-    defaultVariableCostPercentage: 35,
-    safetyMarginPercentage: 20,
-  })
+function EquilibriumSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true">
+      {[1, 2, 3, 4].map((item) => (
+        <Card key={item}>
+          <CardHeader className="space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-8 w-48" />
+          </CardHeader>
+        </Card>
+      ))}
+    </div>
+  )
+}
 
-  const [simulationValues, setSimulationValues] = useState<{
-    workDays: number
-    variableCostPercentage: number
-    safetyMarginPercentage: number
-    manualMonthlyTarget: number | ''
-  }>(() => ({
-    workDays: data.workDays,
-    variableCostPercentage: roundPercent(data.variableCostPercentage),
-    safetyMarginPercentage: roundPercent(data.customSafetyMarginPercentage),
-    manualMonthlyTarget:
-      data.manualMonthlyTargetCents > 0
-        ? Number(centsToPesos(data.manualMonthlyTargetCents).toFixed(2))
-        : '',
-  }))
+interface EquilibriumContentProps {
+  clinicId: string
+  canSeeSettings: boolean
+  /** Without this permission the screen shows the costs and the goal, and leaves the progress out. */
+  canSeeIncome: boolean
+}
 
-  useEffect(() => {
-    setSimulationValues({
-      workDays: data.workDays,
-      variableCostPercentage: roundPercent(data.variableCostPercentage),
-      safetyMarginPercentage: roundPercent(data.customSafetyMarginPercentage),
-      manualMonthlyTarget:
-        data.manualMonthlyTargetCents > 0
-          ? Number(centsToPesos(data.manualMonthlyTargetCents).toFixed(2))
-          : '',
-    })
-  }, [
-    data.workDays,
-    data.variableCostPercentage,
-    data.customSafetyMarginPercentage,
-    data.manualMonthlyTargetCents,
-  ])
+function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: EquilibriumContentProps) {
+  const t = useTranslations('equilibrium')
+  const tPanel = useTranslations('dashboardComponents.panel')
+  const { format } = usePanelCurrency()
+  const month = currentMonthRange()
 
-  const handleSimulationFieldChange =
-    (field: keyof typeof simulationValues) =>
-    (value: number | string) => {
-      setSimulationValues(prev => ({
-        ...prev,
-        [field]: value === '' ? '' : Number(value),
-      }))
-    }
+  const breakEven = useBreakEven(clinicId, month, { canSeeSettings })
+  const income = usePanelQuery<RevenueAnswer>(canSeeIncome ? revenueAddress(clinicId, month) : null, { autoRefresh: true })
+  const numbers = useBreakEvenNumbers(breakEven.answers, month, income.data)
+  const { goalCents } = breakEven
+  const [refreshing, setRefreshing] = useState(false)
 
-  const handleApplySimulation = () => {
-    const workDays = Number(simulationValues.workDays)
-    const variableCost = Number(simulationValues.variableCostPercentage)
-    const safetyMargin = Number(simulationValues.safetyMarginPercentage)
+  // Null while the screen shows the real numbers of the clinic
+  const [simulation, setSimulation] = useState<Scenario | null>(null)
+  const [draft, setDraft] = useState<ScenarioForm | null>(null)
+  const [invalid, setInvalid] = useState<ScenarioField[]>([])
 
-    if (!Number.isFinite(workDays) || workDays < 1 || workDays > 31) {
-      toast.error(t('validation.workDays'))
-      return
-    }
-    if (!Number.isFinite(variableCost) || variableCost < 0 || variableCost > 100) {
-      toast.error(t('validation.variableCost'))
-      return
-    }
-    if (!Number.isFinite(safetyMargin) || safetyMargin < 0 || safetyMargin > 200) {
-      toast.error(t('validation.safetyMargin'))
-      return
-    }
-
-    const manual =
-      simulationValues.manualMonthlyTarget === ''
-        ? null
-        : Number(simulationValues.manualMonthlyTarget)
-
-    if (manual !== null && (!Number.isFinite(manual) || manual < 0)) {
-      toast.error(t('validation.manualTarget'))
-      return
-    }
-
-    simulate({
-      workDays,
-      variableCostPercentage: variableCost,
-      safetyMarginPercentage: safetyMargin,
-      manualMonthlyTargetPesos: manual,
-    })
-  }
-
-  const handleResetSimulation = () => {
-    resetSimulation()
-    setSimulationValues({
-      workDays: data.baseWorkDays,
-      variableCostPercentage: roundPercent(data.autoVariableCostPercentage),
-      safetyMarginPercentage: roundPercent(data.baseSafetyMarginPercentage),
-      manualMonthlyTarget: '',
-    })
-  }
-
-  if (loading) {
+  if (!numbers || income.loading || income.failed) {
+    const failed = [breakEven, income].filter((query) => query.failed)
     return (
-      <AppLayout>
-        <PermissionGate permission="break_even.view" fallbackType="message">
-          <div className="p-4 lg:p-8 max-w-5xl mx-auto">
-            <PageHeader title={t('title')} subtitle={t('subtitle')} />
-            <div className="space-y-6 mt-6">
-              {[1, 2, 3, 4].map(i => (
-                <Card key={i}>
-                  <CardHeader className="space-y-2">
-                    <div className="h-4 w-32 bg-muted animate-pulse rounded" />
-                    <div className="h-8 w-48 bg-muted animate-pulse rounded" />
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </PermissionGate>
-      </AppLayout>
+      <EquilibriumFrame>
+        {failed.length > 0
+          ? <PanelError onRetry={() => failed.forEach((query) => query.retry())} />
+          : <EquilibriumSkeleton />}
+      </EquilibriumFrame>
     )
   }
 
+  const currentRevenueCents = income.data?.data.total_cents ?? 0
+  const base = baseScenario(numbers, goalCents)
+  const scenario = simulation ?? base
+  const result = evaluateScenario(numbers, currentRevenueCents, scenario)
+  const form = draft ?? scenarioToForm(scenario)
+
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    const arrived = await Promise.all([breakEven.refresh(), income.refresh()])
+    setRefreshing(false)
+    if (!arrived.every(Boolean)) {
+      toast.error(tPanel('loadError'), { description: tPanel('loadErrorHelp') })
+    }
+  }
+
+  const handleFieldChange = (field: ScenarioField, value: string) => {
+    setDraft({ ...form, [field]: value })
+    setInvalid((current) => current.filter((item) => item !== field))
+  }
+
+  const handleApply = () => {
+    const parsed = parseScenarioForm(form, base)
+    setInvalid(parsed.invalid)
+    if (!parsed.scenario) {
+      const field = document.getElementById(simulationFieldId(parsed.invalid[0]))
+      field?.focus({ preventScroll: true })
+      // On its own the browser leaves it under the fixed header
+      field?.scrollIntoView({ block: 'center' })
+      return
+    }
+
+    const next = isSameScenario(parsed.scenario, base) ? null : parsed.scenario
+    const simulated = evaluateScenario(numbers, currentRevenueCents, parsed.scenario)
+    setSimulation(next)
+    setDraft(null)
+    toast.success(t(next ? 'simulation.applied' : 'simulation.restored'), {
+      description: simulated.status === 'unreachable'
+        ? t('sections.unreachable')
+        : t('simulation.appliedSummary', {
+            breakEven: format(simulated.breakEvenRevenueCents),
+            target: format(simulated.monthlyTargetCents),
+          }),
+    })
+  }
+
+  const handleReset = () => {
+    setSimulation(null)
+    setDraft(null)
+    setInvalid([])
+  }
+
+  return (
+    <EquilibriumFrame onRefresh={() => void handleRefresh()} refreshing={refreshing}>
+      {simulation && (
+        <Alert>
+          <FlaskConical className="h-4 w-4" aria-hidden="true" />
+          <AlertTitle>{t('simulation.activeTitle')}</AlertTitle>
+          <AlertDescription className="space-y-3">
+            <p>{t('simulation.activeDescription')}</p>
+            <Button variant="outline" size="sm" className={TOUCH_BUTTON} onClick={handleReset}>
+              {t('simulation.reset')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <FinancialBase
+        fixedCostsCents={numbers.fixedCostsCents}
+        breakEvenRevenueCents={result.breakEvenRevenueCents}
+        status={result.status}
+      />
+
+      <ContributionAnalysis
+        numbers={numbers}
+        variableCostPercentage={scenario.variableCostPercentage}
+        contributionMargin={result.contributionMargin}
+      />
+
+      <MonthlyGoalSection scenario={scenario} result={result} />
+
+      {income.data && <ProgressSection currentRevenueCents={currentRevenueCents} result={result} />}
+
+      <SimulationControls
+        values={form}
+        invalid={invalid}
+        numbers={numbers}
+        onFieldChange={handleFieldChange}
+        onApply={handleApply}
+        onReset={handleReset}
+      />
+    </EquilibriumFrame>
+  )
+}
+
+export default function EquilibriumPage() {
+  const { clinic, loading, failed, noClinics, access } = usePanelAccess()
+
   return (
     <AppLayout>
-      <PermissionGate permission="break_even.view" fallbackType="message">
-        <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-8">
-          <PageHeader
-            title={t('title')}
-            subtitle={t('subtitle')}
-            actions={
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => router.push('/time')}>
-                  <Settings className="h-4 w-4 mr-2" />
-                  {t('go_to_time_settings')}
-                </Button>
-                <Button variant="outline" size="sm" onClick={refreshData}>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  {t('refresh')}
-                </Button>
-              </div>
-            }
+      {clinic && !loading && !failed && access.breakEven ? (
+        <PanelCurrencyProvider>
+          <EquilibriumContent
+            key={clinic.id}
+            clinicId={clinic.id}
+            canSeeSettings={access.settings}
+            canSeeIncome={access.reports}
           />
-
-          {/* Section 1: Financial Base */}
-          <FinancialBase
-            fixedCostsCents={data.fixedCostsCents}
-            breakEvenRevenueCents={data.breakEvenRevenueCents}
-          />
-
-          {/* Section 2: Contribution Analysis */}
-          <ContributionAnalysis
-            variableCostPercentage={data.variableCostPercentage}
-            contributionMargin={data.contributionMargin}
-            variableCostSource={data.variableCostSource}
-            autoVariableCostPercentage={data.autoVariableCostPercentage}
-            autoVariableCostSampleSize={data.autoVariableCostSampleSize}
-            autoVariableCostPeriodDays={data.autoVariableCostPeriod?.days ?? 90}
-          />
-
-          {/* Section 3: Monthly Goal */}
-          <MonthlyGoalSection
-            monthlyTargetCents={data.monthlyTargetCents}
-            dailyTargetCents={data.dailyTargetCents}
-            workDays={data.workDays}
-            safetyMarginPercentage={data.safetyMarginPercentage}
-            safetyMarginCents={data.safetyMarginCents}
-            manualMonthlyTargetCents={data.manualMonthlyTargetCents}
-            customSafetyMarginPercentage={data.customSafetyMarginPercentage}
-          />
-
-          {/* Section 4: Current Progress */}
-          <ProgressSection
-            currentRevenueCents={data.currentRevenueCents}
-            monthlyTargetCents={data.monthlyTargetCents}
-            revenueGapCents={data.revenueGapCents}
-            progressPercentage={data.progressPercentage || 0}
-            daysToBreakEven={data.daysToBreakEven}
-            remainingWorkingDays={data.remainingWorkingDays}
-          />
-
-          {/* Section 5: Simulation (Collapsible) */}
-          <SimulationControls
-            values={simulationValues}
-            baseWorkDays={data.baseWorkDays}
-            autoVariableCostPercentage={data.autoVariableCostPercentage}
-            autoVariableCostSampleSize={data.autoVariableCostSampleSize}
-            autoVariableCostPeriodDays={data.autoVariableCostPeriod?.days ?? 90}
-            variableCostSource={data.variableCostSource}
-            onFieldChange={handleSimulationFieldChange}
-            onApply={handleApplySimulation}
-            onReset={handleResetSimulation}
-          />
-        </div>
-      </PermissionGate>
+        </PanelCurrencyProvider>
+      ) : (
+        <EquilibriumFrame>
+          {failed && <PanelError onRetry={() => window.location.reload()} />}
+          {noClinics && <NoClinics />}
+          {loading && <EquilibriumSkeleton />}
+          {!failed && !noClinics && !loading && <PanelDenied />}
+        </EquilibriumFrame>
+      )}
     </AppLayout>
   )
 }

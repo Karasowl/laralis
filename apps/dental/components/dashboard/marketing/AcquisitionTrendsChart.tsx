@@ -1,195 +1,159 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { TrendingUp, Users, AlertCircle } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts'
+import { AlertCircle, TrendingUp } from 'lucide-react'
+import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
-import { calculatePercentageChange } from '@/lib/calc/metrics'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
+import { HelpTip } from '../panel/HelpTip'
+import { KeyboardChart } from '../panel/KeyboardChart'
+import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
+import type { AcquisitionView } from './marketing-view'
 
-interface MonthlyData {
-  month: string
-  patients: number
-  projection?: number
+/** Names of the point that is not over yet. */
+const CURRENT_POINT = { day: 'today', week: 'thisWeek', month: 'thisMonth' } as const
+
+const REAL_COLOR = 'hsl(217 91% 60%)'
+const PROJECTION_COLOR = 'hsl(271 81% 60%)'
+
+function trendOf(change: number | null): { key: string; tone: Tone } | null {
+  if (change === null) return null
+  if (change > 10) return { key: 'strong_growth', tone: 'good' }
+  if (change > 0) return { key: 'moderate_growth', tone: 'info' }
+  if (change >= -10) return { key: 'stable', tone: 'neutral' }
+  return { key: 'declining', tone: 'bad' }
 }
 
-interface AcquisitionTrendsChartProps {
-  data: MonthlyData[]
-  loading?: boolean
-}
-
-export function AcquisitionTrendsChart({ data, loading }: AcquisitionTrendsChartProps) {
+export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
-
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="h-6 bg-muted rounded w-48 animate-pulse" />
-          <div className="h-4 bg-muted rounded w-64 animate-pulse mt-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="h-80 bg-muted rounded animate-pulse" />
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (!data || data.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
-            {t('acquisition_trends')}
-          </CardTitle>
-          <CardDescription>{t('acquisition_trends_description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center h-80 text-muted-foreground">
-            <AlertCircle className="h-8 w-8 mb-2" />
-            <p>{t('no_data')}</p>
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const historicalData = data.filter(d => !d.projection)
-  // Calculate growth rate
-  const firstMonth = historicalData[0]?.patients || 0
-  const lastMonth = historicalData[historicalData.length - 1]?.patients || 0
-  const growthRate = calculatePercentageChange(lastMonth, firstMonth)
-
-  // Determine trend status
-  const trendStatus = growthRate !== null && growthRate > 10
-    ? { label: t('strong_growth'), color: 'bg-emerald-500', icon: TrendingUp, iconColor: 'text-emerald-600' }
-    : growthRate !== null && growthRate > 0
-    ? { label: t('moderate_growth'), color: 'bg-blue-500', icon: TrendingUp, iconColor: 'text-blue-600' }
-    : growthRate === null || growthRate > -10
-    ? { label: t('stable'), color: 'bg-gray-500', icon: Users, iconColor: 'text-gray-600' }
-    : { label: t('declining'), color: 'bg-red-500', icon: AlertCircle, iconColor: 'text-red-600' }
-
-  const TrendIcon = trendStatus.icon
-
-  // Average patients per month
-  const avgPatients = historicalData.length > 0
-    ? historicalData.reduce((sum, d) => sum + d.patients, 0) / historicalData.length
-    : 0
+  const tPeriod = useTranslations('filters.datePresets')
+  const { change, unit } = view
+  const trend = trendOf(change)
+  const isEmpty = !view.points.some((point) => point.patients)
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+      <CardHeader className="p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <TrendingUp className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t('acquisition_trends')}
             </CardTitle>
-            <CardDescription>{t('acquisition_trends_description')}</CardDescription>
+            <CardDescription>{t(`acquisition_by_${unit}`)}</CardDescription>
           </div>
-          <Badge variant="outline" className={trendStatus.color + ' text-white'}>
-            <TrendIcon className="h-3 w-3 mr-1" />
-            {trendStatus.label}
-          </Badge>
+          {trend && !isEmpty && (
+            <Badge variant="outline" className={cn('shrink-0', BADGE_TONES[trend.tone])}>{t(trend.key)}</Badge>
+          )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Chart */}
-        <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis
-                dataKey="month"
-                className="text-xs"
-                tick={{ fill: 'hsl(var(--muted-foreground))' }}
-              />
-              <YAxis
-                className="text-xs"
-                tick={{ fill: 'hsl(var(--muted-foreground))' }}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: 'hsl(var(--card))',
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: '8px'
-                }}
-                labelStyle={{ color: 'hsl(var(--foreground))' }}
-              />
-              <Legend />
-
-              {/* Average reference line */}
-              <ReferenceLine
-                y={avgPatients}
-                stroke="hsl(var(--muted-foreground))"
-                strokeDasharray="5 5"
-                label={{ value: t('average'), position: 'right', fill: 'hsl(var(--muted-foreground))' }}
-              />
-
-              {/* Historical data */}
-              <Line
-                type="monotone"
-                dataKey="patients"
-                stroke="hsl(217 91% 60%)"
-                strokeWidth={2}
-                dot={{ fill: 'hsl(217 91% 60%)', r: 4 }}
-                activeDot={{ r: 6 }}
-                name={t('actual_patients')}
-              />
-
-              {/* Projection data */}
-              <Line
-                type="monotone"
-                dataKey="projection"
-                stroke="hsl(217 91% 60%)"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ fill: 'hsl(217 91% 60%)', r: 4 }}
-                name={t('projection')}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Stats Summary */}
-        <div className="grid grid-cols-3 gap-4 pt-4 border-t">
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('growth_rate')}</p>
-            <p className={`text-2xl font-bold ${trendStatus.iconColor}`}>
-              {growthRate === null ? tCommon('notAvailable') : `${growthRate > 0 ? '+' : ''}${growthRate.toFixed(1)}%`}
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('avg_monthly')}</p>
-            <p className="text-2xl font-bold">{Math.round(avgPatients)}</p>
-          </div>
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('last_month')}</p>
-            <p className="text-2xl font-bold">{lastMonth}</p>
+      <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+        <div>
+          <ChartLegend
+            items={[
+              { name: t('actual_patients'), color: REAL_COLOR },
+              ...(view.hasProjection ? [{ name: t('projection'), color: PROJECTION_COLOR, dashed: true }] : []),
+              ...(isEmpty ? [] : [{ name: t('average'), color: 'currentColor', dashed: true }]),
+            ]}
+          />
+          <div className="relative h-56 text-muted-foreground md:h-72">
+            <KeyboardChart>
+              <LineChart
+                data={view.points}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label={t('acquisition_trends')}
+              >
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="label" tick={AXIS_TICK} tickFormatter={unbrokenLabel} minTickGap={16} />
+                <YAxis tick={AXIS_TICK} allowDecimals={false} width={36} />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    const point = payload?.[0]?.payload as AcquisitionView['points'][number] | undefined
+                    if (!active || !point) return null
+                    // The dashed line borrows the last real point to start from, that one is not a projection
+                    const isReal = point.patients !== undefined
+                    return (
+                      <ChartTooltip
+                        title={label}
+                        rows={[{
+                          name: isReal ? t('actual_patients') : t('projection'),
+                          value: String(isReal ? point.patients : point.projection),
+                          color: isReal ? REAL_COLOR : PROJECTION_COLOR,
+                        }]}
+                      />
+                    )
+                  }}
+                />
+                {!isEmpty && (
+                  <ReferenceLine y={view.average} stroke="currentColor" strokeDasharray="5 5" strokeOpacity={0.6} />
+                )}
+                {view.hasProjection && (
+                  <Line
+                    type="monotone"
+                    dataKey="projection"
+                    stroke={PROJECTION_COLOR}
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    dot={{ fill: PROJECTION_COLOR, r: 3, strokeDasharray: '' }}
+                  />
+                )}
+                <Line
+                  type="monotone"
+                  dataKey="patients"
+                  stroke={REAL_COLOR}
+                  strokeWidth={2}
+                  dot={{ fill: REAL_COLOR, r: 3 }}
+                  activeDot={{ r: 6 }}
+                />
+              </LineChart>
+            </KeyboardChart>
+            {isEmpty && <ChartEmptyNote>{t('no_new_patients')}</ChartEmptyNote>}
           </div>
         </div>
 
-        {/* Insight */}
-        {growthRate !== null && growthRate > 10 && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20">
-            <TrendingUp className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-emerald-900 dark:text-emerald-100">
-              <span className="font-medium">{t('excellent_acquisition')}</span>
-              {' '}{t('excellent_acquisition_desc', { rate: growthRate.toFixed(1) })}
-            </p>
+        <dl className="grid grid-cols-3 gap-2 border-t pt-4 text-center sm:gap-4">
+          <div className="flex min-w-0 flex-col justify-between">
+            <dt className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+              {t('growth_rate')}
+              <HelpTip label={t('growth_rate')}>{t('growth_rate_help')}</HelpTip>
+            </dt>
+            <dd className={cn('text-lg font-bold tabular-nums sm:text-2xl', TEXT_TONES[trend?.tone ?? 'neutral'])}>
+              {change === null ? tCommon('notAvailable') : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
+            </dd>
           </div>
+          <div className="flex min-w-0 flex-col justify-between">
+            <dt className="text-xs text-muted-foreground sm:text-sm">{t(`average_by_${unit}`)}</dt>
+            <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.average.toFixed(1)}</dd>
+          </div>
+          <div className="flex min-w-0 flex-col justify-between">
+            <dt className="text-xs text-muted-foreground sm:text-sm">
+              {view.lastInProgress ? tPeriod(CURRENT_POINT[unit]) : t(`last_${unit}`)}
+            </dt>
+            <dd className="text-lg font-bold tabular-nums sm:text-2xl">{view.last}</dd>
+          </div>
+        </dl>
+
+        {trend?.tone === 'good' && (
+          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.good)}>
+            <TrendingUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block font-medium">{t('excellent_acquisition')}</span>
+              {t('excellent_acquisition_desc', { rate: change!.toFixed(1) })}
+            </span>
+          </p>
         )}
-
-        {growthRate !== null && growthRate < -10 && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/20">
-            <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-red-900 dark:text-red-100">
-              <span className="font-medium">{t('declining_acquisition')}</span>
-              {' '}{t('declining_acquisition_desc')}
-            </p>
-          </div>
+        {trend?.tone === 'bad' && (
+          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block font-medium">{t('declining_acquisition')}</span>
+              {t('declining_acquisition_desc')}
+            </span>
+          </p>
         )}
       </CardContent>
     </Card>
