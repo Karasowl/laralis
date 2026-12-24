@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
+import { isInStock } from '@/app/api/expenses/expense-filters'
 import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
@@ -132,8 +133,7 @@ export default function ExpensesPage() {
       description: expense.description || expense.vendor || getCategoryLabel(expense.category),
     }),
     expense.is_recurring && t('modals.delete.recurringNote'),
-    // The ones that the daily job creates keep the supply but never added it to the stock
-    expense.related_supply_id && expense.quantity && expense.auto_processed && t('modals.delete.stockNote'),
+    isInStock(expense) && t('modals.delete.stockNote'),
   ].filter(Boolean).join(' ')
 
   const saveNew = useDialogSave(createOpen, createExpense, () => setCreateOpen(false))

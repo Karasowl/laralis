@@ -1,5 +1,6 @@
 import { listConvexDocumentsByClinic, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { isInStock } from './expense-filters'
 import { getClinicRecord } from './expense-links'
 
 export const portionsPerPresentation = (supply: Record<string, unknown>) => {
@@ -12,6 +13,7 @@ type Purchase = {
   related_supply_id?: string | null
   quantity?: number | null
   auto_processed?: boolean
+  parent_expense_id?: string | null
   amount_cents?: number
   expense_date?: string
 }
@@ -44,8 +46,7 @@ export const paysTheSame = (before: Purchase, after: Purchase) =>
  * 3 boxes must leave 13. Returns whether the purchase is in the stock.
  */
 export async function movePurchasedStock(clinicId: string, before: Purchase | null, after: Purchase | null) {
-  // An expense created by the daily job copies the supply but never added it to the stock
-  const added = before?.auto_processed === true ? before.quantity || 0 : 0
+  const added = before && isInStock(before) ? before.quantity || 0 : 0
   const bought = after?.quantity || 0
 
   if (before && after && before.related_supply_id === after.related_supply_id) {
