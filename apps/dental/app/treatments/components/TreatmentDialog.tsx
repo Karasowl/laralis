@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -17,6 +17,7 @@ import { getLocalDateISO } from '@/lib/utils'
 import { isMissingSetup } from '../error-messages'
 import {
   emptyTreatmentForm,
+  errorsOfChanges,
   getServiceCostBasis,
   getServiceDefaults,
   getStoredCostBasis,
@@ -60,6 +61,8 @@ const FIELD_ORDER = [
   'sale_price', 'status', 'pending_balance',
 ] as const
 
+const validate = zodResolver(treatmentFormSchema)
+
 export function TreatmentDialog({
   target,
   onClose,
@@ -73,8 +76,17 @@ export function TreatmentDialog({
   onUpdate,
 }: TreatmentDialogProps) {
   const t = useTranslations()
+  const shown = useLastShown(target)
+  const editing = shown?.kind === 'edit' ? shown.treatment : null
+
+  const resolver: Resolver<TreatmentFormData> = async (values, context, options) => {
+    const result = await validate(values, context, options as never)
+    if (!editing) return result
+    const errors = errorsOfChanges(result.errors, values, opened.current)
+    return Object.keys(errors).length > 0 ? { values: {}, errors } : { values, errors: {} }
+  }
   const form = useForm<TreatmentFormData>({
-    resolver: zodResolver(treatmentFormSchema),
+    resolver,
     defaultValues: emptyTreatmentForm(getLocalDateISO()),
     mode: 'onBlur',
   })
@@ -84,8 +96,6 @@ export function TreatmentDialog({
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-  const shown = useLastShown(target)
-  const editing = shown?.kind === 'edit' ? shown.treatment : null
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
   useWindowFocus(target !== null)

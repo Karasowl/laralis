@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   emptyTreatmentForm,
+  errorsOfChanges,
   getServiceCostBasis,
   getServiceDefaults,
   getTreatmentCostCents,
@@ -188,6 +189,24 @@ describe('treatmentFormSchema', () => {
       treatment_time: 'settings.calendar.timeRequired',
     })
     expect(errorsOf({ treatment_date: '2099-01-01', treatment_time: '09:00' })).toEqual({})
+    expect(errorsOf({ treatment_date: '2099-01-01', status: 'cancelled' })).toEqual({})
+  })
+})
+
+describe('errorsOfChanges', () => {
+  // Saved before these rules: ahead and without an hour, and owing more than its price
+  const old = { ...validForm, treatment_date: '2099-01-01', treatment_time: '', pending_balance: 900 }
+  const errorsAfter = (changes: Partial<TreatmentFormData>) =>
+    errorsOfChanges(errorsOf({ ...old, ...changes }), { ...old, ...changes }, old)
+
+  it('does not refuse a note for what was already wrong', () => {
+    expect(Object.keys(errorsOf(old))).toEqual(['treatment_time', 'pending_balance'])
+    expect(errorsAfter({ notes: 'Llamar antes' })).toEqual({})
+  })
+
+  it('asks for the hour when the day or the state changes, and for the balance when the money does', () => {
+    expect(errorsAfter({ treatment_date: '2099-01-02' })).toEqual({ treatment_time: 'settings.calendar.timeRequired' })
+    expect(errorsAfter({ sale_price: 800 })).toEqual({ pending_balance: 'treatments.errors.balanceExceedsPrice' })
   })
 })
 

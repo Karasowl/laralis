@@ -73,7 +73,7 @@ export const treatmentFormSchema = z
     if (data.status === 'completed' && data.sale_price <= 0) {
       fail('status', 'treatments.errors.completedRequiresPrice')
     }
-    if (isFutureDate(data.treatment_date) && !data.treatment_time) {
+    if (isFutureDate(data.treatment_date) && !data.treatment_time && data.status !== 'cancelled') {
       fail('treatment_time', 'settings.calendar.timeRequired')
     }
     if (data.pending_balance !== undefined) {
@@ -90,6 +90,24 @@ type TreatmentFormInput = z.infer<typeof treatmentFormSchema>
 export type TreatmentFormData = Omit<TreatmentFormInput, 'sale_price' | 'minutes'> & {
   sale_price?: number
   minutes?: number
+}
+
+/** What each rule looks at, when it is more than the field that shows the error */
+const RULE_FIELDS: Record<string, Array<keyof TreatmentFormData>> = {
+  status: ['status', 'sale_price'],
+  treatment_time: ['treatment_time', 'treatment_date', 'status'],
+  pending_balance: ['pending_balance', 'sale_price'],
+}
+
+/**
+ * The errors in what the person changed. An old treatment may break a rule of today, like an
+ * appointment without an hour, and that is no reason to refuse a note or to keep it from being cancelled.
+ */
+export function errorsOfChanges<T extends object>(errors: T, values: TreatmentFormData, opened: TreatmentFormData): T {
+  return Object.fromEntries(Object.entries(errors).filter(([field]) => {
+    const looksAt = RULE_FIELDS[field] ?? [field as keyof TreatmentFormData]
+    return looksAt.some((name) => values[name] !== opened[name])
+  })) as T
 }
 
 export interface CostBasis {

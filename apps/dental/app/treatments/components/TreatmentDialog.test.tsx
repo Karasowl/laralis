@@ -132,6 +132,25 @@ describe('the money of a treatment that is owed', () => {
   })
 })
 
+describe('a treatment saved before the rules of today', () => {
+  const old = { ...treatment, treatment_date: '2099-01-15', treatment_time: null } as unknown as Treatment
+
+  it('takes a note without asking for the hour it never had', async () => {
+    const onUpdate = vi.fn(async () => ({ ok: true }))
+    render(
+      <TreatmentDialog
+        target={{ kind: 'edit', treatment: old }} onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={onUpdate}
+      />
+    )
+    await screen.findByRole('dialog')
+
+    fireEvent.change(document.getElementById('treatment-notes')!, { target: { value: 'Llamar antes' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes' }))
+  })
+})
+
 describe('a new treatment', () => {
   const openNew = (isAllowed: IsAllowed) => render(
     <TreatmentDialog
