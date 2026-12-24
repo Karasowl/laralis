@@ -43,6 +43,7 @@ async function restOfSchedule(url: string): Promise<Record<string, unknown>> {
 /** Name of the message for each answer of the endpoints */
 function rejection(status: number): string {
   if (status >= 500) return 'unknownSave'
+  if (status === 401) return 'sessionEnded'
   if (status === 412) return 'notReady'
   return status === 409 ? 'duplicate' : status === 403 ? 'forbidden' : 'rejected'
 }
@@ -127,6 +128,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     setProblem(null)
     setDraft('')
     say('user', text)
+    let failure = 'errors.networkError'
     try {
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -139,6 +141,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
           context: buildEntityContext(entity, field.name, undefined, locale),
         }),
       })
+      if (response.status === 401) failure = 'problems.sessionEnded'
       if (!response.ok) throw new Error(`The reading answered ${response.status}`)
       const result: Reading = await response.json()
       if (controller.signal.aborted) return
@@ -162,7 +165,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     } catch (error) {
       if (controller.signal.aborted) return
       console.error('[Lara entry] Could not read the answer:', error)
-      setProblem(t('errors.networkError'))
+      setProblem(t(failure))
       setMessages((list) => list.slice(0, -1))
       giveBack()
     } finally {

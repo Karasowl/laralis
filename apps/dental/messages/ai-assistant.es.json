@@ -154,6 +154,7 @@
         "incomplete": "Revisa estos datos: {fields}.",
         "duplicate": "Ya existe uno igual, o la hora está ocupada. No se guardó.",
         "forbidden": "No tienes permiso para guardar esto en la clínica.",
+        "sessionEnded": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí.",
         "rejected": "No se guardó. Revisa los datos.",
         "unknownSave": "Algo falló y no sabemos si se guardó. Búscalo en su pantalla antes de repetirlo.",
         "notSent": "No se guardó. Revisa tu internet e inténtalo de nuevo.",

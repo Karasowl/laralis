@@ -244,8 +244,17 @@ describe('useAuth in dual mode', () => {
     expect(localStorage.getItem('laralis-theme')).toBe('light')
   })
 
+  it('forgets the person as soon as the session is closed, because the page is already changing', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 })).mockReturnValueOnce(new Promise(() => {}))
+    localStorage.setItem('selectedClinicName', 'Clínica de otra persona')
+    const { result } = renderHook(() => useAuth())
+    await act(async () => void result.current.logout())
+    expect(localStorage.getItem('selectedClinicName')).toBeNull()
+  })
+
   it.each([
     ['there is no connection', () => Promise.reject(new TypeError('Failed to fetch')), 'errors.networkError'],
+    ['the server refuses to close it', () => Promise.resolve(new Response('Too many requests', { status: 429 })), 'errors.signOutError'],
     ['the server still knows the session', () => Promise.resolve(new Response('{}', { status: 200 })), 'errors.signOutError'],
   ])('does not say the session is closed when %s', async (_reason, answer, message) => {
     vi.mocked(fetch).mockImplementation(answer)
