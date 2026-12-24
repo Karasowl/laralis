@@ -14,8 +14,8 @@ import { MIRRORED_TABLE_NAMES } from './mirroredTables'
  * `.collect()` scan into an indexed lookup (by clinic_id / workspace_id / legacyId),
  * which is the dominant cost of serving the app from Convex.
  *
- * The index field set is uniform across all mirror tables so migration.ts can use
- * any of the three on any table without a per-table mismatch (a mismatch would make
+ * These indexes are uniform across all mirror tables so migration.ts can use any of
+ * them on any table without a per-table mismatch (a mismatch would make
  * `.withIndex()` throw). Tables lacking a column (e.g. workspaces has no clinic_id)
  * simply index `undefined`, which never matches a real query — harmless.
  *
@@ -24,11 +24,13 @@ import { MIRRORED_TABLE_NAMES } from './mirroredTables'
  */
 function mirrorTable() {
   return defineTable({
+    id: v.optional(v.string()),
     legacyId: v.optional(v.string()),
     clinic_id: v.optional(v.string()),
     workspace_id: v.optional(v.string()),
   })
     .index('by_legacyId', ['legacyId'])
+    .index('by_row_id', ['id'])
     .index('by_clinic', ['clinic_id'])
     .index('by_workspace', ['workspace_id'])
 }
