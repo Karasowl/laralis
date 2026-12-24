@@ -64,11 +64,8 @@ export default function SuppliesPage() {
         type: 'multi-select',
         options: categoryNames.map((name) => ({ value: name, label: name })),
       },
-      {
-        key: 'price_pesos',
-        label: t('filters.priceRange'),
-        type: 'number-range',
-      },
+      // The price is already in pesos, and the filter writes the $ sign only when it has a multiplier
+      { key: 'price_pesos', label: t('filters.priceRange'), type: 'number-range', multiplier: 1 },
       {
         key: 'stock_status',
         label: t('supplies.inventory.title'),

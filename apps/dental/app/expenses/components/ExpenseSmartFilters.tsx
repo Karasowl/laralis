@@ -65,7 +65,8 @@ export function ExpenseSmartFilters({
       label: t('filters.subcategory'),
       options: subcategoriesOf(filters.category).filter((option) => option.value !== 'all'),
     },
-    { key: 'amount', type: 'number-range', label: t('filters.amount') },
+    // The amount is already in pesos, and the filter writes the $ sign only when it has a multiplier
+    { key: 'amount', type: 'number-range', label: t('filters.amount'), multiplier: 1 },
     {
       key: 'is_recurring',
       type: 'select',
