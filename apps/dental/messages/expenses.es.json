@@ -170,7 +170,9 @@
       "hiddenByFilters": "No aparece en la lista porque los filtros que tienes puestos lo dejan fuera.",
       "loadError": "No se pudieron cargar los gastos",
       "chartsLoadError": "No se pudieron cargar las gráficas y las alertas",
-      "campaignsLoadError": "No se pudieron cargar las campañas"
+      "campaignsLoadError": "No se pudieron cargar las campañas",
+      "outdated": "No se pudieron leer los últimos cambios. Lo que ves puede estar atrasado.",
+      "noConnection": "No hay conexión. Revisa tu internet e inténtalo de nuevo."
     },
     "categories": {
       "equipos": "Equipos",

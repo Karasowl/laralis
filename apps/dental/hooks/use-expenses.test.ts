@@ -16,6 +16,7 @@ import { useExpenses } from './use-expenses'
 import type { ExpenseFormData } from '@/lib/types/expenses'
 
 const sent: Array<{ method: string; url: string; body: Record<string, unknown> }> = []
+const RENT = { id: 'rent', expense_date: '2026-12-01', description: 'Renta', parent_deleted: true }
 
 // Every test starts with nothing remembered, with the same settings that the app gives to all its lists
 const wrapper = ({ children }: { children: ReactNode }) =>
@@ -77,7 +78,7 @@ describe('useExpenses', () => {
       return Response.json({ data: [] })
     })
     await act(async () => { expect(await result.current.deleteExpense('e1')).toBe(false) })
-    expect(toastError).toHaveBeenCalledWith('messages.deleteError')
+    expect(toastError).toHaveBeenCalledWith('messages.deleteError', { description: 'messages.noConnection' })
     await waitFor(() => expect(result.current.expenses).toHaveLength(0))
   })
 
@@ -113,23 +114,49 @@ describe('useExpenses', () => {
     expect(result.current.expenses).toHaveLength(1)
   })
 
-  it('keeps the list on screen while it is read again after saving', async () => {
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ data: [{ id: 'e1' }] }))
+  /** The list has the rent, each change gets its answer, and what is read from here on waits for `gate` */
+  const withSlowReadings = async (answer: Response) => {
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ data: [RENT] }))
+    const view = await load()
+    const gate = Promise.withResolvers<Response>()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => (init?.method ? answer : (await gate.promise).clone()))
+    return { ...view, gate }
+  }
+  const ids = (view: { result: { current: ReturnType<typeof useExpenses> } }) => view.result.current.expenses.map(({ id }) => id)
+
+  it.each([
+    ['createExpense', { id: 'gloves', expense_date: '2026-12-20' }, ['gloves', 'rent']],
+    ['createExpense', { id: 'gloves', expense_date: '2026-11-20' }, ['rent', 'gloves']],
+    ['updateExpense', { ...RENT, description: 'Renta nueva' }, ['rent']],
+    ['deleteExpense', undefined, []],
+  ] as const)('%s ends with its own answer, without waiting for the list to be read again', async (action, saved, shown) => {
+    const view = await withSlowReadings(Response.json({ data: saved }))
+    const run = view.result.current[action] as (...args: unknown[]) => Promise<boolean>
+    await act(async () => { expect(await (action === 'createExpense' ? run({}) : run('rent', {}))).toBe(true) })
+    expect(toastSuccess).toHaveBeenCalledTimes(1)
+    expect(view.result.current).toMatchObject({ isSubmitting: false, listLoading: false, outdated: false })
+    expect(ids(view)).toEqual(shown)
+    if (action === 'updateExpense') expect(view.result.current.expenses[0]).toMatchObject({ description: 'Renta nueva', parent_deleted: true })
+    await act(async () => { view.gate.resolve(Response.json({ data: [{ id: 'read again' }] })) })
+    await waitFor(() => expect(ids(view)).toEqual(['read again']))
+  })
+
+  it('says that the list is not up to date when it could not be read again after saving', async () => {
+    const view = await withSlowReadings(Response.json({ data: { id: 'gloves', expense_date: '2026-12-20' } }))
+    await act(async () => { await view.result.current.createExpense({} as ExpenseFormData) })
+    await act(async () => { view.gate.resolve(Response.json({ error: 'Internal server error' }, { status: 400 })) })
+    await waitFor(() => expect(view.result.current.outdated).toBe(true))
+    expect(ids(view)).toEqual(['gloves', 'rent'])
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ data: [RENT] }))
+    await act(async () => { await view.result.current.refresh() })
+    expect(view.result.current.outdated).toBe(false)
+  })
+
+  it('says that there is no connection when nothing answered', async () => {
     const { result } = await load()
-    const loadings: boolean[] = []
-    const gate = Promise.withResolvers<void>()
-    vi.mocked(fetch).mockImplementation(async (_url, init) => {
-      if (init?.method === 'GET' || !init?.method) await gate.promise
-      return Response.json({ data: [{ id: 'e1' }, { id: 'e2' }] })
-    })
-    let saving: Promise<boolean>
-    act(() => { saving = result.current.createExpense({ category: 'Otros' } as ExpenseFormData) })
-    await waitFor(() => expect(result.current.isSubmitting).toBe(true))
-    loadings.push(result.current.listLoading)
-    expect(result.current.expenses).toHaveLength(1)
-    await act(async () => { gate.resolve(); await saving })
-    expect(loadings).toEqual([false])
-    expect(result.current.expenses).toHaveLength(2)
+    vi.mocked(fetch).mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+    await act(async () => { await result.current.createExpense({} as ExpenseFormData) })
+    expect(toastError.mock.lastCall).toEqual(['messages.createError', { description: 'messages.noConnection' }])
   })
 
   it('explains where the new expense is when the filters leave it out', async () => {

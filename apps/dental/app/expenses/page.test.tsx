@@ -25,13 +25,16 @@ const rent = {
 } as unknown as ExpenseWithRelations
 let expenses: ExpenseWithRelations[]
 let sent: Array<{ method: string; body: Record<string, unknown> }>
+let failing: string[]
 
 beforeEach(() => {
   // The browser of the tests does not have it
   Element.prototype.scrollIntoView = vi.fn()
   sent = []
+  failing = []
   vi.stubGlobal('fetch', vi.fn(async (address: string, init?: RequestInit) => {
     const path = address.split('?')[0]
+    if (failing.includes(path)) return Response.json({ error: 'Internal server error' }, { status: 400 })
     if (init?.method && init.method !== 'GET') {
       sent.push({ method: init.method, body: JSON.parse(String(init.body ?? '{}')) })
       return Response.json({ data: { ...expenses[0], ...sent.at(-1)!.body } })
@@ -80,5 +83,20 @@ describe('correcting an expense', () => {
     await waitFor(() => expect(sent).toEqual([
       { method: 'PUT', body: { amount_pesos: 19500, recurrence_interval: 'monthly', recurrence_day: 15 } },
     ]))
+  })
+})
+
+describe('what could not be read', () => {
+  it('says that the list may be old when it cannot be read again after deleting', async () => {
+    expenses = [rent, { ...rent, id: 'gas', description: 'Gas' }]
+    await open()
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'actions: Gas' })[0], { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'delete' }))
+    await screen.findByRole('alertdialog')
+    failing = ['/api/expenses']
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    await screen.findByText('messages.outdated')
+    expect(screen.queryByText('Gas')).toBeNull()
+    expect(screen.queryAllByText('Renta')).not.toHaveLength(0)
   })
 })

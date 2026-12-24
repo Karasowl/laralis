@@ -170,7 +170,9 @@
       "hiddenByFilters": "It is not in the list because the filters you chose leave it out.",
       "loadError": "The expenses could not be loaded",
       "chartsLoadError": "The charts and the alerts could not be loaded",
-      "campaignsLoadError": "The campaigns could not be loaded"
+      "campaignsLoadError": "The campaigns could not be loaded",
+      "outdated": "The latest changes could not be read. What you see may be out of date.",
+      "noConnection": "There is no connection. Check your internet and try again."
     },
     "categories": {
       "equipos": "Equipment",

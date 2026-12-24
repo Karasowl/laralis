@@ -10,7 +10,7 @@ import {
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
-import { isInStock, matchesExpenseFilters } from './expense-filters'
+import { isInStock, matchesExpenseFilters, newestFirst } from './expense-filters'
 import { findLinkError, getClinicRecord, resolveCategory } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
@@ -54,11 +54,10 @@ export async function getExpensesFromConvex(clinicId: string, filters: ExpenseFi
   const suppliesById = byId(supplies)
   const assetsById = byId(assets)
   const expensesById = byId(expenses)
-  const order = (row: ImportedRecord) => `${row.expense_date || ''} ${row.created_at || ''}`
 
   return expenses
     .filter((row) => matchesExpenseFilters(row, filters))
-    .sort((a, b) => order(b).localeCompare(order(a)))
+    .sort(newestFirst)
     .map((row) => ({
       ...normalizeConvexRecord(row),
       parent_deleted: Boolean(row.parent_expense_id) && !expensesById.has(String(row.parent_expense_id)),

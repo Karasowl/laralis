@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
 import { useTranslations } from 'next-intl'
 
-import { matchesExpenseFilters } from '@/app/api/expenses/expense-filters'
+import { matchesExpenseFilters, withSavedExpense } from '@/app/api/expenses/expense-filters'
 import { useSwrApi } from '@/hooks/use-swr-api'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
@@ -69,6 +69,9 @@ interface UseExpensesOptions {
 const ONLY_OWN_DATA = { keepPreviousData: false }
 
 const EXPENSE_ADDRESS = '/api/expenses'
+
+/** Nothing answered, which is not the same as a refusal */
+class NoConnection extends Error {}
 
 /** Without an answer there is no true amount to show, so the screen has to say that it loads or that it failed */
 function readState(api: { data: unknown; error: string | null; isValidating: boolean }, address: string | null) {
@@ -197,7 +200,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
   const alerts = alertsApi.data?.data ?? null
   const error = listApi.error ?? statsApi.error ?? alertsApi.error
 
-  const { refresh: refreshList } = listApi
+  const { refresh: refreshList, mutate: changeList } = listApi
   const { refresh: refreshStats } = statsApi
   const { refresh: refreshAlerts } = alertsApi
   const refresh = useCallback(async () => {
@@ -235,18 +238,27 @@ export function useExpenses(options: UseExpensesOptions = {}) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     }).catch(() => null)
 
-    const payload = await response?.json().catch(() => null)
-    if (!response?.ok) {
-      if (response?.status === 401) throw new Error(tSession('sessionError'))
+    if (!response) throw new NoConnection()
+
+    const payload = await response.json().catch(() => null)
+    if (!response.ok) {
+      if (response.status === 401) throw new Error(tSession('sessionError'))
       // Only these answers bring a text written for the person. Without one, each action shows its own.
-      const explained = response && [400, 404, 409].includes(response.status)
+      const explained = [400, 404, 409].includes(response.status)
       throw new Error((explained && payload?.error) || '')
     }
 
     return payload
   }, [tSession])
 
+  /** The change is stored, so it is shown at once and the person does not wait while everything is read again */
+  const showChange = useCallback((change: (rows: ExpenseWithRelations[]) => ExpenseWithRelations[]) => {
+    void changeList((list) => list && { ...list, data: change(list.data) }, { revalidate: false })
+    void refresh()
+  }, [changeList, refresh])
+
   const announceSaved = useCallback((message: string, saved?: ExpenseWithRelations) => {
+    showChange((rows) => (saved ? withSavedExpense(rows, saved, filters) : rows))
     if (!saved || matchesExpenseFilters(saved, filters)) {
       toast.success(message)
       return
@@ -257,13 +269,14 @@ export function useExpenses(options: UseExpensesOptions = {}) {
       action: { label: t('filters.reset'), onClick: resetFilters },
       duration: 10000,
     })
-  }, [filters, resetFilters, t])
+  }, [filters, resetFilters, showChange, t])
 
   const announceFailure = useCallback((error: unknown, message: string) => {
-    toast.error((error as Error).message || message)
+    if (error instanceof NoConnection) toast.error(message, { description: t('messages.noConnection') })
+    else toast.error((error as Error).message || message)
     // The change may have arrived without its answer, and then the list on screen is no longer true
     void refresh()
-  }, [refresh])
+  }, [refresh, t])
 
   /** With the id of the form, the server recognises an expense that it saved and whose answer never arrived */
   const createExpense = useCallback(
@@ -281,7 +294,6 @@ export function useExpenses(options: UseExpensesOptions = {}) {
           id: newId,
           clinic_id: activeClinicId,
         })
-        await refresh()
         announceSaved(t('messages.createSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
@@ -291,7 +303,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         setIsSubmitting(false)
       }
     },
-    [announceFailure, announceSaved, effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, announceSaved, effectiveClinicId, handleRequest, t]
   )
 
   const updateExpense = useCallback(
@@ -308,7 +320,6 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         // so a field that the person cleared travels as null
         const body = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value ?? null]))
         const answer = await handleRequest('PUT', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`, body)
-        await refresh()
         announceSaved(t('messages.updateSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
@@ -318,7 +329,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         setIsSubmitting(false)
       }
     },
-    [announceFailure, announceSaved, effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, announceSaved, effectiveClinicId, handleRequest, t]
   )
 
   const deleteExpense = useCallback(
@@ -331,7 +342,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
       try {
         await handleRequest('DELETE', `/api/expenses/${id}?clinicId=${encodeURIComponent(activeClinicId)}`)
-        await refresh()
+        showChange((rows) => rows.filter((row) => row.id !== id))
         toast.success(t('messages.deleteSuccess', { entity: t('entity') }))
         return true
       } catch (error) {
@@ -339,12 +350,14 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         return false
       }
     },
-    [announceFailure, effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, effectiveClinicId, handleRequest, showChange, t]
   )
 
   const list = readState(listApi, listEndpoint)
   const statsState = readState(statsApi, statsEndpoint)
   const alertsState = readState(alertsApi, alertsEndpoint)
+  // What is on screen came from an earlier reading and the last one failed
+  const outdated = [listApi, statsApi, alertsApi].some((api) => Boolean(api.data && api.error) && !api.isValidating)
 
   return {
     expenses,
@@ -362,6 +375,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     statsFailed: statsState.failed,
     alertsLoading: alertsState.loading,
     alertsFailed: alertsState.failed,
+    outdated,
     isSubmitting,
     updateFilters,
     setFilters: updateFilters,

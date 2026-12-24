@@ -16,6 +16,7 @@ import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
+import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useAccess } from '@/components/pricing/use-access'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -56,6 +57,7 @@ export default function ExpensesPage() {
     statsFailed,
     alertsLoading,
     alertsFailed,
+    outdated,
     isSubmitting,
     createExpense,
     updateExpense,
@@ -208,6 +210,8 @@ export default function ExpensesPage() {
           categoryOptions={categoryOptions}
           subcategoriesOf={subcategoriesToFilter}
         />
+
+        {outdated && <LoadFailedLine title={t('messages.outdated')} onRetry={refresh} />}
 
         {/* The server also refuses who has no access, and that is only known once the permissions arrive */}
         {listFailed && !permissionsLoading ? (

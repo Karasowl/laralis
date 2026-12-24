@@ -41,6 +41,17 @@ export function matchesExpenseFilters(row: ImportedRecord, filters: ExpenseFilte
   return true
 }
 
+const order = (row: ImportedRecord) => `${row.expense_date || ''} ${row.created_at || ''}`
+export const newestFirst = (a: ImportedRecord, b: ImportedRecord) => order(b).localeCompare(order(a))
+
+/** The list with an expense that was just saved, until it is read again */
+export function withSavedExpense<T extends ImportedRecord>(rows: T[], saved: T, filters: ExpenseFilters): T[] {
+  const others = rows.filter((row) => row.id !== saved.id)
+  if (!matchesExpenseFilters(saved, filters)) return others
+  // The answer does not bring everything that the list knows about it
+  return [...others, { ...rows.find((row) => row.id === saved.id), ...saved }].sort(newestFirst)
+}
+
 /**
  * The daily job copies the supply of an expense without adding it to the stock. All the others added it,
  * also the ones that were linked while editing before the app wrote the mark there. A copy that stopped
