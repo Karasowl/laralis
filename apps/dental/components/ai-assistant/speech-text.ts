@@ -1,5 +1,8 @@
-/** Longest text the voice service takes in one request */
-const MAX_PART = 500
+/**
+ * Longest text of each request. The voice is made about twice as fast as it sounds, so the first
+ * piece is short to be heard soon, and each one is ready before the one before it ends.
+ */
+const PART_LIMITS = [100, 200, 400]
 
 /** How to say an amount. The voice service reads the sign $ as dollars */
 export interface SpokenMoney {
@@ -45,10 +48,12 @@ export function speechText(markdown: string, money?: SpokenMoney): string {
 }
 
 /** Cuts the text where a person would breathe, in pieces the voice service accepts */
-export function speechParts(text: string, max = MAX_PART): string[] {
+export function speechParts(text: string, limits = PART_LIMITS): string[] {
   const parts: string[] = []
   let rest = text.trim()
-  while (rest.length > max) {
+  for (;;) {
+    const max = limits[Math.min(parts.length, limits.length - 1)]
+    if (rest.length <= max) break
     const room = rest.slice(0, max)
     const sentence = Math.max(room.lastIndexOf('. '), room.lastIndexOf('? '), room.lastIndexOf('! '))
     const comma = room.lastIndexOf(', ')

@@ -30,6 +30,8 @@ export interface EntryReader {
 }
 
 const MAX_OPTIONS = 12
+/** Names the model gets to choose from: "la luz" is "Servicios / Electricidad" */
+const MAX_NAMES = 150
 
 const CATEGORY_TYPES: Partial<Record<RecordSource, string>> = {
   platforms: 'marketing_platform',
@@ -112,8 +114,8 @@ export async function readEntry(entity: EntityType, name: string, said: string, 
         const [{ id, label: title, detail }] = matches
         return { value: id, label: title, detail }
       }
-      // A list of categories fits on the screen. A list of patients does not
-      const known = field.from === 'patients' || field.from === 'services' ? [] : records
+      // The main categories fit on the screen. A list of patients does not
+      const known = field.from === 'patients' || field.from === 'services' ? [] : records.filter((item) => !item.label.includes(' / '))
       return {
         value: null,
         problem: matches.length > 1 ? 'ambiguous' : 'notFound',
@@ -129,7 +131,9 @@ export async function readEntry(entity: EntityType, name: string, said: string, 
   const clear = field.kind === 'text' ? !needsReading(field, said) : !('problem' in direct && direct.problem)
   if (clear) return direct
 
-  const { intent, value, message } = await readWithModel(field, said, Object.values(labels), reader)
+  // Patients stay in the app: the model only takes the name out of the sentence
+  const names = field.kind === 'record' && field.from !== 'patients' ? records.slice(0, MAX_NAMES).map((item) => item.label) : []
+  const { intent, value, message } = await readWithModel(field, said, [...Object.values(labels), ...names], reader)
   if (intent === 'skip') return field.required ? { value: null, problem: 'required' } : { value: null }
   if (intent === 'help' || value === null || value === undefined) {
     // "Ana" may be three patients: their names help more than any explanation

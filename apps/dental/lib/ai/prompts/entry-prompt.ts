@@ -17,7 +17,9 @@ function valueRule(field: EntryField, today: string, options: string[]): string 
     case 'choice':
       return `exactly one of these options, copied as it is written: ${options.join(', ')}`
     case 'record':
-      return 'the name the person says, alone'
+      return options.length > 0
+        ? `the one of these that the person means, copied exactly as it is written: ${options.join(', ')}. If none of them fits, the name they say`
+        : 'the name the person says, alone'
     default:
       return 'a text. Keep the words of the person and write names with capital letters'
   }

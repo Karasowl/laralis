@@ -40,12 +40,15 @@ describe('speechParts', () => {
   })
 
   it('cuts at the end of a sentence, a comma or a word, and loses nothing', () => {
-    expect(speechParts('Uno dos. Tres cuatro.', 13)).toEqual(['Uno dos.', 'Tres cuatro.'])
-    expect(speechParts('uno, dos, tres', 10)).toEqual(['uno, dos,', 'tres'])
-    expect(speechParts('unodostrescuatro', 5)).toEqual(['unodo', 'stres', 'cuatr', 'o'])
+    expect(speechParts('Uno dos. Tres cuatro.', [13])).toEqual(['Uno dos.', 'Tres cuatro.'])
+    expect(speechParts('uno, dos, tres', [10])).toEqual(['uno, dos,', 'tres'])
+    expect(speechParts('unodostrescuatro', [5])).toEqual(['unodo', 'stres', 'cuatr', 'o'])
     const long = 'Este mes atendiste a 6 pacientes. '.repeat(40).trim()
     const parts = speechParts(long)
     expect(parts.every((part) => part.length <= 500)).toBe(true)
     expect(parts.join(' ')).toBe(long)
+    // The voice is made about twice as fast as it sounds: a short start is heard sooner
+    expect(parts[0].length).toBeLessThanOrEqual(100)
+    expect(parts[1].length).toBeLessThanOrEqual(200)
   })
 })
