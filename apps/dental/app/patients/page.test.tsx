@@ -6,8 +6,10 @@ import PatientsPage from './page'
 
 let answer: PatientSaveResult
 let loading = false
+const drawList = vi.fn()
 
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
+vi.mock('@/components/ui/DataTable', () => ({ DataTable: () => { drawList(); return null } }))
 vi.mock('@/lib/patients/use-allowed', () => ({ useAllowed: () => () => true }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(window.location.search),
@@ -63,4 +65,12 @@ it('opens the form that is asked for before the list is there, and not until the
 
   fireEvent.click(screen.getByText('patients.addPatient'))
   expect(await screen.findByText('save new')).toBeDefined()
+})
+
+it('does not draw the list again when the windows arrive', async () => {
+  render(<PatientsPage />)
+  const times = drawList.mock.calls.length
+  expect(times).toBeGreaterThan(0)
+  await screen.findByText('save new')
+  expect(drawList).toHaveBeenCalledTimes(times)
 })

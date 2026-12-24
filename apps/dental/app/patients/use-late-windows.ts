@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 /** Before this it is not a wait, and saying it would only blink */
 const SHORT_WAIT_MS = 300
 
-interface WindowsState {
+export interface WindowsState {
   isListShown: boolean
   /** Somebody touched what opens one of them */
   isAsked: boolean

@@ -17,11 +17,11 @@ import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { usePatients, type ListedPatient } from '@/hooks/use-patients'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { getLocalDateISO } from '@/lib/utils'
+import { LateWindows } from './components/LateWindows'
 import { usePatientColumns } from './components/patient-columns'
 import type { PatientDialogTarget } from './components/PatientDialog'
 import { AGE_RANGES, filterPatients, ORIGINS, readListState, SEXES, usePatientListState, writeListState } from './list-query'
 import type { NewPatient } from './patient-form-values'
-import { useLateWindows } from './use-late-windows'
 
 const PAGE_SIZE = 50
 
@@ -47,15 +47,11 @@ export default function PatientsPage() {
   const viewed = patients.find((patient) => patient.id === viewId) ?? null
   const shownDelete = useLastShown(deleteTarget)
   usePatientFromAddress(!loading && !loadFailed, patients, setViewId)
-  const Windows = useLateWindows(downloadWindows, {
-    isListShown: !loading,
-    isAsked: dialogTarget !== null || deleteTarget !== null || viewed !== null,
-    onFail: () => {
-      setDialogTarget(null)
-      setDeleteTarget(null)
-      setViewId(null)
-    },
-  })
+  const closeWindows = () => {
+    setDialogTarget(null)
+    setDeleteTarget(null)
+    setViewId(null)
+  }
 
   const router = useRouter()
   const isAllowed = useAllowed()
@@ -146,30 +142,37 @@ export default function PatientsPage() {
 
         <KeepPlace ready={!loading} />
 
-        {Windows && (
-          <>
-            <Windows.PatientDialog
-              target={dialogTarget}
-              onClose={() => setDialogTarget(null)}
-              patients={patients}
-              canCreateCampaigns={isAllowed('campaigns.create')}
-              onCreate={create}
-              onUpdate={updatePatient}
-            />
+        <LateWindows
+          download={downloadWindows}
+          isListShown={!loading}
+          isAsked={dialogTarget !== null || deleteTarget !== null || viewed !== null}
+          onFail={closeWindows}
+        >
+          {(Windows) => (
+            <>
+              <Windows.PatientDialog
+                target={dialogTarget}
+                onClose={() => setDialogTarget(null)}
+                patients={patients}
+                canCreateCampaigns={isAllowed('campaigns.create')}
+                onCreate={create}
+                onUpdate={updatePatient}
+              />
 
-            <Windows.DetailsWindow patient={viewed} onClose={() => setViewId(null)} />
+              <Windows.DetailsWindow patient={viewed} onClose={() => setViewId(null)} />
 
-            <Windows.DeleteDialog
-              open={deleteTarget !== null}
-              title={t('patients.delete_patient')}
-              description={t('patients.delete_description', {
-                name: `${shownDelete?.first_name} ${shownDelete?.last_name ?? ''}`.trim(),
-              })}
-              onClose={() => setDeleteTarget(null)}
-              onDelete={async () => deleteTarget ? deletePatient(deleteTarget.id) : { ok: true }}
-            />
-          </>
-        )}
+              <Windows.DeleteDialog
+                open={deleteTarget !== null}
+                title={t('patients.delete_patient')}
+                description={t('patients.delete_description', {
+                  name: `${shownDelete?.first_name} ${shownDelete?.last_name ?? ''}`.trim(),
+                })}
+                onClose={() => setDeleteTarget(null)}
+                onDelete={async () => deleteTarget ? deletePatient(deleteTarget.id) : { ok: true }}
+              />
+            </>
+          )}
+        </LateWindows>
       </div>
     </AppLayout>
   )
