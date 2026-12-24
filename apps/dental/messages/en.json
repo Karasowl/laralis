@@ -885,8 +885,6 @@
       "cac_no_patients": "Money was spent, but no new patients came",
       "cac_no_spend": "No marketing spending in the period",
       "ratio_no_data": "Calculated once there is marketing spending and new patients",
-      "conversion_patients": "Registered patients seen in the period",
-      "conversion_patients_tooltip": "Out of all the patients registered in the clinic, how many had a completed treatment in the period. This number is used because there are no leads recorded.",
       "roas_no_spend": "No spending linked to campaigns in the period",
       "patients_count": "{count, plural, one {# patient} other {# patients}}",
       "new_patients_count": "{count, plural, one {# new patient} other {# new patients}}",
@@ -909,7 +907,8 @@
       "cac_above_by": "{percent}% above target",
       "cac_below_by": "{percent}% below target",
       "cac_above_note": "Each new patient costs more than advisable. Check which campaigns bring few patients.",
-      "cac_within_note": "Each new patient costs less than the target"
+      "cac_within_note": "Each new patient costs less than the target",
+      "conversion_no_leads": "Calculated once there are leads recorded in the period"
     },
     "quick_actions": "Quick actions",
     "common_tasks": "Common tasks",

@@ -71,7 +71,8 @@ export function ChannelROIChart({ campaigns }: { campaigns: CampaignResult[] }) 
                     tick={AXIS_TICK}
                     tickFormatter={(id: string) => shortLabel(nameOf(id))}
                   />
-                  <ReferenceLine x={0} className="stroke-border" />
+                  {/* The bars start at zero, also when every campaign loses money */}
+                  <ReferenceLine x={0} ifOverflow="extendDomain" className="stroke-border" />
                   <Tooltip
                     filterNull={false}
                     cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}

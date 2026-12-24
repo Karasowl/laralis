@@ -62,8 +62,8 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
   const hasSpend = rawData.marketingExpensesCents > 0
   const hasRatio = hasSpend && cacCents !== null
   const quality = metrics.ltvCacRatio.quality.label
-  const fromLeads = rawData.conversionSource === 'leads'
-  const conversion = metrics.conversionRate.value
+  // Without leads the route sends another number: patients seen out of every one registered
+  const conversion = rawData.conversionSource === 'leads' ? metrics.conversionRate.value : null
   const hasRoas = roas !== null && roas !== undefined
   const roasTone: Tone = !hasRoas ? 'neutral' : roas >= 4 ? 'good' : roas >= 2 ? 'info' : 'warning'
 
@@ -98,15 +98,14 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
         icon={Users}
         color="bg-orange-600"
         label={t('conversion_rate')}
-        help={fromLeads ? t('conversion_tooltip') : t('conversion_patients_tooltip')}
-        value={`${conversion.toFixed(1)}%`}
-        // The high and low marks are for prospects, not for registered patients
-        badge={fromLeads
-          ? conversion >= 15
+        help={t('conversion_tooltip')}
+        value={conversion === null ? tCommon('notAvailable') : `${conversion.toFixed(1)}%`}
+        badge={conversion === null
+          ? undefined
+          : conversion >= 15
             ? { label: t('high'), tone: 'good' }
-            : conversion >= 8 ? { label: t('average'), tone: 'info' } : { label: t('low'), tone: 'warning' }
-          : undefined}
-        note={fromLeads ? t('conversion_description') : t('conversion_patients')}
+            : conversion >= 8 ? { label: t('average'), tone: 'info' } : { label: t('low'), tone: 'warning' }}
+        note={conversion === null ? t('conversion_no_leads') : t('conversion_description')}
       />
       <Metric
         icon={TrendingUp}

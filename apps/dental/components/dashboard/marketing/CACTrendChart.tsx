@@ -119,7 +119,7 @@ export function CACTrendChart({ view, targetCents }: CACTrendChartProps) {
           </div>
         </div>
 
-        <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-center sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-center sm:grid-cols-3 md:grid-cols-1 2xl:grid-cols-3">
           <div className="min-w-0">
             <dt className="text-sm text-muted-foreground">{t('ad_spend')}</dt>
             <dd className="break-words text-xl font-bold tabular-nums">{format(view.spendCents)}</dd>

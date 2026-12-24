@@ -1018,8 +1018,6 @@
       "cac_no_patients": "Hubo gasto, pero ningún paciente nuevo",
       "cac_no_spend": "Sin gasto de marketing en el período",
       "ratio_no_data": "Se calcula cuando hay gasto de marketing y pacientes nuevos",
-      "conversion_patients": "Pacientes registrados que se atendieron en el período",
-      "conversion_patients_tooltip": "De todos los pacientes registrados en la clínica, cuántos tuvieron un tratamiento completado en el período. Se usa este dato porque no hay prospectos registrados.",
       "roas_no_spend": "Sin gasto ligado a campañas en el período",
       "patients_count": "{count, plural, one {# paciente} other {# pacientes}}",
       "new_patients_count": "{count, plural, one {# paciente nuevo} other {# pacientes nuevos}}",
@@ -1042,7 +1040,8 @@
       "cac_above_by": "{percent}% por encima del objetivo",
       "cac_below_by": "{percent}% por debajo del objetivo",
       "cac_above_note": "Cada paciente nuevo cuesta más de lo que conviene. Revisa qué campañas traen pocos pacientes.",
-      "cac_within_note": "Cada paciente nuevo cuesta menos que el objetivo"
+      "cac_within_note": "Cada paciente nuevo cuesta menos que el objetivo",
+      "conversion_no_leads": "Se calcula cuando hay prospectos registrados en el período"
     },
     "quick_actions": "Acciones rápidas",
     "common_tasks": "Tareas comunes",

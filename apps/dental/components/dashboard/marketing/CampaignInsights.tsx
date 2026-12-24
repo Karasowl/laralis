@@ -11,9 +11,9 @@ export function CampaignInsights({ campaigns }: { campaigns: CampaignResult[] })
   const comparison = compareCampaigns(campaigns)
   if (!comparison) return null
 
+  // The best one may be losing money and the last one earning it, the color follows the money
   const boxes = [
-    { key: 'best', campaign: comparison.best, tone: NOTE_TONES.good },
-    // The last one may be earning too, only a loss is a warning
+    { key: 'best', campaign: comparison.best, tone: comparison.best.roi > 0 ? NOTE_TONES.good : 'bg-muted/50' },
     { key: 'worst', campaign: comparison.worst, tone: comparison.worst.roi < 0 ? NOTE_TONES.warning : 'bg-muted/50' },
   ]
 
