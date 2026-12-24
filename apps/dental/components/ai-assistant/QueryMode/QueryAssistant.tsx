@@ -47,7 +47,7 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
   const t = useTranslations('aiAssistant.query')
   const sessionTitle = useSessionTitle()
   const input = useRef<HTMLInputElement>(null)
-  const { compact } = useVisibleArea()
+  const { short } = useVisibleArea()
   const hasSidebar = useMediaQuery('(min-width: 1024px)')
   const [mode, setMode] = useAnswerMode()
   const chat = useLaraChat(clinic.id, mode)
@@ -155,7 +155,7 @@ export function QueryAssistant({ open, onClose, clinic, can, returnFocus }: Quer
           }}
           busy={chat.busy}
           full={!usage.canSendMessage}
-          compact={compact}
+          compact={short}
           voiceProblem={voiceProblem}
           onVoiceProblem={setVoiceProblem}
         />

@@ -10,7 +10,6 @@ import { prepareAction, type ActionContext } from './actions/run'
 import { ClinicDataLoader, DATA_FUNCTIONS, buildDataToolsPrompt, executeDataFunction, isDataFunction } from './data-tools'
 import { clinicToday } from './data-tools/values'
 import { AIProviderFactory } from './factory'
-import { buildEntrySystemPrompt } from './prompts/entry-prompt'
 import { buildOverviewPrompt } from './prompts/overview-prompt'
 import { buildAnalyticsSystemPrompt } from './prompts/query-prompt'
 import { answeredTurns, runQueryLoop } from './query-loop'
@@ -18,7 +17,6 @@ import { buildOverview } from './snapshot/overview'
 import type {
   ActionSuggestion,
   ActionType,
-  EntryContext,
   FunctionCall,
   LLMProvider,
   Message,
@@ -54,14 +52,6 @@ export class AIService {
 
   async chat(messages: Message[]): Promise<string> {
     return this.getLLM().chat(messages)
-  }
-
-  /** Reads the value of one form field from what the person said */
-  async chatForEntry(userInput: string, context: EntryContext): Promise<string> {
-    return this.chat([
-      { role: 'system', content: buildEntrySystemPrompt(context) },
-      { role: 'user', content: userInput },
-    ])
   }
 
   /**
