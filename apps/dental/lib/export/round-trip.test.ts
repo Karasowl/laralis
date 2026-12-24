@@ -165,8 +165,13 @@ describe('exporting a workspace and importing it', () => {
       return [...data.clinics.map(({ clinic }) => clinic.name), metadata.skippedClinics]
     }
     expect(await names('admin')).toEqual(['Norte', 1])
+    // Entering a clinic is not enough, unless the workspace is theirs
+    fakeConvex.seed('workspace_users', [
+      { id: 'w2', workspace_id: 'ws', user_id: 'admin', role: 'admin', is_active: true, allowed_clinics: [] },
+    ])
     cannotExport.add('a')
-    expect(await names('owner')).toEqual(['Norte', 1])
+    expect(await names('admin')).toEqual(['Norte', 1])
+    expect(await names('owner')).toEqual(['Centro', 'Norte', 0])
     cannotExport.clear()
     // A clinic that is turned off also has data
     fakeConvex.seed('clinics', [{ id: 'b', workspace_id: 'ws', name: 'Norte', is_active: false }])
