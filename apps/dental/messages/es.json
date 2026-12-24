@@ -2680,7 +2680,8 @@
           "wrong": "No es tu contraseña actual.",
           "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
           "failed": "No se pudo cambiar la contraseña. Intenta de nuevo."
-        }
+        },
+        "savedSome": "Contraseña cambiada. Algún equipo puede tardar hasta 30 días en salir."
       },
       "twoStep": {
         "title": "Verificación en dos pasos",
@@ -2731,7 +2732,8 @@
         "confirmText": "Este equipo sigue dentro. Los demás pedirán la contraseña, como mucho en una hora.",
         "confirm": "Cerrar sesión",
         "closed": "Listo. Los demás equipos saldrán en menos de una hora.",
-        "failed": "No se pudo cerrar la sesión en los demás equipos. Intenta de nuevo."
+        "failed": "No se pudo cerrar la sesión en los demás equipos. Intenta de nuevo.",
+        "closedSome": "Listo, aunque algún equipo puede tardar hasta 30 días en salir."
       }
     },
     "dataManagement": {
@@ -5465,7 +5467,8 @@
       "OWNER_PROTECTED": "El acceso de la persona dueña no se puede cambiar.",
       "RESEND_LIMIT": "Ya creaste 5 enlaces para esta invitación. Cancélala y crea otra.",
       "ROLE_NAME_TAKEN": "Ya tienes un rol con ese nombre.",
-      "ROLE_IN_USE": "{count, plural, one {Una persona tiene} other {# personas tienen}} este rol. Dales otro antes de eliminarlo."
+      "ROLE_IN_USE": "{count, plural, one {Una persona tiene} other {# personas tienen}} este rol. Dales otro antes de eliminarlo.",
+      "OTHER_CLINICS": "Esta persona también trabaja en clínicas que tú no administras. Pídeselo a la persona dueña."
     }
   },
   "invite": {

@@ -13,8 +13,9 @@ export function SessionsCard() {
 
   const closeOthers = async () => {
     const response = await fetch('/api/account/sessions', { method: 'DELETE' }).catch(() => null)
-    if (response?.ok) toast.success(t('closed'))
-    else toast.error(t('failed'))
+    if (!response?.ok) toast.error(t('failed'))
+    else if ((await response.json()).allClosed) toast.success(t('closed'))
+    else toast.warning(t('closedSome'))
     setAsking(false)
   }
 

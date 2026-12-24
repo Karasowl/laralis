@@ -2636,7 +2636,8 @@
           "wrong": "It is not your current password.",
           "tooMany": "You failed too many times. Wait an hour and try again.",
           "failed": "The password could not be changed. Try again."
-        }
+        },
+        "savedSome": "Password changed. Some device may take up to 30 days to sign out."
       },
       "twoStep": {
         "title": "Two-step verification",
@@ -2687,7 +2688,8 @@
         "confirmText": "This device stays in. The others will ask for the password, within an hour at most.",
         "confirm": "Sign out",
         "closed": "Done. The other devices will be out in less than an hour.",
-        "failed": "The other devices could not be signed out. Try again."
+        "failed": "The other devices could not be signed out. Try again.",
+        "closedSome": "Done, although some device may take up to 30 days to sign out."
       }
     },
     "summary": {
@@ -5197,7 +5199,8 @@
       "OWNER_PROTECTED": "The access of the owner cannot be changed.",
       "RESEND_LIMIT": "You already created 5 links for this invitation. Cancel it and create another one.",
       "ROLE_NAME_TAKEN": "You already have a role with that name.",
-      "ROLE_IN_USE": "{count, plural, one {One person has} other {# people have}} this role. Give them another one before deleting it."
+      "ROLE_IN_USE": "{count, plural, one {One person has} other {# people have}} this role. Give them another one before deleting it.",
+      "OTHER_CLINICS": "This person also works in clinics that you do not manage. Ask the owner."
     }
   },
   "invite": {

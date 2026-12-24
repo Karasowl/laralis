@@ -46,9 +46,10 @@ export function PasswordCard() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword: values.current, newPassword: values.new }),
     }).catch(() => null)
-    const { code } = response?.ok ? { code: null } : await response?.json().catch(() => ({})) ?? {}
+    const { code, allClosed } = (await response?.json().catch(() => null)) ?? {}
     if (response?.ok) {
-      toast.success(t('saved'))
+      if (allClosed) toast.success(t('saved'))
+      else toast.warning(t('savedSome'))
       setValues(EMPTY)
       setVisible(false)
     } else if (code === 'WRONG_PASSWORD') setErrors({ current: t('errors.wrong') })
