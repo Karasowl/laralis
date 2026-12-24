@@ -48,7 +48,9 @@ export default function ServicesPage() {
     applyDiscount, applyDiscountToAll,
   } = useServices({ clinicId })
   const clinicSupplies = useClinicSupplies(clinicId, canCreate || canEdit)
-  const { categories, createCategory, updateCategory, deleteCategory } = useCategories('services')
+  const {
+    categories, error: categoriesError, refresh: readCategories, createCategory, updateCategory, deleteCategory,
+  } = useCategories('services')
   const costPerMinuteCents = useCostPerMinute({ services, loading, clinicId, enabled: canCreate })
   const { ensureReady, checking } = useRequirementsGuard(() => ({ clinicId: clinicId as string }))
 
@@ -194,6 +196,8 @@ export default function ServicesPage() {
           open={dialog?.kind === 'categories'}
           onOpenChange={(open) => !open && close()}
           categories={categories as any}
+          loadFailed={Boolean(categoriesError) && categories.length === 0}
+          onRetry={readCategories}
           onCreateCategory={createCategory}
           onUpdateCategory={(id, name) => reloadAfter(updateCategory(id, name))}
           onDeleteCategory={(id) => reloadAfter(deleteCategory(id))}

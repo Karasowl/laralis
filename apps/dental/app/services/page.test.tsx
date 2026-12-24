@@ -64,4 +64,24 @@ describe('ServicesPage', () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('please_import_supplies'))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('says that the categories could not be read, and reads them again when the person asks', async () => {
+    replies['/api/categories'] = failed
+    await open()
+    press('manage_categories')
+    expect(screen.getByRole('alert').textContent).toContain('categories_error')
+    replies['/api/categories'] = found([{ id: 'c1', name: 'corona', display_name: 'Coronas' }])
+    press('retry')
+    await waitFor(() => expect(screen.getByText('Coronas')).toBeTruthy())
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // A later failure leaves the list as it was
+    replies['/api/categories'] = failed
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Implantes' } })
+    press('addCategory')
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
+    expect(screen.getByText('Coronas')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })
