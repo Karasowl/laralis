@@ -3,7 +3,7 @@ import { formatCurrency } from '@/lib/money'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-type ErrorCode = TreatmentErrorCode | 'ALREADY_REFUNDED' | 'CANNOT_REFUND_CANCELLED'
+type ErrorCode = TreatmentErrorCode | 'CANNOT_REFUND_CANCELLED'
 
 /** The words for each reason the server gives when it does not save */
 const MESSAGE_KEYS: Record<ErrorCode, string> = {

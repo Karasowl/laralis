@@ -191,6 +191,17 @@ describe('creating a treatment', () => {
     expect(tables.treatments[1]).toMatchObject({ price_cents: 95000, pending_balance_cents: 45000 })
   })
 
+  it.each([
+    ['a price that was left empty', { price_cents: null, amount_paid_cents: 0, pending_balance_cents: 0 }],
+    ['more paid than the price', { amount_paid_cents: 500000, pending_balance_cents: undefined }],
+    ['a payment and a balance that add up to more than the price', { amount_paid_cents: 90000 }],
+    ['an hour that does not exist', { treatment_time: '25:99' }],
+    ['a day that does not exist', { treatment_date: '2026-02-31' }],
+  ])('refuses %s', async (_name, body) => {
+    expect((await create(body)).status).toBe(400)
+    expect(tables.treatments).toHaveLength(1)
+  })
+
   it('schedules one reminder for the form that was sent twice', async () => {
     tables.clinics = [{ id: CLINIC, notification_settings: { reminder_enabled: true } }]
 
@@ -231,6 +242,40 @@ describe('editing a treatment', () => {
 
     await PUT(request('PUT', { pending_balance_cents: 0 }), on('booked'))
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 120000, pending_balance_cents: 0, is_paid: true })
+  })
+
+  it('reads what is owed from the price and what was paid', async () => {
+    await PUT(request('PUT', { price_cents: 100000, amount_paid_cents: 100000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
+  })
+
+  it.each([
+    ['a price that was left empty', { price_cents: null, pending_balance_cents: 0 }],
+    ['a payment and a balance that add up to more than the price', { amount_paid_cents: 90000, pending_balance_cents: 90000 }],
+    ['a state that does not exist', { status: 'inventado' }],
+    ['an hour that does not exist', { treatment_time: '25:99' }],
+    ['a day that does not exist', { treatment_date: 'hola' }],
+  ])('refuses %s', async (_name, changes) => {
+    const before = { ...saved('booked') }
+
+    expect((await PUT(request('PUT', changes), on('booked'))).status).toBe(400)
+    expect(saved('booked')).toEqual(before)
+  })
+
+  it('leaves without an hour the one whose hour was cleared', async () => {
+    await PUT(request('PUT', { treatment_time: '' }), on('booked'))
+    expect(saved('booked')).toMatchObject({ treatment_time: null })
+  })
+
+  it('does not turn a refunded one into an appointment again, and lets its notes change', async () => {
+    Object.assign(saved('booked')!, { status: 'completed', is_refunded: true })
+
+    const response = await PUT(request('PUT', { status: 'pending' }), on('booked'))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'ALREADY_REFUNDED' })
+    expect((await PUT(request('PUT', { status: 'completed', notes: 'Se repitió' }), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ status: 'completed', notes: 'Se repitió' })
   })
 
   it('refuses to owe more than the price', async () => {

@@ -27,6 +27,7 @@ import { createTreatmentListPage, normalizeTreatmentForList, type TreatmentListF
 import { idFromRequest } from '@/lib/patients/request-id';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
 import { appointmentConflict, treatmentError } from './errors';
+import { centsSchema } from './cents';
 
 export const dynamic = 'force-dynamic'
 
@@ -46,8 +47,8 @@ const treatmentSchema = z.object({
   fixed_cost_per_minute_cents: z.coerce.number().int().nonnegative().optional(),
   variable_cost_cents: z.coerce.number().int().nonnegative().optional(),
   margin_pct: z.coerce.number().min(0).optional(), // No upper limit - in-house services can have very high margins
-  price_cents: z.coerce.number().int().nonnegative().optional(),
-  amount_paid_cents: z.coerce.number().int().nonnegative().optional(), // Partial payments
+  price_cents: centsSchema.optional(),
+  amount_paid_cents: centsSchema.optional(), // Partial payments
   pending_balance_cents: z.coerce.number().int().nonnegative().nullable().optional(), // Explicit pending balance (user-marked)
   status: z.enum(['pending', 'completed', 'cancelled', 'scheduled', 'in_progress']).optional(),
   notes: z.string().optional(),
@@ -552,8 +553,8 @@ export async function POST(request: NextRequest) {
     if (normalizedStatus === 'completed' && (!priceVal || priceVal <= 0)) {
       return treatmentError(412, 'price_required', 'Tariff/price is required to complete a treatment.');
     }
-    if (pendingBalanceVal > priceVal) {
-      return treatmentError(400, 'balance_exceeds_price', 'The pending balance can not be higher than the price.');
+    if (amountPaidVal + pendingBalanceVal > priceVal) {
+      return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
 
     if (shouldUseConvexOnlyWritePath('treatments')) {

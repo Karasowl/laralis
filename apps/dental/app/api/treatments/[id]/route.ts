@@ -13,6 +13,7 @@ import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/cl
 import { holdsSlot } from '@/lib/calendar/conflict-detection';
 import { findBlockingAppointments } from '@/lib/calendar/server-conflicts';
 import { normalizeTreatmentForList } from '@/convex/treatmentList';
+import { centsSchema } from '../cents';
 import { appointmentConflict, treatmentError } from '../errors';
 
 export const dynamic = 'force-dynamic'
@@ -27,8 +28,8 @@ const treatmentUpdateSchema = z.object({
   fixed_per_minute_cents: z.coerce.number().int().nonnegative().optional(),
   variable_cost_cents: z.coerce.number().int().nonnegative().optional(),
   margin_pct: z.coerce.number().nonnegative().optional(),
-  price_cents: z.coerce.number().int().nonnegative().optional(),
-  amount_paid_cents: z.coerce.number().int().nonnegative().optional(),
+  price_cents: centsSchema.optional(),
+  amount_paid_cents: centsSchema.optional(),
   pending_balance_cents: z.coerce.number().int().nonnegative().optional(),
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
@@ -43,6 +44,12 @@ interface RouteParams {
 }
 
 type TreatmentRow = Record<string, any>
+
+/** The treatment as the screens know it, without what Convex adds for itself */
+function withoutConvexFields(treatment: TreatmentRow): TreatmentRow {
+  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...row } = treatment
+  return row
+}
 
 /** True when saving `next` takes time on the calendar that `current` did not have yet */
 function takesNewTime(current: TreatmentRow, next: TreatmentRow) {
@@ -60,6 +67,9 @@ function takesNewTime(current: TreatmentRow, next: TreatmentRow) {
 async function findUpdateProblem(clinicId: string, current: TreatmentRow, changes: TreatmentRow) {
   const next = { ...current, ...changes }
 
+  if (current.is_refunded && changes.status !== undefined && changes.status !== current.status) {
+    return treatmentError(409, 'ALREADY_REFUNDED', 'A refunded treatment keeps its status.')
+  }
   if (changes.patient_id !== undefined && changes.patient_id !== current.patient_id) {
     const patient = await getConvexDocumentByLegacyId('patients', changes.patient_id) as TreatmentRow | null
     if (patient?.clinic_id !== clinicId) {
@@ -73,10 +83,10 @@ async function findUpdateProblem(clinicId: string, current: TreatmentRow, change
     }
   }
 
-  const priceCents = Number(next.price_cents || 0)
-  const changesPrice = changes.price_cents !== undefined || changes.pending_balance_cents !== undefined
-  if (changesPrice && Number(next.pending_balance_cents || 0) > priceCents) {
-    return treatmentError(400, 'balance_exceeds_price', 'The pending balance can not be higher than the price.')
+  const changesMoney = changes.price_cents !== undefined || changes.pending_balance_cents !== undefined
+  const accountedCents = Number(next.pending_balance_cents || 0) + (changes.amount_paid_cents ?? 0)
+  if (changesMoney && accountedCents > Number(next.price_cents || 0)) {
+    return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.')
   }
 
   if (takesNewTime(current, next)) {
@@ -115,10 +125,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       getConvexDocumentByLegacyId('patients', String(treatment.patient_id)) as Promise<TreatmentRow | null>,
       getConvexDocumentByLegacyId('services', String(treatment.service_id)) as Promise<TreatmentRow | null>,
     ]);
-    const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...row } = treatment;
     return NextResponse.json({
       data: {
-        ...normalizeTreatmentForList(row),
+        ...normalizeTreatmentForList(withoutConvexFields(treatment)),
         patient: patient && { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
         service: service && { id: service.id, name: service.name, variable_cost_cents: service.variable_cost_cents },
       },
@@ -186,6 +195,12 @@ export async function PUT(
       const current = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
       if (!current || current.clinic_id !== clinicId) {
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
+      }
+
+      // Who sends only what was paid leaves out what is owed, and the other way around
+      if (payload.amount_paid_cents !== undefined && payload.pending_balance_cents === undefined) {
+        const priceCents = Number(payload.price_cents ?? current.price_cents ?? 0)
+        payload.pending_balance_cents = Math.max(0, priceCents - payload.amount_paid_cents)
       }
 
       const problem = await findUpdateProblem(clinicId, current, payload)
@@ -278,7 +293,7 @@ export async function PUT(
       }
 
       return NextResponse.json({
-        data: updated,
+        data: withoutConvexFields(updated),
         message: 'Treatment updated successfully',
       })
     }
