@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import type { z } from 'zod'
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
 import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
@@ -79,79 +80,81 @@ export function FixedCostFormModal({ open, cost, onClose, onSave }: FixedCostFor
       // The default grid cuts the last button when the form is taller than the phone
       className="flex flex-col"
     >
-      <FormSection>
-        <FormGrid columns={1}>
-          <Controller
-            control={form.control}
-            name="category"
-            render={({ field, fieldState }) => (
-              <div role="group" aria-labelledby="fixed-cost-category-label">
-                <span id="fixed-cost-category-label" className="text-sm font-medium mb-2 block">
-                  {t('fixedCosts.category')} <span className="text-destructive">*</span>
-                </span>
-                <CategorySelect
-                  type="fixed_costs"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  // A category that is not in the list is still the one of this cost
-                  placeholder={field.value ? getCategoryDisplayName(field.value, t) : t('categories.selectCategory')}
+      <div onWheel={leaveNumberOnWheel}>
+        <FormSection>
+          <FormGrid columns={1}>
+            <Controller
+              control={form.control}
+              name="category"
+              render={({ field, fieldState }) => (
+                <div role="group" aria-labelledby="fixed-cost-category-label">
+                  <span id="fixed-cost-category-label" className="text-sm font-medium mb-2 block">
+                    {t('fixedCosts.category')} <span className="text-destructive">*</span>
+                  </span>
+                  <CategorySelect
+                    type="fixed_costs"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    // A category that is not in the list is still the one of this cost
+                    placeholder={field.value ? getCategoryDisplayName(field.value, t) : t('categories.selectCategory')}
+                  />
+                  {fieldState.error && (
+                    <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>
+                  )}
+                </div>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="concept"
+              render={({ field, fieldState }) => (
+                <InputField
+                  {...field}
+                  label={t('fixedCosts.concept')}
+                  placeholder={t('fixedCosts.conceptPlaceholder')}
+                  error={fieldError(fieldState.error?.message)}
+                  required
                 />
-                {fieldState.error && (
-                  <p className="text-sm text-destructive mt-1">{fieldError(fieldState.error.message)}</p>
-                )}
-              </div>
-            )}
-          />
+              )}
+            />
 
-          <Controller
-            control={form.control}
-            name="concept"
-            render={({ field, fieldState }) => (
-              <InputField
-                {...field}
-                label={t('fixedCosts.concept')}
-                placeholder={t('fixedCosts.conceptPlaceholder')}
-                error={fieldError(fieldState.error?.message)}
-                required
-              />
-            )}
-          />
+            <Controller
+              control={form.control}
+              name="frequency"
+              render={({ field }) => (
+                <SelectField
+                  label={t('fixedCosts.frequency.label')}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={FREQUENCIES.map((frequency) => ({
+                    value: frequency,
+                    label: t(`fixedCosts.frequency.${frequency}`),
+                  }))}
+                  helperText={t('fixedCosts.frequency.helper')}
+                  required
+                />
+              )}
+            />
 
-          <Controller
-            control={form.control}
-            name="frequency"
-            render={({ field }) => (
-              <SelectField
-                label={t('fixedCosts.frequency.label')}
-                value={field.value}
-                onChange={field.onChange}
-                options={FREQUENCIES.map((frequency) => ({
-                  value: frequency,
-                  label: t(`fixedCosts.frequency.${frequency}`),
-                }))}
-                helperText={t('fixedCosts.frequency.helper')}
-                required
-              />
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="amount_pesos"
-            render={({ field, fieldState }) => (
-              <InputField
-                {...field}
-                type="number"
-                step="any"
-                label={t('fixedCosts.amount')}
-                placeholder={t('validation.placeholders.amount')}
-                error={fieldError(fieldState.error?.message)}
-                required
-              />
-            )}
-          />
-        </FormGrid>
-      </FormSection>
+            <Controller
+              control={form.control}
+              name="amount_pesos"
+              render={({ field, fieldState }) => (
+                <InputField
+                  {...field}
+                  type="number"
+                  step="any"
+                  label={t('fixedCosts.amount')}
+                  placeholder={t('validation.placeholders.amount')}
+                  error={fieldError(fieldState.error?.message)}
+                  required
+                />
+              )}
+            />
+          </FormGrid>
+        </FormSection>
+      </div>
     </FormModal>
   )
 }

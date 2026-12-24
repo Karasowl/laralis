@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import type { z } from 'zod';
+import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel';
 import { useFieldError } from '@/components/pricing/use-field-error';
 import { CategorySelect } from '@/components/ui/category-select';
 import { FormGrid, InputField } from '@/components/ui/form-field';
@@ -88,7 +89,7 @@ export function AssetFormModal({ open, asset, onClose, onSave }: AssetFormModalP
       // The default grid cuts the last button when the form is taller than the phone
       className="flex flex-col"
     >
-      <div className="space-y-4">
+      <div className="space-y-4" onWheel={leaveNumberOnWheel}>
         <Controller
           control={form.control}
           name="name"
