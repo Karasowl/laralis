@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useTheme } from '@/components/providers/theme-provider'
 import { usePermissions } from '@/hooks/use-permissions'
+import { panelAccess } from '@/components/dashboard/panel/use-panel-access'
 import { Sidebar } from './Sidebar'
 import { MobileHeader } from './MobileHeader'
 import { MobileMenu } from './MobileMenu'
@@ -59,15 +60,17 @@ export function AppLayout({ children }: AppLayoutProps) {
   // While the permissions are not known every link is there: each screen checks them on its own
   const permissionsUnknown = permissionsLoading || Boolean(permissionsError)
   const canViewFinance = permissionsUnknown || canAny(financePermissions)
+  // Seeing a cost is not enough to open the panel, and it sends back who has nothing to see in it
+  const canViewPanel = permissionsUnknown || panelAccess(can).panel
   const navigationSections = getNavigationSections(t, {
     onboardingCompleted,
-    showDashboard: canViewFinance,
+    showDashboard: canViewPanel,
     showFinance: canViewFinance,
     can: permissionsUnknown ? undefined : can,
   })
   // Everyone enters through the panel. Who does not have it starts on the first screen of their menu, not on a "denied"
   const firstScreen = navigationSections[0]?.items[0]?.href
-  const leavesPanel = pathname === '/' && onboardingCompleted && !canViewFinance && Boolean(firstScreen)
+  const leavesPanel = pathname === '/' && onboardingCompleted && !canViewPanel && Boolean(firstScreen)
   useEffect(() => {
     if (leavesPanel) router.replace(firstScreen)
   }, [leavesPanel, firstScreen, router])
