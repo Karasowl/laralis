@@ -49,10 +49,17 @@ aparte.
 - **Corrección después de la revisión:** la pestaña en uso podía pasar sola a la clínica de la otra, y lo que la persona tenía escrito se guardaba allí.
   Ahora una pestaña cambia nada más en tres casos: la persona la cambia en ella, algo que hizo en ella abre otra clínica (crear un espacio, seguir con su
   configuración, importar), o ya no puede entrar a la que tenía.
+- **Si pierde la clínica mientras la tiene abierta**, porque alguien la borra o le quita el acceso, la pestaña tampoco pasa a otra con la pantalla como
+  estaba. Con una ventana abierta o algo sin guardar se queda, y Guardar contesta que no hay permiso. Sin nada escrito, la página se carga desde el
+  principio en la clínica que sí puede abrir, y si enseñaba la ficha de un paciente abre la lista. Hasta que la página se va, lo que se haga en ella
+  sigue nombrando la clínica que tenía.
 - **Causa raíz:** eran dos. La pestaña seguía a la cookie, que cualquier otra puede cambiar, cada vez que volvía a preguntar por la sesión. Y la primera
   pregunta por la sesión sale antes que el código de la página, porque `next.config.mjs` la adelanta para que la app abra más rápido, así que no podía decir
   la clínica de la pestaña. El navegador reutiliza esa respuesta adelantada aunque después se pida con otra cabecera. Por eso, cuando la respuesta no es de
   la clínica de la pestaña, se pide otra vez con `?clinicId=` en la dirección.
+- **Una cookie que hay que reponer:** borrar un espacio quita también `workspaceId`, que el servidor mira antes de abrir una página. Antes la reponía la
+  pestaña al cambiar de clínica sin cargarse. Ahora la repone `leaveLostClinic` antes de cargar la página, o a una cuenta del sistema anterior la mandaría a
+  la pantalla de alta.
 - **Una pregunta que sobraba:** la sesión se renueva al abrir cada página, y durante cerca de un segundo su biblioteca hace que el navegador pregunte
   "¿Salir del sitio?". Le salía a quien cambiaba de clínica justo entonces, sin tener nada escrito. Ahora el cambio espera a que termine
   (`lib/leave-page.ts`).
@@ -61,7 +68,7 @@ aparte.
   `components/providers/swr-provider.tsx`, `contexts/active-clinic.ts`, `contexts/use-active-clinic.ts`, `contexts/workspace-context.tsx`,
   `hooks/use-unsaved-work.ts`, `lib/tab-clinic.ts`, `lib/api/browser.ts`, `lib/clinic.ts` y las pantallas que avisan de lo escrito: Notificaciones,
   Preferencias, Cuenta, Seguridad, Bandeja de entrada y Lara. (`77f03bd4`) La corrección agrega `app/api/permissions/session/route.ts` y
-  `lib/leave-page.ts`. (`cdbba3b9`)
+  `lib/leave-page.ts` (`cdbba3b9`), y lo de perder la clínica abierta está en `contexts/workspace-context.tsx`. (`37d3f7cd`)
 
 ### 3. Textos legales, ayuda y correos
 
@@ -120,7 +127,9 @@ modos que puede tener producción, `convex` y `dual`.
 | Dos pestañas en clínicas distintas, guardar en cada una | Cada paciente quedó en la clínica que enseñaba su pestaña |
 | Dos pestañas, una pierde la conexión y vuelve, o tiene una ventana a medias, o se regresa a ella antes de que conteste el servidor | Ninguna pasó sola a la clínica de la otra |
 | Crear un espacio, seguir con otro a medias, cancelarlo, importar uno y borrar la clínica en uso | La pestaña abre la que corresponde y la otra no se mueve |
-| Quitarle a alguien una clínica mientras trabaja en ella | Lo que guarda no se va a otra. Al volver a cargar abre la que sí puede ver |
+| Quitarle a alguien la clínica que tiene abierta, o borrarla desde otra pestaña, con un paciente o un ajuste a medias | Se queda con lo escrito y Guardar contesta que no hay permiso. Nada llegó a la otra clínica |
+| Lo mismo sin nada escrito, en nueve pantallas y en la ficha de un paciente | La página se abre en la clínica que sí puede ver, sin avisos falsos |
+| Devolverle el acceso con la ventana todavía abierta | Guardar funciona y queda en la clínica correcta |
 | Cambiar con un formulario a medias | Pregunta. Quedarse conserva lo escrito y cambiar abre la otra clínica |
 | Cambiar sin conexión o con un servidor que no contesta | Avisa y se queda en la clínica en la que estaba |
 | Administrar e intentar borrar una clínica, también llamando a la ruta | No sale el botón, la ruta contesta que no y no se pierde nada |
@@ -156,3 +165,4 @@ npx vitest run --coverage.enabled=false middleware.test.ts lib/auth lib/api lib/
 - Escribir el correo de contacto en `lib/contact.ts` cuando exista uno que alguien lea.
 - Reservas: avisar de lo escrito en `app/settings/booking/BookingSettingsClient.tsx`. Va junto a los demás estados, después de la línea 32, porque más abajo
   la pantalla ya pudo terminar antes: `useUnsavedWork(stored !== null && JSON.stringify(form) !== JSON.stringify(stored.form))`. El archivo es de otra parte.
+  Mientras no lo avise, quien pierde la clínica con algo escrito ahí también pierde lo escrito, que ya no se podía guardar.
