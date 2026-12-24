@@ -26,6 +26,28 @@ describe('the first visit of a patient', () => {
     expect(pickFirstVisit(patient(current), days, '2025-12-20')).toBe(expected)
   })
 
+  it('goes back to the day the form wrote when a treatment had moved it before that by mistake', () => {
+    const registered = { ...patient('2025-12-20'), acquisition_date: '2026-12-20' }
+
+    expect(pickFirstVisit(registered, [], '2025-12-20')).toBe('2026-12-20')
+    expect(pickFirstVisit(registered, ['2026-12-28'], '2025-12-20')).toBe('2026-12-20')
+    expect(pickFirstVisit(registered, ['2026-12-10'], '2025-12-20')).toBe('2026-12-10')
+  })
+
+  it('is never the day they asked for an appointment on the public page', () => {
+    const online = { ...patient('2026-12-22'), acquisition_date: '2026-12-18' }
+
+    expect(pickFirstVisit(online, [], '2026-12-22')).toBe(null)
+    expect(pickFirstVisit(online, ['2026-12-28'], '2026-12-22')).toBe('2026-12-28')
+  })
+
+  it('stays where somebody wrote it, also when a treatment of that same day is deleted', () => {
+    // The day they arrived follows the first visit that is written by hand
+    const corrected = { ...patient('2024-05-02'), acquisition_date: '2024-05-02' }
+
+    expect(pickFirstVisit(corrected, [], '2024-05-02')).toBe('2024-05-02')
+  })
+
   it('stays on the day of the registration, which the form wrote', () => {
     expect(pickFirstVisit(patient('2026-12-20'), ['2026-12-22'], '2026-12-20')).toBe('2026-12-20')
     expect(pickFirstVisit(patient('2026-12-20'), [], '2026-12-20')).toBe('2026-12-20')
