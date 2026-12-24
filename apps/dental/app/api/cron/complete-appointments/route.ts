@@ -14,6 +14,26 @@ function normalizeConvexRecord(row: ImportedRecord) {
   return rest
 }
 
+/** The first visit of a patient is the day of their first completed treatment */
+async function recordFirstVisits(completed: ImportedRecord[]) {
+  const firstDays = new Map<string, string>()
+  for (const { patient_id, treatment_date } of completed) {
+    const day = treatment_date.slice(0, 10)
+    const earlier = firstDays.get(patient_id)
+    if (patient_id && (!earlier || day < earlier)) firstDays.set(patient_id, day)
+  }
+
+  const clinicIds = [...new Set(completed.map((row) => String(row.clinic_id)))]
+  const patients = (await Promise.all(
+    clinicIds.map((clinicId) => listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>)
+  )).flat()
+  for (const { id, first_visit_date } of patients) {
+    const day = firstDays.get(id)
+    if (!day || (first_visit_date && first_visit_date <= day)) continue
+    await patchConvexDocumentByLegacyId('patients', id, { first_visit_date: day, updated_at: new Date().toISOString() })
+  }
+}
+
 async function completeInConvex(clinicIds: string[], today: string) {
   const treatments = (await Promise.all(
     clinicIds.map((clinicId) => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>)
@@ -23,19 +43,26 @@ async function completeInConvex(clinicIds: string[], today: string) {
   )
 
   // One at a time, so a clinic with a long backlog does not flood the database
-  let failed = 0
+  const completed: ImportedRecord[] = []
   for (const row of past) {
     try {
       await patchConvexDocumentByLegacyId('treatments', row.id, {
         status: 'completed',
         updated_at: new Date().toISOString(),
       })
+      completed.push(row)
     } catch (error) {
-      failed += 1
       console.error(`[cron/complete-appointments] Could not complete ${row.id}:`, error)
     }
   }
-  return { updated: past.length - failed, failed }
+
+  try {
+    await recordFirstVisits(completed)
+  } catch (error) {
+    // The appointments are completed already, and that is what this task is for
+    console.error('[cron/complete-appointments] Could not record the first visits:', error)
+  }
+  return { updated: completed.length, failed: past.length - completed.length }
 }
 
 /**

@@ -133,6 +133,18 @@ describe('whose record the appointment goes to', () => {
     expect(tables.patients[1]).toMatchObject({ id: patient_id, first_name: 'Luis', phone: '7221234567', email: null })
   })
 
+  it('leaves the first visit for when it happens, and knows the patient since they asked', async () => {
+    // 20:30 on the 5th in Mexico
+    askedBy({ created_at: '2026-06-06T02:30:00.000Z' })
+
+    const { patient_id } = await confirm()
+
+    expect(tables.patients.find((row) => row.id === patient_id)).toMatchObject({
+      first_visit_date: null,
+      acquisition_date: '2026-06-05',
+    })
+  })
+
   it('makes a new record when the one of the request was deleted', async () => {
     askedBy({ patient_id: 'deleted' })
 

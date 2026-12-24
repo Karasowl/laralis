@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { readJson } from '@/lib/validation'
 import { buildCostSnapshot, loadTreatmentCosts } from '@/app/api/treatments/costs'
 import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts'
+import { getClinicToday } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment'
 import { findPatientByContact, normalizeEmail } from '@/lib/patients/contact-match'
@@ -310,8 +311,9 @@ async function resolveBookingPatientInConvex(booking: any, clinicId: string, now
     email: email && !isEmailTaken ? booking.patient_email : null,
     phone: booking.patient_phone || null,
     notes: booking.patient_notes || null,
-    first_visit_date: booking.requested_date,
-    acquisition_date: booking.requested_date,
+    // They have not come yet. It is recorded when the appointment is completed
+    first_visit_date: null,
+    acquisition_date: getClinicToday(new Date(booking.created_at || now)),
     created_at: now,
     updated_at: now,
   })

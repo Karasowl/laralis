@@ -70,6 +70,23 @@ describe('completing past appointments', () => {
     expect(status('tonight')).toBe('scheduled')
   })
 
+  it('records the first visit of whoever had none', async () => {
+    tables.patients = [
+      { id: 'new', clinic_id: 'on', first_visit_date: null },
+      { id: 'known', clinic_id: 'on', first_visit_date: '2025-01-10' },
+    ]
+    tables.treatments = [
+      appointment('second', '2026-06-08', { patient_id: 'new' }),
+      appointment('first', '2026-06-02', { patient_id: 'new' }),
+      appointment('another', '2026-06-08', { patient_id: 'known' }),
+      appointment('future', '2026-06-20', { patient_id: 'new' }),
+    ]
+
+    await run()
+
+    expect(tables.patients.map((row) => row.first_visit_date)).toEqual(['2026-06-02', '2025-01-10'])
+  })
+
   it('goes on with the rest when one of them cannot be saved', async () => {
     const broken = appointment('broken', '2026-06-08')
     Object.defineProperty(broken, 'status', { get: () => 'scheduled', set: () => { throw new Error('no connection') } })
