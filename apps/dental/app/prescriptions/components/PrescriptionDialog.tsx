@@ -60,6 +60,9 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
       : emptyPrescriptionForm(getLocalDateISO())
     requestId.current = crypto.randomUUID?.()
     reset(opened.current)
+    // Somebody may have been registered since this screen was opened
+    if (!patients.loading) patients.reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reset, target])
 
   // To the first field that is wrong, once its message is on screen and has moved what is below

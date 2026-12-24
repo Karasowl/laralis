@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import type { SelectOption } from '@/components/ui/select-with-create'
 
 /** Taller than the shared default on the phone, where a finger needs 44 px */
@@ -26,6 +28,20 @@ export function PickerField({ id, label, required, error, children }: PickerFiel
       {children}
       {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
     </div>
+  )
+}
+
+/** Without it an empty list looks like there is nobody, and an old one like it has everybody */
+export function ListNotUpdated({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useTranslations()
+
+  return (
+    <p role="alert" className="flex flex-wrap items-center gap-x-2 text-sm text-destructive">
+      {message}
+      <Button type="button" variant="link" className="h-11 px-0" onClick={onRetry}>
+        {t('treatments.retry')}
+      </Button>
+    </p>
   )
 }
 

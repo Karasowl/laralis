@@ -49,7 +49,7 @@ export default function PrescriptionsPage() {
     options: toPatientOptions(patients),
     loading: loadingPatients,
     failed: patientsFailed,
-    onRetry: () => void loadPatients(),
+    reload: () => void loadPatients(),
   }), [loadPatients, loadingPatients, patients, patientsFailed])
 
   const openEditor = (prescription: Prescription) => {

@@ -2892,7 +2892,8 @@
       "paymentNotAllowed": "A cancelled or refunded treatment cannot be charged",
       "refundNotAllowed": "Only a completed treatment can be refunded",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
-      "serviceNotFound": "That service no longer exists in this clinic"
+      "serviceNotFound": "That service no longer exists in this clinic",
+      "optionsNotUpdated": "The list of patients and services could not be updated."
     },
     "batchCreateSuccess": "{count} treatments were created successfully",
     "serviceChangeNotAllowed": "You cannot change the service of an existing treatment",
@@ -4813,7 +4814,7 @@
       "dosage_required": "Enter the dosage",
       "frequency_required": "Enter how often it is taken",
       "too_long": "It is too long. Please shorten it.",
-      "patients_not_loaded": "The patients could not be loaded."
+      "patients_not_loaded": "The list of patients could not be updated."
     },
     "empty": {
       "title": "No prescriptions",

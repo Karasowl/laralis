@@ -94,6 +94,17 @@ describe('the list', () => {
     await waitFor(() => expect(result.current.patients).toHaveLength(1))
     expect(requests.map(({ url }) => url.pathname).sort()).toEqual(['/api/patients', '/api/prescriptions'])
   })
+
+  it('keeps the patients that were there when they cannot be read again, and says it', async () => {
+    server = () => reply(200, { data: [{ id: 'p1', first_name: 'Ana' }] })
+    const { result } = open()
+    await waitFor(() => expect(result.current.patients).toHaveLength(1))
+
+    server = () => reply(500, {})
+    await act(async () => { await result.current.loadPatients() })
+    expect(result.current.patients).toHaveLength(1)
+    expect(result.current.patientsFailed).toBe(true)
+  })
 })
 
 describe('saving', () => {

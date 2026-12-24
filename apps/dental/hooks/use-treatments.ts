@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
@@ -8,8 +8,8 @@ import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
+import { useChoices } from '@/lib/patients/use-choices'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
-import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 
 // Calendar sync result from API
@@ -62,6 +62,7 @@ export interface Service {
   total_cost_cents?: number
   price_cents?: number
   est_minutes?: number
+  is_active?: boolean
 }
 
 export interface Treatment {
@@ -123,24 +124,15 @@ interface UseTreatmentsOptions {
   }
 }
 
-/** The route of the services answers with the list itself, and the one of the patients puts it in `data` */
-type ListAnswer<T> = T[] | { data?: T[] }
-
-function readList<T>(answer: ListAnswer<T> | null | undefined): T[] {
-  return (Array.isArray(answer) ? answer : answer?.data) ?? []
-}
-
 export function useTreatments(options: UseTreatmentsOptions = {}) {
   const { autoLoad = true, patientId, listQuery } = options
   const t = useTranslations()
 
   const clinicId = useClinicId()
-  const patientsApi = useApi<ListAnswer<Patient>>(withClinic('/api/patients', clinicId))
-  const servicesApi = useApi<ListAnswer<Service>>(withClinic('/api/services', clinicId))
-  const { get: loadPatients } = patientsApi
-  const { get: loadServices } = servicesApi
-  const patients = useMemo(() => readList(patientsApi.data), [patientsApi.data])
-  const services = useMemo(() => readList(servicesApi.data), [servicesApi.data])
+  const patientChoices = useChoices<Patient>('/api/patients', autoLoad)
+  const serviceChoices = useChoices<Service>('/api/services', autoLoad)
+  const { rows: patients, reload: loadPatients } = patientChoices
+  const { rows: services, reload: loadServices } = serviceChoices
   const normalizedSearch = listQuery?.search?.trim().toLowerCase() || ''
   const hasListQuery = listQuery !== undefined
   const listPage = listQuery?.page ?? 0
@@ -203,14 +195,6 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   })
   const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
-  useEffect(() => {
-    if (autoLoad) {
-      loadPatients()
-      loadServices()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoLoad, clinicId])
-
   const uniqueTreatments = useMemo(() => {
     const patientsById = new Map<string, Patient>(
       patients.map((patient: Patient) => [patient.id, patient] as const)
@@ -243,10 +227,10 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
   }
   const paginationReady = Boolean(crud.response?.pagination)
 
-  // Bring again what the form offers, after creating a patient or a service from it
+  // Brings again what the form offers: another computer, or the form itself, may have added to it
   const loadRelatedData = useCallback(async () => {
     const [, latestServices] = await Promise.all([loadPatients(), loadServices()])
-    return { services: readList(latestServices.data) }
+    return { services: latestServices }
   }, [loadPatients, loadServices])
 
   /** Sends one change and shows it in the list. The person always hears how it ended */
@@ -338,7 +322,8 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     // What the form offers
     patients,
     services,
-    loadingOptions: patientsApi.loading || servicesApi.loading,
+    loadingOptions: patientChoices.loading || serviceChoices.loading,
+    optionsFailed: patientChoices.failed || serviceChoices.failed,
     loadRelatedData,
 
     // Calculated data

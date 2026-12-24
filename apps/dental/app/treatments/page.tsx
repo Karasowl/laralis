@@ -44,6 +44,7 @@ export default function TreatmentsPage() {
     patients,
     services,
     loadingOptions,
+    optionsFailed,
     loadRelatedData,
     summary,
     filteredSummary,
@@ -252,6 +253,7 @@ export default function TreatmentsPage() {
           patients={patients}
           services={services}
           loadingOptions={loadingOptions}
+          optionsFailed={optionsFailed}
           loadRelatedData={loadRelatedData}
           isAllowed={isAllowed}
           onCreate={createTreatment}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
+import { ListNotUpdated } from '@/app/treatments/components/PickerField'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 
 /** The patients to choose from, and how their list is doing */
@@ -9,7 +9,7 @@ export interface PatientList {
   options: SelectOption[]
   loading: boolean
   failed: boolean
-  onRetry: () => void
+  reload: () => void
 }
 
 interface PatientPickerProps {
@@ -62,12 +62,7 @@ export function PatientPicker({
       <div id={`${id}-help`} className="text-sm empty:hidden">
         {error && <p className="text-destructive">{error}</p>}
         {patients.failed && (
-          <p role="alert" className="flex flex-wrap items-center gap-x-2 text-destructive">
-            {t('prescriptions.errors.patients_not_loaded')}
-            <Button type="button" variant="link" className="h-11 px-0" onClick={patients.onRetry}>
-              {t('prescriptions.actions.retry')}
-            </Button>
-          </p>
+          <ListNotUpdated message={t('prescriptions.errors.patients_not_loaded')} onRetry={patients.reload} />
         )}
       </div>
     </div>

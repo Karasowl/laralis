@@ -15,7 +15,7 @@ vi.mock('@/components/ui/select-with-create', () => ({
 const onClose = vi.fn()
 const onCreate = vi.fn(async () => true)
 const onUpdate = vi.fn(async () => true)
-const onRetry = vi.fn()
+const reload = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -23,7 +23,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
 })
 
-const patients = { options: [{ value: 'p1', label: 'Ana Sol' }, { value: 'p2', label: 'Luis' }], loading: false, failed: false, onRetry }
+const patients = { options: [{ value: 'p1', label: 'Ana Sol' }, { value: 'p2', label: 'Luis' }], loading: false, failed: false, reload }
 
 const open = (target: PrescriptionDialogTarget = { kind: 'create' }, list = patients) =>
   render(<PrescriptionDialog target={target} onClose={onClose} patients={list} onCreate={onCreate} onUpdate={onUpdate} />)
@@ -60,6 +60,17 @@ const saved = {
     { id: 'i1', medication_name: 'Amoxicilina', dosage: '1', frequency: 'Cada 8 horas', sort_order: 0 },
   ],
 } as unknown as Prescription
+
+describe('the patients to choose from', () => {
+  it('are asked for again when it opens, unless they are on their way', async () => {
+    const { unmount } = open()
+    expect(reload).toHaveBeenCalledTimes(1)
+    unmount()
+
+    open({ kind: 'create' }, { ...patients, loading: true })
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('writing a prescription', () => {
   it('saves it and closes', async () => {
@@ -183,8 +194,8 @@ describe('writing a prescription', () => {
   it('says that the patients could not be loaded, and tries again', () => {
     open({ kind: 'create' }, { ...patients, options: [], failed: true })
     expect(screen.getByRole('alert').textContent).toContain('prescriptions.errors.patients_not_loaded')
-    press('prescriptions.actions.retry')
-    expect(onRetry).toHaveBeenCalledTimes(1)
+    press('treatments.retry')
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 })
 

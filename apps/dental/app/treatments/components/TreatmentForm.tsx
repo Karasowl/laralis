@@ -7,7 +7,7 @@ import { FormGrid, FormSection, SelectField, TextareaField } from '@/components/
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
-import { FIELD_HEIGHT, PICKER_CLASS, PickerField } from './PickerField'
+import { FIELD_HEIGHT, ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
 import { PendingBalanceFields, PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 
@@ -17,6 +17,8 @@ interface TreatmentFormProps {
   services: SelectOption[]
   /** The lists are still on their way: an empty list would look like there is nobody */
   loadingOptions: boolean
+  optionsFailed: boolean
+  onReloadOptions: () => void
   /** Cost of the treatment for the duration in the form */
   costCents: number
   /** The treatment being edited. Its service stays as it was saved */
@@ -35,6 +37,8 @@ export function TreatmentForm({
   patients,
   services,
   loadingOptions,
+  optionsFailed,
+  onReloadOptions,
   costCents,
   editingId,
   readOnly,
@@ -69,6 +73,9 @@ export function TreatmentForm({
       className={cn('min-w-0 space-y-6', readOnly && 'pointer-events-none [&_:disabled]:opacity-100')}
     >
       <FormSection title={t('treatments.patientAndService')}>
+        {optionsFailed && !readOnly && (
+          <ListNotUpdated message={t('treatments.errors.optionsNotUpdated')} onRetry={onReloadOptions} />
+        )}
         <FormGrid columns={2}>
           <PickerField id="treatment-patient_id" label={t('treatments.fields.patient')} error={errorText('patient_id')} required>
             <SelectWithCreate

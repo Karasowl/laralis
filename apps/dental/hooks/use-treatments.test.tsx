@@ -1,21 +1,15 @@
-import { act, renderHook } from '@testing-library/react'
-import useSWR, { mutate } from 'swr'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import useSWR, { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const refresh = vi.fn(async () => undefined)
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
-const answered = vi.hoisted(() => ({ byPath: {} as Record<string, unknown> }))
 
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/patients/use-clinic-id', () => ({
   useClinicId: () => 'clinic-1',
   withClinic: (path: string, clinicId: string) => `${path}?clinicId=${clinicId}`,
-}))
-vi.mock('./use-api', () => ({
-  useApi: (path: string) => {
-    const data = answered.byPath[path.split('?')[0]] ?? null
-    return { data, loading: false, get: async () => ({ success: true, data }) }
-  },
 }))
 vi.mock('./use-swr-crud', () => ({
   useSwrCrud: () => ({ items: [], response: undefined, loading: false, isValidating: false, refresh }),
@@ -33,7 +27,6 @@ function saving<T>(change: (treatments: ReturnType<typeof useTreatments>) => Pro
 
 beforeEach(() => {
   vi.clearAllMocks()
-  answered.byPath = {}
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -44,14 +37,53 @@ afterEach(() => {
 })
 
 describe('what the form offers', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}>{children}</SWRConfig>
+  )
+  let lists: Record<string, unknown>
+
+  beforeEach(() => {
+    lists = { '/api/patients': { data: [{ id: 'p1' }] }, '/api/services': [{ id: 's1' }] }
+    fetchMock.mockImplementation(async (url: string) => {
+      const list = lists[url.split('?')[0]]
+      return new Response(JSON.stringify(list ?? {}), { status: list ? 200 : 500 })
+    })
+  })
+
   it('reads the patients and the services, each one in the shape its route answers with', async () => {
-    answered.byPath = { '/api/patients': { data: [{ id: 'p1' }] }, '/api/services': [{ id: 's1' }] }
+    const { result } = renderHook(() => useTreatments(), { wrapper })
 
-    const { result } = renderHook(() => useTreatments({ autoLoad: false }))
+    await waitFor(() => expect(result.current.patients).toEqual([{ id: 'p1' }]))
+    await waitFor(() => expect(result.current.services).toEqual([{ id: 's1' }]))
+    expect(result.current.optionsFailed).toBe(false)
+  })
 
-    expect(result.current.patients).toEqual([{ id: 'p1' }])
-    expect(result.current.services).toEqual([{ id: 's1' }])
-    expect((await result.current.loadRelatedData()).services).toEqual([{ id: 's1' }])
+  it('brings again who was added from another computer', async () => {
+    const { result } = renderHook(() => useTreatments(), { wrapper })
+    await waitFor(() => expect(result.current.patients).toHaveLength(1))
+
+    lists = { '/api/patients': { data: [{ id: 'p1' }, { id: 'p2' }] }, '/api/services': [{ id: 's1', price_cents: 150000 }] }
+    let latest: Awaited<ReturnType<typeof result.current.loadRelatedData>> | undefined
+    await act(async () => { latest = await result.current.loadRelatedData() })
+
+    expect(latest?.services).toEqual([{ id: 's1', price_cents: 150000 }])
+    expect(result.current.patients).toHaveLength(2)
+    expect(result.current.services).toEqual([{ id: 's1', price_cents: 150000 }])
+  })
+
+  it('keeps the lists that were there when they cannot be read again, and says it', async () => {
+    const { result } = renderHook(() => useTreatments(), { wrapper })
+    await waitFor(() => expect(result.current.services).toHaveLength(1))
+    const { '/api/services': services, ...others } = lists
+
+    lists = others
+    await act(async () => { await result.current.loadRelatedData() })
+    expect(result.current.services).toHaveLength(1)
+    expect(result.current.optionsFailed).toBe(true)
+
+    lists = { ...others, '/api/services': services }
+    await act(async () => { await result.current.loadRelatedData() })
+    expect(result.current.optionsFailed).toBe(false)
   })
 })
 

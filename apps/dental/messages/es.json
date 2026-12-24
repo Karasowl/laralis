@@ -3101,7 +3101,8 @@
       "paymentNotAllowed": "No se puede cobrar un tratamiento cancelado o reembolsado",
       "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
-      "serviceNotFound": "Ese servicio ya no existe en esta clínica"
+      "serviceNotFound": "Ese servicio ya no existe en esta clínica",
+      "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
     },
     "batchCreateSuccess": "Se crearon {count} tratamientos correctamente",
     "serviceChangeNotAllowed": "No se puede cambiar el servicio de un tratamiento existente",
@@ -5079,7 +5080,7 @@
       "dosage_required": "Escribe la dosis",
       "frequency_required": "Escribe cada cuánto se toma",
       "too_long": "Es demasiado largo. Acórtalo.",
-      "patients_not_loaded": "No se pudieron cargar los pacientes."
+      "patients_not_loaded": "No se pudo actualizar la lista de pacientes."
     },
     "empty": {
       "title": "Sin recetas",

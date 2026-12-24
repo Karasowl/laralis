@@ -7,9 +7,9 @@ import { describePrescriptionError } from '@/app/prescriptions/error-messages'
 import { readFileName, saveFile } from '@/app/prescriptions/pdf-file'
 import type { PrescriptionChanges, PrescriptionFormData } from '@/app/prescriptions/prescription-form-values'
 import { useLoadFailed } from '@/lib/patients/cached-lists'
+import { useChoices } from '@/lib/patients/use-choices'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient, Prescription } from '@/lib/types'
-import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 
 interface UsePrescriptionsOptions {
@@ -45,8 +45,7 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
   const { refresh } = crud
   const loadFailed = useLoadFailed(crud, JSON.stringify([clinicId, staticParams]))
 
-  const patientsApi = useApi<{ data: Patient[] }>(withClinic('/api/patients', clinicId), { autoFetch: true })
-  const patients = useMemo<Patient[]>(() => patientsApi.data?.data ?? [], [patientsApi.data])
+  const patientChoices = useChoices<Patient>('/api/patients')
 
   /** Sends one change and says how it ended, once. True when it was saved */
   const save = useCallback(async (
@@ -128,10 +127,10 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
     loadFailed,
     refresh,
 
-    patients,
-    loadingPatients: patientsApi.loading,
-    patientsFailed: patientsApi.error !== null,
-    loadPatients: patientsApi.get,
+    patients: patientChoices.rows,
+    loadingPatients: patientChoices.loading,
+    patientsFailed: patientChoices.failed,
+    loadPatients: patientChoices.reload,
 
     createPrescription,
     updatePrescription,

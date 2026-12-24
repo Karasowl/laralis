@@ -5,9 +5,11 @@ import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { TreatmentDialog } from './TreatmentDialog'
 
 vi.mock('@/components/ui/select-with-create', () => ({
-  SelectWithCreate: ({ value, options, canCreate, createLabel, disabled }: any) => (
+  SelectWithCreate: ({ options, onValueChange, canCreate, createLabel, disabled }: any) => (
     <div>
-      <button type="button" disabled={disabled}>{options.find((option: any) => option.value === value)?.label}</button>
+      {options.map((option: any) => (
+        <button key={option.value} type="button" disabled={disabled} onClick={() => onValueChange(option.value)}>{option.label}</button>
+      ))}
       {canCreate && <button type="button">{createLabel}</button>}
     </div>
   ),
@@ -181,6 +183,79 @@ describe('a treatment saved before the rules of today', () => {
     fireEvent.change(document.getElementById('treatment-notes')!, { target: { value: 'Llamar antes' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes' }))
+  })
+})
+
+describe('the lists of the form', () => {
+  const services = (priceCents: number) => [
+    { id: 's1', name: 'Limpieza', est_minutes: 30, price_cents: priceCents },
+    { id: 's2', name: 'Dado de baja', is_active: false },
+  ]
+  const field = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
+  const loadRelatedData = vi.fn(async () => ({ services: [] }))
+  const dialog = (props: Partial<Parameters<typeof TreatmentDialog>[0]> = {}) => (
+    <TreatmentDialog
+      target={newOne} onClose={vi.fn()} patients={[patient] as never} services={services(123457) as never} loadingOptions={false}
+      loadRelatedData={loadRelatedData} isAllowed={() => true} onCreate={vi.fn()} onUpdate={vi.fn()} {...props}
+    />
+  )
+  const newOne = { kind: 'create', values: {} } as const
+  beforeEach(() => loadRelatedData.mockClear())
+
+  it('are asked for again each time it opens', async () => {
+    const { rerender } = render(dialog())
+    await screen.findByRole('dialog')
+    expect(loadRelatedData).toHaveBeenCalledTimes(1)
+
+    rerender(dialog({ target: null }))
+    rerender(dialog({ target: { kind: 'create', values: {} } }))
+    await waitFor(() => expect(loadRelatedData).toHaveBeenCalledTimes(2))
+  })
+
+  it('are not asked for twice when they are on their way', async () => {
+    render(dialog({ loadingOptions: true }))
+    await screen.findByRole('dialog')
+    expect(loadRelatedData).not.toHaveBeenCalled()
+  })
+
+  it('put in the price of now, when the one that was chosen is of before', async () => {
+    const { rerender } = render(dialog())
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpieza' }))
+    expect(field('sale_price').value).toBe('1234.57')
+
+    rerender(dialog({ services: services(150000) as never }))
+    await waitFor(() => expect(field('sale_price').value).toBe('1500'))
+  })
+
+  it('leave alone the price that the person typed', async () => {
+    const { rerender } = render(dialog())
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpieza' }))
+    fireEvent.focus(field('sale_price'))
+    fireEvent.change(field('sale_price'), { target: { value: '900' } })
+    fireEvent.blur(field('sale_price'))
+
+    rerender(dialog({ services: services(150000) as never }))
+    await act(async () => {})
+    expect(field('sale_price').value).toBe('900')
+  })
+
+  it('do not offer a service that is no longer given, except to who already had it', async () => {
+    const { rerender } = render(dialog())
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('button', { name: 'Dado de baja' })).toBeNull()
+
+    const old = { ...treatment, service_id: 's2', service: { id: 's2', name: 'Dado de baja' } } as unknown as Treatment
+    rerender(dialog({ target: { kind: 'edit', treatment: old } }))
+    expect(await screen.findByRole('button', { name: 'Dado de baja' })).toBeDefined()
+  })
+
+  it('say when they could not be brought, and let the person try again', async () => {
+    render(dialog({ patients: [], optionsFailed: true }))
+    expect((await screen.findByRole('alert')).textContent).toContain('treatments.errors.optionsNotUpdated')
+    loadRelatedData.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'treatments.retry' }))
+    expect(loadRelatedData).toHaveBeenCalledTimes(1)
   })
 })
 

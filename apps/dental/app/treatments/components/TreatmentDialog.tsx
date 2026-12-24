@@ -49,6 +49,8 @@ interface TreatmentDialogProps {
   patients: Patient[]
   services: Service[]
   loadingOptions: boolean
+  /** They could not be brought. The ones there are, if any, may be old */
+  optionsFailed?: boolean
   loadRelatedData: () => Promise<{ services: Service[] }>
   isAllowed: IsAllowed
   onCreate: (payload: NewTreatment) => Promise<SaveResult>
@@ -70,6 +72,7 @@ export function TreatmentDialog({
   patients,
   services,
   loadingOptions,
+  optionsFailed = false,
   loadRelatedData,
   isAllowed,
   onCreate,
@@ -103,6 +106,7 @@ export function TreatmentDialog({
   const start = (values: TreatmentFormData) => {
     opened.current = values
     requestId.current = crypto.randomUUID?.()
+    applied.current = undefined
     form.reset(values)
     setFailedCode(undefined)
   }
@@ -112,6 +116,8 @@ export function TreatmentDialog({
     start(target.kind === 'edit'
       ? treatmentToFormValues(target.treatment)
       : { ...emptyTreatmentForm(getLocalDateISO()), ...target.values })
+    // This screen can be open since the morning, and since then there are other patients and prices
+    if (!loadingOptions) void loadRelatedData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
 
@@ -130,17 +136,34 @@ export function TreatmentDialog({
     [patients, editing]
   )
   const serviceOptions = useMemo(
-    () => withCurrentOption(services.map(toServiceOption), editing?.service && toServiceOption(editing.service)),
+    () => withCurrentOption(
+      services.filter((service) => service.is_active !== false).map(toServiceOption),
+      editing?.service && toServiceOption(editing.service)
+    ),
     [services, editing]
   )
+
+  /** What the service chosen put in the form */
+  const applied = useRef<ReturnType<typeof getServiceDefaults>>()
 
   const applyService = (service: Service | undefined) => {
     if (!service) return
     const defaults = getServiceDefaults(service)
+    applied.current = defaults
     form.setValue('minutes', defaults.minutes, { shouldDirty: true, shouldValidate: true })
     form.setValue('sale_price', defaults.sale_price, { shouldDirty: true, shouldValidate: true })
     form.setValue('margin_pct', defaults.margin_pct, { shouldDirty: true })
   }
+
+  // The list of now arrives a moment after the form opens. If the service was chosen before that, and
+  // nobody touched what it put, its price of now goes in
+  useEffect(() => {
+    if (editing || !applied.current) return
+    const isUntouched = (Object.keys(applied.current) as (keyof typeof applied.current)[])
+      .every((name) => form.getValues(name) === applied.current?.[name])
+    if (isUntouched) applyService(services.find((service) => service.id === form.getValues('service_id')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [services])
 
   const handleServiceChange = (value: string) => {
     form.setValue('service_id', value, { shouldDirty: true, shouldValidate: true })
@@ -259,6 +282,8 @@ export function TreatmentDialog({
           patients={patientOptions}
           services={serviceOptions}
           loadingOptions={loadingOptions}
+          optionsFailed={optionsFailed}
+          onReloadOptions={() => void loadRelatedData()}
           costCents={getTreatmentCostCents(costBasis, minutes)}
           editingId={editing?.id}
           readOnly={readOnly}
