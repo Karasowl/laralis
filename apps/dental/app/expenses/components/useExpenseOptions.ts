@@ -88,6 +88,15 @@ export function mapExpenseToFormValues(expense?: ExpenseWithRelations | null): E
   }
 }
 
+/** To know what changed. The form fills in what an old expense does not have, and saving stores what it shows */
+export const storedFormValues = (expense?: ExpenseWithRelations | null) => ({
+  ...mapExpenseToFormValues(expense),
+  expense_date: expense?.expense_date?.slice(0, 10),
+  category: expense?.category,
+  recurrence_interval: expense?.recurrence_interval ?? undefined,
+  recurrence_day: expense?.recurrence_day ?? undefined,
+})
+
 interface UseExpenseOptionsProps {
   clinicId: string | null | undefined
 }

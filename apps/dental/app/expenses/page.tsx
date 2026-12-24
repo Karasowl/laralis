@@ -38,6 +38,7 @@ import {
   useExpenseOptions,
   getDefaultFormValues,
   mapExpenseToFormValues,
+  storedFormValues,
 } from './components'
 
 export default function ExpensesPage() {
@@ -156,7 +157,7 @@ export default function ExpensesPage() {
     editDialog.hide
   )
   const handleEditSubmit = editForm.handleSubmit(async (values) => {
-    if (canEdit) await saveEdit(changedValues(values, mapExpenseToFormValues(editDialog.item), editForm.getValues()))
+    if (canEdit) await saveEdit(changedValues(values, storedFormValues(editDialog.item), editForm.getValues()))
   })
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
