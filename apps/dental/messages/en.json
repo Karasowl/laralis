@@ -1964,7 +1964,7 @@
       "load": "The services could not be loaded",
       "price_missing": "Enter the price of the service",
       "price_permission": "Your account cannot change prices or discounts. Ask the owner of the clinic.",
-      "price_unknown": "The price cannot be worked out because some costs of the clinic are missing. Ask the owner to check them.",
+      "price_unknown": "With the costs of the clinic, the price comes to zero. Ask the owner to check them or to create the service.",
       "discount_some": "The discount could not be applied to {count, plural, one {# service} other {# services}}: {names}. Try again.",
       "discount_type": "Choose the type of discount",
       "discount_all_own": "There are no services to change: all of them have their own discount",

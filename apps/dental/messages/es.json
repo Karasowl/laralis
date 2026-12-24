@@ -1994,7 +1994,7 @@
       "load": "No se pudieron cargar los servicios",
       "price_missing": "Escribe el precio del servicio",
       "price_permission": "Tu cuenta no puede cambiar precios ni descuentos. Pídeselo a la persona dueña de la clínica.",
-      "price_unknown": "No se puede proponer el precio, porque faltan costos de la clínica. Pide a la persona dueña que los revise.",
+      "price_unknown": "Con los costos de la clínica, el precio sale en cero. Pídele a la persona dueña que los revise o que cree el servicio.",
       "discount_some": "No se pudo aplicar el descuento a {count, plural, one {# servicio} other {# servicios}}: {names}. Inténtalo de nuevo.",
       "discount_type": "Elige el tipo de descuento",
       "discount_all_own": "No hay servicios por cambiar: todos tienen su propio descuento",
