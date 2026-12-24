@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, Plus } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -8,6 +8,7 @@ import { parseLocalDate } from '@/lib/date-utils'
 import { cn } from '@/lib/utils'
 import { hasOverlaps, type CalendarDay } from '../appointments'
 import { formatDay } from '../calendar-dates'
+import { CanAddContext } from './AddAppointment'
 import { AppointmentChip, AppointmentSigns, STATUS_STYLES } from './CalendarEvent'
 import { getDayTone } from './day-tone'
 import { DayPanel } from './DayPanel'
@@ -74,6 +75,7 @@ interface MonthCellProps {
 function MonthCell({ day, onOpen }: MonthCellProps) {
   const t = useTranslations()
   const locale = useLocale()
+  const canAdd = useContext(CanAddContext)
   const { date, isToday, appointments } = day
   const overlaps = hasOverlaps(day)
   const label = [
@@ -110,7 +112,7 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
           </span>
           <span className="hidden items-center gap-1 md:flex">
             {overlaps && <AlertTriangle aria-hidden className="h-3 w-3 text-red-500" />}
-            {appointments?.length === 0 && (
+            {canAdd && appointments?.length === 0 && (
               <Plus aria-hidden className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-50" />
             )}
           </span>
