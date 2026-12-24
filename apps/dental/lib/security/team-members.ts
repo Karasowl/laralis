@@ -144,21 +144,29 @@ export async function addToClinic(member: StoredRow, clinicId: string, access: C
 
 /**
  * Turns an invitation into access. Somebody who comes back gets what this invitation says and
- * not what they had before. Returns false when none of its clinics exists any more.
+ * not what they had before. For who is in the team it changes nothing: whoever manages the team
+ * decides what they can do, and an old invitation could undo it.
  */
-export async function acceptInvitation(invitation: StoredRow, userId: string): Promise<boolean> {
+export async function acceptInvitation(
+  invitation: StoredRow,
+  userId: string
+): Promise<'JOINED' | 'ALREADY_MEMBER' | 'NO_CLINIC'> {
   const workspaceId = String(invitation.workspace_id)
-  const [clinics, members, template] = await Promise.all([
+  const [workspace, clinics, members, template] = await Promise.all([
+    getConvexDocumentByLegacyId('workspaces', workspaceId) as Promise<Row | null>,
     readWorkspaceRows('clinics', workspaceId),
     readWorkspaceRows('workspace_users', workspaceId),
     invitation.custom_role_id
       ? (getConvexDocumentByLegacyId('custom_role_templates', String(invitation.custom_role_id)) as Promise<Row | null>)
       : null,
   ])
+  const member = members.find((row) => row.user_id === userId)
+  if (member?.is_active === true || workspace?.owner_id === userId) return 'ALREADY_MEMBER'
+
   const invited = Array.from(new Set([invitation.clinic_id, ...((invitation.clinic_ids ?? []) as string[])])).filter(Boolean)
   // Only clinics of this workspace, whatever the invitation says.
   const clinicIds = invited.map(String).filter((id) => clinics.some((clinic) => clinic.id === id))
-  if (invited.length > 0 && clinicIds.length === 0) return false
+  if (invited.length > 0 && clinicIds.length === 0) return 'NO_CLINIC'
 
   const isClinicInvite = Boolean(invitation.clinic_id)
   const role = String(invitation.role)
@@ -172,8 +180,9 @@ export async function acceptInvitation(invitation: StoredRow, userId: string): P
   }
 
   const changes = changeSet()
-  const member = members.find((row) => row.user_id === userId)
-  if (!member) {
+  if (member) {
+    changes.update('workspace_users', member, { ...workspaceAccess, allowed_clinics: clinicIds, is_active: true })
+  } else {
     changes.insert('workspace_users', {
       workspace_id: workspaceId,
       user_id: userId,
@@ -182,30 +191,20 @@ export async function acceptInvitation(invitation: StoredRow, userId: string): P
       is_active: true,
       joined_at: new Date().toISOString(),
     })
-  } else if (member.is_active !== true) {
-    changes.update('workspace_users', member, { ...workspaceAccess, allowed_clinics: clinicIds, is_active: true })
-  } else {
-    // Already in the team: the invitation adds clinics, and a new role unless they are the owner.
-    const allowed = (member.allowed_clinics ?? []) as string[]
-    const keepsRole = isClinicInvite || ['owner', 'super_admin'].includes(String(member.role))
-    changes.update('workspace_users', member, {
-      ...(keepsRole ? {} : workspaceAccess),
-      allowed_clinics:
-        allowed.length === 0 || clinicIds.length === 0 ? [] : Array.from(new Set([...allowed, ...clinicIds])),
-    })
   }
 
-  if (CLINIC_ROLES.includes(role)) {
-    const rows = await readClinicTable('clinic_users', clinicIds)
-    for (const clinicId of clinicIds) {
-      openClinic(changes, rows, clinicId, userId, {
-        role,
-        custom_permissions: isClinicInvite ? permissions : null,
-        custom_role_id: isClinicInvite ? customRoleId : null,
-      })
-    }
+  const opened = CLINIC_ROLES.includes(role) ? clinicIds : []
+  const rows = await readClinicTable('clinic_users', opened)
+  for (const clinicId of opened) {
+    openClinic(changes, rows, clinicId, userId, {
+      role,
+      custom_permissions: isClinicInvite ? permissions : null,
+      custom_role_id: isClinicInvite ? customRoleId : null,
+    })
   }
+  // One that was left open would add what it had to this invitation.
+  await closeClinics(changes, userId, clinics.map((clinic) => clinic.id).filter((id) => !opened.includes(id)))
   changes.update('invitations', invitation, { accepted_at: new Date().toISOString() })
   await changes.save()
-  return true
+  return 'JOINED'
 }

@@ -112,7 +112,7 @@ describe('acceptInvitation', () => {
   })
 
   it('never opens a clinic of another workspace', async () => {
-    expect(await acceptInvitation(invitation({ role: 'admin', clinic_ids: ['ajena'] }), 'ana')).toBe(false)
+    expect(await acceptInvitation(invitation({ role: 'admin', clinic_ids: ['ajena'] }), 'ana')).toBe('NO_CLINIC')
     await acceptInvitation(invitation({ role: 'admin', clinic_ids: ['ajena', 'norte'] }), 'ana')
     expect(await canOpen('ajena')).toBe(false)
     expect(await canOpen('norte')).toBe(true)
@@ -128,15 +128,19 @@ describe('acceptInvitation', () => {
     expect(row('clinic_users', 'cu-norte')).toMatchObject({ role: 'viewer' })
   })
 
-  it('adds clinics to who is already in the team, and never lowers the owner', async () => {
-    seedMember(['centro'], ['centro'])
-    await acceptInvitation(invitation({ role: 'doctor', clinic_id: 'norte', clinic_ids: ['norte'] }), 'ana')
-    expect(row('workspace_users', 'wu')).toMatchObject({ role: 'editor', allowed_clinics: ['centro', 'norte'] })
+  it('closes a clinic that was left open, when the invitation does not open it', async () => {
+    fakeConvex.seed('clinic_users', [{ id: 'left', clinic_id: 'centro', user_id: 'ana', role: 'admin', is_active: true }])
+    await acceptInvitation(invitation({ role: 'editor', clinic_ids: [] }), 'ana')
+    expect(row('clinic_users', 'left')).toMatchObject({ is_active: false })
+    expect(fakeConvex.rows('workspace_users')[0]).toMatchObject({ role: 'editor', is_active: true })
+  })
 
-    fakeConvex.seed('workspace_users', [
-      { id: 'wu', workspace_id: 'ws', user_id: 'ana', role: 'owner', is_active: true, allowed_clinics: [] },
-    ])
-    await acceptInvitation(invitation({ role: 'viewer', clinic_ids: [] }), 'ana')
-    expect(row('workspace_users', 'wu')).toMatchObject({ role: 'owner', allowed_clinics: [] })
+  it('changes nothing for who is already in the team, whatever it says', async () => {
+    seedMember(['centro'], ['centro'])
+    const before = fakeConvex.dump()
+    expect(await acceptInvitation(invitation({ role: 'admin', clinic_ids: [] }), 'ana')).toBe('ALREADY_MEMBER')
+    fakeConvex.seed('workspaces', [{ id: 'ws', owner_id: 'luis' }])
+    expect(await acceptInvitation(invitation({ role: 'viewer', clinic_ids: [] }), 'luis')).toBe('ALREADY_MEMBER')
+    expect({ ...fakeConvex.dump(), workspaces: undefined }).toEqual({ ...before, workspaces: undefined })
   })
 })

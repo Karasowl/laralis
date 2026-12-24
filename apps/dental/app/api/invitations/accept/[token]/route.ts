@@ -78,7 +78,11 @@ export async function POST(_request: NextRequest, { params }: Params) {
     if (!(await isInvitationBacked(invitation))) {
       return NextResponse.json({ error: 'The invitation is no longer valid', status: 'invalid' }, { status: 410 })
     }
-    if (!(await acceptInvitation(invitation, user.id))) {
+    const result = await acceptInvitation(invitation, user.id)
+    if (result === 'ALREADY_MEMBER') {
+      return NextResponse.json({ error: 'You are already in this team', status: 'accepted' }, { status: 400 })
+    }
+    if (result === 'NO_CLINIC') {
       return NextResponse.json({ error: 'The clinic no longer exists', status: 'invalid' }, { status: 410 })
     }
     return NextResponse.json({

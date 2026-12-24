@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
-import { invitePath, newInvitationLink } from '@/lib/security/invitations'
+import { cannotGive, invitePath, newInvitationLink } from '@/lib/security/invitations'
 import { teamActor, teamError } from '@/lib/security/team'
+import { toStoredRow } from '@/lib/snapshots'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,9 +33,14 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       )
     }
 
+    const error = await cannotGive(actor, toStoredRow(invitation))
+    if (error) return error
+
     const link = newInvitationLink()
     await patchConvexDocumentByLegacyId('invitations', params.id, {
       ...link,
+      // From now on it is worth what this person can give.
+      invited_by: actor.userId,
       resent_count: count + 1,
       last_resent_at: new Date().toISOString(),
     })

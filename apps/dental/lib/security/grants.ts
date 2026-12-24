@@ -10,6 +10,7 @@ import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { userHasPermission, type Permission } from '@/lib/permissions'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { permissionsGained, readRules, type Person, type Rules, type Scope } from './role-rules'
+import { invitationStatus } from './invitation-status'
 import { readWorkspaceRows, teamError, type TeamActor } from './team'
 import { CLINIC_ROLES } from './team-members'
 import { listVisibleClinics } from './visible-clinics'
@@ -172,7 +173,20 @@ export async function checkCustomRole(actor: TeamActor, role: StoredRow, stored?
         .map((person): Change => ({ clinicId, before: person, after: person }))
     })
   )
-  const changes = holders.flat()
+  // Whoever was invited with it has it as soon as they accept.
+  const waiting = (await readWorkspaceRows('invitations', actor.workspaceId))
+    .filter((row) => row.custom_role_id === role.id && invitationStatus(row) === 'pending')
+    .flatMap((invitation) => {
+      const invited = [invitation.clinic_id, ...((invitation.clinic_ids ?? []) as unknown[])].filter(Boolean)
+      const access = { role: invitation.role, custom_role_id: role.id, custom_permissions: invitation.custom_permissions }
+      const person: Person = invitation.clinic_id
+        ? { workspace: { role: invitation.role === 'viewer' ? 'viewer' : 'editor' }, clinic: access }
+        : { workspace: access }
+      return clinics
+        .filter((clinicId) => invited.length === 0 || invited.includes(clinicId))
+        .map((clinicId): Change => ({ clinicId, before: person, after: person }))
+    })
+  const changes = [...holders.flat(), ...waiting]
   if (changes.length > 0 && !(await holdsEverywhere(actor, changes.map(({ clinicId }) => clinicId)))) {
     return teamError(403, 'OTHER_CLINICS', 'The role is also used in clinics that you do not manage')
   }

@@ -6,8 +6,11 @@ import { getConvexDocumentByLegacyId, listConvexTable, upsertConvexDocumentByLeg
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { isValidPermission } from '@/lib/permissions/types'
 import { checkGrant } from './grants'
+import { invitationStatus } from './invitation-status'
 import { isSuperRole } from './role-rules'
 import { readWorkspaceRows, teamError, type TeamActor } from './team'
+
+export { invitationStatus, type InvitationStatus } from './invitation-status'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const VALID_DAYS = 7
@@ -20,14 +23,6 @@ export const permissionMapSchema = z
 const ROLES = {
   workspace: ['admin', 'editor', 'viewer'],
   clinic: ['admin', 'doctor', 'assistant', 'receptionist', 'viewer'],
-}
-
-export type InvitationStatus = 'pending' | 'accepted' | 'rejected' | 'expired'
-
-export function invitationStatus(invitation: StoredRow, now = Date.now()): InvitationStatus {
-  if (invitation.accepted_at) return 'accepted'
-  if (invitation.rejected_at) return 'rejected'
-  return Date.parse(String(invitation.expires_at)) > now ? 'pending' : 'expired'
 }
 
 /** A new secret link. Whoever has it still has to sign in with the invited email. */
@@ -51,6 +46,23 @@ export async function invitedClinics(invitation: StoredRow): Promise<string[]> {
   const invited = [invitation.clinic_id, ...((invitation.clinic_ids ?? []) as unknown[])].filter(Boolean).map(String)
   const clinics = await readWorkspaceRows('clinics', String(invitation.workspace_id))
   return Array.from(new Set(invited)).filter((id) => clinics.some((clinic) => clinic.id === id))
+}
+
+/** Why somebody cannot give today all that an invitation says, or null when they can. */
+export async function cannotGive(actor: TeamActor, invitation: StoredRow): Promise<NextResponse | null> {
+  const clinicIds = await invitedClinics(invitation)
+  const grant = await checkGrant(actor, {
+    scope: invitation.clinic_id ? 'clinic' : 'workspace',
+    role: String(invitation.role),
+    clinicIds,
+    permissions: (invitation.custom_permissions ?? null) as Record<string, boolean> | null,
+    customRoleId: (invitation.custom_role_id ?? null) as string | null,
+  })
+  if ('error' in grant) return grant.error
+  // Without a list it opens every clinic, and they may be limited to some.
+  return grant.clinicIds.length === clinicIds.length
+    ? null
+    : teamError(403, 'CLINIC_NOT_ALLOWED', 'You can only give access to your own clinics')
 }
 
 /**
@@ -78,15 +90,7 @@ export async function isInvitationBacked(invitation: StoredRow): Promise<boolean
     permission: 'team.invite',
     isSuperUser: false,
   }
-  const grant = await checkGrant(author, {
-    scope: invitation.clinic_id ? 'clinic' : 'workspace',
-    role: String(invitation.role),
-    clinicIds,
-    permissions: (invitation.custom_permissions ?? null) as Record<string, boolean> | null,
-    customRoleId: (invitation.custom_role_id ?? null) as string | null,
-  })
-  // An empty list opens every clinic, and its author may be limited to some since then.
-  return !('error' in grant) && grant.clinicIds.length === clinicIds.length
+  return !(await cannotGive(author, invitation))
 }
 
 export interface InvitationInput {

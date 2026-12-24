@@ -28,7 +28,7 @@ export interface Rules {
   can(person: Person, permission: string): boolean
   /** Written out for this person or in their custom role, instead of coming with a role. */
   isWritten(person: Person, permission: string): boolean
-  /** Forbidden by hand to this person or in their custom role. */
+  /** Forbidden to this person by hand, or by a custom role, and not only by a plain role. */
   isTakenAway(person: Person, permission: string): boolean
   /** Whether the plain role of administrator includes it. */
   isOfAdmins(permission: string): boolean
@@ -76,7 +76,9 @@ export async function readRules(workspaceId: string): Promise<{ rules: Rules; ru
           byRole('workspace', workspace, permission) ??
           false),
       isWritten: (person, permission) => written(person, permission).includes(true),
-      isTakenAway: (person, permission) => written(person, permission).includes(false),
+      isTakenAway: (person, permission) =>
+        written(person, permission).includes(false) ||
+        (Boolean(person.clinic?.custom_role_id) && byRole('clinic', person.clinic, permission) === false),
       isOfAdmins: (permission) => says('workspace', 'admin', permission) === true,
       isAdmin: (workspace) =>
         (workspace.custom_role_id ? customRole('workspace', workspace)?.base_role : workspace.role) === 'admin',

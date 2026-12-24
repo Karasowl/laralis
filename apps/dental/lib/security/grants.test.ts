@@ -19,7 +19,7 @@ vi.mock('@/lib/permissions', () => ({
 }))
 
 import { checkCustomRole, checkGrant, holdsEverywhere, type Grant } from './grants'
-import { isInvitationBacked, permissionMapSchema } from './invitations'
+import { cannotGive, isInvitationBacked, permissionMapSchema } from './invitations'
 import type { TeamActor } from './team'
 
 const ROLES = {
@@ -127,6 +127,14 @@ describe('the permissions that somebody gives', () => {
     expect(await give({ scope: 'workspace', role: 'admin' })).toEqual(CENTRO)
   })
 
+  it('shrink with a custom role in the clinic, also by what its base role cannot do', async () => {
+    seed('custom_role_templates', customRole('junior', { base_role: 'assistant' }))
+    seed('workspace_users', member('admin', { allowed_clinics: ['centro'], custom_permissions: { 'team.invite': true } }))
+    seed('clinic_users', inClinic('centro', 'admin', { custom_role_id: 'junior' }))
+    expect(await give({ scope: 'workspace', role: 'admin' })).toMatchObject(beyond('expenses.view', 'patients.delete'))
+    expect(await give({ role: 'assistant' })).toEqual(CENTRO)
+  })
+
   it('count both halves of the other person', async () => {
     seed('custom_role_templates', customRole('limited', { scope: 'workspace', base_role: 'admin', permissions: { 'settings.edit': false, 'team.edit_roles': true } }))
     seed('workspace_users', member('admin', { custom_role_id: 'limited' }), member('mate', { custom_role_id: 'limited' }))
@@ -206,6 +214,17 @@ describe('a custom role', () => {
     expect(await check({ ...mine, permissions: { 'patients.delete': false, 'patients.view': false } }, mine)).toBe('ok')
   })
 
+  it('counts who was invited with it and has not accepted yet', async () => {
+    const waiting = customRole('waiting', { base_role: 'assistant' })
+    seed('custom_role_templates', waiting)
+    seed('workspace_users', member('helper', { role: 'editor' }))
+    seed('clinic_users', inClinic('centro', 'helper', { role: 'assistant', custom_permissions: { 'team.edit_roles': true, 'expenses.view': true } }))
+    const change = { ...waiting, permissions: { 'expenses.view': true } }
+    expect(await check(change, waiting, 'helper')).toBe('ok')
+    seed('invitations', { id: 'i', workspace_id: 'ws', email: 'x', role: 'assistant', clinic_id: 'norte', clinic_ids: ['norte'], custom_role_id: 'waiting', expires_at: '2999-01-01' })
+    expect(await check(change, waiting, 'helper')).toMatchObject({ code: 'OTHER_CLINICS' })
+  })
+
   it('is not changed by somebody who does not manage every clinic where it is used', async () => {
     const shared = customRole('shared', { base_role: 'assistant' })
     seed('custom_role_templates', shared)
@@ -225,6 +244,16 @@ describe('an invitation when it is accepted', () => {
     expect(await isInvitationBacked(invitation({ clinic_ids: ['centro', 'deleted'] }))).toBe(true)
     expect(await isInvitationBacked(invitation({ clinic_ids: [] }))).toBe(true)
     expect(await isInvitationBacked(invitation({ invited_by: 'owner' }))).toBe(true)
+  })
+
+  it('is only renewed by somebody who can give all of it', async () => {
+    const old = invitation({ invited_by: 'owner', clinic_ids: [] })
+    expect(await cannotGive(actorOf(), old)).toBeNull()
+    seed('workspace_users', member('admin', { allowed_clinics: ['centro'] }))
+    expect(await (await cannotGive(actorOf(), old))?.json()).toMatchObject({ code: 'CLINIC_NOT_ALLOWED' })
+    seed('workspace_users', member('admin', { custom_permissions: { 'settings.edit': false } }))
+    expect(await (await cannotGive(actorOf(), old))?.json()).toMatchObject(beyond('settings.edit'))
+    expect(await cannotGive(actorOf('owner'), old)).toBeNull()
   })
 
   it('is worth nothing when its author left, lost what it gives, or was limited to some clinics', async () => {
