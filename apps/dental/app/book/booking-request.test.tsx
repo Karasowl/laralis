@@ -233,6 +233,36 @@ describe('after sending it', () => {
     await confirmation()
   })
 
+  it('shows the first one again when they go back to it after sending another', async () => {
+    await send()
+    fireEvent.click(screen.getByRole('button', { name: 'booking.confirmation.bookAnother' }))
+    fireEvent.click((await screen.findAllByTestId('public-booking-service-card'))[1])
+    await pickTime('2026-12-28', '09:30')
+    fillForm()
+    server.onBook = () => saved('booking-2')
+    submit()
+    expect((await confirmation()).textContent).toMatch(/Resina.*09:30/)
+
+    act(() => window.history.go(-3))
+    await waitFor(() => expect(address()).toBe('/book/clinica-demo/confirmation?id=booking-1'))
+    expect((await confirmation()).textContent).toMatch(/Limpieza.*09:00/)
+
+    act(() => window.history.go(3))
+    await waitFor(() => expect(address()).toBe('/book/clinica-demo/confirmation?id=booking-2'))
+    expect((await confirmation()).textContent).toMatch(/Resina.*09:30/)
+  })
+
+  it('asks for another appointment from the top of the page', async () => {
+    await send()
+    vi.mocked(window.scrollTo).mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'booking.confirmation.bookAnother' }))
+    await screen.findAllByTestId('public-booking-service-card')
+
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+    expect(document.activeElement?.textContent).toBe('booking.steps.selectService')
+  })
+
   it('asks for another appointment with an empty form', async () => {
     await send()
 

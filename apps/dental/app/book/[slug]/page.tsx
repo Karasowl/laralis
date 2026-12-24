@@ -14,7 +14,7 @@ export default function PublicBookingPage() {
   const t = useTranslations()
   const { slug } = useParams<{ slug: string }>()
   const { clinic, problem, reload } = usePublicClinic(slug)
-  const { sent, open, startAnother } = useSentBooking()
+  const { shown, isAnother, open, startAnother } = useSentBooking()
 
   if (problem) return <BookingUnavailable problem={problem} onRetry={reload} />
 
@@ -33,12 +33,13 @@ export default function PublicBookingPage() {
 
   const address = `/book/${clinic.slug}`
 
-  if (sent) {
+  if (shown) {
     return (
       <BookingConfirmation
+        key={shown.id}
         slug={clinic.slug}
-        bookingId={sent.id}
-        receipt={sent.receipt}
+        bookingId={shown.id}
+        receipt={shown.receipt}
         onBookAnother={() => startAnother(address)}
       />
     )
@@ -56,7 +57,11 @@ export default function PublicBookingPage() {
           </p>
         )}
         {clinic.services.length > 0 ? (
-          <BookingFlow clinic={clinic} onSent={(booking) => open(booking, `${address}/confirmation?id=${booking.id}`)} />
+          <BookingFlow
+            clinic={clinic}
+            startsAtTitle={isAnother}
+            onSent={(booking) => open(booking, `${address}/confirmation?id=${booking.id}`)}
+          />
         ) : (
           <NoServices phone={clinic.phone} />
         )}

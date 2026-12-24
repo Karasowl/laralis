@@ -8,34 +8,32 @@ export interface SentBooking {
   receipt: BookingReceipt
 }
 
-/** How the entry of the confirmation is told from the ones of the steps */
-const SENT = 'sent'
-
 /**
- * The request that was just sent. Everything its confirmation shows is already on the phone, so
- * it opens here without asking for another page: the connection may be lost right after sending.
- * It takes the place of the form in the history, so going back does not send it again.
+ * The requests that were sent from this page. Everything a confirmation shows is already on the
+ * phone, so it opens here without asking for another page: the connection may be lost right after
+ * sending. It takes the place of the form in the history, so going back does not send it again.
  */
 export function useSentBooking() {
-  const [sent, setSent] = useState<SentBooking | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
+  const [sent, setSent] = useState<SentBooking[]>([])
+  // Each entry of the history names the one it shows
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
-    const onPopState = (event: PopStateEvent) => setIsOpen(event.state?.bookingStep === SENT)
+    const onPopState = (event: PopStateEvent) => setOpenId(event.state?.sentBooking ?? null)
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
   const open = useCallback((booking: SentBooking, address: string) => {
-    window.history.replaceState({ bookingStep: SENT }, '', address)
-    setSent(booking)
-    setIsOpen(true)
+    window.history.replaceState({ sentBooking: booking.id }, '', address)
+    setSent((before) => [...before, booking])
+    setOpenId(booking.id)
   }, [])
 
   const startAnother = useCallback((address: string) => {
     window.history.pushState({}, '', address)
-    setIsOpen(false)
+    setOpenId(null)
   }, [])
 
-  return { sent: isOpen ? sent : null, open, startAnother }
+  return { shown: sent.find(({ id }) => id === openId), isAnother: sent.length > 0, open, startAnother }
 }

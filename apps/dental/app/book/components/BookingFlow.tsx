@@ -21,11 +21,13 @@ import { ServiceStep } from './ServiceStep'
 
 interface BookingFlowProps {
   clinic: PublicClinic
+  /** It takes the place of the confirmation of another one */
+  startsAtTitle: boolean
   onSent: (booking: SentBooking) => void
 }
 
 /** Everything that was chosen and written lives here, so no step can lose it */
-export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
+export function BookingFlow({ clinic, startsAtTitle, onSent }: BookingFlowProps) {
   const t = useTranslations()
   const config = clinic.booking_config
 
@@ -38,7 +40,7 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
   const [formRequest] = useState(() => startFormRequest(clinic.id))
 
   const { step, goTo, goBackFrom } = useBookingStep(!service ? 'service' : date && time ? 'info' : 'datetime')
-  const heading = useStepFocus(step)
+  const heading = useStepFocus(step, startsAtTitle)
 
   const schema = useMemo(() => createBookingFormSchema(config), [config])
   const form = useForm<BookingFormValues>({
@@ -162,9 +164,9 @@ export function BookingFlow({ clinic, onSent }: BookingFlowProps) {
 }
 
 /** A new step starts at its title, also for whoever goes by keyboard or listens to the page */
-function useStepFocus(step: string) {
+function useStepFocus(step: string, startsAtTitle: boolean) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const shown = useRef(step)
+  const shown = useRef(startsAtTitle ? null : step)
 
   useEffect(() => {
     if (shown.current === step) return
