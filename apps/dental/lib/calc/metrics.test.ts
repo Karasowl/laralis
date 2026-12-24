@@ -3,6 +3,7 @@ import {
   calculatePercentageChange,
   calculateWeightedRoi,
   collectedRevenueCents,
+  completedBilledRevenueCents,
   compareValues,
   getPreviousPeriodRange,
   normalizeCostCategory,
@@ -47,6 +48,14 @@ describe('metric contracts', () => {
     expect(collectedRevenueCents({ status: 'completed', price_cents: 1000, amount_paid_cents: 400 })).toBe(400)
     expect(collectedRevenueCents({ status: 'completed', price_cents: 1000, is_paid: true })).toBe(1000)
     expect(collectedRevenueCents({ status: 'pending', price_cents: 1000, amount_paid_cents: 1000 })).toBe(0)
+  })
+
+  it('gives no income to a refunded treatment, billed or collected', () => {
+    const refunded = { status: 'completed', price_cents: 1000, amount_paid_cents: 1000, is_paid: true, is_refunded: true }
+    expect(completedBilledRevenueCents(refunded)).toBe(0)
+    expect(collectedRevenueCents(refunded)).toBe(0)
+    expect(completedBilledRevenueCents({ ...refunded, is_refunded: false })).toBe(1000)
+    expect(collectedRevenueCents({ ...refunded, is_refunded: null })).toBe(1000)
   })
 
   it('maps planned and actual cost labels to stable categories', () => {

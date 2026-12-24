@@ -103,10 +103,12 @@ export interface RevenueTreatment {
   price_cents?: number | null
   amount_paid_cents?: number | null
   is_paid?: boolean | null
+  is_refunded?: boolean | null
 }
 
+/** Price of a completed treatment. A refunded one gives nothing: the money went back. */
 export function completedBilledRevenueCents(treatment: RevenueTreatment): number {
-  if (treatment.status !== 'completed') return 0
+  if (treatment.status !== 'completed' || treatment.is_refunded === true) return 0
   return Math.max(0, Number(treatment.price_cents) || 0)
 }
 
