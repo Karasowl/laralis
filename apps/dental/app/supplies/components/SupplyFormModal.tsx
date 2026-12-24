@@ -111,7 +111,7 @@ export function SupplyFormModal({
         <FocusedContent className="space-y-4" onWheel={leaveNumberOnWheel}>
           {input('name', t('supplies.form.name'), { required: true })}
 
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <Controller
               control={form.control}
               name="category"
@@ -125,6 +125,8 @@ export function SupplyFormModal({
                   placeholder={t('categories.selectCategory')}
                   error={fieldError(fieldState.error?.message)}
                   required
+                  // A long name takes more lines instead of leaving the field
+                  className="h-auto min-h-11 gap-2 text-left [overflow-wrap:anywhere] [&>span]:line-clamp-none [&>svg]:shrink-0"
                 />
               )}
             />
