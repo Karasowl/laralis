@@ -99,15 +99,21 @@ describe('usePanelFilters', () => {
     expect(result.current.granularity).toBe('week')
   })
 
-  it('compares with the same dates it shows', () => {
+  it('compares a month that goes halfway with the same days', () => {
     const { result } = render()
     choose(result, { comparison: 'previous' })
     expect(result.current.comparison).toEqual({
-      type: 'previous',
-      range: { from: '2026-04-01', to: '2026-04-30' },
+      current: { from: '2026-05-01', to: '2026-05-20' },
+      previous: { from: '2026-04-01', to: '2026-04-20' },
     })
     choose(result, { comparison: 'lastYear' })
-    expect(result.current.comparison).toMatchObject({ type: 'last-year', range: { from: '2025-05-01' } })
+    expect(result.current.comparison).toMatchObject({ previous: { from: '2025-05-01', to: '2025-05-20' } })
+    // What is over is compared whole
+    choose(result, { dateRange: getPresetRange('lastMonth'), comparison: 'previous' })
+    expect(result.current.comparison).toEqual({
+      current: { from: '2026-04-01', to: '2026-04-30' },
+      previous: { from: '2026-03-01', to: '2026-03-31' },
+    })
   })
 
   it('goes back to how it opened with "clear all"', () => {
@@ -129,7 +135,7 @@ describe('usePanelFilters', () => {
     choose(result, { dateRange: getPresetRange('lastMonth') })
 
     rerender({ periodOnly: false })
-    expect(result.current).toMatchObject({ granularity: 'week', comparison: { type: 'previous' } })
+    expect(result.current).toMatchObject({ granularity: 'week', comparison: { previous: { from: '2026-03-01' } } })
   })
 
   it('moves on with the calendar while the panel stays open', () => {

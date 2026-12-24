@@ -21,6 +21,8 @@ import { usePanelCurrency } from './panel/PanelCurrency'
 
 interface ProfitBreakdownCardProps {
   data: ProfitAnalysisData
+  /** Its costs are the ones of all its days, not only of those until today. */
+  isFinished?: boolean
   /** The period begins after today, so its costs are planned and nothing happened yet. */
   isUpcoming?: boolean
 }
@@ -87,7 +89,7 @@ function BreakdownLine({ label, subtitle, amountCents, icon, help, kind }: Break
   )
 }
 
-export function ProfitBreakdownCard({ data, isUpcoming = false }: ProfitBreakdownCardProps) {
+export function ProfitBreakdownCard({ data, isFinished = false, isUpcoming = false }: ProfitBreakdownCardProps) {
   const t = useTranslations('dashboardComponents.profitBreakdown')
   const { format } = usePanelCurrency()
 
@@ -198,7 +200,7 @@ export function ProfitBreakdownCard({ data, isUpcoming = false }: ProfitBreakdow
             <BreakdownLine
               kind="theoretical"
               label={t('theoreticalProfit')}
-              subtitle={t('theoreticalProfitSubtitle')}
+              subtitle={t(isFinished ? 'theoreticalProfitSubtitle' : 'theoreticalProfitUntilToday')}
               amountCents={profits.theoretical_profit_cents}
               help={t('theoreticalProfitTooltip')}
               icon={<Calculator className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />}

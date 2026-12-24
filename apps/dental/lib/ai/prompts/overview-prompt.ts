@@ -12,14 +12,14 @@ export const label = (value: string) => value.replace(/\s+/g, ' ').trim().slice(
 
 function periodsSection({ periods, sees }: ClinicOverview, money: Money): string {
   if (!periods) return ''
-  const columns = [periods.this_month, periods.last_month, periods.last_30_days]
+  const columns = [periods.this_month, periods.last_month_same_days, periods.last_month, periods.last_30_days]
   const row = (name: string, value: (totals: VisibleTotals) => string | number | undefined) =>
     `| ${name} | ${columns.map((totals) => value(totals) ?? '').join(' | ')} |`
   const amount = (value: number | undefined) => (value === undefined ? undefined : money(value))
 
   const lines = [
-    '| | This month | Last month | Last 30 days |',
-    '|---|---|---|---|',
+    '| | This month | Last month until the same day | Last month | Last 30 days |',
+    '|---|---|---|---|---|',
     row('Dates', (totals) => `${totals.from} to ${totals.to}`),
   ]
   if (sees.finances) {

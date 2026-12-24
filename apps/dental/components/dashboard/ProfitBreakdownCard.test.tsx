@@ -19,6 +19,14 @@ describe('ProfitBreakdownCard', () => {
     expect(screen.queryByText('realAboveTheoretical')).toBeNull()
   })
 
+  it('says which days the configured costs are of', () => {
+    const { rerender } = render(<ProfitBreakdownCard data={answer(500_000, 800_000, 40_000)} />)
+    expect(screen.getByText('theoreticalProfitUntilToday')).toBeTruthy()
+
+    rerender(<ProfitBreakdownCard data={answer(500_000, 800_000, 40_000)} isFinished />)
+    expect(screen.getByText('theoreticalProfitSubtitle')).toBeTruthy()
+  })
+
   // The configured costs of the period are there before anything happens in it
   const empty = {
     ...answer(0, -300_000, 300_000),

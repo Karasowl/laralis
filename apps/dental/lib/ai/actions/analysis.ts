@@ -2,6 +2,7 @@
  * The read-only analyses Lara can run. Pure functions: they get the rows and return data.
  * Sales are the completed, non refunded treatments, with the panel's definition of income.
  */
+import { sameDays } from '@/lib/calc/comparison'
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
@@ -222,8 +223,12 @@ export function comparePeriods(
   rows: { treatments: Row[]; expenses: Row[] },
   today: string
 ) {
-  const first = { from: params.period1_start, to: params.period1_end }
-  const second = { from: params.period2_start, to: params.period2_end }
+  const older = { from: params.period1_start, to: params.period1_end }
+  const newer = { from: params.period2_start, to: params.period2_end }
+  // Same days as the panel: the one that goes by decides where the other one is cut
+  const isNewerOver = newer.to < today
+  const { current, previous } = isNewerOver ? sameDays(older, newer, today) : sameDays(newer, older, today)
+  const [first, second] = isNewerOver ? [current, previous] : [previous, current]
   const wanted = params.metrics?.length ? params.metrics.flatMap((metric) => METRICS[metric] ?? []) : null
   const values = (range: DateRange): Record<ComparedMetric, number> => {
     const totals = periodTotals(rows, range, today)

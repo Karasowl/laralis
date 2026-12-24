@@ -179,6 +179,30 @@ describe('comparePeriods', () => {
     ])
   })
 
+  it('compares a month that is not over with the same days, like the panel', () => {
+    const treatments = [
+      treatment({ treatment_date: '2026-11-10' }),
+      treatment({ treatment_date: '2026-11-28' }),
+      treatment({ treatment_date: '2026-12-05' }),
+      treatment({ treatment_date: '2026-12-20' }),
+    ]
+    const [november, december] = [{ from: '2026-11-01', to: '2026-11-30' }, { from: '2026-12-01', to: '2026-12-31' }]
+    const compare = (one: typeof november, two: typeof november) => comparePeriods(
+      { period1_start: one.from, period1_end: one.to, period2_start: two.from, period2_end: two.to, metrics: ['revenue'] },
+      { treatments, expenses: [] },
+      TODAY
+    )
+    // On the 23rd, the $1,000 of 28 November have no match yet
+    expect(compare(november, december)).toMatchObject({
+      first: { from: '2026-11-01', to: '2026-11-23' },
+      second: { from: '2026-12-01', to: '2026-12-23' },
+      metrics: [{ before: 100_000, after: 200_000, change_pct: 100 }],
+    })
+    expect(compare(december, november)).toMatchObject({ first: { to: '2026-12-23' }, second: { to: '2026-11-23' } })
+    // Two months that are over stay whole
+    expect(compare({ from: '2026-10-01', to: '2026-10-31' }, november)).toMatchObject({ first: { to: '2026-10-31' }, second: { to: '2026-11-30' } })
+  })
+
   it('keeps only the metrics asked for', () => {
     const result = comparePeriods(
       { period1_start: '2026-11-01', period1_end: '2026-11-30', period2_start: '2026-12-01', period2_end: '2026-12-31', metrics: ['treatments'] },

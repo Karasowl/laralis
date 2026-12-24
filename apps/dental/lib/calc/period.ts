@@ -98,3 +98,12 @@ export function plannedCostsPeriod(period: Period, { today, firstRecord }: Activ
     to: isAllTime || period.to > currentMonthEnd ? currentMonthEnd : period.to,
   }
 }
+
+/**
+ * Days that a profit pays the planned costs of. The ones to come have not earned anything
+ * yet, so half a month does not carry the rent of the whole one.
+ */
+export function chargedCostsPeriod(period: Period, context: ActivityContext): Period {
+  const { from, to } = plannedCostsPeriod(period, context)
+  return { from, to: to > context.today ? context.today : to }
+}

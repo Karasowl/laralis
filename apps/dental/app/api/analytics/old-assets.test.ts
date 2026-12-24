@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
 let tables: Record<string, Record<string, unknown>[]> = {}
@@ -54,4 +54,23 @@ it('does not charge old equipment before the day it was bought', async () => {
   const { costs } = await read(profitAnalysis, '&start_date=2026-06-01&end_date=2026-06-30')
   // 15 of the 30 days of June
   expect(costs.depreciation_cents).toBe(200_000)
+})
+
+describe('the profit of a month that goes halfway', () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-11T05:00:00Z') }))
+  afterEach(() => vi.useRealTimers())
+
+  it('does not carry the rent of the days to come', async () => {
+    tables.fixed_costs = [{ amount_cents: 3_100_000 }]
+    tables.assets = [{ purchase_price_cents: 18_600_000, depreciation_months: 60, purchase_date: '2026-12-02' }]
+    tables.treatments = [{ status: 'completed', treatment_date: '2026-12-05', price_cents: 1_500_000, amount_paid_cents: 1_500_000 }]
+    tables.expenses = [{ expense_date: '2026-11-02', amount_cents: 100 }]
+    // 10 December, 23:00 in Mexico City: $1,000 of rent a day, and $100 of equipment since the 2nd
+    const december = await read(profitAnalysis, '&start_date=2026-12-01&end_date=2026-12-31')
+    expect(december.costs).toMatchObject({ configured_fixed_cents: 1_000_000, depreciation_cents: 90_000 })
+    expect(december.profits.theoretical_profit_cents).toBe(410_000)
+
+    const november = await read(profitAnalysis, '&start_date=2026-11-01&end_date=2026-11-30')
+    expect(november.costs.configured_fixed_cents).toBe(3_100_000)
+  })
 })

@@ -23,7 +23,7 @@ import {
 } from '@/lib/calc/metrics'
 import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
-import { firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { chargedCostsPeriod, firstActivityDate } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
 import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
@@ -148,22 +148,22 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const monthlyConfiguredFixedCents = sum(fixedCosts.map(row => row.amount_cents || 0))
     const monthlyDepreciationCents = calculateTotalMonthlyDepreciation(assets)
-    // "All time" does not charge the rent of the years before the clinic had records
-    const planned = startDate && endDate
-      ? plannedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
+    // Neither the rent of the years before the clinic had records nor the one of the days to come
+    const charged = startDate && endDate
+      ? chargedCostsPeriod({ from: startDate, to: endDate }, { today: toClinicDateISO(), firstRecord })
       : null
     // Cost by cost, the same cents as the comparison of planned and actual costs
-    const configuredFixedCents = planned
-      ? sum(fixedCosts.map(row => prorateMonthlyAmountForRange(row.amount_cents || 0, planned.from, planned.to)))
+    const configuredFixedCents = charged
+      ? sum(fixedCosts.map(row => prorateMonthlyAmountForRange(row.amount_cents || 0, charged.from, charged.to)))
       : monthlyConfiguredFixedCents
     // A chair bought today does not wear out the months before
-    const depreciationCents = planned
+    const depreciationCents = charged
       ? sum(assets.map(asset => {
           const purchased = String(asset.purchase_date || '').slice(0, 10)
           return prorateMonthlyAmountForRange(
             calculateTotalMonthlyDepreciation([asset]),
-            purchased > planned.from ? purchased : planned.from,
-            planned.to
+            purchased > charged.from ? purchased : charged.from,
+            charged.to
           )
         }))
       : monthlyDepreciationCents

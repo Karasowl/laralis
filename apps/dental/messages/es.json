@@ -909,8 +909,6 @@
     "vs_previous_day": "vs día anterior",
     "vs_previous_week": "vs semana anterior",
     "vs_previous_month": "vs mes anterior",
-    "vs_previous_year": "vs mismo período del año pasado",
-    "vs_previous_period": "vs periodo anterior",
     "revenue_vs_expenses": "Ingresos vs Gastos",
     "monthly_comparison": "Comparación mensual",
     "services_breakdown": "Desglose de servicios",
@@ -4744,7 +4742,8 @@
       "netProfitTooltip": "Cobros menos todos los gastos registrados. Representa el efectivo neto del período.",
       "theoreticalProfit": "Utilidad Teórica",
       "theoreticalProfitSubtitle": "con los costos configurados de todo el período",
-      "theoreticalProfitTooltip": "Lo que ganaría la clínica si gastara exactamente sus costos configurados (materiales, fijos y depreciación). Los fijos son los de todo el período, así que a mitad de mes se ve más baja. Útil para verificar si tus precios son correctos.",
+      "theoreticalProfitUntilToday": "con los costos configurados hasta hoy",
+      "theoreticalProfitTooltip": "Lo que ganaría la clínica si gastara exactamente sus costos configurados (materiales, fijos y depreciación). Mientras el período no termina, los fijos y la depreciación se cuentan solo hasta hoy, así que a mitad de mes no carga la renta de todo el mes. Útil para verificar si tus precios son correctos.",
       "realProfit": "Ganancia Real",
       "margin": "margen",
       "spentLess": "Tus gastos registrados suman {amount} MENOS que los materiales usados y los costos fijos del plan",
@@ -5162,8 +5161,6 @@
       "shareOfProfit": "Parte de las ganancias"
     },
     "periodMetrics": {
-      "noPreviousData": "Sin datos del período anterior para comparar",
-      "noLastYearData": "Sin datos del año anterior para comparar",
       "revenue": {
         "today": "Ingresos del día",
         "week": "Ingresos de la semana",
@@ -5185,7 +5182,10 @@
         "year": "{count, plural, one {# nuevo este año} other {# nuevos este año}}",
         "period": "{count, plural, one {# nuevo en el período} other {# nuevos en el período}}"
       },
-      "completed": "{count, plural, one {# completado} other {# completados}}"
+      "completed": "{count, plural, one {# completado} other {# completados}}",
+      "comparedWith": "vs {dates}",
+      "comparedUntilToday": "hasta hoy vs {dates}",
+      "nothingToCompare": "Sin datos para comparar ({dates})"
     }
   },
   "aiAssistant": {

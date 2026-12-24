@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   firstActivityDate,
   ALL_TIME_START,
+  chargedCostsPeriod,
   elapsedDaysPeriod,
   firstRecordDate,
   plannedCostsPeriod,
@@ -98,5 +99,18 @@ describe('plannedCostsPeriod', () => {
       const planned = plannedCostsPeriod(period, context)
       expect(planned.from > planned.to).toBe(true)
     }
+  })
+})
+
+describe('chargedCostsPeriod', () => {
+  it('charges a month only until today, and the ones that are over whole', () => {
+    expect(chargedCostsPeriod({ from: '2026-12-01', to: '2026-12-31' }, context)).toEqual({ from: '2026-12-01', to: '2026-12-08' })
+    expect(chargedCostsPeriod({ from: '2026-11-01', to: '2026-11-30' }, context)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(chargedCostsPeriod({ from: ALL_TIME_START, to: '2026-12-08' }, context)).toEqual({ from: '2026-10-01', to: '2026-12-08' })
+  })
+
+  it('charges nothing for the days to come', () => {
+    const charged = chargedCostsPeriod({ from: '2026-12-20', to: '2026-12-26' }, context)
+    expect(charged.from > charged.to).toBe(true)
   })
 })

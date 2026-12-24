@@ -88,7 +88,7 @@ const ACTION_FUNCTIONS: AIFunction[] = [
   }),
   define(
     'compare_periods',
-    'Income, expenses, profit, treatments and patients of two periods side by side. Saves nothing.',
+    'Income, expenses, profit, treatments and patients of two periods side by side. One that is not over is compared with the same days of the other. Saves nothing.',
     {
       period1_start: date('First day of the older period'),
       period1_end: date('Last day of the older period'),

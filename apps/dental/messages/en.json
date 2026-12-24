@@ -756,8 +756,6 @@
     "vs_previous_day": "vs previous day",
     "vs_previous_week": "vs previous week",
     "vs_previous_month": "vs previous month",
-    "vs_previous_year": "vs same period last year",
-    "vs_previous_period": "vs previous period",
     "revenue_vs_expenses": "Revenue vs Expenses",
     "monthly_comparison": "Monthly comparison",
     "services_breakdown": "Services breakdown",
@@ -4733,7 +4731,8 @@
       "netProfitTooltip": "Collections minus all registered expenses. Represents net cash for the period.",
       "theoreticalProfit": "Theoretical Profit",
       "theoreticalProfitSubtitle": "with the configured costs of the whole period",
-      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). The fixed ones cover the whole period, so halfway through the month it looks lower. Useful to verify if your prices are correct.",
+      "theoreticalProfitUntilToday": "with the configured costs until today",
+      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). While the period is not over, the fixed ones and the depreciation only count until today, so halfway through the month it does not carry the rent of the whole month. Useful to verify if your prices are correct.",
       "realProfit": "Real Profit",
       "margin": "margin",
       "spentLess": "Your registered expenses are {amount} LESS than the materials used and the planned fixed costs",
@@ -5148,8 +5147,6 @@
       "shareOfProfit": "Share of the profits"
     },
     "periodMetrics": {
-      "noPreviousData": "No data from the previous period to compare",
-      "noLastYearData": "No data from last year to compare",
       "revenue": {
         "today": "Daily revenue",
         "week": "Weekly revenue",
@@ -5171,7 +5168,10 @@
         "year": "{count} new this year",
         "period": "{count} new in the period"
       },
-      "completed": "{count} completed"
+      "completed": "{count} completed",
+      "comparedWith": "vs {dates}",
+      "comparedUntilToday": "until today vs {dates}",
+      "nothingToCompare": "No data to compare ({dates})"
     }
   },
   "aiAssistant": {

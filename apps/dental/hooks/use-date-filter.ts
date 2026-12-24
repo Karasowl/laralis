@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { getPreviousPeriodRange, getSamePeriodLastYear } from '@/lib/calc/metrics'
+import { comparablePeriods, type ComparedPeriods } from '@/lib/calc/comparison'
 import { ALL_TIME_START } from '@/lib/calc/period'
 import { parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
@@ -21,7 +21,8 @@ interface UseDateFilterReturn {
   comparison: ComparisonPeriod
   customRange: DateRange
   currentRange: DateRange
-  previousRange?: DateRange
+  /** The days to compare. While the period goes by, the same ones on both sides. */
+  compared?: ComparedPeriods
   setPeriod: (period: DatePeriod) => void
   setGranularity: (granularity: Granularity) => void
   setComparison: (comparison: ComparisonPeriod) => void
@@ -147,24 +148,13 @@ export function useDateFilter(): UseDateFilterReturn {
     }
   }, [period, customRange, today])
 
-  // Calculate previous range for comparison
-  const previousRange = useMemo((): DateRange | undefined => {
+  const compared = useMemo((): ComparedPeriods | undefined => {
     // Nothing came before "all time", and it can only grow against itself a year ago
     if (comparison === 'none' || period === 'allTime' || !currentRange.from || !currentRange.to) {
       return undefined
     }
-
-    if (comparison === 'previous') {
-      // Previous period of same length
-      return getPreviousPeriodRange(currentRange.from, currentRange.to)
-    }
-
-    if (comparison === 'last-year') {
-      return getSamePeriodLastYear(currentRange.from, currentRange.to)
-    }
-
-    return undefined
-  }, [comparison, currentRange, period])
+    return comparablePeriods(currentRange, comparison, today)
+  }, [comparison, currentRange, period, today])
 
   return {
     period,
@@ -172,7 +162,7 @@ export function useDateFilter(): UseDateFilterReturn {
     comparison,
     customRange,
     currentRange,
-    previousRange,
+    compared,
     setPeriod,
     setGranularity,
     setComparison,

@@ -9,6 +9,7 @@ import { detectPreset } from '@/components/ui/smart-filters'
 import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
 import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
 import type { ReportsKpis } from '@/hooks/use-reports'
+import type { ComparedPeriods } from '@/lib/calc/comparison'
 import { BusinessMetricsGrid } from '../BusinessMetricsGrid'
 import { MetricCard } from '../MetricCard'
 import { PlannedVsActualCard } from '../PlannedVsActualCard'
@@ -32,7 +33,6 @@ import {
 import type { ServiceMetric } from './service-slices'
 import { useBreakEvenNumbers, type BreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
-import type { PanelComparison } from './use-panel-filters'
 import { usePanelQuery, type PanelQuery } from './use-panel-query'
 import { usePeriodNumbers } from './use-period-numbers'
 
@@ -50,7 +50,7 @@ interface ServicePrice {
 interface PeriodOverviewProps {
   clinicId: string
   range: PeriodRange
-  comparison: PanelComparison | null
+  comparison: ComparedPeriods | null
   granularity: ChartGranularity
   onGranularityChange: (granularity: ChartGranularity) => void
   serviceMetric: ServiceMetric
@@ -76,7 +76,11 @@ export function PeriodOverview({
   const compared = isUpcoming ? null : comparison
 
   const numbers = usePeriodNumbers(clinicId, range, access)
-  const previousNumbers = usePeriodNumbers(clinicId, compared?.range, access)
+  // The cards count the whole period, and the comparison only the days that went by
+  const comparedNumbers = {
+    current: usePeriodNumbers(clinicId, compared?.current, access),
+    previous: usePeriodNumbers(clinicId, compared?.previous, access),
+  }
   const { revenue, expenses, patients } = numbers
 
   const analytics = `clinic_id=${clinicId}&start_date=${range.from}&end_date=${range.to}`
@@ -103,7 +107,8 @@ export function PeriodOverview({
 
   // Without internet every piece fails at once, and one notice says it better than eight
   if ([revenue, expenses, profit, planned, summary].every((query) => query.failed)) {
-    const all = [above, breakEven, profit, planned, summary, ...Object.values(numbers), ...Object.values(previousNumbers)]
+    const every = [numbers, comparedNumbers.current, comparedNumbers.previous].flatMap((some) => Object.values(some))
+    const all = [above, breakEven, profit, planned, summary, ...every]
     return <PanelError onRetry={() => all.filter((query) => query.failed).forEach((query) => query.retry())} />
   }
 
@@ -126,8 +131,9 @@ export function PeriodOverview({
       )}
 
       <KpiCards
+        range={range}
         numbers={numbers}
-        previousNumbers={previousNumbers}
+        comparedNumbers={comparedNumbers}
         comparison={compared}
         period={periodLabelFor(detectPreset(range))}
         above={above}
@@ -186,7 +192,7 @@ export function PeriodOverview({
 
       <div className={TWO_COLUMNS}>
         {profit.loading && <Skeleton className="h-[620px]" />}
-        {profit.data && <ProfitBreakdownCard data={profit.data} isUpcoming={isUpcoming} />}
+        {profit.data && <ProfitBreakdownCard data={profit.data} isFinished={isFinished} isUpcoming={isUpcoming} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
           {(data) => <PlannedVsActualCard data={data} isFinished={isFinished} isUpcoming={isUpcoming} />}
         </PanelBlock>

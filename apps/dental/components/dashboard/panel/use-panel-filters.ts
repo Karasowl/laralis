@@ -7,11 +7,6 @@ import { clinicToday, parseLocalDate } from '@/lib/date-utils'
 import type { ChartGranularity } from '../RevenueChart'
 import { allTimeInPicker, resolvePeriodSelection, type PeriodRange } from './panel-period'
 
-export interface PanelComparison {
-  type: 'previous' | 'last-year'
-  range: PeriodRange
-}
-
 const CHECK_DAY_EVERY_MS = 60_000
 
 /** Runs when midnight goes by, or when the tab is opened again on another day. */
@@ -46,7 +41,7 @@ export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
     period,
     customRange,
     currentRange,
-    previousRange,
+    compared,
     comparison,
     setPeriod,
     setCustomRange,
@@ -102,10 +97,5 @@ export function usePanelFilters({ periodOnly }: { periodOnly: boolean }) {
     if (next.comparison) setComparison(next.comparison === 'lastYear' ? 'last-year' : next.comparison)
   }, [shownRange, values, granularity, setComparison, setCustomRange, setGranularity, setPeriod])
 
-  const compareWith = useMemo<PanelComparison | null>(
-    () => (previousRange && comparison !== 'none' ? { type: comparison, range: previousRange } : null),
-    [comparison, previousRange]
-  )
-
-  return { range, comparison: compareWith, granularity, setGranularity, filters, values, onChange }
+  return { range, comparison: compared ?? null, granularity, setGranularity, filters, values, onChange }
 }

@@ -1,15 +1,16 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Activity, DollarSign, Receipt, Users, type LucideIcon } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { ComparedPeriods } from '@/lib/calc/comparison'
 import { compareValues } from '@/lib/calc/metrics'
 import { ComparisonIndicator } from '../ComparisonIndicator'
 import { MetricCard } from '../MetricCard'
 import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
-import type { PeriodLabel } from './panel-period'
-import type { PanelComparison } from './use-panel-filters'
+import type { PeriodLabel, PeriodRange } from './panel-period'
+import { formatComparedPeriod } from './period-text'
 import type { PanelQuery } from './use-panel-query'
 import type { PeriodNumbers } from './use-period-numbers'
 
@@ -24,8 +25,9 @@ interface KpiProps<T> {
   color: string
   waiting: boolean
   current: PanelQuery<T>
-  previous?: PanelQuery<T>
-  comparisonType?: PanelComparison['type']
+  /** The two sides of the comparison, which does not look at the days to come. */
+  compared: [PanelQuery<T>, PanelQuery<T>]
+  comparison: { dates: string; untilToday: boolean } | null
   lowerIsBetter?: boolean
   read: (data: T) => number
   format?: (value: number) => string
@@ -33,7 +35,7 @@ interface KpiProps<T> {
 }
 
 function Kpi<T>({
-  title, icon, color, waiting, current, previous, comparisonType, lowerIsBetter, read, format, note,
+  title, icon, color, waiting, current, compared: [soFar, previous], comparison, lowerIsBetter, read, format, note,
 }: KpiProps<T>) {
   const tCommon = useTranslations('common')
   const { data, failed } = current
@@ -51,37 +53,47 @@ function Kpi<T>({
         value={isLoading ? null : shown}
         subtitle={note && (isLoading ? null : data ? note(data) : undefined)}
       />
-      {!isLoading && data && previous && comparisonType && (
-        previous.data ? (
+      {!isLoading && data && comparison && (
+        soFar.data && previous.data ? (
           <ComparisonIndicator
-            {...compareValues(read(data), read(previous.data))}
-            comparisonType={comparisonType}
+            {...compareValues(read(soFar.data), read(previous.data))}
+            {...comparison}
             lowerIsBetter={lowerIsBetter}
             className="px-3"
           />
-        ) : previous.loading && <Skeleton className="mx-3 h-5 w-32" />
+        ) : (soFar.loading || previous.loading) && <Skeleton className="mx-3 h-5 w-32" />
       )}
     </div>
   )
 }
 
 interface KpiCardsProps {
+  range: PeriodRange
   numbers: PeriodNumbers
-  previousNumbers: PeriodNumbers
-  comparison: PanelComparison | null
+  /** The numbers of each side of the comparison, which ask for nothing without one. */
+  comparedNumbers: { current: PeriodNumbers; previous: PeriodNumbers }
+  comparison: ComparedPeriods | null
   period: PeriodLabel
   /** Drawn above the cards, which wait for it so it does not push them down. */
   above: PanelQuery<unknown>
 }
 
-export function KpiCards({ numbers, previousNumbers, comparison, period, above }: KpiCardsProps) {
+export function KpiCards({ range, numbers, comparedNumbers, comparison, period, above }: KpiCardsProps) {
+  const locale = useLocale()
   const t = useTranslations('dashboard')
   const tNav = useTranslations('navigation')
   const tPeriod = useTranslations('dashboardComponents.periodMetrics')
   const { format } = usePanelCurrency()
 
-  const failed = [above, ...Object.values(numbers), ...Object.values(previousNumbers)].filter((query) => query.failed)
-  const shared = { waiting: above.loading, comparisonType: comparison?.type }
+  const { current, previous } = comparedNumbers
+  const failed = [above, ...[numbers, current, previous].flatMap((all) => Object.values(all))].filter((query) => query.failed)
+  const shared = {
+    waiting: above.loading,
+    comparison: comparison && {
+      dates: formatComparedPeriod(comparison.previous, comparison.current, locale),
+      untilToday: comparison.current.to !== range.to,
+    },
+  }
 
   return (
     <>
@@ -93,7 +105,7 @@ export function KpiCards({ numbers, previousNumbers, comparison, period, above }
           icon={DollarSign}
           color="text-green-600"
           current={numbers.revenue}
-          previous={previousNumbers.revenue}
+          compared={[current.revenue, previous.revenue]}
           read={({ data }) => data.total_cents}
           format={format}
         />
@@ -103,7 +115,7 @@ export function KpiCards({ numbers, previousNumbers, comparison, period, above }
           icon={Receipt}
           color="text-destructive"
           current={numbers.expenses}
-          previous={previousNumbers.expenses}
+          compared={[current.expenses, previous.expenses]}
           lowerIsBetter
           read={(data) => data.expenses.current}
           format={format}
@@ -114,7 +126,7 @@ export function KpiCards({ numbers, previousNumbers, comparison, period, above }
           icon={Users}
           color="text-primary"
           current={numbers.patients}
-          previous={previousNumbers.patients}
+          compared={[current.patients, previous.patients]}
           read={(data) => data.patients.attended}
           note={(data) => tPeriod(`newPatients.${period}`, { count: data.patients.new })}
         />
@@ -124,7 +136,7 @@ export function KpiCards({ numbers, previousNumbers, comparison, period, above }
           icon={Activity}
           color="text-purple-600"
           current={numbers.treatments}
-          previous={previousNumbers.treatments}
+          compared={[current.treatments, previous.treatments]}
           read={(data) => data.treatments.total}
           note={(data) => tPeriod('completed', { count: data.treatments.completed })}
         />
