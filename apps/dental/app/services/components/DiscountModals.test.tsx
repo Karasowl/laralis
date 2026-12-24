@@ -11,6 +11,9 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => t, useLocale: () => 'es' }
 })
 
+// The browser of the tests does not have it
+Element.prototype.scrollIntoView = vi.fn()
+
 const cleaning = { id: 's1', name: 'Limpieza dental', price_cents: 65000, original_price_cents: 65000, discount_type: 'none', discount_value: 0, total_cost_cents: 19840 }
 const filling = { id: 's2', name: 'Resina simple', price_cents: 80955, original_price_cents: 89950, discount_type: 'percentage', discount_value: 10, discount_reason: 'Verano', total_cost_cents: 33670 }
 const extraction = { id: 's3', name: 'Extracción', price_cents: 105000, original_price_cents: 120000, discount_type: 'fixed', discount_value: 150, total_cost_cents: 28860 }

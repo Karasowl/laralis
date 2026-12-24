@@ -86,7 +86,8 @@ describe.each([
     show(locale, size, [...stored, 'Cirugía láser'].map((category, index) => ({ ...service(`S${index}`, 30), category })))
     for (const name of [...texts.shared, 'Cirugía láser']) expect(screen.getAllByText(name)).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: MESSAGES[locale].services.filters.category }))
+    // The filter goes before the table, whose header may be a button with the same name
+    fireEvent.click(screen.getAllByRole('button', { name: MESSAGES[locale].services.filters.category })[0])
     const options = Array.from(screen.getByRole('dialog').querySelectorAll('button'), (option) => option.textContent)
     expect(options).toEqual([...texts.shared, 'Cirugía láser'].sort((a, b) => a.localeCompare(b)))
   })
