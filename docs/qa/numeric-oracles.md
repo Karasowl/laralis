@@ -276,6 +276,7 @@ es la unica cuenta que debe usarse.
 | CAC | Lo que costo en publicidad cada paciente nuevo | Gastos de marketing hasta hoy / pacientes nuevos | `lib/calc/marketing-summary.ts` |
 | CAC historico | Lo mismo, desde que abrio la clinica hasta el final del periodo | Igual, sin fecha de inicio | `lib/calc/cac-trend.ts` |
 | LTV | Lo que deja una persona en promedio en toda su historia, sin importar las fechas elegidas | Facturado historico / pacientes atendidos | `lib/calc/marketing-summary.ts` |
+| CAC objetivo | Lo mas que conviene gastar por cada paciente nuevo | Un tercio del LTV. De 1% a 9% por encima dice que esta cerca, y avisa desde 10%, con el porcentaje redondeado que se lee | `lib/calc/marketing.ts` `compareWithTargetCAC` |
 | Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos cuyo paciente, o alguien con su mismo telefono, completo un tratamiento. Registrarlo como paciente no basta. Un contacto viejo marcado como convertido sin decir que paciente es se queda como estaba. Sin contactos, registrados que vinieron | `lib/calc/lead-conversion.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos | Cobrado a los pacientes nuevos de la campana. El gasto sin campana se reparte entre las que no tienen gasto propio | `lib/calc/channel-roi.ts` |
 | Tendencia y proyeccion | Pacientes nuevos por dia, semana o mes, dentro de las fechas elegidas | La proyeccion solo mira meses completos | `lib/calc/acquisition-trend.ts` |
