@@ -7,6 +7,7 @@ import type { PatientErrorCode } from '@/app/api/patients/errors'
 import { describePatientError, getPatientFieldError } from '@/app/patients/error-messages'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
 import type { PatientActivity } from '@/lib/patients/patient-activity'
+import { sendChange } from '@/lib/patients/send-change'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import type { Patient } from '@/lib/types'
 import type { ZPatientForm } from '@/lib/zod'
@@ -64,12 +65,7 @@ export function usePatients() {
     show: (patients: ListedPatient[], saved: ListedPatient | undefined) => ListedPatient[]
   ): Promise<PatientSaveResult> => {
     try {
-      const response = await fetch(withClinic(`/api/patients${path}`, clinicId), {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: body && JSON.stringify({ ...body, clinic_id: clinicId }),
-      })
+      const response = await sendChange(`/api/patients${path}`, method, body, clinicId)
       const result = await response.json().catch(() => ({}))
       // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
       const alreadyDeleted = method === 'DELETE' && response.status === 404

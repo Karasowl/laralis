@@ -33,6 +33,7 @@ export function getPatientFieldError(body: PatientErrorBody): { field: keyof ZPa
 
 /** What the person reads. `fallback` is the general message, for reasons without words of their own */
 export function describePatientError(t: Translate, status: number, body: PatientErrorBody, fallback: string): string {
+  if (status === 401) return t('treatments.errors.sessionEnded')
   if (status === 403) return t('permissions.denied.description')
 
   switch (body.code as PatientErrorCode | undefined) {

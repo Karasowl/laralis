@@ -8,8 +8,9 @@ import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { normalizeTreatmentForList, summarizeTreatments } from '@/convex/treatmentList'
 import { changeCachedLists, useLoadFailed, withoutRow, withSavedRow } from '@/lib/patients/cached-lists'
+import { sendChange } from '@/lib/patients/send-change'
 import { useChoices } from '@/lib/patients/use-choices'
-import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
+import { useClinicId } from '@/lib/patients/use-clinic-id'
 import { useSwrCrud } from './use-swr-crud'
 
 // Calendar sync result from API
@@ -244,12 +245,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     // None for a new one: the list comes by pages, and only the server knows which one it goes in
     const id = path.split('/')[1]
     try {
-      const response = await fetch(withClinic(`/api/treatments${path}`, clinicId), {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: body && JSON.stringify({ clinic_id: clinicId, ...body }),
-      })
+      const response = await sendChange(`/api/treatments${path}`, method, body, clinicId)
       const result = await response.json().catch(() => ({}))
       // Deleted from another tab, or by a first try whose answer got lost: it is what was asked
       const alreadyDeleted = method === 'DELETE' && response.status === 404

@@ -21,6 +21,7 @@ export function describePrescriptionError(
   body: { code?: string } | null,
   fallback: string
 ): string {
+  if (status === 401) return t('treatments.errors.sessionEnded')
   if (status === 403) return t('permissions.denied.description')
 
   const key = MESSAGE_KEYS[body?.code as PrescriptionErrorCode]

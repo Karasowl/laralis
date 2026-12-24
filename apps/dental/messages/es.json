@@ -3082,6 +3082,7 @@
     "errors": {
       "completedRequiresPrice": "Para marcarlo como completado, el precio de venta debe ser mayor a $0",
       "connectionLost": "Se cortó la conexión y no sabemos si se guardó. Vuelve a intentarlo, no se va a repetir.",
+      "sessionEnded": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí.",
       "patientRequired": "Elige un paciente",
       "serviceRequired": "Elige un servicio",
       "dateRequired": "Pon la fecha",

@@ -2873,6 +2873,7 @@
     "errors": {
       "completedRequiresPrice": "To mark it as completed, the sale price must be greater than $0",
       "connectionLost": "The connection was lost and we do not know if it was saved. Try again, it will not be repeated.",
+      "sessionEnded": "Your session ended. Sign in again in another tab and try again here.",
       "patientRequired": "Choose a patient",
       "serviceRequired": "Choose a service",
       "dateRequired": "Enter the date",

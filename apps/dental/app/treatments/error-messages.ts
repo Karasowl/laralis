@@ -38,6 +38,7 @@ interface ErrorBody {
 
 /** What the person reads. `fallback` is the general message, for reasons without words of their own */
 export function describeTreatmentError(t: Translate, status: number, body: ErrorBody, fallback: string): string {
+  if (status === 401) return t('treatments.errors.sessionEnded')
   if (status === 403) return t('permissions.denied.description')
 
   const code = body.code as ErrorCode | undefined
