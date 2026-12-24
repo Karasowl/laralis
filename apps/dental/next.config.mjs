@@ -65,6 +65,8 @@ const securityHeaders = [
 // are the ones that the screen uses, so when it asks, the browser gives it what is already coming.
 const preload = (url) => `<${url}>; rel=preload; as=fetch; crossorigin=use-credentials`;
 const openedAsPage = { type: 'header', key: 'sec-fetch-dest', value: 'document' };
+// Safari, and with it every browser of an iPhone, asks for it again. A whole list is too much to travel twice.
+const inChrome = { type: 'header', key: 'user-agent', value: '.*Chrome/.*' };
 
 const nextConfig = {
   // Skip ESLint during build while outstanding rule migrations are addressed
@@ -96,7 +98,7 @@ const nextConfig = {
         // Patients also starts by asking for its whole list, and it is the one of the clinic in this
         // cookie. This header takes the place of the one above, so it says the session again.
         source: '/patients',
-        has: [openedAsPage, { type: 'cookie', key: 'clinicId', value: '(?<clinic>[0-9a-f-]{36})' }],
+        has: [openedAsPage, inChrome, { type: 'cookie', key: 'clinicId', value: '(?<clinic>[0-9a-f-]{36})' }],
         headers: [
           {
             key: 'Link',
