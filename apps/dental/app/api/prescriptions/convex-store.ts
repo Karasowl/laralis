@@ -203,8 +203,12 @@ export async function updatePrescription(id: string, changes: SavedChanges, item
   try {
     await patchConvexDocumentByLegacyId('prescriptions', id, { ...patch, item_ids: savedItems.map(rowId) })
   } catch (error) {
-    await deleteItems(savedItems)
-    throw error
+    // It may be in, and only its answer got lost. Then these are its medicines
+    const saved = (await getConvexDocumentByLegacyId('prescriptions', id)) as Row | null
+    if (!saved || !isListed(saved, savedItems[0])) {
+      await deleteItems(savedItems)
+      throw error
+    }
   }
 
   // Somebody else may be saving a list of their own right now, and that one is not touched

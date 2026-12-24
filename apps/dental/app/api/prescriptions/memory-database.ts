@@ -12,8 +12,8 @@ export const database = {
   clock: 0,
   /** Turns of waiting on the way to the data and on the way back */
   delay: () => 0,
-  /** Says which write breaks */
-  fails: (() => false) as (kind: Write, table: string) => boolean,
+  /** Says which write breaks. With 'after' it goes in, and what gets lost is its answer */
+  fails: (() => false) as (kind: Write, table: string) => boolean | 'after',
 }
 
 export function resetDatabase() {
@@ -52,9 +52,11 @@ async function read<T>(query: () => T): Promise<T> {
 
 async function write(kind: Write, table: string, change: () => void) {
   await travel()
-  if (database.fails(kind, table)) throw new Error(`The ${kind} in ${table} broke`)
+  const failure = database.fails(kind, table)
+  if (failure === true) throw new Error(`The ${kind} in ${table} broke`)
   change()
   await travel()
+  if (failure === 'after') throw new Error(`The answer to the ${kind} in ${table} got lost`)
 }
 
 export const convexServer = {

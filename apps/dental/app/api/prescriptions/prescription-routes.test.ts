@@ -268,6 +268,16 @@ describe('editing a prescription', () => {
       expect(saved().diagnosis).toBe('Dolor')
     })
 
+  it('keeps the new medicines when they were saved and only the answer got lost', async () => {
+    let patches = 0
+    database.fails = (write) => (write === 'patch' && (patches += 1) === 1 ? 'after' : false)
+    const { status, data } = await answer(await update({ notes: 'Alergia a la penicilina', items: [item('Clindamicina')] }))
+
+    expect({ status, notes: data.notes }).toEqual({ status: 200, notes: 'Alergia a la penicilina' })
+    expect(medicines()).toEqual(['Clindamicina'])
+    expect(database.tables.prescription_items.map((row) => row.medication_name)).toEqual(['Clindamicina'])
+  })
+
   it('never shows the old medicines again, not even when they could not be removed', async () => {
     database.fails = (write) => write === 'delete'
     expect((await update({ items: [item('Uno')] })).status).toBe(200)
