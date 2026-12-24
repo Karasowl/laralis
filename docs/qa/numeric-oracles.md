@@ -267,7 +267,7 @@ es la unica cuenta que debe usarse.
 | Servicios en declive | Los que se hacen menos en la segunda mitad del periodo | Tratamientos por dia abierto. Una semana sin nadie son vacaciones. Pide 25% menos y el doble de lo que explica el azar | `lib/calc/service-trend.ts` |
 | Ingreso promedio por paciente | Lo que pago cada persona atendida en esas fechas, en promedio. Por el numero de pacientes atendidos da los Ingresos | Cobrado / pacientes | `lib/analytics.ts` |
 | Tasa de repeticion | Cuantos de los atendidos vinieron mas de una vez | Pacientes con dos o mas completados / pacientes | `lib/analytics.ts` |
-| Capacidad | Cuanto del horario se ocupo con tratamientos | Minutos por dia / horas por dia configuradas | `lib/analytics.ts` |
+| Capacidad | Cuanto del tiempo productivo se ocupo con tratamientos | Minutos en tratamientos por dia / (horas por dia x porcentaje de productividad). Es el mismo tiempo que usa el costo por minuto | `lib/calc/capacity.ts` y `lib/analytics.ts` |
 
 ### Panel, pestana Marketing
 

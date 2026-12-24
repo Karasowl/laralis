@@ -39,6 +39,15 @@ describe('GET /api/reports/summary', () => {
       .toBe(Math.round(capacityIn(DECEMBER, treatments, schedule, '2026-12-15')!.used_pct))
   })
 
+  it('takes as full a day with its productive hours filled, not with every hour open', async () => {
+    // 8 hours at 80%. The first patient came yesterday, and today is not over
+    db.tables = { treatments: [treatment('2026-12-14', { minutes: 384 })], settings_time: [schedule] }
+    const response = await GET(new NextRequest(`http://localhost/api/reports/summary?from=${DECEMBER.from}&to=${DECEMBER.to}`))
+    const { operational_metrics: panel } = (await response.json()).data.insights
+
+    expect(panel).toMatchObject({ capacity_utilization: 1, average_minutes_per_day: 384, available_minutes_per_day: 384 })
+  })
+
   it('counts as new only who came, and not who booked and never did', async () => {
     db.tables = {
       patients: ['ana', 'beto', 'carla'].map(id => ({ id })),

@@ -64,7 +64,7 @@ export const EXPORT_SCHEMA = {
     contribution_margin: '100 - supplies as a percentage of the price of the completed treatments',
     break_even_revenue: '(Fixed costs + depreciation) / contribution margin',
     break_even_treatments: 'Break-even revenue / average price of a treatment',
-    capacity_utilization: 'Minutes of the completed treatments / minutes of the work schedule x 100',
+    capacity_utilization: 'Minutes of the completed treatments / productive minutes of the work schedule x 100',
     depreciation: 'Purchase price / depreciation months',
     lead_conversion_rate: 'New leads that completed a treatment / new leads x 100',
   },

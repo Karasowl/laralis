@@ -14,6 +14,7 @@ import {
 } from '@/lib/analytics'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { productiveMinutesPerDay } from '@/lib/calc/capacity'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
 import { treatmentFixedPerMinuteCents, treatmentMinutes } from '@/lib/calc/treatment-cost'
 import { clinicToday, parseLocalDate, formatDateToISO } from '@/lib/date-utils'
@@ -246,7 +247,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const insights = generateBusinessInsights(treatments, patients, {
       workingDaysInPeriod,
-      hoursPerDay: schedule?.hoursPerDay ?? 0,
+      availableMinutesPerDay: productiveMinutesPerDay(schedule),
       history,
       today: todayISO,
       period: elapsed,

@@ -177,7 +177,8 @@ export interface OperationalMetrics {
 
 export interface BusinessInsightOptions {
   workingDaysInPeriod?: number;
-  hoursPerDay?: number;
+  /** Productive time of a working day. Zero while the clinic has not saved its hours. */
+  availableMinutesPerDay?: number;
   /** All the treatments of the clinic: a forecast does not depend on the period on screen. */
   history?: TreatmentData[];
   /** Today at the clinic, YYYY-MM-DD. */
@@ -393,7 +394,7 @@ function calculateOperationalMetrics(
   treatments: TreatmentData[],
   options: BusinessInsightOptions = {}
 ): OperationalMetrics {
-  const availableMinutesPerDay = Math.max(0, Number(options.hoursPerDay || 0) * 60);
+  const availableMinutesPerDay = Math.max(0, options.availableMinutesPerDay || 0);
   if (!treatments.length) {
     return {
       capacity_utilization: 0,
@@ -498,12 +499,7 @@ export function generateBusinessInsights(
         declining_services: [],
       },
       patient_insights: calculatePatientInsights([], patients),
-      operational_metrics: {
-        capacity_utilization: 0,
-        average_minutes_per_day: 0,
-        available_minutes_per_day: Math.max(0, Number(options.hoursPerDay || 0) * 60),
-        average_treatment_minutes: 0,
-      },
+      operational_metrics: calculateOperationalMetrics([], options),
     };
   }
 

@@ -130,7 +130,7 @@ export function buildOverviewPrompt(overview: ClinicOverview): string {
         ? `### WORK SCHEDULE\n${schedule.work_days} days a month x ${schedule.hours_per_day} hours x ${schedule.productivity_pct}% productive = ${Math.round(schedule.effective_minutes)} productive minutes a month.`
         : '### WORK SCHEDULE\nNot configured yet, so there is no cost per minute.'),
     capacity &&
-      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the working time of the month so far went into completed treatments (${capacity.used_minutes} of ${Math.round(capacity.available_minutes)} minutes).`,
+      `### TIME USED THIS MONTH\n${capacity.used_pct}% of the productive time of the month so far went into completed treatments (${capacity.used_minutes} of ${capacity.available_minutes} productive minutes).`,
     fixed &&
       [
         '### MONTHLY FIXED COSTS',

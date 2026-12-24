@@ -41,7 +41,7 @@ describe('business analytics contracts', () => {
   it('does not publish forecasts with fewer than three months', () => {
     const insights = generateBusinessInsights([treatment()], [patient('p-1')], {
       workingDaysInPeriod: 20,
-      hoursPerDay: 6,
+      availableMinutesPerDay: 360,
     })
     expect(insights.revenue_predictions.next_month.available).toBe(false)
     expect(insights.revenue_predictions.next_month.confidence).toBe(0)
@@ -217,7 +217,7 @@ describe('business analytics contracts', () => {
     ]
     const insights = generateBusinessInsights(treatments, [patient('p-1')], {
       workingDaysInPeriod: 2,
-      hoursPerDay: 4,
+      availableMinutesPerDay: 240,
     })
     expect(insights.operational_metrics.available_minutes_per_day).toBe(240)
     expect(insights.operational_metrics.average_treatment_minutes).toBe(60)
