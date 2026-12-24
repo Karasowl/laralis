@@ -2933,7 +2933,7 @@
         "mostProfitable": "Most profitable services",
         "serviceId": "Service {id}",
         "treatments": "treatments",
-        "growthOpportunities": "Growth opportunities",
+        "growthOpportunities": "Services that earn the most per treatment",
         "highPotential": "High potential",
         "potential": "Average profit per treatment",
         "noCostBasis": "No cost basis"

@@ -3114,7 +3114,7 @@
         "mostProfitable": "Servicios más rentables",
         "serviceId": "Servicio {id}",
         "treatments": "tratamientos",
-        "growthOpportunities": "Oportunidades de crecimiento",
+        "growthOpportunities": "Servicios que más dejan por tratamiento",
         "highPotential": "Alto potencial",
         "potential": "Ganancia promedio por tratamiento",
         "noCostBasis": "Sin base de costos"

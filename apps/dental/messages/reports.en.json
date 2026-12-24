@@ -109,7 +109,7 @@
       },
       "services": {
         "mostProfitable": "Most profitable services",
-        "growthOpportunities": "Growth opportunities",
+        "growthOpportunities": "Services that earn the most per treatment",
         "highPotential": "High potential",
         "treatments": "treatments",
         "potential": "average profit per treatment",
