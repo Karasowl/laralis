@@ -152,15 +152,12 @@ export function PeriodOverview({
           {({ data: { kpis } }) => (
             !costs || revenue.loading || patients.loading || services.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
               <BusinessMetricsGrid
+                costs={costs}
                 averageTicketCents={kpis.avgTreatmentValue}
                 billedRevenueCents={profit.data?.billed_revenue_cents}
                 completedTreatments={kpis.treatmentCount}
                 servicePricesCents={servicePricesCents}
-                breakEvenCents={costs.breakEvenCents}
                 currentRevenueCents={revenue.data.revenue.current}
-                workDays={costs.workDays}
-                workedDays={costs.workedDays}
-                remainingWorkDays={costs.remainingWorkDays}
                 isFinished={isFinished}
                 patientsSeen={patients.data?.patients.attended}
                 patientsPerDay={kpis.avgPatientsPerDay}
@@ -171,7 +168,7 @@ export function PeriodOverview({
         </PanelBlock>
       )}
 
-      {costs && costs.breakEvenCents > 0 && <ContributionAnalysis numbers={costs} />}
+      {costs?.status === 'ready' && <ContributionAnalysis numbers={costs} />}
 
       <div className={TWO_COLUMNS}>
         {profit.loading && <Skeleton className="h-[620px]" />}

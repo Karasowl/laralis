@@ -15,6 +15,7 @@ const answers = (changes: Partial<BreakEvenAnswers> = {}): BreakEvenAnswers => (
 describe('buildBreakEven', () => {
   it('covers the fixed costs and the depreciation of a whole month', () => {
     expect(buildBreakEven(answers(), MAY, MAY_20)).toMatchObject({
+      status: 'ready',
       fixedCostsCents: 4_880_000,
       variableCostPercentage: 35,
       variableCostSource: 'fallback',
@@ -59,6 +60,7 @@ describe('buildBreakEven', () => {
       time: { data: null },
     })
     expect(buildBreakEven(empty, MAY, MAY_20)).toMatchObject({
+      status: 'noCosts',
       fixedCostsCents: 0,
       breakEvenCents: 0,
       suggestedTargetCents: 0,
@@ -69,6 +71,7 @@ describe('buildBreakEven', () => {
   it('has no break-even point when the variable cost takes all the income', () => {
     const variableCost = { data: { variableCostPercentage: 100, sampleSize: 4 } }
     expect(buildBreakEven(answers({ variableCost }), MAY, MAY_20)).toMatchObject({
+      status: 'unreachable',
       contributionMargin: 0,
       breakEvenCents: 0,
       suggestedTargetCents: 0,

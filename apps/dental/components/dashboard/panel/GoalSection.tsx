@@ -22,10 +22,9 @@ interface GoalSectionProps {
 export function GoalSection({ clinicId, numbers, goalCents, onGoalSaved, currentRevenueCents }: GoalSectionProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
   const tEquilibrium = useTranslations('equilibrium.sections')
-  const hasCosts = numbers.fixedCostsCents > 0
-  const isUnreachable = hasCosts && numbers.contributionMargin <= 0
+  const isUnreachable = numbers.status === 'unreachable'
 
-  if (!isUnreachable && (hasCosts || goalCents)) {
+  if (numbers.status === 'ready' || (goalCents && !isUnreachable)) {
     return (
       <BreakEvenProgress
         clinicId={clinicId}

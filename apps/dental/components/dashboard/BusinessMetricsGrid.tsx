@@ -6,21 +6,19 @@ import { DollarSign, Target, UserPlus, Users, type LucideIcon } from 'lucide-rea
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import type { BreakEvenNumbers } from './panel/break-even'
 import { FormulaHelp, HelpTip, type FormulaHelpData } from './panel/HelpTip'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { comparePatientPace, planPatients } from './panel/monthly-goal'
 
 interface BusinessMetricsGridProps {
+  costs: BreakEvenNumbers
   averageTicketCents: number
   billedRevenueCents?: number
   completedTreatments: number
   /** Prices of the catalog, for the periods with few treatments. */
   servicePricesCents: number[]
-  breakEvenCents: number
   currentRevenueCents: number
-  workDays: number
-  workedDays: number
-  remainingWorkDays: number
   /** The period ended before today. */
   isFinished: boolean
   /** Different patients with a completed treatment. Missing when the person may not see them. */
@@ -94,15 +92,12 @@ function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, n
 }
 
 export function BusinessMetricsGrid({
+  costs,
   averageTicketCents,
   billedRevenueCents,
   completedTreatments,
   servicePricesCents,
-  breakEvenCents,
   currentRevenueCents,
-  workDays,
-  workedDays,
-  remainingWorkDays,
   isFinished,
   patientsSeen,
   patientsPerDay,
@@ -110,9 +105,11 @@ export function BusinessMetricsGrid({
 }: BusinessMetricsGridProps) {
   const t = useTranslations('dashboardComponents.businessMetrics')
   const tCommon = useTranslations('common')
+  const tEquilibrium = useTranslations('equilibrium.sections')
   const { format } = usePanelCurrency()
+  const { status, breakEvenCents, workDays, workedDays, remainingWorkDays } = costs
 
-  const plan = planPatients({
+  const plan = status !== 'ready' ? null : planPatients({
     breakEvenCents,
     currentRevenueCents,
     averageTicketCents,
@@ -125,7 +122,7 @@ export function BusinessMetricsGrid({
   const pace = comparePatientPace({ patientsSeen, workedDays, neededPerDay: plan?.perDay })
 
   const neededNote = plan === null
-    ? t('needsFixedCosts')
+    ? status === 'unreachable' ? tEquilibrium('unreachable') : t('needsFixedCosts')
     : plan.pendingCents === 0
       ? t('breakEvenCovered')
       : plan.ticketSource === 'treatments'

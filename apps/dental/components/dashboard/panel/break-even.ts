@@ -26,6 +26,8 @@ export interface BreakEvenAnswers {
 }
 
 export interface BreakEvenNumbers {
+  /** noCosts: the clinic has not typed any. unreachable: the variable cost takes all the income. */
+  status: 'noCosts' | 'unreachable' | 'ready'
   /** Fixed costs plus depreciation for the days of the period. */
   fixedCostsCents: number
   breakEvenCents: number
@@ -79,6 +81,7 @@ export function buildBreakEven(
   const isReachable = result.contributionMargin > 0
 
   return {
+    status: monthlyFixedCents <= 0 ? 'noCosts' : isReachable ? 'ready' : 'unreachable',
     fixedCostsCents,
     breakEvenCents: isReachable ? result.breakEvenRevenueCents : 0,
     suggestedTargetCents: isReachable ? result.monthlyTargetCents : 0,

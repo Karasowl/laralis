@@ -151,10 +151,8 @@ function resolveTicket(
     : { ticketCents: ASSUMED_TICKET_CENTS, ticketSource: 'assumed' }
 }
 
-/** Patients that cover the break-even point, or null while there are no costs to cover. */
-export function planPatients(input: PatientsNeededInput): PatientsPlan | null {
-  if (input.breakEvenCents <= 0) return null
-
+/** Patients that cover the break-even point. */
+export function planPatients(input: PatientsNeededInput): PatientsPlan {
   const { ticketCents, ticketSource } = resolveTicket(input)
   const pendingCents = input.finished
     ? input.breakEvenCents

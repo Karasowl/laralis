@@ -150,7 +150,8 @@ describe('planPatients', () => {
   })
 
   it('needs nobody else once the costs are covered', () => {
-    expect(planPatients({ ...input, currentRevenueCents: 7_000_000 })?.perDay).toBe(0)
+    expect(planPatients({ ...input, currentRevenueCents: 7_000_000 }).perDay).toBe(0)
+    expect(planPatients({ ...input, breakEvenCents: 0, currentRevenueCents: 0 }).perDay).toBe(0)
   })
 
   it('spreads the whole break-even point over the days of a finished period', () => {
@@ -188,10 +189,6 @@ describe('planPatients', () => {
       completedTreatments: 0,
       currentRevenueCents: 0,
     })).toMatchObject({ perDay: 12, ticketCents: 50_000, ticketSource: 'assumed' })
-  })
-
-  it('has no plan while the clinic has no costs', () => {
-    expect(planPatients({ ...input, breakEvenCents: 0 })).toBeNull()
   })
 })
 
