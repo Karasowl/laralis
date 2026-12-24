@@ -13,6 +13,7 @@ import {
 } from './lib/auth/convex-session';
 import { withRedirect } from './components/auth/safe-redirect';
 import { isEntryPath, isPublicPath } from './lib/auth/route-access';
+import { keepSessionChoice, readSessionChoice, REMEMBERED_SESSION_SECONDS } from './lib/auth/remember-session';
 import { restoreRedirect } from './lib/auth/session-redirect';
 
 /**
@@ -377,31 +378,38 @@ async function gateConvexAuthenticatedRoute(
   }
 }
 
-// By default the library takes any `?code=` for one of its own sign-in links. The app has none, and
-// Google Calendar comes back with one: the session was closed and the calendar was never connected.
-const convexAuthOptions = { shouldHandleCode: false };
+const convexAuthOptions = (remember: boolean) => ({
+  // By default the library takes any `?code=` for one of its own sign-in links. The app has none, and
+  // Google Calendar comes back with one: the session was closed and the calendar was never connected.
+  shouldHandleCode: false,
+  // Without a date the cookies of the session go away with the browser
+  cookieConfig: { maxAge: remember ? REMEMBERED_SESSION_SECONDS : null },
+});
 
-const convexMiddleware = convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
+const convexMiddleware = (remember: boolean) => convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
   return gateConvexAuthenticatedRoute(request, convexAuth);
-}, convexAuthOptions);
+}, convexAuthOptions(remember));
 
 // Dual mode accepts three session states in order: @convex-dev/auth, the HMAC
 // Convex cookie handled by supabaseMiddleware, and finally Supabase. Wrapping the
 // dual path with Convex Auth prevents a valid modern Convex session from ever
 // reaching the Supabase middleware branch.
-const dualMiddleware = convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
+const dualMiddleware = (remember: boolean) => convexAuthNextjsMiddleware(async (request, { convexAuth }) => {
   const convexAuthenticated = await convexAuth.isAuthenticated();
   if (convexAuthenticated) {
     return gateConvexAuthenticatedRoute(request, convexAuth, true);
   }
   return supabaseMiddleware(request);
-}, convexAuthOptions);
+}, convexAuthOptions(remember));
 
 export default async function middleware(request: NextRequest, event: NextFetchEvent) {
   const authBackend = getAuthBackend();
-  if (authBackend === 'convex') return restoreRedirect(await convexMiddleware(request, event), request.url);
-  if (authBackend === 'dual') return restoreRedirect(await dualMiddleware(request, event), request.url);
-  return supabaseMiddleware(request);
+  if (authBackend === 'supabase') return supabaseMiddleware(request);
+
+  const choice = await readSessionChoice(request);
+  const withSession = authBackend === 'convex' ? convexMiddleware : dualMiddleware;
+  const answer = restoreRedirect(await withSession(choice.remember)(request, event), request.url);
+  return keepSessionChoice(answer, request, choice);
 }
 
 export const config = {

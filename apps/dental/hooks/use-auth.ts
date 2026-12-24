@@ -22,6 +22,11 @@ interface AuthCredentials {
   password: string
 }
 
+interface LoginCredentials extends AuthCredentials {
+  /** Thirty days signed in. Without it, the session ends when the browser closes. */
+  remember?: boolean
+}
+
 interface RegisterCredentials extends AuthCredentials {
   confirmPassword?: string
   firstName?: string
@@ -34,7 +39,7 @@ interface AuthState {
 }
 
 interface UseAuthReturn extends AuthState {
-  login: (credentials: AuthCredentials) => Promise<boolean>
+  login: (credentials: LoginCredentials) => Promise<boolean>
   register: (credentials: RegisterCredentials) => Promise<boolean>
   /** False when the session is still open, and the person was told. */
   logout: () => Promise<boolean>
@@ -78,7 +83,7 @@ export function useAuth(): UseAuthReturn {
     return message
   }, [t])
 
-  const login = useCallback(async (credentials: AuthCredentials): Promise<boolean> => {
+  const login = useCallback(async (credentials: LoginCredentials): Promise<boolean> => {
     setLoading(true)
     setError(null)
     // The button keeps waiting until the next page is there, or it would look like nothing happened
@@ -94,7 +99,12 @@ export function useAuth(): UseAuthReturn {
       if (authBackend !== 'supabase' && convexAuthActions) {
         try {
           const { result: { signingIn }, email } = await withEitherSpelling(credentials.email, (email) =>
-            convexAuthActions.signIn('password', { email, password: credentials.password, flow: 'signIn' }))
+            convexAuthActions.signIn('password', {
+              email,
+              password: credentials.password,
+              flow: 'signIn',
+              remember: credentials.remember === true,
+            }))
           leaving = true
           // The password is right but the account is not confirmed: a new code was just sent
           if (!signingIn) router.push(verifyEmailPage(email))
@@ -402,13 +412,14 @@ function getAuthBackend() {
   return value === 'convex' || value === 'dual' ? value : 'supabase'
 }
 
-async function loginWithConvexCredentials(credentials: AuthCredentials) {
+async function loginWithConvexCredentials(credentials: LoginCredentials) {
   const response = await fetch('/api/auth/convex-login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       email: credentials.email,
       password: credentials.password,
+      remember: credentials.remember === true,
     }),
   }).catch(() => null)
 

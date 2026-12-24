@@ -124,6 +124,19 @@ describe('useAuth in dual mode', () => {
     expect(result.current.loading).toBe(true)
   })
 
+  it.each([true, false])('tells both ways to sign in that remember is %s', async (remember) => {
+    mocks.convexSignIn.mockRejectedValueOnce(new Error('No Convex credential'))
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 200 }))
+    const { result } = renderHook(() => useAuth())
+
+    await act(async () => void (await result.current.login({ email: 'ana@example.test', password: 'correct-horse', remember })))
+
+    expect(mocks.convexSignIn).toHaveBeenCalledWith('password', expect.objectContaining({ flow: 'signIn', remember }))
+    const [path, request] = vi.mocked(fetch).mock.calls[0]
+    expect(path).toBe('/api/auth/convex-login')
+    expect(JSON.parse(String(request?.body))).toMatchObject({ email: 'ana@example.test', remember })
+  })
+
   it('opens the page the person wanted, but never one of another site', async () => {
     const { result } = renderHook(() => useAuth())
     const signIn = () => act(async () => { await result.current.login({ email: 'ana@example.test', password: 'correct-horse' }) })

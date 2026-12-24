@@ -133,7 +133,7 @@ export async function saveProfile(user: { id: string; email?: string | null }, p
   return metadata
 }
 
-/** The session of the previous system carries the profile inside. Returns it with the new one, or null. */
+/** The session of the previous system carries the profile inside. Returns it with the new one and the same end, or null. */
 export async function sessionWithProfile(cookieStore: CookieStore, userMetadata: Row) {
   const session = await getConvexSessionFromCookieStore(cookieStore)
   const sessionSecret = process.env.CONVEX_AUTH_SESSION_SECRET
@@ -141,7 +141,7 @@ export async function sessionWithProfile(cookieStore: CookieStore, userMetadata:
   return {
     name: CONVEX_SESSION_COOKIE_NAME,
     value: await createConvexSessionToken({ ...session, userMetadata }, sessionSecret),
-    maxAge: session.exp - Math.floor(Date.now() / 1000),
+    maxAge: session.endsWithBrowser ? undefined : session.exp - Math.floor(Date.now() / 1000),
   }
 }
 

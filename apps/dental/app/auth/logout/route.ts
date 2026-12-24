@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { CONVEX_SESSION_COOKIE_NAME, getAuthBackend } from '@/lib/auth/convex-session';
+import { REMEMBER_COOKIE_NAME } from '@/lib/auth/remember-session';
 import { resolveServerAuthUser } from '@/lib/auth/server-auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
   response.cookies.delete('workspaceId');
   response.cookies.delete('clinicId');
   response.cookies.delete(CONVEX_SESSION_COOKIE_NAME);
+  response.cookies.delete(REMEMBER_COOKIE_NAME);
   response.cookies.delete('__convexAuthJWT');
   response.cookies.delete('__convexAuthRefreshToken');
   response.cookies.delete('__convexAuthOAuthVerifier');
