@@ -123,8 +123,21 @@ describe('business analytics contracts', () => {
     expect(kpis.avgTreatmentValue).toBe(10000)
     expect(kpis.avgMargin).toBe(0)
     expect(kpis.avgPatientsPerDay).toBe(1)
-    expect(insights.service_analysis.most_profitable[0]).toMatchObject({ frequency: 2, roi: 0 })
+    // The refund ate the profit of the service: it is not among the profitable ones
+    expect(insights.service_analysis.most_profitable).toEqual([])
     expect(insights.patient_insights.lifetime_value).toBe(5000)
+  })
+
+  it('spreads the profit of a service over its sales, like the profitability tab', () => {
+    const treatments = [
+      treatment({ id: 't-1', price_cents: 30000 }),
+      treatment({ id: 't-2', price_cents: 30000, is_refunded: true }),
+    ]
+    const { service_analysis: services } = generateBusinessInsights(treatments, [], { today: '2026-07-15' })
+
+    // 30,000 - 2 x 5,000 of cost, over one sale
+    expect(services.most_profitable[0]).toMatchObject({ frequency: 2, roi: 200, average_margin: 20000 })
+    expect(services.growth_opportunities[0]).toMatchObject({ average_margin: 20000 })
   })
 
   it('measures returning patients in a period without new ones', () => {

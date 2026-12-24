@@ -290,6 +290,7 @@ function calculateServiceInsights(
     cost: number;
     profit: number;
     frequency: number;
+    sales: number;
   }>();
 
   for (const treatment of treatments) {
@@ -300,6 +301,7 @@ function calculateServiceInsights(
       cost: 0,
       profit: 0,
       frequency: 0,
+      sales: 0,
     };
     const price = completedBilledRevenueCents(treatment);
     const cost = treatmentCostCents(treatment);
@@ -308,13 +310,16 @@ function calculateServiceInsights(
     entry.cost += cost;
     entry.profit += profit;
     entry.frequency += 1;
+    // A refunded treatment is not a sale: its cost is paid by the other ones
+    if (treatment.is_refunded !== true) entry.sales += 1;
     byService.set(treatment.service_id, entry);
   }
 
   const mostProfitable: ServicePerformance[] = Array.from(byService.entries())
+    .filter(([, stats]) => stats.profit > 0)
     .map(([service_id, stats]) => {
       const roi = stats.cost > 0 ? Math.round((stats.profit / stats.cost) * 1000) / 10 : null;
-      const averageMargin = stats.frequency ? Math.round((stats.profit / stats.frequency)) : 0;
+      const averageMargin = Math.round(stats.profit / Math.max(1, stats.sales));
       return { service_id, frequency: stats.frequency, roi, average_margin: averageMargin };
     })
     .sort((a, b) => (b.roi ?? Number.NEGATIVE_INFINITY) - (a.roi ?? Number.NEGATIVE_INFINITY))
@@ -324,9 +329,9 @@ function calculateServiceInsights(
     .filter(([, stats]) => stats.profit > 0)
     .map(([service_id, stats]) => ({
       service_id,
-      potential_revenue: Math.max(0, Math.round(stats.profit / Math.max(1, stats.frequency))),
+      potential_revenue: Math.max(0, Math.round(stats.profit / Math.max(1, stats.sales))),
       frequency: stats.frequency,
-      average_margin: stats.frequency ? Math.round(stats.profit / stats.frequency) : 0,
+      average_margin: Math.round(stats.profit / Math.max(1, stats.sales)),
     }))
     .sort((a, b) => b.average_margin - a.average_margin)
     .slice(0, 10);
