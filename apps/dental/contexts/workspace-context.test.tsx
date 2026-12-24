@@ -156,10 +156,16 @@ describe('WorkspaceProvider', () => {
 
   it('does not tell the server about a change that is no longer true', async () => {
     const sent: string[] = []
+    // The server answers when the test says so, and not after some milliseconds that a busy computer makes longer
+    let answer = () => {}
     api.on('POST /api/clinics', async ({ body, clinicId }) => {
       sent.push(`${body.clinicId} with ${clinicId}`)
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await new Promise<void>((resolve) => { answer = resolve })
       return { body: {} }
+    })
+    const answerAndWait = () => act(async () => {
+      answer()
+      await new Promise((resolve) => setTimeout(resolve, 60))
     })
     document.cookie = 'clinicId=north; path=/'
     const { result } = renderHook(useEverything, { wrapper })
@@ -169,15 +175,16 @@ describe('WorkspaceProvider', () => {
     for (const clinic of [CLINICS[1], CLINICS[0], CLINICS[1]]) {
       await act(async () => result.current.setCurrentClinic(clinic))
     }
-    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))))
+    await answerAndWait()
     expect(sent).toEqual(['south with south', 'south with south'])
+    await answerAndWait()
 
     // While this change waits for the one before, another tab takes the cookie.
     sent.length = 0
     await act(async () => result.current.setCurrentClinic(CLINICS[0]))
     await act(async () => result.current.setCurrentClinic(CLINICS[1]))
     document.cookie = 'clinicId=north; path=/'
-    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))))
+    await answerAndWait()
     expect(sent).toEqual(['north with north'])
   })
 
