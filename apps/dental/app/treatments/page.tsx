@@ -89,6 +89,8 @@ export default function TreatmentsPage() {
   if (!loading && !loadFailed && shownTotals !== totalsOf) setShownTotals(totalsOf)
 
   const filteredPatient = patients.find((patient) => patient.id === patientFilter)
+  // Until they are all here, not finding it says nothing
+  const knowsPatient = filteredPatient !== undefined || (patientFilter !== '' && !loadingOptions && !optionsFailed)
   const hasFilters = writeListState('', { ...listState, pageIndex: 0 }) !== ''
   const isFiltered = patientFilter !== '' || hasFilters
 
@@ -184,7 +186,7 @@ export default function TreatmentsPage() {
 
         <TreatmentTabs type={listState.type} onTypeChange={(type) => updateList({ type })} />
 
-        {filteredPatient && (
+        {knowsPatient && (
           <PatientBanner patient={filteredPatient} count={paginationReady && !loadFailed ? pagination.total : undefined} />
         )}
 

@@ -58,21 +58,34 @@ export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
   )
 }
 
-/** Whose treatments these are, when the list was opened from a patient. No `count` until it arrives */
-export function PatientBanner({ patient, count }: { patient: Patient; count: number | undefined }) {
+interface PatientBannerProps {
+  /** Missing when it is of another clinic, or somebody deleted it */
+  patient: Patient | undefined
+  /** Missing until it arrives */
+  count: number | undefined
+}
+
+/** Whose treatments these are, when the list was opened from a patient */
+export function PatientBanner({ patient, count }: PatientBannerProps) {
   const t = useTranslations()
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
-        {t('treatments.showingTreatmentsFor')}{' '}
-        <span className="font-semibold">{`${patient.first_name} ${patient.last_name ?? ''}`.trim()}</span>{' '}
-        {count !== undefined && <span className="text-muted-foreground">({count})</span>}
+        {patient ? (
+          <>
+            {t('treatments.showingTreatmentsFor')}{' '}
+            <span className="font-semibold">{`${patient.first_name} ${patient.last_name ?? ''}`.trim()}</span>{' '}
+            {count !== undefined && <span className="text-muted-foreground">({count})</span>}
+          </>
+        ) : t('treatments.patientNotHere')}
       </p>
-      <div className="flex w-full gap-2 sm:w-auto">
-        <Button asChild variant="outline" className="flex-1 px-4 text-xs sm:flex-none sm:text-sm">
-          <Link href={`/patients?view_id=${patient.id}`}>{t('treatments.viewPatient')}</Link>
-        </Button>
+      <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
+        {patient && (
+          <Button asChild variant="outline" className="flex-1 px-4 text-xs sm:flex-none sm:text-sm">
+            <Link href={`/patients?view_id=${patient.id}`}>{t('treatments.viewPatient')}</Link>
+          </Button>
+        )}
         <Button asChild variant="outline" className="flex-1 px-4 text-xs sm:flex-none sm:text-sm">
           <Link href="/treatments">{t('treatments.removeFilter')}</Link>
         </Button>
