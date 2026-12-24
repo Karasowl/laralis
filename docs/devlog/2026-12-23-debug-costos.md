@@ -12,7 +12,7 @@ La cadena es esta. Lo que se desgasta un activo cada mes se suma a los costos fi
 
 Se usó la aplicación como la usaría la doctora, en teléfono, tableta y laptop, con los cinco roles, en español y en inglés, en claro y en oscuro. Cada error se reprodujo antes de tocar nada. Si era una cuenta o una ruta, primero se escribió la prueba que fallaba y después el arreglo. Al final de cada arreglo se volvió a usar la pantalla.
 
-Quedaron corregidos 156 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
+Quedaron corregidos 163 errores, agrupados abajo por pantalla. Los nombres, precios y clínicas de los ejemplos son inventados.
 
 **Hay que desplegar Convex.** `apps/dental/convex/recurringExpenses.ts` cambió. La app nueva funciona con la versión publicada y la función nueva funciona con la app publicada, así que el orden no importa. Mientras no se despliegue siguen dos fallas de los gastos recurrentes: el día 31 se corre al pasar por un mes corto, y los meses creados solos pierden su vínculo con el costo fijo.
 
@@ -549,6 +549,24 @@ Quedaron corregidos 156 errores, agrupados abajo por pantalla. Los nombres, prec
 
 ## Activos, costos fijos y tiempo
 
+### Lo que se escribía para un consultorio podía guardarse en otro
+- **Qué se veía:** nada. Una persona con dos consultorios pierde el acceso a uno mientras tiene la pantalla abierta, guarda un costo fijo, y ese costo aparece en el otro.
+- **Causa:** cuando la clínica pedida ya no es de la persona, `lib/clinic.ts` contesta con otra de las suyas. Las rutas de costos guardaban ahí sin comparar.
+- **Qué cambió:** activos, costos fijos, tiempo, insumos, servicios, categorías y gastos comparan la clínica de la pantalla con la que resolvió el servidor. Si no es la misma, contestan que no tiene permiso y no guardan nada (`2587bcb`).
+- **Cómo se comprobó:** 18 pruebas, una por cada cosa que se crea. Nueve fallaban antes.
+
+### Una semana que nadie eligió cambiaba las metas por día
+- **Qué se veía:** una clínica que escribió 20 días al mes pasó a contar 27, de lunes a sábado. Con una meta de $120,000 al mes, lo que hay que ingresar por día bajaba de $6,000 a $4,444.44.
+- **Causa:** una migración antigua puso lunes a sábado en todas las filas. Desde que Tiempo devuelve la semana guardada, esa semana empezó a contar como si alguien la hubiera elegido.
+- **Qué cambió:** una fila antigua que conserva exactamente esa semana de fábrica cuenta los días que la persona escribió. En cuanto guarda su semana, manda la suya (`73f5d6e`).
+- **Cómo se comprobó:** prueba que fallaba, con el mismo contenido que dejó la migración, y guardando después solo la meta.
+
+### Un activo sin meses de vida bajaba el promedio de todos
+- **Qué se veía:** con un compresor de 36 meses, un sillón de 60 y un equipo antiguo sin meses, la vida útil promedio decía 32 meses. Son 48.
+- **Causa:** lo que no se sabe contaba como cero meses.
+- **Qué cambió:** el promedio usa solo los que tienen vida conocida (`bed3c42`). Salió al comprobar la lista de la zona de cálculo.
+- **Cómo se comprobó:** prueba que fallaba.
+
 ### El botón Guardar de Ajustar Configuración no hacía nada y las horas productivas salían mal
 - **Qué se veía:** Tocar Guardar no mandaba nada ni avisaba, así que no se podía cambiar el tiempo de trabajo. Los botones estaban en inglés, se leía time.min_hours_help, el texto de Actualizar Patrón se salía de su botón y al borrar los días para escribir 24 quedaba 024. Salían 141 horas y 8,460 minutos al mes, y 1,690 horas y 101,400 minutos al año. No aceptaba 7.5 horas.
 - **Causa:** Los días de la semana llegaban vacíos y la validación los rechazaba en un campo cuyo error no se enseña. Las horas se redondeaban y después se multiplicaban por 60. Cada tecla se convertía en número. La pantalla tenía su propia copia de las fórmulas.
@@ -736,6 +754,30 @@ Quedaron corregidos 156 errores, agrupados abajo por pantalla. Los nombres, prec
 - **Causa:** el trabajo diario se escribió antes de que existiera ese vínculo y nadie lo agregó.
 - **Qué cambió:** cada mes creado conserva el costo fijo, igual que ya conservaba la campaña y el insumo. **Vive en `convex/recurringExpenses.ts`, así que necesita desplegar Convex.**
 - **Cómo se comprobó:** prueba que fallaba y, en la aplicación, un gasto del 31 de octubre creó el del 30 de noviembre con su costo fijo. Correr el trabajo tres veces lo creó una sola.
+
+### Ligar un insumo al corregir una compra dejaba las existencias mal para siempre
+- **Qué se veía:** se registraba una compra sin insumo y después se le ponía "Anestesia, 2 cajas". Entraban 100 cartuchos. Al borrar ese gasto los 100 se quedaban, y el aviso de borrado no los mencionaba.
+- **Causa:** el gasto guardaba la marca "movió existencias" solo al crearse. Al agregar el insumo después, la marca seguía en falso.
+- **Qué cambió:** una misma pregunta, "¿esta compra está en las existencias?", la responden la ruta y el aviso. Ya no depende solo de la marca (`3a27dbb`).
+- **Cómo se comprobó:** cinco pruebas, dos fallaban antes. Los meses que crea un gasto recurrente siguen sin mover existencias.
+
+### Una compra que el servidor dejaba a la mitad quedaba así para siempre
+- **Qué se veía:** con la base de datos sin responder un instante, el gasto quedaba guardado sin sumar las existencias ni crear el equipo. Al tocar Guardar otra vez, la aplicación decía que ya estaba y no completaba lo que faltaba.
+- **Causa:** el gasto se guardaba primero, y repetirlo encontraba el gasto y terminaba ahí.
+- **Qué cambió:** el gasto se guarda al último. El equipo lleva un identificador que sale del gasto, y el insumo recuerda en `last_stock_expense_id` la última compra que se le sumó. Así, repetir completa lo que falta y nunca suma dos veces (`9a5d5b0`).
+- **Cómo se comprobó:** cuatro pruebas que cortan cada escritura por turno, repiten la compra y revisan que quede un gasto, un equipo y las existencias correctas. También con dos toques a la vez.
+
+### Corregir la fecha o la frecuencia de un gasto recurrente podía saltarse meses o crear meses viejos
+- **Qué se veía:** se movía a mano la fecha de un mes ya creado y el siguiente se corría con él. Un gasto anual corregido de enero a marzo seguía cobrando en enero. Uno marcado por error como mensual, al pasarlo a anual, se saltaba un año.
+- **Causa:** la siguiente fecha se calculaba desde la última copia creada, aunque la persona la hubiera movido.
+- **Qué cambió:** con la misma frecuencia manda la fecha que ya estaba pendiente. Un anual mueve sus próximos años lo mismo que se movió su fecha, y uno que cambia de frecuencia sigue en el primer aniversario. Un recurrente antiguo sin fecha pendiente ya no crea de golpe todos sus meses pasados (`5a5afa6`).
+- **Cómo se comprobó:** ocho pruebas, cinco fallaban antes, con cambios de año y meses cortos.
+
+### Un año escrito sin el siglo inflaba el plan de "Todo el tiempo"
+- **Qué se veía:** con un gasto antiguo fechado en el año 0026, el plan sumaba dos mil años de costos fijos.
+- **Causa:** el plan empezaba en la fecha del primer gasto, fuera la que fuera.
+- **Qué cambió:** se ignoran las fechas que no son de este siglo. El formulario ya no deja escribirlas (`c974585`).
+- **Cómo se comprobó:** prueba nueva que fallaba.
 
 ### Un gasto mensual del día 31 se quedaba para siempre en el 28
 - **Qué se veía:** Un gasto que se repite cada mes el día 31 pasaba al 28 en febrero, y desde ahí todos los meses siguientes salían con día 28.
@@ -1038,57 +1080,51 @@ Un documento del proyecto dice que al completar un tratamiento bajan las existen
 - **Opción B:** que las existencias se sigan escribiendo a mano, y corregir el documento.
 - **Recomiendo A, como trabajo aparte.** Sin eso el aviso de "queda poco" solo sirve si alguien cuenta el cajón. Es una función nueva y toca datos, por eso no se hizo aquí.
 
-### 12. Insumos que cuestan menos de un centavo por pieza
-La aplicación redondea al centavo lo que cuesta una pieza y después multiplica. Una bolsa de 1,000 torundas de $45.00 da 4.5 centavos por pieza, que se vuelven 5. Veinte torundas cuentan como $1.00 y cuestan $0.90. Con una caja de 100,000 piezas de $189.90 la pieza cuenta como $0.00.
-- **Opción A:** guardar la fracción y redondear al final. Los costos se mueven unos centavos.
-- **Opción B:** dejarlo como está.
-- **Recomiendo A.** La hoja de cálculo no redondea en medio. La cuenta vive en `lib/calc/variable.ts`, de la zona calculo.
-
-### 13. Cuándo avisar que queda poco de un insumo
+### 12. Cuándo avisar que queda poco de un insumo
 Con un mínimo de 10 guantes, la pantalla avisa cuando quedan 10. Un documento del proyecto dice que avisa cuando quedan 9.
 - **Opción A:** avisar al llegar al mínimo, como hoy.
 - **Opción B:** avisar cuando baje del mínimo.
 - **Recomiendo A** y corregir el documento. Avisar un poco antes le da tiempo de comprar.
 
-### 14. Con qué comparar el aviso de presupuesto del mes
+### 13. Con qué comparar el aviso de presupuesto del mes
 La aplicación reparte el plan del mes por días. Un consultorio planea $33,750.50 de costos fijos en diciembre. El día 1 paga la renta de $18,500 y el 15 los sueldos de $15,000. Lleva $33,500, menos que el plan del mes. El 23 de diciembre la aplicación calcula que a esa fecha tocaban $25,040.69 y avisa "33.8% por encima del presupuesto".
 - **Opción A:** comparar con lo que toca hasta hoy, como ahora. Avisa pronto y da falsas alarmas, porque la renta y los sueldos se pagan de golpe.
 - **Opción B:** comparar con el plan de todo el mes. Avisa solo cuando de verdad se pasó.
 - **Recomiendo B.** Un aviso que sale casi cada mes deja de leerse.
 
-### 15. Corregir o borrar el gasto con el que se compró un equipo
+### 14. Corregir o borrar el gasto con el que se compró un equipo
 Un compresor de $12,000 a 5 años se registra como gasto y aparece en Activos con $200 de desgaste al mes. Si después el gasto se corrige a $10,000 o se borra, en Activos sigue el compresor de $12,000 y sigue sumando $200 al costo por minuto.
 - **Opción A:** dejarlos separados y avisar, al corregir o borrar el gasto, que el equipo sigue en Activos.
 - **Opción B:** cambiar o borrar también el equipo.
 - **Recomiendo A.** El equipo pudo corregirse a mano, y borrarlo sin que la persona lo vea cambia sus costos.
 
-### 16. Volver a activar un gasto recurrente que estaba cancelado
+### 15. Volver a activar un gasto recurrente que estaba cancelado
 Un gasto mensual de $500 del 15 de agosto se cancela, y en diciembre se activa otra vez. La aplicación crea septiembre, octubre, noviembre y diciembre, $2,000 que quizá nunca se pagaron.
 - **Opción A:** crear los meses en que estuvo parado, como ahora. Sirve a quien lo canceló por error.
 - **Opción B:** seguir desde la próxima fecha, el 15 de enero. Un gasto nuevo con fecha pasada seguiría creando sus meses.
 - **Recomiendo B.** Cancelar casi siempre quiere decir que esos meses no se pagaron.
 
-### 17. Cuántas quincenas tiene un año
+### 16. Cuántas quincenas tiene un año
 Un sueldo de $5,000 por quincena se cuenta hoy como un pago cada 14 días, 26 al año, y suma $10,833.33 al mes. En México la quincena se paga el 15 y el último día del mes, 24 al año, y serían $10,000.00. Con 8,448 minutos de trabajo la diferencia es de 10 centavos por minuto.
 - **Opción A:** dejar 26 pagos.
 - **Opción B:** usar 24 pagos. Lo ya guardado no cambia, porque se guarda el monto del mes.
-- **Recomiendo B.** La palabra que lee la persona es "Quincenal".
+- **Recomiendo B.** La palabra que lee la persona es "Quincenal". La zona de cálculo llegó a lo mismo.
 
-### 18. Productividad menor de 50% o mayor de 95%
+### 17. Productividad menor de 50% o mayor de 95%
 La ventana de Tiempo acepta de 50 a 95%. Un consultorio que empieza puede estar en 40%. Con $35,850.50 de costos, 22 días y 8 horas, el minuto cuesta $8.49 con 40% y $6.79 con 50%. Obligarlo a poner 50 le hace creer que una limpieza de 45 minutos cuesta $76 menos de lo real.
 - **Opción A:** dejar los límites.
 - **Opción B:** aceptar de 10 a 100% y avisar cuando el número sea raro.
 - **Recomiendo B.**
 
-### 19. Días del mes y días de la semana que no coinciden
+### 18. Días del mes y días de la semana que no coinciden
 En la misma ventana se escribe cuántos días se trabaja al mes y se marcan los días de la semana. Una dentista escribe 22 y marca lunes, miércoles y viernes, que son 13 al mes. El costo por minuto usa 22 y sale $4.24. Con 13 serían $7.18. El punto de equilibrio usa los días marcados.
 - **Opción A:** dejarlo así.
 - **Opción B:** avisar cuando no coinciden.
 - **Opción C:** sacar el número de los días marcados y quitar el campo.
 - **Recomiendo B.** Avisa del error sin mover los costos de nadie.
 
-### 20. Eliminar un equipo que se compró desde un gasto
-Al eliminar en Activos el compresor de la decisión 15, desaparece su desgaste del mes y el gasto de $12,000 se queda, apuntando a un equipo que ya no existe. La base anterior no lo permitía.
+### 19. Eliminar un equipo que se compró desde un gasto
+Al eliminar en Activos el compresor de la decisión 14, desaparece su desgaste del mes y el gasto de $12,000 se queda, apuntando a un equipo que ya no existe. La base anterior no lo permitía.
 - **Opción A:** permitirlo, como hoy.
 - **Opción B:** impedirlo y explicar por qué.
 - **Opción C:** permitirlo y quitar también el enlace en el gasto.
@@ -1104,17 +1140,21 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 - **El correo y la contraseña pueden quedar escritos en la dirección.** `components/auth/AuthForm.tsx:48`. Si la persona entra a su cuenta antes de que terminen de cargar los programas de la página, el navegador manda el formulario por su cuenta y los datos van a la dirección, al historial y a los registros del servidor. Reproducir: retrasar los archivos de `/_next/static/chunks`, escribir datos inventados en `/auth/login` y tocar Enter. Propuesta: agregar `method="post"`. Revisar también `/auth/reset-password` y `/auth/convex-reset-password`. (configuracion)
 - **Una petición que nombra una clínica ajena no se niega.** `lib/clinic.ts:237-263`. Contesta en silencio con la clínica guardada en el navegador, para leer y para guardar. No enseña datos ajenos, pero guarda en un lugar que la petición no pidió. Reproducir: `GET /api/supplies?clinicId=` con un identificador inventado contesta 200. Propuesta: contestar 403 cuando la persona no tiene acceso a la que nombró. (configuracion)
 - **Crear un paciente desde un tratamiento nuevo guarda también el tratamiento**, con el paciente que estaba elegido antes y marcado como pagado. `components/ui/form-modal.tsx:71-81`. El envío de la ventana pequeña llega también al formulario de atrás. Reproducir: en Tratamientos, Agregar, elegir a Ana y Extracción, abrir otra vez Paciente, crear a Berta y tocar Crear. Salen dos peticiones, la de Berta y un tratamiento de Ana por $1,050.00 pagado. Propuesta: `e.stopPropagation()` después de `e.preventDefault()` en `handleSubmit`. En costos ya se evitó pantalla por pantalla. (base-visual)
+- **Un tratamiento nuevo guarda para siempre un costo por minuto equivocado cuando la clínica tiene equipos importados.** `app/api/treatments/route.ts:77-97` y `:592-601`, que se usa en la 239 y se guarda en la 299 y la 310. Tiene su propia cuenta. Un sillón de $120,000 a 5 años, restaurado desde un respaldo, llega con `depreciation_years` y sin `depreciation_months` (`lib/export/importer.ts:485-493`), y se cobra entero cada mes. Medido: guarda $16.93 por minuto y son $1.56. Con un equipo comprado desde un gasto antiguo guarda $1.30. Propuesta: usar `readFixedCostPerMinuteCents` de `app/api/services/clinic-costs.ts`, que es la cuenta que ya enseñan Tiempo y Servicios, y que el importador guarde `depreciation_months = depreciation_years * 12`. (pacientes, y configuracion por el importador)
 - `app/api/public/book/route.ts:544`. **Los pacientes no pueden reservar los servicios que se crearon en la aplicación desde que guarda en Convex.** La página los ofrece y al enviar contesta 400, porque les falta la marca `is_active`. Los nuevos ya se guardan con ella (`d79a134`). Los que ya existen siguen rechazados. Propuesta: rechazar solo cuando `service.is_active === false`. (pacientes)
 - `hooks/use-treatments.ts:273-316` y `app/treatments/page.tsx:440-451,776`. **Un tratamiento guardado justo después de crear su servicio con el asistente rápido sale con precio $0.00 y 30 minutos**, aunque el servicio quedó bien. Lee la lista vieja de servicios. Propuesta: usar lo que devuelve `await servicesApi.get()`. (pacientes)
 - `components/layouts/MobileHeader.tsx:27-48`, con el logo de `AppLayout.tsx:101-116`. **A 320 y 360 de ancho el botón del menú queda fuera de la pantalla** y el teléfono no tiene otra navegación. A 390 sale cortado. Reproducir: cualquier pantalla a 360 con un espacio y una clínica que sumen unas 25 letras, el botón va de 370 a 414. Propuesta probada en el navegador: `min-w-0 flex-1 overflow-hidden` en la caja del logo, `shrink-0` en la de los botones y `min-w-0` en el enlace. Sus nombres para lector de pantalla están en inglés. (base-visual)
 - `contexts/workspace-context.tsx:272-276,440-460`. **Con mala señal, si falla una sola vez la lista de espacios de trabajo, la aplicación cree que la persona no tiene clínica y la manda a la bienvenida que ofrece crear una.** Reproducir: con la sesión iniciada abrir `/expenses` y cortar la primera petición a `/api/workspaces?list=true`. Propuesta: redirigir solo cuando el servidor contestó una lista vacía, y si falló mostrar un botón para intentar de nuevo. (configuracion)
+
+### Al juntar esta rama con la de cálculo
+
+Se hizo una copia aparte con las dos (`993b56c` y esta), sin unir las ramas. No hay choques de texto. Pasan las 565 pruebas cortas de costos y la revisión de tipos no trae errores nuevos. Los ocho puntos de su lista que caen en archivos de costos se repitieron en la aplicación: siete ya salían bien aquí, y el de las quincenas es una decisión, la 16 de abajo. Quedan dos cuentas iguales con distinto nombre, `summarizeAssets` aquí y `calculateTotalMonthlyDepreciation` allá, que dan el mismo número si antes se leen los nombres antiguos.
 
 ### base-visual
 
 - `components/ui/select-with-create.tsx:192-241` y `category-select.tsx`. En el teléfono la lista de categorías queda cortada. A 360x740 "Otros" y "Nueva categoría" quedan debajo de la pantalla y solo se llega escribiendo en el buscador. Es la misma causa que la de servicios, más abajo.
 - `components/ui/ConfirmDialog.tsx:65`. Un doble clic en confirmar lo manda dos veces mientras el cuadro se cierra. Propuesta: empezar `handleConfirm` con `if (!open) return`. En costos ya se evitó desde las pantallas.
 - `components/ui/summary-cards.tsx:45`. Cuatro tarjetas a 1024 junto al menú cortan montos de más de un millón. Propuesta: `lg:grid-cols-2 xl:grid-cols-4`.
-- `lib/format.ts:21`. Los montos negativos salen como $-33,750.50. Propuesta: el signo antes, -$33,750.50.
 - `app/styles/base.css:174-178`. En modo oscuro todos los botones se ponen grises al pasar el ratón, también el azul de guardar y el rojo de eliminar. En el teléfono se quedan grises después de tocarlos. Propuesta: aplicar la regla solo a botones sin color propio y dentro de `@media (hover: hover)`.
 - `components/ui/date-range-picker.tsx:114-128,163`. Con la aplicación en inglés el calendario sale en español. A 1280x800 el panel se sale por arriba y se corta "Hoy". "Todo el tiempo" y "Este año" terminan hoy y esconden lo que tiene fecha posterior. En Gastos ya se compensó. Propuesta: leer el idioma con `useLocale`, no mandar fecha final en "Todo el tiempo" y limitar el alto.
 - `components/ui/form-field.tsx:314`. "No options available" está fijo en inglés. `messages/es.json:130`: "Jovenes" no lleva acento.
@@ -1158,10 +1198,8 @@ No se tocaron. Cada uno trae dónde está, cómo se reproduce y qué cambio se p
 
 ### calculo
 
-- **Los equipos comprados desde un gasto antes de esta rama no suman en todas partes.** Se guardaron con otros nombres (`acquisition_cost_cents`, `useful_life_years`). Activos, Costos fijos, Tiempo y Servicios ya los leen. Falta en `app/api/treatments/route.ts:86-89`, `app/api/time/cost-per-minute/route.ts:26-30,91-94`, `app/api/equilibrium/route.ts:76-80`, `app/api/analytics/profit-analysis/route.ts:112-116`, `lib/ai/ClinicSnapshotService.ts:740-752` y `lib/ai/data-tools/catalog.ts:148-155`. Un equipo de $240,000 a 5 años mueve el minuto de $4.24 a $4.72. Propuesta: `summarizeAssets(rows.map(normalizeAssetRecord))` de `app/api/assets/asset-record.ts`.
-- `lib/calc/dates.ts:361-366`. Actualizar Patrón, en Tiempo, cuenta tratamientos y no días. Un solo sábado con 5 pacientes en dos meses queda como día de trabajo. Propuesta: contar fechas distintas por día de la semana.
-- `app/api/time/cost-per-minute/route.ts:81`, `app/api/treatments/route.ts:90`, `app/api/equilibrium/route.ts:83`, `app/api/reports/summary/route.ts:271` y `lib/ai/ClinicSnapshotService.ts:329,581-626`. Leen `work_days` antes que `working_days_per_month`. Con horarios guardados desde la aplicación toman el número viejo. La primera contesta $22.59 por minuto cuando el correcto es $5.21. Propuesta: `working_days_per_month ?? work_days`, como en `app/api/services/clinic-costs.ts`.
-- `lib/calc/variable.ts`. El costo por porción se redondea al centavo antes de multiplicarlo. Una bolsa de 1,000 torundas de $45.00 cuenta como 5 centavos cada una en lugar de 4.5, y una caja de 100,000 piezas de $189.90 cuenta como $0.00. Lo mismo el costo por minuto. Propuesta: guardar la fracción y redondear al final.
+- **Los equipos importados o comprados desde un gasto antiguo cuentan $0 en las pantallas de análisis.** Los primeros guardan los años en `depreciation_years`, y los segundos se llaman `acquisition_cost_cents` y `useful_life_years`. Activos, Costos fijos, Tiempo y Servicios ya los leen. En la rama de cálculo (`993b56c`) los pasan sin leer `app/api/equilibrium/route.ts:78`, `app/api/time/cost-per-minute/route.ts:29`, `app/api/analytics/break-even/route.ts:139` y `app/api/analytics/profit-analysis/route.ts:149,163`. Lo mismo en `lib/ai/ClinicSnapshotService.ts:740-758`, `lib/ai/actions/pricing-actions.ts:485-489`, `lib/ai/actions/analytics-actions.ts:114-118` y `lib/ai/data-tools/catalog.ts:148-155`. Un equipo de $240,000 a 5 años mueve el minuto de $4.24 a $4.72 en Servicios y deja el punto de equilibrio igual. Propuesta: `calculateTotalMonthlyDepreciation(rows.map(normalizeAssetRecord))`, con `normalizeAssetRecord` de `app/api/assets/asset-record.ts`.
+- `app/api/treatments/route.ts:90` y `lib/ai/ClinicSnapshotService.ts:329,581-626`. Leen `work_days` antes que `working_days_per_month`. Con horarios guardados desde la aplicación toman el número viejo. Propuesta: `readWorkSchedule` de `lib/calc/time-settings.ts`, que está en la rama de cálculo.
 - `lib/calc`: `calculateRequiredMargin` contesta 0 cuando el precio está por debajo del costo, así que una pérdida se lee como "sin ganancia". `calculateDiscountAmount` toma el descuento fijo en centavos y la aplicación lo guarda en pesos.
 - `components/pricing/service-price.ts` tiene las reglas de descuento y recargo de la zona, con pruebas. Podría vivir en `lib/calc`.
 
@@ -1224,6 +1262,22 @@ Pruebas de la zona: `npx vitest run app/api/services app/api/supplies app/api/as
 - No hay migraciones ni se reescribió ningún dato guardado. Los tratamientos conservan el precio y el costo del día en que se hicieron.
 - Cada error va en su propio commit, así que se puede revertir uno sin tocar los demás. Los que cambian cómo se guardan los datos o quién puede entrar van separados de los de pantalla.
 - Las ramas de Supabase que siguen en las rutas quedaron como estaban.
+
+## Límites conocidos
+
+- Si la base de datos falla justo entre las existencias y el gasto al corregir o borrar una compra, repetir la corrección mueve las existencias dos veces. Registrar una compra ya no tiene ese problema. Para cerrarlo hace falta una sola función de Convex que haga las dos cosas.
+- Dos compras del mismo insumo en el mismo instante, desde dos aparatos, pueden perder un cambio de existencias. Es la misma causa.
+- Si la respuesta de un guardado se pierde y la persona corrige el dato antes de repetir, quedan dos renglones, el primero y el corregido. Los dos se ven en la lista. Si repite sin corregir, queda uno.
+- Sin conexión, al eliminar o editar desde una lista el aviso todavía dice "Failed to fetch". Sale de `hooks/use-swr-crud.ts`, de otra zona.
+- Datos guardados antes de `5439d85` pueden traer una categoría llamada "[object Object]". No se reescribió nada guardado, se renombra o se borra desde Gestionar categorías.
+- No se probó en un teléfono físico, en Safari ni con un teclado real en pantalla. Se usó Chrome con esos tamaños.
+
+## Nota para el esquema
+
+`docs/database` lo comparten las 8 ramas y no se tocó. Falta agregar allí dos campos nuevos y opcionales. No necesitan migración ni desplegar Convex.
+
+- `categories.replaces_id`: la copia propia que hace un consultorio al renombrar una categoría que viene con Laralis apunta con él a la original.
+- `supplies.last_stock_expense_id`: la última compra que se sumó a las existencias de ese insumo. Sirve para que repetir una compra que quedó a medias no la sume dos veces.
 
 ## Código sin uso que se encontró
 
