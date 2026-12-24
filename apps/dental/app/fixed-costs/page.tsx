@@ -9,6 +9,7 @@ import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { useAccess } from '@/components/pricing/use-access'
+import { useScreenClinic } from '@/components/pricing/use-screen-clinic'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,6 @@ import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
@@ -30,7 +30,6 @@ const showAmount = (cents: number | null) => (cents === null ? NO_VALUE : format
 export default function FixedCostsPage() {
   const t = useTranslations()
   const tSetup = useTranslations('setupWizard')
-  const { currentClinic } = useCurrentClinic()
   const { workspace } = useWorkspace()
   const router = useRouter()
   const { allowed, loading: permissionsLoading } = useAccess()
@@ -46,7 +45,7 @@ export default function FixedCostsPage() {
     updateFixedCost,
     deleteFixedCost,
     retry,
-  } = useFixedCosts({ clinicId: currentClinic?.id, withAssets: true })
+  } = useFixedCosts({ clinicId: useScreenClinic()?.id, withAssets: true })
 
   const formDialog = useItemDialog<FixedCost>()
   const deleteDialog = useItemDialog<FixedCost>()

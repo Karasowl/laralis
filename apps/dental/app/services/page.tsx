@@ -9,12 +9,12 @@ import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
 import { useAccess } from '@/components/pricing/use-access'
+import { useScreenClinic } from '@/components/pricing/use-screen-clinic'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCategories } from '@/hooks/use-categories'
-import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { useServices, type Service } from '@/hooks/use-services'
 import { useRequirementsGuard } from '@/lib/requirements/useGuard'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
@@ -35,8 +35,7 @@ export default function ServicesPage() {
   const tCommon = useTranslations('common')
   const router = useRouter()
   const { workspace } = useWorkspace()
-  const { currentClinic } = useCurrentClinic()
-  const clinicId = currentClinic?.id
+  const clinicId = useScreenClinic()?.id
   const { allowed, loading: loadingPermissions } = useAccess()
   const canCreate = allowed('services.create')
   const canEdit = allowed('services.edit')
