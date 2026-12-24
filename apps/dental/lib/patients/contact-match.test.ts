@@ -77,6 +77,14 @@ describe('findPatientByContact', () => {
       expect(among(family, 'Ana López')).toMatchObject({ last_name: 'López' })
     })
 
+    it('counts a last name as many times as it is written', () => {
+      expect(isKnown('Ana', 'López López', 'Ana Ruiz López')).toBe(false)
+      expect(isKnown('Ana', 'Ruiz López', 'Ana López López')).toBe(false)
+      expect(isKnown('Ana', 'López López', 'Ana López')).toBe(true)
+      const family: Array<[string, string]> = [['Ana', 'López López'], ['Ana', 'Ruiz López']]
+      expect(among(family, 'Ana Ruiz López')).toMatchObject({ last_name: 'Ruiz López' })
+    })
+
     it('takes nobody when it could be two of them', () => {
       expect(among([['Ana', 'López Ruiz'], ['Ana', 'Ruiz Mora']], 'Ana')).toBeNull()
     })

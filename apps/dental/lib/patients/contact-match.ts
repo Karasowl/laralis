@@ -30,6 +30,16 @@ function nameWords(...names: Array<string | null | undefined>): string[] {
   return names.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean)
 }
 
+/** Each word counts once: López López is not inside Ruiz López */
+function areAllIn(words: string[], others: string[]): boolean {
+  const left = [...others]
+  return words.every((word) => {
+    const place = left.indexOf(word)
+    if (place >= 0) left.splice(place, 1)
+    return place >= 0
+  })
+}
+
 /**
  * Whether that name is the one of the patient, maybe with fewer words: "Ana López" is Ana López
  * Ruiz, and Ana Martínez López is not. A last name alone says nobody in the family.
@@ -38,7 +48,7 @@ export function answersTo(patient: PatientRecord, name: string): boolean {
   const asked = nameWords(name)
   const known = nameWords(patient.first_name, patient.last_name)
   const [shorter, longer] = asked.length < known.length ? [asked, known] : [known, asked]
-  return shorter.every((word) => longer.includes(word)) &&
+  return areAllIn(shorter, longer) &&
     nameWords(patient.first_name).some((word) => asked.includes(word))
 }
 
