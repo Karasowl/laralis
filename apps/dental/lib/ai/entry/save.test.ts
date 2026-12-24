@@ -21,12 +21,12 @@ describe('entryRequest', () => {
     expect(body).toEqual({ name: 'Limpieza', est_minutes: 40, original_price_cents: 90_000, clinic_id: 'c1' })
   })
 
-  it('saves a treatment with the price and the cost of its service', () => {
+  it('saves a treatment with the price and the cost of its service, and leaves to the server what is owed', () => {
     const detail = { price_cents: 150_000, variable_cost_cents: 2_500, total_cost_cents: 100_000, est_minutes: 45 }
     const treatment = { patient_id: { value: 'p1', label: 'Ana' }, service_id: { value: 's1', detail }, treatment_date: { value: '2026-12-23' } }
     expect(entryRequest('treatment', treatment, clinic).body).toEqual({
       patient_id: 'p1', service_id: 's1', treatment_date: '2026-12-23', clinic_id: 'c1',
-      minutes: 45, price_cents: 150_000, amount_paid_cents: 150_000, variable_cost_cents: 2_500, margin_pct: 50,
+      minutes: 45, price_cents: 150_000, variable_cost_cents: 2_500, margin_pct: 50,
     })
     expect(entryRequest('treatment', { ...treatment, minutes: { value: 60 } }, clinic).body.minutes).toBe(60)
   })

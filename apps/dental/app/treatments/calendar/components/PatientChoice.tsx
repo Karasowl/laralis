@@ -46,7 +46,7 @@ export const PatientChoice = forwardRef<HTMLFieldSetElement, PatientChoiceProps>
             value={value === null ? NEW : value ?? ''}
             onChange={(next) => onChange(next === NEW ? null : next)}
             error={isMissing ? t('needed') : undefined}
-            className="[&_p]:whitespace-pre-line [&_p]:[overflow-wrap:anywhere] [&_button>div>div:first-child]:shrink-0"
+            className="[&_p]:whitespace-pre-line [&_p]:[overflow-wrap:anywhere]"
           />
         </div>
       </fieldset>

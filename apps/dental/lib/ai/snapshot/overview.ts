@@ -99,7 +99,8 @@ function appointments(treatments: Row[], from: string): Appointment[] {
       status: String(row.status || 'scheduled'),
       refunded: Boolean(row.is_refunded),
       price_cents: Number(row.price_cents) || 0,
-      paid_cents: Number(row.amount_paid_cents) || (row.is_paid ? Number(row.price_cents) || 0 : 0),
+      // A cancelled one is marked as paid because it owes nothing, not because somebody paid it
+      paid_cents: Number(row.amount_paid_cents) || (row.is_paid && row.status !== 'cancelled' ? Number(row.price_cents) || 0 : 0),
     }))
 }
 

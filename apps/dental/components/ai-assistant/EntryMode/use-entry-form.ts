@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { mutate } from 'swr'
+import type { SameNamePatient } from '@/app/api/patients/errors'
 import { buildEntityContext, getEntityFields, validateEntityData, type EntityType } from '@/lib/ai/contexts/EntityContextBuilder'
 import { entryRequest, type EntryData } from '@/lib/ai/entry/save'
 import type { LaraClinic } from '../types'
@@ -61,6 +62,8 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
   const [draft, setDraft] = useState('')
   const [reading, setReading] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  /** Who already has the name of this patient, until the person says whether it is somebody else */
+  const [sameName, setSameName] = useState<SameNamePatient[] | null>(null)
   const request = useRef<AbortController | null>(null)
   // The state changes on the next render, and two quick taps arrive before it
   const busy = useRef(false)
@@ -92,6 +95,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
       setDraft('')
       setReading(false)
       setProblem(null)
+      setSameName(null)
       setMessages(next ? [message('assistant', t('start', { entity: tEntities(next) }))] : [])
     },
     [t, tEntities]
@@ -106,6 +110,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
 
   const showPreview = () => {
     setProblem(null)
+    setSameName(null)
     setStep('preview')
   }
 
@@ -176,7 +181,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     }
   }
 
-  const save = async () => {
+  const send = async (answer?: { allow_same_name: true }) => {
     if (!entity || busy.current) return
     const plain = Object.fromEntries(Object.entries(data).map(([name, entry]) => [name, entry?.value]))
     const wrong = missing.length > 0 ? missing.map(({ name }) => name) : validateEntityData(entity, plain).errors
@@ -187,10 +192,10 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     busy.current = true
     setStep('saving')
     setProblem(null)
-    const fail = (key: string) => {
+    const fail = (key: string | null) => {
       busy.current = false
       setStep('preview')
-      setProblem(t(`problems.${key}`))
+      setProblem(key && t(`problems.${key}`))
     }
 
     requestId.current ??= crypto.randomUUID?.()
@@ -199,6 +204,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
       workspaceId: clinic.workspace_id,
       requestId: requestId.current,
     })
+    Object.assign(body, answer)
     try {
       if (entity === 'timeSetting') Object.assign(body, await restOfSchedule(url))
     } catch (error) {
@@ -212,8 +218,11 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
         body: JSON.stringify(body),
       })
       if (!response.ok) {
-        console.error('[Lara entry] Not saved:', response.status, await response.text())
-        return fail(rejection(response.status))
+        const refused = await response.json().catch(() => null)
+        const others: SameNamePatient[] | null = refused?.data?.same_name ?? null
+        setSameName(others)
+        if (!others) console.error('[Lara entry] Not saved:', response.status, refused)
+        return fail(others ? null : rejection(response.status))
       }
       busy.current = false
       setStep('saved')
@@ -238,6 +247,7 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     draft,
     reading,
     problem,
+    sameName,
     missing,
     setDraft,
     setProblem,
@@ -247,7 +257,8 @@ export function useEntryForm(clinic: LaraClinic, format: ValueFormat['format']) 
     next,
     goTo,
     showPreview,
-    save,
+    save: () => send(),
+    saveAsAnother: () => send({ allow_same_name: true }),
   }
 }
 

@@ -12,6 +12,7 @@ import { useVisibleArea } from '../use-visible-area'
 import { EntityFlow, plainButton } from './EntityFlow'
 import { EntitySelector } from './EntitySelector'
 import { EntryPreview } from './EntryPreview'
+import { EntrySameName } from './EntrySameName'
 import { useEntryForm } from './use-entry-form'
 import { useValueFormat } from './use-value-format'
 
@@ -90,6 +91,7 @@ export function EntryAssistant({ open, onClose, clinic, can, returnFocus }: Entr
         </div>
       )
     }
+    if (form.sameName) return <EntrySameName form={form} others={form.sameName} canSeePatients={can('patients.view')} />
     return step === 'asking' ? (
       <EntityFlow form={form} format={format} short={short} onCancel={cancel} />
     ) : (

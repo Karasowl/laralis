@@ -35,7 +35,6 @@ function treatmentBody(plain: Record<string, unknown>, service: Record<string, u
     ...plain,
     minutes: plain.minutes ?? service.est_minutes,
     price_cents: price,
-    amount_paid_cents: price,
     variable_cost_cents: Number(service.variable_cost_cents) || 0,
     margin_pct:
       price > 0 && cost > 0 ? Math.max(0, Math.round(calculateRequiredMargin(cost, price) * 1000) / 10) : DEFAULT_MARKUP_PCT,

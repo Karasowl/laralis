@@ -50,6 +50,22 @@ describe('the inbox on Convex', () => {
     expect(fakeConvex.rows('patients').filter((row) => row.clinic_id === 'clinic')).toHaveLength(1)
   })
 
+  it('makes one patient when it is asked twice at once, and another one after that one is deleted', async () => {
+    const id = '0b6f7a52-3c1d-4e8f-9a2b-5d4c3b2a1f00'
+    const person = { firstName: 'Eva', lastName: 'Ruiz', allowSameName: true }
+    const ours = () => fakeConvex.rows('patients').filter((row) => row.clinic_id === 'clinic').map((row) => row.id)
+    fakeConvex.seed('inbox_conversations', [{ id, clinic_id: 'clinic', lead_id: 'l1', status: 'pending' }])
+    const seen = await read(id)
+    await Promise.all([convertLead(seen, person), convertLead(seen, person)])
+    const [first, ...others] = ours()
+    expect(others).toEqual([])
+    expect(await read(id)).toMatchObject({ patient_id: first })
+
+    await fakeConvexServer.deleteConvexDocumentByLegacyId('patients', String(first))
+    expect(await convertLead(await read(id), person)).toMatchObject({ alreadyLinked: false })
+    expect(ours()).toEqual([expect.not.stringMatching(String(first))])
+  })
+
   it('can be tried again when the connection drops, and keeps what arrived meanwhile', async () => {
     const seen = await read()
     fakeConvex.failOnBatch(1)
@@ -69,8 +85,8 @@ describe('the inbox on Convex', () => {
 
   it('does not repeat a patient that already exists', async () => {
     fakeConvex.seed('patients', [{ id: 'p1', clinic_id: 'clinic', first_name: 'Eva', last_name: 'Ruiz', email: 'EVA@laralis.test' }])
-    expect(await convertLead(await read(), { firstName: 'Otra' })).toMatchObject({ duplicate: 'DUPLICATE_PATIENT_EMAIL' })
-    expect(await convertLead(await read(), { firstName: 'eva', lastName: 'RUIZ', email: 'x@laralis.test' })).toMatchObject({ duplicate: 'DUPLICATE_PATIENT_NAME' })
+    expect(await convertLead(await read(), { firstName: 'Otra' })).toMatchObject({ duplicate: { code: 'DUPLICATE_PATIENT_EMAIL' } })
+    expect(await convertLead(await read(), { firstName: 'eva', lastName: 'RUIZ', email: 'x@laralis.test' })).toMatchObject({ duplicate: { code: 'DUPLICATE_PATIENT_NAME' } })
   })
 
   it('takes the conversation of whoever answers, and keeps why an answer did not go out', async () => {

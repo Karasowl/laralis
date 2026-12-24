@@ -27,7 +27,7 @@ describe('the windows that ask', () => {
   const screenWith = (asking: PendingChange | null) => (
     <SWRConfig value={{ provider: () => new Map() }}>
       <FormModal open onOpenChange={vi.fn()} title="the form" onSubmit={vi.fn()}>fields</FormModal>
-      <ChangeWindows isOverForm asking={asking} onClose={vi.fn()} onAnswer={vi.fn()} />
+      <ChangeWindows asking={asking} onClose={vi.fn()} onAnswer={vi.fn()} />
     </SWRConfig>
   )
 

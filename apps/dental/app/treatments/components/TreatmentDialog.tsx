@@ -351,7 +351,7 @@ export function TreatmentDialog({
         />
       </FormModal>
 
-      <ChangeWindows isOverForm asking={asking} onClose={stopAsking} onAnswer={answer} />
+      <ChangeWindows asking={asking} onClose={stopAsking} onAnswer={answer} />
       <SameNameDialog {...sameName} />
       {question}
     </>
