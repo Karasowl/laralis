@@ -49,36 +49,37 @@ export function useWindowFocus(isOpen: boolean) {
 export function useReturnFocus(isOpen: boolean) {
   useBackButton(isOpen)
   const opener = useRef<HTMLElement | null>(null)
-  const nextRow = useRef<HTMLElement | null>(null)
+  const menus = useRef<(HTMLElement | null)[]>([])
   // Before the window has it
   useLayoutEffect(() => {
     if (!isOpen) return
     opener.current = findOpener()
-    nextRow.current = sameButtonInNextRow(opener.current)
+    menus.current = findRowMenus(opener.current)
   }, [isOpen])
   // Once the window has let it go, or it would take it back
   useEffect(() => {
     if (!isOpen) return
     return () => {
-      const target = opener.current?.isConnected ? opener.current : nextRow.current
+      const target = [opener.current, ...menus.current].find((button) => button?.isConnected)
       target?.focus({ preventScroll: true })
     }
   }, [isOpen])
 
   /** For when one more Enter on the button that opened it would do the same thing again */
-  return useCallback(() => {
-    const menu = opener.current?.parentElement?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
-    if (menu) opener.current = menu
-  }, [])
+  return useCallback(() => { opener.current = null }, [])
 }
 
-/** Where the person goes on when what they opened leaves the list */
-function sameButtonInNextRow(button: HTMLElement | null): HTMLElement | null {
-  const row = button?.closest('tr')
-  if (!button || !row) return null
-  const neighbour = row.nextElementSibling ?? row.previousElementSibling
-  const place = Array.from(row.querySelectorAll('button')).indexOf(button as HTMLButtonElement)
-  return neighbour?.querySelectorAll('button')[place] ?? null
+/**
+ * Where the person goes on when the button that opened the window is gone: the menu of its row or,
+ * when the row left the list, the one of the next row. Never a button that does something by itself,
+ * because one more Enter would do it to somebody else.
+ */
+function findRowMenus(button: HTMLElement | null) {
+  const cell = button?.closest('td')
+  const row = cell?.parentElement
+  const neighbour = row?.nextElementSibling ?? row?.previousElementSibling
+  return [cell ?? button?.parentElement, cell && neighbour?.children[cell.cellIndex]]
+    .map((place) => place?.querySelector<HTMLElement>('[aria-haspopup="menu"]') ?? null)
 }
 
 /** With the cursor in a number, the wheel of the mouse would change it instead of moving the page */

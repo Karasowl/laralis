@@ -98,8 +98,10 @@ describe('the windows of the zone', () => {
   })
 
   describe('opened from a row of a list', () => {
-    function List({ Window }: { Window: (props: OpenProps & { save: () => void }) => JSX.Element }) {
+    type ListProps = { Window: (props: OpenProps & { remove: () => void; settle: () => void }) => JSX.Element }
+    function List({ Window }: ListProps) {
       const [rows, setRows] = useState(['ana', 'beto'])
+      const [owing, setOwing] = useState(['ana', 'beto'])
       const [open, setOpen] = useState(false)
       return (
         <>
@@ -107,15 +109,19 @@ describe('the windows of the zone', () => {
             <tbody>
               {rows.map((row) => (
                 <tr key={row}>
+                  <td><button aria-haspopup="menu">status {row}</button></td>
                   <td>
-                    <button onClick={() => setOpen(true)}>pay {row}</button>
+                    {owing.includes(row) && <button onClick={() => setOpen(true)}>pay {row}</button>}
                     <button aria-haspopup="menu" onClick={() => setOpen(true)}>menu {row}</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <Window open={open} close={() => setOpen(false)} save={() => setRows(['beto'])} />
+          <Window
+            open={open} close={() => setOpen(false)}
+            remove={() => setRows(['beto'])} settle={() => setOwing(['beto'])}
+          />
         </>
       )
     }
@@ -125,10 +131,10 @@ describe('the windows of the zone', () => {
     }
 
     it('goes on in the next row when that one is deleted', async () => {
-      render(<List Window={({ open, close, save }) => (
+      render(<List Window={({ open, close, remove }) => (
         <DeleteDialog
           open={open} title="title" description="description" onClose={close}
-          onDelete={async () => { save(); return { ok: true } }}
+          onDelete={async () => { remove(); return { ok: true } }}
         />
       )} />)
       openFrom('menu ana')
@@ -137,14 +143,22 @@ describe('the windows of the zone', () => {
       await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu beto')))
     })
 
-    it('does not leave the cursor where one more Enter would charge again', async () => {
-      render(<List Window={({ open, close }) => (
-        <PaymentDialog open={open} onOpenChange={close} treatment={treatment} onSubmit={saved} />
+    // The next Enter would charge the same patient again, or the one below
+    it.each([
+      ['something is still owed', () => {}, 'menu ana'],
+      ['nothing is owed anymore', ({ settle }: { settle: () => void }) => settle(), 'menu ana'],
+      ['the list only has the ones that owe', ({ remove }: { remove: () => void }) => remove(), 'menu beto'],
+    ])('does not leave the cursor on a button that charges when %s', async (_name, change, expected) => {
+      render(<List Window={({ open, close, ...list }) => (
+        <PaymentDialog
+          open={open} onOpenChange={close} treatment={treatment}
+          onSubmit={async () => { change(list); return { ok: true } }}
+        />
       )} />)
       openFrom('pay ana')
       fireEvent.submit(await screen.findByLabelText('paymentAmount'))
 
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByText('menu ana')))
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByText(expected)))
     })
   })
 
