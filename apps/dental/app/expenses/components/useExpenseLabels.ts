@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import { EXPENSE_CATEGORIES, EXPENSE_SUBCATEGORIES } from '@/lib/types/expenses'
+import { EXPENSE_CATEGORIES, EXPENSE_SUBCATEGORIES, type Expense } from '@/lib/types/expenses'
 
 /** Names of the categories in the language of the person. The ones that the clinic created stay as written. */
 export function useExpenseLabels() {
@@ -22,6 +22,11 @@ export function useExpenseLabels() {
     (value?: string | null) => (value ? subcategories.get(value.toLowerCase()) || value : t('subcategories.unknown')),
     [subcategories, t]
   )
+  /** What tells one expense from another when it has no description */
+  const getExpenseName = useCallback(
+    (expense: Expense) => expense.description || expense.vendor || getCategoryLabel(expense.category),
+    [getCategoryLabel]
+  )
 
-  return { getCategoryLabel, getSubcategoryLabel }
+  return { getCategoryLabel, getSubcategoryLabel, getExpenseName }
 }

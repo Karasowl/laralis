@@ -118,7 +118,7 @@ export default function ExpensesPage() {
   }, [editForm, canEdit, showEdit])
 
   // Use columns hook
-  const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel } = useExpenseColumns({
+  const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName } = useExpenseColumns({
     onEdit: openEditModal,
     onDelete: deleteDialog.show,
     canEdit,
@@ -141,9 +141,7 @@ export default function ExpensesPage() {
   )
 
   const deleteDescription = (expense: ExpenseWithRelations) => [
-    t('modals.delete.description', {
-      description: expense.description || expense.vendor || getCategoryLabel(expense.category),
-    }),
+    t('modals.delete.description', { description: getExpenseName(expense) }),
     expense.is_recurring && t('modals.delete.recurringNote'),
     isInStock(expense) && t('modals.delete.stockNote'),
   ].filter(Boolean).join(' ')

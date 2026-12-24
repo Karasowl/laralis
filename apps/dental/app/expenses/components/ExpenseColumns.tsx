@@ -28,7 +28,7 @@ export function useExpenseColumns({
   const tCommon = useTranslations('common')
   const locale = useLocale() === 'en' ? 'en' : 'es'
 
-  const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
+  const { getCategoryLabel, getSubcategoryLabel, getExpenseName } = useExpenseLabels()
 
   const { columns, mobileColumns } = useMemo(() => {
     const nameOf = (expense: ExpenseWithRelations) => expense.description || t('table.noDescription')
@@ -54,7 +54,7 @@ export function useExpenseColumns({
         ]
         return (
           <div className="-my-1.5 [&>button]:h-11 [&>button]:w-11">
-            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${nameOf(expense)}`} />
+            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${getExpenseName(expense)}`} />
           </div>
         )
       },
@@ -158,7 +158,7 @@ export function useExpenseColumns({
     ]
 
     return { columns, mobileColumns }
-  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete])
+  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, getExpenseName, onEdit, onDelete, canEdit, canDelete])
 
-  return { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel }
+  return { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName }
 }
