@@ -8,13 +8,13 @@ import { toast } from 'sonner'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
+import { useAccess } from '@/components/pricing/use-access'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCategories } from '@/hooks/use-categories'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
-import { usePermissions } from '@/hooks/use-permissions'
 import { useServices, type Service } from '@/hooks/use-services'
 import { useRequirementsGuard } from '@/lib/requirements/useGuard'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
@@ -37,9 +37,9 @@ export default function ServicesPage() {
   const { workspace } = useWorkspace()
   const { currentClinic } = useCurrentClinic()
   const clinicId = currentClinic?.id
-  const { can, loading: loadingPermissions } = usePermissions()
-  const canCreate = can('services.create')
-  const canEdit = can('services.edit')
+  const { allowed, loading: loadingPermissions } = useAccess()
+  const canCreate = allowed('services.create')
+  const canEdit = allowed('services.edit')
   // While the permissions are read the buttons keep their place, so the list does not jump
   const showCreate = loadingPermissions || canCreate
   const showEdit = loadingPermissions || canEdit
@@ -102,7 +102,7 @@ export default function ServicesPage() {
   }, [canEdit, services])
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
-  if (!loadingPermissions && !can('services.view')) {
+  if (!loadingPermissions && !allowed('services.view')) {
     return (
       <AppLayout>
         <PermissionGate permission="services.view" fallbackType="message">{null}</PermissionGate>
@@ -157,7 +157,7 @@ export default function ServicesPage() {
             loading={loading}
             categories={categories as any}
             canEdit={canEdit}
-            canDelete={can('services.delete')}
+            canDelete={allowed('services.delete')}
             onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
             onEdit={(service) => setDialog({ kind: 'edit', service })}
             onDelete={(service) => setDialog({ kind: 'delete', service })}
