@@ -67,6 +67,27 @@ describe('useExpenses', () => {
     expect(await save(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('messages.createError')
   })
 
+  it('repeats the id when the person saves again what had no answer, so the server does not store it twice', async () => {
+    const { result } = await load()
+    const ids: unknown[] = []
+    const save = async (category: string, answered: boolean) => {
+      vi.mocked(fetch).mockImplementationOnce(async (_url, init) => {
+        ids.push(JSON.parse(String(init?.body)).id)
+        if (!answered) throw new TypeError('Failed to fetch')
+        return Response.json({ data: { id: 'new', category } }, { status: 201 })
+      })
+      await act(async () => { await result.current.createExpense({ category } as ExpenseFormData) })
+    }
+    await save('Otros', false)
+    await save('Otros', true)
+    // The same purchase another day, and a different one, are new expenses
+    await save('Otros', false)
+    await save('Servicios', true)
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
+    expect(ids[1]).toBe(ids[0])
+    expect(new Set(ids).size).toBe(3)
+  })
+
   it('keeps the expenses of the last filter when the answer of a previous one arrives late', async () => {
     const { result } = await load()
     const slow = Promise.withResolvers<void>()

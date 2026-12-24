@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
-import type { ZodError } from 'zod'
+import { z, type ZodError } from 'zod'
 import { expenseDbSchema, type ExpenseFilters } from '@/lib/types/expenses'
 import {
   deleteConvexDocumentByLegacyId,
+  getConvexDocumentByLegacyId,
   listConvexDocumentsByClinic,
   patchConvexDocumentByLegacyId,
   upsertConvexDocumentByLegacyId,
@@ -87,6 +88,11 @@ async function lastCreatedDate(expenseId: string, clinicId: string): Promise<str
 }
 
 export async function createExpenseInConvex(clinicId: string, rawBody: Record<string, unknown>) {
+  // The person saves again when the answer got lost on the way, and that expense is already here
+  const sentId = z.string().uuid().safeParse(rawBody.id).data
+  const known = sentId ? await getConvexDocumentByLegacyId('expenses', sentId) as ImportedRecord | null : null
+  if (known?.clinic_id === clinicId) return NextResponse.json({ data: normalizeConvexRecord(known) })
+
   const { amount_pesos, ...bodyWithoutPesos } = rawBody
   let normalizedAmountCents = typeof rawBody.amount_cents === 'number' ? Math.round(rawBody.amount_cents) : undefined
   if (typeof amount_pesos === 'number') {
@@ -112,7 +118,7 @@ export async function createExpenseInConvex(clinicId: string, rawBody: Record<st
 
   const now = new Date().toISOString()
   const amountCents = amount_cents || 0
-  const expenseId = crypto.randomUUID()
+  const expenseId = sentId && !known ? sentId : crypto.randomUUID()
   let expense = {
     ...expenseData,
     id: expenseId,

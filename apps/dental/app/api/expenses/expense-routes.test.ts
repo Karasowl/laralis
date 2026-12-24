@@ -79,6 +79,24 @@ describe('expense routes', () => {
     expect(table('expenses')).toHaveLength(0)
   })
 
+  it('does not store again an expense whose answer got lost on the way', async () => {
+    table('supplies').push({ id: 's', clinic_id: 'a', portions: 100, stock_quantity: 0 })
+    const purchase = { id: '11111111-1111-4111-8111-111111111111', related_supply_id: 's', quantity: 1 }
+    expect(await create(purchase)).toMatchObject({ status: 201, data: { id: purchase.id } })
+    expect(await create(purchase)).toMatchObject({ status: 200, data: { id: purchase.id, amount_cents: 10000 } })
+    expect(table('expenses')).toHaveLength(1)
+    expect(row('supplies', 's').stock_quantity).toBe(100)
+  })
+
+  it('never writes over the expense of another clinic that has the id it receives', async () => {
+    const foreign = { id: '22222222-2222-4222-8222-222222222222', clinic_id: 'b', amount_cents: 1 }
+    table('expenses').push({ ...foreign })
+    const created = await create({ id: foreign.id })
+    expect(created).toMatchObject({ status: 201, data: { clinic_id: 'a' } })
+    expect(created.data.id).not.toBe(foreign.id)
+    expect(row('expenses', foreign.id)).toEqual(foreign)
+  })
+
   it('does not touch an expense of another clinic', async () => {
     table('expenses').push({ id: 'x', clinic_id: 'b', amount_cents: 1 })
     expect((await update('x', { vendor: 'Office' })).status).toBe(404)

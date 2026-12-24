@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSWRConfig } from 'swr'
 import { useTranslations } from 'next-intl'
@@ -257,6 +257,9 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     })
   }, [filters, resetFilters, t])
 
+  // The server may have saved an expense whose answer never arrived. The same id tells it that it is not another one
+  const unanswered = useRef<{ content: string; id?: string } | null>(null)
+
   const createExpense = useCallback(
     async (data: ExpenseFormData): Promise<boolean> => {
       const activeClinicId = effectiveClinicId ?? getClientClinicId()
@@ -267,10 +270,15 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
       setIsSubmitting(true)
       try {
+        const content = JSON.stringify({ ...data, clinic_id: activeClinicId })
+        // The browser only gives ids over https
+        if (unanswered.current?.content !== content) unanswered.current = { content, id: crypto.randomUUID?.() }
         const answer = await handleRequest('POST', `/api/expenses?clinicId=${encodeURIComponent(activeClinicId)}`, {
+          id: unanswered.current.id,
           ...data,
           clinic_id: activeClinicId,
         })
+        unanswered.current = null
         await refresh()
         announceSaved(t('messages.createSuccess', { entity: t('entity') }), answer?.data)
         return true
