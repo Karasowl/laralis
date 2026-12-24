@@ -205,8 +205,26 @@ describe('the form of a patient', () => {
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('p2', { phone: '7221234567' }))
   })
 
+  it.each([
+    ['a new patient', {}, onCreate],
+    ['one who was already there', { patient }, onUpdate],
+  ])('does not take a first visit that is still to come from %s', async (_name, target, onSave) => {
+    onSave.mockResolvedValue({ ok: true })
+    await open(target)
+    write('first_name', 'Eva')
+    write('last_name', 'Sol')
+    write('first_visit_date', '2085-03-10')
+    save()
+    expect(await screen.findByText('patients.errors.first_visit_date_invalid')).toBeDefined()
+    expect(onSave).not.toHaveBeenCalled()
+
+    write('first_visit_date', '')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+  })
+
   describe('of an old record that breaks the rules of today', () => {
-    const old = { ...patient, last_name: ' ', birth_date: '2085-03-10' } as Patient
+    const old = { ...patient, last_name: ' ', birth_date: '2085-03-10', first_visit_date: '2085-04-10' } as Patient
 
     it('corrects the phone, and sends only the phone', async () => {
       onUpdate.mockResolvedValue({ ok: true })

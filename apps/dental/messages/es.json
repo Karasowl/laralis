@@ -3454,7 +3454,7 @@
       "last_name_required": "Escribe el apellido",
       "email_invalid": "Este correo no está completo. Ejemplo: nombre@correo.com",
       "birth_date_invalid": "Esta fecha de nacimiento no es válida",
-      "first_visit_date_invalid": "Esta fecha no es válida",
+      "first_visit_date_invalid": "Elige el día en que vino, hoy o antes. Si todavía no viene, déjala vacía.",
       "in_use": "No se puede eliminar porque tiene {treatments, plural, one {# tratamiento} other {# tratamientos}} y {prescriptions, plural, one {# receta} other {# recetas}} en su historial.",
       "has_credit": "Todavía tiene {amount} a favor. Devuélveselos desde su ficha antes de eliminarlo.",
       "already_saved": "Este paciente ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
@@ -5635,6 +5635,7 @@
       "medications": "Medicamentos",
       "medications_description": "Agrega los medicamentos a la receta",
       "additional_info": "Información adicional",
+      "over_a_year": "Tiene más de un año. Revisa que el año esté bien.",
       "in_pdf_hint": "Salen en el PDF."
     },
     "modal": {
@@ -5696,6 +5697,7 @@
       "valid_until_before_date": "No puede ser antes de la fecha de la receta",
       "patient_required": "Elige un paciente",
       "date_invalid": "Elige una fecha válida",
+      "date_in_future": "La fecha de la receta no puede ser futura",
       "prescriber_required": "Escribe el nombre del médico",
       "medication_name_required": "Escribe el nombre del medicamento",
       "dosage_required": "Escribe la dosis",

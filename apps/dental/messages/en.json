@@ -3277,7 +3277,7 @@
       "last_name_required": "Enter the last name",
       "email_invalid": "This email is not complete. Example: name@mail.com",
       "birth_date_invalid": "This birth date is not valid",
-      "first_visit_date_invalid": "This date is not valid",
+      "first_visit_date_invalid": "Choose the day they came, today or earlier. If they have not come yet, leave it empty.",
       "in_use": "It cannot be deleted because it has {treatments, plural, one {# treatment} other {# treatments}} and {prescriptions, plural, one {# prescription} other {# prescriptions}} in its history.",
       "has_credit": "They still have {amount} in their favor. Give it back from their record before deleting them.",
       "already_saved": "This patient was already saved, and someone changed it since. Close this window and look for them in the list.",
@@ -5621,6 +5621,7 @@
       "medications": "Medications",
       "medications_description": "Add medications to the prescription",
       "additional_info": "Additional information",
+      "over_a_year": "It is more than a year old. Check that the year is right.",
       "in_pdf_hint": "Printed in the PDF."
     },
     "modal": {
@@ -5682,6 +5683,7 @@
       "valid_until_before_date": "It cannot be before the prescription date",
       "patient_required": "Choose a patient",
       "date_invalid": "Choose a valid date",
+      "date_in_future": "The date of a prescription cannot be in the future",
       "prescriber_required": "Enter the prescriber name",
       "medication_name_required": "Enter the medication name",
       "dosage_required": "Enter the dosage",

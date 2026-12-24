@@ -38,10 +38,12 @@ describe('what a request writes on a patient', () => {
     expect(update({ birth_date: '1990-02-28T00:00:00.000Z' })).toEqual({ fields: { birth_date: '1990-02-28' } })
   })
 
-  it('refuses a birth date in the future but accepts a first visit ahead', () => {
+  it('refuses a birth or a first visit that is still to come', () => {
     expect(update({ birth_date: '2026-12-24' })).toEqual({ problem: 'birth_date' })
     expect(update({ birth_date: TODAY })).toEqual({ fields: { birth_date: TODAY } })
-    expect(update({ first_visit_date: '2027-01-15' })).toEqual({ fields: { first_visit_date: '2027-01-15' } })
+    expect(update({ first_visit_date: '2027-01-15' })).toEqual({ problem: 'first_visit_date' })
+    expect(update({ first_visit_date: TODAY })).toEqual({ fields: { first_visit_date: TODAY } })
+    expect(update({ first_visit_date: '' })).toEqual({ fields: { first_visit_date: null } })
   })
 
   it('refuses an email or a gender that make no sense', () => {

@@ -196,6 +196,17 @@ describe('editing a patient', () => {
     expect(tables.patients).toHaveLength(1)
   })
 
+  it('refuses a first visit that is still to come, and corrects the phone of an old record that has it', async () => {
+    const refused = await update('p1', { first_visit_date: '2026-07-10' })
+    expect(await refused.json()).toMatchObject({ code: 'invalid_data', field: 'first_visit_date' })
+    expect((await create({ first_name: 'Eva', last_name: 'Sol', first_visit_date: '2026-07-10' })).status).toBe(400)
+    expect(tables.patients).toHaveLength(1)
+
+    Object.assign(saved('p1')!, { first_visit_date: '2026-07-10' })
+    expect((await update('p1', { phone: '7220000000' })).status).toBe(200)
+    expect(saved('p1')).toMatchObject({ first_visit_date: '2026-07-10', phone: '7220000000' })
+  })
+
   it('edits a patient that already shared its name with another', async () => {
     tables.patients.push(patient('p2', { last_name: 'p1' }))
     expect((await update('p2', { first_name: 'Ana', last_name: 'p1', phone: '555' })).status).toBe(200)

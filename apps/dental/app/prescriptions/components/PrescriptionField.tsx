@@ -10,6 +10,8 @@ interface PrescriptionFieldProps {
   label: string
   registration: UseFormRegisterReturn
   error?: string
+  /** Something to look at again, which can be saved all the same */
+  warning?: string
   hint?: string
   placeholder?: string
   type?: 'text' | 'date'
@@ -24,6 +26,7 @@ export function PrescriptionField({
   label,
   registration,
   error,
+  warning,
   hint,
   placeholder,
   type = 'text',
@@ -33,7 +36,8 @@ export function PrescriptionField({
   className,
 }: PrescriptionFieldProps) {
   const id = `prescription-${registration.name}`
-  const help = error ?? hint
+  const help = error ?? warning ?? hint
+  const helpColor = error ? 'text-destructive' : warning ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'
   const shared = {
     id,
     placeholder,
@@ -51,7 +55,7 @@ export function PrescriptionField({
       </Label>
       {multiline ? <Textarea rows={3} {...shared} /> : <Input type={type} {...shared} />}
       {help && (
-        <p id={`${id}-help`} className={cn(compact ? 'text-xs' : 'text-sm', error ? 'text-destructive' : 'text-muted-foreground')}>
+        <p id={`${id}-help`} role={warning ? 'status' : undefined} className={cn(compact ? 'text-xs' : 'text-sm', helpColor)}>
           {help}
         </p>
       )}
