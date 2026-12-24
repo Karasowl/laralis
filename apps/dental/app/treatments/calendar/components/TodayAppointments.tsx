@@ -69,7 +69,7 @@ function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
         )}
         <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
           <Clock aria-hidden className="h-4 w-4" />
-          {time || t('treatments.calendar.noTime')}
+          <span>{time || t('treatments.calendar.noTime')}</span>
         </span>
         <span className="min-w-0">
           <span className="flex items-center gap-2">
@@ -77,7 +77,7 @@ function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
             <span className="font-medium [overflow-wrap:anywhere]">{patientName || t('common.unknown')}</span>
           </span>
           <span className="block text-sm text-muted-foreground">
-            {serviceName || t('common.unknown')} - {t('treatments.calendar.minutes', { count: minutes })}
+            {`${serviceName || t('common.unknown')} - ${t('treatments.calendar.minutes', { count: minutes })}`}
           </span>
         </span>
       </span>

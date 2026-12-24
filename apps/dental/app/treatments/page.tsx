@@ -230,7 +230,8 @@ export default function TreatmentsPage() {
               onClick={() => updateList({ filters: { ...filters, has_balance: !filters.has_balance } })}
             >
               <Wallet className="mr-2 h-4 w-4" />
-              {t('treatments.payment.pendingPayments', { count: summary.treatmentsWithBalance })}
+              {/* In its own element, or the page translated by the browser would keep the count of before */}
+              <span>{t('treatments.payment.pendingPayments', { count: summary.treatmentsWithBalance })}</span>
             </Button>
           </div>
         )}

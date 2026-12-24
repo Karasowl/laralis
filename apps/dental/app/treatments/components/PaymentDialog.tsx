@@ -141,8 +141,8 @@ export function PaymentDialog({
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
-                <span>{t('total')}: {formatCurrency(treatment.price_cents)}</span>
-                <span>{t('paid')}: {formatCurrency(getPaidCents(treatment))}</span>
+                <span>{`${t('total')}: ${formatCurrency(treatment.price_cents)}`}</span>
+                <span>{`${t('paid')}: ${formatCurrency(getPaidCents(treatment))}`}</span>
               </div>
             </div>
 

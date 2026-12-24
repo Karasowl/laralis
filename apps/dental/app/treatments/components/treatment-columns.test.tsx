@@ -1,6 +1,7 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Treatment } from '@/hooks/use-treatments'
+import { translatePage } from '@/lib/patients/translated-page'
 import { useTreatmentColumns } from './treatment-columns'
 
 const actions = { onEdit: vi.fn(), onPay: vi.fn(), onRefund: vi.fn(), onDelete: vi.fn(), onStatusChange: vi.fn() }
@@ -34,6 +35,25 @@ const showCell = (key: string, allowed: Partial<typeof actions>, treatment = owi
 it('says what the amount next to the notes is', () => {
   showCell('notes', actions)
   expect(screen.getByRole('button').textContent).toBe('owes')
+})
+
+// Somebody corrected it, the list was read again and the old one stayed on screen
+it.each([
+  ['price', '$900.00'],
+  ['minutes', '45 common.minutes'],
+])('shows the %s of now with the page translated by the browser', async (key, shown) => {
+  const { render: renderCell } = columnsWith(actions).columns.find((column) => column.key === key)!
+  const cellOf = (treatment: Treatment) => <>{renderCell?.(treatment[key as keyof Treatment], treatment, 0)}</>
+  const stopTranslating = translatePage()
+  try {
+    const { container, rerender } = render(cellOf({ ...owing, minutes: 30 }))
+    await act(async () => {})
+    await act(async () => rerender(cellOf({ ...owing, minutes: 45, price_cents: 90000 })))
+
+    expect(container.textContent).toContain(shown)
+  } finally {
+    stopTranslating()
+  }
 })
 
 describe('what each person can do', () => {

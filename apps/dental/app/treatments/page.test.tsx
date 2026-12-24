@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { summarizeTreatments } from '@/convex/treatmentList'
 import type { Patient, Treatment, useTreatments } from '@/hooks/use-treatments'
+import { translatePage } from '@/lib/patients/translated-page'
 import TreatmentsPage from './page'
 
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
@@ -153,4 +154,21 @@ it('offers the patients to filter by in the order of the alphabet', async () => 
 
   const options = within(await screen.findByRole('dialog')).getAllByRole('button')
   expect(options.map(({ textContent }) => textContent)).toEqual(['Álvaro', 'Ana', 'Norma', 'Ñusta', 'Óscar', 'Zoe'])
+})
+
+// After charging a treatment in full the card said 360 and the button went on saying 361
+it('counts the pending payments again with the page translated by the browser', async () => {
+  const stopTranslating = translatePage()
+  const owing = (treatmentsWithBalance: number) => listWith({ summary: { ...noTotals, treatmentsWithBalance } })
+  try {
+    list = owing(361)
+    const { rerender } = open()
+    await screen.findByRole('button', { name: 'treatments.payment.pendingPayments 361' })
+
+    list = owing(360)
+    await act(async () => rerender(<TreatmentsPage />))
+    expect(screen.getByRole('button', { name: /pendingPayments/ }).textContent).toBe('treatments.payment.pendingPayments 360')
+  } finally {
+    stopTranslating()
+  }
 })

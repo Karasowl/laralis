@@ -97,7 +97,8 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
         const balanceCents = getShownBalanceCents(treatment)
         return (
           <div className="whitespace-nowrap text-right font-semibold">
-            {formatCurrency(treatment.price_cents || 0)}
+            {/* In its own element, or a page translated by the browser would keep the price of before */}
+            <span>{formatCurrency(treatment.price_cents || 0)}</span>
             {/* On a tablet the column that shows what is owed does not fit */}
             {balanceCents > 0 && (
               <span className="hidden text-xs font-medium text-amber-700 dark:text-amber-400 md:block xl:hidden">
@@ -137,7 +138,7 @@ export function useTreatmentColumns({ onEdit, onPay, onRefund, onDelete, onStatu
       label: t('fields.duration'),
       // The first one to go when the screen is a little short
       className: `${CELL} hidden min-[1400px]:table-cell`,
-      render: (value) => <span className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</span>,
+      render: (value) => <span className="whitespace-nowrap">{`${value ?? 0} ${t('common.minutes')}`}</span>,
     }
 
     const profit: Column<Treatment> = {
