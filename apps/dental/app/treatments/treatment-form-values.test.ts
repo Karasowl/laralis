@@ -92,11 +92,15 @@ describe('getServiceDefaults', () => {
   })
 
   it('works out a price from the cost when the service has none yet', () => {
-    expect(getServiceDefaults({ ...service, price_cents: 0 })).toEqual({
+    expect(getServiceDefaults({ ...service, price_cents: null })).toEqual({
       minutes: 30,
       sale_price: 272,
       margin_pct: 60,
     })
+  })
+
+  it('does not make up a price for a service that is free', () => {
+    expect(getServiceDefaults({ ...service, price_cents: 0 })).toEqual({ minutes: 30, sale_price: 0, margin_pct: 0 })
   })
 
   it('uses half an hour when the service has no duration', () => {

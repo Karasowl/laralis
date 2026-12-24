@@ -175,8 +175,8 @@ export function emptyTreatmentForm(date: string): TreatmentFormData {
 export function getServiceDefaults(service: ServiceCosts) {
   const minutes = Number(service.est_minutes) || DEFAULT_MINUTES
   const costCents = getTreatmentCostCents(getServiceCostBasis(service), minutes)
-  const catalogPriceCents = Number(service.price_cents) || 0
-  if (catalogPriceCents <= 0) {
+  // Zero is a price too: a first visit that is free
+  if (service.price_cents === null || service.price_cents === undefined) {
     return {
       minutes,
       sale_price: priceFromMargin(costCents, DEFAULT_MARKUP_PCT),
@@ -184,7 +184,7 @@ export function getServiceDefaults(service: ServiceCosts) {
     }
   }
 
-  const salePrice = centsToPesos(catalogPriceCents)
+  const salePrice = centsToPesos(Number(service.price_cents))
   return { minutes, sale_price: salePrice, margin_pct: marginFromPrice(costCents, salePrice) }
 }
 
