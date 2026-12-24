@@ -18,7 +18,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const cookieStore = cookies();
     const supabase = createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (authError || !user) return clinicError({ status: 401 });
 
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
@@ -193,7 +193,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     const cookieStore = cookies();
     const supabase = createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (authError || !user) return clinicError({ status: 401 });
     const { searchParams } = new URL(request.url);
     const clinicContext = await resolveClinicContext({ requestedClinicId: searchParams.get('clinicId'), cookieStore });
     if ('error' in clinicContext) {

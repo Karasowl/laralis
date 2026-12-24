@@ -65,6 +65,7 @@ describe('useExpenses', () => {
     // These texts come in English or from the browser
     expect(await save(() => Response.json({ error: 'Internal server error' }, { status: 500 }))).toBe('messages.createError')
     expect(await save(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('messages.createError')
+    expect(await save(() => Response.json({ error: 'Unauthorized' }, { status: 401 }))).toBe('sessionError')
   })
 
   it('reads the list again after a failure, because the change may have arrived without its answer', async () => {

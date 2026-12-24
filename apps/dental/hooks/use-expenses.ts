@@ -102,6 +102,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
   const { currentClinic: workspaceClinic } = useWorkspace()
   const { currentClinic } = useCurrentClinic()
   const t = useTranslations('expenses')
+  const tSession = useTranslations('auth.errors')
 
   const effectiveClinicId = providedClinicId ?? workspaceClinic?.id ?? currentClinic?.id ?? getClientClinicId() ?? null
   const [filtersState, setFiltersState] = useState<ExpenseFilters>({})
@@ -236,13 +237,14 @@ export function useExpenses(options: UseExpensesOptions = {}) {
 
     const payload = await response?.json().catch(() => null)
     if (!response?.ok) {
+      if (response?.status === 401) throw new Error(tSession('sessionError'))
       // Only these answers bring a text written for the person. Without one, each action shows its own.
       const explained = response && [400, 404, 409].includes(response.status)
       throw new Error((explained && payload?.error) || '')
     }
 
     return payload
-  }, [])
+  }, [tSession])
 
   const announceSaved = useCallback((message: string, saved?: ExpenseWithRelations) => {
     if (!saved || matchesExpenseFilters(saved, filters)) {

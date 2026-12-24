@@ -21,7 +21,7 @@ vi.mock('@/lib/clinic', () => ({
       : { error: { status: 401, message: 'Unauthorized' } },
 }))
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u' } }, error: null }) } }),
+  createClient: () => ({ auth: { getUser: async () => ({ data: { user: signedIn ? { id: 'u' } : null }, error: null }) } }),
 }))
 vi.mock('@/lib/permissions', () => ({
   forbiddenIfMissingPermission: async (_user: string, _clinic: string, permission: string) =>
