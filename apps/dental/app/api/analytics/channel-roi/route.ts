@@ -66,7 +66,10 @@ async function getChannelRowsFromSupabase(clinicId: string, from: string, to: st
       .eq('clinic_id', clinicId)
       .gte('expense_date', from)
       .lte('expense_date', to),
-    supabaseAdmin.from('categories').select('id, name, display_name, parent_id'),
+    supabaseAdmin
+      .from('categories')
+      .select('id, name, display_name, parent_id')
+      .or(`clinic_id.eq.${clinicId},is_system.eq.true`),
     getFirstTreatmentDateByPatient(clinicId),
   ])
   for (const { error } of [campaigns, patients, treatments, expenses, categories]) {

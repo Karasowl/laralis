@@ -39,7 +39,10 @@ async function getCacTrendRowsFromConvex(clinicId: string): Promise<CacTrendRows
 
 async function getCacTrendRowsFromSupabase(clinicId: string): Promise<CacTrendRows> {
   const [categories, expenses, firstTreatmentDate] = await Promise.all([
-    supabaseAdmin.from('categories').select('id, name, display_name, parent_id'),
+    supabaseAdmin
+      .from('categories')
+      .select('id, name, display_name, parent_id')
+      .or(`clinic_id.eq.${clinicId},is_system.eq.true`),
     supabaseAdmin
       .from('expenses')
       .select('amount_cents, expense_date, category_id, category')
