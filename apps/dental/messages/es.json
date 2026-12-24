@@ -646,6 +646,15 @@
     "service": "Servicio",
     "treatment": "Tratamiento"
   },
+  "connection": {
+    "offline": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+    "waiting": "No hay conexión. Lo que falta se cargará solo en cuanto vuelva.",
+    "server": "El servidor no pudo responder. Intenta de nuevo en un momento.",
+    "signedOut": "Tu sesión terminó. Vuelve a entrar para continuar.",
+    "forbidden": "No tienes permiso para hacer esto en esta clínica.",
+    "loadFailed": "Algunos datos no se pudieron cargar.",
+    "retry": "Reintentar"
+  },
   "profile": {
     "title": "Perfil",
     "personalInformation": "Información Personal",

@@ -1,0 +1,280 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ApiError,
+  expireAnswers,
+  getJson,
+  requestErrorMessage,
+  sendJson,
+  setOfflineMessage,
+  setSignedIn,
+  watchApiRequests,
+  watchConnection,
+} from './browser'
+
+const fetchMock = vi.fn()
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+let address = 0
+/** Each test asks for its own address, because what was loaded stays in memory. */
+const newUrl = () => `/api/patients?test=${++address}`
+
+/** Answers in the order that the test decides. */
+function deferred() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('getJson', () => {
+  it('sends equal requests once while the first one travels', async () => {
+    const url = newUrl()
+    fetchMock.mockResolvedValue(json({ data: [1] }))
+
+    const [first, second] = await Promise.all([getJson(url), getJson(url)])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(second).toBe(first)
+  })
+
+  it('returns the same object while the content does not change', async () => {
+    const url = newUrl()
+    fetchMock.mockImplementation(async () => json({ data: [1] }))
+    const first = await getJson(url)
+    expect(await getJson(url)).toBe(first)
+
+    fetchMock.mockImplementation(async () => json({ data: [1, 2] }))
+    expect(await getJson(url)).toEqual({ data: [1, 2] })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('tries again when the server fails for a moment', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('<html>502</html>', { status: 502 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(json({ ok: true }))
+
+    const answer = getJson(newUrl())
+    await vi.advanceTimersByTimeAsync(4000)
+
+    await expect(answer).resolves.toEqual({ ok: true })
+  })
+
+  it('gives up after three failures', async () => {
+    fetchMock.mockImplementation(async () => json({ error: 'Internal server error' }, 500))
+
+    const answer = getJson(newUrl()).catch((error) => error)
+    await vi.advanceTimersByTimeAsync(4000)
+
+    expect(await answer).toMatchObject({ status: 500, passing: true })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not insist when the answer is a clear no', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'Forbidden' }, 403))
+
+    await expect(getJson(newUrl())).rejects.toMatchObject({ status: 403, passing: false, message: 'Forbidden' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the connection and goes on by itself when it is back', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const waiting = vi.fn()
+    const stop = watchConnection(waiting)
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(json({ ok: true }))
+
+    const answer = getJson(newUrl())
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(waiting.mock.calls).toEqual([[true]])
+
+    online.mockReturnValue(true)
+    window.dispatchEvent(new Event('online'))
+    await expect(answer).resolves.toEqual({ ok: true })
+    expect(waiting.mock.calls).toEqual([[true], [false]])
+    stop()
+  })
+
+  it('asks again when something was saved while the answer travelled', async () => {
+    const url = newUrl()
+    const early = deferred()
+    fetchMock.mockReturnValueOnce(early.promise).mockResolvedValueOnce(json({ data: ['old', 'new'] }))
+
+    const answer = getJson(url)
+    expireAnswers()
+    early.resolve(json({ data: ['old'] }))
+
+    await expect(answer).resolves.toEqual({ data: ['old', 'new'] })
+  })
+})
+
+describe('sendJson', () => {
+  it('never repeats a change on its own', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(sendJson('/api/patients', { body: { first_name: 'Ana' } })).rejects.toMatchObject({ status: 0 })
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts an answer without content', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+    await expect(sendJson('/api/patients/1', { method: 'DELETE' })).resolves.toBeNull()
+  })
+})
+
+describe('requestErrorMessage', () => {
+  const t = (key: string, values?: Record<string, unknown>) => (values?.name ? `${key}:${values.name}` : key)
+
+  it.each([
+    [new ApiError(0), 'connection.offline'],
+    [new ApiError(401, { error: 'Unauthorized' }), 'connection.signedOut'],
+    [new ApiError(403, { error: 'Forbidden' }), 'connection.forbidden'],
+    [new ApiError(500, { error: 'Internal server error' }), 'connection.server'],
+    [new ApiError(404), 'connection.server'],
+    [new ApiError(400, { error: 'Invalid payload', message: 'Name is required' }), 'Name is required'],
+    [
+      new ApiError(409, { error: 'DUPLICATE_PATIENT_NAME', data: { name: 'Ana Ruiz' } }),
+      'patients.errors.duplicate_name_detail:Ana Ruiz',
+    ],
+  ])('explains %s', (error, message) => {
+    expect(requestErrorMessage(error, t)).toBe(message)
+  })
+})
+
+describe('watchApiRequests', () => {
+  const onChanging = vi.fn()
+  const onChanged = vi.fn()
+  const onSignedOut = vi.fn()
+  let stop: () => void
+
+  beforeEach(() => {
+    onChanging.mockReset()
+    onChanged.mockReset()
+    onSignedOut.mockReset()
+    stop = watchApiRequests({ onChanging, onChanged, onSignedOut })
+  })
+
+  afterEach(() => {
+    stop()
+    setSignedIn(false)
+  })
+
+  it('notices the changes of any screen, also the ones that fail', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: '1' }, 201)).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await fetch('/api/treatments', { method: 'POST', body: '{}' })
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    await fetch('/api/treatments/1', { method: 'DELETE' }).catch(() => null)
+    expect(onChanging).toHaveBeenCalledTimes(2)
+    expect(onChanged).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores what changes nothing on screen', async () => {
+    fetchMock.mockImplementation(async () => json({}))
+
+    await fetch('/api/patients')
+    await fetch('/api/treatments/check-conflicts', { method: 'POST' })
+    await fetch('/api/ai/query', { method: 'POST' })
+    await fetch('/api/auth', { method: 'POST' })
+    await fetch('https://example.test/api/patients', { method: 'POST' })
+
+    expect(onChanging).not.toHaveBeenCalled()
+  })
+
+  it('renews a session that expired while the tab slept and repeats the request', async () => {
+    setSignedIn(true)
+    fetchMock
+      .mockResolvedValueOnce(json({ error: 'Unauthorized' }, 401))
+      .mockResolvedValueOnce(json({ user: { id: 'u' } }))
+      .mockResolvedValueOnce(json({ id: '1' }, 201))
+
+    const response = await fetch('/api/patients', { method: 'POST', body: '{"first_name":"Ana"}' })
+
+    expect(response.status).toBe(201)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/patients',
+      '/api/permissions/session',
+      '/api/patients',
+    ])
+    expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'POST', body: '{"first_name":"Ana"}' })
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('renews once for all the requests that found the session expired', async () => {
+    setSignedIn(true)
+    const renewed = deferred()
+    const expired = new Set(['/api/patients', '/api/services'])
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/permissions/session') return renewed.promise
+      return expired.delete(url) ? json({}, 401) : json({ url })
+    })
+
+    const both = Promise.all([fetch('/api/patients'), fetch('/api/services')])
+    await vi.advanceTimersByTimeAsync(0)
+    renewed.resolve(json({}))
+
+    expect((await both).map((response) => response.status)).toEqual([200, 200])
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/permissions/session')).toHaveLength(1)
+  })
+
+  it('answers 401 when the session is over or there was none', async () => {
+    fetchMock.mockImplementation(async () => json({ error: 'Unauthorized' }, 401))
+
+    expect((await fetch('/api/patients')).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    setSignedIn(true)
+    expect((await fetch('/api/patients')).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('explains a lost connection in the language of the app', async () => {
+    setOfflineMessage('Sin conexión')
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(fetch('/api/patients')).rejects.toThrow('Sin conexión')
+
+    const cancelled = new DOMException('Aborted', 'AbortError')
+    fetchMock.mockRejectedValue(cancelled)
+    await expect(fetch('/api/patients')).rejects.toBe(cancelled)
+  })
+
+  it('waits for the connection to open a screen, instead of leaving the app', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response('screen'))
+
+    const screen = fetch('/expenses?_rsc=1', { headers: { RSC: '1' } })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    online.mockReturnValue(true)
+    window.dispatchEvent(new Event('online'))
+    expect(await (await screen).text()).toBe('screen')
+  })
+
+  it('does not wait for the screens that Next.js prepares in advance', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    const prefetch = fetch('/expenses?_rsc=1', { headers: { RSC: '1', 'Next-Router-Prefetch': '1' } })
+    await expect(prefetch).rejects.toThrow('Failed to fetch')
+  })
+
+  it('notices that the person signed out', async () => {
+    fetchMock.mockResolvedValue(json({ ok: true }))
+    await fetch('/api/auth/convex-logout', { method: 'POST' })
+    expect(onSignedOut).toHaveBeenCalledTimes(1)
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+})

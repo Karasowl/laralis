@@ -1,69 +1,86 @@
 'use client'
 
-import { SWRConfig } from 'swr'
-import { ReactNode } from 'react'
+import { ReactNode, useEffect, useMemo } from 'react'
+import { SWRConfig, mutate, type SWRConfiguration } from 'swr'
+import { useTranslations } from 'next-intl'
+import {
+  SESSION_URL,
+  expireAnswers,
+  setOfflineMessage,
+  watchApiRequests,
+  watchConnection,
+} from '@/lib/api/browser'
+import { changeFinished, changeStarted, refreshScreen } from '@/lib/api/browser-cache'
+import { noticeConnection, noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
 
 interface SwrProviderProps {
   children: ReactNode
 }
 
-/**
- * Global SWR Configuration Provider
- *
- * Provides default settings for all SWR hooks:
- * - Automatic revalidation on focus/reconnect
- * - Deduplication of requests
- * - Error retry with exponential backoff
- * - Cache persistence (optional, can be enabled for offline support)
- */
+// Here and not in an effect, so it is ready before the first screen asks for something.
+if (typeof window !== 'undefined') {
+  watchApiRequests({
+    onChanging: changeStarted,
+    onChanged: changeFinished,
+    onSignedOut: () => {
+      expireAnswers()
+      void mutate(SESSION_URL, null, { revalidate: false })
+    },
+  })
+}
+
+/** How every screen loads, remembers and refreshes what it shows of /api. */
 export function SwrProvider({ children }: SwrProviderProps) {
-  return (
-    <SWRConfig
-      value={{
-        // Revalidation settings
-        revalidateOnFocus: true,
-        revalidateOnReconnect: true,
-        revalidateIfStale: true,
+  const t = useTranslations()
 
-        // Deduplication - prevent duplicate requests within 2 seconds
-        dedupingInterval: 2000,
+  useEffect(() => {
+    setOfflineMessage(t('connection.offline'))
+    return watchConnection((isWaiting) => noticeConnection(isWaiting, t))
+  }, [t])
+  useRefreshAfterReconnecting()
 
-        // Focus throttle - don't revalidate too frequently on focus
-        focusThrottleInterval: 5000,
-
-        // Error retry with exponential backoff
-        errorRetryCount: 3,
-        errorRetryInterval: 5000,
-        onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
-          // Don't retry on 404s
-          if (error.message?.includes('404')) return
-
-          // Don't retry on auth errors
-          if (error.message?.includes('401') || error.message?.includes('403')) return
-
-          // Only retry up to 3 times
-          if (retryCount >= 3) return
-
-          // Retry after exponential backoff
-          setTimeout(() => revalidate({ retryCount }), 5000 * Math.pow(2, retryCount))
-        },
-
-        // Loading state
-        keepPreviousData: true, // Keep showing old data while fetching new
-
-        // Optional: Enable cache persistence for offline support
-        // provider: () => new Map(), // Can be replaced with localStorage provider
-
-        // Global error handler (for logging/monitoring)
-        onError: (error, key) => {
-          if (process.env.NODE_ENV === 'development') {
-            console.error(`[SWR Error] ${key}:`, error.message)
-          }
-          // In production, you could send to error tracking service
-        },
-      }}
-    >
-      {children}
-    </SWRConfig>
+  const config = useMemo<SWRConfiguration>(
+    () => ({
+      revalidateOnFocus: true,
+      focusThrottleInterval: 5000,
+      dedupingInterval: 2000,
+      // Both are done here for every hook, also for those that do not use SWR.
+      revalidateOnReconnect: false,
+      shouldRetryOnError: false,
+      // getJson returns the same object while the content is the same, so there is nothing to compare.
+      compare: Object.is,
+      onError: (error) => noticeLoadFailure(error, t),
+      onSuccess: noticeLoaded,
+    }),
+    [t]
   )
+
+  return <SWRConfig value={config}>{children}</SWRConfig>
+}
+
+/**
+ * When the connection is back, what is on screen may be old. A window that is not in use waits until
+ * it is, because the cookie of the active clinic belongs to the one in use.
+ */
+function useRefreshAfterReconnecting() {
+  useEffect(() => {
+    let isPending = false
+    const refresh = () => {
+      isPending = !document.hasFocus()
+      if (!isPending) refreshScreen()
+    }
+    const onOnline = () => {
+      expireAnswers()
+      refresh()
+    }
+    const onFocus = () => {
+      if (isPending) refresh()
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [])
 }
