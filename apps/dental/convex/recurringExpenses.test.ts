@@ -72,6 +72,13 @@ describe('processDue', () => {
     expect((await run('2026-06-30')).generated_count).toBe(0)
   })
 
+  it('keeps in each month the fixed cost, the campaign and the supply that the person linked', async () => {
+    const links = { related_fixed_cost_id: 'f1', campaign_id: 'm1', related_supply_id: 's1', quantity: 2 }
+    rows = [template(links)]
+    await run('2026-03-01')
+    expect(rows.find((row) => row.parent_expense_id)).toMatchObject(links)
+  })
+
   it('only touches the clinic that asked', async () => {
     rows = [template(), template({ _id: 'u', id: 'u1', clinic_id: 'b' })]
     await run('2026-03-01', 'b')

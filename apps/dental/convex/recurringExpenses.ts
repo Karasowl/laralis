@@ -111,7 +111,7 @@ export const processDue = mutation({
         is_paid: true,
         payment_method: null,
         related_asset_id: null,
-        related_fixed_cost_id: null,
+        related_fixed_cost_id: tpl.related_fixed_cost_id ?? null,
         auto_processed: false,
         recurrence_interval: null,
         recurrence_day: null,
