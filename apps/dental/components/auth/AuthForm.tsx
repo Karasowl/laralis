@@ -48,9 +48,9 @@ export function AuthForm({
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           {error && (
-            <div className="p-2.5 sm:p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+            <div role="alert" className="p-2.5 sm:p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
               <p className="text-xs sm:text-sm text-destructive">{error}</p>
             </div>
           )}
@@ -62,7 +62,7 @@ export function AuthForm({
           <div className="space-y-3 sm:space-y-4">
             <Button
               type="submit"
-              className="w-full h-10 sm:h-12 font-semibold bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]"
+              className="w-full h-11 sm:h-12 font-semibold bg-gradient-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-700/90 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]"
               size="lg"
               disabled={isSubmitting}
             >

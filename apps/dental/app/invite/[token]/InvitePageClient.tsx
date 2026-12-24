@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { es, enUS } from 'date-fns/locale';
 import { useLocale } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
+import { withRedirect } from '@/components/auth/safe-redirect';
 
 interface InvitePageClientProps {
   token: string;
@@ -42,14 +42,11 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
 
   const dateLocale = locale === 'es' ? es : enUS;
 
-  // Check auth status
+  // The server is the one that knows: the session is not readable from the browser
   useEffect(() => {
-    const checkAuth = async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      setIsAuthenticated(!!user);
-    };
-    checkAuth();
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((response) => setIsAuthenticated(response.ok))
+      .catch(() => setIsAuthenticated(false));
   }, []);
 
   const handleAccept = async () => {
@@ -83,16 +80,11 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
   };
 
   const handleLogin = () => {
-    // Redirect to login with return URL
-    const returnUrl = encodeURIComponent(`/invite/${token}`);
-    router.push(`/login?returnUrl=${returnUrl}`);
+    router.push(withRedirect('/auth/login', `/invite/${token}`));
   };
 
   const handleSignup = () => {
-    // Redirect to signup with return URL and pre-filled email
-    const returnUrl = encodeURIComponent(`/invite/${token}`);
-    const email = encodeURIComponent(invitation?.email || '');
-    router.push(`/signup?returnUrl=${returnUrl}&email=${email}`);
+    router.push(withRedirect('/auth/register', `/invite/${token}`));
   };
 
   // Loading state
@@ -155,7 +147,7 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
           </CardDescription>
         </CardHeader>
         <CardFooter className="justify-center">
-          <Button variant="outline" onClick={() => router.push('/login')}>
+          <Button variant="outline" onClick={() => router.push('/auth/login')}>
             {t('goToLogin')}
           </Button>
         </CardFooter>

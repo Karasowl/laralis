@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { InputField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
+import { usePageTitle } from '@/components/ui/page-title'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -23,7 +23,9 @@ function ConvexResetForm() {
   const t = useTranslations('auth.resetPassword')
   const searchParams = useSearchParams()
   const email = searchParams.get('email') || ''
-  const { confirmPasswordReset, loading } = useAuth()
+  const router = useRouter()
+  const { confirmPasswordReset, loading, error } = useAuth()
+  usePageTitle(t('title'))
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -32,7 +34,8 @@ function ConvexResetForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErr(null)
-    if (password.length < 6) {
+    // The sign-in service does not accept less than 8
+    if (password.length < 8) {
       setErr(t('passwordTooShort'))
       return
     }
@@ -40,8 +43,21 @@ function ConvexResetForm() {
       setErr(t('passwordsDontMatch'))
       return
     }
-    if (!email || !code.trim()) return
-    await confirmPasswordReset(email, code.trim(), password)
+    await confirmPasswordReset(email, code, password)
+  }
+
+  if (!email) {
+    return (
+      <AuthLayout showLogo={false}>
+        <div className="space-y-4 text-center">
+          <h2 className="text-xl font-bold sm:text-2xl">{t('title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('missingEmail')}</p>
+          <Button className="w-full" onClick={() => router.push('/auth/forgot-password')}>
+            {t('askForCode')}
+          </Button>
+        </div>
+      </AuthLayout>
+    )
   }
 
   return (
@@ -49,32 +65,39 @@ function ConvexResetForm() {
       <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto space-y-4">
         <div className="text-center space-y-1">
           <h2 className="text-xl sm:text-2xl font-bold">{t('title')}</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">{t('enterCodeAndPassword')}</p>
+          <p className="break-words text-xs text-muted-foreground sm:text-sm">{t('enterCodeAndPassword', { email })}</p>
         </div>
-        <Input
+        <InputField
+          label={t('codeLabel')}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          // The code can come pasted from the email with spaces
+          onChange={(value: unknown) => setCode(String(value).replace(/\s/g, ''))}
           placeholder={t('codePlaceholder')}
           inputMode="numeric"
           autoComplete="one-time-code"
           className="text-center tracking-widest"
+          required
         />
-        <Input
+        <InputField
+          label={t('passwordLabel')}
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(value: unknown) => setPassword(String(value))}
           placeholder={t('passwordPlaceholder')}
           autoComplete="new-password"
+          required
         />
-        <Input
+        <InputField
+          label={t('confirmPasswordLabel')}
           type="password"
           value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
+          onChange={(value: unknown) => setConfirm(String(value))}
           placeholder={t('confirmPasswordPlaceholder')}
           autoComplete="new-password"
+          required
         />
-        {err && <p className="text-xs text-destructive">{err}</p>}
-        <Button type="submit" disabled={loading || !code.trim() || !password} className="w-full">
+        {(err || error) && <p role="alert" className="text-sm text-destructive">{err || error}</p>}
+        <Button type="submit" disabled={loading || !code || !password} className="w-full">
           {t('submit')}
         </Button>
       </form>
@@ -83,7 +106,7 @@ function ConvexResetForm() {
 }
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(6),
+  password: z.string().min(8),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   path: ['confirmPassword'],
@@ -329,31 +352,27 @@ function SupabaseResetPasswordContent() {
         submitLabel={t('submit')}
       >
         <div className="space-y-3 sm:space-y-4">
-          <div className="relative">
-            <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <InputField
-              label={t('passwordLabel')}
-              type="password"
-              placeholder={t('passwordPlaceholder')}
-              {...form.register('password')}
-              error={form.formState.errors.password?.message}
-              required
-              className="pl-10"
-            />
-          </div>
+          <InputField
+            label={t('passwordLabel')}
+            type="password"
+            placeholder={t('passwordPlaceholder')}
+            icon={<Lock />}
+            autoComplete="new-password"
+            {...form.register('password')}
+            error={form.formState.errors.password && t('passwordTooShort')}
+            required
+          />
 
-          <div className="relative">
-            <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <InputField
-              label={t('confirmPasswordLabel')}
-              type="password"
-              placeholder={t('confirmPasswordPlaceholder')}
-              {...form.register('confirmPassword')}
-              error={form.formState.errors.confirmPassword?.message}
-              required
-              className="pl-10"
-            />
-          </div>
+          <InputField
+            label={t('confirmPasswordLabel')}
+            type="password"
+            placeholder={t('confirmPasswordPlaceholder')}
+            icon={<Lock />}
+            autoComplete="new-password"
+            {...form.register('confirmPassword')}
+            error={form.formState.errors.confirmPassword && t('passwordsDontMatch')}
+            required
+          />
         </div>
       </AuthForm>
     </AuthLayout>

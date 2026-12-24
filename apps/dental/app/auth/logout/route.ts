@@ -33,9 +33,10 @@ export async function GET(request: NextRequest) {
   response.cookies.delete('__convexAuthJWT');
   response.cookies.delete('__convexAuthRefreshToken');
   response.cookies.delete('__convexAuthOAuthVerifier');
-  response.cookies.delete('__Host-__convexAuthJWT');
-  response.cookies.delete('__Host-__convexAuthRefreshToken');
-  response.cookies.delete('__Host-__convexAuthOAuthVerifier');
-  
+  // A browser ignores any change to a "__Host-" cookie that does not say secure, also the one that deletes it
+  for (const name of ['JWT', 'RefreshToken', 'OAuthVerifier']) {
+    response.cookies.set(`__Host-__convexAuth${name}`, '', { path: '/', secure: true, httpOnly: true, sameSite: 'lax', maxAge: 0 });
+  }
+
   return response;
 }

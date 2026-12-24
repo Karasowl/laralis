@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { useAuthActions } from '@convex-dev/auth/react'
+import { authErrorKey, type AuthStep } from '@/components/auth/auth-errors'
+import { safeRedirect, withRedirect } from '@/components/auth/safe-redirect'
 
 // Build-time constant (NEXT_PUBLIC_* is inlined). When the Convex Auth provider is
 // mounted (convex/dual modes), useAuthActions is safe to call; in supabase mode the
@@ -34,7 +36,8 @@ interface AuthState {
 interface UseAuthReturn extends AuthState {
   login: (credentials: AuthCredentials) => Promise<boolean>
   register: (credentials: RegisterCredentials) => Promise<boolean>
-  logout: () => Promise<void>
+  /** False when the session is still open, and the person was told. */
+  logout: () => Promise<boolean>
   resetPassword: (email: string) => Promise<boolean>
   // Convex Auth OTP steps (no-op fallback on the supabase backend).
   verifyEmailCode: (email: string, code: string) => Promise<boolean>
@@ -67,9 +70,19 @@ export function useAuth(): UseAuthReturn {
     setError(null)
   }, [])
 
+  // The technical reason goes to the console. The person gets a message they can use.
+  const explain = useCallback((step: AuthStep, reason: unknown) => {
+    console.error(`[useAuth] ${step} failed`, reason)
+    const message = t(authErrorKey(step, reason))
+    setError(message)
+    return message
+  }, [t])
+
   const login = useCallback(async (credentials: AuthCredentials): Promise<boolean> => {
     setLoading(true)
     setError(null)
+    // The button keeps waiting until the next page is there, or it would look like nothing happened
+    let leaving = false
 
     try {
       const authBackend = getAuthBackend()
@@ -79,36 +92,28 @@ export function useAuth(): UseAuthReturn {
       // for Supabase just to discover an already valid Convex credential.
       if (authBackend !== 'supabase' && convexAuthActions) {
         try {
-          await convexAuthActions.signIn('password', {
-            email: credentials.email,
-            password: credentials.password,
-            flow: 'signIn',
-          })
-          toast.success(t('login_success'))
-          router.refresh()
-          setTimeout(() => {
-            window.location.href = '/'
-          }, 500)
+          const { result: { signingIn }, email } = await withEitherSpelling(credentials.email, (email) =>
+            convexAuthActions.signIn('password', { email, password: credentials.password, flow: 'signIn' }))
+          leaving = true
+          // The password is right but the account is not confirmed: a new code was just sent
+          if (!signingIn) router.push(verifyEmailPage(email))
+          else openApp()
           return true
         } catch (err) {
           if (authBackend === 'convex') {
-            const message = err instanceof Error ? err.message : 'Login failed'
-            setError(message)
-            toast.error(message)
+            explain('signIn', err)
             return false
           }
         }
       }
 
       if (authBackend !== 'supabase') {
-        const convexLogin = await loginWithConvexCredentials(credentials, {
-          setError,
-          t,
-          router,
-          silent: authBackend === 'dual',
-        })
-        if (convexLogin) return true
-        if (authBackend === 'convex') return false
+        leaving = await loginWithConvexCredentials(credentials)
+        if (leaving) return true
+        if (authBackend === 'convex') {
+          explain('signIn', 'invalid login credentials')
+          return false
+        }
       }
 
       const { error: signInError, data } = await supabase.auth.signInWithPassword({
@@ -116,27 +121,15 @@ export function useAuth(): UseAuthReturn {
         password: credentials.password
       })
 
-      if (signInError) {
-        setError(signInError.message)
-        toast.error(signInError.message)
-        return false
-      }
-
-      if (!data.user) {
-        setError('Login failed - no user returned')
-        toast.error('Login failed - no user returned')
+      if (signInError || !data.user) {
+        explain('signIn', signInError ?? 'no user returned')
         return false
       }
 
       const bridged = await bridgeConvexPasswordCredential(credentials)
       if (authBackend === 'dual' && bridged) {
-        const convexLogin = await loginWithConvexCredentials(credentials, {
-          setError,
-          t,
-          router,
-          silent: true,
-        })
-        if (convexLogin) return true
+        leaving = await loginWithConvexCredentials(credentials)
+        if (leaving) return true
       }
 
       const preferredLanguage = (data.user.user_metadata as Record<string, any> | null)?.preferred_language as string | undefined
@@ -154,31 +147,22 @@ export function useAuth(): UseAuthReturn {
         }
       }
 
-      toast.success(t('login_success'))
-      
-      // Refresh the router to update the session in middleware
-      // Then do a hard navigation to ensure everything is updated
-      router.refresh()
-      
-      // Small delay to ensure cookies are set
-      setTimeout(() => {
-        window.location.href = '/'
-      }, 500)
-      
+      leaving = true
+      openApp()
       return true
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Login failed'
-      setError(errorMsg)
-      toast.error(errorMsg)
+      explain('signIn', err)
       return false
     } finally {
-      setLoading(false)
+      if (!leaving) setLoading(false)
     }
-  }, [supabase, t, router, persistLocalePreference, convexAuthActions])
+  }, [supabase, router, persistLocalePreference, convexAuthActions, explain])
 
-  const register = useCallback(async (credentials: RegisterCredentials): Promise<boolean> => {
+  const register = useCallback(async (typed: RegisterCredentials): Promise<boolean> => {
+    const credentials = { ...typed, email: typed.email.trim().toLowerCase() }
     setLoading(true)
     setError(null)
+    let leaving = false
 
     try {
       // Validate passwords match
@@ -196,25 +180,23 @@ export function useAuth(): UseAuthReturn {
       // verify-email page to enter it (verifyEmailCode below completes the flow).
       if (getAuthBackend() !== 'supabase') {
         if (!convexAuthActions) {
-          const message = t('errors.signUpError')
-          setError(message)
-          toast.error(message)
+          explain('signUp', 'the sign-in service is not available')
           return false
         }
         try {
-          await convexAuthActions.signIn('password', {
+          const { signingIn } = await convexAuthActions.signIn('password', {
             email: credentials.email,
             password: credentials.password,
             name: fullName,
             flow: 'signUp',
           })
           if (cookieLocale) persistLocalePreference(cookieLocale)
-          router.push(`/auth/verify-email?email=${encodeURIComponent(credentials.email)}`)
+          leaving = true
+          if (signingIn) openApp()
+          else router.push(verifyEmailPage(credentials.email))
           return true
         } catch (err) {
-          const message = err instanceof Error ? err.message : t('errors.signUpError')
-          setError(message)
-          toast.error(message)
+          explain('signUp', err)
           return false
         }
       }
@@ -234,26 +216,9 @@ export function useAuth(): UseAuthReturn {
         }
       })
 
-      if (signUpError) {
-        const existingAccountError = /already registered|already exists|user already/i.test(signUpError.message)
-        const message = existingAccountError ? t('errors.emailExists') : signUpError.message
-        setError(message)
-        toast.error(message)
-        return false
-      }
-
       const existingAccount = data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
-      if (existingAccount) {
-        const message = t('errors.emailExists')
-        setError(message)
-        toast.error(message)
-        return false
-      }
-
-      if (!data.user) {
-        const message = t('errors.signUpError')
-        setError(message)
-        toast.error(message)
+      if (signUpError || existingAccount || !data.user) {
+        explain('signUp', signUpError ?? (existingAccount ? 'user already exists' : 'no user returned'))
         return false
       }
 
@@ -272,49 +237,46 @@ export function useAuth(): UseAuthReturn {
         persistLocalePreference(preferredLanguage)
       }
 
-      if (data.session) {
-        router.refresh()
-        setTimeout(() => {
-          window.location.href = '/'
-        }, 500)
-      } else {
-        router.push(`/auth/verify-email?email=${encodeURIComponent(credentials.email)}`)
-      }
+      leaving = true
+      if (data.session) openApp()
+      else router.push(verifyEmailPage(credentials.email))
 
       return true
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Registration failed'
-      setError(errorMsg)
-      toast.error(errorMsg)
+      explain('signUp', err)
       return false
     } finally {
-      setLoading(false)
+      if (!leaving) setLoading(false)
     }
-  }, [supabase, router, t, persistLocalePreference, convexAuthActions])
+  }, [supabase, router, t, persistLocalePreference, convexAuthActions, explain])
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (): Promise<boolean> => {
     setLoading(true)
-    
+
     try {
-      const authBackend = getAuthBackend()
       if (convexAuthActions) {
         await convexAuthActions.signOut().catch(() => null)
       }
-      if (authBackend !== 'supabase') {
-        await fetch('/api/auth/convex-logout', { method: 'POST' }).catch(() => null)
+      if (getAuthBackend() !== 'supabase') {
+        await fetch('/api/auth/convex-logout', { method: 'POST' })
         clearSupabaseBrowserCookies()
+        // None of the calls above says if it worked. On a shared computer, "signed out" has to be true.
+        const account = await fetch('/api/auth/me', { cache: 'no-store' })
+        if (account.ok) throw new Error('the session is still open')
       } else {
-        await supabase.auth.signOut()
+        const { error: signOutError } = await supabase.auth.signOut()
+        if (signOutError) throw signOutError
       }
-      toast.success(t('logout_success'))
-      router.push('/auth/login')
+      forgetPerson()
+      // A full load, so nothing of the person stays in memory: the assistant, the lists, the clinic
+      window.location.assign('/auth/login')
+      return true
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Logout failed'
-      toast.error(errorMsg)
-    } finally {
+      toast.error(explain('signOut', err))
       setLoading(false)
+      return false
     }
-  }, [supabase, router, t, convexAuthActions])
+  }, [supabase, convexAuthActions, explain])
 
   const resetPassword = useCallback(async (email: string): Promise<boolean> => {
     setLoading(true)
@@ -326,18 +288,16 @@ export function useAuth(): UseAuthReturn {
       const authBackend = getAuthBackend()
       if (authBackend !== 'supabase' && convexAuthActions) {
         try {
-          await convexAuthActions.signIn('password', { email, flow: 'reset' })
+          const { email: account } = await withEitherSpelling(email, (candidate) =>
+            convexAuthActions.signIn('password', { email: candidate, flow: 'reset' }))
           toast.success(t('reset_email_sent'))
-          router.push(`/auth/reset-password?email=${encodeURIComponent(email)}&convex=1`)
+          router.push(`/auth/reset-password?email=${encodeURIComponent(account)}&convex=1`)
           return true
         } catch (err) {
-          if (authBackend === 'dual') {
-            // Legacy accounts that have not yet been migrated can still use the
-            // Supabase reset flow when no Convex credential exists.
-          } else {
-            const message = err instanceof Error ? err.message : 'Reset failed'
-            setError(message)
-            toast.error(message)
+          // Legacy accounts that have not yet been migrated can still use the
+          // Supabase reset flow when no Convex credential exists.
+          if (authBackend !== 'dual') {
+            explain('reset', err)
             return false
           }
         }
@@ -348,74 +308,49 @@ export function useAuth(): UseAuthReturn {
       })
 
       if (resetError) {
-        setError(resetError.message)
-        toast.error(resetError.message)
+        explain('reset', resetError)
         return false
       }
 
       toast.success(t('reset_email_sent'))
       return true
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Reset failed'
-      setError(errorMsg)
-      toast.error(errorMsg)
+      explain('reset', err)
       return false
     } finally {
       setLoading(false)
     }
-  }, [supabase, t, router, convexAuthActions])
+  }, [supabase, t, router, convexAuthActions, explain])
 
-  // Convex Auth: complete email verification (sign-up) with the emailed OTP.
-  const verifyEmailCode = useCallback(async (email: string, code: string): Promise<boolean> => {
+  // Convex Auth: the steps that end with the code of an email and leave the person signed in.
+  const signInWithCode = useCallback(async (step: AuthStep, params: Record<string, string>): Promise<boolean> => {
     if (!convexAuthActions) {
-      setError(t('errors.signUpError'))
+      explain(step, 'the sign-in service is not available')
       return false
     }
     setLoading(true)
     setError(null)
     try {
-      await convexAuthActions.signIn('password', { email, code, flow: 'email-verification' })
-      toast.success(t('login_success'))
-      router.refresh()
-      setTimeout(() => {
-        window.location.href = '/'
-      }, 500)
+      await convexAuthActions.signIn('password', params)
+      openApp()
       return true
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('errors.signUpError')
-      setError(message)
-      toast.error(message)
-      return false
-    } finally {
+      explain(step, err)
       setLoading(false)
+      return false
     }
-  }, [convexAuthActions, t, router])
+  }, [convexAuthActions, explain])
 
-  // Convex Auth: complete password reset with the emailed OTP + new password.
-  const confirmPasswordReset = useCallback(async (email: string, code: string, newPassword: string): Promise<boolean> => {
-    if (!convexAuthActions) {
-      setError('Reset failed')
-      return false
-    }
-    setLoading(true)
-    setError(null)
-    try {
-      await convexAuthActions.signIn('password', { email, code, newPassword, flow: 'reset-verification' })
-      toast.success(t('login_success'))
-      router.refresh()
-      setTimeout(() => {
-        window.location.href = '/'
-      }, 500)
-      return true
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Reset failed'
-      setError(message)
-      toast.error(message)
-      return false
-    } finally {
-      setLoading(false)
-    }
-  }, [convexAuthActions, t, router])
+  const verifyEmailCode = useCallback(
+    (email: string, code: string) => signInWithCode('verify', { email, code, flow: 'email-verification' }),
+    [signInWithCode]
+  )
+
+  const confirmPasswordReset = useCallback(
+    (email: string, code: string, newPassword: string) =>
+      signInWithCode('newPassword', { email, code, newPassword, flow: 'reset-verification' }),
+    [signInWithCode]
+  )
 
   return {
     loading,
@@ -463,49 +398,56 @@ function getAuthBackend() {
   return value === 'convex' || value === 'dual' ? value : 'supabase'
 }
 
-async function loginWithConvexCredentials(
-  credentials: AuthCredentials,
-  options: {
-    setError: (message: string | null) => void
-    t: (key: string) => string
-    router: ReturnType<typeof useRouter>
-    silent?: boolean
-  }
-) {
+async function loginWithConvexCredentials(credentials: AuthCredentials) {
+  const response = await fetch('/api/auth/convex-login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: credentials.email,
+      password: credentials.password,
+    }),
+  }).catch(() => null)
+
+  if (!response?.ok) return false
+  openApp()
+  return true
+}
+
+/**
+ * Accounts are saved in lowercase and a phone likes to start with a capital letter. An account that
+ * was saved with capitals still has to work, so what the person typed goes first.
+ */
+async function withEitherSpelling<T>(typed: string, attempt: (email: string) => Promise<T>) {
+  const email = typed.trim()
   try {
-    const response = await fetch('/api/auth/convex-login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        email: credentials.email,
-        password: credentials.password,
-      }),
-    })
-
-    if (!response.ok) {
-      if (!options.silent) {
-        const body = await response.json().catch(() => null)
-        const message = body?.error || 'Login failed'
-        options.setError(message)
-        toast.error(message)
-      }
-      return false
-    }
-
-    toast.success(options.t('login_success'))
-    options.router.refresh()
-
-    setTimeout(() => {
-      window.location.href = '/'
-    }, 500)
-
-    return true
+    return { result: await attempt(email), email }
   } catch (error) {
-    if (!options.silent) {
-      const message = error instanceof Error ? error.message : 'Login failed'
-      options.setError(message)
-      toast.error(message)
-    }
-    return false
+    const lowercase = email.toLowerCase()
+    if (lowercase === email) throw error
+    return { result: await attempt(lowercase), email: lowercase }
+  }
+}
+
+const wantedPage = () => new URLSearchParams(window.location.search).get('redirectTo')
+
+const verifyEmailPage = (email: string) =>
+  withRedirect(`/auth/verify-email?email=${encodeURIComponent(email)}`, wantedPage())
+
+/** The session travels in cookies, so the next page has to come from the server and not from memory. */
+function openApp() {
+  window.location.assign(safeRedirect(wantedPage()))
+}
+
+// What belongs to the device and not to the person who was signed in
+const DEVICE_PREFERENCES = ['laralis-theme', 'preferred-locale', 'sidebar-collapsed', 'lara-sidebar-collapsed']
+
+function forgetPerson() {
+  try {
+    const kept = DEVICE_PREFERENCES.map((key) => [key, localStorage.getItem(key)] as const)
+    localStorage.clear()
+    sessionStorage.clear()
+    kept.forEach(([key, value]) => { if (value !== null) localStorage.setItem(key, value) })
+  } catch {
+    // Without storage there is nothing to forget
   }
 }
