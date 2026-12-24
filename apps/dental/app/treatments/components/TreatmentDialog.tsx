@@ -230,14 +230,20 @@ export function TreatmentDialog({
     throw new Error(`${endpoint} did not create it`)
   }
 
-  /** The last one that was tried. Sent again just the same, because its answer got lost, it is that patient */
-  const quickPatient = useRef<{ sent: string; id?: string }>({ sent: '' })
+  /**
+   * The last one that was tried. It may be saved even if its answer got lost, so corrected in the same
+   * quick window, or sent again just the same, it is that patient and not a second one.
+   */
+  const quickPatient = useRef<{ window?: Element; sent: string; id?: string }>()
 
   const createPatient = async (data: any) => {
     const sent = JSON.stringify(data)
-    if (sent !== quickPatient.current.sent) quickPatient.current = { sent, id: crypto.randomUUID?.() }
-    const body = { ...data, request_id: quickPatient.current.id }
-    return toPatientOptions([await quickCreate('/api/patients', body, describePatientError)])[0]
+    const quickWindow = Array.from(document.querySelectorAll('[role="dialog"]')).pop()
+    const last = quickPatient.current
+    const isSamePatient = last !== undefined && (last.window === quickWindow || last.sent === sent)
+    const id = isSamePatient ? last.id : crypto.randomUUID?.()
+    quickPatient.current = { window: quickWindow, sent, id }
+    return toPatientOptions([await quickCreate('/api/patients', { ...data, request_id: id }, describePatientError)])[0]
   }
 
   const createService = async (data: any) => toServiceOption(await quickCreate('/api/services', {
