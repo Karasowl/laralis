@@ -2,7 +2,7 @@ import type { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { prescriptionError } from './errors'
-import { endsBeforeItStarts, pick, type Row } from './prescription-rules'
+import { endsBeforeItStarts, type Row } from './prescription-rules'
 
 const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value)
 
@@ -45,20 +45,22 @@ const changesSchema = prescriptionSchema
   .partial()
   .extend({
     status: z.enum(['active', 'cancelled', 'expired', 'dispensed']).optional(),
-    /** When the prescription on screen was last changed. It goes with the medicines */
-    expected_updated_at: z.string().nullish(),
+    /** What the long texts and the medicines to change said when the form was opened */
+    seen: z.object({ notes: text, diagnosis: text, items: z.array(z.record(z.unknown())) }).partial().optional(),
   })
 
 export type PrescriptionItemFields = z.infer<typeof itemSchema>
 export type PrescriptionFields = Omit<z.infer<typeof prescriptionSchema>, 'items'>
-export type PrescriptionChanges = Omit<z.infer<typeof changesSchema>, 'items' | 'expected_updated_at'>
+export type PrescriptionChanges = Omit<z.infer<typeof changesSchema>, 'items' | 'seen'>
 
 const ITEM_FIELDS = Object.keys(itemSchema.shape)
 
-/** Whether those medicines are the ones already saved, with everything they say */
-export function areSameItems(saved: Row[], items: PrescriptionItemFields[]): boolean {
-  const contentOf = (rows: Row[]) => JSON.stringify(rows.map((row) => pick(row, ITEM_FIELDS)))
-  return contentOf(saved) === contentOf(items)
+/** Whether two lists have the same medicines, with everything they say. The form shows a blank one when there are none */
+export function areSameItems(one: Row[], other: Row[]): boolean {
+  const contentOf = (rows: Row[]) => JSON.stringify(rows
+    .map((row) => ITEM_FIELDS.map((field) => String(row[field] ?? '').trim()))
+    .filter((texts) => texts.some(Boolean)))
+  return contentOf(one) === contentOf(other)
 }
 
 function read<T extends z.ZodTypeAny>(schema: T, body: unknown): { data: z.infer<T> } | { invalid: NextResponse } {

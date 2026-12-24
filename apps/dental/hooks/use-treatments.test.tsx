@@ -198,6 +198,14 @@ describe('saving a treatment', () => {
     expect(await pay()).toMatchObject({ ok: false, isFinal: false })
   })
 
+  it('brings what the notes say now when somebody else changed them', async () => {
+    answers(409, { code: 'changed_meanwhile', changed: { notes: 'Alergia' } })
+
+    expect(await saving((treatments) => treatments.updateTreatment('t1', { notes: 'Otra', seen: { notes: '' } })))
+      .toMatchObject({ ok: false, changed: { notes: 'Alergia' } })
+    expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
+  })
+
   it('sends with a refund what the window says that is given back, and brings what was paid since', async () => {
     answers(409, { code: 'paid_changed', price_cents: 60000, balance_cents: 10000 })
 

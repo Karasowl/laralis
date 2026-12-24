@@ -46,6 +46,15 @@ describe('saving a patient', () => {
     expect(JSON.parse(options.body)).toEqual({ phone: '', clinic_id: 'clinic-1' })
   })
 
+  it('brings what the notes say now when somebody else changed them', async () => {
+    const answer = { code: 'changed_meanwhile', changed: { notes: 'Alergia' } }
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(answer), { status: 409 }))
+
+    expect(await saving((patients) => patients.updatePatient('p1', { notes: 'Otra', seen: { notes: '' } })))
+      .toMatchObject({ ok: false, changed: { notes: 'Alergia' } })
+    expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
+  })
+
   it('names the form it comes from, so sending it again is the same patient', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
 

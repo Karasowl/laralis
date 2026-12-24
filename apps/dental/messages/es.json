@@ -3098,6 +3098,7 @@
       "tooManyDecimals": "Escribe el monto con dos decimales como máximo",
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
       "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
+      "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
       "alreadySaved": "Esto ya se había guardado. Cierra esta ventana y revísalo en la lista.",
       "appointmentConflict": "Ese horario choca con la cita de {patient} a las {time}",
       "anotherPatient": "otro paciente",
@@ -3117,6 +3118,11 @@
       "description": "Se perderá lo que escribiste.",
       "keepEditing": "Seguir editando",
       "confirm": "Cerrar sin guardar"
+    },
+    "changedMeanwhile": {
+      "title": "Esto cambió mientras lo corregías. Ahora dice:",
+      "empty": "Nada, quedó vacío.",
+      "keep": "Lo que tú escribiste sigue abajo. Al guardar otra vez queda solo lo tuyo, así que agrega ahí lo que haya que conservar."
     }
   },
   "reports": {
@@ -5076,7 +5082,6 @@
       "patient_not_found": "Ese paciente ya no existe en esta clínica",
       "prescription_closed": "Esta receta está cancelada y ya no se puede cambiar",
       "already_saved": "Esta receta ya se había guardado y después se cambió o se imprimió. Cierra esta ventana y búscala en la lista.",
-      "changed_meanwhile": "Esta receta cambió después de que la abriste. Cierra esta ventana y ábrela otra vez para corregir sobre lo último que se guardó.",
       "prescription_not_found": "Esa receta ya no existe",
       "treatment_not_found": "El tratamiento ligado a esta receta ya no existe",
       "valid_until_before_date": "No puede ser antes de la fecha de la receta",

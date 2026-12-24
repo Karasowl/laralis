@@ -4,6 +4,7 @@ import { readJson } from '@/lib/validation';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { findChanged } from '@/lib/patients/changed-meanwhile';
 import { findDuplicatePatient } from '@/lib/patients/patient-lookup';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
@@ -151,6 +152,8 @@ export async function PUT(
       ]);
       if (!currentPatient) return patientNotFound();
       if (foreignOrigin) return foreignOrigin;
+      const changed = findChanged(currentPatient, body.seen, read.update);
+      if (changed) return patientError(409, 'changed_meanwhile', 'It was changed after the form was opened.', { changed });
 
       const duplicate = await findNewDuplicate(clinicId, currentPatient, read.update);
       if (duplicate) return duplicatePatient(duplicate.code, duplicate.patient);

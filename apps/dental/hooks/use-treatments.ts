@@ -106,6 +106,8 @@ export interface SaveResult {
   isLost?: boolean
   /** The money that is saved now, when it is not what the person had on screen */
   current?: { priceCents: number; balanceCents: number }
+  /** What it says now, when somebody else wrote in it with the form open */
+  changed?: { notes?: string }
 }
 
 const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
@@ -277,6 +279,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
         return {
           ok: false,
           code,
+          changed: result.changed,
           isFinal: isGone || FINAL_REASONS.includes(code),
           ...(MONEY_CHANGED.includes(code) && { current: { priceCents, balanceCents } }),
         }

@@ -635,6 +635,27 @@ describe('charging and refunding', () => {
   })
 })
 
+describe('two people writing in the notes of a treatment', () => {
+  const update = (id: string, body: Row) => PUT(request('PUT', body), on(id))
+
+  it('never lets the second one erase what the first one wrote', async () => {
+    saved('booked')!.notes = 'Revisar corona'
+    await update('booked', { notes: 'Revisar corona. Alergia al látex', seen: { notes: 'Revisar corona' } })
+
+    const mine = { notes: 'Revisar corona. Llega tarde', minutes: 45 }
+    const refused = await update('booked', { ...mine, seen: { notes: 'Revisar corona' } })
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({
+      code: 'changed_meanwhile', changed: { notes: 'Revisar corona. Alergia al látex' },
+    })
+    expect(saved('booked')).toMatchObject({ notes: 'Revisar corona. Alergia al látex' })
+    expect(saved('booked')?.duration_minutes).toBe(60)
+
+    expect((await update('booked', { ...mine, seen: { notes: 'Revisar corona. Alergia al látex' } })).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ notes: mine.notes, duration_minutes: 45 })
+  })
+})
+
 describe('with another clinic open in a second tab', () => {
   beforeEach(() => {
     tables.treatments.push(appointment('north', { clinic_id: OTHER_CLINIC, status: 'completed' }))

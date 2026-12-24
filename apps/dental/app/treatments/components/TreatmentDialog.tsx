@@ -36,6 +36,7 @@ import {
   type TreatmentChanges,
   type TreatmentFormData,
 } from '../treatment-form-values'
+import { ChangedMeanwhile, useChangedMeanwhile } from './ChangedMeanwhile'
 import { useCarefulClose } from './DiscardDialog'
 import { focusField, withCurrentOption } from './PickerField'
 import { TreatmentForm } from './TreatmentForm'
@@ -102,6 +103,7 @@ export function TreatmentDialog({
   /** The same until it is saved, so trying again after losing the connection does not add another one */
   const requestId = useRef<string>()
   const [failedCode, setFailedCode] = useState<TreatmentErrorCode>()
+  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({
     isSaving: isSubmitting,
@@ -118,6 +120,7 @@ export function TreatmentDialog({
     applied.current = undefined
     form.reset(values)
     setFailedCode(undefined)
+    forgetChanged()
   }
 
   useEffect(() => {
@@ -260,11 +263,12 @@ export function TreatmentDialog({
   const showFirstError = (errors: object) =>
     focusField(`treatment-${FIELD_ORDER.find((name) => name in errors)}`)
 
-  const showFailure = ({ code, current }: SaveResult) => {
+  const showFailure = ({ code, current, changed: now }: SaveResult) => {
     // On screen before looking for it, or a slow phone does not find it
     flushSync(() => setFailedCode(code))
     if (isMissingSetup(code)) focusField('missing-setup')
     if (current) showMoney(current)
+    if (now) showChanged(now)
   }
 
   const submit = form.handleSubmit(async (values) => {
@@ -306,6 +310,7 @@ export function TreatmentDialog({
         secondaryAction={editing ? undefined : { label: t('common.saveAndAddAnother'), onClick: submitAndAddAnother }}
       >
         {isMissingSetup(failedCode) && <MissingSetup />}
+        <ChangedMeanwhile texts={[[t('treatments.fields.notes'), changed?.notes]]} />
         <TreatmentForm
           form={form}
           patients={patientOptions}

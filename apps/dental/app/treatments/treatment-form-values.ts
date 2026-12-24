@@ -8,6 +8,7 @@ import {
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { centsToPesos, pesosToCents } from '@/lib/money'
+import { withSeen } from '@/lib/patients/changed-meanwhile'
 import { getLocalDateISO } from '@/lib/utils'
 
 /**
@@ -296,6 +297,8 @@ export interface TreatmentChanges {
   expected_balance_cents?: number
   status?: TreatmentFormData['status']
   notes?: string
+  /** What the notes said when the form was opened */
+  seen?: Partial<TreatmentFormData>
 }
 
 /**
@@ -325,5 +328,5 @@ export function toUpdatePayload(values: TreatmentFormData, opened: TreatmentForm
   if (values.status !== opened.status) changes.status = values.status
   if ((values.notes ?? '') !== (opened.notes ?? '')) changes.notes = values.notes ?? ''
 
-  return changes
+  return withSeen(changes, opened, ['notes'])
 }

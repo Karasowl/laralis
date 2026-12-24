@@ -34,6 +34,8 @@ export interface Platform {
 export interface PatientSaveResult {
   ok: boolean
   code?: PatientErrorCode
+  /** What it says now, when somebody else wrote in it with the form open */
+  changed?: { notes?: string }
   fieldError?: { field: keyof ZPatientForm; message: string } | null
 }
 
@@ -72,7 +74,7 @@ export function usePatients() {
       const alreadyDeleted = method === 'DELETE' && response.status === 404
       if (!response.ok && !alreadyDeleted) {
         toast.error(describePatientError(t, response.status, result, messages.failed))
-        return { ok: false, code: result.code, fieldError: getPatientFieldError(result) }
+        return { ok: false, code: result.code, changed: result.changed, fieldError: getPatientFieldError(result) }
       }
       toast.success(messages.saved)
       void changeCachedLists<ListedPatient>('/api/patients', (patients) => show(patients, result.data))

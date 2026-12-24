@@ -287,7 +287,7 @@ describe('toUpdatePayload', () => {
   const opened = treatmentToFormValues(treatment)
 
   it('sends nothing but what the person changed', () => {
-    expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, opened)).toEqual({ notes: 'Otra nota' })
+    expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, opened)).toEqual({ notes: 'Otra nota', seen: { notes: opened.notes } })
     expect(toUpdatePayload(opened, opened)).toEqual({})
   })
 
@@ -310,6 +310,6 @@ describe('toUpdatePayload', () => {
   })
 
   it('erases the notes when the person clears them', () => {
-    expect(toUpdatePayload({ ...opened, notes: '' }, opened)).toEqual({ notes: '' })
+    expect(toUpdatePayload({ ...opened, notes: '' }, opened)).toEqual({ notes: '', seen: { notes: opened.notes } })
   })
 })

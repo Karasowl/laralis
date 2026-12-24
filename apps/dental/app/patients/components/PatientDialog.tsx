@@ -4,6 +4,7 @@ import { useEffect, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
+import { ChangedMeanwhile, useChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
 import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { focusField } from '@/app/treatments/components/PickerField'
 import { CALM_MESSAGES, FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
@@ -61,6 +62,7 @@ export function PatientDialog({
   const opened = useRef<ZPatientForm>(form.getValues())
   /** The same until it is saved, so trying again after losing the connection is the same patient */
   const requestId = useRef<string>()
+  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const { isSubmitting } = form.formState
   const { requestClose, question } = useCarefulClose({
     isSaving: isSubmitting,
@@ -74,6 +76,7 @@ export function PatientDialog({
     opened.current = target.patient ? patientToFormValues(target.patient) : emptyPatientForm(getLocalDateISO())
     requestId.current = crypto.randomUUID?.()
     form.reset(opened.current)
+    forgetChanged()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
 
@@ -96,6 +99,7 @@ export function PatientDialog({
     const result = await save(values)
     if (result.ok) onClose()
     else if (result.fieldError) showError(result.fieldError.field, result.fieldError.message)
+    else if (result.changed) showChanged(result.changed)
   }, (errors) => focusField(`patient-${FIELD_ORDER.find((field) => errors[field])}`))
 
   return (
@@ -112,6 +116,7 @@ export function PatientDialog({
         maxWidth="2xl"
         className={FIT_SCREEN}
       >
+        <ChangedMeanwhile texts={[[t('patients.notes'), changed?.notes]]} />
         <PatientFormUnified form={form} patients={patients} origins={origins} patient={patient} />
       </FormModal>
 

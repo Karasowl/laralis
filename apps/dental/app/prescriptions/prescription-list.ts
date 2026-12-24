@@ -3,7 +3,7 @@ import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { parseLocalDate } from '@/lib/date-utils'
 import { matchesPatientSearch } from '@/lib/patients/patient-lookup'
 import { personName } from '@/lib/patients/patient-options'
-import type { Prescription, PrescriptionStatus } from '@/lib/types'
+import type { Prescription, PrescriptionItem, PrescriptionStatus } from '@/lib/types'
 
 export interface PrescriptionFilterValues {
   status: string
@@ -44,6 +44,14 @@ export function formatDay(value: string | null | undefined, locale: string): str
 export function sortedMedications({ items }: Pick<Prescription, 'items'>) {
   return [...(items ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
 }
+
+type MedicationTexts = Omit<PrescriptionItem, 'id' | 'prescription_id' | 'sort_order'>
+
+/** One medication in a line, with everything that is written about it */
+export const describeMedication = (item: MedicationTexts): string => [
+  [item.medication_name, item.medication_strength, item.medication_form].filter(Boolean).join(' '),
+  item.dosage, item.frequency, item.duration, item.quantity, item.instructions,
+].filter(Boolean).join(', ')
 
 export function toPrescriptionRows(prescriptions: Prescription[]): PrescriptionRow[] {
   return prescriptions.map((prescription) => {

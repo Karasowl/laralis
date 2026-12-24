@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PrescriptionSaveResult } from '@/hooks/use-prescriptions'
 import type { Prescription } from '@/lib/types'
 import { PrescriptionDialog, type PrescriptionDialogTarget } from './PrescriptionDialog'
 
@@ -13,13 +14,13 @@ vi.mock('@/components/ui/select-with-create', () => ({
 }))
 
 const onClose = vi.fn()
-const onCreate = vi.fn(async () => true)
-const onUpdate = vi.fn(async () => true)
+const onCreate = vi.fn(async (..._sent: unknown[]): Promise<PrescriptionSaveResult> => ({ ok: true }))
+const onUpdate = vi.fn(async (..._sent: unknown[]): Promise<PrescriptionSaveResult> => ({ ok: true }))
 const reload = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  onCreate.mockResolvedValue(true)
+  onCreate.mockResolvedValue({ ok: true })
   Element.prototype.scrollIntoView = vi.fn()
 })
 
@@ -87,7 +88,7 @@ describe('writing a prescription', () => {
   })
 
   it('is the same prescription when it is sent again, and another one in another form', async () => {
-    onCreate.mockResolvedValue(false)
+    onCreate.mockResolvedValue({ ok: false })
     const { unmount } = open()
     writeAll()
     press('common.save')
@@ -109,7 +110,7 @@ describe('writing a prescription', () => {
   })
 
   it('stays open with everything written when it is not saved', async () => {
-    onCreate.mockResolvedValue(false)
+    onCreate.mockResolvedValue({ ok: false })
     open()
     writeAll()
     press('common.save')
@@ -122,8 +123,8 @@ describe('writing a prescription', () => {
   })
 
   it('does not close nor save twice while it is being saved', async () => {
-    let finish = (_saved: boolean) => {}
-    onCreate.mockImplementation(() => new Promise<boolean>((resolve) => { finish = resolve }))
+    let finish = (_saved: PrescriptionSaveResult) => {}
+    onCreate.mockImplementation(() => new Promise<PrescriptionSaveResult>((resolve) => { finish = resolve }))
     open()
     writeAll()
     press('common.save')
@@ -134,7 +135,7 @@ describe('writing a prescription', () => {
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.queryByText('confirm')).toBeNull()
 
-    finish(true)
+    finish({ ok: true })
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(onCreate).toHaveBeenCalledTimes(1)
   })
@@ -237,8 +238,45 @@ describe('correcting a prescription', () => {
     press('common.save')
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-    expect(onUpdate).toHaveBeenCalledWith('rx-1', { patient_id: 'p2', diagnosis: 'Gingivitis' })
+    expect(onUpdate).toHaveBeenCalledWith('rx-1', {
+      patient_id: 'p2', diagnosis: 'Gingivitis', seen: { diagnosis: 'Pulpitis' },
+    })
     expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('shows what somebody else corrected, and keeps everything typed to save it after looking', async () => {
+    const corrected = [{ id: 'i3', medication_name: 'Amoxicilina', medication_strength: '500 mg', dosage: '2', frequency: 'Cada 12 horas' }]
+    onUpdate.mockResolvedValueOnce({ ok: false, changed: { diagnosis: 'Absceso', items: corrected } } as PrescriptionSaveResult)
+    open({ kind: 'edit', prescription: saved })
+    write(input('fields.diagnosis'), 'Gingivitis')
+    write(medication(1).getByRole('textbox', { name: 'fields.dosage' }), '3')
+    press('common.save')
+
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('Absceso')
+    expect(notice.textContent).toContain('Amoxicilina 500 mg, 2, Cada 12 horas')
+    expect(input('fields.diagnosis').value).toBe('Gingivitis')
+    expect(names()).toEqual(['Amoxicilina', 'Ibuprofeno'])
+
+    press('common.save')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({
+      diagnosis: 'Gingivitis',
+      items: [{ medication_name: 'Amoxicilina', dosage: '3' }, { medication_name: 'Ibuprofeno' }],
+      seen: { diagnosis: 'Absceso', items: [{ medication_name: 'Amoxicilina', dosage: '2' }] },
+    })
+  })
+
+  it('leaves the medicines alone when only the notes changed meanwhile', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, changed: { notes: 'Alergia' } })
+    open({ kind: 'edit', prescription: saved })
+    write(input('fields.notes'), 'Con comida')
+    press('common.save')
+    expect((await screen.findByRole('alert')).textContent).toContain('Alergia')
+
+    press('common.save')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Con comida', seen: { notes: 'Alergia' } })
   })
 
   it('closes without asking the server when nothing changed', async () => {

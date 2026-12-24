@@ -2888,6 +2888,7 @@
       "tooManyDecimals": "Enter the amount with two decimals at most",
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
       "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
+      "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
       "alreadySaved": "This was already saved. Close this window and check it in the list.",
       "appointmentConflict": "That time overlaps the appointment of {patient} at {time}",
       "anotherPatient": "another patient",
@@ -2938,6 +2939,11 @@
       "description": "What you wrote will be lost.",
       "keepEditing": "Keep editing",
       "confirm": "Close without saving"
+    },
+    "changedMeanwhile": {
+      "title": "This changed while you were editing it. It now says:",
+      "empty": "Nothing, it is empty now.",
+      "keep": "What you wrote is still below. Saving again keeps only yours, so add there anything that has to stay."
     }
   },
   "reports": {
@@ -4810,7 +4816,6 @@
       "patient_not_found": "That patient no longer exists in this clinic",
       "prescription_closed": "This prescription is cancelled and can no longer be changed",
       "already_saved": "This prescription was already saved, and it was changed or printed since. Close this window and look for it in the list.",
-      "changed_meanwhile": "This prescription changed after you opened it. Close this window and open it again to work on what was saved last.",
       "prescription_not_found": "That prescription no longer exists",
       "treatment_not_found": "The treatment linked to this prescription no longer exists",
       "valid_until_before_date": "It cannot be before the prescription date",

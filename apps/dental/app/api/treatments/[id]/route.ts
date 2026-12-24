@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { findChanged } from '@/lib/patients/changed-meanwhile';
 import { followFirstVisit } from '@/lib/patients/first-visit';
 import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
@@ -37,6 +38,8 @@ const treatmentUpdateSchema = z.object({
   expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
+  /** What the notes said when the form was opened */
+  seen: z.object({ notes: z.string().nullish() }).optional(),
   snapshot_costs: z.unknown().optional(),
   _allow_service_change: z.boolean().optional(),
 }).refine((data) => Object.keys(data).length > 0, {
@@ -194,6 +197,11 @@ export async function PUT(
       const current = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
       if (!current || current.clinic_id !== clinicId) {
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
+      }
+
+      const changed = findChanged(current, body.seen, payload)
+      if (changed) {
+        return treatmentError(409, 'changed_meanwhile', 'It was changed after the form was opened.', { changed })
       }
 
       const priceBefore = Number(current.price_cents ?? 0)

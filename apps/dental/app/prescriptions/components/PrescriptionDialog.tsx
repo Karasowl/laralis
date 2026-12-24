@@ -4,10 +4,12 @@ import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
+import { ChangedMeanwhile, useChangedMeanwhile } from '@/app/treatments/components/ChangedMeanwhile'
 import { useCarefulClose } from '@/app/treatments/components/DiscardDialog'
 import { withCurrentOption } from '@/app/treatments/components/PickerField'
 import { FIT_SCREEN, useLastShown, useWindowFocus } from '@/app/treatments/components/window-helpers'
 import { FormModal } from '@/components/ui/form-modal'
+import type { PrescriptionSaveResult } from '@/hooks/use-prescriptions'
 import { personName } from '@/lib/patients/patient-options'
 import type { Prescription } from '@/lib/types'
 import { getLocalDateISO } from '@/lib/utils'
@@ -15,10 +17,12 @@ import {
   emptyPrescriptionForm,
   prescriptionFormSchema,
   prescriptionToFormValues,
+  toFormMedication,
   toUpdatePayload,
   type PrescriptionChanges,
   type PrescriptionFormData,
 } from '../prescription-form-values'
+import { describeMedication } from '../prescription-list'
 import type { PatientList } from './PatientPicker'
 import { PrescriptionForm } from './PrescriptionForm'
 
@@ -29,9 +33,8 @@ interface PrescriptionDialogProps {
   target: PrescriptionDialogTarget | null
   onClose: () => void
   patients: PatientList
-  /** Both say whether it was saved */
-  onCreate: (prescription: PrescriptionFormData, requestId?: string) => Promise<boolean>
-  onUpdate: (id: string, changes: PrescriptionChanges) => Promise<boolean>
+  onCreate: (prescription: PrescriptionFormData, requestId?: string) => Promise<PrescriptionSaveResult>
+  onUpdate: (id: string, changes: PrescriptionChanges) => Promise<PrescriptionSaveResult>
 }
 
 export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpdate }: PrescriptionDialogProps) {
@@ -47,6 +50,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
   const opened = useRef<PrescriptionFormData>(form.getValues())
   /** The same one if the form is sent again, so it is not saved twice */
   const requestId = useRef<string>()
+  const { changed, showChanged, forgetChanged } = useChangedMeanwhile(opened)
   const fields = useRef<HTMLDivElement>(null)
   const { requestClose, question } = useCarefulClose({
     isSaving: isSubmitting,
@@ -64,6 +68,7 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
       : emptyPrescriptionForm(getLocalDateISO())
     requestId.current = crypto.randomUUID?.()
     reset(opened.current)
+    forgetChanged()
     // Somebody may have been registered since this screen was opened
     if (!patients.loading) patients.reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,11 +86,17 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
     label: personName(editing.patient) || t('common.notAvailable'),
   }
 
-  const save = (values: PrescriptionFormData) => {
+  const save = async (values: PrescriptionFormData): Promise<PrescriptionSaveResult> => {
     if (!editing) return onCreate(values, requestId.current)
-    const changes = toUpdatePayload(values, opened.current, editing.updated_at)
-    return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : true
+    const changes = toUpdatePayload(values, opened.current)
+    return Object.keys(changes).length > 0 ? onUpdate(editing.id, changes) : { ok: true }
   }
+
+  const submit = form.handleSubmit(async (values) => {
+    const { ok, changed: now } = await save(values)
+    if (ok) return onClose()
+    if (now) showChanged({ ...now, ...(now.items && { items: now.items.map(toFormMedication) }) } as Partial<PrescriptionFormData>)
+  })
 
   return (
     <>
@@ -94,15 +105,20 @@ export function PrescriptionDialog({ target, onClose, patients, onCreate, onUpda
         onOpenChange={(open) => !open && requestClose()}
         title={t(editing ? 'prescriptions.modal.edit_title' : 'prescriptions.modal.create_title')}
         description={editing ? editing.prescription_number : t('prescriptions.modal.create_description')}
-        onSubmit={form.handleSubmit(async (values) => {
-          if (await save(values)) onClose()
-        })}
+        onSubmit={submit}
         isSubmitting={isSubmitting}
         cancelLabel={t('common.cancel')}
         submitLabel={t('common.save')}
         maxWidth="2xl"
         className={FIT_SCREEN}
       >
+        <ChangedMeanwhile
+          texts={[
+            [t('prescriptions.fields.diagnosis'), changed?.diagnosis],
+            [t('prescriptions.fields.medications'), changed?.items?.map(describeMedication).join('\n')],
+            [t('prescriptions.fields.notes'), changed?.notes],
+          ]}
+        />
         <div ref={fields}>
           <PrescriptionForm
             form={form}

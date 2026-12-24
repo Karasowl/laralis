@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Treatment } from '@/hooks/use-treatments'
+import type { SaveResult, Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
-import { TreatmentDialog } from './TreatmentDialog'
+import { TreatmentDialog, type TreatmentDialogTarget } from './TreatmentDialog'
 
 vi.mock('@/components/ui/select-with-create', () => ({
   SelectWithCreate: ({ options, onValueChange, canCreate, createLabel, onCreateSubmit, disabled }: any) => (
@@ -290,6 +290,34 @@ describe('the warning that somebody else has that hour', () => {
   })
 })
 
+describe('notes that somebody else changed with the form open', () => {
+  it('are shown without losing what is typed, and only then saving again goes through', async () => {
+    const onUpdate = vi.fn(async (..._sent: unknown[]): Promise<SaveResult> => ({ ok: true }))
+    onUpdate.mockResolvedValueOnce({ ok: false, code: 'changed_meanwhile', changed: { notes: '' } })
+    const dialog = (target: TreatmentDialogTarget) => (
+      <TreatmentDialog
+        target={target} onClose={vi.fn()} patients={[patient] as never} services={[service] as never}
+        loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={() => true} onCreate={vi.fn()} onUpdate={onUpdate}
+      />
+    )
+    const { rerender } = render(dialog({ kind: 'edit', treatment }))
+    await screen.findByRole('dialog')
+    const notes = () => document.getElementById('treatment-notes') as HTMLTextAreaElement
+    fireEvent.change(notes(), { target: { value: 'Alérgica al látex y al yodo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+
+    // Even when what they did was to erase them
+    await waitFor(() => expect(document.getElementById('changed-meanwhile')?.textContent).toContain('empty'))
+    expect(notes().value).toBe('Alérgica al látex y al yodo')
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2))
+    expect(onUpdate.mock.calls[1][1]).toEqual({ notes: 'Alérgica al látex y al yodo', seen: { notes: '' } })
+
+    rerender(dialog({ kind: 'edit', treatment: { ...treatment, id: 't2' } }))
+    await waitFor(() => expect(document.getElementById('changed-meanwhile')).toBeNull())
+  })
+})
+
 describe('a treatment saved before the rules of today', () => {
   const old = { ...treatment, treatment_date: '2099-01-15', treatment_time: null } as unknown as Treatment
 
@@ -305,7 +333,7 @@ describe('a treatment saved before the rules of today', () => {
 
     fireEvent.change(document.getElementById('treatment-notes')!, { target: { value: 'Llamar antes' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes' }))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', { notes: 'Llamar antes', seen: { notes: 'Alérgica al látex' } }))
   })
 })
 

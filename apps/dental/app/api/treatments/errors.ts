@@ -8,6 +8,7 @@ export type TreatmentErrorCode =
   | 'appointment_conflict'
   | 'balance_changed'
   | 'balance_exceeds_price'
+  | 'changed_meanwhile'
   | 'cost_per_minute_missing'
   | 'minutes_required'
   | 'paid_changed'

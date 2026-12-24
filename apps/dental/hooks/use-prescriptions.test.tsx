@@ -142,7 +142,7 @@ describe('saving', () => {
 
     let sendList = (_response: Response) => {}
     server = (method) => (method === 'POST' ? reply(201, { data: {} }) : new Promise((resolve) => { sendList = resolve }))
-    await act(async () => expect(await result.current.createPrescription(prescription)).toBe(true))
+    await act(async () => expect(await result.current.createPrescription(prescription)).toEqual({ ok: true }))
     await waitFor(() => expect(result.current.isRefreshing).toBe(true))
 
     await act(async () => sendList(reply(200, { data: [{ id: 'rx-1' }, { id: 'rx-2' }] })))
@@ -157,7 +157,7 @@ describe('saving', () => {
     let saved
     await act(async () => { saved = await result.current.createPrescription(prescription, 'form-1') })
 
-    expect(saved).toBe(true)
+    expect(saved).toEqual({ ok: true })
     expect(toast.success).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('prescriptions.messages.created')
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({ clinic_id: 'clinic-1', request_id: 'form-1', ...prescription })
@@ -195,12 +195,14 @@ describe('saving', () => {
     })
 
     it('shows what somebody else saved, when that is why this one was not', async () => {
-      const result = await start(reply(409, { code: 'changed_meanwhile', data: { id: 'rx-1', items: [{ dosage: '3 cápsulas' }] } }))
+      const result = await start(reply(409, {
+        code: 'changed_meanwhile', changed: { notes: 'Con comida' }, data: { id: 'rx-1', items: [{ dosage: '3 cápsulas' }] },
+      }))
       let saved
       await act(async () => { saved = await result.current.updatePrescription('rx-1', { items: [] }) })
 
-      expect(saved).toBe(false)
-      expect(toast.error).toHaveBeenCalledWith('prescriptions.errors.changed_meanwhile')
+      expect(saved).toEqual({ ok: false, changed: { notes: 'Con comida' } })
+      expect(toast.error).toHaveBeenCalledWith('treatments.errors.changedMeanwhile')
       expect(result.current.prescriptions[0].items).toEqual([{ dosage: '3 cápsulas' }])
     })
   })
@@ -212,7 +214,7 @@ describe('saving', () => {
     let saved
     await act(async () => { saved = await result.current.createPrescription(prescription) })
 
-    expect(saved).toBe(false)
+    expect(saved).toMatchObject({ ok: false })
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith('prescriptions.errors.patient_not_found')
@@ -262,7 +264,7 @@ describe('saving', () => {
     let saved
     await act(async () => { saved = await result.current.updatePrescription('rx-1', { notes: '' }) })
 
-    expect(saved).toBe(false)
+    expect(saved).toMatchObject({ ok: false })
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith('treatments.errors.connectionLost')
     expect(listRequests()).toHaveLength(2)

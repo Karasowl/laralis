@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { withSeen } from '@/lib/patients/changed-meanwhile'
 import type { Prescription, PrescriptionItem } from '@/lib/types'
 import { sortedMedications } from './prescription-list'
 
@@ -72,7 +73,7 @@ export const emptyPrescriptionForm = (today: string): PrescriptionFormData => ({
 /** What is saved can be missing, and an input needs a text */
 const read = (value: string | null | undefined) => (value ?? '').trim()
 
-const toFormMedication = (item: PrescriptionItem): MedicationFormData => ({
+export const toFormMedication = (item: PrescriptionItem): MedicationFormData => ({
   medication_id: item.medication_id ?? null,
   medication_name: read(item.medication_name),
   medication_strength: read(item.medication_strength),
@@ -99,24 +100,21 @@ export function prescriptionToFormValues(prescription: Prescription): Prescripti
   }
 }
 
-export type PrescriptionChanges = Partial<PrescriptionFormData> & { expected_updated_at?: string | null }
+export type PrescriptionChanges = Partial<PrescriptionFormData> & {
+  /** What the texts and the medicines to change said when the form was opened */
+  seen?: Partial<PrescriptionFormData>
+}
 
 /** Only what the person changed since the form was opened. A blank text empties what was saved */
-export function toUpdatePayload(
-  values: PrescriptionFormData,
-  opened: PrescriptionFormData,
-  updatedAt?: string
-): PrescriptionChanges {
+export function toUpdatePayload(values: PrescriptionFormData, opened: PrescriptionFormData): PrescriptionChanges {
   const { items, ...fields } = values
   const changes: PrescriptionChanges = Object.fromEntries(
     Object.entries(fields).filter(([field, value]) => value !== opened[field as keyof typeof fields])
   )
   if (JSON.stringify(items) !== JSON.stringify(opened.items)) {
     changes.items = items.map((item) => keepCatalogLink(item, opened.items))
-    // They replace the whole list, so it has to be the one that was on screen
-    changes.expected_updated_at = updatedAt ?? null
   }
-  return changes
+  return withSeen(changes, opened, ['diagnosis', 'notes', 'items'])
 }
 
 /** Another name is another medication, so it cannot stay linked to the one of the catalog */

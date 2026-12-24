@@ -1,11 +1,14 @@
 import { z } from 'zod'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { withSeen } from '@/lib/patients/changed-meanwhile'
 import type { Patient } from '@/lib/types'
 import { zPatientForm, type ZPatientForm } from '@/lib/zod'
 
 /** Null is how the origin is taken away */
 export type PatientChanges = Omit<Partial<ZPatientForm>, 'acquisition_type'> & {
   acquisition_type?: ZPatientForm['acquisition_type'] | null
+  /** What the notes said when the form was opened */
+  seen?: Partial<ZPatientForm>
 }
 
 const ORIGIN_FIELDS = ['acquisition_type', 'campaign_id', 'referred_by_patient_id', 'platform_id'] as const
@@ -80,7 +83,7 @@ export function toPatientChanges(values: ZPatientForm, opened: ZPatientForm): Pa
     )
   )
   const tookOriginAway = changed && ORIGIN_FIELDS.every((field) => !values[field])
-  return tookOriginAway ? { ...changes, acquisition_type: null } : changes
+  return withSeen({ ...changes, ...(tookOriginAway && { acquisition_type: null }) }, opened, ['notes'])
 }
 
 /** Saying that a patient came from a campaign without saying which one leaves the reports without the answer */

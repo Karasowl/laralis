@@ -43,6 +43,8 @@ export function describePatientError(t: Translate, status: number, body: Patient
       return t('patients.errors.duplicate_name_detail', { name: body.data?.name ?? '' })
     case 'already_saved':
       return t('patients.errors.already_saved')
+    case 'changed_meanwhile':
+      return t('treatments.errors.changedMeanwhile')
     case 'patient_in_use':
       return t('patients.errors.in_use', body.records ?? { treatments: 0, prescriptions: 0 })
     case 'patient_not_found':

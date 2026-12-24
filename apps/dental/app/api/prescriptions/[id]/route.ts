@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
+import { findChanged } from '@/lib/patients/changed-meanwhile'
 import { readJson } from '@/lib/validation'
 import { prescriptionClosed, prescriptionError, prescriptionNotFound } from '../errors'
 import { endsBeforeItStarts } from '../prescription-rules'
@@ -86,7 +87,7 @@ export async function PUT(
 
     const read = readPrescriptionChanges(body)
     if ('invalid' in read) return read.invalid
-    const { items, expected_updated_at: expectedUpdatedAt, ...changes } = read.data
+    const { items, seen, ...changes } = read.data
 
     // Cancelling has its own permission, also when it comes through here
     if (changes.status === 'cancelled') {
@@ -100,11 +101,13 @@ export async function PUT(
     if (current.status === 'cancelled') return prescriptionClosed()
 
     // The medicines are saved as a whole list. From an old one, it would bring back the doses that somebody corrected
-    if (items && expectedUpdatedAt !== undefined && expectedUpdatedAt !== (current.updated_at ?? null)) {
+    const seenItems = items && seen?.items
+    const savedItems = seenItems ? (await store.getPrescription(id, clinicId))?.items ?? [] : []
+    const changedItems = seenItems && ![seenItems, items].some((list) => areSameItems(savedItems, list))
+    const changed = { ...findChanged(current, seen, changes), ...(changedItems && { items: savedItems }) }
+    if (Object.keys(changed).length > 0) {
       const data = await store.getPrescription(id, clinicId)
-      if (!areSameItems(data?.items ?? [], items)) {
-        return prescriptionError(409, 'changed_meanwhile', 'It was changed after it was opened', { data })
-      }
+      return prescriptionError(409, 'changed_meanwhile', 'It was changed after it was opened', { changed, data })
     }
 
     const changesPatient = changes.patient_id !== undefined && changes.patient_id !== current.patient_id

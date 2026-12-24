@@ -48,6 +48,27 @@ describe('the form of a patient', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('shows what somebody else wrote in the notes meanwhile, and keeps what is typed to save it after', async () => {
+    onUpdate.mockResolvedValueOnce({ ok: false, code: 'changed_meanwhile', changed: { notes: 'Alergia a la penicilina' } })
+    await open({ patient: { ...patient, notes: 'Alergia' } })
+    write('notes', 'Alergia. Llega tarde')
+    save()
+
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('Alergia a la penicilina')
+    await waitFor(() => expect(document.activeElement).toBe(notice))
+    expect(field('notes').value).toBe('Alergia. Llega tarde')
+    expect(onClose).not.toHaveBeenCalled()
+
+    onUpdate.mockResolvedValue({ ok: true })
+    save()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onUpdate.mock.calls.map(([, changes]) => changes)).toEqual([
+      { notes: 'Alergia. Llega tarde', seen: { notes: 'Alergia' } },
+      { notes: 'Alergia. Llega tarde', seen: { notes: 'Alergia a la penicilina' } },
+    ])
+  })
+
   it('says what is wrong once the person is in the next field, and stops while it is corrected', async () => {
     await open()
     const message = 'patients.errors.email_invalid'

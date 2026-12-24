@@ -16,6 +16,12 @@ import { useSwrCrud } from './use-swr-crud'
 /** The first one of the day takes several seconds. After this it is not coming, and no other could be asked for */
 const LONGEST_PDF_MS = 60_000
 
+/** `changed` is what it says now, when somebody else wrote in it with the form open */
+export interface PrescriptionSaveResult {
+  ok: boolean
+  changed?: Partial<Pick<Prescription, 'diagnosis' | 'notes' | 'items'>>
+}
+
 interface UsePrescriptionsOptions {
   patientId?: string
   treatmentId?: string
@@ -52,13 +58,13 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
   /** What was just saved is not in the list until it is read again */
   const [isUpdating, setIsUpdating] = useState(false)
 
-  /** Sends one change, says how it ended, once, and shows it in the list. True when it was saved */
+  /** Sends one change, says how it ended, once, and shows it in the list */
   const save = useCallback(async (
     path: string,
     method: 'POST' | 'PUT' | 'DELETE',
     body: object | undefined,
     savedMessage: string
-  ): Promise<boolean> => {
+  ): Promise<PrescriptionSaveResult> => {
     try {
       const response = await sendChange(`/api/prescriptions${path}`, method, body, clinicId)
       const result = await response.json().catch(() => null)
@@ -70,14 +76,14 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
 
       if (!response.ok) {
         toast.error(describePrescriptionError(t, response.status, result, t('prescriptions.messages.error')))
-        return false
+        return { ok: false, changed: result?.changed }
       }
       toast.success(savedMessage)
-      return true
+      return { ok: true }
     } catch (error) {
       console.error('Error saving prescription:', error)
       toast.error(t('treatments.errors.connectionLost'))
-      return false
+      return { ok: false }
     } finally {
       // However it ended: another tab may have changed it, and it may be saved even without an answer.
       // Nobody waits for the list, which on a slow connection takes several seconds
@@ -93,8 +99,8 @@ export function usePrescriptions(options: UsePrescriptionsOptions = {}) {
   const updatePrescription = useCallback((id: string, changes: PrescriptionChanges) =>
     save(`/${id}`, 'PUT', changes, t('prescriptions.messages.updated')), [save, t])
 
-  const cancelPrescription = useCallback((id: string) =>
-    save(`/${id}`, 'DELETE', undefined, t('prescriptions.messages.cancelled')), [save, t])
+  const cancelPrescription = useCallback(async (id: string) =>
+    (await save(`/${id}`, 'DELETE', undefined, t('prescriptions.messages.cancelled'))).ok, [save, t])
 
   const [isDownloading, setIsDownloading] = useState(false)
   // Two quick touches arrive here before the state above changes

@@ -291,38 +291,58 @@ describe('editing a prescription', () => {
   })
 
   it('does not bring back the doses that somebody else corrected', async () => {
-    const { updated_at: opened } = (await answer(await update({ items: [item('Amoxicilina'), item('Ibuprofeno')] }))).data
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 })
+    const opened = [item('Amoxicilina'), item('Ibuprofeno')]
+    await update({ items: opened })
     const corrected = [item('Amoxicilina', { dosage: '2 tabletas' }), item('Ibuprofeno')]
-    await update({ items: corrected, expected_updated_at: opened })
+    await update({ items: corrected, seen: { items: opened } })
 
     // On another screen, still with the list of before
     const stale = [item('Amoxicilina'), item('Ibuprofeno', { dosage: '3 tabletas' })]
-    const { status, code, data } = await answer(await update({ items: stale, notes: 'Otra', expected_updated_at: opened }))
+    const { status, code, changed, data } = await answer(await update({ items: stale, notes: 'Otra', seen: { items: opened, notes: 'Nota' } }))
     expect({ status, code }).toEqual({ status: 409, code: 'changed_meanwhile' })
-    expect(data.items.map((row: Row) => row.dosage)).toEqual(['2 tabletas', '1 tableta'])
+    expect(Object.keys(changed)).toEqual(['items'])
+    expect(changed.items.map((row: Row) => row.dosage)).toEqual(['2 tabletas', '1 tableta'])
+    expect(data.items).toHaveLength(2)
     expect(saved().notes).toBe('Nota')
 
-    expect((await update({ items: stale, expected_updated_at: data.updated_at })).status).toBe(200)
+    expect((await update({ items: stale, seen: { items: changed.items } })).status).toBe(200)
   })
 
-  it('compares also with the ones that were never corrected', async () => {
-    await update({ items: [item('Clindamicina')], expected_updated_at: null })
-    expect(await answer(await update({ items: [item('Viejo uno')], expected_updated_at: null }))).toMatchObject({ status: 409 })
+  it('does not erase the notes or the diagnosis that somebody else wrote', async () => {
+    await update({ notes: 'Alergia a la penicilina', diagnosis: 'Pulpitis', seen: { notes: 'Nota', diagnosis: 'Dolor' } })
+
+    const mine = { notes: 'Con comida', diagnosis: 'Gingivitis', prescriber_name: 'Dra. Dos' }
+    expect(await answer(await update({ ...mine, seen: { notes: 'Nota', diagnosis: 'Dolor' } }))).toMatchObject({
+      status: 409, code: 'changed_meanwhile', changed: { notes: 'Alergia a la penicilina', diagnosis: 'Pulpitis' },
+    })
+    expect(saved()).toMatchObject({ notes: 'Alergia a la penicilina', diagnosis: 'Pulpitis', prescriber_name: 'Dra. Uno' })
+  })
+
+  it('compares also with the ones that were never corrected, as the form shows them', async () => {
+    const seen = { items: ['Viejo uno', 'Viejo dos'].map((name) => item(name, { duration: '', medication_id: null })) }
+    expect((await update({ items: [item('Clindamicina')], seen })).status).toBe(200)
+    expect(await answer(await update({ items: [item('Viejo uno')], seen }))).toMatchObject({ status: 409 })
     expect(medicines()).toEqual(['Clindamicina'])
   })
 
   it('takes the same list again when the answer of the first time got lost', async () => {
-    const again = { items: [item('Amoxicilina', { duration: ' ' })], expected_updated_at: null }
+    const again = { items: [item('Amoxicilina', { duration: ' ' })], seen: { items: [item('Viejo uno'), item('Viejo dos')] } }
     expect((await update(again)).status).toBe(200)
     expect((await update(again)).status).toBe(200)
     expect(medicines()).toEqual(['Amoxicilina'])
   })
 
-  it('does not need the last version to change what goes on its own', async () => {
-    await update({ items: [item('Amoxicilina')] })
-    expect((await answer(await update({ notes: 'Con comida', expected_updated_at: null }))).status).toBe(200)
-    expect(medicines()).toEqual(['Amoxicilina'])
+  it('takes the medicines of one that had none, which the form shows as one to write', async () => {
+    database.tables.prescription_items = []
+    const seen = { items: [{ medication_id: null, medication_name: '', dosage: '', frequency: '' }] }
+    expect((await update({ items: [item('Amoxicilina')], seen })).status).toBe(200)
+  })
+
+  it('does not mind who wrote a note when only the medicines change', async () => {
+    await update({ notes: 'Con comida' })
+    const seen = { items: [item('Viejo uno'), item('Viejo dos')] }
+    expect((await update({ items: [item('Amoxicilina')], seen })).status).toBe(200)
+    expect(saved().notes).toBe('Con comida')
   })
 
   it('does not let it lose the medicines or the name of who prescribes', async () => {
