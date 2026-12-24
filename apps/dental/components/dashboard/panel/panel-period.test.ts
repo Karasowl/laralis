@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DatePreset } from '@/components/ui/date-range-picker'
+import type { DatePreset } from '@/components/ui/smart-filters'
 import {
   isCurrentCalendarMonth,
   isFinishedPeriod,

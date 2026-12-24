@@ -1,5 +1,5 @@
 import type { DatePeriod } from '@/hooks/use-date-filter'
-import type { DatePreset } from '@/components/ui/date-range-picker'
+import type { DatePreset } from '@/components/ui/smart-filters'
 
 export interface PeriodRange {
   from: string
