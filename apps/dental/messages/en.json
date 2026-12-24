@@ -147,7 +147,8 @@
       "goHome": "Go to the home page"
     },
     "lightMode": "Switch to light mode",
-    "darkMode": "Switch to dark mode"
+    "darkMode": "Switch to dark mode",
+    "moreInfo": "More information"
   },
   "filters": {
     "title": "Filters",

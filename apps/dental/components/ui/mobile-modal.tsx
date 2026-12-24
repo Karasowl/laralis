@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 import { CloseOnBack } from './close-on-back';
 import { SheetHandle } from './sheet-handle';
-import { useOutsideGuard, useReturnFocus, useTypedInside } from './window-guards';
+import { useChangedInside, useOutsideGuard, useReturnFocus, useSharedRef } from './window-guards';
 
 const MobileModal = DialogPrimitive.Root;
 
@@ -37,22 +37,25 @@ const MobileModalContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
+    /** From a window that also wants to know if something was written in it. */
+    changes?: ReturnType<typeof useChangedInside>;
   }
->(({ className, children, hideCloseButton = false, onInput, ...props }, forwardedRef) => {
+>(({ className, children, hideCloseButton = false, changes, ...props }, forwardedRef) => {
   const t = useTranslations('common');
-  const contentRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const { rememberOpener, returnFocus } = useReturnFocus();
-  const { typed, onInput: noteTyping } = useTypedInside<HTMLDivElement>();
-  const guardOutside = useOutsideGuard(typed);
+  const ownChanges = useChangedInside(contentRef);
+  const { isChanged, watch } = changes ?? ownChanges;
+  const guardOutside = useOutsideGuard(isChanged);
 
-  React.useImperativeHandle(forwardedRef, () => contentRef.current as HTMLDivElement);
+  const sharedRef = useSharedRef(contentRef, forwardedRef);
 
   return (
     <MobileModalPortal>
       <MobileModalOverlay />
       <DialogPrimitive.Content
-        ref={contentRef}
+        ref={sharedRef}
         className={cn(
           // Raise above overlay and any fixed bottom bars
           "fixed z-[80] flex w-full flex-col bg-background shadow-2xl outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
@@ -73,10 +76,7 @@ const MobileModalContent = React.forwardRef<
         onCloseAutoFocus={returnFocus}
         onPointerDownOutside={guardOutside}
         onInteractOutside={guardOutside}
-        onInput={(event) => {
-          noteTyping(event);
-          onInput?.(event);
-        }}
+        {...watch}
         {...props}
       >
         {!hideCloseButton && (

@@ -15,6 +15,18 @@ const fills = {
   },
 };
 
+// The screens write good, warning and bad numbers with these tones, and in light mode they were too pale
+// to read in small letters. Only the text changes: each one takes the next darker tone (see base.css).
+const readable = (name: string) => `rgb(var(--text-${name}) / <alpha-value>)`;
+const texts = {
+  emerald: { 600: readable("emerald") },
+  green: { 600: readable("green") },
+  amber: { 600: readable("amber") },
+  yellow: { 600: readable("yellow") },
+  orange: { 600: readable("orange") },
+  red: { 500: readable("red") },
+};
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -69,6 +81,7 @@ const config: Config = {
       // Without it every line without a colour was almost white, also in dark mode
       borderColor: { DEFAULT: "hsl(var(--border))" },
       backgroundColor: fills,
+      textColor: texts,
       gradientColorStops: fills,
       borderRadius: {
         lg: "var(--radius)",

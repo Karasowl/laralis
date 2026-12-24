@@ -191,7 +191,7 @@ function DataTable<T extends { id?: string | number }>({
               aria-label={searchPlaceholder || t('search')}
               value={searchValue}
               onChange={(e) => changeSearch(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm transition-all duration-200 placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+              className="h-11 w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm transition-all duration-200 placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
             />
             {searchValue && (
               <button

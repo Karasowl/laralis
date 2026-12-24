@@ -15,7 +15,7 @@ import {
   MobileModalFooter,
   MobileModalTrigger,
 } from '@/components/ui/mobile-modal';
-import { useTypedInside } from '@/components/ui/window-guards';
+import { useChangedInside } from '@/components/ui/window-guards';
 import { cn } from '@/lib/utils';
 
 type MaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
@@ -86,17 +86,19 @@ export function FormModal({
   const [activeSubmit, setActiveSubmit] = React.useState<'primary' | 'secondary' | null>(null);
   const [askingToDiscard, setAskingToDiscard] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
-  const { typed, onInput } = useTypedInside<HTMLDivElement>();
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const changes = useChangedInside(contentRef);
+  const { isChanged, forget } = changes;
   const busy = isSubmitting || activeSubmit !== null;
 
   React.useEffect(() => {
-    typed.current = false;
+    forget();
     setAskingToDiscard(false);
-  }, [open, typed]);
+  }, [open, forget]);
 
   // X, Escape, the Back button and dragging the window can happen by accident. "Cancel" cannot.
   const handleOpenChange = (next: boolean) => {
-    if (!next && typed.current && !busy) setAskingToDiscard(true);
+    if (!next && isChanged() && !busy) setAskingToDiscard(true);
     else onOpenChange(next);
   };
 
@@ -115,7 +117,7 @@ export function FormModal({
       await submit(event);
       // "Save and add another" leaves an empty form behind, unless a field was rejected.
       const rejected = formRef.current?.querySelector('[aria-invalid="true"]');
-      if (source === 'secondary' && !rejected) typed.current = false;
+      if (source === 'secondary' && !rejected) forget();
     } finally {
       setActiveSubmit(null);
     }
@@ -123,8 +125,9 @@ export function FormModal({
 
   const content = (
     <MobileModalContent
+      ref={contentRef}
+      changes={changes}
       className={cn(maxWidthClasses[maxWidth], className)}
-      onInput={onInput}
       {...(description ? {} : { 'aria-describedby': undefined })}
     >
       <MobileModalHeader>

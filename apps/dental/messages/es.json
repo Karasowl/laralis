@@ -147,7 +147,8 @@
       "goHome": "Ir al inicio"
     },
     "lightMode": "Cambiar a modo claro",
-    "darkMode": "Cambiar a modo oscuro"
+    "darkMode": "Cambiar a modo oscuro",
+    "moreInfo": "Más información"
   },
   "filters": {
     "title": "Filtros",

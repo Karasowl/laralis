@@ -33,6 +33,14 @@
   --radius: 0.75rem;
   /* Slightly tighter radius for cleaner look */
 
+  /* Coloured numbers and notes, readable in small letters */
+  --text-emerald: 4 120 87;
+  --text-green: 21 128 61;
+  --text-amber: 180 83 9;
+  --text-yellow: 161 98 7;
+  --text-orange: 194 65 12;
+  --text-red: 220 38 38;
+
   /* Mobile-first spacing and sizes */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
@@ -86,6 +94,14 @@
   /* Warm red, readable over cards */
   --destructive-fill: 0 74% 46%;
   --destructive-foreground: 0 0% 98%;
+
+  /* Over a dark card the original tones read better */
+  --text-emerald: 5 150 105;
+  --text-green: 22 163 74;
+  --text-amber: 217 119 6;
+  --text-yellow: 202 138 4;
+  --text-orange: 234 88 12;
+  --text-red: 239 68 68;
 
   /* Borders and inputs - improved contrast */
   --border: 0 0% 28%;

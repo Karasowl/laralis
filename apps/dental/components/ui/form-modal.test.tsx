@@ -46,6 +46,7 @@ describe('FormModal', () => {
 
   function Patient({ onClose }: { onClose: () => void }) {
     const [open, setOpen] = useState(true)
+    const [source, setSource] = useState('Elegir')
     return (
       <FormModal
         open={open}
@@ -56,6 +57,9 @@ describe('FormModal', () => {
         title="Crear paciente"
       >
         <input aria-label="Nombre" />
+        <button type="button" role="combobox" aria-expanded="false" aria-controls="list" onClick={() => setSource('Campaña')}>
+          {source}
+        </button>
       </FormModal>
     )
   }
@@ -64,13 +68,40 @@ describe('FormModal', () => {
     const onClose = vi.fn()
     render(<Patient onClose={onClose} />)
 
-    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Lucía' } })
+    const name = screen.getByLabelText('Nombre')
+    fireEvent.pointerDown(name)
+    fireEvent.input(name, { target: { value: 'Lucía' } })
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
 
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByText('discardChanges.title')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'discardChanges.confirm' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks also when an option was chosen without typing', () => {
+    const onClose = vi.fn()
+    render(<Patient onClose={onClose} />)
+
+    fireEvent.pointerDown(screen.getByRole('combobox'))
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByText('discardChanges.title')).toBeTruthy()
+  })
+
+  it('does not ask when everything is back as it was', () => {
+    const onClose = vi.fn()
+    render(<Patient onClose={onClose} />)
+
+    const name = screen.getByLabelText('Nombre')
+    fireEvent.pointerDown(name)
+    fireEvent.input(name, { target: { value: 'L' } })
+    fireEvent.input(name, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'close' }))
+
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

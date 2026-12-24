@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
 import { CloseOnBack } from "./close-on-back"
-import { useOutsideGuard, useReturnFocus, useTypedInside } from "./window-guards"
+import { useChangedInside, useOutsideGuard, useReturnFocus, useSharedRef } from "./window-guards"
 
 const Dialog = DialogPrimitive.Root
 
@@ -35,17 +35,19 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onInput, ...props }, ref) => {
+>(({ className, children, ...props }, forwardedRef) => {
   const t = useTranslations('common')
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const sharedRef = useSharedRef(contentRef, forwardedRef)
   const { rememberOpener, returnFocus } = useReturnFocus()
-  const { typed, onInput: noteTyping } = useTypedInside<HTMLDivElement>()
-  const guardOutside = useOutsideGuard(typed)
+  const { isChanged, watch } = useChangedInside(contentRef)
+  const guardOutside = useOutsideGuard(isChanged)
 
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
-        ref={ref}
+        ref={sharedRef}
         className={cn(
           "fixed left-[50%] top-[50%] z-[70] flex max-h-[90dvh] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] flex-col border bg-background/95 backdrop-blur-xl shadow-2xl outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
           className
@@ -55,10 +57,7 @@ const DialogContent = React.forwardRef<
         onCloseAutoFocus={returnFocus}
         onPointerDownOutside={guardOutside}
         onInteractOutside={guardOutside}
-        onInput={(event) => {
-          noteTyping(event)
-          onInput?.(event)
-        }}
+        {...watch}
         // Allow interactions (e.g., nested popovers) without closing parents
         data-allow-interact-outside
         {...props}

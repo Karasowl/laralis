@@ -3,11 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-
-// On a touch screen the small sizes keep their look and answer in an area of 44 by 44.
-// It goes behind what the button has inside, which may answer on its own
-const touchArea =
-  "relative isolate touch:after:-z-10 touch:after:absolute touch:after:left-1/2 touch:after:top-1/2 touch:after:h-full touch:after:min-h-11 touch:after:w-full touch:after:min-w-11 touch:after:-translate-x-1/2 touch:after:-translate-y-1/2 touch:after:content-['']";
+import { touchArea } from "./touch-area";
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-95",

@@ -26,13 +26,13 @@ export function MetricTooltip({ data, children }: MetricTooltipProps) {
     <TooltipProvider>
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>
-          <span className="inline-flex items-center gap-1.5 cursor-help">
+          <span tabIndex={0} className="inline-flex cursor-help items-center gap-1.5 rounded-sm">
             {children}
-            <Info className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors" />
+            <Info aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors" />
           </span>
         </TooltipTrigger>
         <TooltipContent
-          className="max-w-[280px] sm:max-w-xs p-3 z-50"
+          className="max-w-[280px] p-3 sm:max-w-xs"
           side="bottom"
           sideOffset={8}
           collisionPadding={16}
