@@ -24,16 +24,18 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 
-interface UserMenuProps {
+export interface UserMenuProps {
   user?: {
     name?: string
     email?: string
     avatar?: string
   }
   showLabel?: boolean
+  /** Called when an option takes the person to another page. */
+  onNavigate?: () => void
 }
 
-export function UserMenu({ user, showLabel = true }: UserMenuProps) {
+export function UserMenu({ user, showLabel = true, onNavigate }: UserMenuProps) {
   const t = useTranslations()
   const router = useRouter()
   const { logout } = useAuth()
@@ -43,33 +45,39 @@ export function UserMenu({ user, showLabel = true }: UserMenuProps) {
     ?.split(' ')
     .map(n => n[0])
     .join('')
+    .slice(0, 2)
     .toUpperCase() || 'U'
+
+  const goTo = (href: string) => () => {
+    onNavigate?.()
+    router.push(href)
+  }
 
   const menuItems = [
     {
       icon: User,
       label: t('navigation.profile'),
-      onClick: () => router.push('/profile')
+      onClick: goTo('/profile')
     },
     {
       icon: Building,
       label: t('navigation.workspaces'),
-      onClick: () => router.push('/settings/workspaces')
+      onClick: goTo('/settings/workspaces')
     },
     {
       icon: CreditCard,
       label: t('navigation.billing'),
-      onClick: () => router.push('/billing')
+      onClick: goTo('/billing')
     },
     {
       icon: Settings,
       label: t('navigation.settings'),
-      onClick: () => router.push('/settings')
+      onClick: goTo('/settings')
     },
     {
       icon: HelpCircle,
       label: t('navigation.help'),
-      onClick: () => router.push('/help')
+      onClick: goTo('/help')
     }
   ]
 
@@ -78,7 +86,8 @@ export function UserMenu({ user, showLabel = true }: UserMenuProps) {
       <DropdownMenuTrigger asChild>
         <Button 
           variant="ghost" 
-          className="flex items-center gap-2 h-auto p-2"
+          className="flex h-auto max-w-full items-center gap-2 p-2"
+          aria-label={showLabel ? undefined : t('navigation.account')}
         >
           <Avatar className="h-8 w-8">
             <AvatarImage src={user?.avatar} alt={user?.name} />
@@ -87,11 +96,11 @@ export function UserMenu({ user, showLabel = true }: UserMenuProps) {
           
           {showLabel && (
             <>
-              <div className="flex flex-col items-start">
-                <span className="text-sm font-medium">{user?.name || t('navigation.profile')}</span>
-                <span className="text-xs text-muted-foreground">{user?.email}</span>
+              <div className="flex min-w-0 max-w-[14rem] flex-col items-start">
+                <span className="max-w-full truncate text-sm font-medium">{user?.name || t('navigation.profile')}</span>
+                <span className="max-w-full truncate text-xs font-normal text-muted-foreground">{user?.email}</span>
               </div>
-              <ChevronDown className="h-4 w-4 ml-2 opacity-50" />
+              <ChevronDown className="h-4 w-4 ml-2 flex-shrink-0 opacity-50" />
             </>
           )}
         </Button>
@@ -100,8 +109,8 @@ export function UserMenu({ user, showLabel = true }: UserMenuProps) {
       <DropdownMenuContent align="end" className="w-56" collisionPadding={16}>
         <DropdownMenuLabel>
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium">{user?.name || t('navigation.profile')}</p>
-            <p className="text-xs text-muted-foreground">{user?.email}</p>
+            <p className="truncate text-sm font-medium">{user?.name || t('navigation.profile')}</p>
+            <p className="truncate text-xs font-normal text-muted-foreground">{user?.email}</p>
           </div>
         </DropdownMenuLabel>
         
@@ -125,7 +134,7 @@ export function UserMenu({ user, showLabel = true }: UserMenuProps) {
         
         <DropdownMenuItem
           onClick={logout}
-          className="cursor-pointer text-red-600 focus:text-red-600"
+          className="cursor-pointer text-destructive focus:text-destructive"
         >
           <LogOut className="mr-2 h-4 w-4" />
           <span>{t('logout')}</span>
