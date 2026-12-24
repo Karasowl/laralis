@@ -46,6 +46,8 @@ export interface AcquisitionView {
 }
 
 const MIN_POINTS_FOR_CHANGE = 4
+/** With fewer, one person more or less turns the growth around. */
+const MIN_PATIENTS_FOR_CHANGE = 5
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
@@ -87,7 +89,7 @@ export function buildAcquisitionView(
     average: counts.length > 0 ? sum(counts) / sum(parts) : 0,
     last: counts[counts.length - 1] ?? 0,
     lastInProgress,
-    change: whole.length < MIN_POINTS_FOR_CHANGE
+    change: whole.length < MIN_POINTS_FOR_CHANGE || sum(whole) < MIN_PATIENTS_FOR_CHANGE
       ? null
       : calculatePercentageChange(sum(whole.slice(-half)), sum(whole.slice(0, half))),
   }

@@ -60,7 +60,8 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
   const { metrics, rawData } = data
   const cacCents = costPerNewPatient(rawData.marketingExpensesCents, rawData.newPatientsCount)
   const hasSpend = rawData.marketingExpensesCents > 0
-  const hasRatio = hasSpend && cacCents !== null
+  // With nothing billed yet the value of a patient is still unknown, not zero
+  const hasRatio = hasSpend && cacCents !== null && metrics.ltv.cents > 0
   // The value of a patient may come from the whole history of the clinic or only from the period
   const isLifetime = 'lifetimePatients' in rawData
   const quality = metrics.ltvCacRatio.quality.label

@@ -26,6 +26,23 @@ describe('MarketingMetrics', () => {
     expect(screen.getByText(note)).toBeTruthy()
   })
 
+  it('does not judge the ads by patients who were not billed yet', () => {
+    const data = answer(660_000, 20)
+    const critical = { value: 0, formatted: '', quality: { label: 'critical', color: 'red', message: '' } } as const
+    const billed = (cents: number, value: number) => ({
+      ...data,
+      metrics: { ...data.metrics, ltv: { cents, formatted: '' }, ltvCacRatio: { ...critical, value } },
+    }) as MarketingMetricsData
+
+    const { rerender } = render(<MarketingMetrics data={billed(0, 0)} roas={null} />)
+    expect(screen.getByText('ratio_no_data')).toBeTruthy()
+    expect(screen.queryByText('critical')).toBeNull()
+
+    rerender(<MarketingMetrics data={billed(16_500, 0.5)} roas={null} />)
+    expect(screen.getByText('0.5x')).toBeTruthy()
+    expect(screen.getByText('critical')).toBeTruthy()
+  })
+
   it.each([
     ['only the period', {}, 'ltv_tooltip_period'],
     ['the whole history of the clinic', { lifetimeRevenueCents: 9_000_000, lifetimePatients: 30 }, 'ltv_tooltip'],

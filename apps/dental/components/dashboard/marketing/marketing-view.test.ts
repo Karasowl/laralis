@@ -73,6 +73,14 @@ describe('buildAcquisitionView', () => {
     expect(tooSoon.change).toBeNull()
   })
 
+  it('gives no growth with fewer than five new patients, one of them changes it all', () => {
+    const only = (patients: number) => daily(Array.from({ length: 20 }, (_, index) => (index === 3 ? patients : 0)))
+
+    expect(buildAcquisitionView(only(1), may, may20).change).toBeNull()
+    expect(buildAcquisitionView(only(4), may, may20).change).toBeNull()
+    expect(buildAcquisitionView(only(5), may, may20).change).toBe(-100)
+  })
+
   it('keeps a projection of zero as projection and joins it to the last real month', () => {
     const data = [
       ...Array.from({ length: 13 }, (_, index) => ({ month: `m${index}`, patients: index })),
