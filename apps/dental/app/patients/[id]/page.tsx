@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   Activity,
@@ -90,15 +89,22 @@ export default function PatientDetailPage() {
   )
 }
 
+/** Back to the list it was opened from, with its page and its filters. The record may also be opened on its own */
 function BackButton() {
   const t = useTranslations('common')
+  const router = useRouter()
+
+  const goBack = () => {
+    // Only some browsers can tell whether the page before this one was also of the app
+    const { navigation } = window as { navigation?: { canGoBack?: boolean } }
+    if (navigation?.canGoBack ?? window.history.length > 1) router.back()
+    else router.push('/patients')
+  }
 
   return (
-    <Button variant="outline" asChild>
-      <Link href="/patients">
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        {t('back')}
-      </Link>
+    <Button variant="outline" onClick={goBack}>
+      <ArrowLeft className="mr-2 h-4 w-4" />
+      {t('back')}
     </Button>
   )
 }
@@ -144,10 +150,11 @@ function Info({ icon: Icon, label, children }: { icon: LucideIcon; label: string
 
 type History = ReturnType<typeof useTreatments>
 
-/** Same account as the list of treatments: what was refunded is not income, and what was cancelled does not count as undone */
+/** Same account as the lists: what was refunded is not income, and what was cancelled was not done */
 function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatments' | 'summary' | 'loading'>) {
   const t = useTranslations('patients.stats')
-  const services = new Set(treatments.map(({ service }) => service?.name).filter(Boolean))
+  const active = treatments.filter(({ status }) => status !== 'cancelled')
+  const services = new Set(active.map(({ service }) => service?.name).filter(Boolean))
   const show = (value: string) => (loading && treatments.length === 0 ? '...' : value)
 
   return (
@@ -158,7 +165,7 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
             label: t('total_revenue'),
             value: show(formatCurrency(summary.totalRevenue)),
             icon: DollarSign,
-            subtitle: `${summary.successfulTreatments} ${t('completed_treatments')}`,
+            subtitle: t('completed_treatments', { count: summary.successfulTreatments }),
           },
           {
             label: t('avg_treatment_price'),
@@ -168,15 +175,15 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
           },
           {
             label: t('total_treatments'),
-            value: show(String(treatments.length)),
+            value: show(String(summary.totalTreatments)),
             icon: Activity,
-            subtitle: `${services.size} ${t('different_services')}`,
+            subtitle: t('different_services', { count: services.size }),
           },
           {
             label: t('completion_rate'),
             value: show(`${Math.round(summary.completionRate)}%`),
             icon: CheckCircle,
-            subtitle: `${treatments.length - summary.totalTreatments} ${t('cancelled')}`,
+            subtitle: t('cancelled', { count: treatments.length - active.length }),
           },
         ]}
       />
@@ -208,7 +215,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
   }
   const minutes: Column<Treatment> = {
     key: 'minutes',
-    label: t('treatments.fields.duration'),
+    label: t('fields.duration'),
     render: (value) => <Cell icon={Clock}>{value ?? 0} {t('common.minutes')}</Cell>,
   }
   const price: Column<Treatment> = {
@@ -223,7 +230,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
       const shown = treatment.is_refunded ? 'refunded' : treatment.status
       return (
         <Badge className={cn('whitespace-nowrap', STATUS_COLORS[shown as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.pending)}>
-          {t(`treatments.status.${shown}`)}
+          {t(`treatments.states.${shown}`)}
         </Badge>
       )
     },
@@ -247,7 +254,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
           data={treatments}
           loading={loading && treatments.length === 0}
           showCount
-          countLabel={t('treatments.title').toLowerCase()}
+          countLabel={t('treatments.listed', { count: treatments.length })}
           emptyState={{
             icon: Activity,
             title: t('patients.no_treatments_title'),

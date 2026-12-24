@@ -2890,15 +2890,17 @@
       "avg_treatment_price": "Precio Promedio",
       "per_treatment": "por tratamiento",
       "total_treatments": "Tratamientos Totales",
-      "different_services": "servicios diferentes",
-      "completion_rate": "Tasa de Completación",
-      "cancelled": "cancelados",
-      "completed_treatments": "tratamientos completados"
+      "different_services": "{count, plural, one {# servicio diferente} other {# servicios diferentes}}",
+      "completion_rate": "Tasa de Finalización",
+      "cancelled": "{count, plural, one {# cancelado} other {# cancelados}}",
+      "completed_treatments": "{count, plural, one {# tratamiento completado} other {# tratamientos completados}}"
     }
   },
   "treatments": {
     "title": "Tratamientos",
     "subtitle": "Gestiona los tratamientos de tus pacientes",
+    "listed": "{count, plural, one {tratamiento} other {tratamientos}}",
+    "owes": "Debe {amount}",
     "views": {
       "list": "Lista",
       "calendar": "Calendario"
@@ -3005,6 +3007,12 @@
       "completed": "Completado",
       "pending": "Pendiente",
       "in_progress": "En Progreso",
+      "cancelled": "Cancelado",
+      "refunded": "Reembolsado"
+    },
+    "states": {
+      "pending": "Pendiente",
+      "completed": "Completado",
       "cancelled": "Cancelado",
       "refunded": "Reembolsado"
     },

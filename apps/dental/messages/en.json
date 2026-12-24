@@ -2707,15 +2707,17 @@
       "avg_treatment_price": "Average Price",
       "per_treatment": "per treatment",
       "total_treatments": "Total Treatments",
-      "different_services": "different services",
+      "different_services": "{count, plural, one {# different service} other {# different services}}",
       "completion_rate": "Completion Rate",
-      "cancelled": "cancelled",
-      "completed_treatments": "completed treatments"
+      "cancelled": "{count, plural, one {# cancelled} other {# cancelled}}",
+      "completed_treatments": "{count, plural, one {# completed treatment} other {# completed treatments}}"
     }
   },
   "treatments": {
     "title": "Treatments",
     "subtitle": "Record and track patient treatments",
+    "listed": "{count, plural, one {treatment} other {treatments}}",
+    "owes": "Owes {amount}",
     "views": {
       "list": "List",
       "calendar": "Calendar"
@@ -2825,6 +2827,12 @@
       "completed": "Completed",
       "pending": "Pending",
       "in_progress": "In Progress",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
+    },
+    "states": {
+      "pending": "Pending",
+      "completed": "Completed",
       "cancelled": "Cancelled",
       "refunded": "Refunded"
     },
