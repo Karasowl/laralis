@@ -310,6 +310,15 @@ describe('Marketing expenses', () => {
     expect(isMarketing({ category_id: 'cat-eventos', category: 'Eventos' })).toBe(true)
   })
 
+  it('does not mix up an expense with a service or a platform of the same name', () => {
+    const withOthers = createMarketingExpenseFilter([
+      ...categories,
+      { id: 'srv-eventos', name: 'eventos', display_name: 'Eventos', entity_type: 'service', parent_id: null },
+    ])
+    expect(withOthers({ category_id: null, category: 'Eventos' })).toBe(true)
+    expect(withOthers({ category_id: 'cat-eventos', category: 'Eventos' })).toBe(true)
+  })
+
   it('leaves the other categories out', () => {
     expect(isMarketing({ category_id: 'cat-insumos', category: 'Insumos' })).toBe(false)
     expect(isMarketing({ category_id: 'cat-limpieza', category: 'Limpieza' })).toBe(false)

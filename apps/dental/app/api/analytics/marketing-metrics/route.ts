@@ -28,7 +28,14 @@ async function getMarketingRowsFromConvex(clinicId: string): Promise<MarketingRo
     listConvexDocumentsByClinic('leads', clinicId, 10000),
     listConvexDocumentsByClinic('patients', clinicId, 10000),
   ])
-  return { expenses, categories, treatments, leads, patients } as unknown as MarketingRows
+  return {
+    expenses,
+    // The table has the ones of every clinic, and another one can use the same name
+    categories: categories.filter(row => !row.clinic_id || row.clinic_id === clinicId),
+    treatments,
+    leads,
+    patients,
+  } as unknown as MarketingRows
 }
 
 async function getMarketingRowsFromSupabase(clinicId: string): Promise<MarketingRows> {

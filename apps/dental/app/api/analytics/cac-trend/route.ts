@@ -30,7 +30,11 @@ async function getCacTrendRowsFromConvex(clinicId: string): Promise<CacTrendRows
     listConvexDocumentsByClinic('expenses', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
-  return { categories, expenses, firstTreatmentDate: firstTreatmentDateByPatient(treatments) }
+  return {
+    categories: categories.filter(row => !row.clinic_id || row.clinic_id === clinicId),
+    expenses,
+    firstTreatmentDate: firstTreatmentDateByPatient(treatments),
+  }
 }
 
 async function getCacTrendRowsFromSupabase(clinicId: string): Promise<CacTrendRows> {

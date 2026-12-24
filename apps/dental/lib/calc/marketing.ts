@@ -252,6 +252,8 @@ interface ExpenseCategory {
   name?: string | null
   display_name?: string | null
   parent_id?: string | null
+  /** The same table keeps the categories of services, supplies and platforms. */
+  entity_type?: string | null
 }
 
 interface CategorizedExpense {
@@ -288,7 +290,11 @@ export function createMarketingExpenseFilter(
     || Boolean(category.parent_id && marketingIds.has(String(category.parent_id)))
 
   const byId = new Map(categories.flatMap(category => idsOf(category).map(id => [id, category] as const)))
-  const byName = new Map(categories.flatMap(category => namesOf(category).map(name => [name, category] as const)))
+  const byName = new Map(
+    categories
+      .filter(category => !category.entity_type || category.entity_type === 'expense')
+      .flatMap(category => namesOf(category).map(name => [name, category] as const))
+  )
 
   return expense => {
     const text = plain(expense.category)

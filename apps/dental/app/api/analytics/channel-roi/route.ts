@@ -38,7 +38,7 @@ async function getChannelRowsFromConvex(clinicId: string): Promise<ChannelRows> 
     patients: patients as ChannelRows['patients'],
     treatments,
     expenses,
-    categories,
+    categories: categories.filter(row => !row.clinic_id || row.clinic_id === clinicId),
     firstVisitDates: firstTreatmentDateByPatient(treatments),
   }
 }
