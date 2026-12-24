@@ -4,6 +4,7 @@
 import { calculatePercentageChange, normalizeCostCategory } from './metrics'
 
 export interface PlannedCost {
+  id?: string | null
   /** Words of the person: "Asistente", "Local del centro". */
   concept?: string | null
   /** Category chosen from the list: salaries, rent, utilities. */
@@ -14,6 +15,8 @@ export interface PlannedCost {
 export interface ActualCost {
   category?: string | null
   subcategory?: string | null
+  /** Fixed cost that the person chose for this expense. */
+  related_fixed_cost_id?: string | null
   amount_cents?: number | null
 }
 
@@ -57,7 +60,9 @@ function sumByCategory<T extends { amount_cents?: number | null }>(
 
 export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCost[]) {
   const plannedTotals = sumByCategory(planned, plannedCostCategory)
-  const actualTotals = sumByCategory(actual, actualCostCategory)
+  const linkedCategory = new Map(planned.map(cost => [cost.id, plannedCostCategory(cost)]))
+  const actualTotals = sumByCategory(actual, cost =>
+    (cost.related_fixed_cost_id && linkedCategory.get(cost.related_fixed_cost_id)) || actualCostCategory(cost))
   const total = (totals: Map<string, number>) => Array.from(totals.values()).reduce((sum, cents) => sum + cents, 0)
   const plannedCents = total(plannedTotals)
   const actualCents = total(actualTotals)

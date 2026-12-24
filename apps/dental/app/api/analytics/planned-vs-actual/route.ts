@@ -72,14 +72,14 @@ async function getPlanRowsFromSupabase(
 ): Promise<PlanRows> {
   let expensesQuery = supabaseAdmin
     .from('expenses')
-    .select('category, amount_cents, subcategory')
+    .select('category, amount_cents, subcategory, related_fixed_cost_id')
     .eq('clinic_id', clinicId)
     .eq('is_variable', false)
   if (startDate) expensesQuery = expensesQuery.gte('expense_date', startDate)
   if (endDate) expensesQuery = expensesQuery.lte('expense_date', endDate)
 
   const [fixedCosts, expenses] = await Promise.all([
-    supabaseAdmin.from('fixed_costs').select('concept, category, amount_cents').eq('clinic_id', clinicId),
+    supabaseAdmin.from('fixed_costs').select('id, concept, category, amount_cents').eq('clinic_id', clinicId),
     expensesQuery,
   ])
   if (fixedCosts.error) throw fixedCosts.error

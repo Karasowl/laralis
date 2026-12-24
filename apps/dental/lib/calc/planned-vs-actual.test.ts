@@ -31,6 +31,27 @@ describe('comparePlannedVsActual', () => {
     expect(rows.every(row => row.variance_cents === 0)).toBe(true)
   })
 
+  it('follows the link that the person made between an expense and its fixed cost', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [
+        { id: 'fc-1', concept: 'Renta del local', category: 'rent', amount_cents: 1200000 },
+        { id: 'fc-2', concept: 'Contador', category: 'other', amount_cents: 150000 },
+      ],
+      [
+        { category: 'Administrativos', related_fixed_cost_id: 'fc-1', amount_cents: 1200000 },
+        { category: 'Administrativos', subcategory: 'Contabilidad', related_fixed_cost_id: 'fc-2', amount_cents: 150000 },
+        // The fixed cost was deleted
+        { category: 'Marketing', subcategory: 'Publicidad', related_fixed_cost_id: 'gone', amount_cents: 90000 },
+      ]
+    )
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Contador', variance_cents: 0 }),
+      expect.objectContaining({ category: 'Marketing', planned_cents: 0, actual_cents: 90000 }),
+    ]))
+    expect(rows).toHaveLength(3)
+  })
+
   it('believes the concept before the category, and keeps the words of the person', () => {
     expect(plannedCostCategory({ concept: 'Luz', category: 'other' })).toBe('Servicios')
     expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')
