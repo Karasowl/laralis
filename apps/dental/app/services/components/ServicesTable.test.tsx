@@ -163,6 +163,15 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
   })
 })
 
+it('leaves the keyboard in the search of the phone when it is cleared, to type another one', () => {
+  screenIs('phone')
+  show()
+  search('extraccion')
+  fireEvent.click(screen.getByRole('button', { name: 'clear' }))
+  expect(names()).toEqual(['Extracción', 'Limpieza dental'])
+  expect(document.activeElement).toBe(screen.getByPlaceholderText('search_services'))
+})
+
 describe('order of the ServicesTable', () => {
   const firstColumn = () => Array.from(document.querySelectorAll('tbody tr td:nth-child(2)'), (cell) => cell.textContent)
 

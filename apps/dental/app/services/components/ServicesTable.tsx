@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { Badge } from '@/components/ui/badge'
@@ -47,6 +47,7 @@ export function ServicesTable<T extends ListedService>({
   const tFilters = useTranslations('filters')
   const isPhone = useMediaQuery('(max-width: 767px)')
   const [search, setSearch] = useState('')
+  const searchBox = useRef<HTMLInputElement>(null)
   const [chosenFilters, setChosenFilters] = useState<FilterValues>({})
 
   // Each layout has its own box, so what was typed in one cannot stay hiding services in the other
@@ -216,6 +217,7 @@ export function ServicesTable<T extends ListedService>({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
+                ref={searchBox}
                 type="text"
                 placeholder={t('search_services')}
                 aria-label={t('search_services')}
@@ -227,7 +229,11 @@ export function ServicesTable<T extends ListedService>({
                 <button
                   type="button"
                   aria-label={tFilters('clear')}
-                  onClick={() => setSearch('')}
+                  onClick={() => {
+                    setSearch('')
+                    // This button goes away with the text, and the keyboard would go with it
+                    searchBox.current?.focus()
+                  }}
                   className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
