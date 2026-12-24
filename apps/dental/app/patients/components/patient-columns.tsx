@@ -80,7 +80,7 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
             ['fields.birth_date', formatDay(patient.birth_date, 'short')],
           ] as const).map(([label, day]) => day && (
             <p key={label}>
-              <span className="text-muted-foreground">{t(label)}:</span> {day}
+              <span className="text-muted-foreground">{t(label)}:</span> <span>{day}</span>
             </p>
           ))}
         </div>
@@ -136,7 +136,7 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
       render: (_value, { activity }) => activity === undefined ? null : (
         <div className="flex flex-wrap items-center justify-end gap-x-3">
           <span className="text-muted-foreground">
-            {activity?.treatments ?? 0} {t('patients.activity.treatments')}
+            {`${activity?.treatments ?? 0} ${t('patients.activity.treatments')}`}
           </span>
           <span className="font-medium">{formatCurrency(activity?.spent_cents ?? 0)}</span>
         </div>
@@ -159,7 +159,7 @@ function DebtBadge({ patient }: { patient: ListedPatient }) {
     <Badge variant="warning" className="gap-1 whitespace-nowrap px-1.5 py-0.5 text-xs">
       <CreditCard className="h-3 w-3" />
       <span className="sr-only">{t('pendingBalance.label')}: </span>
-      {formatCurrency(balanceCents)}
+      <span>{formatCurrency(balanceCents)}</span>
     </Badge>
   )
 }

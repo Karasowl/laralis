@@ -256,7 +256,7 @@ function TreatmentHistory({ treatments, loading, loadFailed, fetchTreatments }: 
     key: 'minutes',
     label: t('fields.duration'),
     className: CELL,
-    render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{value ?? 0} {t('common.minutes')}</Cell>,
+    render: (value) => <Cell icon={Clock} className="whitespace-nowrap">{`${value ?? 0} ${t('common.minutes')}`}</Cell>,
   }
   const price: Column<Treatment> = {
     key: 'price_cents',
