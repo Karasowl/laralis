@@ -17,7 +17,7 @@ vi.mock('@/lib/clinic', () => ({
 import { ensureCurrentClinic, isWorkspaceVisible, listVisibleClinics, withFirst } from './visible-clinics'
 
 const cookieStore = {} as never
-const names = (clinics: Array<{ name?: unknown }>) => clinics.map((clinic) => clinic.name)
+const names = (clinics: Array<Record<string, unknown>>) => clinics.map((clinic) => clinic.name)
 
 beforeEach(() => {
   vi.clearAllMocks()
