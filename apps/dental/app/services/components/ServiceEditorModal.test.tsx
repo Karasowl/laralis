@@ -11,6 +11,9 @@ vi.mock('@/components/ui/category-select', () => ({
   CategorySelect: ({ value }: { value: string }) => <output data-testid="category">{value}</output>,
 }))
 
+// The browser of the tests does not have it
+Element.prototype.scrollIntoView = vi.fn()
+
 const supplies = [
   { id: 'guantes', name: 'Guantes', price_cents: 19000, portions: 100, cost_per_portion_cents: 190 },
   { id: 'resina', name: 'Resina', price_cents: 65000, portions: 20, cost_per_portion_cents: 3250 },
