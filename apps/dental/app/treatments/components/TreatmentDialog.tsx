@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
@@ -249,7 +250,8 @@ export function TreatmentDialog({
     focusField(`treatment-${FIELD_ORDER.find((name) => name in errors)}`)
 
   const showFailure = ({ code, current }: SaveResult) => {
-    setFailedCode(code)
+    // On screen before looking for it, or a slow phone does not find it
+    flushSync(() => setFailedCode(code))
     if (isMissingSetup(code)) focusField('missing-setup')
     if (current) showMoney(current)
   }

@@ -373,6 +373,10 @@ describe('a new treatment', () => {
 
   it('leads to what the clinic has not set up without losing what was written', async () => {
     const onCreate = vi.fn(async () => ({ ok: false, code: 'cost_per_minute_missing' as const }))
+    // As soon as the browser can, which may be before the links are painted
+    vi.stubGlobal('requestAnimationFrame', (paint: () => void) => { paint(); return 0 })
+    const shown: string[] = []
+    Element.prototype.scrollIntoView = function () { shown.push(this.id) }
     render(
       <TreatmentDialog
         target={{ kind: 'create', values: { patient_id: 'p1', service_id: 's1', sale_price: 500 } }} onClose={vi.fn()}
@@ -385,6 +389,7 @@ describe('a new treatment', () => {
     const links = await screen.findAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/time', '/fixed-costs'])
     expect(links.map((link) => link.getAttribute('target'))).toEqual(['_blank', '_blank'])
+    expect(shown).toEqual(['missing-setup'])
   })
 
   it('says why the patient was not added, and trying again is still the same patient', async () => {
