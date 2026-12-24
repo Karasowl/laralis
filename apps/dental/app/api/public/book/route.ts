@@ -25,6 +25,7 @@ import { getClinicNow, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { onlineRequestId } from '@/lib/calendar/conflict-detection'
 import { fetchBusyRanges, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { findPatientByContact } from '@/lib/patients/contact-match'
+import { idFromRequest } from '@/lib/patients/request-id'
 import {
   buildEmailRetryMetadata,
   isRetryableNotificationError,
@@ -35,6 +36,7 @@ import {
 export const dynamic = 'force-dynamic'
 
 const bookingSchema = z.object({
+  request_id: z.string().uuid().optional(), // One for each form the person opens
   clinic_id: z.string().uuid(),
   service_id: z.string().uuid(),
   patient_name: z.string().trim().min(2).max(255),
@@ -99,6 +101,26 @@ interface NotificationResult {
   mocked: boolean
   success: boolean
   error?: string
+}
+
+function bookingSavedResponse(
+  booking: Record<string, any>,
+  serviceName: string,
+  clinicName: string,
+  notificationResults: NotificationResult[]
+): NextResponse {
+  return NextResponse.json({
+    data: {
+      id: booking.id,
+      status: booking.status,
+      requested_date: booking.requested_date,
+      requested_time: booking.requested_time,
+      service_name: serviceName,
+      clinic_name: clinicName,
+      notification_results: notificationResults
+    },
+    message: 'Booking request submitted successfully'
+  }, { status: 201 })
 }
 
 function qaNotificationMode(request: NextRequest): QaNotificationMode {
@@ -589,6 +611,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
+    // Only for the same time: whoever goes back and picks another one is asking for something else
+    const bookingId = idFromRequest(
+      data.clinic_id,
+      data.request_id,
+      data.service_id,
+      data.requested_date,
+      data.requested_time
+    )
+    if (useConvexOnly && data.request_id) {
+      const saved = (await getConvexDocumentByLegacyId('public_bookings', bookingId)) as Record<string, any> | null
+      // The answer got lost on the way. Without this, their own request would have taken the time
+      if (saved) return bookingSavedResponse(saved, service.name, clinic.name, [])
+    }
+
     const serviceDurationMinutes =
       publishedService.custom_duration_minutes || service.est_minutes || config.slot_duration_minutes || 30
 
@@ -670,7 +706,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // does not provide, so set them explicitly (status is also set explicitly by the
       // Supabase insert). requested_time mirrors the HH:MM string the schema stores.
       const now = new Date().toISOString()
-      const id = crypto.randomUUID()
+      const id = bookingId
       const bookingRow = {
         id,
         clinic_id: data.clinic_id,
@@ -993,18 +1029,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       })
     }
 
-    return NextResponse.json({
-      data: {
-        id: booking.id,
-        status: booking.status,
-        requested_date: booking.requested_date,
-        requested_time: booking.requested_time,
-        service_name: service.name,
-        clinic_name: clinic.name,
-        notification_results: notificationResults
-      },
-      message: 'Booking request submitted successfully'
-    }, { status: 201 })
+    return bookingSavedResponse(booking, service.name, clinic.name, notificationResults)
   } catch (error) {
     console.error('Error processing booking:', error)
     return NextResponse.json(
