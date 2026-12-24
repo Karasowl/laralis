@@ -375,6 +375,22 @@ describe('cancelling a prescription', () => {
   })
 })
 
+it('refuses a medicine that another clinic added, not the ones that come with the app', async () => {
+  seed('medications',
+    { id: uuid(31), clinic_id: 'b', name: 'Ajeno' },
+    { id: uuid(32), clinic_id: null, name: 'De la app' },
+    { id: uuid(33), clinic_id: 'a', name: 'Propio' })
+  const withMedicine = (last: number) => ({ items: [item('Ibuprofeno', { medication_id: uuid(last) })] })
+
+  expect(await answer(await create(prescription(withMedicine(31))))).toMatchObject({ status: 400, code: 'invalid_data' })
+  expect((await update(withMedicine(31))).status).toBe(400)
+  expect(database.tables.prescriptions).toHaveLength(1)
+  expect(medicines()).toEqual(['Viejo uno', 'Viejo dos'])
+
+  // The last one was deleted from the catalogue, and it stops nobody
+  for (const last of [32, 33, 34]) expect((await create(prescription(withMedicine(last)))).status).toBe(201)
+})
+
 describe('a prescription of another clinic', () => {
   it('cannot be edited nor cancelled, and neither can one that does not exist', async () => {
     saved().clinic_id = 'b'

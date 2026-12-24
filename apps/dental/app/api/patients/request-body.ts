@@ -1,7 +1,7 @@
 import type { NextResponse } from 'next/server'
 import { buildAcquisitionUpdate, isAcquisitionType, type AcquisitionFields } from '@/lib/patients/acquisition'
+import { isOfAnotherClinic } from '@/lib/patients/foreign-row'
 import { readPatientFields, type PatientFields } from '@/lib/patients/patient-fields'
-import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { invalidPatientField } from './errors'
 
 export type PatientUpdate = PatientFields & AcquisitionFields
@@ -27,21 +27,13 @@ const ORIGIN_TABLES = {
   campaign_id: 'marketing_campaigns',
   referred_by_patient_id: 'patients',
   platform_id: 'categories',
+  source_id: 'patient_sources',
 } as const
 
-/**
- * The reply when the campaign, the platform or the patient that referred this one belongs to
- * another clinic. One that was deleted does not stop the rest of the form from being saved.
- */
+/** The reply when the campaign, the platform, the source or the patient that referred this one is of another clinic */
 export async function refuseForeignOrigin(update: PatientUpdate, clinicId: string): Promise<NextResponse | null> {
   const fields = Object.keys(ORIGIN_TABLES) as (keyof typeof ORIGIN_TABLES)[]
-  const foreign = await Promise.all(fields.map(async (field) => {
-    const id = update[field]
-    if (!id) return false
-    const row = await getConvexDocumentByLegacyId(ORIGIN_TABLES[field], id) as { clinic_id?: string | null } | null
-    // The platforms that come with the app belong to no clinic
-    return Boolean(row?.clinic_id) && row?.clinic_id !== clinicId
-  }))
+  const foreign = await Promise.all(fields.map((field) => isOfAnotherClinic(ORIGIN_TABLES[field], update[field], clinicId)))
   const field = fields.find((_, index) => foreign[index])
   return field ? invalidPatientField(field) : null
 }

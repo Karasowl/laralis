@@ -171,6 +171,16 @@ describe('where a patient came from', () => {
   beforeEach(() => {
     tables.patients.push(patient('other', { clinic_id: 'b' }))
     tables.marketing_campaigns = [{ id: 'mine', clinic_id: 'a' }, { id: 'theirs', clinic_id: 'b' }]
+    tables.patient_sources = [{ id: 'mine', clinic_id: 'a' }, { id: 'theirs', clinic_id: 'b' }]
+  })
+
+  it('refuses a source of another clinic', async () => {
+    const refused = await create({ ...form, source_id: 'theirs' })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toMatchObject({ code: 'invalid_data', field: 'source_id' })
+    expect((await update('p1', { source_id: 'theirs' })).status).toBe(400)
+    expect((await update('p1', { source_id: 'mine' })).status).toBe(200)
+    expect(saved('p1')).toMatchObject({ source_id: 'mine' })
   })
 
   it('refuses a campaign or a patient of another clinic', async () => {

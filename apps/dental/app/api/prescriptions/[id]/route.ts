@@ -6,7 +6,7 @@ import { readJson } from '@/lib/validation'
 import { prescriptionClosed, prescriptionError, prescriptionNotFound } from '../errors'
 import { endsBeforeItStarts } from '../prescription-rules'
 import { areSameItems, readPrescriptionChanges, validUntilBeforeDate } from '../request-body'
-import { findPatientOf, readStore, writeStore } from '../store'
+import { findPatientOf, readStore, refuseForeignMedicine, writeStore } from '../store'
 
 export const dynamic = 'force-dynamic'
 
@@ -119,6 +119,8 @@ export async function PUT(
 
     const changesDates = changes.prescription_date !== undefined || changes.valid_until !== undefined
     if (changesDates && endsBeforeItStarts(next)) return validUntilBeforeDate()
+    const foreignMedicine = await refuseForeignMedicine(items, clinicId)
+    if (foreignMedicine) return foreignMedicine
 
     await store.updatePrescription(id, changes, items)
     return NextResponse.json({ data: await store.getPrescription(id, clinicId) })

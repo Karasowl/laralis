@@ -1,8 +1,10 @@
 import type { NextResponse } from 'next/server'
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { isOfAnotherClinic } from '@/lib/patients/foreign-row'
 import * as convexStore from './convex-store'
 import { prescriptionError } from './errors'
 import type { Row } from './prescription-rules'
+import type { PrescriptionItemFields } from './request-body'
 import * as supabaseStore from './supabase-store'
 
 type PrescriptionStore = typeof convexStore
@@ -30,4 +32,16 @@ export async function findPatientOf(
     return { invalid: prescriptionError(404, 'treatment_not_found', 'Treatment not found for this patient') }
   }
   return { patient }
+}
+
+/** The reply when a medicine comes from the catalogue of another clinic */
+export async function refuseForeignMedicine(
+  items: PrescriptionItemFields[] | undefined,
+  clinicId: string
+): Promise<NextResponse | null> {
+  if (!items || !shouldUseConvexOnlyWritePath('prescriptions')) return null
+  const ids = Array.from(new Set(items.map((item) => item.medication_id)))
+  const foreign = await Promise.all(ids.map((id) => isOfAnotherClinic('medications', id, clinicId)))
+  const field = 'items.medication_id'
+  return foreign.includes(true) ? prescriptionError(400, 'invalid_data', `Invalid value in ${field}`, { field }) : null
 }

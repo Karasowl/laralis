@@ -7,7 +7,7 @@ import { readJson } from '@/lib/validation'
 import { prescriptionClosed, prescriptionError } from './errors'
 import { patientContact } from './prescription-rules'
 import { readPrescription } from './request-body'
-import { findPatientOf, readStore, writeStore } from './store'
+import { findPatientOf, readStore, refuseForeignMedicine, writeStore } from './store'
 
 export const dynamic = 'force-dynamic'
 
@@ -86,6 +86,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const store = writeStore()
     const relation = await findPatientOf(fields, clinicId, store)
     if ('invalid' in relation) return relation.invalid
+    const foreignMedicine = await refuseForeignMedicine(items, clinicId)
+    if (foreignMedicine) return foreignMedicine
 
     // The same form sent again is the same prescription, with what it says now
     const id = idFromRequest(clinicId, body?.request_id)
