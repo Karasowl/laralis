@@ -15,6 +15,20 @@ const digits = (value: unknown) => String(value ?? '').replace(/\D/g, '')
 const fullName = (patient: PatientRow) =>
   `${patient.first_name ?? ''} ${patient.last_name ?? ''}`.replace(/\s+/g, ' ').trim()
 
+// With the 1 that cell phones had after it
+const MEXICO_CODE = /^521?/
+
+/**
+ * Copied from WhatsApp or from a call a number has the code of the country, and the record may not.
+ * Without the plus it may also be one that starts with 52 by itself, so both are looked for.
+ */
+function phoneForms(wanted: string): string[] {
+  const typed = digits(wanted)
+  const local = typed.replace(MEXICO_CODE, '')
+  const forms = /^\D*\+/.test(wanted) ? [local] : [typed, local]
+  return forms.map((form) => form.slice(-LOCAL_DIGITS)).filter((form) => form.length >= 3)
+}
+
 /** Every word has to be somewhere in the name or the email. A number also looks in the phone */
 export function matchesPatientSearch(patient: PatientRow, search: string | null | undefined): boolean {
   const wanted = normalizeSearchText(search)
@@ -23,10 +37,8 @@ export function matchesPatientSearch(patient: PatientRow, search: string | null 
   const text = normalizeSearchText(`${fullName(patient)} ${patient.email ?? ''}`)
   if (wanted.split(/\s+/).every((word) => text.includes(word))) return true
 
-  // Copied from WhatsApp or from a call it has the code of the country, and the record may not
-  const phone = digits(wanted).slice(-LOCAL_DIGITS)
   const isPhone = /^[\d\s()+.\-\u2010-\u2015\u2212]+$/.test(wanted)
-  return isPhone && phone.length >= 3 && digits(patient.phone).includes(phone)
+  return isPhone && phoneForms(wanted).some((form) => digits(patient.phone).includes(form))
 }
 
 export type DuplicateCode = 'DUPLICATE_PATIENT_EMAIL' | 'DUPLICATE_PATIENT_NAME'

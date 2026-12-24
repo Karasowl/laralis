@@ -27,6 +27,40 @@ describe('patient search', () => {
     }
   })
 
+  describe('of a phone that is still being typed', () => {
+    const eva = { first_name: 'Eva', last_name: 'Sol', phone: '55 7000 0001' }
+    const iris = { first_name: 'Iris', last_name: 'Paz', phone: '(722) 555-0101' }
+    const matches = (search: string) => [eva, iris].filter((patient) => matchesPatientSearch(patient, search))
+
+    it('finds it after the code of the country, which the record does not have', () => {
+      for (const typed of ['+52 55 7000', '\u202a+52 55 7000\u202c', '(+52) 55 7000', '52 55 7000', '5255700']) {
+        expect(matches(typed)).toEqual([eva])
+      }
+      for (const typed of ['+52 1 722 555 01', '52 722 555 01', '521722555']) {
+        expect(matches(typed)).toEqual([iris])
+      }
+    })
+
+    it('finds one that starts with 52 by itself', () => {
+      const luz = { first_name: 'Luz', last_name: 'Mar', phone: '521 234 5678' }
+      for (const typed of ['5212345678', '521 234', '+52 521 234 5678']) {
+        expect(matchesPatientSearch(luz, typed)).toBe(true)
+      }
+    })
+
+    it('finds nobody while the code of the country is almost all there is', () => {
+      expect(matches('+52 5')).toEqual([])
+      expect(matches('52 5')).toEqual([])
+    })
+
+    it('leaves alone the code of another country', () => {
+      const john = { first_name: 'John', last_name: 'Roe', phone: '+1 305 555 0101' }
+      expect(matchesPatientSearch(john, '+1 305 555')).toBe(true)
+      expect(matchesPatientSearch({ ...john, phone: '305 555 0101' }, '+1 305 555 0101')).toBe(true)
+      expect(matches('+1 305 555')).toEqual([])
+    })
+  })
+
   it('finds a last name with an apostrophe, whichever way it is written', () => {
     for (const last_name of ["O'Farrill", 'O’Farrill', 'O´Farrill']) {
       for (const search of ['ofarrill', "o'farrill", 'O’FARRILL', 'o´farrill']) {
