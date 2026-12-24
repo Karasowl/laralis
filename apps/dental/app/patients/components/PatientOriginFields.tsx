@@ -9,19 +9,18 @@ import { useIsOpen } from '@/app/treatments/components/window-helpers'
 import { Button } from '@/components/ui/button'
 import { TouchRadioGroup } from '@/components/ui/mobile-form-advanced'
 import { SelectWithCreate } from '@/components/ui/select-with-create'
-import type { PatientOrigins, Platform } from '@/hooks/use-patients'
+import type { ListedPatient, PatientOrigins, Platform } from '@/hooks/use-patients'
 import { ACQUISITION_TYPES, resolveAcquisitionType, type AcquisitionType } from '@/lib/patients/acquisition'
 import { toPatientOptions } from '@/lib/patients/patient-options'
-import type { Patient } from '@/lib/types'
 import type { ZPatientForm } from '@/lib/zod'
 import { NewCampaignFields } from './NewCampaignFields'
 
 interface PatientOriginFieldsProps {
   form: UseFormReturn<ZPatientForm>
-  patients: Patient[]
+  patients: ListedPatient[]
   origins: PatientOrigins
   /** The patient being edited: keeps an origin that is no longer offered, and did not refer themself */
-  patient?: Patient
+  patient?: ListedPatient
   campaignError?: string
 }
 

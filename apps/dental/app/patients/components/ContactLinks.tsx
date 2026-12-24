@@ -3,14 +3,14 @@
 import { useTranslations } from 'next-intl'
 import { MessageCircle, Phone } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
+import type { ListedPatient } from '@/hooks/use-patients'
 import { getTelHref, getWhatsAppHref } from '@/lib/patients/phone-links'
-import type { Patient } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const LINK = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors'
 
 /** Call a patient or write to them with one touch */
-export function ContactLinks({ patient }: { patient: Patient }) {
+export function ContactLinks({ patient }: { patient: ListedPatient }) {
   const t = useTranslations()
   const { currentClinic } = useWorkspace()
   const { phone } = patient

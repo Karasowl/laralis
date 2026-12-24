@@ -6,8 +6,7 @@ import { FIELD_HEIGHT } from '@/app/treatments/components/PickerField'
 import { FormGrid, FormSection, InputField, TextareaField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { PatientOrigins } from '@/hooks/use-patients'
-import type { Patient } from '@/lib/types'
+import type { ListedPatient, PatientOrigins } from '@/hooks/use-patients'
 import { cn } from '@/lib/utils'
 import type { ZPatientForm } from '@/lib/zod'
 import { needsLastName } from '../patient-form-values'
@@ -16,10 +15,10 @@ import { PatientOriginFields } from './PatientOriginFields'
 interface PatientFormUnifiedProps {
   form: UseFormReturn<ZPatientForm>
   /** Everyone who may have referred this patient */
-  patients: Patient[]
+  patients: ListedPatient[]
   origins: PatientOrigins
   /** The patient being edited */
-  patient?: Patient
+  patient?: ListedPatient
 }
 
 export function PatientFormUnified({ form, patients, origins, patient }: PatientFormUnifiedProps) {

@@ -15,8 +15,16 @@ import type { ZPatientForm } from '@/lib/zod'
 import { useApi } from './use-api'
 import { useSwrCrud } from './use-swr-crud'
 
-/** `activity` is null without treatments, and missing for who may not see them */
-export type ListedPatient = Patient & { activity?: PatientActivity | null }
+/**
+ * What `toListedPatient` lets through, which is not the whole record. A field that is not here does not
+ * reach the screen. `activity` is null without treatments, and missing for who may not see them.
+ */
+export type ListedPatient = Pick<
+  Patient,
+  'id' | Exclude<keyof ZPatientForm, 'source_id'> | 'referred_by' | 'campaign' | 'platform'
+> & {
+  activity?: PatientActivity | null
+}
 
 export interface Campaign {
   id: string
