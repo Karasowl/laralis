@@ -25,7 +25,7 @@ export function MobileMenu({ open, onOpenChange, sections, footerItems, user }: 
         <DialogPrimitive.Overlay className="fixed inset-0 z-[55] bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 lg:hidden" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-[56] flex w-64 flex-col border-r bg-card outline-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left lg:hidden"
+          className="fixed inset-y-0 left-0 z-[56] flex w-64 max-w-[85vw] flex-col border-r bg-card outline-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left lg:hidden"
           // Also when the link is the page that is already open
           onClick={(event) => {
             if ((event.target as HTMLElement).closest('a[href]')) close()

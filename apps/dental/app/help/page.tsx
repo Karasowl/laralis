@@ -136,7 +136,7 @@ export default function HelpPage() {
             <h2 className="text-xl font-semibold mb-4">{t('quickGuides')}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {filteredGuides.map((guide) => (
-                <Link key={guide.key} href={guide.href}>
+                <Link key={guide.key} href={guide.href} className="min-w-0">
                   <Card className="hover:shadow-md transition-all cursor-pointer group h-full">
                     <CardHeader className="pb-2">
                       <div className="flex items-start gap-4">

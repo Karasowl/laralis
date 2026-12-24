@@ -153,8 +153,8 @@ const config: Config = {
     plugin(({ addVariant }) => {
       // For what is used with a finger: phones and tablets of any width
       addVariant("touch", "@media (pointer: coarse)");
-      // A phone with the keyboard open, or held sideways
-      addVariant("short", "@media (max-height: 480px)");
+      // A phone with the keyboard open or held sideways, and any screen with very large letters
+      addVariant("short", "@media (max-height: 30em)");
     }),
   ],
 };

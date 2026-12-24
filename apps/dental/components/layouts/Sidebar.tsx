@@ -36,7 +36,7 @@ interface SidebarProps {
 }
 
 // On a phone held sideways the menu scrolls as a whole: its fixed parts alone would fill the screen
-const shortScreen = '[@media(max-height:560px)]:flex-none [@media(max-height:560px)]:overflow-visible'
+const shortScreen = '[@media(max-height:35em)]:flex-none [@media(max-height:35em)]:overflow-visible'
 
 export function Sidebar({
   sections,
@@ -128,7 +128,8 @@ export function Sidebar({
         {/* Navigation */}
         <nav
           aria-label={t('menu')}
-          className={cn("flex-1 overflow-y-auto overscroll-contain scrollbar-thin", shortScreen)}
+          // With very large letters the list keeps a useful height and the whole menu scrolls
+          className={cn("min-h-[16rem] flex-1 overflow-y-auto overscroll-contain scrollbar-thin", shortScreen)}
         >
           <div className="p-4 space-y-6 pb-8">
             {sections.map((section, sectionIndex) => (

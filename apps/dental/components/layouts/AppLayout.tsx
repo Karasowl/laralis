@@ -84,8 +84,8 @@ export function AppLayout({ children }: AppLayoutProps) {
             href={onboardingCompleted ? '/' : '/setup'}
             className="flex min-w-0 items-center gap-3 no-underline"
           >
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-500 to-violet-500 shadow-lg">
-              <Activity className="h-5 w-5 text-white" />
+            <div className="flex h-[36px] w-[36px] flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-500 to-violet-500 shadow-lg">
+              <Activity className="h-[20px] w-[20px] text-white" />
             </div>
             <div className="min-w-0">
               <p className="font-bold text-base leading-tight text-foreground">Laralis</p>
