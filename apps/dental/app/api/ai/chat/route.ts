@@ -11,7 +11,7 @@ import { aiService } from '@/lib/ai'
 import { laraAccess } from '@/lib/ai/access'
 import { clinicLoader } from '@/lib/ai/actions/api'
 import { hasAIConfig } from '@/lib/ai/config'
-import { getFieldOrder, hintOf, isEntityType } from '@/lib/ai/contexts/EntityContextBuilder'
+import { getEntityPermission, getFieldOrder, hintOf, isEntityType } from '@/lib/ai/contexts/EntityContextBuilder'
 import { clinicToday } from '@/lib/ai/data-tools/values'
 import { readEntry } from '@/lib/ai/entry/read'
 import { laraPermissionForMode } from '@/lib/ai/route-guards'
@@ -55,7 +55,14 @@ export async function POST(request: NextRequest) {
     if ('error' in parsed) return parsed.error
     const { userInput, context, mode, clinicId } = parsed.data
 
-    const access = await laraAccess(clinicId, [mode === 'entry' ? laraPermissionForMode('entry') : laraPermissionForMode('query')])
+    const entity = context?.entityType
+    const field = context?.currentField ?? ''
+    const knownForm = isEntityType(entity) && getFieldOrder(entity).includes(field)
+    const access = await laraAccess(clinicId, [
+      laraPermissionForMode(mode === 'entry' ? 'entry' : 'query'),
+      // Some fields answer with names of the clinic, so reading them needs the same as saving
+      ...(mode === 'entry' && isEntityType(entity) ? [getEntityPermission(entity)] : []),
+    ])
     if (access.denied) return access.denied
 
     const qaMode = request.headers.get('x-laralis-qa-ai')
@@ -83,9 +90,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ response: await aiService.chat([{ role: 'user', content: userInput }]) })
     }
 
-    const entity = context?.entityType
-    const field = context?.currentField ?? ''
-    if (!isEntityType(entity) || !getFieldOrder(entity).includes(field)) {
+    if (!knownForm) {
       return NextResponse.json({ error: 'Unknown form or field' }, { status: 400 })
     }
     const [t, names, locale] = await Promise.all([
