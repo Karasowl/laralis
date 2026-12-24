@@ -537,6 +537,15 @@ describe('charging and refunding', () => {
     expect(saved('booked')).toMatchObject({ amount_paid_cents: 100000, pending_balance_cents: 0, is_paid: true })
   })
 
+  it.each([undefined, 0])('counts what was paid of an old one that does not say it (%s)', async (amount_paid_cents) => {
+    Object.assign(saved('booked')!, { price_cents: 150000, amount_paid_cents, pending_balance_cents: 90000 })
+
+    await PAY(request('POST', { amount_cents: 10000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 70000, pending_balance_cents: 80000, is_paid: false })
+    await PAY(request('POST', { amount_cents: 80000 }), on('booked'))
+    expect(saved('booked')).toMatchObject({ amount_paid_cents: 150000, pending_balance_cents: 0, is_paid: true })
+  })
+
   it('refuses more than what is owed', async () => {
     const response = await PAY(request('POST', { amount_cents: 60001 }), on('booked'))
 

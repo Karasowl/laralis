@@ -93,7 +93,8 @@ export async function POST(
         )
       }
 
-      const currentPaid = Number(treatment.amount_paid_cents || 0)
+      // Read from the balance, because some old ones do not say how much was paid
+      const currentPaid = Math.max(0, Number(treatment.price_cents ?? 0) - currentBalance)
       const newPaid = currentPaid + amount_cents
       const newBalance = currentBalance - amount_cents
       const patch = {

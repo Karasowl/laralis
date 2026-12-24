@@ -69,6 +69,13 @@ describe('PaymentDialog', () => {
     select.mockRestore()
   })
 
+  it('says what was paid also when an old one does not have it', () => {
+    render(
+      <PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment, amount_paid_cents: 0 }} onSubmit={vi.fn(async () => ({ ok: true }))} />
+    )
+    expect(screen.getByText('paid: $75.00')).toBeDefined()
+  })
+
   it('stays open with the amount typed when the payment is not saved', async () => {
     const onOpenChange = vi.fn()
     const onSubmit = vi.fn(async () => ({ ok: false }))

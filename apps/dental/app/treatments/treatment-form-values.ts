@@ -6,6 +6,7 @@ import {
   calculateRequiredMargin,
 } from '@/lib/calc/tarifa'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { centsToPesos, pesosToCents } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
 
@@ -145,6 +146,7 @@ interface StoredTreatment {
   variable_cost_cents?: number | null
   margin_pct?: number | null
   price_cents: number
+  amount_paid_cents?: number | null
   pending_balance_cents?: number | null
   status: TreatmentFormData['status']
   notes?: string | null
@@ -229,7 +231,7 @@ export function moneyToFormValues(priceCents: number, balanceCents: number) {
 }
 
 export function treatmentToFormValues(treatment: StoredTreatment): TreatmentFormData {
-  const money = moneyToFormValues(treatment.price_cents || 0, treatment.pending_balance_cents ?? 0)
+  const money = moneyToFormValues(treatment.price_cents || 0, getTreatmentOutstandingBalanceCents(treatment))
   const costCents = getTreatmentCostCents(getStoredCostBasis(treatment), treatment.minutes)
 
   return {

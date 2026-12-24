@@ -141,7 +141,7 @@ export function PaymentDialog({
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
                 <span>{t('total')}: {formatCurrency(treatment.price_cents)}</span>
-                <span>{t('paid')}: {formatCurrency(treatment.amount_paid_cents)}</span>
+                <span>{t('paid')}: {formatCurrency(Math.max(0, treatment.price_cents - balanceCents))}</span>
               </div>
             </div>
 

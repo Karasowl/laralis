@@ -132,6 +132,13 @@ describe('treatmentToFormValues', () => {
     })
   })
 
+  it('shows what is owed of an old one that does not have a balance', () => {
+    const { pending_balance_cents: _, ...old } = treatment
+    expect(treatmentToFormValues({ ...old, amount_paid_cents: 50000 })).toMatchObject({
+      sale_price: 850.5, pending_balance: 350.5, paid: 500,
+    })
+  })
+
   it('opens a treatment sold below its cost as something that can be saved', () => {
     const values = treatmentToFormValues({ ...treatment, price_cents: 10000, pending_balance_cents: 0 })
     expect(treatmentFormSchema.safeParse(values).success).toBe(true)
