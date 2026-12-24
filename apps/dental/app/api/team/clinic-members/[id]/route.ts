@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 import type { Permission } from '@/lib/permissions'
+import { checkGrant } from '@/lib/security/grants'
 import { permissionMapSchema } from '@/lib/security/invitations'
-import { checkGrant, managementError, readWorkspaceRows, teamActor, teamError, type TeamActor } from '@/lib/security/team'
+import { managementError, readWorkspaceRows, teamActor, teamError, type TeamActor } from '@/lib/security/team'
 import { removeFromClinic } from '@/lib/security/team-members'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
@@ -27,7 +28,7 @@ async function findMember(
   request: NextRequest,
   memberId: string,
   permission: Permission
-): Promise<{ actor: TeamActor; member: StoredRow; workspaceRole: unknown } | { error: NextResponse }> {
+): Promise<{ actor: TeamActor; member: StoredRow; inWorkspace?: StoredRow } | { error: NextResponse }> {
   const actor = await teamActor(permission, { clinicId: request.nextUrl.searchParams.get('clinicId') })
   if ('error' in actor) return actor
 
@@ -40,7 +41,7 @@ async function findMember(
   const inWorkspace = (await readWorkspaceRows('workspace_users', actor.workspaceId)).find(
     (row) => row.user_id === member.user_id && row.is_active === true
   )
-  return { actor, member, workspaceRole: inWorkspace?.role }
+  return { actor, member, inWorkspace }
 }
 
 /** PUT /api/team/clinic-members/[id] - Changes what a member does in the clinic. */
@@ -48,7 +49,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
   try {
     const found = await findMember(request, params.id, 'team.edit_roles')
     if ('error' in found) return found.error
-    const { actor, member, workspaceRole } = found
+    const { actor, member, inWorkspace } = found
     if (member.is_active !== true) return teamError(404, 'MEMBER_NOT_FOUND', 'Member not found')
 
     const body = await readJson(request)
@@ -59,7 +60,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
     // The chair and the schedule are not access, so anybody's can be changed, also one's own.
     if (ACCESS_FIELDS.some((field) => field in patch)) {
-      const error = managementError(actor, { userId: member.user_id, workspaceRole })
+      const error = managementError(actor, { userId: member.user_id, workspaceRole: inWorkspace?.role })
       if (error) return error
       const grant = await checkGrant(actor, {
         scope: 'clinic',
@@ -67,8 +68,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         permissions: patch.custom_permissions,
         customRoleId: patch.custom_role_id,
         clinicIds: [actor.clinicId],
-        current: member,
-        workspaceRole,
+        member: inWorkspace,
       })
       if ('error' in grant) return grant.error
     }
@@ -87,8 +87,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const found = await findMember(request, params.id, 'team.remove')
     if ('error' in found) return found.error
-    const { actor, member, workspaceRole } = found
-    const error = managementError(actor, { userId: member.user_id, workspaceRole })
+    const { actor, member, inWorkspace } = found
+    const error = managementError(actor, { userId: member.user_id, workspaceRole: inWorkspace?.role })
     if (error) return error
 
     await removeFromClinic(member, actor.workspaceId)

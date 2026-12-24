@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { deleteConvexDocumentByLegacyId, getConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { countRoleUses, customRoleFields, isNameTaken, isValidBaseRole, roleSlug } from '@/lib/security/custom-roles'
-import { checkGrant, readWorkspaceRows, teamActor, teamError, type Grant, type TeamActor } from '@/lib/security/team'
+import { checkCustomRole } from '@/lib/security/grants'
+import { readWorkspaceRows, teamActor, teamError, type TeamActor } from '@/lib/security/team'
 import { applyAllOrNothing, toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
 
@@ -40,14 +41,6 @@ export async function PUT(request: NextRequest, { params }: Params) {
     if (name && isNameTaken(await readWorkspaceRows('custom_role_templates', actor.workspaceId), name, role.id)) {
       return teamError(409, 'ROLE_NAME_TAKEN', 'A role with this name already exists')
     }
-    const grant = await checkGrant(actor, {
-      scope: role.scope as Grant['scope'],
-      role: rest.base_role,
-      permissions,
-      current: { id: role.id, role: role.base_role, custom_permissions: role.permissions },
-    })
-    if ('error' in grant) return grant.error
-
     // The permissions are replaced as a whole: a merge would keep the ones that were taken away.
     const updated = {
       ...role,
@@ -56,6 +49,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
       ...(permissions !== undefined ? { permissions: permissions ?? {} } : {}),
       updated_at: new Date().toISOString(),
     }
+    const error = await checkCustomRole(actor, updated, role)
+    if (error) return error
     await applyAllOrNothing([{ op: 'put', table: 'custom_role_templates', row: updated }], () => role)
     return NextResponse.json({ role: updated })
   } catch (error) {

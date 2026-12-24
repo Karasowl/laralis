@@ -4,13 +4,18 @@ import { z } from 'zod'
 import { findAuthUserIdByEmail } from '@/lib/auth-user-profiles'
 import { getConvexDocumentByLegacyId, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
-import { checkGrant, isSuperRole, readWorkspaceRows, teamError, type TeamActor } from './team'
+import { isValidPermission } from '@/lib/permissions/types'
+import { checkGrant } from './grants'
+import { isSuperRole } from './role-rules'
+import { readWorkspaceRows, teamError, type TeamActor } from './team'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const VALID_DAYS = 7
 
 export const emailSchema = z.string().trim().toLowerCase().email()
-export const permissionMapSchema = z.record(z.boolean())
+export const permissionMapSchema = z
+  .record(z.boolean())
+  .refine((map) => Object.keys(map).every(isValidPermission), 'Unknown permission')
 
 const ROLES = {
   workspace: ['admin', 'editor', 'viewer'],
@@ -80,7 +85,8 @@ export async function isInvitationBacked(invitation: StoredRow): Promise<boolean
     permissions: (invitation.custom_permissions ?? null) as Record<string, boolean> | null,
     customRoleId: (invitation.custom_role_id ?? null) as string | null,
   })
-  return !('error' in grant)
+  // An empty list opens every clinic, and its author may be limited to some since then.
+  return !('error' in grant) && grant.clinicIds.length === clinicIds.length
 }
 
 export interface InvitationInput {

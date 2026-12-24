@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { getAuthUserProfilesByIds } from '@/lib/auth-user-profiles'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import type { ClinicMember, ClinicRole, WorkspaceRole } from '@/lib/permissions'
+import { checkGrant } from '@/lib/security/grants'
 import { permissionMapSchema } from '@/lib/security/invitations'
-import { checkGrant, managementError, readWorkspaceRows, teamActor, teamError } from '@/lib/security/team'
+import { managementError, readWorkspaceRows, teamActor, teamError } from '@/lib/security/team'
 import { addToClinic } from '@/lib/security/team-members'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
@@ -89,17 +90,13 @@ export async function POST(request: NextRequest) {
     }
     const error = actor.isSuperUser ? null : managementError(actor, { userId, workspaceRole: member.role })
     if (error) return error
-    const allowed = (member.allowed_clinics ?? []) as string[]
-    const alreadyEnters = allowed.length === 0 || allowed.includes(actor.clinicId)
     const grant = await checkGrant(actor, {
       scope: 'clinic',
       role: access.role,
       permissions: access.custom_permissions,
       customRoleId: access.custom_role_id,
       clinicIds: [actor.clinicId],
-      workspaceRole: member.role,
-      // Until now they could do here what their place in the workspace lets them.
-      current: alreadyEnters ? { id: member.id, role: null, custom_permissions: member.custom_permissions } : undefined,
+      member,
     })
     if ('error' in grant) return grant.error
 

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server'
 import { customRoleFields, isNameTaken, isValidBaseRole, roleSlug } from '@/lib/security/custom-roles'
-import { checkGrant, readWorkspaceRows, teamActor, teamError } from '@/lib/security/team'
+import { checkCustomRole } from '@/lib/security/grants'
+import { readWorkspaceRows, teamActor, teamError } from '@/lib/security/team'
 import { readJson, validateSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
@@ -47,9 +48,6 @@ export async function POST(request: NextRequest) {
     if (isNameTaken(await readWorkspaceRows('custom_role_templates', actor.workspaceId), name)) {
       return teamError(409, 'ROLE_NAME_TAKEN', 'A role with this name already exists')
     }
-    const grant = await checkGrant(actor, { scope, role: baseRole, permissions })
-    if ('error' in grant) return grant.error
-
     const now = new Date().toISOString()
     const role = {
       id: crypto.randomUUID(),
@@ -64,6 +62,8 @@ export async function POST(request: NextRequest) {
       created_at: now,
       updated_at: now,
     }
+    const error = await checkCustomRole(actor, role)
+    if (error) return error
     await upsertConvexDocumentByLegacyId('custom_role_templates', role.id, role)
     return NextResponse.json({ role })
   } catch (error) {

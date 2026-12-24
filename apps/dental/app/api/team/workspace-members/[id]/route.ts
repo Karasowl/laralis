@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
 import type { Permission } from '@/lib/permissions'
+import { checkGrant, holdsEverywhere } from '@/lib/security/grants'
 import { permissionMapSchema } from '@/lib/security/invitations'
-import { checkGrant, holdsEverywhere, managementError, teamActor, teamError, type TeamActor } from '@/lib/security/team'
+import { managementError, teamActor, teamError, type TeamActor } from '@/lib/security/team'
 import { removeFromWorkspace, updateWorkspaceMember } from '@/lib/security/team-members'
 import { toStoredRow, type StoredRow } from '@/lib/snapshots'
 import { readJson, validateSchema } from '@/lib/validation'
@@ -62,7 +63,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       permissions: patch.custom_permissions,
       customRoleId: patch.custom_role_id,
       clinicIds: patch.allowed_clinics,
-      current: member,
+      member,
     })
     if ('error' in grant) return grant.error
 

@@ -1,16 +1,16 @@
 /** Roles that each workspace defines: validation and who is using them. */
 import { z } from 'zod'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
-import { CLINIC_ROLES, WORKSPACE_ROLES, isValidPermission } from '@/lib/permissions/types'
+import { CLINIC_ROLES, WORKSPACE_ROLES } from '@/lib/permissions/types'
 import type { StoredRow } from '@/lib/snapshots'
-import { invitationStatus } from './invitations'
+import { invitationStatus, permissionMapSchema } from './invitations'
 import { readWorkspaceRows } from './team'
 
 export const customRoleFields = {
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500).nullable(),
   base_role: z.string().nullable(),
-  permissions: z.record(z.boolean()).refine((map) => Object.keys(map).every(isValidPermission), 'Unknown permission').nullable(),
+  permissions: permissionMapSchema.nullable(),
 }
 
 /** The owner's roles cannot be the base of another one: they always have everything. */

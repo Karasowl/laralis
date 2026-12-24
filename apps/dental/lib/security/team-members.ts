@@ -10,7 +10,7 @@ import { readWorkspaceRows } from './team'
 type Row = Record<string, unknown>
 
 /** The clinic roles that exist. "editor" only makes sense for the whole workspace. */
-const CLINIC_ROLES = ['admin', 'doctor', 'assistant', 'receptionist', 'viewer']
+export const CLINIC_ROLES = ['admin', 'doctor', 'assistant', 'receptionist', 'viewer']
 
 async function readClinicTable(table: string, clinicIds: string[]): Promise<StoredRow[]> {
   const rows = await Promise.all(clinicIds.map((id) => listConvexDocumentsByClinic(table, id) as Promise<Row[]>))
