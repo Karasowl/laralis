@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { useApi } from '@/hooks/use-api'
 
 export type CategoryType = 'services' | 'supplies' | 'expenses' | 'assets'
@@ -23,15 +25,23 @@ interface CategoriesResponse {
   data: CategoryRow[]
 }
 
+const clinicOfCookie = () =>
+  typeof document === 'undefined' ? undefined : document.cookie.match(/(?:^|; )clinicId=([^;]+)/)?.[1]
+
 export function useCategories(type: CategoryType) {
   const t = useTranslations()
-  const categoriesApi = useApi<CategoriesResponse>(`/api/categories?type=${type}&active=true`, { autoFetch: true })
+  const { currentClinic } = useWorkspace()
+  // The cookie only counts at the start. Another tab may move it to another clinic later
+  const [firstClinicId] = useState(clinicOfCookie)
+  const clinicId = currentClinic?.id ?? firstClinicId
+  const query = `type=${type}${clinicId ? `&clinicId=${clinicId}` : ''}`
+  const categoriesApi = useApi<CategoriesResponse>(`/api/categories?${query}&active=true`, { autoFetch: true })
 
   const refresh = () => categoriesApi.get()
 
   /** When the server refuses the change it says why, for example that the name is already taken. */
   const send = async (path: string, init: RequestInit, noAnswer?: string): Promise<boolean> => {
-    const response = await fetch(`/api/categories${path}?type=${type}`, { ...init, credentials: 'include' }).catch(() => null)
+    const response = await fetch(`/api/categories${path}?${query}`, { ...init, credentials: 'include' }).catch(() => null)
     if (response?.ok) {
       await categoriesApi.get()
       return true

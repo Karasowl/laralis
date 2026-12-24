@@ -8,6 +8,9 @@ vi.mock('next-intl', () => {
   return { useTranslations: () => t }
 })
 
+const workspace = vi.hoisted(() => ({ currentClinic: null as { id: string } | null }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => workspace }))
+
 import { useCategories } from './use-categories'
 
 const refused = { error: 'Ya existe la categoría Otros' }
@@ -15,6 +18,8 @@ let answer: () => Promise<Response>
 const requests: string[] = []
 
 beforeEach(() => {
+  workspace.currentClinic = { id: 'norte' }
+  document.cookie = 'clinicId=norte; path=/'
   requests.length = 0
   toast.success.mockClear()
   toast.error.mockClear()
@@ -41,14 +46,30 @@ describe('useCategories', () => {
   it('reads the list again after every change', async () => {
     const { create, rename, remove } = await load()
     expect([await create(), await rename(), await remove()]).toEqual([true, true, true])
-    const list = 'GET /api/categories?type=supplies&active=true'
+    const list = 'GET /api/categories?type=supplies&clinicId=norte&active=true'
     expect(requests).toEqual([
-      'POST /api/categories?type=supplies', list,
-      'PUT /api/categories/c1?type=supplies', list,
-      'DELETE /api/categories/c1?type=supplies', list,
+      'POST /api/categories?type=supplies&clinicId=norte', list,
+      'PUT /api/categories/c1?type=supplies&clinicId=norte', list,
+      'DELETE /api/categories/c1?type=supplies&clinicId=norte', list,
     ])
     // The dialog itself tells about the other two
     expect(toast.success.mock.calls).toEqual([['services.categoryCreated']])
+  })
+
+  it('stays in the clinic of the screen when another tab moves the cookie to another one', async () => {
+    const { create } = await load()
+    document.cookie = 'clinicId=sur; path=/'
+    await create()
+    expect(requests.every((request) => request.includes('clinicId=norte'))).toBe(true)
+  })
+
+  it('asks once for the list while the screen still finds out its clinic', async () => {
+    workspace.currentClinic = null
+    const { result, rerender } = renderHook(() => useCategories('supplies'))
+    workspace.currentClinic = { id: 'norte' }
+    rerender()
+    await waitFor(() => expect(result.current.categories).toHaveLength(1))
+    expect(requests).toEqual(['GET /api/categories?type=supplies&clinicId=norte&active=true'])
   })
 
   it.each(['create', 'rename', 'remove'] as const)('says why the server refused to %s a category', async (change) => {
