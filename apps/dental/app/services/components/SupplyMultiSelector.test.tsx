@@ -82,8 +82,11 @@ describe('SupplyMultiSelector', () => {
     rerender(picker({ clinicSupplies: ofClinic({ supplies: [], loadFailed: true }) }))
     expect(screen.getByRole('alert').textContent).toContain('wizard.supplies_error')
     expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
+    screen.getByRole('button', { name: 'retry' }).focus()
     press('retry')
     expect(retry).toHaveBeenCalledTimes(1)
+    // The notice goes away, and the keyboard would end in the window behind
+    expect(document.activeElement).toBe(screen.getByRole('dialog'))
   })
 
   it('gives the keyboard back to the button that opened it, without moving what is behind', async () => {
