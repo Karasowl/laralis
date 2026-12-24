@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { usePermissions } from '@/hooks/use-permissions'
 import type { Permission } from '@/lib/permissions/types'
@@ -27,9 +28,15 @@ export function panelAccess(can: (permission: Permission) => boolean) {
  * read it says `failed`, which is not the same as not having permission.
  */
 export function usePanelAccess() {
-  const { currentClinic, error: clinicError } = useWorkspace()
+  const { user, currentClinic, loading: loadingSession, error: clinicError } = useWorkspace()
   const { can, loading, error: permissionsError } = usePermissions()
-  const failed = Boolean(permissionsError) || (!currentClinic && Boolean(clinicError))
+
+  // The workspace says nothing when it could not read who is signed in, it only ends
+  // without a person. Signing out leaves it the same way, but then there was a clinic.
+  const hadClinic = useRef(false)
+  useEffect(() => { if (currentClinic) hadClinic.current = true }, [currentClinic])
+  const lostSession = !loadingSession && !user && !hadClinic.current
+  const failed = Boolean(permissionsError) || (!currentClinic && (Boolean(clinicError) || lostSession))
 
   return {
     clinic: currentClinic,
