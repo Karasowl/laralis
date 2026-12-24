@@ -26,6 +26,10 @@ export function MessageContent({ text, role }: MessageContentProps) {
 
   // Custom components for markdown rendering
   const components: Components = {
+    // A stranger can write in the booking form and Lara reads it: the address of an image would load by
+    // itself and could take data of the clinic with it
+    img: ({ alt }) => <>{alt}</>,
+
     // Headings
     h1: ({ children }: { children?: React.ReactNode }) => (
       <h1 className="text-lg font-semibold mt-4 mb-2 text-foreground">
