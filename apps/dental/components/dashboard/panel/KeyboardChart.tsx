@@ -15,7 +15,12 @@ const hideBubble = (event: FocusEvent<HTMLDivElement>) => {
 /** For the charts with `accessibilityLayer`: the arrow keys go through them one point at a time. */
 export function KeyboardChart({ children }: { children: ReactElement }) {
   return (
-    <div className="h-full" onMouseDown={leaveFocusToTheKeyboard} onBlur={hideBubble}>
+    // The bubble goes over the note that covers a chart without data
+    <div
+      className="h-full [&_.recharts-tooltip-wrapper]:z-10"
+      onMouseDown={leaveFocusToTheKeyboard}
+      onBlur={hideBubble}
+    >
       <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
     </div>
   )
