@@ -60,6 +60,29 @@ describe('SupplyFormModal', () => {
     expect(onSave.mock.calls[1][0]).toEqual({ price_pesos: 200, stock_quantity: 0 })
   })
 
+  it('leaves the stock empty while nobody has counted it, so a zero is only stored when somebody writes it', async () => {
+    const { show } = openForm(null)
+    type('form.name', 'Eyector')
+    type('form.presentation', 'Bolsa')
+    type('form.price', '85')
+    expect([field('inventory.stockQuantity').value, field('inventory.stockQuantity').placeholder]).toEqual(['', 'supplies.inventory.notCounted'])
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0].stock_quantity).toBeUndefined()
+
+    show({ open: false, supply: null })
+    show({ open: true, supply: { ...gloves, stock_quantity: 0 } })
+    expect(field('inventory.stockQuantity').value).toBe('')
+    type('form.price', '200')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+    expect(onSave.mock.calls[1][0]).toEqual({ price_pesos: 200 })
+    type('inventory.stockQuantity', '0')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3))
+    expect(onSave.mock.calls[2][0]).toEqual({ price_pesos: 200, stock_quantity: 0 })
+  })
+
   it('completes a supply that was stored without portions, which the recipes count as $0, and without category', async () => {
     openForm({ ...gloves, portions: null, category: null } as unknown as Supply)
     type('form.price', '200')

@@ -46,7 +46,7 @@ describe('GET /api/expenses/alerts', () => {
 
   it('counts every supply with low stock although it shows five, the empty ones first', async () => {
     for (let i = 0; i < 6; i += 1) supply(`low-${i}`, { stock_quantity: 3 })
-    supply('empty', { stock_quantity: 0 })
+    supply('empty', { stock_quantity: 0, stock_counted: true })
     supply('default minimum', { stock_quantity: 10, min_stock_alert: undefined })
     supply('enough', { stock_quantity: 6 })
     const data = await alerts()
@@ -54,6 +54,14 @@ describe('GET /api/expenses/alerts', () => {
     expect(data.low_stock[0].id).toBe('empty')
     expect(data.low_stock_count).toBe(8)
     expect(data.summary).toEqual({ total_alerts: 8, by_severity: { high: 1, medium: 7, low: 0 } })
+  })
+
+  it('does not warn about the supplies that nobody counted', async () => {
+    for (let i = 0; i < 60; i += 1) supply(`captured-${i}`, { stock_quantity: 0, min_stock_alert: 10 })
+    supply('used', { stock_quantity: 0, last_purchase_date: '2026-11-03' })
+    const data = await alerts()
+    expect(data.low_stock.map((item: Row) => item.id)).toEqual(['used'])
+    expect(data.summary).toEqual({ total_alerts: 1, by_severity: { high: 1, medium: 0, low: 0 } })
   })
 
   it('uses the month of the clinic on the last evening of the month', async () => {

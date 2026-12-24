@@ -17,15 +17,18 @@ interface ExpensePurchaseFieldsProps {
   onRetrySupplies?: () => void
   /** The asset is only created together with the expense, an edit does not touch it */
   canCreateAsset: boolean
+  /** The boxes of this expense enter the stock when somebody says that they arrived */
+  arrivalPending?: boolean
 }
 
 /** What the purchase changes in the rest of the clinic: the stock of a supply or a new asset */
 export function ExpensePurchaseFields({
-  form, t, supplyOptions, onRetrySupplies, canCreateAsset,
+  form, t, supplyOptions, onRetrySupplies, canCreateAsset, arrivalPending,
 }: ExpensePurchaseFieldsProps) {
   const tRoot = useTranslations()
   const fieldError = useFieldError()
   const selectedSupply = form.watch('related_supply_id') || 'none'
+  const repeatedHelp = form.watch('is_recurring') ? 'quantityHelpRepeated' : 'quantityHelp'
 
   return (
     <>
@@ -60,7 +63,7 @@ export function ExpensePurchaseFields({
                 step="any"
                 disabled={selectedSupply === 'none'}
                 required={selectedSupply !== 'none'}
-                helperText={t('form.fields.quantityHelp')}
+                helperText={t(`form.fields.${arrivalPending ? 'quantityHelpArrival' : repeatedHelp}`)}
                 error={fieldError(fieldState.error?.message)}
               />
             )}

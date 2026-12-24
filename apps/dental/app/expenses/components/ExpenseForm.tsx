@@ -294,6 +294,7 @@ export function ExpenseForm({
         supplyOptions={withCurrent(supplyOptions, expense?.related_supply_id, expense?.supply?.name ?? keptLink)}
         onRetrySupplies={failedLists.supplies}
         canCreateAsset={!expense}
+        arrivalPending={expense?.arrival_pending}
       />
     </div>
   )

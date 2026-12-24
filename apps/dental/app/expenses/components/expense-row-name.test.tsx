@@ -14,7 +14,7 @@ it.each([
   [{ description: '', vendor: 'Depósito Sur', category: 'Laboratorio' }, 'actions: Depósito Sur'],
   [{ description: '', vendor: '', category: 'Laboratorio' }, 'actions: Laboratorio'],
 ])('names the menu of %o', (expense, name) => {
-  const { result } = renderHook(() => useExpenseColumns({ onEdit: vi.fn(), onDelete: vi.fn() }))
+  const { result } = renderHook(() => useExpenseColumns({ onEdit: vi.fn(), onDelete: vi.fn(), onArrived: vi.fn() }))
   for (const columns of [result.current.columns, result.current.mobileColumns]) {
     const menu = columns.find(({ key }) => key === 'actions')!
     const { unmount } = render(<>{menu.render!(undefined, expense as ExpenseWithRelations, 0)}</>)

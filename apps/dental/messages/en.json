@@ -1614,6 +1614,7 @@
       "minAlertHelp": "We let you know when this many portions or fewer are left",
       "lowStock": "Low stock",
       "outOfStock": "Out of stock",
+      "notCounted": "Not counted",
       "inStock": "In stock",
       "stockStatus": "Stock status",
       "lastPurchase": "Last purchase",

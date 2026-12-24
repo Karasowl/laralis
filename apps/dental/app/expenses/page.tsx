@@ -36,6 +36,7 @@ import {
   ExpenseSummary,
   ExpenseAlertsCard,
   ExpenseCharts,
+  useArrival,
   useExpenseColumns,
   useExpenseOptions,
   getDefaultFormValues,
@@ -118,10 +119,13 @@ export default function ExpensesPage() {
     showEdit(expense)
   }, [editForm, canEdit, showEdit])
 
+  const confirmArrival = useArrival(clinicId, refresh)
+
   // Use columns hook
   const { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName } = useExpenseColumns({
     onEdit: openEditModal,
     onDelete: deleteDialog.show,
+    onArrived: confirmArrival,
     canEdit,
     canDelete,
   })

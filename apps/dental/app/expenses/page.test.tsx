@@ -25,18 +25,21 @@ const rent = {
 } as unknown as ExpenseWithRelations
 let expenses: ExpenseWithRelations[]
 let sent: Array<{ method: string; body: Record<string, unknown> }>
+let addresses: string[]
 let failing: string[]
 
 beforeEach(() => {
   // The browser of the tests does not have it
   Element.prototype.scrollIntoView = vi.fn()
   sent = []
+  addresses = []
   failing = []
   vi.stubGlobal('fetch', vi.fn(async (address: string, init?: RequestInit) => {
     const path = address.split('?')[0]
     if (failing.includes(path)) return Response.json({ error: 'Internal server error' }, { status: 400 })
     if (init?.method && init.method !== 'GET') {
       sent.push({ method: init.method, body: JSON.parse(String(init.body ?? '{}')) })
+      addresses.push(address)
       return Response.json({ data: { ...expenses[0], ...sent.at(-1)!.body } })
     }
     const answers: Record<string, unknown> = {
@@ -83,6 +86,40 @@ describe('correcting an expense', () => {
     await waitFor(() => expect(sent).toEqual([
       { method: 'PUT', body: { amount_pesos: 19500, recurrence_interval: 'monthly', recurrence_day: 15 } },
     ]))
+  })
+})
+
+describe('a purchase that repeats every month', () => {
+  const gloves = {
+    ...rent, id: 'gloves', description: 'Guantes', is_recurring: false, parent_expense_id: 'first', arrival_pending: true,
+    related_supply_id: 's1', quantity: 2, supply: { id: 's1', name: 'Guantes de nitrilo', category: 'insumo' },
+  } as unknown as ExpenseWithRelations
+  const openMenu = () => fireEvent.keyDown(screen.getAllByRole('button', { name: 'actions: Guantes' })[0], { key: 'Enter' })
+
+  it('says that it waits, and enters the stock when somebody confirms that it arrived', async () => {
+    expenses = [gloves]
+    await open()
+    expect(screen.getAllByText('table.arrivalPending')).not.toHaveLength(0)
+    openMenu()
+    expenses = [{ ...gloves, arrival_pending: false }]
+    fireEvent.click(screen.getByRole('menuitem', { name: 'table.confirmArrival' }))
+    await waitFor(() => expect(addresses).toEqual(['/api/expenses/gloves/arrival?clinicId=norte']))
+    await waitFor(() => expect(screen.queryByText('table.arrivalPending')).toBeNull())
+  })
+
+  it('has nothing to confirm when it arrived, or when its supply was deleted', async () => {
+    expenses = [{ ...gloves, arrival_pending: false }]
+    await open()
+    openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'table.confirmArrival' })).toBeNull()
+    screen.getByRole('menuitem', { name: 'edit' })
+  })
+
+  it('says in its window when its boxes enter the stock', async () => {
+    expenses = [gloves]
+    await open()
+    await edit('Guantes')
+    screen.getByText('form.fields.quantityHelpArrival')
   })
 })
 

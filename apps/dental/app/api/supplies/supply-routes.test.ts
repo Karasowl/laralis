@@ -246,6 +246,26 @@ describe('clinic of the request', () => {
   })
 })
 
+describe('a stock that nobody counted', () => {
+  it('is not a zero that somebody wrote', async () => {
+    await create({ stock_quantity: '' })
+    expect(tables.supplies.at(-1)).toMatchObject({ stock_quantity: 0 })
+    expect(tables.supplies.at(-1)).not.toHaveProperty('stock_counted')
+    await create({ name: 'Baberos', stock_quantity: 0 })
+    expect(tables.supplies.at(-1)).toMatchObject({ stock_quantity: 0, stock_counted: true })
+  })
+
+  it('counts from the first edit that brings an amount', async () => {
+    const { id } = (await (await create()).json()).data
+    const change = (changes: Row) => PUT(send('PUT', `/${id}`, { clinic_id: A, ...changes }), { params: { id } })
+    await change({ name: 'Eyector dental', min_stock_alert: 20 })
+    expect(saved(id)).not.toHaveProperty('stock_counted')
+    expect(sendLowStockAlertPush).not.toHaveBeenCalled()
+    expect((await (await change({ stock_quantity: 0 })).json()).data).toMatchObject({ stock_quantity: 0, stock_counted: true })
+    expect(saved(id)).toMatchObject({ stock_quantity: 0, stock_counted: true })
+  })
+})
+
 describe('low stock notice', () => {
   const noticed = () => vi.mocked(sendLowStockAlertPush).mock.calls.map(([, clinicId, supply]) => [clinicId, supply.id, supply.stock_quantity])
 

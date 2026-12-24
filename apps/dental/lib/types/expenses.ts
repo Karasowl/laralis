@@ -57,6 +57,7 @@ export interface Expense {
   quantity?: number
   portions_per_presentation?: number | null  // Portions of each box when it was bought, 0 if it added none to the stock
   auto_processed: boolean
+  arrival_pending?: boolean  // A repeated purchase whose boxes nobody has said yet that arrived
   // Recurring expense configuration
   recurrence_interval?: RecurrenceInterval | null  // weekly, monthly, yearly (null from DB)
   recurrence_day?: number | null  // Day of month (1-31) or week (1-7 for weekly)

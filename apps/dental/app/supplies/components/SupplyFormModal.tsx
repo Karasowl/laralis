@@ -19,7 +19,7 @@ import { costPerPortion } from '@/lib/calc/variable';
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money';
 import type { Supply } from '@/lib/types';
 import { zSupplyForm } from '@/lib/zod';
-import { DEFAULT_MIN_STOCK } from './supply-row';
+import { DEFAULT_MIN_STOCK, isStockCounted } from './supply-row';
 import type { SupplyCategories } from './use-supply-categories';
 
 export type SupplyChanges = z.output<typeof zSupplyForm>;
@@ -47,7 +47,8 @@ const toFormValues = (supply: Supply | null, usualCategory: string): SupplyFormV
   price_pesos: supply ? centsToPesos(supply.price_cents) : '',
   // Without them it costs $0 in every recipe, so the form asks for them instead of proposing a number
   portions: supply ? supply.portions || '' : 1,
-  stock_quantity: supply?.stock_quantity ?? 0,
+  // Empty while nobody has counted it, so writing a zero means that there is none left
+  stock_quantity: supply && isStockCounted(supply) ? supply.stock_quantity ?? 0 : '',
   min_stock_alert: supply?.min_stock_alert ?? DEFAULT_MIN_STOCK,
 });
 
@@ -69,12 +70,15 @@ export function SupplyFormModal({
   }, [open]);
 
   const saveAndClose = useDialogSave(open, onSave, onClose);
+  const isCounted = Boolean(supply && isStockCounted(supply));
   const save = (sent: SupplyChanges) => {
     if (!supply) return saveAndClose(sent);
     // The form fills in the usual category when there is none, and saving stores what it shows
     const stored = { ...toFormValues(supply, categories.usual), category: supply.category };
+    // Erasing what was counted leaves a zero, as its placeholder says
+    const wanted = isCounted ? { ...sent, stock_quantity: sent.stock_quantity ?? 0 } : sent;
     // A purchase may also have changed the stock while the form was open
-    return saveAndClose(changedValues(sent, stored, form.getValues()));
+    return saveAndClose(changedValues(wanted, stored, form.getValues()));
   };
 
   const [category, typedPrice, typedPortions] = form.watch(['category', 'price_pesos', 'portions']);
@@ -162,7 +166,7 @@ export function SupplyFormModal({
             <FormGrid columns={2}>
               {input('stock_quantity', t('supplies.inventory.stockQuantity'), {
                 ...number,
-                placeholder: '0',
+                placeholder: isCounted ? '0' : t('supplies.inventory.notCounted'),
                 helperText: t('supplies.inventory.stockHelp'),
               })}
               {input('min_stock_alert', t('supplies.inventory.minAlert'), {

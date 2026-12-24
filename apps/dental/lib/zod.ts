@@ -183,8 +183,11 @@ export const zSupplyForm = z.object({
     .int('supplies.errors.portions_whole')
     .min(1, 'supplies.errors.portions')
     .max(MAX_WHOLE_NUMBER, 'supplies.errors.number_high'),
-  // Inventory fields
-  stock_quantity: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
+  // Inventory fields. An empty stock is one that nobody counted, not a zero
+  stock_quantity: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional()
+  ),
   min_stock_alert: supplyCount(z.coerce.number(required('supplies.errors.stock'))).optional(),
 });
 
