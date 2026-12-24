@@ -70,13 +70,14 @@ export function actionRoute(action: ActionType) {
   return async (request: NextRequest): Promise<Response> => {
     const body = await readJson(request)
     const parsed = 'data' in body ? validateSchema(requestSchema, body.data) : body
+    const asked: Partial<z.infer<typeof requestSchema>> = 'data' in parsed ? parsed.data : {}
+    const { clinic_id, dry_run, suggestion_id, shown, ...given } = asked
 
     try {
       // Who is asking goes first: without a session the answer is that, whatever the body has
-      const access = await laraAccess('data' in parsed ? parsed.data.clinic_id : undefined, ACTION_PERMISSIONS[action])
+      const access = await laraAccess(clinic_id, ACTION_PERMISSIONS[action])
       if (access.denied) return access.denied
       if ('error' in parsed) return parsed.error
-      const { clinic_id: _asked, dry_run, suggestion_id, shown, ...given } = parsed.data
       const context = await actionContext(access)
 
       const { params, ...outcome } = dry_run
