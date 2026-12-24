@@ -3943,7 +3943,7 @@
         "goalAmount": "Goal amount",
         "breakEvenReference": "Break-even point",
         "minimumRequired": "minimum required",
-        "goalBelowBreakEven": "This goal is below your break-even point",
+        "goalBelowBreakEven": "This goal is below your break-even point. The dashboard will keep using the break-even point.",
         "invalidGoal": "Goal must be a valid number",
         "goalSaved": "Goal updated successfully",
         "goalSaveError": "Error saving goal",

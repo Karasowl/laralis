@@ -116,6 +116,7 @@ export function BreakEvenProgress({
   onGoalSaved,
 }: BreakEvenProgressProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
+  const tEquilibrium = useTranslations('equilibrium.sections')
   const { format } = usePanelCurrency()
   const detailsId = useId()
   const [isExpanded, setIsExpanded] = useState(false)
@@ -241,6 +242,13 @@ export function BreakEvenProgress({
               </div>
             </div>
           </div>
+
+          {/* Otherwise a saved goal would seem to have been ignored */}
+          {!goal.isManual && Boolean(monthlyGoalCents) && (
+            <p className="text-sm text-muted-foreground">
+              {tEquilibrium('goalBelowBreakEven', { amount: format(monthlyGoalCents ?? 0) })}
+            </p>
+          )}
 
           <GoalMessage
             goal={goal}

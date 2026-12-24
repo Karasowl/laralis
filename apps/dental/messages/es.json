@@ -4208,7 +4208,7 @@
         "goalAmount": "Monto de la meta",
         "breakEvenReference": "Punto de equilibrio",
         "minimumRequired": "mínimo requerido",
-        "goalBelowBreakEven": "Esta meta es menor que tu punto de equilibrio",
+        "goalBelowBreakEven": "Esta meta es menor que tu punto de equilibrio. El panel seguirá usando el punto de equilibrio.",
         "invalidGoal": "La meta debe ser un número válido",
         "goalSaved": "Meta actualizada correctamente",
         "goalSaveError": "Error al guardar la meta",
