@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { ListChecks, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { flushSync } from 'react-dom'
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form'
 import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useFieldError } from '@/components/pricing/use-field-error'
@@ -40,10 +41,14 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
     ;(supply ?? addOne.current)?.focus()
   }
 
+  // The button that was pressed goes away in both cases, and the keyboard would go back to the start of the window
   const retryFromNotice = () => {
-    // The notice leaves with its button, and the keyboard would go back to the start of the window
     focusSupply(0)
     void retry()
+  }
+  const removeLine = (index: number) => {
+    flushSync(() => remove(index))
+    focusSupply(index)
   }
 
   return (
@@ -96,7 +101,7 @@ export const RecipeLines = React.memo(function RecipeLines({ options, clinicSupp
                       size="icon"
                       className="h-11 w-11"
                       aria-label={t('remove_supply')}
-                      onClick={() => remove(index)}
+                      onClick={() => removeLine(index)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

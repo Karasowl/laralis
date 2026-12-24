@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SupplyMultiSelector } from './SupplyMultiSelector'
 
@@ -84,6 +84,19 @@ describe('SupplyMultiSelector', () => {
     expect(screen.queryByText('noSuppliesAvailable')).toBeNull()
     press('retry')
     expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives the keyboard back to the button that opened it, without moving what is behind', async () => {
+    const window = (open: boolean) => <><button type="button">opener</button>{picker({ open })}</>
+    const { rerender } = render(window(false))
+    const opener = screen.getByRole('button', { name: 'opener' })
+    opener.focus()
+    rerender(window(true))
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    const focus = vi.spyOn(opener, 'focus')
+    rerender(window(false))
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
   })
 
   it('starts empty every time and closes with a button in the language of the person', () => {

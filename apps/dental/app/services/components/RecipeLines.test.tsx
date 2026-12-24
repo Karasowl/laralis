@@ -50,4 +50,19 @@ describe('RecipeLines', () => {
     // The notice goes away, and the keyboard would go back to the start of the window with it
     expect(document.activeElement).toBe(selectors()[0])
   })
+
+  it('takes the keyboard to the line that follows the removed one, or to the button that adds one after the last', () => {
+    render(<Recipe lines={[line('guantes'), line('resina'), line()]} />)
+    const remove = (index: number) => {
+      const button = screen.getAllByRole('button', { name: 'remove_supply' })[index]
+      button.focus()
+      fireEvent.click(button)
+    }
+    remove(0)
+    expect(selectors()[0].textContent).toContain('Resina')
+    expect(document.activeElement).toBe(selectors()[0])
+    remove(1)
+    expect(selectors()).toHaveLength(1)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'add_single_supply' }))
+  })
 })
