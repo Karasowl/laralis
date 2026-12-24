@@ -19,7 +19,8 @@ de este documento son inventados o salen de las clínicas ficticias del entorno 
    dos meses y dos años.
 3. **Uso de la app.** Cada arreglo se volvió a ver en pantalla, en español y en inglés.
 4. **Pasadas repetidas.** Al terminar una ronda de arreglos se buscó de nuevo sobre el código ya corregido, porque varios
-   arreglos traían su propio error. Esos también están corregidos aquí.
+   arreglos traían su propio error. Fueron cuatro pasadas completas. Lo que encontraron está corregido aquí, y lo que no
+   se arregló está en "Para después".
 5. **Clínicas al azar.** Un comparador inventa clínicas con datos raros (reembolsos, pagos parciales, servicios borrados,
    activos sin meses, años mal escritos, 29 de febrero) y compara las rutas reales contra la cuenta independiente.
 
@@ -46,7 +47,7 @@ quedarse en pantalla los números de las fechas anteriores.
 Causa: una petición que tarda más de 8 segundos regresa vacía, y vacío se leía como cero.
 Cambió: el panel y el punto de equilibrio piden otra vez lo que faltó, avisan si no cargó, no comparan contra algo que
 falta, y solo la última petición puede escribir en pantalla. Pruebas: `use-dashboard.test.ts`, `use-equilibrium.test.ts`,
-`use-analytics-query.test.ts`. Commits 5ff5627, b8905f1, 8d689bd, 63a1139, ad58fba, 8542e72.
+`use-analytics-query.test.ts`. Commits 5ff5627, d25b861, b8905f1, 8d689bd, 63a1139, 8f16edf, ad58fba, 8542e72.
 
 **4. La misma pantalla decía dos ingresos del mismo mes.**
 Se veía: después de cinco minutos, "Ingresos del mes $1,100" y a un lado "Cobros $300".
@@ -85,8 +86,10 @@ Commits dc56e25, 24e7a57, 05015c2, bb26f0a, fd2a0ee.
 **9. La nómina aparecía como nunca pagada.**
 Se veía: "Asistente $9,000 -> $0" y abajo "Nómina $0 -> $9,000", cuando se había pagado justo lo planeado.
 Causa: el plan se agrupaba por el nombre del costo y el gasto por su categoría.
-Cambió: los dos se agrupan por tipo de gasto, en los dos idiomas, y si la persona vinculó el gasto a un costo fijo se respeta
-ese vínculo, que el formulario ofrecía y nadie leía. Prueba: `planned-vs-actual.test.ts`. Commits c9fd861, 8ddc44f, de29ca1.
+Cambió: los dos se agrupan por tipo de gasto, en los dos idiomas. Primero manda el costo fijo que la persona vinculó al gasto,
+luego el "Tipo de gasto financiero" que eligió, y al final los nombres. El formulario pedía los dos primeros y nadie los
+leía. El Seguro Social va con la nómina, y "papeleria" y "Papelería" son el mismo renglón. Prueba:
+`planned-vs-actual.test.ts`. Commits c9fd861, 8ddc44f, 993b56c, de29ca1, 8c2066c, aa02d47.
 
 **10. La gráfica y el pastel no sumaban lo mismo que las tarjetas.**
 Se veía: la primera y la última semana enseñaban días fuera de las fechas, y al pastel le faltaban los tratamientos de
@@ -99,7 +102,8 @@ Commits 6584532, 1614d39, b8905f1, 3e2ae9d.
 Cambió: dice que fue un reembolso, con su fecha y en negativo. Lo cancelado ya no enseña un precio. También se tradujo.
 Commits f2522e6, dcf8acf.
 
-**12. Las pérdidas se escribían `$-46,800.00`.** Ahora `-$46,800.00`. Prueba: `money.test.ts`. Commit ad82570.
+**12. Las pérdidas se escribían `$-46,800.00`.** Ahora `-$46,800.00`, y un cero nunca lleva signo. Prueba: `money.test.ts`.
+Commits ad82570, 993b56c.
 
 ### Promedios por día, capacidad y pacientes
 
@@ -173,7 +177,7 @@ Cambió: cuenta si quien escribió vino después con ese teléfono. Un paciente 
 contacto nuevo. Prueba: `marketing-summary.test.ts`. Commits 9671049, 1d54977.
 
 **25. La proyección de pacientes nuevos usaba meses incompletos.** Ahora solo completos. Prueba: `acquisition-trend.test.ts`.
-Commits 049136e, 7dfc603, a9f7162.
+Commits 049136e, ad5ac19, 7dfc603, a9f7162.
 
 ### Punto de equilibrio y costo por minuto
 
@@ -203,7 +207,8 @@ aún no cobraban nada leía un día más que los que tiene el mes, por un redond
 
 **32. El costo por minuto cambiaba según la pantalla.**
 Causa: un activo sin meses de vida útil se cobraba entero cada mes en unas y nada en otras, y los días al mes se leían de dos
-campos. Pruebas: `depreciacion.test.ts`, `time-settings.test.ts`. Commits 271786a, efb3063.
+campos. Cambió: una sola cuenta para todas las rutas de esta zona, y la hora ya no sale de un minuto redondeado. Pruebas:
+`depreciacion.test.ts`, `time-settings.test.ts`. Commits 271786a, efb3063, 43a1574.
 
 **33. El redondeo de cada porción cambiaba el costo de un servicio.** Se redondea una vez. Prueba: `variable.test.ts`.
 Commit ed2df37.
@@ -221,14 +226,14 @@ solo descuenta el tiempo de sillón que usaron. Commits 154d739, 5abe03e, 281c2e
 
 ## Usos reales probados
 
-Con datos ficticios, comparando la pantalla con la cuenta independiente:
+Con datos ficticios, comparando la pantalla con la cuenta independiente. Se repitieron los cinco con el código final:
 
 1. **El mes con más tratamientos.** Mayo de 2026 de la clínica de prueba: ingresos $77,750.00, gastos $10,900.00, 30 pacientes,
    ticket $2,633.33, utilidad bruta $75,560.00, ganancia real $66,850.00. Igual en las dos cuentas.
-2. **Un costo fijo más.** Equilibrio de $28,897.12. Con $3,000.00 más de costo fijo, $32,540.38. Al borrarlo regresa al
+2. **Un costo fijo más.** Equilibrio de $28,762.27. Con $3,000.00 más de costo fijo, $32,388.54. Al borrarlo regresa al
    centavo.
 3. **Descuento, pago parcial y cancelación.** Precio de $1,080.00 con $400.00 pagados: suben $400.00 los ingresos y $680.00 lo
-   que falta cobrar. Al cancelar todo regresa.
+   que falta cobrar. Al cancelar regresan ingresos, pacientes, ticket y ganancias.
 4. **Rango que cruza dos meses y dos años.** Del 15 de diciembre al 31 de enero, las dos partes suman el total al centavo.
 5. **Un insumo que sube de precio.** De $50 a $90 la porción: el mes pasado no se movió y solo el tratamiento nuevo usa el costo
    nuevo.
@@ -253,6 +258,9 @@ No se tocaron. Cada uno se reprodujo con datos ficticios o leyendo el código qu
 | `app/api/treatments/[id]/route.ts:146` y su DELETE | La fecha de primera visita no regresa cuando la cita que la puso se mueve o se borra. La ficha dice una fecha y el panel otra | Calcularla con los tratamientos al leer, como el panel |
 | `app/fixed-costs/page.tsx:51` | "Quincenal" se multiplica por 26/12. Un sueldo de $4,500 por quincena guarda $9,750 al mes en lugar de $9,000, y sube el equilibrio y los precios | Multiplicar por 2 |
 | `app/api/inbox/convert/route.ts:132` | Convertir un contacto de WhatsApp en paciente no lo marca en Convex | Escribir en Convex |
+| `convex/recurringExpenses.ts:94` | La copia automática de un gasto que se repite pierde su vínculo con el costo fijo. Visto en el código, no reproducido | Copiar `related_fixed_cost_id`. Hay que desplegar Convex |
+| `app/api/treatments/route.ts:284` y `:628` | Si el tratamiento llega sin fecha se guarda con la fecha universal, que desde las 18:00 es mañana. Visto en el código, no reproducido | Usar `toClinicDateISO()` |
+| `app/expenses/components/ExpenseForm.tsx:260` | Elegir "Insumos" o el tipo "Materiales" no marca "Gasto variable". Una compra de anestesia de $1,800 cuenta como costo fijo por encima del plan | Marcarlo al elegir una categoría o un tipo variable |
 
 ### Números que se leen mal
 
@@ -271,6 +279,7 @@ No se tocaron. Cada uno se reprodujo con datos ficticios o leyendo el código qu
 | `app/treatments/page.tsx:431` | Al elegir un servicio, el formulario dice precio $0 y margen 60%, y guarda otra cosa | Llenar precio y margen con los del servicio |
 | `app/assets/page.tsx:164` | Un activo sin meses dice "$∞" al mes | Mostrar $0.00 |
 | `app/time/page.tsx`, `app/time/components/CostBreakdown.tsx`, `hooks/use-time-settings.ts:97` | "1663.1999999999998 horas", categorías en inglés, y minutos calculados con horas ya redondeadas | Redondear solo al mostrar, y traducir |
+| `hooks/use-time-settings.ts:117` | "Costo por hora" es el minuto ya redondeado por 60. Dice $193.20 y son $193.06 | Dividir el costo del mes entre las horas |
 | `app/api/expenses/alerts/route.ts:78` | El último día del mes, desde las 18:00, la alerta dice "1602% por encima del presupuesto" | Usar `clinicToday()` |
 | `components/dashboard/marketing/MarketingMetrics.tsx` | CAC de $0.00 y "Crítico 0.00x" cuando no llegó nadie o no se gastó | Mostrar N/D |
 | `components/dashboard/marketing/ChannelROIChart.tsx:165` | Flecha roja en todas las campañas, y la única campaña es la mejor y la peor | Quitar la flecha sin tendencia, y no comparar una sola |
@@ -328,6 +337,48 @@ Son casos con dos respuestas razonables. La app se quedó como estaba. Los ejemp
     fijos, porque ya entra por la depreciación.
 15. **Pago parcial y todos los días del mes.** Siguen abiertas las dos preguntas de TASK-20261223-convex-only-gaps. Hoy un pago
     parcial cuenta en los ingresos por lo que ya se pagó, y los promedios usan días de trabajo.
+
+## Para después
+
+Casos raros o ideas de esta zona que no se arreglaron, porque casi nadie los va a notar:
+
+- Todas las fechas usan la hora de la Ciudad de México. Un consultorio en Tijuana o Cancún cambia de día a otra hora.
+- Las rutas `analytics/compare`, `analytics/refunds`, `analytics/predictions` y `analytics/treatments/frequency` no las usa
+  ninguna pantalla, solo pruebas de Cypress, y cuentan con reglas más viejas. Se pueden borrar junto con
+  `components/stats/RefundStats.tsx` y `hooks/use-predictions.ts`, que nadie usa.
+- Un consultorio cerrado desde hace meses sigue viendo un pronóstico.
+- La publicidad sin campaña también se reparte a campañas archivadas, que ya no salen en la lista, así que lo visible suma
+  un poco menos que el total.
+- En el simulador de equilibrio, escribir 12 cuando el costo variable real es 12.02% no mueve nada.
+- La tasa de repetición cuenta tratamientos. Dos en la misma visita ya son "más de un tratamiento".
+- Un activo con fecha de compra futura ya suma al costo por minuto.
+
+## Archivos tocados
+
+Todo lo de `apps/dental` es de lectura: ninguna ruta de esta lista guarda, borra ni cobra, y los permisos que pide cada una son
+los mismos.
+
+- Fórmulas y formato: `lib/calc/**`, `lib/analytics.ts`, `lib/money.ts`, `lib/format.ts`, `lib/date-utils.ts`. Son nuevos
+  `acquisition-trend`, `cac-trend`, `channel-roi`, `equilibrium`, `marketing-summary`, `period`, `planned-vs-actual`,
+  `profit`, `service-breakdown`, `service-roi`, `service-trend`, `time-settings`, `treatment-cost` y `variable-cost-share`.
+- Rutas: `app/api/dashboard/**`, `app/api/analytics/**`, `app/api/equilibrium/**`, `app/api/reports/**` y
+  `app/api/time/cost-per-minute`.
+- Hooks: los del panel, equilibrio, reportes, filtro de fechas y marketing. Es nuevo `hooks/use-analytics-query.ts`, con la
+  carga y la recarga que cada uno repetía por su cuenta.
+- Textos: `messages/es.json` y `messages/en.json`. Son nuevos `dashboard.plannedVsActual.insight.*`,
+  `dashboard.plannedVsActual.categories.*`, `dashboardComponents.recentActivity.types.*`,
+  `dashboardComponents.serviceROI.categories.*` y `dashboardComponents.serviceROI.unknownService`. No se quitó ninguno.
+- Documentos: este y `docs/qa/numeric-oracles.md`.
+
+## Cómo probarlo
+
+1. `npm run dev:cloud` y entrar con el usuario de prueba.
+2. Panel, clínica QA Dental Centro, fechas del 1 al 31 de mayo de 2026: deben salir los números del uso real 1.
+3. Agregar un costo fijo de $3,000.00, ver Punto de Equilibrio, borrarlo y ver que regresa.
+4. En `apps/dental`: `npx vitest run lib/calc hooks lib/analytics.test.ts lib/date-utils.test.ts lib/money.test.ts
+   lib/format.test.ts`. Son 504 pruebas.
+5. `npm run typecheck:dental` da 186 errores, uno menos que antes de esta rama. `npm run i18n:check:dental` da cero textos
+   faltantes.
 
 ## Convex, riesgos y cómo regresar
 
