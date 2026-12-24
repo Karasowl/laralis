@@ -151,7 +151,7 @@ export default function AssetsPage() {
       sortable: false,
       render: (_value: unknown, asset: Asset) => (
         <span className="text-muted-foreground">
-          {formatCurrency(assetMonthlyDepreciation(asset))}/{t('businessSetup.assets.month')}
+          {formatCurrency(assetMonthlyDepreciation(asset))}<wbr />/{t('businessSetup.assets.month')}
         </span>
       ),
     },
