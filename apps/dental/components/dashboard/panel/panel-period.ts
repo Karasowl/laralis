@@ -29,19 +29,17 @@ const EXACT_PERIODS: Partial<Record<DatePreset, Exclude<DatePeriod, 'custom'>>> 
 /** The dates that the picker calls "all time", whatever the routes are asked for. */
 export const allTimeInPicker = (now: Date = clinicToday()): PeriodRange => ({ from: '2020-01-01', to: toIso(now) })
 
-/** Decides what a change in the period picker means for the panel. `isReset` comes with "clear all". */
+/** Decides what a change in the period picker means for the panel. */
 export function resolvePeriodSelection(
   incoming: Partial<PeriodRange> | undefined,
   current: PeriodRange,
-  detectPreset: (range: PeriodRange) => DatePreset,
-  isReset: boolean
+  detectPreset: (range: PeriodRange) => DatePreset
 ): PeriodSelection {
   if (!incoming) return { action: 'keep' }
 
   const range = { from: incoming.from || '', to: incoming.to || '' }
 
-  // A period without limits is all time, unless every filter goes back to how the panel opens
-  if (!range.from && !range.to) return { action: 'period', period: isReset ? 'month' : 'allTime' }
+  if (!range.from && !range.to) return { action: 'period', period: 'allTime' }
   if (!range.from || !range.to) return { action: 'keep' }
   if (range.from === current.from && range.to === current.to) return { action: 'keep' }
 

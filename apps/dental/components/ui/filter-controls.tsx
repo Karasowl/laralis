@@ -49,6 +49,7 @@ function DateRangeFilter({ config, value, onChange }: FilterControlProps) {
       name={config.label}
       value={value || { from: '', to: '' }}
       onChange={handleChange}
+      clearsTo={config.clearsTo}
       showPresetLabel={true}
     />
   )
