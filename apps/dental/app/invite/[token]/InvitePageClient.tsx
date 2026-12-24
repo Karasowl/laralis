@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useInvitation } from '@/hooks/use-invitations';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,10 +19,20 @@ import {
   LogIn,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { es, enUS } from 'date-fns/locale';
 import { useLocale } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
+import { withRedirect } from '@/components/auth/safe-redirect';
+import { useInvite, type InviteProblem } from './use-invite';
+
+const PROBLEMS: Record<InviteProblem, { icon: typeof Clock; tone: string; text: string }> = {
+  expired: { icon: Clock, tone: 'text-destructive', text: 'expired' },
+  accepted: { icon: CheckCircle, tone: 'text-green-600', text: 'alreadyAccepted' },
+  rejected: { icon: XCircle, tone: 'text-muted-foreground', text: 'alreadyRejected' },
+  invalid: { icon: AlertTriangle, tone: 'text-destructive', text: 'invalid' },
+  notLoaded: { icon: AlertTriangle, tone: 'text-destructive', text: 'notLoaded' },
+};
 
 interface InvitePageClientProps {
   token: string;
@@ -31,68 +40,56 @@ interface InvitePageClientProps {
 
 export function InvitePageClient({ token }: InvitePageClientProps) {
   const t = useTranslations('invite');
+  const tCommon = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
-  const { invitation, loading, error, accept, reject } = useInvitation(token);
+  const { invitation, problem, loading, reload, answer } = useInvite(token);
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [isAccepting, setIsAccepting] = useState(false);
-  const [isRejecting, setIsRejecting] = useState(false);
-  const [status, setStatus] = useState<'pending' | 'accepted' | 'rejected' | 'error'>('pending');
+  const [sending, setSending] = useState<'accept' | 'reject' | null>(null);
+  const [status, setStatus] = useState<'pending' | 'accepted' | 'rejected'>('pending');
 
   const dateLocale = locale === 'es' ? es : enUS;
 
-  // Check auth status
+  // The server is the one that knows: the session is not readable from the browser
   useEffect(() => {
-    const checkAuth = async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      setIsAuthenticated(!!user);
-    };
-    checkAuth();
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((response) => setIsAuthenticated(response.ok))
+      .catch(() => setIsAuthenticated(false));
   }, []);
 
-  const handleAccept = async () => {
-    setIsAccepting(true);
-    const result = await accept();
-    setIsAccepting(false);
+  // A new page, so the list of clinics of the person includes the one they just joined
+  useEffect(() => {
+    if (status !== 'accepted') return;
+    const timer = setTimeout(() => window.location.assign('/'), 2000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
-    if (result.success) {
-      setStatus('accepted');
-      toast.success(t('acceptSuccess'));
-      // Redirect to dashboard after a short delay
-      setTimeout(() => {
-        router.push('/');
-      }, 2000);
+  const handleAnswer = async (kind: 'accept' | 'reject') => {
+    setSending(kind);
+    const result = await answer(kind);
+    setSending(null);
+
+    if (result.ok) {
+      setStatus(kind === 'accept' ? 'accepted' : 'rejected');
+    } else if (result.reason === 'session') {
+      setIsAuthenticated(false);
+    } else if (result.reason === 'changed') {
+      // It expired or was answered somewhere else: the page says it
+      void reload();
+    } else if (result.reason === 'otherEmail') {
+      toast.error(t('otherEmail', { email: result.email ?? '' }));
     } else {
-      toast.error(result.error || t('acceptError'));
-    }
-  };
-
-  const handleReject = async () => {
-    setIsRejecting(true);
-    const result = await reject();
-    setIsRejecting(false);
-
-    if (result.success) {
-      setStatus('rejected');
-      toast.success(t('rejectSuccess'));
-    } else {
-      toast.error(result.error || t('rejectError'));
+      toast.error(t(kind === 'accept' ? 'acceptError' : 'rejectError'));
     }
   };
 
   const handleLogin = () => {
-    // Redirect to login with return URL
-    const returnUrl = encodeURIComponent(`/invite/${token}`);
-    router.push(`/login?returnUrl=${returnUrl}`);
+    router.push(withRedirect('/auth/login', `/invite/${token}`));
   };
 
   const handleSignup = () => {
-    // Redirect to signup with return URL and pre-filled email
-    const returnUrl = encodeURIComponent(`/invite/${token}`);
-    const email = encodeURIComponent(invitation?.email || '');
-    router.push(`/signup?returnUrl=${returnUrl}&email=${email}`);
+    router.push(withRedirect('/auth/register', `/invite/${token}`));
   };
 
   // Loading state
@@ -116,48 +113,26 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
     );
   }
 
-  // Error state (invalid token, expired, etc.)
-  if (error) {
-    const errorData = error as { status?: string };
-    const errorStatus = errorData?.status;
+  if (problem || !invitation) {
+    const { icon: Icon, tone, text } = PROBLEMS[problem ?? 'notLoaded'];
 
     return (
       <Card className="text-center">
         <CardHeader>
-          <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
-            {errorStatus === 'expired' ? (
-              <Clock className="h-6 w-6 text-destructive" />
-            ) : errorStatus === 'accepted' ? (
-              <CheckCircle className="h-6 w-6 text-green-600" />
-            ) : errorStatus === 'rejected' ? (
-              <XCircle className="h-6 w-6 text-muted-foreground" />
-            ) : (
-              <AlertTriangle className="h-6 w-6 text-destructive" />
-            )}
+          <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
+            <Icon className={cn('h-6 w-6', tone)} aria-hidden="true" />
           </div>
-          <CardTitle>
-            {errorStatus === 'expired'
-              ? t('expired.title')
-              : errorStatus === 'accepted'
-              ? t('alreadyAccepted.title')
-              : errorStatus === 'rejected'
-              ? t('alreadyRejected.title')
-              : t('invalid.title')}
-          </CardTitle>
-          <CardDescription>
-            {errorStatus === 'expired'
-              ? t('expired.description')
-              : errorStatus === 'accepted'
-              ? t('alreadyAccepted.description')
-              : errorStatus === 'rejected'
-              ? t('alreadyRejected.description')
-              : t('invalid.description')}
-          </CardDescription>
+          <CardTitle>{t(`${text}.title`)}</CardTitle>
+          <CardDescription>{t(`${text}.description`)}</CardDescription>
         </CardHeader>
         <CardFooter className="justify-center">
-          <Button variant="outline" onClick={() => router.push('/login')}>
-            {t('goToLogin')}
-          </Button>
+          {problem === 'notLoaded' ? (
+            <Button onClick={() => void reload()}>{tCommon('retry')}</Button>
+          ) : (
+            <Button variant="outline" onClick={() => router.push(isAuthenticated ? '/' : '/auth/login')}>
+              {t(isAuthenticated ? 'goHome' : 'goToLogin')}
+            </Button>
+          )}
         </CardFooter>
       </Card>
     );
@@ -211,7 +186,7 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
         </div>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>
-          {t('description', { workspace: invitation?.workspace?.name })}
+          {t('description', { workspace: invitation.workspace?.name })}
         </CardDescription>
       </CardHeader>
 
@@ -220,14 +195,14 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
         <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
           <Avatar className="h-10 w-10">
             <AvatarFallback>
-              {(invitation?.inviter?.full_name || invitation?.inviter?.email || '')
+              {(invitation.inviter?.full_name || invitation.inviter?.email || '')
                 .substring(0, 2)
                 .toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <p className="text-sm font-medium">
-              {invitation?.inviter?.full_name || invitation?.inviter?.email}
+              {invitation.inviter?.full_name || invitation.inviter?.email}
             </p>
             <p className="text-xs text-muted-foreground">
               {t('invitedYou')}
@@ -239,9 +214,9 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t('workspace')}</span>
-            <span className="font-medium">{invitation?.workspace?.name}</span>
+            <span className="font-medium">{invitation.workspace?.name}</span>
           </div>
-          {invitation?.clinic && (
+          {invitation.clinic && (
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{t('clinic')}</span>
               <span className="font-medium">{invitation.clinic.name}</span>
@@ -249,22 +224,21 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
           )}
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t('role')}</span>
-            <Badge variant="secondary">{t(`roles.${invitation?.role}`)}</Badge>
+            <Badge variant="secondary">{t(`roles.${invitation.role}`)}</Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t('expires')}</span>
             <span className="text-muted-foreground">
-              {invitation?.expires_at &&
-                formatDistanceToNow(new Date(invitation.expires_at), {
-                  addSuffix: true,
-                  locale: dateLocale,
-                })}
+              {formatDistanceToNow(new Date(invitation.expires_at), {
+                addSuffix: true,
+                locale: dateLocale,
+              })}
             </span>
           </div>
         </div>
 
         {/* Personal message */}
-        {invitation?.message && (
+        {invitation.message && (
           <div className="p-3 rounded-lg bg-muted/50 border-l-4 border-primary">
             <p className="text-sm italic">&ldquo;{invitation.message}&rdquo;</p>
           </div>
@@ -287,18 +261,18 @@ export function InvitePageClient({ token }: InvitePageClientProps) {
             <Button
               variant="outline"
               className="flex-1"
-              onClick={handleReject}
-              disabled={isRejecting || isAccepting}
+              onClick={() => handleAnswer('reject')}
+              disabled={sending !== null}
             >
-              {isRejecting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {sending === 'reject' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {t('reject')}
             </Button>
             <Button
               className="flex-1"
-              onClick={handleAccept}
-              disabled={isAccepting || isRejecting}
+              onClick={() => handleAnswer('accept')}
+              disabled={sending !== null}
             >
-              {isAccepting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {sending === 'accept' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {t('accept')}
             </Button>
           </div>

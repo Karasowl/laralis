@@ -49,3 +49,26 @@ export function getLocalDateISO(value: Date | string | number = new Date()): str
   const localTime = new Date(date.getTime() - offsetMs);
   return localTime.toISOString().split('T')[0];
 }
+
+/** True on any of these pages and on the ones below them. */
+export const isUnderPath = (pathname: string, paths: string[]) =>
+  paths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+
+const withoutAccents = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Searches the way people type on a phone: without accents or capitals, and the words in any order. */
+export function matchesSearch(value: unknown, search: string): boolean {
+  const text = withoutAccents(String(value ?? ''))
+  return withoutAccents(search).split(/\s+/).every((word) => text.includes(word))
+}
+
+const isEmpty = (value: unknown) => value === null || value === undefined || value === ''
+
+/** Order for a table column. Empty values always go last. */
+export function compareForSort(a: unknown, b: unknown, direction: 'asc' | 'desc' = 'asc'): number {
+  if (isEmpty(a) || isEmpty(b)) return Number(isEmpty(a)) - Number(isEmpty(b))
+  const order = typeof a === 'string' || typeof b === 'string'
+    ? String(a).localeCompare(String(b), 'es', { sensitivity: 'base', numeric: true })
+    : Number(a) - Number(b)
+  return direction === 'asc' ? order : -order
+}

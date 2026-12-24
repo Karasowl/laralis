@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
-import { Loading } from '@/components/ui/loading'
+import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { evaluateRequirements } from '@/lib/requirements'
 import { toast } from 'sonner'
@@ -93,10 +93,6 @@ export default function SetupPage() {
   const progressValue = steps.length ? Math.round((completedSteps / steps.length) * 100) : 0
   const allDone = steps.length > 0 && completedSteps === steps.length
 
-  try { console.log('[setup] missingState', missingState ? Array.from(missingState) : null) } catch {}
-
-  useEffect(() => { try { console.log("[setup] missingState", missingState && Array.from(missingState)) } catch {} }, [missingState])
-
   const clinicId = useMemo(() => {
     if (currentClinic?.id) return currentClinic.id
     try {
@@ -145,13 +141,8 @@ export default function SetupPage() {
         (result?.missing || []).filter((id): id is RequirementId => requirementIds.includes(id as RequirementId))
       )
 
-      try {
-        console.log('[setup] evaluateRequirements', { clinicId, missing: result?.missing, raw: result })
-      } catch {}
-
       if (!mountedRef.current) return missingSet
       setMissingState(missingSet)
-      try { console.log('[setup] status updated missing', Array.from(missingSet)) } catch {}
       return missingSet
     } catch (error) {
       if (mountedRef.current) {
@@ -284,17 +275,19 @@ export default function SetupPage() {
     setActiveStepId(nextStep.id)
   }, [nextStep, canAdvance, refreshStatus, activeStepId, t])
 
+  // Each check leads to the first pending step. After that the person can open a finished one to adjust it.
   useEffect(() => {
-    if (!ready) return
-    if (!missingState) return
+    if (!ready || !missingState) return
     const firstPending = steps.find((step) => missingState.has(step.id))
-    if (firstPending && firstPending.id !== activeStepId) {
-      setActiveStepId(firstPending.id)
-    }
-  }, [ready, missingState, steps, activeStepId])
+    setActiveStepId((firstPending ?? steps[steps.length - 1]).id)
+  }, [ready, missingState, steps])
 
   if (!ready) {
-    return <Loading fullscreen message={t('loading.message')} subtitle={t('loading.subtitle')} />
+    return (
+      <AppLayout>
+        <PageSkeleton />
+      </AppLayout>
+    )
   }
 
   return (
@@ -349,13 +342,14 @@ export default function SetupPage() {
                       setActiveStepId(step.id)
                     }}
                     disabled={locked}
+                    aria-current={isActive ? 'step' : undefined}
                     className={`min-w-[190px] rounded-xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       locked
                         ? 'cursor-not-allowed opacity-50'
                         : isActive
                           ? 'border-primary bg-primary/10 shadow-sm'
                           : done
-                            ? 'border-emerald-200 bg-emerald-50'
+                            ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
                             : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
                     }`}
                   >
@@ -419,17 +413,14 @@ export default function SetupPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
+                {/* With every step ready the way out is always in view, whatever step is open */}
                 <Button
-                  onClick={nextStep ? handleNextStep : finishSetup}
+                  onClick={allDone ? finishSetup : handleNextStep}
                   disabled={finishing || (!nextStep && !allDone)}
                 >
-                  {nextStep
-                    ? t('navigation.nextShort')
-                    : allDone
-                      ? finishing
-                        ? t('navigation.completing')
-                        : t('navigation.completeReady')
-                      : t('navigation.completeDisabled')}
+                  {allDone
+                    ? t(finishing ? 'navigation.completing' : 'navigation.completeReady')
+                    : t(nextStep ? 'navigation.nextShort' : 'navigation.completeDisabled')}
                 </Button>
               </div>
             </Card>

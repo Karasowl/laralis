@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl'
 import { FormSection, FormGrid, InputField, TextareaField } from '@/components/ui/form-field'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Lightbulb } from 'lucide-react'
-import { OnboardingData } from '@/hooks/use-onboarding'
+import { OnboardingData, OnboardingErrors } from '@/hooks/use-onboarding'
 
 interface WorkspaceStepProps {
   data: Partial<OnboardingData>
+  errors: OnboardingErrors
   onChange: (updates: Partial<OnboardingData>) => void
 }
 
@@ -19,7 +20,7 @@ function fieldValue(value: FieldChange) {
   return value.target.value
 }
 
-export function WorkspaceStep({ data, onChange }: WorkspaceStepProps) {
+export function WorkspaceStep({ data, errors, onChange }: WorkspaceStepProps) {
   const t = useTranslations('onboarding')
 
   return (
@@ -33,6 +34,8 @@ export function WorkspaceStep({ data, onChange }: WorkspaceStepProps) {
             onChange={(value: FieldChange) => onChange({ workspaceName: fieldValue(value) })}
             placeholder={t('workspaceStep.namePlaceholder')}
             helperText={t('workspaceStep.nameHelp')}
+            error={errors.workspaceName}
+            autoComplete="organization"
             required
           />
 

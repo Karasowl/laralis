@@ -30,11 +30,11 @@
     "reset": "Restablecer",
     "select": "Seleccionar",
     "noResults": "Sin resultados",
-    "createNew": "Nueva {entity}",
+    "createNew": "Agregar {entity}",
     "createNewTitle": "Crear {entity}",
-    "createNewDescription": "Ingresa la información para crear un nuevo {entity}",
+    "createNewDescription": "Ingresa la información para crear un registro de {entity}",
     "create": "Crear",
-    "createSuccess": "{entity} creado exitosamente",
+    "createSuccess": "{entity}: se creó correctamente",
     "createError": "Error al crear {entity}",
     "confirm": "Confirmar",
     "confirmDelete": "¿Estás seguro de que deseas eliminar este elemento?",
@@ -56,9 +56,9 @@
     "currentVersion": "Versión actual",
     "latestVersion": "Última versión",
     "loadError": "Error al cargar {entity}",
-    "updateSuccess": "{entity} actualizado exitosamente",
+    "updateSuccess": "{entity}: se actualizó correctamente",
     "updateError": "Error al actualizar {entity}",
-    "deleteSuccess": "{entity} eliminado exitosamente",
+    "deleteSuccess": "{entity}: se eliminó correctamente",
     "deleteError": "Error al eliminar {entity}",
     "cannotDeleteLastClinic": "No se puede eliminar la última clínica. Crea otra clínica en un espacio de trabajo diferente primero.",
     "cannotDeleteLastWorkspace": "No se puede eliminar el último espacio de trabajo con clínicas. Crea otro espacio de trabajo con al menos una clínica primero.",
@@ -87,10 +87,70 @@
     "total": "Total",
     "today": "Hoy",
     "unknown": "Desconocido",
-    "noPhone": "Sin telefono",
+    "noPhone": "Sin teléfono",
     "percentage": "Porcentaje",
     "retry": "Intentar de nuevo",
-    "loadFailedHint": "Revisa tu conexión a internet e inténtalo de nuevo. Tus datos siguen guardados."
+    "loadFailedHint": "Revisa tu conexión a internet e inténtalo de nuevo. Tus datos siguen guardados.",
+    "checking": "Verificando",
+    "cost": "de costo",
+    "errors": {
+      "default": {
+        "title": "Algo salió mal",
+        "description": "No pudimos completar la acción. Intenta de nuevo."
+      },
+      "network": {
+        "title": "Sin conexión",
+        "description": "Revisa tu internet y vuelve a intentarlo."
+      },
+      "notFound": {
+        "title": "No encontramos lo que buscas",
+        "description": "Puede que el enlace esté mal o que ya no exista."
+      },
+      "server": {
+        "title": "El sistema no respondió",
+        "description": "El problema es nuestro. Intenta de nuevo en unos minutos."
+      },
+      "unauthorized": {
+        "title": "No tienes acceso",
+        "description": "Tu sesión terminó o tu cuenta no tiene permiso para ver esto."
+      }
+    },
+    "goBack": "Regresar",
+    "goHome": "Ir al inicio",
+    "saved": "Guardado",
+    "view": "Ver",
+    "processing": "Procesando...",
+    "discardChanges": {
+      "title": "¿Cerrar sin guardar?",
+      "description": "Se perderá lo que escribiste en esta ventana.",
+      "confirm": "Cerrar sin guardar",
+      "keep": "Seguir editando"
+    },
+    "deleteDialog": {
+      "title": "¿Eliminar registro?",
+      "description": "Esta acción no se puede deshacer.",
+      "descriptionNamed": "Se eliminará permanentemente \"{name}\". Esta acción no se puede deshacer."
+    },
+    "clearSearch": "Borrar búsqueda",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "noResultsHint": "Prueba con otras palabras o quita los filtros.",
+    "notifications": "Avisos",
+    "notFoundPage": {
+      "title": "No encontramos esta página",
+      "description": "Puede que el enlace esté incompleto o que la página ya no exista.",
+      "goHome": "Ir al inicio"
+    },
+    "errorPage": {
+      "title": "Algo falló en esta pantalla",
+      "description": "Lo que ya habías guardado sigue ahí. Vuelve a intentarlo.",
+      "retry": "Reintentar",
+      "goHome": "Ir al inicio"
+    },
+    "lightMode": "Cambiar a modo claro",
+    "darkMode": "Cambiar a modo oscuro",
+    "moreInfo": "Más información",
+    "couldNotLoad": "No pudimos cargar todo. Revisa tu conexión y vuelve a intentarlo."
   },
   "filters": {
     "title": "Filtros",
@@ -121,7 +181,8 @@
       "allTime": "Todo el tiempo",
       "customRange": "Rango personalizado",
       "apply": "Aplicar",
-      "periodLabel": "Periodo: {period}"
+      "periodLabel": "Periodo: {period}",
+      "custom": "Rango personalizado"
     },
     "sex": "Sexo",
     "ageRange": "Rango de edad",
@@ -132,10 +193,13 @@
       "mature": "Maduros (46-60)",
       "seniors": "Mayores (61+)"
     },
-    "hasDebt": "Con deuda pendiente"
+    "hasDebt": "Con deuda pendiente",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "minOverMax": "El mínimo es mayor que el máximo"
   },
   "navigation": {
-    "dashboard": "Dashboard",
+    "dashboard": "Panel",
     "patients": "Pacientes",
     "inbox": "Bandeja de entrada",
     "treatments": "Tratamientos",
@@ -171,7 +235,10 @@
     "preferences": "Preferencias",
     "security": "Seguridad",
     "exportImport": "Exportar e Importar",
-    "reset": "Reiniciar y Eliminar"
+    "reset": "Reiniciar y Eliminar",
+    "menu": "Menú principal",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú"
   },
   "inbox": {
     "title": "Bandeja de entrada",
@@ -274,12 +341,12 @@
     "title": "Configuración pendiente",
     "subtitle": "Tienes una configuración inicial que todavía no se ha terminado.",
     "emptyTitle": "No hay configuraciones pendientes",
-    "emptyDescription": "Puedes comenzar una configuración nueva para crear tu workspace y clínica.",
+    "emptyDescription": "Puedes comenzar una configuración nueva para crear tu espacio de trabajo y clínica.",
     "continue": "Continuar configuración",
     "startOver": "Empezar de nuevo",
     "delete": "Eliminar configuración incompleta",
     "logout": "Cerrar sesión",
-    "workspaceLabel": "Workspace",
+    "workspaceLabel": "Espacio de trabajo",
     "clinicLabel": "Clínica",
     "statusLabel": "Estado",
     "updatedLabel": "Última actividad",
@@ -289,7 +356,9 @@
     "resumeError": "No se pudo continuar la configuración.",
     "archiveError": "No se pudo archivar la configuración.",
     "deleteError": "No se pudo eliminar la configuración.",
-    "hasCriticalData": "Esta configuración tiene pacientes o tratamientos; se debe archivar, no eliminar."
+    "hasCriticalData": "Esta configuración tiene pacientes o tratamientos; se debe archivar, no eliminar.",
+    "statusDraft": "sin terminar",
+    "statusExpired": "vencida"
   },
   "setupWizard": {
     "header": {
@@ -304,7 +373,7 @@
       "title": "Progreso general",
       "description": "Avanza a tu ritmo. Puedes volver a un paso cuando quieras para ajustar datos.",
       "badge": {
-        "complete": "¡Checklist completada!",
+        "complete": "¡Lista completa!",
         "incomplete": "Seguimos afinando detalles"
       },
       "count": "{completed} de {total} pasos listos",
@@ -350,7 +419,7 @@
       "caption": "Paso {index} de {total}",
       "locked": "Completa el paso actual para continuar.",
       "completeDisabled": "Completa todos los pasos para finalizar",
-      "completeReady": "Listo, ir al dashboard",
+      "completeReady": "Listo, ir al panel",
       "completing": "Finalizando..."
     },
     "nextSection": {
@@ -376,7 +445,7 @@
       "cta": {
         "patient": "Crear paciente",
         "treatment": "Crear tratamiento",
-        "finish": "Completar la configuración y abrir el dashboard"
+        "finish": "Completar la configuración y abrir el panel"
       },
       "note": "Cuando todos los pasos estén en verde podrás finalizar la configuración. Siempre puedes volver a editar cualquier dato."
     },
@@ -565,15 +634,15 @@
       "signInLink": "Inicia sesión aquí",
       "terms": "Al crear una cuenta, aceptas nuestros Términos de Servicio y Política de Privacidad"
     },
-    "register_success": "Cuenta creada. Revisa tu correo, enviamos un codigo de verificacion",
+    "register_success": "Cuenta creada. Revisa tu correo, enviamos un código de verificación",
     "logout_success": "Sesión cerrada exitosamente",
     "reset_email_sent": "Correo de recuperación enviado",
     "forgotPassword": {
       "title": "¿Olvidaste tu contraseña?",
-      "description": "Ingresa tu correo y te enviaremos un enlace para resetearla",
+      "description": "Ingresa tu correo y te enviaremos un mensaje para cambiarla",
       "emailLabel": "Correo electrónico",
       "emailPlaceholder": "Ingresa tu correo",
-      "submit": "Enviar enlace de recuperación",
+      "submit": "Enviar correo de recuperación",
       "rememberPassword": "¿Recordaste tu contraseña?",
       "backToLogin": "Volver al inicio de sesión",
       "emailSentTitle": "¡Correo enviado!",
@@ -584,7 +653,7 @@
       "title": "Confirma tu cuenta",
       "subtitle": "Ya casi terminas de crear tu cuenta",
       "successTitle": "Te enviamos un enlace de verificación",
-      "sentTo": "Hemos enviado un enlace de verificación a {email}",
+      "sentTo": "Te enviamos un correo a {email}",
       "checkInbox": "Por favor revisa tu bandeja de entrada",
       "instructions": "Haz clic en el enlace del correo electrónico para activar tu cuenta y comenzar a usar Laralis.",
       "whatToDo": "¿Qué hacer ahora?",
@@ -603,8 +672,8 @@
       "resendSuccess": "¡Correo reenviado exitosamente!",
       "resendError": "Error al reenviar el correo. Intenta de nuevo.",
       "resendAttempts": "Correos reenviados: {count}",
-      "enterCode": "Ingresa el código que te enviamos por correo",
-      "codePlaceholder": "123456",
+      "enterCode": "Escribe el código que viene en el correo",
+      "codePlaceholder": "12345678",
       "verify": "Verificar",
       "backToLogin": "Volver al inicio de sesión",
       "needHelp": "¿Necesitas ayuda?",
@@ -614,13 +683,15 @@
       "issue3": "Algunos proveedores de correo pueden bloquear correos automáticos",
       "issue4": "Asegúrate de hacer clic en el enlace, no busques un código",
       "contactSupport": "Si sigues teniendo problemas, contáctanos en",
-      "supportEmail": "soporte@laralis.com"
+      "supportEmail": "soporte@laralis.com",
+      "codeLabel": "Código",
+      "notReceived": "Puede tardar unos minutos y llegar al correo no deseado. Si no llega, vuelve a iniciar sesión con tu correo y tu contraseña para que te enviemos otro. Si tampoco llega, escribe a soporte@laralis.com."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
       "description": "Ingresa tu nueva contraseña",
       "passwordLabel": "Nueva contraseña",
-      "passwordPlaceholder": "Mínimo 6 caracteres",
+      "passwordPlaceholder": "Mínimo 8 caracteres",
       "confirmPasswordLabel": "Confirmar contraseña",
       "confirmPasswordPlaceholder": "Repite tu contraseña",
       "submit": "Cambiar contraseña",
@@ -635,30 +706,41 @@
       "successMessage": "Contraseña actualizada correctamente",
       "redirecting": "Redirigiendo...",
       "updateError": "Error al actualizar la contraseña",
-      "linkExpiration": "Los enlaces de recuperacion expiran despues de 1 hora o al ser usados.",
-      "enterCodeAndPassword": "Ingresa el código que te enviamos y elige una nueva contraseña.",
-      "codePlaceholder": "123456",
-      "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
-      "passwordsDontMatch": "Las contraseñas no coinciden"
+      "linkExpiration": "Los enlaces de recuperación vencen después de 1 hora o al usarse.",
+      "enterCodeAndPassword": "Escribe el código que enviamos a {email} y elige una nueva contraseña.",
+      "codePlaceholder": "12345678",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+      "passwordsDontMatch": "Las contraseñas no coinciden",
+      "codeLabel": "Código",
+      "missingEmail": "Para cambiar tu contraseña, primero pide el código con tu correo.",
+      "askForCode": "Pedir el código",
+      "notReceived": "El código puede tardar unos minutos y llegar al correo no deseado. Si no llega, pide otro. Si tampoco llega, escribe a soporte@laralis.com.",
+      "askForAnother": "Pedir otro código"
     },
     "errors": {
-      "invalidCredentials": "Correo o contraseña inválidos",
+      "invalidCredentials": "El correo o la contraseña no son correctos.",
       "weakPassword": "La contraseña debe tener al menos 6 caracteres",
-      "emailExists": "Ya existe una cuenta con este correo electrónico",
+      "emailExists": "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.",
       "passwordMismatch": "Las contraseñas no coinciden",
-      "signUpError": "Error al crear cuenta. Por favor intenta de nuevo",
-      "signInError": "Error al iniciar sesión. Por favor intenta de nuevo",
-      "signOutError": "Error al cerrar sesión",
+      "signUpError": "No pudimos terminar tu registro. Si ya tenías una cuenta con este correo, inicia sesión. Si es nueva, el correo con tu código no salió: inténtalo más tarde o escribe a soporte@laralis.com.",
+      "signInError": "No pudimos iniciar tu sesión. Revisa el correo y la contraseña. Si acabas de crear tu cuenta, falta confirmar el código que se envía por correo.",
+      "signOutError": "No pudimos cerrar tu sesión. Revisa tu conexión y vuelve a intentarlo.",
       "sessionError": "Sesión expirada. Por favor inicia sesión nuevamente",
-      "networkError": "Error de red. Por favor verifica tu conexión",
+      "networkError": "No hay conexión. Revisa tu internet y vuelve a intentarlo.",
       "requiredField": "Este campo es requerido",
-      "invalidEmail": "Por favor ingresa un correo válido"
+      "invalidEmail": "Por favor ingresa un correo válido",
+      "tooManyAttempts": "Hubo varios intentos fallidos seguidos. Espera unos minutos y vuelve a intentarlo.",
+      "codeNotSent": "No pudimos enviarte el correo con el código, y sin él todavía no puedes entrar. Inténtalo más tarde o escribe a soporte@laralis.com.",
+      "invalidCode": "El código no es correcto o ya venció. Usa el del último correo que te llegó.",
+      "resetError": "No pudimos enviarte el código. Revisa que sea el correo de tu cuenta. Si lo es, inténtalo más tarde o escribe a soporte@laralis.com.",
+      "newPasswordError": "No pudimos cambiar tu contraseña. El código puede ser incorrecto o haber vencido. Pide otro y vuelve a intentarlo."
     },
     "success": {
       "signUp": "¡Cuenta creada exitosamente! Por favor revisa tu correo para verificación",
       "signIn": "¡Bienvenido de nuevo!",
       "signOut": "Sesión cerrada exitosamente"
-    }
+    },
+    "passwords_dont_match": "Las contraseñas no coinciden"
   },
   "entities": {
     "patient": "Paciente",
@@ -781,7 +863,7 @@
     "personalInfo": "Información Personal"
   },
   "dashboard": {
-    "title": "Dashboard",
+    "title": "Panel",
     "subtitle": "Panel de control de {clinic}",
     "patientsThisMonth": "Pacientes Este Mes",
     "total": "Total",
@@ -802,7 +884,7 @@
     "monthlyTrend": "Tendencia mensual",
     "noNewPatients": "Sin pacientes nuevos",
     "topServices": "Servicios Más Solicitados",
-    "error_loading": "Error al cargar el dashboard",
+    "error_loading": "Error al cargar el panel",
     "retry": "Reintentar",
     "refresh": "Actualizar",
     "refresh_data": "Actualizar datos",
@@ -1186,8 +1268,8 @@
     },
     "workspaceStep": {
       "title": "Crea tu Espacio de Trabajo",
-      "subtitle": "Como una marca en Metricool",
-      "nameLabel": "Nombre del Espacio de Trabajo *",
+      "subtitle": "Es el nombre que agrupa a todas tus clínicas",
+      "nameLabel": "Nombre del espacio de trabajo",
       "namePlaceholder": "Ej: Clínicas Dentales García",
       "nameHelp": "Este es el nombre principal de tu organización",
       "descLabel": "Descripción (opcional)",
@@ -1202,10 +1284,11 @@
       "addressPlaceholder": "Ej: Av. Principal 123",
       "phoneLabel": "Teléfono",
       "phonePlaceholder": "Ej: +52 555 1234567",
-      "emailPlaceholder": "contacto@clinica.com"
+      "emailPlaceholder": "contacto@clinica.com",
+      "emailLabel": "Correo electrónico"
     },
     "tips": {
-      "title": "Tip:",
+      "title": "Consejo:",
       "workspaceMulti": "Un espacio de trabajo puede contener múltiples clínicas. Es como una 'marca' que agrupa todas tus sucursales."
     },
     "notes": {
@@ -1247,9 +1330,11 @@
       "requiredTitle": "Campo requerido",
       "workspaceNameRequired": "Por favor ingresa un nombre para tu espacio de trabajo",
       "clinicNameRequired": "Por favor ingresa un nombre para tu clínica",
-      "createWorkspace": "Error creando workspace",
+      "createWorkspace": "Error creando espacio de trabajo",
       "genericTitle": "Error",
-      "genericDescription": "Hubo un problema al crear tu configuración"
+      "genericDescription": "No pudimos crear tu clínica. Revisa tu conexión y vuelve a intentarlo.",
+      "missingRequiredFields": "Completa los campos obligatorios",
+      "clinicEmailInvalid": "Escribe un correo válido o deja el campo vacío"
     },
     "success": {
       "title": "✅ ¡Configuración completada!",
@@ -1258,7 +1343,7 @@
   },
   "nav": {
     "home": "Inicio",
-    "dashboard": "Dashboard",
+    "dashboard": "Panel",
     "operations": "Operaciones",
     "dailyOperations": "Operaciones Diarias",
     "businessSetup": "Configuración",
@@ -1290,7 +1375,8 @@
       "finance": "Finanzas",
       "inventory": "Inventario",
       "configuration": "Configuración"
-    }
+    },
+    "inbox": "Bandeja de entrada"
   },
   "home": {
     "dashboard": "Panel de Control",
@@ -1368,7 +1454,7 @@
     "monthly_goal_help": "Define tu objetivo de ingresos mensual. El punto de equilibrio se mostrará como marcador intermedio.",
     "monthly_goal_placeholder": "Ej: 50000",
     "monthly_goal_section": "Meta de Ingresos",
-    "monthly_goal_explanation": "Tu meta mensual aparecerá en el dashboard junto al punto de equilibrio, permitiéndote ver el progreso hacia ambos objetivos.",
+    "monthly_goal_explanation": "Tu meta mensual aparecerá en el panel junto al punto de equilibrio, permitiéndote ver el progreso hacia ambos objetivos.",
     "workDaysPerMonth": "Días de Trabajo por Mes",
     "hoursPerDay": "Horas por Día",
     "effectiveWorkPercentage": "Porcentaje de Trabajo Efectivo",
@@ -1665,7 +1751,9 @@
     "change_3": "Mayor simplicidad: un solo lugar para gestionar precios",
     "change_4": "Todos tus datos históricos están preservados",
     "go_to_services": "Ir a Servicios",
-    "auto_redirect": "En 5 segundos te llevamos a Servicios..."
+    "auto_redirect": "En 5 segundos te llevamos a Servicios...",
+    "no_clinic_selected": "Primero elige una clínica",
+    "you_save": "Ahorras"
   },
   "services": {
     "title": "Servicios",
@@ -2123,7 +2211,9 @@
     "deleteTitle": "Eliminar activo",
     "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
     "loadFailed": "No pudimos mostrar tus activos",
-    "averageLife": "Vida útil promedio"
+    "averageLife": "Vida útil promedio",
+    "formCancelButton": "Cancelar",
+    "formSaveButton": "Guardar"
   },
   "settings": {
     "hub": {
@@ -2204,7 +2294,7 @@
       }
     },
     "title": "Configuración",
-    "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del workspace.",
+    "subtitle": "Configura tus preferencias personales, seguridad y mantenimiento del espacio de trabajo.",
     "team": {
       "title": "Equipo y roles",
       "description": "Invita miembros y gestiona permisos"
@@ -2216,7 +2306,7 @@
       },
       "organization": {
         "title": "Organización",
-        "subtitle": "Crea workspaces y clínicas para tu equipo."
+        "subtitle": "Crea espacios de trabajo y clínicas para tu equipo."
       },
       "integrations": {
         "title": "Integraciones",
@@ -2232,7 +2322,7 @@
     "organization": "Organización",
     "businessSetup": "Configuración del Negocio",
     "variableCosts": "Costos Variables",
-    "dataBackup": "Datos y Respaldo",
+    "dataBackup": "Datos y respaldo",
     "accountSecurity": "Cuenta y Seguridad",
     "workspacesDesc": "Administra tus espacios de trabajo",
     "clinicsDesc": "Gestiona las sucursales de tu negocio",
@@ -2271,7 +2361,8 @@
       "deleteWarning": "¡Esta acción no se puede deshacer!",
       "deleteWarningText": "Esto eliminará permanentemente el espacio de trabajo y todos sus datos.",
       "deleteConfirmInstructions": "Escribe el nombre del espacio de trabajo para confirmar:",
-      "deleteConfirmLabel": "Nombre del espacio de trabajo"
+      "deleteConfirmLabel": "Nombre del espacio de trabajo",
+      "selectWorkspaceFirst": "Primero elige un espacio de trabajo"
     },
     "time": {
       "title": "Configuración de Tiempo",
@@ -2527,9 +2618,33 @@
       "account_deleted_success": "Tu cuenta ha sido eliminada. Redirigiendo...",
       "delete_error": "No se pudo vaciar la clínica. No se borró nada. Intenta de nuevo.",
       "no_clinic": "No hay clínica seleccionada",
-      "delete_placeholder": "ELIMINAR",
+      "delete_placeholder": "DELETE",
       "data_kept": "Se conservan tu equipo y sus permisos, el nombre y los datos de contacto de la clínica, y los respaldos que ya existan durante sus 30 días.",
-      "not_allowed": "No tienes permiso para vaciar esta clínica."
+      "not_allowed": "No tienes permiso para vaciar esta clínica.",
+      "all_data": "Todos los datos",
+      "all_data_desc": "Elimina todo: clínicas, pacientes, tratamientos, gastos y configuración",
+      "assets": "Activos",
+      "assets_desc": "Equipos y su depreciación",
+      "completed": "Completado",
+      "confirm_message": "¿Seguro que quieres continuar? No se puede deshacer.",
+      "confirm_required": "Escribe BORRAR TODO para confirmar",
+      "delete_all_confirmation_text": "BORRAR TODO",
+      "error": "No se pudieron borrar los datos",
+      "expenses": "Gastos",
+      "expenses_desc": "Todos los gastos registrados",
+      "partial_success": "Se borró solo una parte",
+      "partial_success_detail": "Correctos: {success}. Con error: {errors}.",
+      "patients": "Pacientes",
+      "patients_desc": "Pacientes y su historial de tratamientos",
+      "select_options": "Elige al menos una opción",
+      "services": "Servicios",
+      "services_desc": "Catálogo de servicios y sus insumos",
+      "success": "Datos borrados",
+      "supplies": "Insumos",
+      "supplies_desc": "Inventario de insumos",
+      "treatments": "Tratamientos",
+      "treatments_desc": "Todos los tratamientos registrados",
+      "unknown_error": "Error desconocido"
     },
     "backup": {
       "title": "Respaldo y Restauración",
@@ -2571,6 +2686,11 @@
         "email": "Correo electrónico",
         "currency": "Moneda",
         "locale": "Región/Formato"
+      },
+      "createTitle": "Nueva clínica",
+      "editTitle": "Editar clínica",
+      "validation": {
+        "nameRequired": "Escribe el nombre de la clínica"
       }
     },
     "marketing": {
@@ -2999,7 +3119,7 @@
       },
       "messages": {
         "invalidFormat": "Archivo no admitido. Sube una exportación JSON creada por Laralis.",
-        "clinicMismatch": "La exportación corresponde a otra clínica o workspace.",
+        "clinicMismatch": "La exportación corresponde a otra clínica o espacio de trabajo.",
         "sizeExceeded": "El archivo es demasiado grande. El tamaño máximo permitido es {limit} MB.",
         "importSummaryTitle": "Datos restaurados",
         "importSummaryDescription": "Los datos importados ya están listos. Se restauró:",
@@ -3076,7 +3196,39 @@
     "loadProblem": {
       "forbidden": "No tienes permiso para ver esto. Pídeselo a la persona dueña de la clínica.",
       "retry": "Reintentar"
-    }
+    },
+    "accountDeleted": "Cuenta eliminada",
+    "codeError": "No se pudo enviar el código",
+    "codeSent": "Te enviamos el código a tu correo",
+    "confirmDelete": "Confirmar eliminación",
+    "confirmEmail": "Confirma tu correo",
+    "dangerZone": "Zona de peligro",
+    "deleteAccount": "Eliminar cuenta",
+    "deleteAccountConsequences": "Se eliminarán todos los espacios de trabajo, clínicas, pacientes, tratamientos, configuraciones y datos asociados.",
+    "deleteAccountFinalWarning": "Se eliminará para siempre tu cuenta con todos tus datos, clínicas, pacientes y configuraciones. No se puede deshacer.",
+    "deleteAccountTitle": "¿Eliminar la cuenta para siempre?",
+    "deleteAccountWarning": "Esta acción no se puede deshacer. Se eliminarán todos tus datos.",
+    "deleteConfirm": "¿Estás completamente seguro? Esta acción NO se puede deshacer.",
+    "deleteError": "No se pudo eliminar la cuenta",
+    "deletingAccount": "Eliminando cuenta...",
+    "enterCode": "Escribe el código de 6 dígitos",
+    "enterEmail": "Escribe tu correo",
+    "enterYourEmail": "Escribe tu correo",
+    "exportImport": {
+      "title": "Exportar e importar",
+      "description": "Respalda y restaura todos los datos de tu espacio de trabajo"
+    },
+    "fillAllFields": "Completa todos los campos",
+    "finalConfirmation": "Confirmación final",
+    "irreversible": "¡Esta acción no se puede deshacer!",
+    "securityInfoDesc": "Tu cuenta está protegida con inicio de sesión seguro",
+    "sendVerificationCode": "Enviar código de verificación",
+    "snapshots": {
+      "title": "Respaldos",
+      "description": "Crea y restaura respaldos de los datos de la clínica"
+    },
+    "verificationCode": "Código de verificación",
+    "yesDeleteAccount": "Sí, eliminar mi cuenta"
   },
   "validation": {
     "required": "Este campo es requerido",
@@ -3107,67 +3259,13 @@
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
     },
-    "invalid": "Revisa este dato"
-  },
-  "settings_duplicate1": {
-    "reports": {
-      "title": "Reportes",
-      "description": "Configura reportes y análisis"
-    },
-    "reset": {
-      "title": "Reiniciar Datos",
-      "description": "Borra todos los datos y comienza de nuevo",
-      "subtitle": "Limpia o reinicia los datos de tu negocio",
-      "patients": "Pacientes",
-      "patients_desc": "Eliminar todos los registros de pacientes y sus tratamientos",
-      "treatments": "Tratamientos",
-      "treatments_desc": "Eliminar todos los registros de tratamientos",
-      "expenses": "Gastos",
-      "expenses_desc": "Eliminar todos los registros de gastos",
-      "supplies": "Insumos",
-      "supplies_desc": "Eliminar todos los insumos y recetas de servicios",
-      "services": "Servicios",
-      "services_desc": "Eliminar todos los servicios y sus recetas",
-      "assets": "Activos",
-      "assets_desc": "Eliminar todos los equipos y activos",
-      "all_data": "Todos los Datos",
-      "all_data_desc": "Eliminar TODOS los datos del negocio (pacientes, tratamientos, gastos, insumos, servicios, activos)",
-      "warning": "Advertencia",
-      "warning_description": "Esta acción no se puede deshacer. Todos los datos seleccionados se eliminarán permanentemente.",
-      "clean_data": "Limpiar Datos",
-      "clean_data_description": "Selecciona los datos que deseas eliminar. Ten cuidado, esta acción no se puede deshacer.",
-      "options_selected": "opciones seleccionadas",
-      "clean_selected": "Limpiar Seleccionados",
-      "cleaning": "Limpiando...",
-      "status_title": "Estado de Datos",
-      "status_description": "Estado actual de los datos de tu negocio",
-      "checklist": {
-        "time_config": "Configuración de Tiempo",
-        "assets": "Activos",
-        "fixed_costs": "Costos Fijos",
-        "supplies": "Insumos",
-        "services": "Servicios",
-        "custom_categories": "Categorías Personalizadas"
-      },
-      "confirm_delete_all": "Escribe 'BORRAR TODO' para confirmar la eliminación de todos los datos:",
-      "delete_all_placeholder": "Escribe BORRAR TODO",
-      "delete_all_confirmation_text": "BORRAR TODO",
-      "no_clinic": "Primero selecciona o crea una clínica",
-      "select_options": "Por favor selecciona al menos una opción",
-      "confirm_required": "Por favor escribe 'BORRAR TODO' para confirmar",
-      "confirm_message": "¿Estás seguro de que quieres eliminar los datos seleccionados? Esta acción no se puede deshacer.",
-      "success": "Datos limpiados exitosamente",
-      "partial_success": "Algunas operaciones se completaron con errores",
-      "error": "Error al limpiar datos",
-      "has_data_warning": "Tienes datos existentes. Ten cuidado al realizar operaciones de reinicio.",
-      "completed": "Completado",
-      "unknown_error": "Error desconocido",
-      "partial_success_detail": "{success} exitosos, {errors} con errores"
-    },
-    "backup": {
-      "title": "Respaldo y Restauración",
-      "description": "Exporta o importa datos de tu clínica"
-    }
+    "invalid": "Revisa este dato",
+    "greaterThan": "Debe ser mayor que {min}",
+    "lessThan": "Debe ser menor que {max}",
+    "multipleOf": "Debe ser múltiplo de {value}",
+    "minItems": "Agrega al menos {min}",
+    "date": "Escribe una fecha válida",
+    "tooLarge": "El número es demasiado grande"
   },
   "patients": {
     "title": "Pacientes",
@@ -3739,7 +3837,7 @@
     "subtitle": "Cálculo del ingreso mínimo necesario para cubrir costos",
     "refresh": "Actualizar",
     "fixed_costs": "Costos Fijos",
-    "monthly_fixed": "Gastos fijos mensuales",
+    "monthly_fixed": "Fijos mensuales con depreciación",
     "break_even": "Punto de Equilibrio",
     "minimum_revenue": "Ingreso mínimo requerido",
     "monthly_target": "Meta Mensual",
@@ -3875,122 +3973,6 @@
       "contributionPerHundred": "Por cada {hundred} de ingresos, {margin} contribuyen a cubrir costos fijos y generar utilidad"
     }
   },
-  "settings_duplicate2": {
-    "marketing": {
-      "title": "Marketing",
-      "subtitle": "Plataformas y campañas para atribución",
-      "platformsTitle": "Plataformas",
-      "platformName": "Nombre de plataforma",
-      "platformNamePlaceholder": "Ej: Meta Ads",
-      "addPlatform": "Agregar Plataforma",
-      "activate": "Activar",
-      "deactivate": "Desactivar",
-      "campaignsTitle": "Campañas",
-      "selectPlatform": "Selecciona plataforma",
-      "campaignName": "Nombre de campaña",
-      "campaignNamePlaceholder": "Ej: Promos Febrero",
-      "addCampaign": "Agregar Campaña",
-      "archive": "Archivar",
-      "unarchive": "Desarchivar",
-      "archived": "Archivada",
-      "live": "Vigente",
-      "search_campaign": "Buscar campaña...",
-      "no_campaigns_found": "No se encontraron campañas",
-      "search_platform": "Buscar plataforma...",
-      "no_platforms_found": "No se encontraron plataformas"
-    },
-    "fixedCostsDesc": "Gastos mensuales recurrentes",
-    "timeDesc": "Días laborales y horas efectivas",
-    "equilibriumDesc": "Análisis del punto de equilibrio",
-    "suppliesDesc": "Inventario de insumos dentales",
-    "servicesDesc": "Procedimientos y tratamientos",
-    "tariffsDesc": "Cálculo de precios con márgenes",
-    "data": {
-      "title": "Datos y mantenimiento",
-      "description": "Exporta, importa o respalda la información de tu clínica"
-    },
-    "snapshots": {
-      "title": "Snapshots",
-      "description": "Crea y restaura snapshots de respaldo de la clínica"
-    },
-    "exportImport": {
-      "title": "Exportar e Importar",
-      "description": "Respaldo y restauración completa de los datos de tu workspace"
-    },
-    "exportDesc": "Descarga todos tus datos",
-    "importDesc": "Restaura datos desde archivo",
-    "resetDesc": "Elimina todos los datos de la clínica",
-    "timeConfig": "Configuración de Tiempo",
-    "timeConfigDesc": "Define días laborales y horas efectivas",
-    "saved": "Configuración guardada exitosamente",
-    "saveFailed": "Error al guardar configuración",
-    "backup": "Respaldo y Restauración",
-    "backupDesc": "Exporta o importa tus datos",
-    "backupWarning": "Precaución",
-    "backupWarningDesc": "Los respaldos contienen información sensible. Guárdalos de forma segura.",
-    "exportData": "Exportar Datos",
-    "importData": "Importar Datos",
-    "resetData": "Resetear Datos",
-    "dataManagement": {
-      "title": "Datos y mantenimiento",
-      "subtitle": "Gestiona exportaciones, importaciones y respaldos locales de tu clínica.",
-      "export": {
-        "title": "Exportar datos",
-        "description": "Descarga un archivo JSON con tu workspace, clínicas, pacientes, tratamientos, servicios y registros financieros.",
-        "button": "Descargar exportación",
-        "success": "Exportación generada correctamente.",
-        "error": "No pudimos generar la exportación. Intenta nuevamente."
-      },
-      "backup": {
-        "title": "Respaldos",
-        "description": "Crea un respaldo local antes de importar datos para evitar pérdidas.",
-        "button": "Crear respaldo",
-        "success": "Respaldo listo. Guarda el archivo descargado en un lugar seguro.",
-        "error": "No pudimos crear el respaldo."
-      },
-      "import": {
-        "title": "Importar datos",
-        "description": "Carga un archivo de exportación de Laralis. Esto reemplazará los registros actuales de la clínica. Te recomendamos crear un respaldo antes.",
-        "selectFile": "Elegir archivo",
-        "button": "Importar datos",
-        "confirmTitle": "¿Reemplazar datos actuales?",
-        "confirmDescription": "Se eliminarán los registros actuales de la clínica y se cargarán los del archivo.",
-        "processing": "Importando datos...",
-        "success": "Datos importados correctamente.",
-        "error": "La importación falló. No se realizaron cambios.",
-        "noFile": "Selecciona un archivo .json exportado desde Laralis."
-      },
-      "messages": {
-        "invalidFormat": "Archivo no soportado. Sube una exportación JSON generada por Laralis.",
-        "clinicMismatch": "La exportación corresponde a otra clínica o workspace.",
-        "sizeExceeded": "El archivo es demasiado grande. El máximo permitido es {limit} MB."
-      }
-    },
-    "securityInfoDesc": "Tu cuenta está protegida con autenticación segura de Supabase",
-    "dangerZone": "Zona de Peligro",
-    "deleteAccount": "Eliminar Cuenta",
-    "deleteAccountTitle": "¿Eliminar cuenta permanentemente?",
-    "deleteAccountWarning": "Esta acción es irreversible. Todos tus datos serán eliminados.",
-    "deleteAccountConsequences": "Se eliminarán: todos los espacios de trabajo, clínicas, pacientes, tratamientos, configuraciones y datos asociados.",
-    "irreversible": "¡Acción Irreversible!",
-    "confirmEmail": "Confirma tu email",
-    "enterYourEmail": "Ingresa tu email",
-    "sendVerificationCode": "Enviar Código de Verificación",
-    "verificationCode": "Código de Verificación",
-    "enterCode": "Ingresa el código de 6 dígitos",
-    "confirmDelete": "Confirmar Eliminación",
-    "codeSent": "Código enviado a tu email",
-    "codeError": "Error al enviar código",
-    "deleteConfirm": "¿Estás ABSOLUTAMENTE seguro? Esta acción NO se puede deshacer.",
-    "finalConfirmation": "Confirmación Final",
-    "deleteAccountFinalWarning": "Esta acción eliminará permanentemente tu cuenta, todos tus datos, clínicas, pacientes y configuraciones. No se puede deshacer.",
-    "yesDeleteAccount": "Sí, eliminar mi cuenta",
-    "deletingAccount": "Eliminando cuenta...",
-    "accountDeleted": "Cuenta eliminada exitosamente",
-    "deleteError": "Error al eliminar cuenta",
-    "enterEmail": "Por favor ingresa tu email",
-    "fillAllFields": "Por favor completa todos los campos"
-  },
   "expenses": {
     "title": "Gastos",
     "description": "Gestión de gastos reales y control financiero",
@@ -4076,7 +4058,9 @@
     "integrated": "Integrado",
     "supply": "Insumo",
     "asset": "Activo",
-    "expenses": "gastos",
+    "expenses": {
+      "title": "Gastos"
+    },
     "this_period": "este período",
     "planned": "Planificado",
     "actual": "Real",
@@ -4173,136 +4157,10 @@
         "details": "Detalles",
         "inventory": "Inventario"
       }
-    }
-  },
-  "settings_duplicate3": {
-    "clinics": {
-      "title": "Clínicas",
-      "description": "Administra las clínicas de tu espacio de trabajo",
-      "entity": "Clínica",
-      "create": "Crear Clínica",
-      "createFirst": "Crear tu primera clínica",
-      "edit": "Editar Clínica",
-      "workspace": "Espacio de Trabajo",
-      "selectWorkspace": "Selecciona un espacio de trabajo",
-      "name": "Nombre",
-      "address": "Dirección",
-      "phone": "Teléfono",
-      "email": "Email",
-      "namePlaceholder": "Clínica Principal",
-      "addressPlaceholder": "Calle 123, Colonia, Ciudad",
-      "phonePlaceholder": "+52 123 456 7890",
-      "emailPlaceholder": "clinica@ejemplo.com",
-      "noWorkspaces": "No hay espacios de trabajo disponibles",
-      "noWorkspacesDesc": "Necesitas crear un espacio de trabajo primero",
-      "createWorkspace": "Crear Espacio de Trabajo"
     },
-    "time": {
-      "title": "Configuración de Tiempo",
-      "description": "Define tu horario laboral y calendario"
-    },
-    "tariffs": {
-      "title": "Tarifario",
-      "description": "Administra precios y tarifas de servicios"
-    },
-    "marketing": {
-      "title": "Marketing",
-      "description": "Configura fuentes de pacientes y campañas",
-      "subtitle": "Plataformas y campañas para atribución",
-      "platformsTitle": "Plataformas",
-      "platforms": "Plataformas",
-      "platformName": "Nombre de plataforma",
-      "platformNamePlaceholder": "Ej: Meta Ads",
-      "addPlatform": "Agregar Plataforma",
-      "activate": "Activar",
-      "deactivate": "Desactivar",
-      "campaignsTitle": "Campañas",
-      "campaigns": "Campañas",
-      "selectPlatform": "Selecciona plataforma",
-      "campaignName": "Nombre de campaña",
-      "campaignNamePlaceholder": "Ej: Promos Febrero",
-      "addCampaign": "Agregar Campaña",
-      "patients": "Pacientes",
-      "archive": "Archivar",
-      "unarchive": "Desarchivar",
-      "archived": "Archivada",
-      "live": "Vigente",
-      "active": "Activa",
-      "inactive": "Inactiva",
-      "restore": "Restaurar",
-      "budget": "Presupuesto",
-      "status": "Estado",
-      "viewCampaigns": "Ver Campañas",
-      "platformsSubtitle": "Gestiona plataformas publicitarias",
-      "campaignsFor": "Campañas para",
-      "searchPlatforms": "Buscar plataformas...",
-      "searchCampaigns": "Buscar campañas...",
-      "noPlatforms": "No se encontraron plataformas",
-      "noPlatformsDescription": "Agrega tu primera plataforma de marketing",
-      "addFirstPlatform": "Agregar Primera Plataforma",
-      "noCampaigns": "No se encontraron campañas",
-      "noCampaignsDescription": "Agrega tu primera campaña para esta plataforma",
-      "addFirstCampaign": "Agregar Primera Campaña",
-      "editPlatform": "Editar Plataforma",
-      "editCampaign": "Editar Campaña",
-      "selectPlatformDescription": "Selecciona una plataforma de la lista para ver y gestionar sus campañas",
-      "activeCampaigns": "campañas activas",
-      "platform": "plataforma",
-      "campaign": "campaña",
-      "cannotDeleteCampaignWithPatients": "No se puede eliminar una campaña que tiene pacientes asociados",
-      "cannotDeletePlatformWithCampaigns": "No se puede eliminar una plataforma que tiene campañas",
-      "campaignArchived": "Campaña archivada exitosamente",
-      "campaignRestored": "Campaña restaurada exitosamente",
-      "archiveError": "Error al archivar la campaña",
-      "restoreError": "Error al restaurar la campaña"
-    },
-    "fixedCosts": {
-      "title": "Costos Fijos",
-      "description": "Administra gastos mensuales recurrentes"
-    },
-    "assets": {
-      "title": "Activos",
-      "description": "Gestiona equipos y su depreciación"
-    },
-    "supplies": {
-      "title": "Insumos",
-      "description": "Controla tu inventario de materiales"
-    },
-    "reports": {
-      "title": "Reportes",
-      "description": "Configura reportes y análisis"
-    },
-    "reset": {
-      "title": "Reiniciar Datos",
-      "description": "Borra todos los datos y comienza de nuevo",
-      "subtitle": "Borra todos los datos y comienza de nuevo",
-      "warning": "Advertencia",
-      "warning_description": "Esta acción no se puede deshacer. Todos los datos seleccionados serán eliminados permanentemente.",
-      "clean_data": "Limpiar Datos",
-      "clean_data_description": "Selecciona qué tipo de datos quieres eliminar de tu clínica.",
-      "confirm_delete_all": "Escribe 'BORRAR TODO' para confirmar la eliminación completa de datos:",
-      "delete_all_placeholder": "BORRAR TODO",
-      "options_selected": "opciones seleccionadas",
-      "cleaning": "Limpiando...",
-      "clean_selected": "Limpiar Seleccionados",
-      "status_title": "Estado Actual",
-      "status_description": "Revisa qué datos tienes actualmente en tu clínica",
-      "has_data_warning": "Tienes datos configurados. Ten cuidado al eliminar.",
-      "checklist": {
-        "time_config": "Configuración de Tiempo",
-        "assets": "Activos",
-        "fixed_costs": "Costos Fijos",
-        "supplies": "Insumos",
-        "services": "Servicios",
-        "custom_categories": "Categorías Personalizadas"
-      }
-    },
-    "backup": {
-      "title": "Respaldo y Restauración",
-      "description": "Exporta o importa datos de tu clínica",
-      "import": "Importar Datos",
-      "export": "Exportar Datos"
-    }
+    "expense_details": "Detalles del gasto",
+    "related_asset": "Activo relacionado",
+    "vendor_information": "Datos del proveedor"
   },
   "fields": {
     "date": "Fecha",
@@ -4585,7 +4443,8 @@
       "duplicate": "Ya existe la categoría {name}",
       "not_found": "Esta categoría ya no existe",
       "unknown_type": "No se pudo guardar la categoría"
-    }
+    },
+    "loadError": "No se pudieron cargar las categorías"
   },
   "export": {
     "pageTitle": "Exportar e importar",
@@ -4925,7 +4784,8 @@
         "month": "Este Mes",
         "quarter": "Trimestre",
         "year": "Este Año",
-        "custom": "Personalizado"
+        "custom": "Personalizado",
+        "allTime": "Todo el tiempo"
       },
       "granularity": {
         "day": "Día",
@@ -5007,9 +4867,9 @@
       }
     },
     "marketingTimeline": {
-      "title": "Timeline de Marketing",
+      "title": "Línea de tiempo de marketing",
       "description": "Correlación entre eventos de marketing e ingresos",
-      "noData": "No hay datos de timeline",
+      "noData": "No hay datos para la línea de tiempo",
       "legend": {
         "revenue": "Ingresos",
         "events": "Eventos de marketing"
@@ -5039,7 +4899,7 @@
       },
       "tabs": {
         "roi": "Tabla de ROI",
-        "timeline": "Timeline"
+        "timeline": "Línea de tiempo"
       }
     },
     "serviceROI": {
@@ -5162,11 +5022,11 @@
     },
     "export": {
       "pageTitle": "Exportar e Importar Datos",
-      "pageDescription": "Respalda y restaura los datos de tu workspace con nuestro sistema seguro de exportación/importación",
+      "pageDescription": "Respalda y restaura los datos de tu espacio de trabajo con nuestro sistema seguro de exportación/importación",
       "title": "Exportar Datos",
-      "description": "Exporta todos los datos de tu workspace para respaldo o migración",
+      "description": "Exporta todos los datos de tu espacio de trabajo para respaldo o migración",
       "export": {
-        "title": "Exportar Workspace",
+        "title": "Exportar espacio de trabajo",
         "subtitle": "Descarga un respaldo completo de todos tus datos incluyendo clínicas, pacientes, tratamientos y más"
       },
       "options": {
@@ -5185,7 +5045,7 @@
       },
       "errors": {
         "title": "Error en la Exportación",
-        "noWorkspace": "No hay workspace seleccionado",
+        "noWorkspace": "No hay espacio de trabajo seleccionado",
         "exportFailed": "Error al exportar datos",
         "unknown": "Ocurrió un error desconocido"
       },
@@ -5196,17 +5056,17 @@
       },
       "info": {
         "title": "Información Importante",
-        "point1": "El archivo de exportación contiene TODOS los datos de tu workspace en formato JSON",
+        "point1": "El archivo de exportación contiene TODOS los datos de tu espacio de trabajo en formato JSON",
         "point2": "Mantén tu archivo de respaldo seguro - contiene información sensible",
         "point3": "Los archivos de exportación son compatibles con versiones futuras de la aplicación",
-        "point4": "Puedes importar este respaldo en cualquier workspace más adelante"
+        "point4": "Puedes importar este respaldo en cualquier espacio de trabajo más adelante"
       }
     },
     "import": {
       "title": "Importar Datos",
       "description": "Restaura tus datos desde un archivo de respaldo",
       "upload": {
-        "title": "Importar Workspace",
+        "title": "Importar espacio de trabajo",
         "subtitle": "Sube un archivo de respaldo para restaurar tus datos",
         "dragDrop": "Arrastra y suelta tu archivo de respaldo aquí, o haz clic para buscar",
         "fileFormat": "Solo archivos JSON (.json)"
@@ -5218,7 +5078,7 @@
       "success": {
         "title": "Importación Exitosa",
         "description": "Tus datos se han importado exitosamente",
-        "goToWorkspace": "Ir al Workspace"
+        "goToWorkspace": "Ir al espacio de trabajo"
       },
       "errors": {
         "invalidFile": "Formato de archivo de respaldo inválido",
@@ -5232,8 +5092,8 @@
       "invalid": "Respaldo con Errores",
       "validDescription": "Este archivo de respaldo está listo para ser importado",
       "invalidDescription": "Por favor corrige los errores antes de importar",
-      "bundleInfo": "Información del Respaldo",
-      "workspaceName": "Workspace",
+      "bundleInfo": "Información del respaldo",
+      "workspaceName": "Espacio de trabajo",
       "exportDate": "Fecha de Exportación",
       "clinicCount": "Clínicas",
       "migrationRequired": "Migración Requerida",
@@ -6089,7 +5949,7 @@
   "invite": {
     "title": "¡Has sido invitado!",
     "description": "Has sido invitado a unirte a {workspace}",
-    "workspace": "Workspace",
+    "workspace": "Espacio de trabajo",
     "clinic": "Clínica",
     "role": "Tu Rol",
     "expires": "Expira",
@@ -6133,14 +5993,19 @@
     },
     "accepted": {
       "title": "¡Bienvenido al Equipo!",
-      "description": "Te has unido exitosamente al workspace.",
-      "redirecting": "Redirigiendo al dashboard..."
+      "description": "Te has unido exitosamente al espacio de trabajo.",
+      "redirecting": "Te llevamos al panel..."
     },
     "rejected": {
       "title": "Invitación Rechazada",
       "description": "Has rechazado la invitación."
     },
-    "wrongEmail": "Esta invitación es para {email}. Entra con esa cuenta para aceptarla."
+    "wrongEmail": "Esta invitación es para {email}. Entra con esa cuenta para aceptarla.",
+    "notLoaded": {
+      "title": "No pudimos abrir la invitación",
+      "description": "Revisa tu conexión y vuelve a intentarlo."
+    },
+    "otherEmail": "Esta invitación es para {email}. Cierra sesión y entra con ese correo para aceptarla."
   },
   "permissions": {
     "locked": {
@@ -6202,6 +6067,10 @@
       "invite": "Invitar",
       "edit_roles": "Cambiar accesos",
       "remove": "Quitar personas"
+    },
+    "unknown": {
+      "title": "No pudimos comprobar tus permisos",
+      "description": "Revisa tu conexión y vuelve a intentarlo."
     }
   },
   "helpPage": {
@@ -6221,12 +6090,12 @@
         "description": "Aprende a configurar tu clínica en Laralis",
         "intro": "Esta guía te llevará paso a paso para configurar tu clínica en Laralis y empezar a usarlo en menos de 10 minutos.",
         "step1": {
-          "title": "Crea tu Workspace",
-          "content": "Al registrarte, el primer paso es crear un Workspace. Un workspace es tu espacio de trabajo principal donde puedes tener múltiples clínicas. Ingresa el nombre de tu consultorio o grupo de clínicas."
+          "title": "Crea tu espacio de trabajo",
+          "content": "Al registrarte, el primer paso es crear un espacio de trabajo. Ahí puedes tener una o varias clínicas. Escribe el nombre de tu consultorio o grupo de clínicas."
         },
         "step2": {
           "title": "Configura tu Primera Clínica",
-          "content": "Dentro del workspace, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparecerá en tus documentos y reportes."
+          "content": "Dentro del espacio de trabajo, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparecerá en tus documentos y reportes."
         },
         "step3": {
           "title": "Configura tus Horarios",
@@ -6240,7 +6109,8 @@
           "title": "Registra tu Primer Paciente",
           "content": "Ve a Pacientes y agrega tu primer paciente. Solo necesitas nombre y un dato de contacto. El historial se irá llenando conforme registres tratamientos."
         },
-        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando."
+        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando.",
+        "completed": "¡Listo! Ya puedes empezar a usar Laralis."
       },
       "patients": {
         "title": "Gestión de Pacientes",
@@ -6248,23 +6118,23 @@
         "intro": "Laralis te permite mantener un expediente completo de cada paciente con su historial de tratamientos, pagos y notas clínicas.",
         "addPatient": {
           "title": "Agregar un Paciente",
-          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y al menos un dato de contacto (teléfono o email). Puedes agregar fecha de nacimiento, notas y fuente de adquisición."
+          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y apellido. Puedes agregar teléfono, correo, fecha de nacimiento, notas y la vía de llegada."
         },
         "patientHistory": {
           "title": "Ver Historial",
-          "content": "Haz clic en cualquier paciente para ver su ficha completa. Verás todos sus tratamientos, balance pendiente, y notas. Puedes editar su información en cualquier momento."
+          "content": "En la lista de pacientes, abre el menú de tres puntos de la persona y elige Ver para abrir su ficha, o Historial de Tratamientos para ver lo que se le ha hecho. Desde el mismo menú puedes editar sus datos."
         },
         "pendingBalance": {
           "title": "Balance Pendiente",
           "content": "Cuando un tratamiento no está pagado completamente, aparece como balance pendiente. Puedes ver el total pendiente de cada paciente y del consultorio en general."
         },
         "acquisitionSource": {
-          "title": "Fuente de Adquisición",
-          "content": "Registrar cómo llegó cada paciente te ayuda a medir el ROI de tu publicidad. Puedes crear fuentes personalizadas como 'Facebook', 'Referido', 'Google', etc."
+          "title": "Vía de llegada",
+          "content": "Registrar cómo llegó cada paciente te ayuda a medir cuánto te deja tu publicidad. Al agregarlo eliges entre campañas, referencias, redes o si llegó directo."
         },
         "export": {
           "title": "Exportar Datos",
-          "content": "Puedes exportar la lista de pacientes a Excel desde Configuración > Exportar/Importar. Esto es útil para respaldos o migración."
+          "content": "Puedes descargar un archivo JSON con los datos de tu espacio de trabajo desde Configuración > Exportar e importar. Sirve como respaldo y para volver a cargarlos."
         }
       },
       "finances": {
@@ -6272,8 +6142,8 @@
         "description": "Entiende tus números y toma mejores decisiones",
         "intro": "Laralis calcula automáticamente tus métricas financieras para que sepas exactamente cuánto ganas y qué necesitas para ser rentable.",
         "dashboard": {
-          "title": "El Dashboard",
-          "content": "Tu dashboard muestra un resumen de ingresos, gastos, tratamientos y pacientes del período seleccionado. Usa los filtros de fecha para ver diferentes períodos."
+          "title": "El panel",
+          "content": "Tu panel muestra un resumen de ingresos, gastos, tratamientos y pacientes del período seleccionado. Usa los filtros de fecha para ver diferentes períodos."
         },
         "breakEven": {
           "title": "Punto de Equilibrio",
@@ -6289,38 +6159,30 @@
         },
         "reports": {
           "title": "Reportes Mensuales",
-          "content": "En el Dashboard puedes ver comparativas mensuales. Usa el filtro de comparación para ver cómo te fue este mes vs el anterior o vs el mismo mes del año pasado."
+          "content": "En el panel puedes ver comparativas mensuales. Usa el filtro de comparación para ver cómo te fue este mes vs el anterior o vs el mismo mes del año pasado."
         }
       },
       "shortcuts": {
         "title": "Atajos de Teclado",
-        "description": "Trabaja más rápido con atajos de teclado",
-        "intro": "Aprende estos atajos para navegar Laralis sin usar el mouse y ser más productivo.",
-        "global": "Atajos Globales",
-        "navigation": "Navegación",
-        "actions": "Acciones",
+        "description": "Usa Laralis sin tocar el mouse",
+        "intro": "Con estas teclas puedes llenar y guardar cualquier formulario sin usar el mouse.",
+        "global": "En cualquier pantalla",
         "shortcutsList": {
-          "search": "Abrir búsqueda global",
-          "newPatient": "Nuevo paciente",
-          "newTreatment": "Nuevo tratamiento",
-          "dashboard": "Ir al Dashboard",
-          "patients": "Ir a Pacientes",
-          "treatments": "Ir a Tratamientos",
-          "escape": "Cerrar modal/cancelar",
-          "save": "Guardar formulario",
-          "voiceAssistant": "Activar asistente de voz"
-        },
-        "tip": "Consejo: Presiona ? en cualquier página para ver los atajos disponibles."
+          "escape": "Cerrar la ventana o el menú abierto",
+          "save": "Guardar el formulario o presionar el botón elegido",
+          "nextField": "Ir al siguiente campo o botón",
+          "previousField": "Volver al campo o botón anterior"
+        }
       }
     },
     "faq": {
       "howToAddPatient": {
         "question": "¿Cómo agrego un nuevo paciente?",
-        "answer": "Ve a Pacientes y haz clic en 'Agregar Paciente'. Completa nombre y al menos un dato de contacto, luego guarda."
+        "answer": "Ve a Pacientes y haz clic en 'Agregar Paciente'. Escribe nombre y apellido, y guarda."
       },
       "howToCreateTreatment": {
         "question": "¿Cómo registro un tratamiento?",
-        "answer": "Ve a Tratamientos > Nuevo Tratamiento. Selecciona paciente, servicio, fecha y hora. Puedes agregar notas y marcar si está pagado."
+        "answer": "Ve a Tratamientos > Agregar tratamiento. Selecciona paciente, servicio y fecha. Puedes agregar notas y marcar si queda saldo pendiente."
       },
       "whatIsBreakEven": {
         "question": "¿Qué es el Punto de Equilibrio?",
@@ -6328,7 +6190,7 @@
       },
       "howToTrackExpenses": {
         "question": "¿Cómo registro mis gastos?",
-        "answer": "Ve a Gastos > Nuevo Gasto. Selecciona categoría, ingresa monto y descripción. Los gastos afectan tu punto de equilibrio."
+        "answer": "Ve a Gastos > Registrar gasto. Ingresa fecha y monto, y elige la categoría."
       },
       "howToUseMarketing": {
         "question": "¿Cómo uso el módulo de Marketing?",
@@ -6352,7 +6214,7 @@
       },
       "canIHaveMultipleClinics": {
         "question": "¿Puedo tener múltiples clínicas?",
-        "answer": "Sí. Dentro de un workspace puedes crear varias clínicas. Cada una tiene sus propios pacientes, servicios y reportes."
+        "answer": "Sí. Dentro de un espacio de trabajo puedes crear varias clínicas. Cada una tiene sus propios pacientes, servicios y reportes."
       },
       "howToInviteStaff": {
         "question": "¿Cómo invito a mi equipo?",
@@ -6364,7 +6226,7 @@
       },
       "canIExportData": {
         "question": "¿Puedo exportar mis datos?",
-        "answer": "Sí. Ve a Configuración > Exportar/Importar. Puedes exportar todos tus datos en formato JSON para respaldo o migración."
+        "answer": "Sí. Ve a Configuración > Exportar e importar. Puedes descargar tus datos en formato JSON para respaldo o migración."
       },
       "howToUseVoiceAssistant": {
         "question": "¿Cómo uso el asistente de voz?",
@@ -6372,7 +6234,7 @@
       },
       "whatIfINeedHelp": {
         "question": "¿Qué hago si necesito más ayuda?",
-        "answer": "Puedes escribirnos a soporte@laralis.com o usar el chat en vivo. Respondemos en menos de 24 horas."
+        "answer": "Puedes escribirnos a soporte@laralis.com. Respondemos en 24 a 48 horas."
       }
     },
     "contact": {
@@ -6427,5 +6289,11 @@
     "forbidden": "No tienes permiso para hacer esto en esta clínica.",
     "loadFailed": "Algunos datos no se pudieron cargar.",
     "retry": "Reintentar"
+  },
+  "marketing": {
+    "search_campaign": "Buscar campaña",
+    "no_campaigns_found": "No hay campañas con ese nombre",
+    "search_platform": "Buscar plataforma",
+    "no_platforms_found": "No hay plataformas con ese nombre"
   }
 }

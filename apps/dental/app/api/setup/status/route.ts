@@ -47,9 +47,9 @@ async function getSetupStatusFromConvex(clinicId: string) {
       }).length
     : 0
 
-  // Presence of active fixed costs and assets
-  const hasFixedCosts = (fixedCostsRows || []).some((row) => row.is_active === true)
-  const hasAssets = (assetsRows || []).some((row) => row.is_active === true)
+  // Presence of active fixed costs and assets. Convex has no column defaults, so new rows do not carry is_active
+  const hasFixedCosts = (fixedCostsRows || []).some((row) => row.is_active !== false)
+  const hasAssets = (assetsRows || []).some((row) => row.is_active !== false)
 
   return {
     clinicId,

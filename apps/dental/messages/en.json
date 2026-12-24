@@ -90,7 +90,67 @@
     "noPhone": "No phone",
     "percentage": "Percentage",
     "retry": "Try again",
-    "loadFailedHint": "Check your internet connection and try again. Your data is still saved."
+    "loadFailedHint": "Check your internet connection and try again. Your data is still saved.",
+    "checking": "Checking",
+    "cost": "cost",
+    "errors": {
+      "default": {
+        "title": "Something went wrong",
+        "description": "We could not complete the action. Please try again."
+      },
+      "network": {
+        "title": "No connection",
+        "description": "Check your internet connection and try again."
+      },
+      "notFound": {
+        "title": "We could not find what you are looking for",
+        "description": "The link may be wrong or it may no longer exist."
+      },
+      "server": {
+        "title": "The system did not respond",
+        "description": "The problem is on our side. Please try again in a few minutes."
+      },
+      "unauthorized": {
+        "title": "You do not have access",
+        "description": "Your session ended or your account is not allowed to see this."
+      }
+    },
+    "goBack": "Go back",
+    "goHome": "Go to home",
+    "saved": "Saved",
+    "view": "View",
+    "processing": "Processing...",
+    "discardChanges": {
+      "title": "Close without saving?",
+      "description": "What you typed in this window will be lost.",
+      "confirm": "Close without saving",
+      "keep": "Keep editing"
+    },
+    "deleteDialog": {
+      "title": "Delete record?",
+      "description": "This action cannot be undone.",
+      "descriptionNamed": "\"{name}\" will be permanently deleted. This action cannot be undone."
+    },
+    "clearSearch": "Clear search",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "noResultsHint": "Try other words or remove the filters.",
+    "notifications": "Notifications",
+    "notFoundPage": {
+      "title": "We could not find this page",
+      "description": "The link may be incomplete or the page may no longer exist.",
+      "goHome": "Go to the home page"
+    },
+    "errorPage": {
+      "title": "Something failed on this screen",
+      "description": "What you had already saved is still there. Try again.",
+      "retry": "Try again",
+      "goHome": "Go to the home page"
+    },
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "moreInfo": "More information",
+    "couldNotLoad": "We could not load everything. Check your connection and try again."
   },
   "filters": {
     "title": "Filters",
@@ -121,7 +181,8 @@
       "allTime": "All time",
       "customRange": "Custom range",
       "apply": "Apply",
-      "periodLabel": "Period: {period}"
+      "periodLabel": "Period: {period}",
+      "custom": "Custom range"
     },
     "sex": "Sex",
     "ageRange": "Age range",
@@ -132,7 +193,10 @@
       "mature": "Mature (46-60)",
       "seniors": "Seniors (61+)"
     },
-    "hasDebt": "With pending debt"
+    "hasDebt": "With pending debt",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "minOverMax": "The minimum is greater than the maximum"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -171,7 +235,10 @@
     "preferences": "Preferences",
     "security": "Security",
     "exportImport": "Export & Import",
-    "reset": "Reset & Delete"
+    "reset": "Reset & Delete",
+    "menu": "Main menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "inbox": {
     "title": "Inbox",
@@ -289,7 +356,9 @@
     "resumeError": "Could not continue setup.",
     "archiveError": "Could not archive setup.",
     "deleteError": "Could not delete setup.",
-    "hasCriticalData": "This setup has patients or treatments; archive it instead of deleting it."
+    "hasCriticalData": "This setup has patients or treatments; archive it instead of deleting it.",
+    "statusDraft": "not finished",
+    "statusExpired": "expired"
   },
   "setupWizard": {
     "header": {
@@ -1028,8 +1097,8 @@
     },
     "workspaceStep": {
       "title": "Create your Workspace",
-      "subtitle": "Like a brand in Metricool",
-      "nameLabel": "Workspace Name *",
+      "subtitle": "It is the name that groups all your clinics",
+      "nameLabel": "Workspace name",
       "namePlaceholder": "e.g., Garcia Dental Clinics",
       "nameHelp": "This is the main name of your organization",
       "descLabel": "Description (optional)",
@@ -1044,7 +1113,8 @@
       "addressPlaceholder": "e.g., Main Ave 123",
       "phoneLabel": "Phone",
       "phonePlaceholder": "e.g., +52 555 1234567",
-      "emailPlaceholder": "contact@clinic.com"
+      "emailPlaceholder": "contact@clinic.com",
+      "emailLabel": "Email"
     },
     "tips": {
       "title": "Tip:",
@@ -1091,7 +1161,9 @@
       "clinicNameRequired": "Please enter a name for your clinic",
       "createWorkspace": "Failed to create workspace",
       "genericTitle": "Error",
-      "genericDescription": "There was a problem creating your setup"
+      "genericDescription": "We could not create your clinic. Check your connection and try again.",
+      "missingRequiredFields": "Fill in the required fields",
+      "clinicEmailInvalid": "Enter a valid email or leave the field empty"
     },
     "success": {
       "title": "✅ Setup completed!",
@@ -1195,7 +1267,8 @@
     "workspaces": "Workspaces",
     "clinics": "Clinics",
     "logout": "Logout",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "inbox": "Inbox"
   },
   "time": {
     "title": "Time Settings",
@@ -1637,7 +1710,8 @@
     "change_3": "Greater simplicity: one place to manage pricing",
     "change_4": "All your historical data is preserved",
     "go_to_services": "Go to Services",
-    "auto_redirect": "We will take you to Services in 5 seconds..."
+    "auto_redirect": "We will take you to Services in 5 seconds...",
+    "no_clinic_selected": "Choose a clinic first"
   },
   "services": {
     "title": "Services",
@@ -2132,7 +2206,8 @@
       "deleteWarning": "This action cannot be undone!",
       "deleteWarningText": "This will permanently delete the workspace and all its data.",
       "deleteConfirmInstructions": "Please type the workspace name to confirm:",
-      "deleteConfirmLabel": "Workspace name"
+      "deleteConfirmLabel": "Workspace name",
+      "selectWorkspaceFirst": "Choose a workspace first"
     },
     "team": {
       "title": "Team & Roles",
@@ -2172,6 +2247,11 @@
         "email": "Email",
         "currency": "Currency",
         "locale": "Region/Format"
+      },
+      "createTitle": "New clinic",
+      "editTitle": "Edit clinic",
+      "validation": {
+        "nameRequired": "Enter the clinic name"
       }
     },
     "marketing": {
@@ -2630,7 +2710,31 @@
       "no_clinic": "No clinic selected",
       "delete_placeholder": "DELETE",
       "data_kept": "Your team and its permissions, the name and contact details of the clinic, and the backups that already exist, for their 30 days, are kept.",
-      "not_allowed": "You are not allowed to empty this clinic."
+      "not_allowed": "You are not allowed to empty this clinic.",
+      "all_data": "All data",
+      "all_data_desc": "Deletes everything: clinics, patients, treatments, expenses and settings",
+      "assets": "Assets",
+      "assets_desc": "Equipment and its depreciation",
+      "completed": "Completed",
+      "confirm_message": "Are you sure you want to continue? This cannot be undone.",
+      "confirm_required": "Type DELETE ALL to confirm",
+      "delete_all_confirmation_text": "DELETE ALL",
+      "error": "The data could not be deleted",
+      "expenses": "Expenses",
+      "expenses_desc": "All recorded expenses",
+      "partial_success": "Only part of it was deleted",
+      "partial_success_detail": "Done: {success}. Failed: {errors}.",
+      "patients": "Patients",
+      "patients_desc": "Patients and their treatment history",
+      "select_options": "Choose at least one option",
+      "services": "Services",
+      "services_desc": "Service catalog and its supplies",
+      "success": "Data deleted",
+      "supplies": "Supplies",
+      "supplies_desc": "Supply inventory",
+      "treatments": "Treatments",
+      "treatments_desc": "All recorded treatments",
+      "unknown_error": "Unknown error"
     },
     "backup": "Backup & Restore",
     "fixedCostsDesc": "Recurring monthly expenses",
@@ -2712,7 +2816,7 @@
         "importErrorDetails": "{message}"
       }
     },
-    "securityInfoDesc": "Your account is protected with secure Supabase authentication",
+    "securityInfoDesc": "Your account is protected with secure sign-in",
     "dangerZone": "Danger Zone",
     "deleteAccount": "Delete Account",
     "deleteAccountTitle": "Delete account permanently?",
@@ -3579,7 +3683,7 @@
     "login_success": "Login successful",
     "logout_success": "Signed out successfully",
     "reset_email_sent": "Password reset email sent",
-    "passwords_dont_match": "Passwords don't match",
+    "passwords_dont_match": "Passwords do not match",
     "register_success": "Account created. Check your email for the verification code",
     "register": {
       "title": "Get Started",
@@ -3623,10 +3727,10 @@
     },
     "forgotPassword": {
       "title": "Forgot your password?",
-      "description": "Enter your email and we'll send you a reset link",
+      "description": "Enter your email and we will send you a message to change it",
       "emailLabel": "Email",
       "emailPlaceholder": "Enter your email",
-      "submit": "Send reset link",
+      "submit": "Send recovery email",
       "rememberPassword": "Remember your password?",
       "backToLogin": "Back to login",
       "emailSentTitle": "Email sent!",
@@ -3637,7 +3741,7 @@
       "title": "Confirm your account",
       "subtitle": "You're almost done creating your account",
       "successTitle": "We sent you a verification link",
-      "sentTo": "We've sent a verification link to {email}",
+      "sentTo": "We sent an email to {email}",
       "checkInbox": "Please check your inbox",
       "instructions": "Click the link in the email to activate your account and start using Laralis.",
       "whatToDo": "What to do now?",
@@ -3656,8 +3760,8 @@
       "resendSuccess": "Email resent successfully!",
       "resendError": "Error resending email. Please try again.",
       "resendAttempts": "Emails resent: {count}",
-      "enterCode": "Enter the code we emailed you",
-      "codePlaceholder": "123456",
+      "enterCode": "Enter the code from the email",
+      "codePlaceholder": "12345678",
       "verify": "Verify",
       "backToLogin": "Back to login",
       "needHelp": "Need help?",
@@ -3667,13 +3771,15 @@
       "issue3": "Some email providers may block automated emails",
       "issue4": "Make sure to click the link, not look for a code",
       "contactSupport": "If you continue having issues, contact us at",
-      "supportEmail": "support@laralis.com"
+      "supportEmail": "support@laralis.com",
+      "codeLabel": "Code",
+      "notReceived": "It can take a few minutes and end up in spam. If it does not arrive, sign in again with your email and password and we will send you another one. If that one does not arrive either, write to soporte@laralis.com."
     },
     "resetPassword": {
       "title": "New password",
       "description": "Enter your new password",
       "passwordLabel": "New password",
-      "passwordPlaceholder": "At least 6 characters",
+      "passwordPlaceholder": "At least 8 characters",
       "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Repeat your password",
       "submit": "Reset password",
@@ -3689,23 +3795,33 @@
       "redirecting": "Redirecting...",
       "updateError": "Error updating password",
       "linkExpiration": "Recovery links expire after 1 hour or when used.",
-      "enterCodeAndPassword": "Enter the code we emailed you and choose a new password.",
-      "codePlaceholder": "123456",
-      "passwordTooShort": "Password must be at least 6 characters",
-      "passwordsDontMatch": "Passwords don't match"
+      "enterCodeAndPassword": "Enter the code we sent to {email} and choose a new password.",
+      "codePlaceholder": "12345678",
+      "passwordTooShort": "The password must have at least 8 characters",
+      "passwordsDontMatch": "Passwords don't match",
+      "codeLabel": "Code",
+      "missingEmail": "To change your password, first ask for the code with your email.",
+      "askForCode": "Ask for the code",
+      "notReceived": "The code can take a few minutes and land in your spam folder. If it does not arrive, ask for another one. If that one does not arrive either, write to soporte@laralis.com.",
+      "askForAnother": "Ask for another code"
     },
     "errors": {
-      "invalidCredentials": "Invalid email or password",
+      "invalidCredentials": "The email or the password is not correct.",
       "weakPassword": "Password should be at least 6 characters",
-      "emailExists": "An account with this email already exists",
+      "emailExists": "There is already an account with this email. Sign in or recover your password.",
       "passwordMismatch": "Passwords don't match",
-      "signUpError": "Error creating account. Please try again",
-      "signInError": "Error signing in. Please try again",
-      "signOutError": "Error signing out",
+      "signUpError": "We could not finish your registration. If you already had an account with this email, sign in. If it is new, the email with your code was not sent: try again later or write to soporte@laralis.com.",
+      "signInError": "We could not sign you in. Check the email and the password. If you just created your account, the code we send by email still has to be confirmed.",
+      "signOutError": "We could not sign you out. Check your connection and try again.",
       "sessionError": "Session expired. Please sign in again",
-      "networkError": "Network error. Please check your connection",
+      "networkError": "There is no connection. Check your internet and try again.",
       "requiredField": "This field is required",
-      "invalidEmail": "Please enter a valid email address"
+      "invalidEmail": "Please enter a valid email address",
+      "tooManyAttempts": "There were several failed attempts in a row. Wait a few minutes and try again.",
+      "codeNotSent": "We could not send you the email with the code, and you cannot get in without it yet. Try again later or write to soporte@laralis.com.",
+      "invalidCode": "The code is not correct or has expired. Use the one in the last email you received.",
+      "resetError": "We could not send you the code. Check that it is the email of your account. If it is, try again later or write to soporte@laralis.com.",
+      "newPasswordError": "We could not change your password. The code may be wrong or expired. Ask for another one and try again."
     },
     "success": {
       "signUp": "Account created successfully! Please check your email for verification",
@@ -3742,14 +3858,20 @@
       "defaultPercentage80": "80",
       "deleteConfirm": "DELETE"
     },
-    "invalid": "Check this value"
+    "invalid": "Check this value",
+    "greaterThan": "It must be greater than {min}",
+    "lessThan": "It must be less than {max}",
+    "multipleOf": "It must be a multiple of {value}",
+    "minItems": "Add at least {min}",
+    "date": "Enter a valid date",
+    "tooLarge": "The number is too large"
   },
   "equilibrium": {
     "title": "Break-even Point",
     "subtitle": "Calculate minimum revenue needed to cover costs",
     "refresh": "Refresh",
     "fixed_costs": "Fixed Costs",
-    "monthly_fixed": "Monthly fixed expenses",
+    "monthly_fixed": "Monthly fixed costs with depreciation",
     "break_even": "Break-even Point",
     "minimum_revenue": "Minimum revenue required",
     "monthly_target": "Monthly Target",
@@ -3970,7 +4092,9 @@
     "integrated": "Integrated",
     "supply": "Supply",
     "asset": "Asset",
-    "expenses": "expenses",
+    "expenses": {
+      "title": "Expenses"
+    },
     "this_period": "this period",
     "planned": "Planned",
     "actual": "Actual",
@@ -4067,7 +4191,10 @@
         "details": "Details",
         "inventory": "Inventory"
       }
-    }
+    },
+    "expense_details": "Expense details",
+    "related_asset": "Related asset",
+    "vendor_information": "Vendor details"
   },
   "api": {
     "errors": {
@@ -4305,7 +4432,8 @@
       "duplicate": "The category {name} already exists",
       "not_found": "This category no longer exists",
       "unknown_type": "The category could not be saved"
-    }
+    },
+    "loadError": "Categories could not be loaded"
   },
   "export": {
     "pageTitle": "Export and import",
@@ -4645,7 +4773,8 @@
         "month": "This Month",
         "quarter": "Quarter",
         "year": "This Year",
-        "custom": "Custom"
+        "custom": "Custom",
+        "allTime": "All time"
       },
       "granularity": {
         "day": "Day",
@@ -5857,7 +5986,12 @@
       "title": "Invitation Declined",
       "description": "You've declined the invitation."
     },
-    "wrongEmail": "This invitation is for {email}. Sign in with that account to accept it."
+    "wrongEmail": "This invitation is for {email}. Sign in with that account to accept it.",
+    "notLoaded": {
+      "title": "We could not open the invitation",
+      "description": "Check your connection and try again."
+    },
+    "otherEmail": "This invitation is for {email}. Sign out and sign in with that email to accept it."
   },
   "permissions": {
     "locked": {
@@ -5919,6 +6053,10 @@
       "invite": "Invite",
       "edit_roles": "Change access",
       "remove": "Remove people"
+    },
+    "unknown": {
+      "title": "We could not check your permissions",
+      "description": "Check your connection and try again."
     }
   },
   "helpPage": {
@@ -5957,7 +6095,8 @@
           "title": "Register Your First Patient",
           "content": "Go to Patients and add your first patient. You only need a name and contact info. The history will fill in as you register treatments."
         },
-        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking."
+        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
+        "completed": "All set! You can start using Laralis."
       },
       "patients": {
         "title": "Managing Patients",
@@ -5965,23 +6104,23 @@
         "intro": "Laralis lets you maintain a complete record for each patient with their treatment history, payments, and clinical notes.",
         "addPatient": {
           "title": "Adding a Patient",
-          "content": "Go to Patients > Add Patient. Required fields are name and at least one contact (phone or email). You can add birth date, notes, and acquisition source."
+          "content": "Go to Patients > Add Patient. The required fields are first and last name. You can add phone, email, date of birth, notes and how they found you."
         },
         "patientHistory": {
           "title": "Viewing History",
-          "content": "Click on any patient to see their full record. You'll see all treatments, pending balance, and notes. You can edit their information at any time."
+          "content": "In the patient list, open the three-dot menu of the person and choose View to open their record, or Treatment History to see what has been done. From the same menu you can edit their information."
         },
         "pendingBalance": {
           "title": "Pending Balance",
           "content": "When a treatment isn't fully paid, it shows as pending balance. You can see the total pending for each patient and for the entire practice."
         },
         "acquisitionSource": {
-          "title": "Acquisition Source",
-          "content": "Recording how each patient found you helps measure your advertising ROI. You can create custom sources like 'Facebook', 'Referral', 'Google', etc."
+          "title": "How they found you",
+          "content": "Recording how each patient found you helps you measure what your advertising brings in. When you add them you choose between campaigns, referrals, social media or if they came on their own."
         },
         "export": {
           "title": "Exporting Data",
-          "content": "You can export the patient list to Excel from Settings > Export/Import. This is useful for backups or migration."
+          "content": "You can download a JSON file with the data of your workspace from Settings > Export and import. It works as a backup and to load them again."
         }
       },
       "finances": {
@@ -6011,33 +6150,25 @@
       },
       "shortcuts": {
         "title": "Keyboard Shortcuts",
-        "description": "Work faster with keyboard shortcuts",
-        "intro": "Learn these shortcuts to navigate Laralis without using the mouse and be more productive.",
-        "global": "Global Shortcuts",
-        "navigation": "Navigation",
-        "actions": "Actions",
+        "description": "Use Laralis without touching the mouse",
+        "intro": "With these keys you can fill in and save any form without using the mouse.",
+        "global": "On any screen",
         "shortcutsList": {
-          "search": "Open global search",
-          "newPatient": "New patient",
-          "newTreatment": "New treatment",
-          "dashboard": "Go to Dashboard",
-          "patients": "Go to Patients",
-          "treatments": "Go to Treatments",
-          "escape": "Close modal/cancel",
-          "save": "Save form",
-          "voiceAssistant": "Activate voice assistant"
-        },
-        "tip": "Tip: Press ? on any page to see available shortcuts."
+          "escape": "Close the open window or menu",
+          "save": "Save the form or press the chosen button",
+          "nextField": "Go to the next field or button",
+          "previousField": "Go back to the previous field or button"
+        }
       }
     },
     "faq": {
       "howToAddPatient": {
         "question": "How do I add a new patient?",
-        "answer": "Go to Patients and click 'Add Patient'. Fill in the name and at least one contact, then save."
+        "answer": "Go to Patients and click 'Add Patient'. Enter first and last name, and save."
       },
       "howToCreateTreatment": {
         "question": "How do I register a treatment?",
-        "answer": "Go to Treatments > New Treatment. Select patient, service, date and time. You can add notes and mark if it's paid."
+        "answer": "Go to Treatments > Add treatment. Select patient, service and date. You can add notes and mark if there is a pending balance."
       },
       "whatIsBreakEven": {
         "question": "What is the Break-Even Point?",
@@ -6045,7 +6176,7 @@
       },
       "howToTrackExpenses": {
         "question": "How do I track my expenses?",
-        "answer": "Go to Expenses > New Expense. Select category, enter amount and description. Expenses affect your break-even point."
+        "answer": "Go to Expenses > Register expense. Enter date and amount, and choose the category."
       },
       "howToUseMarketing": {
         "question": "How do I use the Marketing module?",
@@ -6081,7 +6212,7 @@
       },
       "canIExportData": {
         "question": "Can I export my data?",
-        "answer": "Yes. Go to Settings > Export/Import. You can export all your data in JSON format for backup or migration."
+        "answer": "Yes. Go to Settings > Export and import. You can download your data in JSON format for backup or migration."
       },
       "howToUseVoiceAssistant": {
         "question": "How do I use the voice assistant?",
@@ -6089,7 +6220,7 @@
       },
       "whatIfINeedHelp": {
         "question": "What if I need more help?",
-        "answer": "You can email us at soporte@laralis.com or use the live chat. We respond within 24 hours."
+        "answer": "You can write to soporte@laralis.com. We answer within 24 to 48 hours."
       }
     },
     "contact": {
@@ -6144,5 +6275,11 @@
     "forbidden": "You do not have permission to do this in this clinic.",
     "loadFailed": "Some data could not be loaded.",
     "retry": "Try again"
+  },
+  "marketing": {
+    "search_campaign": "Search campaign",
+    "no_campaigns_found": "No campaigns with that name",
+    "search_platform": "Search platform",
+    "no_platforms_found": "No platforms with that name"
   }
 }

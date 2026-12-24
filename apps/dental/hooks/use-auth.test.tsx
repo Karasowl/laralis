@@ -54,6 +54,9 @@ vi.mock('sonner', () => ({
 
 let useAuth: typeof import('./use-auth').useAuth
 
+const assign = vi.fn()
+const signedOut = () => new Response(null, { status: 401 })
+
 describe('useAuth in dual mode', () => {
   beforeAll(async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_BACKEND', 'dual')
@@ -63,6 +66,7 @@ describe('useAuth in dual mode', () => {
 
   afterAll(() => {
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -70,17 +74,21 @@ describe('useAuth in dual mode', () => {
     vi.useFakeTimers()
     vi.clearAllMocks()
     vi.stubGlobal('fetch', vi.fn())
-    mocks.convexSignIn.mockResolvedValue(undefined)
+    vi.stubGlobal('location', { search: '', assign })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    localStorage.clear()
+    mocks.convexSignIn.mockResolvedValue({ signingIn: true })
     mocks.convexSignOut.mockResolvedValue(undefined)
   })
 
   it('registers through Convex without creating a Supabase account', async () => {
+    mocks.convexSignIn.mockResolvedValueOnce({ signingIn: false })
     const { result } = renderHook(() => useAuth())
 
     let succeeded = false
     await act(async () => {
       succeeded = await result.current.register({
-        email: 'codex.qa@example.test',
+        email: ' Codex.QA@example.test',
         password: 'correct-horse',
         confirmPassword: 'correct-horse',
         firstName: 'Codex',
@@ -94,6 +102,7 @@ describe('useAuth in dual mode', () => {
       flow: 'signUp',
     }))
     expect(mocks.supabaseSignUp).not.toHaveBeenCalled()
+    expect(mocks.routerPush).toHaveBeenCalledWith('/auth/verify-email?email=codex.qa%40example.test')
   })
 
   it('logs a migrated user in through Convex without Supabase', async () => {
@@ -111,6 +120,42 @@ describe('useAuth in dual mode', () => {
     expect(mocks.convexSignIn).toHaveBeenCalledWith('password', expect.objectContaining({ flow: 'signIn' }))
     expect(mocks.supabaseSignIn).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
+    expect(assign).toHaveBeenCalledWith('/')
+    expect(result.current.loading).toBe(true)
+  })
+
+  it('opens the page the person wanted, but never one of another site', async () => {
+    const { result } = renderHook(() => useAuth())
+    const signIn = () => act(async () => { await result.current.login({ email: 'ana@example.test', password: 'correct-horse' }) })
+
+    vi.stubGlobal('location', { search: '?redirectTo=%2Finvite%2Fabc', assign })
+    await signIn()
+    expect(assign).toHaveBeenLastCalledWith('/invite/abc')
+
+    vi.stubGlobal('location', { search: '?redirectTo=https%3A%2F%2Fmalo.test', assign })
+    await signIn()
+    expect(assign).toHaveBeenLastCalledWith('/')
+  })
+
+  it('asks for the code when the account is not confirmed yet', async () => {
+    mocks.convexSignIn.mockResolvedValueOnce({ signingIn: false })
+    const { result } = renderHook(() => useAuth())
+
+    await act(async () => { await result.current.login({ email: 'nueva@example.test', password: 'correct-horse' }) })
+
+    expect(mocks.routerPush).toHaveBeenCalledWith('/auth/verify-email?email=nueva%40example.test')
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('finds an account saved in lowercase when the phone wrote a capital letter', async () => {
+    mocks.convexSignIn.mockRejectedValueOnce(new Error('InvalidAccountId'))
+    const { result } = renderHook(() => useAuth())
+
+    let succeeded = false
+    await act(async () => { succeeded = await result.current.login({ email: 'Ana@Example.test ', password: 'correct-horse' }) })
+
+    expect(succeeded).toBe(true)
+    expect(mocks.convexSignIn.mock.calls.map(([, params]) => params.email)).toEqual(['Ana@Example.test', 'ana@example.test'])
   })
 
   it('starts password reset in Convex without Supabase', async () => {
@@ -158,15 +203,35 @@ describe('useAuth in dual mode', () => {
   })
 
   it('logs out Convex sessions without waiting for Supabase', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }))
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(signedOut())
+    localStorage.setItem('selectedClinicName', 'Clínica de otra persona')
+    localStorage.setItem('laralis-theme', 'light')
     const { result } = renderHook(() => useAuth())
 
-    await act(async () => {
-      await result.current.logout()
-    })
+    let left = false
+    await act(async () => { left = await result.current.logout() })
 
+    expect(left).toBe(true)
     expect(mocks.convexSignOut).toHaveBeenCalledOnce()
     expect(fetch).toHaveBeenCalledWith('/api/auth/convex-logout', { method: 'POST' })
     expect(mocks.supabaseSignOut).not.toHaveBeenCalled()
+    expect(assign).toHaveBeenCalledWith('/auth/login')
+    expect(localStorage.getItem('selectedClinicName')).toBeNull()
+    expect(localStorage.getItem('laralis-theme')).toBe('light')
+  })
+
+  it.each([
+    ['there is no connection', () => Promise.reject(new TypeError('Failed to fetch')), 'errors.networkError'],
+    ['the server still knows the session', () => Promise.resolve(new Response('{}', { status: 200 })), 'errors.signOutError'],
+  ])('does not say the session is closed when %s', async (_reason, answer, message) => {
+    vi.mocked(fetch).mockImplementation(answer)
+    const { result } = renderHook(() => useAuth())
+
+    let left = true
+    await act(async () => { left = await result.current.logout() })
+
+    expect(left).toBe(false)
+    expect(assign).not.toHaveBeenCalled()
+    expect(mocks.toastError).toHaveBeenCalledWith(message)
   })
 })

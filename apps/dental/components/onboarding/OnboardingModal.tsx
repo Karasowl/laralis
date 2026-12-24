@@ -1,12 +1,11 @@
 'use client'
 
-import { useCallback } from 'react'
 import { SimpleModal } from '@/components/ui/form-modal'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { useAuth } from '@/hooks/use-auth'
 
 interface OnboardingModalProps {
   title: string
@@ -19,22 +18,6 @@ interface OnboardingModalProps {
   onPrevious: () => void
   onComplete: () => void
   children: React.ReactNode
-}
-
-const clearStoredProgress = () => {
-  try {
-    const removable: string[] = []
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i)
-      if (!key) continue
-      if (key === 'onboarding_progress' || key.startsWith('onboarding_progress:')) {
-        removable.push(key)
-      }
-    }
-    removable.forEach(key => window.localStorage.removeItem(key))
-  } catch {
-    // ignore storage errors
-  }
 }
 
 export function OnboardingModal({
@@ -50,45 +33,14 @@ export function OnboardingModal({
   children
 }: OnboardingModalProps) {
   const t = useTranslations('onboarding')
+  const { logout, loading: leaving } = useAuth()
 
-  const performCancellation = useCallback(() => {
-    clearStoredProgress()
-
-    try {
-      toast.success(t('actions.cancelled'))
-    } catch {
-      // ignore toast errors
-    }
-
-    window.location.href = '/setup/cancel'
-  }, [t])
-
-  const requestCancellation = useCallback(() => {
-    const title = t('actions.cancelConfirmTitle')
-    const message = `${title}\n\n${t('actions.cancelConfirmDescription')}`
-    const confirmed = window.confirm(message)
-    if (!confirmed) {
-      return
-    }
-
-    performCancellation()
-  }, [performCancellation, t])
-
-  // IMPORTANTE: NO cerrar el modal automáticamente al hacer clic fuera.
-  // El modal solo debe cerrarse cuando el usuario hace clic explícitamente en:
-  // 1. El botón "Cerrar sesión" (primer paso)
-  // 2. Completar el onboarding
-  // NO debe cerrarse al hacer clic en el backdrop/fondo.
-  const handleOpenChange = (open: boolean) => {
-    // No hacer nada - el modal está siempre abierto durante el onboarding
-    // El cierre se maneja explícitamente con los botones
-    return
-  }
   const leftButton = isFirstStep ? (
     <Button
       type="button"
       variant="outline"
-      onClick={requestCancellation}
+      onClick={logout}
+      disabled={leaving}
       className="w-full sm:w-auto"
       data-testid="onboarding-cancel"
     >
@@ -99,6 +51,7 @@ export function OnboardingModal({
       type="button"
       variant="outline"
       onClick={onPrevious}
+      disabled={loading}
       className="w-full sm:w-auto"
       data-testid="onboarding-previous"
     >
@@ -109,18 +62,17 @@ export function OnboardingModal({
 
   const rightButton = !isLastStep ? (
     <Button
-      type="button"
-      onClick={onNext}
+      type="submit"
+      disabled={loading}
       className="w-full sm:w-auto"
       data-testid="onboarding-next"
     >
-      {t('actions.next')}
-      <ChevronRight className="h-4 w-4 ml-2" />
+      {loading ? t('actions.creating') : t('actions.next')}
+      {loading ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4 ml-2" />}
     </Button>
   ) : (
     <Button
-      type="button"
-      onClick={onComplete}
+      type="submit"
       disabled={loading}
       className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
       data-testid="onboarding-complete"
@@ -133,12 +85,24 @@ export function OnboardingModal({
   return (
     <SimpleModal
       open
-      onOpenChange={handleOpenChange}
+      // There is nothing behind it: the way out is "Sign out"
+      onOpenChange={() => {}}
+      canClose={false}
       title={title}
       description={description}
       maxWidth="lg"
     >
-      <div className="flex min-h-full flex-col gap-6 pb-4" data-testid="onboarding-modal">
+      <form
+        noValidate
+        // With the keyboard open, the field being written stays above the buttons
+        className="flex min-h-full flex-col gap-6 pb-4 [&_input]:scroll-mb-40 [&_textarea]:scroll-mb-40"
+        data-testid="onboarding-modal"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (isLastStep) onComplete()
+          else onNext()
+        }}
+      >
         <div className="pt-2">
           <Progress value={progress} className="w-full" />
         </div>
@@ -153,7 +117,7 @@ export function OnboardingModal({
             {rightButton}
           </div>
         </div>
-      </div>
+      </form>
     </SimpleModal>
   )
 }

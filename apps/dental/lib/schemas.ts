@@ -107,7 +107,7 @@ export const patientSourceSchema = z.object({
 
 // ==================== SERVICE SCHEMAS ====================
 export const serviceSchema = z.object({
-  name: z.string().min(1, 'Service name is required'),
+  name: z.string().min(1),
   category: z.string().default('otros'),
   est_minutes: z.number().min(1).max(1440), // Min 1 minute, max 24 hours (physical day limit)
   base_price_cents: z.number().min(0),

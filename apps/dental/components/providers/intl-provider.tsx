@@ -1,12 +1,23 @@
 'use client';
 
-import { NextIntlClientProvider } from 'next-intl';
-import { ReactNode } from 'react';
+import { NextIntlClientProvider, useTranslations } from 'next-intl';
+import { ReactNode, useEffect } from 'react';
 
 interface IntlProviderProps {
   messages: any;
   locale: string;
   children: ReactNode;
+}
+
+/** The errors of the forms speak the language of the person. Loaded apart: a page without forms does not need it. */
+function FormMessages() {
+  const t = useTranslations('validation');
+
+  useEffect(() => {
+    void import('./zod-messages').then(({ applyZodMessages }) => applyZodMessages(t));
+  }, [t]);
+
+  return null;
 }
 
 export function IntlProvider({ messages, locale, children }: IntlProviderProps) {
@@ -26,6 +37,7 @@ export function IntlProvider({ messages, locale, children }: IntlProviderProps) 
         console.error(error);
       }}
     >
+      <FormMessages />
       {children}
     </NextIntlClientProvider>
   );

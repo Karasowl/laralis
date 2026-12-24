@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Input } from '@/components/ui/input';
 import { Search, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 interface SearchInputProps {
@@ -22,7 +23,7 @@ export function SearchInput({
   value: controlledValue,
   onChange,
   onSearch,
-  placeholder = 'Search...',
+  placeholder,
   debounceMs = 300,
   className,
   containerClassName,
@@ -30,6 +31,7 @@ export function SearchInput({
   autoFocus = false,
   disabled = false,
 }: SearchInputProps) {
+  const t = useTranslations('common');
   const [internalValue, setInternalValue] = React.useState('');
   const value = controlledValue ?? internalValue;
   const debounceTimerRef = React.useRef<NodeJS.Timeout>();
@@ -75,7 +77,8 @@ export function SearchInput({
         type="text"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? `${t('search')}...`}
+        aria-label={placeholder ?? t('search')}
         className={cn('pl-10 pr-10', className)}
         autoFocus={autoFocus}
         disabled={disabled}
@@ -84,8 +87,8 @@ export function SearchInput({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Clear search"
+          className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+          aria-label={t('clearSearch')}
         >
           <X className="h-4 w-4" />
         </button>

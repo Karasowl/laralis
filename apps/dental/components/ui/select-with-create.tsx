@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Check, ChevronDown, Plus, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, matchesSearch } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -62,6 +62,8 @@ interface CreateField {
   options?: SelectOption[];
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function SelectWithCreate({
   options,
   value,
@@ -75,15 +77,15 @@ export function SelectWithCreate({
   createLabel,
   createDialogTitle,
   createDialogDescription,
-  createFields = [{ name: 'name', label: 'Name', required: true }],
+  createFields = [],
   onCreateSubmit,
-  entityName = 'item',
+  entityName = '',
   createMode = 'default',
   onCreatedOption,
 }: SelectWithCreateProps) {
   const t = useTranslations();
   const tCommon = useTranslations('common');
-  const SIGNATURE = 'SelectWithCreate::v5.0.0';
+  const formId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
@@ -94,13 +96,6 @@ export function SelectWithCreate({
   const [formData, setFormData] = React.useState<Record<string, any>>({});
   const [localOptions, setLocalOptions] = React.useState<SelectOption[]>([]);
 
-  // Debug/version marker (helps verify HMR picked latest build)
-  React.useEffect(() => {
-    try {
-      console.log(`[%s] mount @ %s | entity=%s | canCreate=%s`, SIGNATURE, new Date().toISOString(), entityName, String(canCreate))
-    } catch {}
-  }, [])
-
   const computedOptions = React.useMemo(() => {
     const map = new Map<string, SelectOption>();
     [...localOptions, ...options].forEach(opt => { if (!map.has(opt.value)) map.set(opt.value, opt) })
@@ -109,35 +104,35 @@ export function SelectWithCreate({
   const currentValue = value ?? ''
   const selectedOption = computedOptions.find((option) => option.value === currentValue)
 
+  const emptyLabel = placeholder || tCommon('select')
+
   const filteredOptions = React.useMemo(() => {
     if (!search) return computedOptions;
-    
-    const searchLower = search.toLowerCase();
-    return computedOptions.filter((option) =>
-      option.label.toLowerCase().includes(searchLower)
-    );
+    return computedOptions.filter((option) => matchesSearch(option.label, search));
   }, [computedOptions, search]);
+
+  // A search left behind would hide options the next time the list opens
+  const handleOpenChange = React.useCallback((next: boolean) => {
+    setOpen(next)
+    if (!next) setSearch('')
+  }, [])
 
   const handleCreateClick = React.useCallback(() => {
     // Cerrar popover primero para evitar superposición Popover+Dialog
-    setOpen(false)
+    handleOpenChange(false)
     setFormData({})
-    setSearch('')
     // Abrir modal en el siguiente tick para que Radix haga unmount limpio
-    setTimeout(() => {
-      try { console.log('[SelectWithCreate] opening create modal for', entityName) } catch {}
-      setCreateModalOpen(true)
-    }, 0)
-  }, [])
+    setTimeout(() => setCreateModalOpen(true), 0)
+  }, [handleOpenChange])
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!onCreateSubmit) return;
 
-    // Validación básica
+    // Validación básica. Solo espacios es lo mismo que vacío
     for (const field of createFields) {
-      if (field.required && !formData[field.name]) {
+      if (field.required && !String(formData[field.name] ?? '').trim()) {
         toast.error(t('validation.required', { field: field.label }));
         return;
       }
@@ -156,7 +151,7 @@ export function SelectWithCreate({
       onValueChange(newOption.value);
       try { onCreatedOption?.(newOption) } catch {}
       setCreateModalOpen(false);
-      toast.success(tCommon('createSuccess', { entity: entityName }));
+      toast.success(tCommon('createSuccess', { entity: capitalize(entityName) }));
     } catch (error) {
       console.error('Error creating item:', error);
       toast.error(tCommon('createError', { entity: entityName }));
@@ -171,42 +166,41 @@ export function SelectWithCreate({
 
   return (
     <>
-      {!createModalOpen && (
-      <Popover open={open} onOpenChange={setOpen} modal>
+      <Popover open={open} onOpenChange={handleOpenChange} modal>
         <PopoverTrigger asChild>
           <Button
+            type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            // The name also says what is chosen, or a screen reader would never read it
+            aria-label={selectedOption ? `${emptyLabel}: ${selectedOption.label}` : emptyLabel}
             className={cn(
-              'w-full justify-between font-normal',
+              'w-full justify-between px-3 font-normal sm:h-12',
               !currentValue && 'text-muted-foreground',
               className
             )}
             disabled={disabled}
           >
-            {selectedOption ? selectedOption.label : (placeholder || tCommon('select'))}
+            <span className="truncate">{selectedOption ? selectedOption.label : emptyLabel}</span>
             <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-full p-0 min-w-[var(--radix-popover-trigger-width)] max-w-[90vw] sm:max-w-[400px]"
+          // The list is what gives up room: the search and "create" are always on screen
+          className="flex w-full min-w-[var(--radix-popover-trigger-width)] max-w-[90vw] flex-col overflow-hidden p-0 sm:max-w-[400px]"
           align="start"
           data-allow-interact-outside
           sideOffset={4}
         >
-          <Command shouldFilter={false}>
+          <Command shouldFilter={false} className="h-auto min-h-0 flex-1">
             <CommandInput
               placeholder={searchPlaceholder || tCommon('search')}
               value={search}
-              onValueChange={(value) => {
-                // Handle both string and event cases
-                const stringValue = typeof value === 'string' ? value : value?.target?.value || ''
-                setSearch(stringValue)
-              }}
+              onValueChange={setSearch}
               className="h-12 text-base sm:h-10 sm:text-sm"
             />
-            <CommandList className="max-h-[50vh] sm:max-h-[400px] overflow-y-auto">
+            <CommandList className="min-h-0 max-h-[50vh] flex-1 overscroll-contain sm:max-h-[400px]">
               <CommandEmpty>
                 {emptyText || tCommon('noResults')}
               </CommandEmpty>
@@ -215,16 +209,9 @@ export function SelectWithCreate({
                   <CommandItem
                     key={option.value}
                     value={option.value}
-                    onSelect={(currentValue) => {
-                      try { console.log(`[${SIGNATURE}] onSelect ->`, option.value, '| label=', option.label) } catch {}
-                      try {
-                        setLocalOptions(prev => (prev.some(p => p.value === option.value) ? prev : [option, ...prev]))
-                      } catch {}
-                      // Set pending value for immediate UI, then propagate
-                      const nextValue = option.value
-                      onValueChange(nextValue)
-                      setSearch('') // Clear search after selection
-                      setOpen(false);
+                    onSelect={() => {
+                      onValueChange(option.value)
+                      handleOpenChange(false)
                     }}
                     className="py-4 px-4 cursor-pointer aria-selected:bg-accent aria-selected:text-accent-foreground sm:py-3 min-h-[44px]"
                   >
@@ -244,31 +231,12 @@ export function SelectWithCreate({
           {/* Opción para crear nuevo - Fuera del Command para evitar el cierre automático */
           }
           {canCreate && onCreateSubmit && (
-            <div className="border-t p-2">
+            <div className="flex-shrink-0 border-t p-2">
               <button
                 type="button"
-                role="menuitem"
                 className="flex w-full items-center gap-3 rounded-md px-4 py-3 text-sm text-primary font-medium hover:bg-accent hover:text-accent-foreground active:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer select-none"
                 data-cy="select-create-new"
-                title={createLabel || tCommon('createNew', { entity: entityName })}
-                onPointerDown={(e) => {
-                  // Evita que el click cierre el modal padre y abre el diálogo explícitamente
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleCreateClick();
-                }}
-                // Use pointer events; avoid touchstart to prevent passive listener warning
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleCreateClick();
-                  }
-                }}
+                onClick={handleCreateClick}
               >
                 <Plus className="h-5 w-5 shrink-0" />
                 <span>{createLabel || tCommon('createNew', { entity: entityName })}</span>
@@ -277,14 +245,12 @@ export function SelectWithCreate({
           )}
         </PopoverContent>
       </Popover>
-      )}
 
       {/* Modal de creación: mismo patrón FormModal/MobileModal que el resto */}
       {createMode === 'serviceWizard' ? (
         <FormModal
           open={createModalOpen}
           onOpenChange={(open) => {
-            try { console.log('[SelectWithCreate] create modal onOpenChange:', open) } catch {}
             if (open) setCreateModalKey((k) => k + 1)
             setCreateModalOpen(open)
           }}
@@ -318,7 +284,6 @@ export function SelectWithCreate({
         <FormModal
           open={createModalOpen}
           onOpenChange={(open) => {
-            try { console.log('[SelectWithCreate] create modal onOpenChange:', open) } catch {}
             if (open) setCreateModalKey((k) => k + 1)
             setCreateModalOpen(open)
           }}
@@ -332,14 +297,14 @@ export function SelectWithCreate({
           <div className="grid gap-4 py-2 sm:py-4">
             {createFields.map((field) => (
               <div key={field.name} className="grid gap-2">
-                <Label htmlFor={field.name}>
+                <Label htmlFor={`${formId}-${field.name}`}>
                   {field.label}
-                  {field.required && <span className="text-red-500 ml-1">*</span>}
+                  {field.required && <span className="text-destructive ml-1" aria-hidden="true">*</span>}
                 </Label>
 
                 {field.type === 'textarea' ? (
                   <textarea
-                    id={field.name}
+                    id={`${formId}-${field.name}`}
                     className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     placeholder={field.placeholder}
                     value={formData[field.name] || ''}
@@ -348,7 +313,7 @@ export function SelectWithCreate({
                   />
                 ) : field.type === 'select' && field.options ? (
                   <select
-                    id={field.name}
+                    id={`${formId}-${field.name}`}
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     value={formData[field.name] || ''}
                     onChange={(e) => handleFieldChange(field.name, e.target.value)}
@@ -363,7 +328,7 @@ export function SelectWithCreate({
                   </select>
                 ) : (
                   <Input
-                    id={field.name}
+                    id={`${formId}-${field.name}`}
                     type={field.type || 'text'}
                     placeholder={field.placeholder}
                     value={formData[field.name] || ''}

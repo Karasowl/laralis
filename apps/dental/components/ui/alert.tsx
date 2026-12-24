@@ -25,7 +25,8 @@ const Alert = React.forwardRef<
 >(({ className, variant, ...props }, ref) => (
   <div
     ref={ref}
-    role="alert"
+    // A tip does not interrupt what a screen reader is saying. A problem does
+    role={variant === 'destructive' ? 'alert' : 'status'}
     className={cn(alertVariants({ variant }), className)}
     {...props}
   />

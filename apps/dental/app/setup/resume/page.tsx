@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Loading } from '@/components/ui/loading'
+import { usePageTitle } from '@/components/ui/page-title'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/hooks/use-auth'
 import { toast } from 'sonner'
 
 type LifecycleAction = 'resume_setup' | 'archive' | 'delete_incomplete'
@@ -19,7 +21,9 @@ export default function ResumeSetupPage() {
   const router = useRouter()
   const locale = useLocale()
   const t = useTranslations('setupResume')
-  const { workspaces, loading, refreshWorkspaces, signOut } = useWorkspace()
+  const { workspaces, loading, refreshWorkspaces } = useWorkspace()
+  const { logout, loading: leaving } = useAuth()
+  usePageTitle(t('title'))
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const activeWorkspace = useMemo(
@@ -106,7 +110,7 @@ export default function ResumeSetupPage() {
             <h1 className="text-2xl font-semibold tracking-normal text-foreground">{t('title')}</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t('subtitle')}</p>
           </div>
-          <Button variant="outline" onClick={signOut} className="w-full sm:w-auto">
+          <Button variant="outline" onClick={logout} disabled={leaving} className="w-full sm:w-auto">
             <LogOut className="mr-2 h-4 w-4" />
             {t('logout')}
           </Button>
@@ -150,24 +154,16 @@ export default function ResumeSetupPage() {
                         </CardDescription>
                       </div>
                       <Badge variant={status === 'expired' ? 'secondary' : 'outline'}>
-                        {t('statusLabel')}: {status}
+                        {t('statusLabel')}: {t(status === 'expired' ? 'statusExpired' : 'statusDraft')}
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <div>
-                        <span className="font-medium text-foreground">{t('workspaceLabel')}:</span>{' '}
-                        <span data-testid="setup-resume-workspace-id">{workspace.id}</span>
-                      </div>
-                      {workspace.delete_after && (
-                        <div>
-                          <span className="font-medium text-foreground">{t('deleteAfterLabel')}:</span>{' '}
-                          <span data-testid="setup-resume-delete-after">{formatDate(workspace.delete_after)}</span>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
+                  {workspace.delete_after && (
+                    <CardContent className="text-sm text-muted-foreground">
+                      <span className="font-medium text-foreground">{t('deleteAfterLabel')}:</span>{' '}
+                      <span data-testid="setup-resume-delete-after">{formatDate(workspace.delete_after)}</span>
+                    </CardContent>
+                  )}
                   <CardFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                     <Button
                       data-testid="setup-resume-continue"

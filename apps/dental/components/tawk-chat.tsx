@@ -1,6 +1,13 @@
 'use client'
 
-import TawkMessengerReact from '@tawk.to/tawk-messenger-react'
+import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
+
+// Only downloaded where the chat is configured
+const TawkMessenger = dynamic<{ propertyId: string; widgetId: string }>(
+  () => import('@tawk.to/tawk-messenger-react'),
+  { ssr: false }
+)
 
 /**
  * Tawk.to Chat Widget
@@ -16,13 +23,16 @@ export function TawkChat() {
   const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID
   const widgetId = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID
 
+  // Patients who book would be writing to the support of Laralis, not to their clinic
+  const isPublicBooking = usePathname()?.startsWith('/book')
+
   // Don't render if not configured
-  if (!propertyId || !widgetId) {
+  if (!propertyId || !widgetId || isPublicBooking) {
     return null
   }
 
   return (
-    <TawkMessengerReact
+    <TawkMessenger
       propertyId={propertyId}
       widgetId={widgetId}
     />

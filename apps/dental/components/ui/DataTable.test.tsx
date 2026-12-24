@@ -53,7 +53,7 @@ describe('DataTable sticky actions', () => {
     expect(screen.getByText('1 / 5')).not.toBeNull()
     expect(document.querySelectorAll('tbody tr')).toHaveLength(25)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'nextPage' }))
 
     expect(screen.queryByText('Patient 1')).toBeNull()
     expect(screen.getByText('Patient 26')).not.toBeNull()
@@ -112,8 +112,51 @@ describe('DataTable sticky actions', () => {
 
     expect(screen.getByText('475')).not.toBeNull()
     expect(document.querySelectorAll('tbody tr')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'nextPage' }))
     expect(onPageChange).toHaveBeenCalledWith(2)
+  })
+
+  it('sorts with the keyboard and tells the direction to screen readers', () => {
+    render(
+      <DataTable
+        data={[
+          { id: '1', patient: 'Zoe', total: '-' },
+          { id: '2', patient: 'Ángel', total: '-' },
+          { id: '3', patient: 'Beatriz', total: '-' },
+        ]}
+        columns={[
+          { key: 'patient', label: 'Patient' },
+          { key: 'computed', label: 'Computed', render: () => 'x' },
+        ]}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Patient' }))
+
+    expect(Array.from(document.querySelectorAll('tbody tr')).map((row) => row.children[1].textContent)).toEqual([
+      'Ángel', 'Beatriz', 'Zoe',
+    ])
+    expect(screen.getByRole('columnheader', { name: 'Patient' }).getAttribute('aria-sort')).toBe('ascending')
+    expect(screen.queryByRole('button', { name: 'Computed' })).toBeNull()
+  })
+
+  it('says that the search found nothing instead of saying that there are no records', () => {
+    render(
+      <DataTable
+        data={[{ id: '1', patient: 'José' }]}
+        columns={[{ key: 'patient', label: 'Patient' }]}
+        searchKey="patient"
+        emptyState={{ title: 'No patients yet' }}
+      />
+    )
+
+    const search = screen.getByRole('textbox', { name: 'search' })
+    fireEvent.change(search, { target: { value: 'jose' } })
+    expect(screen.getByText('José')).not.toBeNull()
+
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.getByText('noResults')).not.toBeNull()
+    expect(screen.queryByText('No patients yet')).toBeNull()
   })
 
   it('reserves the mobile floating-assistant area beside pagination', () => {

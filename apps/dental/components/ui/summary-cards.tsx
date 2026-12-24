@@ -32,8 +32,8 @@ interface SummaryCardsProps {
 const colorClasses = {
   default: '',
   primary: 'text-primary',
-  success: 'text-green-600 dark:text-green-400',
-  warning: 'text-yellow-600 dark:text-yellow-400',
+  success: 'text-green-700 dark:text-green-400',
+  warning: 'text-yellow-700 dark:text-yellow-400',
   danger: 'text-red-600 dark:text-red-400',
   info: 'text-primary dark:text-primary/80',
 };
@@ -42,9 +42,10 @@ const columnClasses = {
   1: 'grid-cols-1',
   2: 'grid-cols-1 sm:grid-cols-2',
   3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5',
-  6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+  // Next to the menu, a small laptop has no room for more columns without cutting the amounts
+  4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
+  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-5',
+  6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1700px]:grid-cols-6',
 };
 
 export function SummaryCards({
@@ -91,7 +92,16 @@ export function SummaryCard({
         isClickable && 'cursor-pointer hover:shadow-md hover:scale-[1.02]',
         className
       )}
-      onClick={onClick}
+      {...(isClickable && {
+        role: 'button',
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (event: React.KeyboardEvent) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          onClick()
+        },
+      })}
     >
       <div className="space-y-2">
         {/* Header with icon */}
@@ -120,7 +130,8 @@ export function SummaryCard({
         {/* Value */}
         <div className={cn(
           'text-lg sm:text-xl lg:text-2xl font-semibold tabular-nums',
-          'overflow-hidden text-ellipsis',
+          // An amount never loses digits: when it does not fit it goes on below
+          '[overflow-wrap:anywhere]',
           colorClasses[color]
         )}>
           {value}
@@ -137,7 +148,7 @@ export function SummaryCard({
                 <span
                   className={cn(
                     'text-xs font-medium',
-                    trend.isPositive ? 'text-green-600' : 'text-red-600'
+                    trend.isPositive ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                   )}
                 >
                   {trend.isPositive ? '↑' : '↓'} {trend.value}%

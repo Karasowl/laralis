@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   format,
@@ -39,6 +40,7 @@ export function Calendar({
   className,
   numberOfMonths = 1,
 }: CalendarProps) {
+  const t = useTranslations('filters')
   const [currentMonth, setCurrentMonth] = React.useState(() => {
     if (mode === 'range') {
       const range = selected as { from?: Date; to?: Date } | undefined
@@ -141,6 +143,8 @@ export function Calendar({
             <Button
               variant="ghost"
               size="icon"
+              type="button"
+              aria-label={t('previousMonth')}
               className="h-7 w-7"
               onClick={handlePrevMonth}
             >
@@ -156,6 +160,8 @@ export function Calendar({
             <Button
               variant="ghost"
               size="icon"
+              type="button"
+              aria-label={t('nextMonth')}
               className="h-7 w-7"
               onClick={handleNextMonth}
             >
@@ -196,12 +202,15 @@ export function Calendar({
                   type="button"
                   disabled={isDisabled}
                   onClick={() => handleDateClick(date)}
+                  aria-label={format(date, 'PPPP', { locale: dateLocale })}
+                  aria-pressed={Boolean(isSelected || inRange)}
+                  aria-current={isToday ? 'date' : undefined}
                   onMouseEnter={() => mode === 'range' && setHoverDate(date)}
                   onMouseLeave={() => mode === 'range' && setHoverDate(null)}
                   className={cn(
-                    'h-9 w-full text-sm font-normal transition-colors relative',
+                    'h-9 w-full text-sm font-normal transition-colors relative touch:h-11',
                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    !isCurrentMonth && 'text-muted-foreground/40',
+                    !isCurrentMonth && 'text-muted-foreground',
                     isCurrentMonth && 'hover:bg-accent',
                     isToday && !isSelected && 'bg-accent text-accent-foreground',
                     isSelected && 'bg-primary text-primary-foreground hover:bg-primary/90',

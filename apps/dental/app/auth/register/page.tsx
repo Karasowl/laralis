@@ -1,13 +1,14 @@
 'use client'
 
 import React, { useEffect, useMemo } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
+import { withRedirect } from '@/components/auth/safe-redirect'
 import { InputField } from '@/components/ui/form-field'
 import { useAuth } from '@/hooks/use-auth'
 import { Mail, Lock, User, Check } from 'lucide-react'
@@ -90,13 +91,13 @@ const PasswordStrength = React.memo(function PasswordStrength({ password }: { pa
 export default function RegisterPage() {
   const t = useTranslations('auth.register')
   const tValidation = useTranslations('validation')
-  const router = useRouter()
+  const wantedPage = useSearchParams().get('redirectTo')
   const { register, loading, error, clearError } = useAuth()
 
   // Create schema with translated messages
   const registerSchema = z.object({
-    firstName: z.string().min(2, tValidation('required')),
-    lastName: z.string().min(2, tValidation('required')),
+    firstName: z.string().trim().min(2, tValidation('required')),
+    lastName: z.string().trim().min(2, tValidation('required')),
     email: z.string().email(tValidation('email')),
     password: z.string()
       .min(8, tValidation('passwordMinLength8'))
@@ -114,14 +115,7 @@ export default function RegisterPage() {
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-      acceptTerms: false
-    },
+    // Without starting values: they would erase what was written before the page was awake
     mode: 'onBlur', // PERFORMANCE: Validate only on blur
   })
 
@@ -135,18 +129,14 @@ export default function RegisterPage() {
   }, [form, clearError])
 
   const onSubmit = async (data: RegisterFormData) => {
-    const success = await register({
+    // When it works, the hook opens the page to confirm the email
+    await register({
       email: data.email,
       password: data.password,
       confirmPassword: data.confirmPassword,
       firstName: data.firstName,
       lastName: data.lastName
     })
-
-    // The register function will handle the redirect to verify-email page
-    // if (success) {
-    //   router.push('/auth/verify-email')
-    // }
   }
 
   return (
@@ -161,122 +151,89 @@ export default function RegisterPage() {
         footer={{
           text: t('haveAccount'),
           linkText: t('signIn'),
-          linkHref: '/auth/login'
+          linkHref: withRedirect('/auth/login', wantedPage)
         }}
         error={error}
       >
         <div className="space-y-3 sm:space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
-            <div className="relative">
-              <User className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-              <InputField
-                type="text"
-                label={t('firstName')}
-                placeholder={t('firstNamePlaceholder')}
-                value={form.watch('firstName')}
-                onChange={(e) => {
-                  const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                  form.setValue('firstName', val as string)
-                }}
-                error={form.formState.errors.firstName?.message}
-                className="pl-10"
-                required
-              />
-            </div>
-
-            <div className="relative">
-              <User className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-              <InputField
-                type="text"
-                label={t('lastName')}
-                placeholder={t('lastNamePlaceholder')}
-                value={form.watch('lastName')}
-                onChange={(e) => {
-                  const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                  form.setValue('lastName', val as string)
-                }}
-                error={form.formState.errors.lastName?.message}
-                className="pl-10"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="relative">
-            <Mail className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
             <InputField
-              type="email"
-              label={t('email')}
-              placeholder={t('emailPlaceholder')}
-              value={form.watch('email')}
-              onChange={(e) => {
-                const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                form.setValue('email', val as string)
-              }}
-              error={form.formState.errors.email?.message}
-              className="pl-10"
+              label={t('firstName')}
+              placeholder={t('firstNamePlaceholder')}
+              icon={<User />}
+              autoComplete="given-name"
+              {...form.register('firstName')}
+              error={form.formState.errors.firstName?.message}
+              required
+            />
+
+            <InputField
+              label={t('lastName')}
+              placeholder={t('lastNamePlaceholder')}
+              icon={<User />}
+              autoComplete="family-name"
+              {...form.register('lastName')}
+              error={form.formState.errors.lastName?.message}
               required
             />
           </div>
 
+          <InputField
+            type="email"
+            label={t('email')}
+            placeholder={t('emailPlaceholder')}
+            icon={<Mail />}
+            autoComplete="email"
+            {...form.register('email')}
+            error={form.formState.errors.email?.message}
+            required
+          />
+
           <div className="space-y-2">
-            <div className="relative">
-              <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-              <InputField
-                type="password"
-                label={t('password')}
-                placeholder={t('passwordPlaceholder')}
-                value={form.watch('password')}
-                onChange={(e) => {
-                  const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                  form.setValue('password', val as string)
-                }}
-                error={form.formState.errors.password?.message}
-                className="pl-10"
-                required
-              />
-            </div>
+            <InputField
+              type="password"
+              label={t('password')}
+              placeholder={t('passwordPlaceholder')}
+              icon={<Lock />}
+              autoComplete="new-password"
+              {...form.register('password')}
+              error={form.formState.errors.password?.message}
+              required
+            />
             <PasswordStrength password={password} />
           </div>
 
-          <div className="relative">
-            <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <InputField
-              type="password"
-              label={t('confirmPassword')}
-              placeholder={t('confirmPasswordPlaceholder')}
-              value={form.watch('confirmPassword')}
-              onChange={(e) => {
-                const val = typeof e === 'object' && 'target' in e ? e.target.value : e
-                form.setValue('confirmPassword', val as string)
-              }}
-              error={form.formState.errors.confirmPassword?.message}
-              className="pl-10"
-              required
-            />
-          </div>
+          <InputField
+            type="password"
+            label={t('confirmPassword')}
+            placeholder={t('confirmPasswordPlaceholder')}
+            icon={<Lock />}
+            autoComplete="new-password"
+            {...form.register('confirmPassword')}
+            error={form.formState.errors.confirmPassword?.message}
+            required
+          />
 
           <div className="space-y-2">
-            <label className="flex items-start space-x-2">
+            <label className="flex items-start space-x-2 touch:py-2.5">
               <input
                 type="checkbox"
-                className="rounded mt-0.5 h-4 w-4"
-                checked={form.watch('acceptTerms')}
-                onChange={(e) => form.setValue('acceptTerms', e.target.checked)}
+                className="mt-0.5 h-4 w-4 flex-shrink-0 rounded"
+                {...form.register('acceptTerms')}
               />
               <span className="text-xs sm:text-sm text-muted-foreground">
                 {t('agreeToTerms')}{' '}
-                <a href="/terms" className="text-primary hover:underline">
+                <a href="/terms" target="_blank" rel="noopener" className="text-primary hover:underline">
                   {t('termsOfService')}
                 </a>{' '}
                 {t('and')}{' '}
-                <a href="/privacy" className="text-primary hover:underline">
+                <a href="/privacy" target="_blank" rel="noopener" className="text-primary hover:underline">
                   {t('privacyPolicy')}
                 </a>
               </span>
             </label>
             {form.formState.errors.acceptTerms && (
-              <p className="text-xs text-destructive">{form.formState.errors.acceptTerms.message}</p>
+              <p role="alert" className="text-sm text-destructive">{form.formState.errors.acceptTerms.message}</p>
             )}
           </div>
         </div>

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { UseFormReturn } from 'react-hook-form'
 import { Loader2 } from 'lucide-react'
+import { usePageTitle } from '@/components/ui/page-title'
+import { useMounted } from '@/components/layouts/use-frame-state'
 import Link from 'next/link'
 
 interface AuthFormProps {
@@ -35,6 +37,10 @@ export function AuthForm({
   footer,
   error
 }: AuthFormProps) {
+  usePageTitle(title)
+  // Until the page is awake the browser would send the form on its own, with the password in the address
+  const awake = useMounted()
+
   return (
     <div className="w-full">
       <div className="space-y-1 sm:space-y-2 mb-4 sm:mb-6">
@@ -45,9 +51,9 @@ export function AuthForm({
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+        <form noValidate method="post" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           {error && (
-            <div className="p-2.5 sm:p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+            <div role="alert" className="p-2.5 sm:p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
               <p className="text-xs sm:text-sm text-destructive">{error}</p>
             </div>
           )}
@@ -59,9 +65,9 @@ export function AuthForm({
           <div className="space-y-3 sm:space-y-4">
             <Button
               type="submit"
-              className="w-full h-10 sm:h-12 font-semibold bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]"
+              className="w-full h-11 sm:h-12 font-semibold bg-gradient-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-700/90 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]"
               size="lg"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !awake}
             >
               {isSubmitting ? (
                 <>
