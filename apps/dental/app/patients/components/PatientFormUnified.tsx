@@ -56,7 +56,7 @@ export function PatientFormUnified({ form, patients, origins, patient }: Patient
               id="patient-phone"
               // Opens the numeric keyboard on the phone
               type="tel"
-              className={cn('mt-1 bg-background/50', FIELD_HEIGHT)}
+              className={cn('mt-1 border-border bg-background/50', FIELD_HEIGHT)}
               {...register('phone')}
             />
           </div>
@@ -67,7 +67,7 @@ export function PatientFormUnified({ form, patients, origins, patient }: Patient
             </Label>
             <select
               id="patient-gender"
-              className={cn('mt-1 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary', FIELD_HEIGHT)}
+              className={cn('mt-1 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary', FIELD_HEIGHT)}
               {...register('gender')}
             >
               <option value="">{t('patients.select_gender')}</option>
