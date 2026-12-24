@@ -1,31 +1,31 @@
 'use client'
 
 /** Floating button of the assistant and its two windows, which load the first time they are opened */
-import { useEffect, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { FileEdit, Loader2, MessageSquare, Mic, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { usePermissions } from '@/hooks/use-permissions'
+import type { Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import type { LaraClinic } from './types'
 
-const Loading = () => (
-  <div role="status" className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80">
-    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-  </div>
-)
-
-const EntryAssistant = dynamic(() => import('./EntryMode/EntryAssistant').then((module) => module.EntryAssistant), {
-  ssr: false,
-  loading: Loading,
-})
-const QueryAssistant = dynamic(() => import('./QueryMode/QueryAssistant').then((module) => module.QueryAssistant), {
-  ssr: false,
-  loading: Loading,
-})
-
 type Mode = 'entry' | 'query'
+
+type AssistantWindow = ComponentType<{
+  open: boolean
+  clinic: LaraClinic
+  can: (permission: Permission) => boolean
+  onClose: () => void
+  returnFocus: RefObject<HTMLElement>
+}>
+
+/** Imported by hand: a component that fails to load without internet would take the whole app down */
+const WINDOWS: Record<Mode, () => Promise<AssistantWindow>> = {
+  entry: () => import('./EntryMode/EntryAssistant').then((module) => module.EntryAssistant),
+  query: () => import('./QueryMode/QueryAssistant').then((module) => module.QueryAssistant),
+}
 
 export function FloatingAssistant() {
   const { currentClinic } = useWorkspace()
@@ -45,7 +45,9 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
   const menu = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [mode, setMode] = useState<Mode | null>(null)
-  const [opened, setOpened] = useState<Mode[]>([])
+  const [loading, setLoading] = useState(false)
+  /** The ones already loaded. They stay mounted, so closing them loses nothing */
+  const [windows, setWindows] = useState<Partial<Record<Mode, AssistantWindow>>>({})
 
   const modes = [
     { id: 'entry' as const, allowed: can('lara.use_entry_mode'), icon: FileEdit, color: 'bg-primary text-primary-foreground hover:bg-primary/90' },
@@ -70,11 +72,33 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
 
   if (modes.length === 0) return null
 
-  const open = (next: Mode) => {
-    setOpened((list) => (list.includes(next) ? list : [...list, next]))
-    setMode(next)
-    setExpanded(false)
+  const toggle = () => {
+    if (loading) return
+    // They start to arrive while the person chooses
+    if (!expanded) modes.forEach(({ id }) => WINDOWS[id]().catch(() => {}))
+    setExpanded(!expanded)
   }
+
+  const open = async (next: Mode) => {
+    setExpanded(false)
+    button.current?.focus()
+    if (!windows[next]) {
+      setLoading(true)
+      try {
+        const loaded = await WINDOWS[next]()
+        setWindows((list) => ({ ...list, [next]: loaded }))
+      } catch (error) {
+        console.error('[Lara] The window could not be loaded:', error)
+        toast.error(t('fab.loadError'))
+        return
+      } finally {
+        setLoading(false)
+      }
+    }
+    setMode(next)
+  }
+
+  const { entry: EntryAssistant, query: QueryAssistant } = windows
   const shared = { clinic, can, onClose: () => setMode(null), returnFocus: button }
 
   return (
@@ -89,7 +113,7 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
               <button
                 key={id}
                 type="button"
-                onClick={() => open(id)}
+                onClick={() => void open(id)}
                 className={cn(
                   'flex items-center gap-3 rounded-full px-4 py-3 shadow-lg transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                   color
@@ -106,7 +130,8 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
         <button
           ref={button}
           type="button"
-          onClick={() => setExpanded(!expanded)}
+          onClick={toggle}
+          aria-busy={loading}
           className={cn(
             'pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             expanded ? 'bg-destructive hover:bg-destructive/90' : 'bg-primary hover:bg-primary/90'
@@ -116,12 +141,12 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
           aria-controls="lara-menu"
           data-testid="lara-fab"
         >
-          {expanded ? <X className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+          {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : expanded ? <X className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
         </button>
       </div>
 
-      {opened.includes('entry') && <EntryAssistant open={mode === 'entry'} {...shared} />}
-      {opened.includes('query') && <QueryAssistant open={mode === 'query'} {...shared} />}
+      {EntryAssistant && <EntryAssistant open={mode === 'entry'} {...shared} />}
+      {QueryAssistant && <QueryAssistant open={mode === 'query'} {...shared} />}
     </>
   )
 }

@@ -4,7 +4,8 @@
       "tooltip": "AI Assistant",
       "entry": "Data Entry",
       "query": "Queries",
-      "close": "Close the assistant menu"
+      "close": "Close the assistant menu",
+      "loadError": "Lara could not be opened. Check your internet and try again."
     },
     "entry": {
       "title": "Entry Assistant",

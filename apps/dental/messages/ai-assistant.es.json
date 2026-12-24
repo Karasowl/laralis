@@ -4,7 +4,8 @@
       "tooltip": "Asistente de IA",
       "entry": "Entradas",
       "query": "Consultas",
-      "close": "Cerrar el menú del asistente"
+      "close": "Cerrar el menú del asistente",
+      "loadError": "No se pudo abrir Lara. Revisa tu internet e inténtalo de nuevo."
     },
     "entry": {
       "title": "Asistente de Entradas",
