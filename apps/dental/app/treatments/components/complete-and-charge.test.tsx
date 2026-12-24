@@ -27,7 +27,7 @@ const resin = {
   service: { id: 's1', name: 'Resina' }, status: 'pending', treatment_date: '2026-03-10', treatment_time: '10:00',
   minutes: 45, margin_pct: 60, price_cents: 250000, amount_paid_cents: 50000, pending_balance_cents: 200000,
 } as unknown as Treatment
-const onScreen = { price_cents: 250000, balance_cents: 200000 }
+const onScreen = { price_cents: 250000, balance_cents: 200000, status: 'pending', credit_left_cents: 0 }
 /** What was asked in a window has a name, and is saved once */
 const named = { request_id: expect.any(String) }
 
@@ -149,7 +149,9 @@ describe('a treatment in the form', () => {
     await press('common.save')
     await question()
     await press('leaveOwed')
-    expect(onUpdate.mock.calls[0][1]).toEqual({ status: 'completed', seen: [{ patient_id: 'p1' }], ...named })
+    expect(onUpdate.mock.calls[0][1]).toEqual({
+      status: 'completed', expected_money: [onScreen], seen: [{ patient_id: 'p1' }], ...named,
+    })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -168,11 +170,10 @@ describe('a treatment in the form', () => {
     await press('charge')
     expect(onClose).not.toHaveBeenCalled()
 
-    // Whatever was saved, what is owed ends in the same amount
+    // The same change over the money that the window shows, so the server can tell that it was already saved
     await press('charge')
-    expect(onUpdate.mock.calls[1][1]).toMatchObject({
-      status: 'completed', pending_balance_cents: 0, expected_money: [onScreen, { price_cents: 250000, balance_cents: 0 }],
-    })
+    expect(onUpdate.mock.calls[1]).toEqual(onUpdate.mock.calls[0])
+    expect(onUpdate.mock.calls[1][1]).toMatchObject({ status: 'completed', pending_balance_cents: 0, expected_money: [onScreen] })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -188,7 +189,7 @@ describe('a treatment in the form', () => {
     fireEvent.change(amount, { target: { value: '1500' } })
     await press('charge')
     expect(onUpdate.mock.calls[1][1]).toMatchObject({
-      pending_balance_cents: 0, expected_money: [{ price_cents: 250000, balance_cents: 150000 }],
+      pending_balance_cents: 0, expected_money: [{ ...onScreen, balance_cents: 150000 }],
     })
   })
 })
@@ -252,7 +253,7 @@ describe('the menu of the list', () => {
     await press('complete')
     await question()
     await press('leaveOwed')
-    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed', ...named }]])
+    expect(onUpdate.mock.calls).toEqual([['t1', { status: 'completed', expected_money: [onScreen], ...named }]])
   })
 
   it('completes it at once when who does it may not charge', async () => {

@@ -1,8 +1,9 @@
 import { readMoney } from '@/app/api/treatments/treatment-money'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
 import { planMoneyChange } from '@/lib/calc/treatment-money'
+import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { formatCurrency } from '@/lib/money'
-import { isFutureDate, type TreatmentChanges } from './treatment-form-values'
+import { isFutureDate, type MoneyOnScreen, type TreatmentChanges } from './treatment-form-values'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -88,9 +89,13 @@ export function findQuestion(change: Change, canCharge: boolean): ChangeQuestion
   return isCompleting && plan.money.priceCents > plan.money.paidCents ? 'charge' : undefined
 }
 
-/** Whether a change says something of the money, and then it has to be the money that the person saw */
-export const saysMoney = ({ pending_balance_cents, money_answer }: TreatmentChanges): boolean =>
-  pending_balance_cents !== undefined || money_answer !== undefined
+/** What a window says of the money of a treatment */
+export const moneyOnScreen = (treatment: Treatment): MoneyOnScreen => ({
+  price_cents: treatment.price_cents,
+  balance_cents: getTreatmentOutstandingBalanceCents(treatment),
+  status: treatment.status,
+  credit_left_cents: treatment.credit_left_cents ?? 0,
+})
 
 /**
  * What the person reads when a change was saved, if something happened with the money. With the treatment
@@ -108,4 +113,28 @@ export function describeSavedChange(t: Translate, changes: TreatmentChanges, sav
   }
   const isCharged = owes !== undefined && owes < before.balance_cents
   return status === 'completed' && isCharged ? t('treatments.complete.charged') : undefined
+}
+
+/** Why a change was refused, with the treatment as it is now */
+interface Refusal {
+  code: string
+  status?: string
+  price_cents?: number
+  balance_cents?: number
+}
+
+/** What was sent is not about the treatment of now */
+const MOVED = ['balance_changed', 'changed_state']
+
+/**
+ * Whether it is already as `changes` asks, so the first try was saved and only its answer got lost. The server
+ * knows by itself the ones that moved credit, and what it refuses of those is what somebody else did.
+ */
+export function isAlreadySo(changes: TreatmentChanges, { code, status, price_cents, balance_cents }: Refusal): boolean {
+  if (code === 'ALREADY_REFUNDED') return changes.money_answer === 'returned'
+  if (!MOVED.includes(code) || changes.money_answer || changes.credit_cents) return false
+  const onScreen = changes.expected_money?.[0]
+  return price_cents === (changes.price_cents ?? onScreen?.price_cents)
+    && balance_cents === (changes.pending_balance_cents ?? onScreen?.balance_cents)
+    && (code === 'balance_changed' || status === changes.status)
 }

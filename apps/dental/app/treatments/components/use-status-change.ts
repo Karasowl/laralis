@@ -1,6 +1,5 @@
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
-import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
-import { saysMoney, withMoneyOfNow } from '../change-questions'
+import { withMoneyOfNow } from '../change-questions'
 import type { TreatmentChanges } from '../treatment-form-values'
 import { useChangeQuestions } from './use-change-questions'
 
@@ -15,13 +14,9 @@ interface StatusChangeOptions {
 export function useStatusChange({ treatments, canCharge, onUpdate }: StatusChangeOptions) {
   const { start, ...questions } = useChangeQuestions({
     canCharge,
-    latest: ({ id }) => treatments.find((treatment) => treatment.id === id) as Treatment,
+    latest: ({ id }) => treatments.find((treatment) => treatment.id === id),
     renew: ({ treatment, changes }, current) => ({ treatment: withMoneyOfNow(treatment, current), changes }),
-    save: ({ treatment, changes }) => {
-      const onScreen = { price_cents: treatment.price_cents, balance_cents: getTreatmentOutstandingBalanceCents(treatment) }
-      // In case somebody charged meanwhile
-      return onUpdate(treatment.id, saysMoney(changes) ? { ...changes, expected_money: [onScreen] } : changes)
-    },
+    save: ({ treatment, changes }) => onUpdate(treatment.id, changes),
   })
   const changeStatus = (treatment: Treatment, status: Treatment['status']) => start({ treatment, changes: { status } })
   return { ...questions, changeStatus }

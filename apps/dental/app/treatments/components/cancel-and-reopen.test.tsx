@@ -30,7 +30,7 @@ const cleaning = {
   service: { id: 's1', name: 'Limpieza' }, status: 'completed', treatment_date: '2026-03-10', treatment_time: '10:00',
   minutes: 45, margin_pct: 60, price_cents: 100000, amount_paid_cents: 100000, pending_balance_cents: 0,
 } as unknown as Treatment
-const paid = { price_cents: 100000, balance_cents: 0 }
+const paid = { price_cents: 100000, balance_cents: 0, status: 'completed', credit_left_cents: 0 }
 const cancelled = { ...cleaning, status: 'cancelled', amount_paid_cents: 0, pending_balance_cents: 100000, credit_left_cents: 100000 } as Treatment
 const creditUsed: SaveResult = {
   ok: false, code: 'credit_used', current: { priceCents: 100000, balanceCents: 100000 }, credit: { leftCents: 100000, availableCents: 40000 },

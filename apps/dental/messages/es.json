@@ -3766,6 +3766,7 @@
       "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
       "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
       "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
+      "changedState": "Este tratamiento se canceló o se reactivó mientras tanto, así que esto no se guardó. Vuelve a abrirlo para ver cómo quedó.",
       "chargePermissionRequired": "Este cambio mueve dinero que el paciente ya pagó. Pídeselo a alguien que pueda cobrar.",
       "moneyAnswerRequired": "El paciente ya pagó {amount}. Falta decir si se le devolvió o queda a su favor.",
       "notEnoughCredit": "El saldo a favor del paciente cambió y ahora es de {amount}. Revísalo antes de cobrar.",

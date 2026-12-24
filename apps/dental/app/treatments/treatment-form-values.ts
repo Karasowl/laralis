@@ -264,6 +264,14 @@ export function toCreatePayload(values: TreatmentFormData, canCharge = true) {
   }
 }
 
+/** The money of a treatment as a screen shows it. What cancelling it left in favor of the patient tells it apart from one nobody has paid */
+export interface MoneyOnScreen {
+  price_cents: number
+  balance_cents: number
+  status: TreatmentFormData['status']
+  credit_left_cents: number
+}
+
 /** `request_id` names the form that is open: sent twice, it is saved once */
 export type NewTreatment = ReturnType<typeof toCreatePayload> & Pick<TreatmentChanges, 'request_id' | 'is_courtesy'>
 
@@ -276,7 +284,7 @@ export interface TreatmentChanges {
   price_cents?: number
   pending_balance_cents?: number
   /** The money that may be saved, as far as the form knows, so a payment registered meanwhile is not lost */
-  expected_money?: { price_cents: number; balance_cents: number }[]
+  expected_money?: MoneyOnScreen[]
   status?: TreatmentFormData['status']
   notes?: string
   /** What the notes may say in the server */
@@ -295,9 +303,15 @@ export interface TreatmentChanges {
 }
 
 /** The money that may be saved, so nothing is written over a payment registered meanwhile */
-export const toExpectedMoney = (maybeSaved: TreatmentFormData[]) =>
-  maybeSaved.map(toStoredMoney)
-    .map(({ price_cents, pending_balance_cents }) => ({ price_cents, balance_cents: pending_balance_cents }))
+export const toExpectedMoney = (maybeSaved: TreatmentFormData[]): MoneyOnScreen[] => maybeSaved.map((saved) => {
+  const { price_cents, pending_balance_cents } = toStoredMoney(saved)
+  return {
+    price_cents,
+    balance_cents: pending_balance_cents,
+    status: saved.status,
+    credit_left_cents: saved.status === 'cancelled' ? pesosToCents(saved.credit_left ?? 0) : 0,
+  }
+})
 
 /**
  * Only what is different from what may be saved. Sending everything would write back the

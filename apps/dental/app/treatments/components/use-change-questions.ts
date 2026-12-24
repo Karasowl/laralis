@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
-import { findQuestion, type Change, type PendingChange } from '../change-questions'
+import { findQuestion, moneyOnScreen, type Change, type PendingChange } from '../change-questions'
 import type { TreatmentChanges } from '../treatment-form-values'
 
 interface ChangeQuestionsOptions {
@@ -9,8 +9,8 @@ interface ChangeQuestionsOptions {
   save: (change: Change) => Promise<SaveResult>
   /** The same change over the money of now, which is not the one it was made with */
   renew: (change: Change, current: NonNullable<SaveResult['current']>) => Change
-  /** The treatment as it is on screen by now */
-  latest?: (treatment: Treatment) => Treatment
+  /** The treatment as it is in the list by now, or nothing when it is not there */
+  latest?: (treatment: Treatment) => Treatment | undefined
 }
 
 /**
@@ -19,7 +19,10 @@ interface ChangeQuestionsOptions {
  */
 export function useChangeQuestions({ canCharge, save, renew, latest }: ChangeQuestionsOptions) {
   const [pending, setPending] = useState<PendingChange | null>(null)
-  const asking = pending && { ...pending, treatment: latest?.(pending.treatment) ?? pending.treatment }
+  // Only the window that charges follows the list, and says so. The others ask about the money that they were opened with
+  const asking = pending?.question === 'charge'
+    ? { ...pending, treatment: latest?.(pending.treatment) ?? pending.treatment }
+    : pending
 
   const ask = (change: Change, refused?: SaveResult): PendingChange | null => {
     const question = refused?.code === 'credit_used' ? 'credit_used' : findQuestion(change, canCharge)
@@ -52,7 +55,8 @@ export function useChangeQuestions({ canCharge, save, renew, latest }: ChangeQue
     // After each of these there can be another one
     if (question === 'future') return start({ treatment, changes, isDayRight: true })
     if (question === 'credit_used') return start({ treatment, changes: { ...changes, ...answers }, isDayRight })
-    return send(asking, answers)
+    // It is about the money that the window shows. A first try whose answer got lost may have saved another one
+    return send(asking, { ...answers, expected_money: [moneyOnScreen(treatment)] })
   }
 
   return { asking, start, answer, stopAsking: () => setPending(null) }

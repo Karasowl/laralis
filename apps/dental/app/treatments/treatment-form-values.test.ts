@@ -318,6 +318,8 @@ describe('toUpdatePayload', () => {
   const opened = treatmentToFormValues({ ...treatment, status: 'completed' })
   /** Whose it was goes with any change */
   const seen = [{ patient_id: 'p1' }]
+  /** And how it was, with what is said of its money */
+  const done = { status: 'completed', credit_left_cents: 0 }
 
   it('sends nothing but what the person changed', () => {
     expect(toUpdatePayload({ ...opened, notes: 'Otra nota' }, [opened])).toEqual({ notes: 'Otra nota', seen: [{ patient_id: 'p1', notes: opened.notes }] })
@@ -334,7 +336,7 @@ describe('toUpdatePayload', () => {
 
   it('sends the price and the balance only when they change', () => {
     // With the balance that was on screen, so the server can tell when somebody charged meanwhile
-    const expected_money = [{ price_cents: 85050, balance_cents: 42525 }]
+    const expected_money = [{ price_cents: 85050, balance_cents: 42525, ...done }]
     // The price went up and the difference was paid there: the balance is the one it had, and still has to be sent
     expect(toUpdatePayload({ ...opened, sale_price: 900 }, [opened])).toEqual({
       price_cents: 90000, pending_balance_cents: 42525, expected_money, seen,
@@ -345,7 +347,7 @@ describe('toUpdatePayload', () => {
 
   it('leaves the difference owed when the price of a paid one goes up, unless somebody says that it was paid', () => {
     const paid = treatmentToFormValues({ ...treatment, status: 'completed', amount_paid_cents: 85050, pending_balance_cents: 0 })
-    const expected_money = [{ price_cents: 85050, balance_cents: 0 }]
+    const expected_money = [{ price_cents: 85050, balance_cents: 0, ...done }]
     expect(paid).toMatchObject({ paid: 850.5, pending_balance: undefined })
     expect(toUpdatePayload({ ...paid, sale_price: 900, pending_balance: 49.5 }, [paid])).toMatchObject({
       price_cents: 90000, pending_balance_cents: 4950, expected_money,
@@ -357,7 +359,7 @@ describe('toUpdatePayload', () => {
   it('puts back the price that was there when the answer to the wrong one got lost', () => {
     const wrong = { ...opened, sale_price: 77, pending_balance: undefined }
     // Together: somebody may charge just what the price goes down
-    const expected_money = [{ price_cents: 85050, balance_cents: 42525 }, { price_cents: 7700, balance_cents: 0 }]
+    const expected_money = [{ price_cents: 85050, balance_cents: 42525, ...done }, { price_cents: 7700, balance_cents: 0, ...done }]
 
     expect(toUpdatePayload(opened, [opened, wrong])).toEqual({
       price_cents: 85050, pending_balance_cents: 42525, expected_money, seen: [...seen, ...seen],
@@ -371,7 +373,9 @@ describe('toUpdatePayload', () => {
     const appointment = treatmentToFormValues(treatment)
     expect(toUpdatePayload(appointment, [appointment])).toEqual({})
     expect(toUpdatePayload({ ...appointment, paid: 500 }, [appointment])).toEqual({
-      pending_balance_cents: 35050, expected_money: [{ price_cents: 85050, balance_cents: 42525 }], seen,
+      pending_balance_cents: 35050,
+      expected_money: [{ price_cents: 85050, balance_cents: 42525, status: 'pending', credit_left_cents: 0 }],
+      seen,
     })
     expect(toUpdatePayload({ ...appointment, paid: undefined }, [appointment])).toMatchObject({ pending_balance_cents: 85050 })
   })
@@ -379,6 +383,16 @@ describe('toUpdatePayload', () => {
   it('does not say anything of the money of one that is cancelled', () => {
     const appointment = treatmentToFormValues(treatment)
     expect(toUpdatePayload({ ...appointment, status: 'cancelled', pending_balance: 100 }, [appointment])).toEqual({ status: 'cancelled', seen })
+  })
+
+  it('says what a cancelled one left in favor of the patient, which comes back when it is opened again', () => {
+    const cancelled = treatmentToFormValues({ ...treatment, status: 'cancelled', pending_balance_cents: 85050, credit_left_cents: 42525 })
+    const open = { ...cancelled, status: 'pending' as const }
+    // The second one was sent without an answer. If it was saved, nothing is left there
+    expect(toUpdatePayload({ ...open, sale_price: 900 }, [cancelled, open]).expected_money).toEqual([
+      { price_cents: 85050, balance_cents: 85050, status: 'cancelled', credit_left_cents: 42525 },
+      { price_cents: 85050, balance_cents: 85050, status: 'pending', credit_left_cents: 0 },
+    ])
   })
 
   it('erases the notes when the person clears them', () => {

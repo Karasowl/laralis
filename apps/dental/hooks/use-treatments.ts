@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { TreatmentErrorCode } from '@/app/api/treatments/errors'
 import { showCalendarSyncToast } from '@/app/treatments/calendar-sync-toast'
-import { describeSavedChange } from '@/app/treatments/change-questions'
+import { describeSavedChange, isAlreadySo } from '@/app/treatments/change-questions'
 import { describeTreatmentError } from '@/app/treatments/error-messages'
 import type { NewTreatment, TreatmentChanges } from '@/app/treatments/treatment-form-values'
 import { normalizeTreatmentForList, summarizeTreatments, type TreatmentTotals } from '@/convex/treatmentList'
@@ -72,7 +72,7 @@ export interface SaveResult {
   /** As it was stored */
   saved?: Treatment
   code?: TreatmentErrorCode
-  /** Trying again would end the same: somebody else cancelled it, gave its money back or deleted it */
+  /** Trying again would end the same: somebody else cancelled it, opened it again, gave its money back or deleted it */
   isFinal?: boolean
   /** No answer came, or the server broke halfway, so it may be saved */
   isLost?: boolean
@@ -94,7 +94,7 @@ export interface Charge {
 }
 
 const FINAL_REASONS = [
-  'ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'nothing_to_refund', 'payment_not_allowed', 'refund_not_allowed',
+  'ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'changed_state', 'nothing_to_refund', 'payment_not_allowed', 'refund_not_allowed',
 ]
 
 /** These ones have a window that asks the person, so they need no message */
@@ -319,10 +319,7 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     save(`/${id}`, 'PUT', changes, {
       failed: t('common.updateError', { entity }),
       saved: ({ data }) => describeSavedChange(t, changes, data) ?? t('common.updateSuccess', { entity }),
-      wasDone: (_status, { code, price_cents: price, balance_cents: nowOwed }, isRetry) => isRetry && (
-        // The money is the one that was sent
-        (code === 'balance_changed' && nowOwed === changes.pending_balance_cents && price === (changes.price_cents ?? price))
-        || (code === 'ALREADY_REFUNDED' && changes.money_answer === 'returned')),
+      wasDone: (_status, now, isRetry) => isRetry && isAlreadySo(changes, now),
     }), [entity, save, t])
 
   const deleteTreatment = useCallback((id: string) =>

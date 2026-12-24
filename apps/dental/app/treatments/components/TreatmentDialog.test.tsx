@@ -119,6 +119,7 @@ describe('a form that is being saved', () => {
 describe('the money of a treatment that is owed', () => {
   // 800.00, of which 300.00 are paid
   const owed: Treatment = { ...treatment, status: 'completed', amount_paid_cents: 30000, pending_balance_cents: 50000 }
+  const done = { status: 'completed', credit_left_cents: 0 }
   const field = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
   const type = (name: string, value: string) => {
     fireEvent.focus(field(name))
@@ -145,7 +146,7 @@ describe('the money of a treatment that is owed', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('t1', expect.objectContaining({
-      price_cents: 100000, pending_balance_cents: 70000, expected_money: [{ price_cents: 80000, balance_cents: 50000 }],
+      price_cents: 100000, pending_balance_cents: 70000, expected_money: [{ price_cents: 80000, balance_cents: 50000, ...done }],
     })))
   })
 

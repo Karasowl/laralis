@@ -3544,6 +3544,7 @@
       "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
       "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
       "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
+      "changedState": "This treatment was cancelled or reactivated in the meantime, so this was not saved. Open it again to see how it is now.",
       "chargePermissionRequired": "This change moves money that the patient already paid. Ask someone who can charge to do it.",
       "moneyAnswerRequired": "The patient already paid {amount}. Say whether it was given back or stays in their favor.",
       "notEnoughCredit": "The patient's credit changed and is {amount} now. Check it before charging.",

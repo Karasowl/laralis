@@ -12,6 +12,7 @@ const MESSAGE_KEYS: Record<TreatmentErrorCode, string> = {
   balance_changed: 'treatments.errors.balanceChanged',
   balance_exceeds_price: 'treatments.errors.balanceExceedsPrice',
   changed_meanwhile: 'treatments.errors.changedMeanwhile',
+  changed_state: 'treatments.errors.changedState',
   charge_permission_required: 'treatments.errors.chargePermissionRequired',
   cost_per_minute_missing: 'treatments.errors.costPerMinuteMissing',
   credit_keeps_patient: 'treatments.errors.creditKeepsPatient',
