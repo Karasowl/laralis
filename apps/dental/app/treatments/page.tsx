@@ -70,6 +70,7 @@ export default function TreatmentsPage() {
     patients,
     services,
     loadingOptions,
+    readingPatients,
     optionsFailed,
     loadRelatedData,
     summary,
@@ -95,9 +96,11 @@ export default function TreatmentsPage() {
   const [shownTotals, setShownTotals] = useState(totalsOf)
   if (!loading && !loadFailed && shownTotals !== totalsOf) setShownTotals(totalsOf)
 
-  const filteredPatient = patients.find((patient) => patient.id === patientFilter)
-  // Until they are all here, not finding it says nothing
-  const knowsPatient = filteredPatient !== undefined || (patientFilter !== '' && !loadingOptions && !optionsFailed)
+  // The rows also bring the name, for when the patients could not be read or do not have a new one yet
+  const filteredPatient = patients.find(({ id }) => id === patientFilter)
+    ?? treatments.find((row) => row.patient?.id === patientFilter)?.patient
+  // Until everything is here, not finding it says nothing
+  const isNotHere = !filteredPatient && !loading && !loadingOptions && !readingPatients && !optionsFailed
   const hasFilters = writeListState('', { ...listState, pageIndex: 0 }) !== ''
   const isFiltered = patientFilter !== '' || hasFilters
 
@@ -191,8 +194,13 @@ export default function TreatmentsPage() {
 
         <TreatmentTabs type={listState.type} onTypeChange={(type) => updateList({ type })} />
 
-        {knowsPatient && (
-          <PatientBanner patient={filteredPatient} count={paginationReady && !loadFailed ? pagination.total : undefined} />
+        {/* Always, or what one patient paid would read as the income of the whole clinic */}
+        {patientFilter !== '' && (
+          <PatientBanner
+            patient={filteredPatient}
+            isNotHere={isNotHere}
+            count={paginationReady && !loadFailed ? pagination.total : undefined}
+          />
         )}
 
         {!loadFailed && (
