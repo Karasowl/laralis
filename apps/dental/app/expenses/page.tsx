@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Receipt, Info } from 'lucide-react'
 
+import { useDialogSave } from '@/app/assets/use-dialog-save'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { matchesSearch } from '@/app/services/components/matches-search'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -102,6 +103,11 @@ export default function ExpensesPage() {
     setCreateOpen(true)
   }, [createForm, canCreate, categoryOptions])
 
+  const closeCreateModal = useCallback(() => {
+    setCreateOpen(false)
+    createForm.reset(getDefaultFormValues())
+  }, [createForm])
+
   const openEditModal = useCallback((expense: ExpenseWithRelations) => {
     if (!canEdit) return
     setEditExpense(expense)
@@ -144,24 +150,23 @@ export default function ExpensesPage() {
     if (!deleteTarget) return
     setDeleteLoading(true)
     const success = await deleteExpense(deleteTarget.id)
-    if (success) setDeleteTarget(null)
+    // With a slow connection the person may already be deciding about another one
+    if (success) setDeleteTarget((current) => (current?.id === deleteTarget.id ? null : current))
     setDeleteLoading(false)
   }
 
+  const saveNew = useDialogSave(createOpen, createExpense, closeCreateModal)
   const handleCreateSubmit = createForm.handleSubmit(async (values) => {
-    if (!canCreate) return
-    const success = await createExpense(values)
-    if (success) {
-      setCreateOpen(false)
-      createForm.reset(getDefaultFormValues())
-    }
+    if (canCreate) await saveNew(values)
   })
 
+  const saveEdit = useDialogSave(
+    Boolean(editExpense),
+    async (values: ExpenseFormData) => (editExpense ? updateExpense(editExpense.id, values) : false),
+    closeEditModal
+  )
   const handleEditSubmit = editForm.handleSubmit(async (values) => {
-    if (!canEdit) return
-    if (!editExpense) return
-    const success = await updateExpense(editExpense.id, values)
-    if (success) closeEditModal()
+    if (canEdit) await saveEdit(values)
   })
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
@@ -259,7 +264,7 @@ export default function ExpensesPage() {
         {canCreate && (
           <FormModal
             open={createOpen}
-            onOpenChange={(open) => { setCreateOpen(open); if (!open) createForm.reset(getDefaultFormValues()) }}
+            onOpenChange={(open) => { if (!open) closeCreateModal() }}
             title={t('form.createTitle')}
             description={t('form.createDescription')}
             submitLabel={t('form.submit.create')}
