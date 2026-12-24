@@ -69,12 +69,22 @@ export function RecipeStep({ recipe, variableCostCents, canCreate, canDelete, on
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <div ref={box} className="max-h-72 overflow-y-auto rounded-md border border-border">
+      <div ref={box} tabIndex={-1} className="max-h-72 overflow-y-auto rounded-md border border-border !outline-none">
         {!catalog && <Loading compact message={tCommon('loading')} />}
         {catalog && !catalog.ok && (
           <div className="p-4 space-y-3">
             <p role="alert" className="text-sm text-destructive">{problemText(catalog, t('wizard.supplies_error'))}</p>
-            <Button type="button" variant="outline" onClick={recipe.reload}>{t('wizard.retry')}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                // The button goes away with the notice, and the keyboard would go back to the start of the window
+                box.current?.focus()
+                void recipe.reload()
+              }}
+            >
+              {t('wizard.retry')}
+            </Button>
           </div>
         )}
         {found.length > 0 && <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground bg-muted/40">{t('wizard.recipe_hint')}</p>}

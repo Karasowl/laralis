@@ -28,12 +28,24 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
   const errorId = React.useId()
+  const row = React.useRef<HTMLLIElement>(null)
   const deleteButton = React.useRef<HTMLButtonElement>(null)
   const [askingToDelete, setAskingToDelete] = React.useState(false)
   const { id, name } = supply
 
+  // A deleted supply goes away with the button that had the keyboard, which would go back to the start of the window
+  React.useLayoutEffect(() => {
+    const gone = row.current
+    return () => {
+      if (!gone?.contains(document.activeElement)) return
+      const neighbor = gone.nextElementSibling ?? gone.previousElementSibling
+      if (neighbor instanceof HTMLElement) neighbor.focus()
+    }
+  }, [])
+
   return (
-    <li className="p-3 space-y-2">
+    // The keyboard waits on the row, not on its field, which on a phone would open the one of the screen
+    <li ref={row} tabIndex={-1} className="p-3 space-y-2 !outline-none">
       <div>
         <p className="font-medium break-words">{name}</p>
         <p className="text-xs text-muted-foreground">
@@ -56,7 +68,16 @@ export const SupplyRow = React.memo(function SupplyRow({ supply, quantity, wrong
           onChange={(event) => onQuantity(id, event.target.value)}
         />
         {quantity !== undefined && (
-          <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.remove_from_recipe', { name })} onClick={() => onRemove(id)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t('wizard.remove_from_recipe', { name })}
+            onClick={() => {
+              row.current?.focus()
+              onRemove(id)
+            }}
+          >
             <Trash2 className="h-4 w-4" />
           </Button>
         )}

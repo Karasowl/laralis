@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SUPPLIES, api, fillBasics, press, requests, role, setup, type, withFakeClinic, writeSupply } from './wizard-test-tools'
 
@@ -184,5 +184,34 @@ describe('RecipeStep', () => {
     expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
     press('Agregar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
+  })
+
+  it('keeps the place of the keyboard when a button goes away with what it did', async () => {
+    api['GET /api/supplies'] = { status: 500 }
+    api['DELETE /api/supplies/anesthesia'] = { status: 404 }
+    const pressWithKeyboard = (name: string) => {
+      const button = screen.getByRole('button', { name })
+      button.focus()
+      fireEvent.click(button)
+    }
+    /** What the keyboard is on, which is where the next Tab starts from */
+    const place = () => document.activeElement as HTMLElement
+    setup()
+    await fillBasics()
+    await screen.findByText('No se pudieron cargar los insumos')
+    api['GET /api/supplies'] = { body: { data: SUPPLIES } }
+    pressWithKeyboard('Intentar de nuevo')
+    const gloves = await screen.findByLabelText('Cantidad de Guantes')
+    expect(place().contains(gloves)).toBe(true)
+    expect(place().contains(screen.getByLabelText('Insumos del Servicio'))).toBe(false)
+
+    type('Cantidad de Guantes', '2')
+    pressWithKeyboard('Quitar Guantes de la receta')
+    expect(place()).toBe(gloves.closest('li'))
+
+    pressWithKeyboard('Eliminar Anestesia lidocaína de los insumos de la clínica')
+    pressWithKeyboard('Eliminar')
+    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Anestesia lidocaína')).toBeNull())
+    expect(place()).toBe(gloves.closest('li'))
   })
 })

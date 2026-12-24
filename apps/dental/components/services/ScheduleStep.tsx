@@ -46,7 +46,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
   })
 
   return (
-    <WizardForm onSubmit={save}>
+    <WizardForm onSubmit={save} busy={isSubmitting}>
       <p className="text-sm text-muted-foreground">{t('services.wizard.schedule_missing')}</p>
       <div className="grid gap-4">
         <WizardField label={t('time.work_days_per_month')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />
@@ -56,7 +56,7 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
       {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>{t('common.cancel')}</Button>
-        <Button type="submit" disabled={isSubmitting}>{t(isSubmitting ? 'common.saving' : 'common.save')}</Button>
+        <Button type="submit" className="aria-disabled:opacity-50" aria-disabled={isSubmitting}>{t(isSubmitting ? 'common.saving' : 'common.save')}</Button>
       </div>
     </WizardForm>
   )
