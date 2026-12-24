@@ -22,6 +22,12 @@ describe('AcquisitionTrendsChart', () => {
     expect(screen.getByText('average')).toBeTruthy()
   })
 
+  it('draws the average even when it is over every point, as in a period with half weeks', () => {
+    const view = { ...firstDaysOfMay([8, 8, 8, 8, 8]), average: 9.2 }
+    const { container } = render(<AcquisitionTrendsChart view={view} />)
+    expect(container.querySelector('.recharts-reference-line line')).toBeTruthy()
+  })
+
   it('names no line when nobody new came, there is none to name', () => {
     render(<AcquisitionTrendsChart view={firstDaysOfMay([0, 0, 0, 0, 0])} />)
     expect(screen.queryByText('average')).toBeNull()

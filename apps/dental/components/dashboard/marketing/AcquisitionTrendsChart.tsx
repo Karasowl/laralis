@@ -89,7 +89,14 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
                   }}
                 />
                 {!isEmpty && (
-                  <ReferenceLine y={view.average} stroke="currentColor" strokeDasharray="5 5" strokeOpacity={0.6} />
+                  <ReferenceLine
+                    y={view.average}
+                    // A period with half weeks can average more than any of its points
+                    ifOverflow="extendDomain"
+                    stroke="currentColor"
+                    strokeDasharray="5 5"
+                    strokeOpacity={0.6}
+                  />
                 )}
                 {view.hasProjection && (
                   <Line
