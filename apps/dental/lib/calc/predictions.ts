@@ -43,6 +43,65 @@ export function groupByMonth(
     .map(([month, revenue]) => ({ month, revenue }))
 }
 
+/** Adds the months without income between the first and the last one, as zeros. */
+function fillMissingMonths(data: MonthlyRevenue[]): MonthlyRevenue[] {
+  const filled: MonthlyRevenue[] = []
+  for (const item of [...data].reverse()) {
+    while (filled.length > 0 && previousMonthKey(filled[0].month) > item.month) {
+      filled.unshift({ month: previousMonthKey(filled[0].month), revenue: 0 })
+    }
+    filled.unshift(item)
+  }
+  return filled
+}
+
+const MAX_FORECAST_MONTHS = 12
+
+export interface ForecastBase {
+  /** Income of each complete month, oldest first. A month without income is a zero. */
+  completeMonths: MonthlyRevenue[]
+  monthsWithIncome: number
+  /** Income so far of the month in progress. It is never compared with a whole month. */
+  runningMonthRevenue: number
+  /** Income of the complete months of this calendar year. */
+  currentYearRevenue: number
+}
+
+function previousMonthKey(month: string): string {
+  const [year, number] = month.split('-').map(Number)
+  return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`
+}
+
+/**
+ * Prepares the income history for a forecast made today (YYYY-MM-DD at the clinic):
+ * up to twelve complete months, with the month in progress kept apart.
+ */
+export function buildForecastBase(
+  data: Array<{ price_cents: number; treatment_date: string }>,
+  today: string
+): ForecastBase {
+  const revenueByMonth = new Map(groupByMonth(data).map(item => [item.month, item.revenue]))
+  const runningMonth = today.slice(0, 7)
+  const firstMonth = Array.from(revenueByMonth.keys()).sort()[0]
+
+  const completeMonths: MonthlyRevenue[] = []
+  let month = previousMonthKey(runningMonth)
+  while (firstMonth && month >= firstMonth && completeMonths.length < MAX_FORECAST_MONTHS) {
+    completeMonths.unshift({ month, revenue: revenueByMonth.get(month) || 0 })
+    month = previousMonthKey(month)
+  }
+  while (completeMonths.length > 0 && completeMonths[0].revenue === 0) completeMonths.shift()
+
+  return {
+    completeMonths,
+    monthsWithIncome: completeMonths.filter(item => item.revenue > 0).length,
+    runningMonthRevenue: revenueByMonth.get(runningMonth) || 0,
+    currentYearRevenue: completeMonths
+      .filter(item => item.month.slice(0, 4) === runningMonth.slice(0, 4))
+      .reduce((sum, item) => sum + item.revenue, 0),
+  }
+}
+
 /**
  * Calculate linear trend using least squares regression
  * Returns slope (change per month) and intercept
@@ -109,18 +168,15 @@ export function projectRevenue(
 }
 
 /**
- * Project revenue to end of current year
+ * Project revenue of the months left in the year after the last month with data.
+ * After December those are the twelve months of the new year.
  */
 export function projectToYearEnd(
   trend: LinearTrend,
   currentMonthIndex: number,
   currentMonth: number // 1-12
 ): number {
-  const monthsRemaining = 12 - currentMonth
-  if (monthsRemaining <= 0) {
-    // Already in December, project to next year
-    return projectRevenue(trend, currentMonthIndex, 12)
-  }
+  const monthsRemaining = currentMonth >= 12 ? 12 : 12 - currentMonth
 
   // Sum projections for each remaining month
   let total = 0
@@ -171,7 +227,7 @@ export function generatePrediction(
     return null
   }
 
-  const monthlyData = groupByMonth(treatments)
+  const monthlyData = fillMissingMonths(groupByMonth(treatments))
 
   if (monthlyData.length === 0) {
     return null
@@ -179,7 +235,7 @@ export function generatePrediction(
 
   const trend = calculateLinearTrend(monthlyData)
   const currentMonthIndex = monthlyData.length - 1
-  const currentMonth = new Date().getMonth() + 1 // 1-12
+  const currentMonth = Number(monthlyData[currentMonthIndex].month.slice(5, 7)) // 1-12
 
   return {
     nextMonth: projectRevenue(trend, currentMonthIndex, 1),
