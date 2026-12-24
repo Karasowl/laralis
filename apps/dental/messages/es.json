@@ -4387,6 +4387,13 @@
       "noData": "No hay tratamientos completados para analizar",
       "noDataHint": "Completa algunos tratamientos para ver el análisis de rentabilidad",
       "noCostBasis": "Sin base de costos",
+      "unknownService": "Servicio eliminado",
+      "categories": {
+        "star": "Estrella",
+        "gem": "Joya oculta",
+        "volume": "Volumen",
+        "review": "Revisar"
+      },
       "summary": {
         "totalProfit": "Ganancia Total",
         "totalSales": "Ventas Totales",

@@ -4119,6 +4119,13 @@
       "noData": "No completed treatments to analyze",
       "noDataHint": "Complete some treatments to see profitability analysis",
       "noCostBasis": "No cost basis",
+      "unknownService": "Deleted service",
+      "categories": {
+        "star": "Star",
+        "gem": "Hidden gem",
+        "volume": "Volume",
+        "review": "Review"
+      },
       "summary": {
         "totalProfit": "Total Profit",
         "totalSales": "Total Sales",
