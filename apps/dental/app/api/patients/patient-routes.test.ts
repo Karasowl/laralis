@@ -46,7 +46,7 @@ import { GET, POST } from './route'
 import { DELETE, PUT } from './[id]/route'
 
 const request = (method: string, body?: unknown, query = '') =>
-  new NextRequest(`http://localhost/api/patients${query}`, { method, body: body ? JSON.stringify(body) : undefined })
+  new NextRequest(`http://localhost/api/patients${query}`, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 const list = async (query = '') => (await (await GET(request('GET', undefined, query))).json()).data as Row[]
 const create = (body: object) => POST(request('POST', body))
 const update = (id: string, body: object) => PUT(request('PUT', body), { params: { id } })
@@ -80,6 +80,14 @@ describe('registering a patient', () => {
 
     expect(other.status).toBe(409)
     expect(tables.patients).toHaveLength(2)
+  })
+})
+
+describe('a request that is not a form', () => {
+  it.each([null, 'texto', [], { first_name: 'Eva', last_name: 'Sol', email: 5 }])('is refused, not a failure: %j', async (body) => {
+    expect((await POST(request('POST', body))).status).toBe(400)
+    expect((await PUT(request('PUT', body), { params: { id: 'p1' } })).status).toBe(400)
+    expect(tables.patients).toEqual([patient('p1', { phone: '7221234567', notes: 'Alergia', email: 'ana@demo.test' })])
   })
 })
 

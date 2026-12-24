@@ -24,6 +24,10 @@ vi.mock('@/lib/convex/server', () => ({
 
 import { GET, POST } from './route'
 
+const create = (name: string) => POST(new NextRequest('http://localhost/api/patient-sources', {
+  method: 'POST',
+  body: JSON.stringify({ name }),
+}))
 const list = async (query = '') =>
   (await (await GET(new NextRequest(`http://localhost/api/patient-sources${query}`))).json()).data as Row[]
 
@@ -33,14 +37,18 @@ beforeEach(() => {
 
 describe('patient sources', () => {
   it('offers the one that was just created among the active ones', async () => {
-    await POST(new NextRequest('http://localhost/api/patient-sources', {
-      method: 'POST',
-      body: JSON.stringify({ name: 'Volante' }),
-    }))
+    await create('Volante')
 
     const [created] = await list('?active=true')
     expect(created).toMatchObject({ name: 'Volante', is_active: true, clinic_id: 'a' })
     expect(created).not.toHaveProperty('_id')
+  })
+
+  it('needs a name, and keeps it without the spaces around', async () => {
+    expect((await create('   ')).status).toBe(400)
+    expect((await create('  Volante ')).status).toBe(200)
+
+    expect(sources.map(({ name }) => name)).toEqual(['Volante'])
   })
 
   it('leaves out only the ones that were turned off', async () => {

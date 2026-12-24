@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 
 const patientSourceSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Name is required'),
   description: z.string().optional().nullable(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
   icon: z.string().optional().nullable(),
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
 
     if (shouldUseConvexOnlyWritePath('patient_sources')) {
       const existing = (await listConvexDocumentsByClinic('patient_sources', clinicId))
-        .find((source: any) => String(source.name || '').trim().toLowerCase() === String(sourceData.name || '').trim().toLowerCase())
+        .find((source: any) => String(source.name || '').trim().toLowerCase() === sourceData.name.toLowerCase())
       if (existing) {
         return NextResponse.json(
           {

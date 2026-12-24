@@ -62,6 +62,6 @@ export function readPatientFields(
 ): { fields: PatientFields } | { problem: string } {
   const schema = schemaFor(today)
   const result = (partial ? schema.partial() : schema).safeParse(body)
-  if (!result.success) return { problem: String(result.error.issues[0].path[0]) }
+  if (!result.success) return { problem: String(result.error.issues[0].path[0] ?? 'body') }
   return { fields: result.data }
 }
