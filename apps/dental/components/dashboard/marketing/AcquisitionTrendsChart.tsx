@@ -140,7 +140,7 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
           <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.good)}>
             <TrendingUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              <span className="font-medium">{t('excellent_acquisition')}</span>{' '}
+              <span className="block font-medium">{t('excellent_acquisition')}</span>
               {t('excellent_acquisition_desc', { rate: change!.toFixed(1) })}
             </span>
           </p>
@@ -149,7 +149,7 @@ export function AcquisitionTrendsChart({ view }: { view: AcquisitionView }) {
           <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              <span className="font-medium">{t('declining_acquisition')}</span>{' '}
+              <span className="block font-medium">{t('declining_acquisition')}</span>
               {t('declining_acquisition_desc')}
             </span>
           </p>

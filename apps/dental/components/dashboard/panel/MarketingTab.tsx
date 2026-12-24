@@ -63,6 +63,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   }
 
   const shown = campaignsOfPeriod(campaigns.data?.data ?? [])
+  const isNew = campaigns.data?.data.length === 0
   const roas = campaigns.data ? totalCampaigns(shown).roas : undefined
 
   return (
@@ -78,7 +79,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
       )}
 
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
-        {() => <MarketingROITable campaigns={shown} />}
+        {() => <MarketingROITable campaigns={shown} isNew={isNew} />}
       </PanelBlock>
 
       <PanelBlock query={acquisition} skeleton={<Skeleton className="h-96" />}>
@@ -87,7 +88,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
 
       <div className={TWO_COLUMNS}>
         {campaigns.loading && <Skeleton className="h-[480px]" />}
-        {campaigns.data && <ChannelROIChart campaigns={shown} isNew={campaigns.data.data.length === 0} />}
+        {campaigns.data && <ChannelROIChart campaigns={shown} isNew={isNew} />}
         {cac.data && metrics.loading ? <Skeleton className="h-[480px]" /> : (
           <PanelBlock query={cac} skeleton={<Skeleton className="h-[480px]" />}>
             {() => view.cac && (

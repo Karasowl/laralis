@@ -60,6 +60,8 @@ export function ServicePie({ data, colorsOf, write, valueLabel, shareLabel }: Se
             // The names below do the same with the keyboard, and they say what they are
             rootTabIndex={-1}
             outerRadius="85%"
+            // A single slice has no neighbour, and its line would look like a cut
+            stroke={slices.length > 1 ? '#fff' : 'none'}
             labelLine={false}
             label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
               if (percent < 0.08) return null

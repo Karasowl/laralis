@@ -18,8 +18,15 @@ const STATUS: Record<CampaignROI['status'], { key: 'active' | 'paused' | 'comple
   archived: { key: 'completed', tone: 'neutral' },
 }
 
-export function MarketingROITable({ campaigns }: { campaigns: CampaignROI[] }) {
+interface MarketingROITableProps {
+  campaigns: CampaignROI[]
+  /** The clinic never had a campaign, which is not the same as none in this period. */
+  isNew?: boolean
+}
+
+export function MarketingROITable({ campaigns, isNew = false }: MarketingROITableProps) {
   const t = useTranslations('dashboardComponents.marketingROI')
+  const tMarketing = useTranslations('dashboard.marketing')
   const { format, formatPercent } = usePanelCurrency()
   const totals = totalCampaigns(campaigns)
 
@@ -50,7 +57,7 @@ export function MarketingROITable({ campaigns }: { campaigns: CampaignROI[] }) {
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="py-8 text-center text-muted-foreground">
             <Megaphone className="mx-auto mb-3 h-12 w-12 opacity-20" aria-hidden="true" />
-            <p className="text-sm">{t('noCampaigns')}</p>
+            <p className="text-sm">{isNew ? tMarketing('no_campaigns_message') : t('noCampaigns')}</p>
           </div>
         </CardContent>
       ) : (

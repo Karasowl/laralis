@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CategoryBreakdown } from './CategoryBreakdown'
 
@@ -17,6 +17,16 @@ describe('CategoryBreakdown', () => {
     // The labels appear when the slices finish opening
     expect(await screen.findByText('75%', {}, { timeout: 5_000 })).toBeTruthy()
     expect(screen.getByText('25%')).toBeTruthy()
+  })
+
+  it('separates the slices with a line, which a single service does not need', async () => {
+    const lines = () => Array.from(document.querySelectorAll('.recharts-pie-sector path'), (path) => path.getAttribute('stroke'))
+    const { unmount } = render(<CategoryBreakdown {...props} data={[{ name: 'Endodoncia', value: 9 }, { name: 'Resina', value: 3 }]} />)
+    await waitFor(() => expect(lines()).toEqual(['#fff', '#fff']))
+    unmount()
+
+    render(<CategoryBreakdown {...props} data={[{ name: 'Endodoncia', value: 9 }, { name: 'Resina', value: 0 }]} />)
+    await waitFor(() => expect(lines()).toEqual(['none']))
   })
 
   it('writes the services without profit apart, because a slice cannot be negative', () => {
