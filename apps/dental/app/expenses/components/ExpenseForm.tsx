@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, type ChangeEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { useForm, Controller } from 'react-hook-form'
 import { FormGrid, FormSection, InputField, SelectField, TextareaField } from '@/components/ui/form-field'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,6 +18,9 @@ import {
 } from '@/lib/types/expenses'
 import { ExpensePurchaseFields } from './ExpensePurchaseFields'
 import { ExpenseRecurrenceFields } from './ExpenseRecurrenceFields'
+import { RemoteSelectField } from './RemoteSelectField'
+import { useExpenseLabels } from './useExpenseLabels'
+import type { FailedLists } from './useExpenseOptions'
 
 interface Option {
   value: string
@@ -33,6 +37,7 @@ interface ExpenseFormProps {
   supplyOptions: Option[]
   campaignOptions: Option[]
   fixedCostOptions: Option[]
+  failedLists: FailedLists
 }
 
 export function ExpenseForm({
@@ -44,8 +49,11 @@ export function ExpenseForm({
   supplyOptions,
   campaignOptions,
   fixedCostOptions,
+  failedLists,
 }: ExpenseFormProps) {
+  const tRoot = useTranslations()
   const fieldError = useFieldError()
+  const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
   const selectedCategory = form.watch('category')
   const selectedCampaign = form.watch('campaign_id') || 'none'
   const selectedFixedCost = form.watch('related_fixed_cost_id') || 'none'
@@ -60,6 +68,11 @@ export function ExpenseForm({
   const withCurrent = (options: Option[], value?: string, label = value) =>
     !value || !label || options.some((option) => option.value === value) ? options : [...options, { value, label }]
   const keptLink = t('form.fields.keptLink')
+  // Also the one that is going to be saved, which a new expense brings before the list arrives
+  const categoriesToChoose = [expense?.category, selectedCategory].reduce(
+    (options, value) => withCurrent(options, value, getCategoryLabel(value)),
+    categoryOptions
+  )
 
   return (
     <div className="space-y-6" onWheel={leaveNumberOnWheel}>
@@ -165,7 +178,7 @@ export function ExpenseForm({
 
       <FormSection title={t('form.sections.classification')}>
         <FormGrid columns={2}>
-          <SelectField
+          <RemoteSelectField
             label={t('form.fields.category')}
             value={form.watch('category')}
             onChange={(value) => {
@@ -174,10 +187,12 @@ export function ExpenseForm({
               form.setValue('subcategory', '')
               if (value !== EXPENSE_CATEGORIES.MARKETING) form.setValue('campaign_id', undefined)
             }}
-            options={withCurrent(categoryOptions, expense?.category)}
+            options={categoriesToChoose}
             placeholder={t('form.fields.categoryPlaceholder')}
             required
             error={fieldError(form.formState.errors.category?.message)}
+            failedTitle={tRoot('services.categories_error')}
+            onRetry={failedLists.categories}
           />
           <SelectField
             label={t('form.fields.subcategory')}
@@ -185,7 +200,8 @@ export function ExpenseForm({
             onChange={(value) => form.setValue('subcategory', value === 'none' ? '' : value)}
             options={withCurrent(
               [{ value: 'none', label: t('form.fields.subcategoryNone') }, ...subcategoryOptions],
-              selectedCategory === expense?.category ? expense?.subcategory : undefined
+              selectedCategory === expense?.category ? expense?.subcategory : undefined,
+              getSubcategoryLabel(expense?.subcategory)
             )}
           />
           {selectedCategory === EXPENSE_CATEGORIES.MARKETING && (
@@ -250,7 +266,7 @@ export function ExpenseForm({
               { value: ALL_EXPENSE_CATEGORIES.OTHER, label: t('expenseCategories.other') },
             ]}
           />
-          <SelectField
+          <RemoteSelectField
             label={t('form.fields.relatedFixedCost')}
             value={selectedFixedCost}
             onChange={(value) => {
@@ -259,6 +275,8 @@ export function ExpenseForm({
             options={withCurrent(fixedCostOptions, expense?.related_fixed_cost_id, keptLink)}
             className="text-left"
             helperText={t('form.fields.relatedFixedCostHelp')}
+            failedTitle={tRoot('fixedCosts.loadFailed')}
+            onRetry={failedLists.fixedCosts}
           />
         </FormGrid>
       </FormSection>
@@ -267,6 +285,7 @@ export function ExpenseForm({
         form={form}
         t={t}
         supplyOptions={withCurrent(supplyOptions, expense?.related_supply_id, expense?.supply?.name ?? keptLink)}
+        onRetrySupplies={failedLists.supplies}
         canCreateAsset={!expense}
       />
     </div>

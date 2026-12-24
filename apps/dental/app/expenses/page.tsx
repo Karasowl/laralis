@@ -76,6 +76,7 @@ export default function ExpensesPage() {
     supplyOptions,
     campaignOptions,
     fixedCostOptions,
+    failedLists,
   } = useExpenseOptions({ clinicId })
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -274,6 +275,7 @@ export default function ExpensesPage() {
                 supplyOptions={supplyOptions}
                 campaignOptions={campaignOptions}
                 fixedCostOptions={fixedCostOptions}
+                failedLists={failedLists}
               />
             </FocusedContent>
           </FormModal>
@@ -301,6 +303,7 @@ export default function ExpensesPage() {
                 supplyOptions={supplyOptions}
                 campaignOptions={campaignOptions}
                 fixedCostOptions={fixedCostOptions}
+                failedLists={failedLists}
               />
             </FocusedContent>
           </FormModal>

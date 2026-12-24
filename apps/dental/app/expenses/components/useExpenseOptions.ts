@@ -17,6 +17,13 @@ interface Option {
   label: string
 }
 
+/** The lists of the form that could not be read, each one with the way to ask for it again */
+export type FailedLists = Partial<Record<'categories' | 'fixedCosts' | 'supplies', () => void>>
+
+// Without rows and with an error. When only the last reading failed, the ones from before still count
+const isUnread = (list: { loading: boolean; error: unknown }, rows: unknown[] = []) =>
+  !list.loading && Boolean(list.error) && rows.length === 0
+
 // The daily job writes this mark in the notes. The form says it with its own text.
 const GENERATED_MARK = '[Auto-generated from recurring expense]'
 
@@ -92,7 +99,8 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
   const { allowed } = useAccess()
   const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
 
-  const { categories: expenseCategories } = useCategories('expenses')
+  const categoriesApi = useCategories('expenses')
+  const expenseCategories = categoriesApi.categories
   const { categories: fixedCostCategories } = useCategories('fixed_costs')
   const { campaigns } = useCampaigns({ activeOnly: true })
   const fixedCostsEndpoint = clinicId && allowed('fixed_costs.view') ? `/api/fixed-costs?clinicId=${clinicId}` : null
@@ -196,6 +204,12 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     ]
   }, [fixedCostsApi.data, fixedCostCategories, locale, t, tRoot])
 
+  const failedLists: FailedLists = {
+    categories: isUnread(categoriesApi, expenseCategories) ? categoriesApi.refresh : undefined,
+    fixedCosts: isUnread(fixedCostsApi, fixedCostsApi.data?.data) ? fixedCostsApi.get : undefined,
+    supplies: isUnread(suppliesApi, suppliesApi.data?.data) ? suppliesApi.get : undefined,
+  }
+
   return {
     categoryOptions,
     subcategoriesToFilter,
@@ -203,5 +217,6 @@ export function useExpenseOptions({ clinicId }: UseExpenseOptionsProps) {
     supplyOptions,
     campaignOptions,
     fixedCostOptions,
+    failedLists,
   }
 }

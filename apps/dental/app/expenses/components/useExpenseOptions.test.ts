@@ -57,3 +57,29 @@ describe('the fixed costs that an expense can be linked to', () => {
     expect(fixedCosts()).toEqual(['Renta del consultorio (fixedCosts.categories.rent)', 'Bodega (Alquiler)'])
   })
 })
+
+describe('the lists that could not be read', () => {
+  it.each([
+    ['categories', () => answers.categories, 'expenses', 'refresh'],
+    ['supplies', () => answers.lists, 'supplies', 'get'],
+    ['fixedCosts', () => answers.lists, 'fixed-costs', 'get'],
+  ] as const)('are told from the empty ones, with the way to ask for them again: %s', (list, from, source, ask) => {
+    expect(options().failedLists).toEqual({})
+
+    const again = vi.fn()
+    from()[source] = { error: 'Service Unavailable', [ask]: again }
+    expect(options().failedLists).toEqual({ [list]: again })
+
+    // While it is read again there is nothing to say
+    from()[source] = { error: 'Service Unavailable', loading: true, [ask]: again }
+    expect(options().failedLists).toEqual({})
+    // The clinic has none
+    from()[source] = { data: { data: [] } }
+    expect(options().failedLists).toEqual({})
+  })
+
+  it('do not count when only the last reading failed and the rows from before are still here', () => {
+    answers.categories.expenses = { categories: [others], error: 'Service Unavailable' }
+    expect(options().failedLists).toEqual({})
+  })
+})

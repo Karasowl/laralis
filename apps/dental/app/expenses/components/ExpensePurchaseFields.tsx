@@ -1,22 +1,29 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Controller, type UseFormReturn } from 'react-hook-form'
-import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/form-field'
+import { FormGrid, FormSection, InputField } from '@/components/ui/form-field'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { isVariablePurchase, type ExpenseFormData } from '@/lib/types/expenses'
+import { RemoteSelectField } from './RemoteSelectField'
 
 interface ExpensePurchaseFieldsProps {
   form: UseFormReturn<ExpenseFormData>
   t: (key: string) => string
   supplyOptions: Array<{ value: string; label: string }>
+  /** Only when the supplies could not be read */
+  onRetrySupplies?: () => void
   /** The asset is only created together with the expense, an edit does not touch it */
   canCreateAsset: boolean
 }
 
 /** What the purchase changes in the rest of the clinic: the stock of a supply or a new asset */
-export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }: ExpensePurchaseFieldsProps) {
+export function ExpensePurchaseFields({
+  form, t, supplyOptions, onRetrySupplies, canCreateAsset,
+}: ExpensePurchaseFieldsProps) {
+  const tRoot = useTranslations()
   const fieldError = useFieldError()
   const selectedSupply = form.watch('related_supply_id') || 'none'
 
@@ -24,7 +31,7 @@ export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }
     <>
       <FormSection title={t('form.sections.inventory')}>
         <FormGrid columns={2}>
-          <SelectField
+          <RemoteSelectField
             label={t('form.fields.relatedSupply')}
             value={selectedSupply}
             onChange={(value) => {
@@ -38,6 +45,8 @@ export function ExpensePurchaseFields({ form, t, supplyOptions, canCreateAsset }
             }}
             options={supplyOptions}
             className="text-left"
+            failedTitle={tRoot('supplies.loadFailed')}
+            onRetry={onRetrySupplies}
           />
           <Controller
             control={form.control}

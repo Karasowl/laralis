@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -20,7 +21,14 @@ const saved = vi.fn()
 const OTHER = [{ value: 'Otros', label: 'Otros' }]
 const SUPPLIES = [{ value: 'none', label: 'none' }, { value: 'gloves', label: 'Guantes' }]
 
-function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expense?: ExpenseWithRelations }) {
+interface FixtureProps {
+  values?: Partial<ExpenseFormData>
+  expense?: ExpenseWithRelations
+  categories?: typeof OTHER
+  failedLists?: ComponentProps<typeof ExpenseForm>['failedLists']
+}
+
+function Fixture({ values, expense, categories = OTHER, failedLists = {} }: FixtureProps) {
   const form = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: expense ? mapExpenseToFormValues(expense) : { ...getDefaultFormValues(), ...values },
@@ -33,11 +41,12 @@ function Fixture({ values, expense }: { values?: Partial<ExpenseFormData>; expen
         form={form}
         t={(key) => key}
         expense={expense}
-        categoryOptions={OTHER}
+        categoryOptions={categories}
         getSubcategoriesForCategory={() => []}
         supplyOptions={SUPPLIES}
         campaignOptions={[]}
         fixedCostOptions={[]}
+        failedLists={failedLists}
       />
       <button type="submit">save</button>
     </form>
@@ -189,6 +198,40 @@ describe('ExpenseForm', () => {
     unmount()
     render(<Fixture expense={expense({ ...links, supply: { id: 's', name: 'Guantes', category: 'insumo' } })} />)
     expect(screen.getByText('Guantes', { ignore: 'option' })).toBeTruthy()
+  })
+
+  it('shows the category that it is going to save although the list did not arrive', async () => {
+    const shown = () => screen.getByLabelText(/^form\.fields\.category/).textContent
+    const { rerender, unmount } = render(<Fixture values={{ amount_pesos: 100 }} categories={[]} />)
+    expect(shown()).toBe('categories.otros')
+    saved.mockClear()
+    save()
+    await waitFor(() => expect(saved.mock.lastCall?.[0].category).toBe('Otros'))
+    // Once it arrives there is only one of them
+    rerender(<Fixture categories={OTHER} />)
+    expect(document.querySelectorAll('option[value="Otros"]')).toHaveLength(1)
+    unmount()
+    render(<Fixture expense={expense({ category: 'Equipos', subcategory: 'Dental' })} categories={[]} />)
+    expect(shown()).toBe('categories.equipos')
+    expect(screen.getByLabelText('form.fields.subcategory').textContent).toBe('subcategories.dental')
+  })
+
+  it.each([
+    ['categories', 'services.categories_error', /^form\.fields\.category/],
+    ['fixedCosts', 'fixedCosts.loadFailed', 'form.fields.relatedFixedCost'],
+    ['supplies', 'supplies.loadFailed', 'form.fields.relatedSupply'],
+  ] as const)('says next to its field that a list could not be read, and asks for it again: %s', (list, title, label) => {
+    const again = vi.fn()
+    const { rerender } = render(<Fixture failedLists={{ [list]: again }} />)
+    expect(screen.getByRole('alert').textContent).toContain(title)
+    const button = screen.getByRole('button', { name: 'retry' })
+    button.focus()
+    fireEvent.click(button)
+    expect(again).toHaveBeenCalledTimes(1)
+    // The notice goes away while it is read again, and the keyboard would go back to the start of the window
+    rerender(<Fixture />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText(label))
   })
 
   it('offers to create an asset only with a new expense', () => {
