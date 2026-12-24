@@ -25,9 +25,16 @@ valores por defecto y no revisa permisos. Cada ruta tiene que hacerlo.
 | Al borrar un espacio quedaban datos sueltos, y quien creaba uno nuevo no podía abrirlo | Nadie borraba en cascada ni daba de alta al dueño | Se borra completo y el dueño queda dado de alta |
 | Los respaldos no caducaban, aunque la pantalla decía 30 días | La limpieza escribía en Supabase | Caducan a los 30 días |
 
+Tres casos especiales al restaurar:
+
+- Un respaldo hecho con la versión anterior pudo quedar incompleto. Lo que no traía se deja como está hoy, y se avisa.
+- Una cuenta de SMS o WhatsApp que está conectada se queda como está hoy.
+- Si otra clínica ya usa la dirección de reservas del respaldo, se queda la de hoy, y se avisa.
+
 **Cómo se comprobó.** En la app, con una clínica que tenía datos en todas las tablas: crear un respaldo, cambiar datos,
-restaurar, comparar fila por fila y deshacer. También cortando la operación a la mitad en las pruebas: queda como estaba
-antes. 38 pruebas en `lib/snapshots`, `lib/workspace-lifecycle.test.ts` y `tests/api/reset.test.ts`.
+restaurar, comparar registro por registro y deshacer. Solo se agrega al historial la línea de quién restauró. También con
+4,000 pacientes de notas largas, que tardan unos 5 segundos, y cortando la operación a la mitad en las pruebas: queda
+como estaba antes. 49 pruebas en `lib/snapshots`, `lib/workspace-lifecycle.test.ts` y `tests/api/reset.test.ts`.
 
 ### Exportar e importar
 
@@ -41,7 +48,10 @@ antes. 38 pruebas en `lib/snapshots`, `lib/workspace-lifecycle.test.ts` y `tests
 El archivo no lleva contraseñas ni llaves. La copia importada queda con los mensajes a pacientes apagados y sin la
 dirección de reservas de la clínica original, para que no haya dos clínicas escribiéndole a la misma persona.
 
-**Cómo se comprobó.** Exportando, importando en un espacio nuevo y comparando todos los registros de las dos clínicas. La
+Solo entran las clínicas donde la persona puede exportar, incluidas las que estén apagadas, y dice cuántas faltan.
+
+**Cómo se comprobó.** Exportando, importando en un espacio nuevo y comparando los 96 registros de las dos clínicas. Son
+iguales, salvo la referencia a los respaldos que guarda el historial, porque los respaldos no viajan en el archivo. La
 original no cambia. 11 pruebas en `lib/export`.
 
 ### Equipo y permisos
@@ -53,8 +63,13 @@ original no cambia. 11 pruebas en `lib/export`.
 | Nadie podía copiar el enlace de una invitación | El botón no existía y el correo está en espera | Se copia y se comparte a mano |
 | Cambiar o quitar a alguien no siempre dejaba los permisos que decía la pantalla | Cada tabla se guardaba por su lado | Las rutas de la zona usan una sola comprobación de quién es, en qué clínica está y qué puede hacer |
 
+La regla del equipo es una: nadie da más de lo que tiene. Cuenta lo escrito a mano y lo que trae cada rol, en cada clínica
+por separado, y una invitación vale lo que su autor puede dar el día en que se acepta. La única excepción es que una
+persona administradora puede contratar doctores.
+
 **Cómo se comprobó.** Invitar, aceptar, cambiar de rol, quitar y volver a invitar, con cada rol, por la pantalla y por la
-dirección directa. 36 pruebas en `lib/security`.
+dirección directa. La regla se comparó con la del servidor en 25 tipos de personas y 1,700 respuestas, sin ninguna
+diferencia. 49 pruebas en `lib/security`.
 
 ### Cuenta y seguridad
 
@@ -95,7 +110,7 @@ al teléfono, con la librería real preparando el envío y sin mandarlo, y con u
 | Siempre estaba vacía | Los mensajes se guardaban en Convex y la bandeja leía Supabase | Lee y guarda en Convex |
 | En el teléfono los mensajes tenían entre 24 y 60 píxeles de alto, y la página saltaba sola | Lista, encabezado y mensajes compartían la misma pantalla | Primero la lista, luego la conversación, y volver regresa a su lugar |
 | Un mensaje que no salió se veía igual que uno enviado | No se enseñaba el fallo | Dice "No se envió" y el texto sigue escrito |
-| Convertir un contacto podía repetir un paciente | No se buscaba si ya existía | Avisa si el correo o el nombre ya están |
+| Convertir un contacto podía repetir un paciente | No se buscaba si ya existía | Avisa si el correo o el nombre ya están. Todo se guarda junto, así que si falla se puede repetir |
 
 **Cómo se comprobó.** Once conversaciones inventadas, en 320, 360, 390, 768, 1024, 1280, 1366 y 1920 de ancho y con el
 teléfono acostado. Atender, poner y quitar el bot, responder, convertir, cerrar, buscar, una respuesta lenta y un mensaje
@@ -112,7 +127,7 @@ que llega solo. El envío de respuestas por WhatsApp quedó fuera, como pidió I
 
 Hay que desplegar Convex. Son dos archivos nuevos que no cambian nada de lo que ya hay:
 
-- `convex/rowBatch.ts`: guarda y borra muchas filas como una sola operación.
+- `convex/rowBatch.ts`: guarda, cambia y borra muchas filas como una sola operación.
 - `convex/account.ts`: comprueba la contraseña, cierra sesiones y borra la cuenta.
 
 La app de hoy sigue funcionando igual con ellos puestos, así que conviene desplegar Convex primero y la app después. Al
@@ -164,6 +179,9 @@ tomarlas una vez, con todo junto: `CYPRESS_UPDATE_SNAPSHOTS=true` y la prueba 24
 npm run dev:cloud -- --cypress
 npx vitest run --coverage.enabled=false lib/export lib/security lib/snapshots lib/notifications lib/push app/api/inbox app/inbox app/api/settings app/api/marketing
 ```
+
+Las 147 pruebas de la zona pasan, también con las ocho ramas juntas en una copia aparte. No hay errores de tipos nuevos y
+los dos idiomas tienen los mismos textos.
 
 ## Riesgos y cómo volver atrás
 
