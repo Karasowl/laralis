@@ -30,7 +30,7 @@ export function useChangeQuestions({ canCharge, save, renew, latest }: ChangeQue
 
   const send = async (change: Change, answers: TreatmentChanges = {}): Promise<SaveResult> => {
     const result = await save({ ...change, changes: { ...change.changes, ...answers } })
-    if (result.current) setPending(ask(renew(change, result.current), result))
+    if (result.current) setPending(ask({ ...renew(change, result.current), isDayRight: change.isDayRight }, result))
     return result
   }
 
@@ -43,9 +43,11 @@ export function useChangeQuestions({ canCharge, save, renew, latest }: ChangeQue
 
   const answer = async (answers: TreatmentChanges): Promise<SaveResult | null> => {
     if (!asking) return { ok: true }
-    if (asking.question !== 'credit_used') return send(asking, answers)
-    // Without that credit it owes everything, and that is another question
-    return start({ treatment: asking.treatment, changes: { ...asking.changes, ...answers } })
+    const { question, treatment, changes, isDayRight } = asking
+    // After each of these there can be another one
+    if (question === 'future') return start({ treatment, changes, isDayRight: true })
+    if (question === 'credit_used') return start({ treatment, changes: { ...changes, ...answers }, isDayRight })
+    return send(asking, answers)
   }
 
   return { asking, start, answer, stopAsking: () => setPending(null) }

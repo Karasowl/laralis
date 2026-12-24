@@ -44,15 +44,23 @@ const setState = (state: string) => fireEvent.change(screen.getByLabelText('stat
 const OwnMemory = ({ children }: { children: ReactNode }) => (
   <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
 )
-const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
+/** A person reads the window before answering it */
+const press = (name: string) => act(async () => {
+  vi.setSystemTime(Date.now() + 1000)
+  fireEvent.click(screen.getByRole('button', { name }))
+})
 const question = () => screen.findByRole('dialog', { name: 'title' })
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ conflicts: [] }))))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   Element.prototype.scrollIntoView = () => {}
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('a treatment in the form', () => {
   const openForm = async (options: {

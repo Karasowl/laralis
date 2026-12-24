@@ -303,8 +303,9 @@ describe('the warning that somebody else has that hour', () => {
     fireEvent.change(document.getElementById('treatment-treatment_time')!, { target: { value: '10:00' } })
     fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    const [[, asked]] = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    // The form also asks for the credit of the patient
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    const asked = await waitFor(() => calls.find(([url]) => url.includes('check-conflicts'))![1])
     expect(JSON.parse(String(asked.body))).toMatchObject({ time: '10:00', request_id: expect.any(String) })
     expect(onCreate.mock.calls[0][0].request_id).toBe(JSON.parse(String(asked.body)).request_id)
   })

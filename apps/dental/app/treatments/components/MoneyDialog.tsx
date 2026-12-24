@@ -22,7 +22,7 @@ interface MoneyDialogProps {
   newPriceCents?: number
   /** One that is done is not cancelled when its money was given back: it is refunded */
   isRefund: boolean
-  onAnswer: (answer: Pick<TreatmentChanges, 'money_answer' | 'refund_reason'>) => Promise<void>
+  onAnswer: (answer: Pick<TreatmentChanges, 'money_answer' | 'refund_reason'>) => Promise<unknown>
 }
 
 /** Asks what happened with money that the patient paid. Nothing is chosen for them, because both move money */

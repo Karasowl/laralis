@@ -46,16 +46,24 @@ const updating = (...results: SaveResult[]) => {
 const OwnMemory = ({ children }: { children: ReactNode }) => (
   <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
 )
-const press = (name: string | RegExp) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
+/** A person reads the window before answering it */
+const press = (name: string | RegExp) => act(async () => {
+  vi.setSystemTime(Date.now() + 1000)
+  fireEvent.click(screen.getByRole('button', { name }))
+})
 const asked = (name: string) => screen.findByRole('dialog', { name })
 const isGone = (name: string) => waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull())
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ conflicts: [] }))))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   Element.prototype.scrollIntoView = () => {}
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('the menu of the list', () => {
   const List = ({ treatment, to, onUpdate, canCharge = true }: {
@@ -157,9 +165,9 @@ describe('the menu of the list', () => {
     const onUpdate = updating(creditUsed)
     render(<List treatment={cancelled} to="completed" onUpdate={onUpdate} />)
     await press('change')
-    expect(within(await asked('usedTitle')).getByText('usedDescription $1,000.00 $400.00')).toBeDefined()
+    expect(within(await asked('money.usedTitle')).getByText('money.usedDescription $1,000.00 $400.00')).toBeDefined()
 
-    await press('openAnyway')
+    await press('money.openAnyway')
     expect(onUpdate).toHaveBeenCalledTimes(1)
     expect((within(await asked('title')).getByLabelText('paymentAmount') as HTMLInputElement).value).toBe('1000')
     await press('leaveOwed')
@@ -170,15 +178,15 @@ describe('the menu of the list', () => {
     const onUpdate = updating(creditUsed, { ok: true }, creditUsed)
     render(<List treatment={cancelled} to="pending" onUpdate={onUpdate} />)
     await press('change')
-    await asked('usedTitle')
-    await press('openAnyway')
+    await asked('money.usedTitle')
+    await press('money.openAnyway')
     expect(onUpdate.mock.calls[1][1]).toMatchObject({ status: 'pending', without_credit: true })
-    await isGone('usedTitle')
+    await isGone('money.usedTitle')
 
     await press('change')
-    await asked('usedTitle')
-    await press('back')
-    await isGone('usedTitle')
+    await asked('money.usedTitle')
+    await press('money.back')
+    await isGone('money.usedTitle')
     expect(onUpdate).toHaveBeenCalledTimes(3)
   })
 })
@@ -307,8 +315,8 @@ describe('the form', () => {
     const { onClose, onUpdate } = await openForm(cancelled, updating(creditUsed))
     setState('pending')
     await press('common.save')
-    await asked('usedTitle')
-    await press('openAnyway')
+    await asked('money.usedTitle')
+    await press('money.openAnyway')
     expect(onUpdate.mock.calls[1][1]).toMatchObject({ status: 'pending', without_credit: true })
     expect(onClose).toHaveBeenCalledTimes(1)
   })

@@ -13,7 +13,7 @@ import { toPatientOptions } from '@/lib/patients/patient-options'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
 import { centsToPesos } from '@/lib/money'
 import { getLocalDateISO } from '@/lib/utils'
-import { saysMoney } from '../change-questions'
+import { NOT_SAVED, saysMoney, type Change } from '../change-questions'
 import { isMissingSetup } from '../error-messages'
 import { balanceWithPrice, moneyToFormValues, toStoredMoney } from '../form-money'
 import {
@@ -228,14 +228,22 @@ export function TreatmentDialog({
     patientOptions.find(({ value }) => value === id)?.label ?? t('treatments.errors.anotherPatient')
 
   /** What the form changes in the one that is saved */
-  const changeIn = (treatment: Treatment) => ({
+  const changeIn = (treatment: Treatment): Change => ({
     treatment: { ...treatment, ...toStoredMoney(maybeSaved.current[0]) },
     changes: toUpdatePayload(form.getValues(), maybeSaved.current),
   })
 
+  const create = async () => {
+    const values = form.getValues()
+    const result = await onCreate({ ...toCreatePayload(values, canCharge), request_id: requestId.current })
+    if (result.isLost) addSent(values)
+    return result
+  }
+
   const { asking, start: saveChange, answer: saveAnswer, stopAsking } = useChangeQuestions({
     canCharge,
     save: async ({ treatment, changes }) => {
+      if (!editing) return create()
       if (Object.keys(changes).length === 0) return { ok: true }
       const { pending_balance_cents: owed } = changes
       const result = await onUpdate(treatment.id, {
@@ -254,14 +262,6 @@ export function TreatmentDialog({
     },
   })
 
-  /** Null while a window asks something */
-  const save = async (values: TreatmentFormData): Promise<SaveResult | null> => {
-    if (editing) return saveChange(changeIn(editing))
-    const result = await onCreate({ ...toCreatePayload(values, canCharge), request_id: requestId.current })
-    if (result.isLost) addSent(values)
-    return result
-  }
-
   const showFirstError = (errors: object) =>
     focusField(`treatment-${FIELD_ORDER.find((name) => name in errors)}`)
 
@@ -273,15 +273,30 @@ export function TreatmentDialog({
     if (now) showChanged(now)
   }
 
-  const submit = form.handleSubmit(async (values) => {
-    const result = await save(values)
-    if (result?.ok) onClose()
+  /** What comes once it is saved, which can be after a window asks something */
+  const afterSaving = useRef(onClose)
+
+  const submitAnd = (next: (values: TreatmentFormData) => void) => form.handleSubmit(async (values) => {
+    afterSaving.current = () => next(values)
+    const { status, treatment_date } = values
+    // Null while a window asks something
+    const result = await saveChange(editing ? changeIn(editing) : { treatment: NOT_SAVED, changes: { status, treatment_date } })
+    if (result?.ok) afterSaving.current()
     else if (result) showFailure(result)
   }, showFirstError)
 
+  const submit = submitAnd(onClose)
+  const submitAndAddAnother = submitAnd((values) => {
+    start({
+      ...emptyTreatmentForm(values.treatment_date),
+      patient_id: values.patient_id,
+    })
+    document.getElementById('treatment-service_id')?.scrollIntoView({ block: 'center' })
+  })
+
   const answer = async (answers: TreatmentChanges) => {
     const result = await saveAnswer(answers)
-    if (result?.ok) onClose()
+    if (result?.ok) afterSaving.current()
     // The form is where it can be put right. The window stays when it is the money, or the credit, that changed
     else if (result && !result.isLost && !result.current && result.code !== 'not_enough_credit') {
       stopAsking()
@@ -289,16 +304,6 @@ export function TreatmentDialog({
     }
     return result
   }
-
-  const submitAndAddAnother = form.handleSubmit(async (values) => {
-    const result = await save(values)
-    if (!result?.ok) return result && showFailure(result)
-    start({
-      ...emptyTreatmentForm(values.treatment_date),
-      patient_id: values.patient_id,
-    })
-    document.getElementById('treatment-service_id')?.scrollIntoView({ block: 'center' })
-  }, showFirstError)
 
   const handleSubmit = (event: FormEvent) => {
     // The quick form to create a patient lives inside this one, and its submit reaches here too

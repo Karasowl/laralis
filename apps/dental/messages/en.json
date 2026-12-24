@@ -3454,7 +3454,10 @@
       "charge": "Complete and charge",
       "leaveOwed": "Leave it owed",
       "back": "Go back",
-      "charged": "Treatment completed and charged"
+      "charged": "Treatment completed and charged",
+      "futureTitle": "That date has not come yet",
+      "futureDescription": "Its date is {date}. If you save it as Completed, it counts in the income of that day.",
+      "saveAnyway": "Save it like this"
     },
     "money": {
       "title": "What happened with the money?",

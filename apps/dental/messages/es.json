@@ -3650,7 +3650,10 @@
       "charge": "Completar y cobrar",
       "leaveOwed": "Dejar por cobrar",
       "back": "Volver",
-      "charged": "Tratamiento completado y cobrado"
+      "charged": "Tratamiento completado y cobrado",
+      "futureTitle": "Esa fecha todavía no llega",
+      "futureDescription": "Su fecha es el {date}. Si lo guardas como Completado, cuenta en los ingresos de ese día.",
+      "saveAnyway": "Guardar así"
     },
     "money": {
       "title": "¿Qué pasó con el dinero?",

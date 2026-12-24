@@ -2,12 +2,14 @@ import { readMoney } from '@/app/api/treatments/treatment-money'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
 import { planMoneyChange } from '@/lib/calc/treatment-money'
 import { formatCurrency } from '@/lib/money'
-import type { TreatmentChanges } from './treatment-form-values'
+import { isFutureDate, type TreatmentChanges } from './treatment-form-values'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 /** What the person has to decide before a change of a treatment is saved, from the menu or from the form */
 export type ChangeQuestion =
+  /** It is done, but on a day that has not come */
+  | 'future'
   /** It is done and something is owed: charge it now, or later */
   | 'charge'
   /** What happened with the money that was paid and has no place in the treatment anymore */
@@ -16,10 +18,15 @@ export type ChangeQuestion =
   | 'credit_used'
 
 export interface Change {
-  /** As it is saved now */
+  /** As it is saved now, or `NOT_SAVED` when it is a new one */
   treatment: Treatment
   changes: TreatmentChanges
+  /** They already said that the day is the right one */
+  isDayRight?: boolean
 }
+
+/** What a new treatment changes. Its form already asks for its money */
+export const NOT_SAVED = { status: 'pending', price_cents: 0, amount_paid_cents: 0, pending_balance_cents: 0 } as Treatment
 
 /** A change that waits for that answer */
 export interface PendingChange extends Change {
@@ -60,8 +67,16 @@ export function withChanges(change: Change): Treatment {
   }
 }
 
+/** Almost always somebody typed another date. What was saved like that before is not asked again */
+function isDoneAhead({ treatment, changes }: Change): boolean {
+  if (changes.status === undefined && changes.treatment_date === undefined) return false
+  const { status, treatment_date } = { ...treatment, ...changes }
+  return status === 'completed' && isFutureDate(treatment_date)
+}
+
 /** Nothing when it can be saved as it is. Who may not charge has nothing to say about the money */
 export function findQuestion(change: Change, canCharge: boolean): ChangeQuestion | undefined {
+  if (!change.isDayRight && isDoneAhead(change)) return 'future'
   if (!canCharge) return undefined
   const { treatment, changes } = change
   const plan = planChange(change)
