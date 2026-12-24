@@ -99,6 +99,14 @@ describe('time settings route', () => {
     expect((await read()).working_days_config).toEqual(week)
   })
 
+  it('keeps the days per month of an old row when the person only chooses its week', async () => {
+    const { working_days_per_month: _days, ...old } = STORED
+    const week = { manual: { ...DAYS.manual, wednesday: true, saturday: true }, detected: null, useHistorical: true }
+    rows = [{ ...old, working_days_config: week }]
+    await save({ working_days_config: week })
+    expect(await read()).toMatchObject({ work_days: 22, working_days_config: week })
+  })
+
   it('returns the percentage without floating point noise', async () => {
     rows = [{ ...STORED, real_pct: 0.57, real_hours_percentage: 0.57 }]
     expect((await read()).real_pct).toBe(57)

@@ -157,6 +157,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const changes = readTimeSettingsChanges(body);
     // The names that are stored below say that the person chose the week too
     if (changes.working_days_config === undefined && hasUnchosenWeek(storedRow)) changes.working_days_config = null;
+    // And a week that is chosen by itself needs them beside it, or it would read as one that nobody chose
+    if (changes.working_days_config && stored) changes.work_days ??= stored.work_days;
     const problem = findTimeSettingsProblem(changes, stored);
 
     if (problem) {
