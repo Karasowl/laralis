@@ -83,7 +83,7 @@ function sameRow(left: unknown, right: unknown): boolean {
 }
 
 /** Reminders already sent, cancelled or late must never go out because of a restore. */
-function safeReminder(saved: StoredRow, current: StoredRow | undefined, now: string): StoredRow {
+export function safeReminder(saved: StoredRow, current: StoredRow | undefined, now: string): StoredRow {
   if (saved.status !== 'pending') return saved
   if (current && current.status !== 'pending') return current
   if (String(saved.scheduled_for ?? '') > now) return saved

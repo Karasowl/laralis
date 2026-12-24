@@ -57,6 +57,56 @@ export async function deleteClinicTree(clinicId: string) {
   await deleteBackupFiles(clinicId, rows.clinic_snapshots)
 }
 
+/**
+ * What a person needs to open a workspace of theirs. Permissions are read from
+ * workspace_users and clinic_users: being the owner_id is not enough.
+ */
+export function ownerMemberships(params: {
+  userId: string
+  workspaceId: string
+  clinicIds: string[]
+  now: string
+}): RowOperation[] {
+  const { userId, workspaceId, clinicIds, now } = params
+  const person = { user_id: userId, is_active: true, created_at: now, updated_at: now }
+  const membership = { ...person, workspace_id: workspaceId, role: 'owner', allowed_clinics: clinicIds }
+  return [
+    {
+      op: 'put',
+      table: 'workspace_users',
+      row: { ...membership, id: crypto.randomUUID(), custom_permissions: {}, custom_role_id: null, joined_at: now },
+    },
+    {
+      op: 'put',
+      table: 'workspace_members',
+      row: {
+        ...membership,
+        id: crypto.randomUUID(),
+        permissions: {},
+        clinic_ids: clinicIds,
+        invitation_status: 'accepted',
+        accepted_at: now,
+      },
+    },
+    ...clinicIds.map((clinicId) => ({
+      op: 'put' as const,
+      table: 'clinic_users',
+      row: {
+        ...person,
+        id: crypto.randomUUID(),
+        clinic_id: clinicId,
+        role: 'admin',
+        custom_permissions: {},
+        custom_role_id: null,
+        joined_at: now,
+        can_access_all_patients: true,
+        assigned_chair: null,
+        schedule: {},
+      },
+    })),
+  ]
+}
+
 export const WORKSPACE_STATUSES = [
   'draft',
   'active',

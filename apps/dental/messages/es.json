@@ -4043,105 +4043,91 @@
     "category": "categoría"
   },
   "export": {
-    "pageTitle": "Exportar e Importar Datos",
-    "pageDescription": "Respalda y restaura los datos de tu workspace con nuestro sistema seguro de exportación/importación",
-    "title": "Exportar Datos",
-    "description": "Exporta todos los datos de tu workspace para respaldo o migración",
-    "export": {
-      "title": "Exportar Workspace",
-      "subtitle": "Descarga un respaldo completo de todos tus datos incluyendo clínicas, pacientes, tratamientos y más"
+    "pageTitle": "Exportar e importar",
+    "pageDescription": "Saca una copia de todos tus datos, o crea un espacio nuevo con una copia que ya tengas",
+    "tabs": {
+      "export": "Exportar",
+      "import": "Importar"
     },
-    "options": {
-      "includeAuditLogs": "Incluir registros de actividad",
-      "includeAuditLogsDesc": "Incluir registro de quién hizo cambios y cuándo (opcional, aumenta el tamaño del archivo)"
+    "all": {
+      "title": "Todos tus datos",
+      "description": "Un archivo con lo de todas tus clínicas: pacientes, tratamientos, gastos, precios y ajustes. Sirve para volver a importarlo aquí."
     },
     "actions": {
-      "export": "Exportar Datos",
+      "export": "Exportar datos",
       "exporting": "Exportando..."
     },
     "success": {
-      "title": "Exportación Exitosa",
-      "description": "Tu archivo de respaldo se ha descargado exitosamente"
+      "title": "El archivo está en tus descargas",
+      "summary": "{count, plural, one {{records} registro} other {{records} registros}}, {size} MB.",
+      "skippedClinics": "{count, plural, one {Falta una clínica que tú no puedes abrir.} other {Faltan # clínicas que tú no puedes abrir.}} Pide a la persona dueña que exporte."
     },
     "errors": {
-      "title": "Error en la Exportación",
-      "noWorkspace": "No hay workspace seleccionado",
-      "noClinic": "No hay clínica seleccionada",
-      "exportFailed": "Error al exportar datos",
-      "unknown": "Ocurrió un error desconocido"
-    },
-    "stats": {
-      "totalRecords": "Registros Totales",
-      "fileSize": "Tamaño del Archivo",
-      "duration": "Duración"
+      "exportFailed": "No se pudo exportar. Intenta de nuevo.",
+      "notAllowed": "No tienes permiso para exportar.",
+      "readFailed": "No se pudo revisar el archivo. Intenta de nuevo.",
+      "importFailed": "No se pudo importar. Intenta de nuevo.",
+      "importNotAllowed": "No tienes permiso para importar.",
+      "openFailed": "No se pudo abrir. Ábrelo desde Ajustes, Espacios y clínicas.",
+      "nothingChanged": "No se guardó nada: todo sigue como estaba."
     },
     "info": {
-      "title": "Información Importante",
-      "point1": "El archivo de exportación contiene TODOS los datos de tu workspace en formato JSON",
-      "point2": "Mantén tu archivo de respaldo seguro - contiene información sensible",
-      "point3": "Los archivos de exportación son compatibles con versiones futuras de la aplicación",
-      "point4": "Puedes importar este respaldo en cualquier workspace más adelante"
+      "title": "Antes de compartir el archivo",
+      "private": "Tiene datos personales y de salud de tus pacientes. Guárdalo donde solo tú puedas abrirlo.",
+      "connections": "No trae las claves de Google, WhatsApp ni SMS. Después de importarlo hay que conectarlos otra vez.",
+      "team": "No da acceso a nadie. Después de importarlo hay que volver a invitar al equipo.",
+      "newPlace": "Al importarlo se crea un espacio nuevo. Lo que ya tienes no cambia."
     },
-    "aiExport": {
-      "title": "Exportar para IA Externa",
-      "subtitle": "Exporta los datos de tu clínica en formato optimizado para usar con ChatGPT, Claude u otras IAs",
+    "ai": {
+      "title": "Para un asistente de IA",
+      "description": "Un archivo de {clinic} para darlo a ChatGPT, Claude u otro asistente. No sirve para volver a importarlo.",
+      "contents": "Qué lleva el archivo",
       "action": "Exportar para IA",
-      "noClinic": "Selecciona una clínica primero",
-      "success": "Exportación Completada",
-      "successHint": "Ahora puedes usar este archivo como contexto en tu IA favorita",
+      "success": "El archivo está en tus descargas",
+      "warning": "Lleva nombres y datos de tus pacientes. Dáselo solo a un servicio en el que confíes.",
       "types": {
-        "snapshot": "Resumen + Analytics",
-        "full": "Datos Completos",
-        "both": "Todo Combinado"
+        "snapshot": "Resumen",
+        "full": "Registros",
+        "both": "Los dos"
       },
       "descriptions": {
-        "snapshot": "Incluye resumen de datos y analytics pre-calculados (punto de equilibrio, márgenes, rentabilidad). Ideal para consultas rápidas. ~100KB",
-        "full": "Incluye todos los registros completos de pacientes, tratamientos, servicios, gastos, etc. Ideal para análisis profundo. ~5MB",
-        "both": "Combina el resumen con todos los datos completos. Recomendado para máxima flexibilidad."
+        "snapshot": "Totales y análisis ya calculados: punto de equilibrio, márgenes y rentabilidad.",
+        "full": "Cada paciente, tratamiento, servicio y gasto, uno por uno.",
+        "both": "El resumen y todos los registros."
       }
     },
     "import": {
-      "title": "Importar Datos",
-      "description": "Restaura tus datos desde un archivo de respaldo",
-      "upload": {
-        "title": "Importar Workspace",
-        "subtitle": "Sube un archivo de respaldo para restaurar tus datos",
-        "dragDrop": "Arrastra y suelta tu archivo de respaldo aquí, o haz clic para buscar",
-        "fileFormat": "Solo archivos JSON (.json)"
-      },
-      "validating": "Validando archivo de respaldo...",
-      "importing": "Importando datos...",
-      "confirm": "Confirmar Importación",
-      "tryAnother": "Probar Otro Archivo",
-      "success": {
-        "title": "Importación Exitosa",
-        "description": "Tus datos se han importado exitosamente",
-        "goToWorkspace": "Ir al Workspace"
-      },
-      "errors": {
-        "invalidFile": "Formato de archivo de respaldo inválido",
-        "invalidFileType": "Por favor selecciona un archivo JSON",
-        "validationFailed": "Error al validar el respaldo",
-        "importFailed": "Error al importar datos",
-        "unknown": "Ocurrió un error desconocido"
-      }
+      "title": "Importar un archivo",
+      "description": "Elige un archivo exportado desde Laralis. Antes de guardar nada te mostraremos qué tiene.",
+      "choose": "Arrastra aquí tu archivo o toca para elegirlo",
+      "reading": "Revisando el archivo...",
+      "confirm": "Importar en un espacio nuevo",
+      "importing": "Importando. No cierres esta página...",
+      "chooseAnother": "Elegir otro archivo",
+      "done": "Tus datos ya están en un espacio nuevo",
+      "doneNext": "Los avisos a pacientes quedaron apagados para que nadie los reciba dos veces. Cuando empieces a trabajar en este espacio, enciéndelos en Ajustes, Notificaciones.",
+      "open": "Abrir el espacio nuevo"
     },
-    "validation": {
-      "valid": "Respaldo Válido",
-      "invalid": "Respaldo con Errores",
-      "validDescription": "Este archivo de respaldo está listo para ser importado",
-      "invalidDescription": "Por favor corrige los errores antes de importar",
-      "bundleInfo": "Información del Respaldo",
-      "workspaceName": "Workspace",
-      "exportDate": "Fecha de Exportación",
-      "clinicCount": "Clínicas",
-      "migrationRequired": "Migración Requerida",
-      "migrationDescription": "Este respaldo será migrado de la versión {from} a {to}",
-      "errors": "Errores",
-      "warnings": "Advertencias",
-      "importStats": "Estadísticas de Importación",
-      "estimatedDuration": "Tiempo Estimado",
-      "diskSpace": "Espacio en Disco"
+    "problems": {
+      "NOT_A_BACKUP": "Este archivo no es una exportación de Laralis, o está incompleto.",
+      "NEWER_VERSION": "Este archivo es de una versión más nueva de Laralis. Actualiza la página e intenta de nuevo.",
+      "DAMAGED": "El archivo está incompleto o alguien lo cambió. Vuelve a exportarlo.",
+      "NO_CLINICS": "Este archivo no tiene ninguna clínica.",
+      "TOO_LARGE": "El archivo es demasiado grande para importarlo aquí."
+    },
+    "file": {
+      "place": "Espacio",
+      "date": "Exportado",
+      "clinics": "Clínicas",
+      "patients": "Pacientes",
+      "treatments": "Tratamientos",
+      "services": "Servicios",
+      "supplies": "Insumos",
+      "expenses": "Gastos",
+      "quotes": "Presupuestos",
+      "total": "Registros en total",
+      "creates": "Se creará un espacio nuevo con todo esto. Lo que tienes hoy no cambia.",
+      "leavesOut": "El equipo y las conexiones con Google, WhatsApp y SMS no se importan. Los avisos a pacientes quedan apagados hasta que los enciendas."
     }
   },
   "dashboardComponents": {

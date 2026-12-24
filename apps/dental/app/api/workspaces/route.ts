@@ -10,6 +10,7 @@ import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data
 import { resolveClinicContext } from '@/lib/clinic';
 import { isWorkspaceVisible, withFirst } from '@/lib/security/visible-clinics';
 import { applyAllOrNothing, type RowOperation } from '@/lib/snapshots';
+import { ownerMemberships } from '@/lib/workspace-lifecycle';
 import {
   forbiddenIfMissingWorkspacePermission,
   getAccessibleWorkspaceIds,
@@ -156,61 +157,11 @@ async function createWorkspaceInConvex(params: {
         updated_at: now,
       }
     : null;
-  const clinicIds = clinic ? [clinic.id] : [];
-  const membership = {
-    workspace_id: workspaceId,
-    user_id: userId,
-    role: 'owner',
-    allowed_clinics: clinicIds,
-    is_active: true,
-    created_at: now,
-    updated_at: now,
-  };
-
   const operations: RowOperation[] = [
     { op: 'put', table: 'workspaces', row: workspace },
-    {
-      op: 'put',
-      table: 'workspace_users',
-      row: { ...membership, id: crypto.randomUUID(), custom_permissions: {}, custom_role_id: null, joined_at: now },
-    },
-    {
-      op: 'put',
-      table: 'workspace_members',
-      row: {
-        ...membership,
-        id: crypto.randomUUID(),
-        permissions: {},
-        clinic_ids: clinicIds,
-        invitation_status: 'accepted',
-        accepted_at: now,
-      },
-    },
+    ...(clinic ? [{ op: 'put' as const, table: 'clinics', row: clinic }] : []),
+    ...ownerMemberships({ userId, workspaceId, clinicIds: clinic ? [clinic.id] : [], now }),
   ];
-  if (clinic) {
-    operations.push(
-      { op: 'put', table: 'clinics', row: clinic },
-      {
-        op: 'put',
-        table: 'clinic_users',
-        row: {
-          id: crypto.randomUUID(),
-          clinic_id: clinic.id,
-          user_id: userId,
-          role: 'admin',
-          custom_permissions: {},
-          custom_role_id: null,
-          is_active: true,
-          joined_at: now,
-          can_access_all_patients: true,
-          assigned_chair: null,
-          schedule: {},
-          created_at: now,
-          updated_at: now,
-        },
-      }
-    );
-  }
   await applyAllOrNothing(operations, () => null);
 
   // Port of after_clinic_insert (patient_sources / custom_categories /
