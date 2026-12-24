@@ -1,5 +1,11 @@
+import type { ServiceROI } from '@/app/api/analytics/service-roi/route'
+
+/** What the services card can compare. */
+export type ServiceMetric = 'collected' | 'profit' | 'count'
+
 export interface ServiceAmount {
   name: string
+  /** Cents, or treatments when they are counted. */
   value: number
 }
 
@@ -9,31 +15,72 @@ export interface ServiceSlice extends ServiceAmount {
   /** How many services this slice groups. Only "others" has more than one. */
   services: number
   isOthers: boolean
+  /** Position in the palette. */
+  color: number
 }
 
 const MAX_SLICES = 8
+const MAX_LOSSES = 5
+
+/** Profit or treatments of each service, the same numbers as in the profitability tab. */
+export function amountsOf(results: ServiceROI[], metric: 'profit' | 'count'): ServiceAmount[] {
+  return results.map((service) => ({
+    name: service.service_name,
+    value: metric === 'profit' ? service.total_profit_cents : service.total_sales,
+  }))
+}
+
+const byAmount = (data: ServiceAmount[]) => data.filter((item) => item.value > 0).sort((a, b) => b.value - a.value)
 
 /**
  * Biggest service first. With more services than colors, the small ones share a
  * single slice, because a repeated color makes two services look like the same.
+ * `colorsOf` says which amounts give the colors, so each service keeps its own
+ * when the card compares something else.
  */
-export function buildServiceSlices(data: ServiceAmount[], maxSlices = MAX_SLICES): ServiceSlice[] {
-  const sold = data.filter((item) => item.value > 0).sort((a, b) => b.value - a.value)
+export function buildServiceSlices(
+  data: ServiceAmount[],
+  colorsOf: ServiceAmount[] = data,
+  maxSlices = MAX_SLICES
+): ServiceSlice[] {
+  const sold = byAmount(data)
   const total = sold.reduce((sum, item) => sum + item.value, 0)
-  const toSlice = (item: ServiceAmount, services = 1): ServiceSlice => ({
-    name: item.name,
-    value: item.value,
+  const alone = sold.length <= maxSlices ? sold : sold.slice(0, maxSlices - 1)
+  const rest = sold.slice(alone.length)
+
+  const colorNames = byAmount(colorsOf).slice(0, rest.length > 0 ? maxSlices - 1 : maxSlices).map((item) => item.name)
+  const known = alone.map((item, index) => (
+    alone.findIndex((other) => other.name === item.name) === index ? colorNames.indexOf(item.name) : -1
+  ))
+  const free = Array.from({ length: maxSlices }, (_, color) => color).filter((color) => !known.includes(color))
+
+  const slices = alone.map((item, index) => ({
+    ...item,
     share: (item.value / total) * 100,
-    services,
-    isOthers: services > 1,
-  })
+    services: 1,
+    isOthers: false,
+    color: known[index] >= 0 ? known[index] : free.shift() ?? 0,
+  }))
+  if (rest.length === 0) return slices
 
-  if (sold.length <= maxSlices) return sold.map((item) => toSlice(item))
-
-  const rest = sold.slice(maxSlices - 1)
-  const restValue = rest.reduce((sum, item) => sum + item.value, 0)
+  const value = rest.reduce((sum, item) => sum + item.value, 0)
   return [
-    ...sold.slice(0, maxSlices - 1).map((item) => toSlice(item)),
-    toSlice({ name: '', value: restValue }, rest.length),
+    ...slices,
+    { name: '', value, share: (value / total) * 100, services: rest.length, isOthers: true, color: maxSlices - 1 },
+  ]
+}
+
+/** Services that left nothing, the biggest loss first. A slice cannot be negative, so they are written apart. */
+export function buildLosses(data: ServiceAmount[], maxLosses = MAX_LOSSES): Array<ServiceAmount & { services: number }> {
+  const losses = data
+    .filter((item) => item.value <= 0)
+    .sort((a, b) => a.value - b.value)
+    .map((item) => ({ ...item, services: 1 }))
+  if (losses.length <= maxLosses) return losses
+
+  const rest = losses.slice(maxLosses - 1)
+  return [
+    ...losses.slice(0, maxLosses - 1),
+    { name: '', value: rest.reduce((sum, item) => sum + item.value, 0), services: rest.length },
   ]
 }

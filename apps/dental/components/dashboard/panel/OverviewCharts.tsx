@@ -4,13 +4,13 @@ import { useMemo, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { detectPreset } from '@/components/ui/smart-filters'
-import { CategoryBreakdown } from '../CategoryBreakdown'
 import { RevenueChart, type ChartGranularity } from '../RevenueChart'
 import { labelPoints, skipEmptyStart } from './chart-points'
 import { PanelBlock } from './PanelBlock'
 import { CHART_HEIGHT, TWO_COLUMNS } from './PanelSkeletons'
 import type { PeriodRange } from './panel-period'
-import type { ServiceAmount } from './service-slices'
+import { ServiceBreakdownBlock } from './ServiceBreakdownBlock'
+import type { ServiceMetric } from './service-slices'
 import { usePanelQuery } from './use-panel-query'
 
 interface OverviewChartsProps {
@@ -18,23 +18,23 @@ interface OverviewChartsProps {
   range: PeriodRange
   granularity: ChartGranularity
   onGranularityChange: (granularity: ChartGranularity) => void
+  serviceMetric: ServiceMetric
+  onServiceMetricChange: (metric: ServiceMetric) => void
 }
 
 interface RevenueSeries {
   revenue: Array<{ month: string; revenue: number; expenses: number }>
 }
 
-export function OverviewCharts({ clinicId, range, granularity, onGranularityChange }: OverviewChartsProps) {
+export function OverviewCharts({
+  clinicId, range, granularity, onGranularityChange, serviceMetric, onServiceMetricChange,
+}: OverviewChartsProps) {
   const locale = useLocale()
   const query = `clinicId=${clinicId}&period=custom&date_from=${range.from}&date_to=${range.to}`
   // Another grouping redraws the same period, so the chart stays until the new points arrive
   const income = usePanelQuery<RevenueSeries>(
     `/api/dashboard/charts/revenue?${query}&granularity=${granularity}`,
     { autoRefresh: true, keepPrevious: true }
-  )
-  const services = usePanelQuery<{ categories: ServiceAmount[] }>(
-    `/api/dashboard/charts/categories?${query}`,
-    { autoRefresh: true }
   )
 
   // Until then its points still belong to the previous grouping
@@ -60,9 +60,12 @@ export function OverviewCharts({ clinicId, range, granularity, onGranularityChan
           />
         )}
       </PanelBlock>
-      <PanelBlock query={services} skeleton={<Skeleton className={CHART_HEIGHT} />}>
-        {(data) => <CategoryBreakdown data={data.categories} />}
-      </PanelBlock>
+      <ServiceBreakdownBlock
+        clinicId={clinicId}
+        range={range}
+        metric={serviceMetric}
+        onMetricChange={onServiceMetricChange}
+      />
     </div>
   )
 }

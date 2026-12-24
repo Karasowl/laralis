@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DashboardAggregator } from '@/hooks/use-dashboard'
 import { RecentActivity } from '../RecentActivity'
@@ -9,6 +9,7 @@ import { PanelBlock } from './PanelBlock'
 import { LowStockNotice } from './PanelNotices'
 import type { PeriodRange } from './panel-period'
 import { PeriodOverview } from './PeriodOverview'
+import type { ServiceMetric } from './service-slices'
 import { useBreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
 import type { PanelComparison } from './use-panel-filters'
@@ -38,6 +39,8 @@ export function OverviewTab({ clinicId, range, access, ...overview }: OverviewTa
     `/api/dashboard/activities?clinicId=${clinicId}&limit=10`,
     { autoRefresh: true }
   )
+  // Kept here so another period does not go back to the first measure
+  const [serviceMetric, setServiceMetric] = useState<ServiceMetric>('collected')
   const activities = useMemo(() => DashboardAggregator.processActivities(activity.data), [activity.data])
   // Only one of its requests depends on the period, so it stays above the part that starts again
   const breakEven = useBreakEven(access.breakEven ? clinicId : null, range, { canSeeSettings: access.settings })
@@ -57,6 +60,8 @@ export function OverviewTab({ clinicId, range, access, ...overview }: OverviewTa
         access={access}
         breakEven={breakEven}
         above={supplies}
+        serviceMetric={serviceMetric}
+        onServiceMetricChange={setServiceMetric}
         {...overview}
       />
       <PanelBlock query={activity} skeleton={<Skeleton className="h-[92px]" />}>

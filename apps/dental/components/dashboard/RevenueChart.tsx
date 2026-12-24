@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { ChartOptions } from './panel/ChartOptions'
 import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from './panel/ChartTooltip'
 import { KeyboardChart } from './panel/KeyboardChart'
 import { usePanelCurrency } from './panel/PanelCurrency'
@@ -43,20 +43,13 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
             <CardTitle className="text-base sm:text-lg">{tChart('title')}</CardTitle>
             <CardDescription className="text-xs sm:text-sm">{tChart(`description.${granularity}`)}</CardDescription>
           </div>
-          <div className="grid grid-cols-4 gap-1 lg:flex" role="group" aria-label={tChart('groupBy')}>
-            {GRANULARITIES.map((option) => (
-              <Button
-                key={option}
-                variant={granularity === option ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => onGranularityChange(option)}
-                aria-pressed={granularity === option}
-                className={cn('h-11 px-1 text-xs sm:px-2 [@media(pointer:fine)]:h-8', granularity === option && 'font-semibold')}
-              >
-                {t(option)}
-              </Button>
-            ))}
-          </div>
+          <ChartOptions
+            label={tChart('groupBy')}
+            options={GRANULARITIES.map((option) => ({ value: option, label: t(option) }))}
+            value={granularity}
+            onChange={onGranularityChange}
+            className="grid-cols-4"
+          />
         </div>
       </CardHeader>
       <CardContent

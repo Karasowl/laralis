@@ -4702,11 +4702,22 @@
     },
     "serviceBreakdown": {
       "title": "Desglose de servicios",
-      "description": "Lo cobrado por cada servicio en el período",
-      "empty": "Sin cobros en este período",
       "others": "{count, plural, one {Otro servicio} other {Otros # servicios}}",
       "collected": "Cobrado",
-      "share": "Parte del total"
+      "share": "Parte del total",
+      "measure": "Qué comparar",
+      "descriptions": {
+        "collected": "Lo cobrado por cada servicio en el período",
+        "profit": "Lo facturado por cada servicio menos sus costos, en el período",
+        "count": "Tratamientos completados de cada servicio en el período"
+      },
+      "emptyTexts": {
+        "collected": "Sin cobros en este período",
+        "profit": "Ningún servicio dejó ganancia en este período",
+        "count": "Sin tratamientos completados en este período"
+      },
+      "withoutProfit": "Servicios sin ganancia",
+      "shareOfProfit": "Parte de las ganancias"
     },
     "periodMetrics": {
       "noPreviousData": "Sin datos del período anterior para comparar",

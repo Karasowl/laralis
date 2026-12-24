@@ -23,6 +23,7 @@ import { PanelError } from './PanelNotices'
 import { BusinessMetricsSkeleton, ChartsSkeleton, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
 import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
 import { isCurrentCalendarMonth, isFinishedPeriod, periodLabelFor, type PeriodRange } from './panel-period'
+import type { ServiceMetric } from './service-slices'
 import type { BreakEven } from './use-break-even'
 import type { PanelAccess } from './use-panel-access'
 import type { PanelComparison } from './use-panel-filters'
@@ -46,6 +47,8 @@ interface PeriodOverviewProps {
   comparison: PanelComparison | null
   granularity: ChartGranularity
   onGranularityChange: (granularity: ChartGranularity) => void
+  serviceMetric: ServiceMetric
+  onServiceMetricChange: (metric: ServiceMetric) => void
   access: PanelAccess
   breakEven: BreakEven
   /** Drawn above the numbers, which wait for it so it does not push them down. */
@@ -54,7 +57,8 @@ interface PeriodOverviewProps {
 
 /** Everything in the summary that belongs to the chosen period. */
 export function PeriodOverview({
-  clinicId, range, comparison, granularity, onGranularityChange, access, breakEven, above,
+  clinicId, range, comparison, granularity, onGranularityChange, serviceMetric, onServiceMetricChange,
+  access, breakEven, above,
 }: PeriodOverviewProps) {
   const t = useTranslations('dashboard')
   const { format } = usePanelCurrency()
@@ -183,6 +187,8 @@ export function PeriodOverview({
           range={range}
           granularity={granularity}
           onGranularityChange={onGranularityChange}
+          serviceMetric={serviceMetric}
+          onServiceMetricChange={onServiceMetricChange}
         />
       )}
     </>

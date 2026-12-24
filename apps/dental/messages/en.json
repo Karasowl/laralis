@@ -4434,11 +4434,22 @@
     },
     "serviceBreakdown": {
       "title": "Services Breakdown",
-      "description": "What each service collected in the period",
-      "empty": "No collections in this period",
       "others": "{count, plural, one {Another service} other {# other services}}",
       "collected": "Collected",
-      "share": "Share of the total"
+      "share": "Share of the total",
+      "measure": "What to compare",
+      "descriptions": {
+        "collected": "What each service collected in the period",
+        "profit": "What each service billed minus its costs, in the period",
+        "count": "Completed treatments of each service in the period"
+      },
+      "emptyTexts": {
+        "collected": "No collections in this period",
+        "profit": "No service made a profit in this period",
+        "count": "No completed treatments in this period"
+      },
+      "withoutProfit": "Services without profit",
+      "shareOfProfit": "Share of the profits"
     },
     "periodMetrics": {
       "noPreviousData": "No data from the previous period to compare",
