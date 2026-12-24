@@ -1,5 +1,5 @@
+import { normalizeAssetRecord, summarizeAssets } from '@/app/api/assets/asset-record'
 import { normalizeTimeSettingsRecord } from '@/app/api/settings/time/time-settings-record'
-import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { calculateTimeCosts } from '@/lib/calc/tiempo'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 
@@ -19,10 +19,7 @@ export function fixedCostPerMinuteCents(
   const settings = normalizeTimeSettingsRecord(timeSettings)
   if (!settings) return 0
 
-  const depreciationCents = assets.reduce((sum, asset) => {
-    const months = toNumber(asset.depreciation_months)
-    return months > 0 ? sum + calculateMonthlyDepreciation(toNumber(asset.purchase_price_cents), months) : sum
-  }, 0)
+  const depreciationCents = summarizeAssets(assets.map(normalizeAssetRecord)).monthly_depreciation_cents
   const monthlyCents = fixedCosts.reduce((sum, cost) => sum + toNumber(cost.amount_cents), depreciationCents)
 
   const schedule = {
