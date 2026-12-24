@@ -109,6 +109,7 @@ export function TreatmentDialog({
   const { createPatient, createService } = useQuickCreate(clinicId, loadRelatedData)
   // The calendar opens it for everyone. Who may not change it can still read it
   const readOnly = editing !== null && !isAllowed('treatments.edit')
+  const canCharge = isAllowed('treatments.mark_paid')
   useWindowFocus(target !== null)
 
   const start = (values: TreatmentFormData) => {
@@ -233,7 +234,7 @@ export function TreatmentDialog({
   })
 
   const { asking, start: saveChange, answer: saveAnswer, stopAsking } = useChangeQuestions({
-    canCharge: isAllowed('treatments.mark_paid'),
+    canCharge,
     save: async ({ treatment, changes }) => {
       if (Object.keys(changes).length === 0) return { ok: true }
       const { pending_balance_cents: owed } = changes
@@ -281,8 +282,8 @@ export function TreatmentDialog({
   const answer = async (answers: TreatmentChanges) => {
     const result = await saveAnswer(answers)
     if (result?.ok) onClose()
-    // The form is where it can be put right. When it is the money that changed, the window asks again
-    else if (result && !result.isLost && !result.current) {
+    // The form is where it can be put right. The window stays when it is the money, or the credit, that changed
+    else if (result && !result.isLost && !result.current && result.code !== 'not_enough_credit') {
       stopAsking()
       showFailure(result)
     }
@@ -339,6 +340,7 @@ export function TreatmentDialog({
           requestId={requestId}
           readOnly={readOnly}
           isRefunded={editing?.is_refunded === true}
+          canCharge={canCharge}
           onServiceChange={handleServiceChange}
           onMinutesChange={handleMinutesChange}
           onCreatePatient={isAllowed('patients.create') ? createPatient : undefined}

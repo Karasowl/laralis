@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { isCancelledStatus, planMoneyChange, type CreditMovement } from '@/lib/calc/treatment-money'
+import { creditTaken, isCancelledStatus, planMoneyChange, type CreditMovement } from '@/lib/calc/treatment-money'
 import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
 import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { holdsSlot } from '@/lib/calendar/conflict-detection'
@@ -30,6 +30,8 @@ export const treatmentUpdateSchema = z.object({
   price_cents: centsSchema.optional(),
   amount_paid_cents: centsSchema.optional(),
   pending_balance_cents: centsSchema.optional(),
+  /** The part of what is charged with this change that is paid with what the patient has in favor */
+  credit_cents: centsSchema.optional(),
   status: z.enum(['pending', 'scheduled', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   notes: z.string().optional(),
   /** What may be saved, as far as the form knows. More than one when the answer to a change got lost */
@@ -48,6 +50,8 @@ export const treatmentUpdateSchema = z.object({
   message: 'No fields to update',
 }).refine((data) => data.money_answer !== 'returned' || data.refund_reason !== undefined, {
   message: 'refund_reason is required when the money was returned',
+}).refine((data) => !data.credit_cents || data.pending_balance_cents !== undefined, {
+  message: 'pending_balance_cents is required to use the credit',
 })
 
 export type TreatmentUpdate = z.infer<typeof treatmentUpdateSchema>
@@ -78,8 +82,8 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
     return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
   }
 
-  const { request_id, status, price_cents, pending_balance_cents, money_answer } = body
-  const whatIsAsked = JSON.stringify([status, price_cents, pending_balance_cents, money_answer])
+  const { request_id, status, price_cents, pending_balance_cents, credit_cents, money_answer } = body
+  const whatIsAsked = JSON.stringify([status, price_cents, pending_balance_cents, credit_cents, money_answer])
   const creditId = (index: number) => idFromRequest(clinicId, request_id, id, whatIsAsked, index)
   if (request_id && await isCreditStored(clinicId, creditId(0))) return updated(current)
 
@@ -120,6 +124,7 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
       priceCents: payload.price_cents,
       balanceCents: payload.pending_balance_cents,
       answer: money_answer,
+      creditCents: credit_cents,
       // Whoever may not charge leaves it owed. The credit stays with the patient, to be used when it is charged
       withoutCredit: body.without_credit === true || cannotCharge,
     })
@@ -135,6 +140,10 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
         'The patient already paid that money. Send money_answer "returned" with a refund_reason, or "credit" to leave it in favor of the patient.',
         { paid_cents: plan.unansweredCents, ...moneyOfNow(current) }
       )
+    }
+    // Less than what was asked is what somebody else left to charge, or this same change that was already saved
+    if (credit_cents && creditTaken(plan.credits, 'used') !== credit_cents) {
+      return treatmentError(409, 'balance_changed', 'That much credit does not fit in what is being charged.', moneyOfNow(current))
     }
     if (plan.isRefund) {
       for (const field of REFUNDED_KEEPS) delete payload[field]
@@ -167,6 +176,12 @@ async function tryUpdate({ id, clinicId, userId, body, changes }: UpdateRequest)
   if (stored.result === 'changed') return null
   if (stored.result === 'repeated') return updated(await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow)
   if (stored.result === 'not_enough') {
+    const comesBackCents = creditTaken(credits, 'reactivated')
+    if (stored.creditCents >= comesBackCents) {
+      return treatmentError(409, 'not_enough_credit', 'The patient does not have that much in favor.', {
+        credit_cents: stored.creditCents - comesBackCents,
+      })
+    }
     return treatmentError(409, 'credit_used', 'What it left in favor of the patient was already used. Send without_credit to open it again owing everything.', {
       left_cents: Number(current.credit_left_cents ?? 0),
       credit_cents: stored.creditCents,

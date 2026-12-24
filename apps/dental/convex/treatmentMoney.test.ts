@@ -70,6 +70,12 @@ it('does not touch a treatment of another clinic, nor one that is gone', async (
   expect(credit()).toBe(100000)
 })
 
+it('finds an old treatment that only has its id', async () => {
+  delete treatment().legacyId
+  expect(await pay('use')).toEqual({ result: 'saved', creditCents: 40000 })
+  expect(treatment()).toMatchObject(paid)
+})
+
 it('takes a field that is not there as empty', async () => {
   const change = { id: 't1', expected: { ...owed, credit_left_cents: null, is_refunded: undefined }, changes: paid }
   expect(await run({ treatment: change })).toEqual({ result: 'saved', creditCents: 0 })

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { FormModal } from '@/components/ui/form-modal'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
-import { isCancelledStatus } from '@/lib/calc/treatment-money'
+import { creditTaken, isCancelledStatus } from '@/lib/calc/treatment-money'
 import { formatCurrency } from '@/lib/money'
 import { planChange, withChanges, type PendingChange } from '../change-questions'
 import type { TreatmentChanges } from '../treatment-form-values'
@@ -40,9 +40,12 @@ export function ChangeWindows({ asking, onClose, onAnswer }: ChangeWindowsProps)
         open={asking?.question === 'charge'}
         onOpenChange={(open) => !open && onClose()}
         treatment={shown && withChanges(shown)}
-        onSubmit={async (_id, amountCents, balanceCents) =>
-          (await onAnswer({ pending_balance_cents: balanceCents - amountCents })) ?? { ok: false }}
+        onSubmit={async (_id, { amountCents, creditCents, balanceCents }) => (await onAnswer({
+          pending_balance_cents: balanceCents - amountCents - creditCents,
+          ...(creditCents > 0 && { credit_cents: creditCents }),
+        })) ?? { ok: false }}
         onLeaveOwed={async () => (await onAnswer({})) ?? { ok: false }}
+        creditTakenCents={plan && 'credits' in plan ? creditTaken(plan.credits, 'reactivated') : 0}
       />
       <MoneyDialog
         open={asking?.question === 'money'}

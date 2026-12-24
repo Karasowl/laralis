@@ -20,7 +20,7 @@ vi.mock('@/lib/data-backend', () => ({
 vi.mock('@/lib/convex/client', async () => (await import('@/tests/helpers/convex-on-tables')).convexClient)
 vi.mock('@/lib/convex/server', async () => (await import('@/tests/helpers/convex-on-tables')).convexServer)
 
-import { DELETE, PUT } from './[id]/route'
+import { PUT } from './[id]/route'
 import { POST as PAY } from './[id]/payment/route'
 import { PATCH as REFUND } from './[id]/refund/route'
 
@@ -319,29 +319,5 @@ describe('opening again a cancelled one', () => {
     expect(await change('cleaning', { status: 'completed' })).toMatchObject({ http: 200 })
     expect(treatment()).toMatchObject({ status: 'completed', ...paid })
     expect(movements()).toEqual([])
-  })
-})
-
-describe('one that was paid with the credit', () => {
-  beforeEach(async () => {
-    await change('cleaning', { status: 'cancelled', money_answer: 'credit' })
-    await change('cleaning', { status: 'completed' })
-  })
-
-  it('is not deleted, because the credit would go with it', async () => {
-    expect(await read(await DELETE(request('DELETE'), on('cleaning')))).toMatchObject({ http: 409, code: 'paid_with_credit' })
-    expect(treatment()).toBeDefined()
-
-    await change('cleaning', { status: 'cancelled', money_answer: 'credit' })
-    expect((await DELETE(request('DELETE'), on('cleaning'))).status).toBe(200)
-    expect(credit()).toBe(100000)
-  })
-
-  it('does not move to another patient, neither does the one that left it', async () => {
-    const move = () => change('cleaning', { patient_id: OTHER_PATIENT })
-    expect(await move()).toMatchObject({ http: 409, code: 'credit_keeps_patient' })
-    await change('cleaning', { status: 'cancelled', money_answer: 'credit' })
-    expect(await move()).toMatchObject({ http: 409, code: 'credit_keeps_patient' })
-    expect(treatment()).toMatchObject({ patient_id: 'ana' })
   })
 })

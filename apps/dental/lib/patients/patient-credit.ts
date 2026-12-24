@@ -3,7 +3,7 @@ import type { CreditKind, CreditMovement } from '@/lib/calc/treatment-money'
 import { getConvexBridgeSecret, getConvexHttpClient } from '@/lib/convex/client'
 import { withPreviousFunction } from '@/lib/convex/deployed'
 import { encodeConvexValue, prepareConvexRow } from '@/lib/convex/legacy'
-import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
 
 type Row = Record<string, any>
 
@@ -23,6 +23,17 @@ export interface CreditRow {
   created_at: string
 }
 
+/** One movement as the screen shows it. The treatment is null when it is not there anymore, or there was none */
+export interface PatientCreditMovement extends Pick<CreditRow, 'id' | 'amount_cents' | 'kind' | 'note' | 'created_at'> {
+  treatment: { date: string; service: string | null } | null
+}
+
+/** What a patient has in favor, and the movements that add up to it, the newest first */
+export interface PatientCredit {
+  balance_cents: number
+  movements: PatientCreditMovement[]
+}
+
 interface CreditOrigin extends Pick<CreditRow, 'clinic_id' | 'patient_id' | 'treatment_id' | 'created_by'> {
   note?: string | null
   idOf: (index: number) => string
@@ -39,6 +50,14 @@ export function toCreditRows(credits: CreditMovement[], { idOf, note, ...origin 
     // One after the other, so they are read in the order they happened
     created_at: new Date(now + index).toISOString(),
   }))
+}
+
+/** Every movement of the credit of a patient, the newest first */
+export async function listPatientCredit(clinicId: string, patientId: string): Promise<CreditRow[]> {
+  const rows = await listConvexDocumentsByClinic('patient_credits', clinicId) as CreditRow[]
+  return rows
+    .filter((row) => row.patient_id === patientId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
 
 /** A request that names itself gives its movements the same ids each time, so this tells whether it was already saved */

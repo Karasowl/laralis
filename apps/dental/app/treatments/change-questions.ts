@@ -42,6 +42,7 @@ export const planChange = ({ treatment, changes }: Change) => planMoneyChange(re
   priceCents: changes.price_cents,
   balanceCents: changes.pending_balance_cents,
   answer: changes.money_answer,
+  creditCents: changes.credit_cents,
   withoutCredit: changes.without_credit,
 })
 

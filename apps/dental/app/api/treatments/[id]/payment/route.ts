@@ -8,7 +8,8 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { getConvexDocumentByLegacyId, patchConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
 import { canRegisterTreatmentPayment, getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment';
-import { storeMoney } from '@/lib/patients/patient-credit';
+import { storeMoney, toCreditRows } from '@/lib/patients/patient-credit';
+import { centsSchema } from '../../cents';
 import { treatmentError } from '../../errors';
 import { moneyOfNow, withLatest } from '../../treatment-money';
 import { getPaidCents, withoutConvexFields, type TreatmentRow } from '../../treatment-row';
@@ -21,17 +22,29 @@ interface RouteParams {
 
 const paymentSchema = z.object({
   clinic_id: z.string().optional(),
-  amount_cents: z.coerce.number().int().positive('Amount must be positive'),
+  /** What the patient pays now */
+  amount_cents: centsSchema,
+  /** What is paid with the money that the patient has in favor */
+  credit_cents: centsSchema.optional(),
   /** The balance the person had on screen when charging */
   expected_balance_cents: z.coerce.number().int().nonnegative().optional(),
+}).refine(({ amount_cents, credit_cents = 0 }) => amount_cents + credit_cents > 0, {
+  message: 'Amount must be positive',
+}).refine(({ credit_cents = 0, expected_balance_cents }) => credit_cents === 0 || expected_balance_cents !== undefined, {
+  // The balance goes down with it, so the same request can not use the credit twice
+  message: 'expected_balance_cents is required to use the credit',
 });
 
+interface PaymentRequest {
+  clinicId: string;
+  userId: string;
+  id: string;
+  payment: z.infer<typeof paymentSchema>;
+}
+
 /** Null when nothing was saved because somebody else changed the treatment meanwhile */
-async function registerPayment(
-  clinicId: string,
-  id: string,
-  { amount_cents, expected_balance_cents }: z.infer<typeof paymentSchema>
-): Promise<NextResponse | null> {
+async function registerPayment({ clinicId, userId, id, payment }: PaymentRequest): Promise<NextResponse | null> {
+  const { amount_cents, credit_cents = 0, expected_balance_cents } = payment;
   const treatment = await getConvexDocumentByLegacyId('treatments', id) as TreatmentRow | null;
   if (!treatment || treatment.clinic_id !== clinicId) {
     return NextResponse.json({ error: 'Treatment not found' }, { status: 404 });
@@ -46,7 +59,7 @@ async function registerPayment(
   if (expected_balance_cents !== undefined && expected_balance_cents !== currentBalance) {
     return treatmentError(409, 'balance_changed', 'The balance is not the one on screen anymore.', moneyOfNow(treatment));
   }
-  if (amount_cents > currentBalance) {
+  if (amount_cents + credit_cents > currentBalance) {
     return NextResponse.json(
       {
         error: 'Payment exceeds balance',
@@ -58,22 +71,39 @@ async function registerPayment(
     );
   }
 
-  const newBalance = currentBalance - amount_cents;
+  const chargedCents = amount_cents + credit_cents;
+  const newBalance = currentBalance - chargedCents;
   const changes = {
-    amount_paid_cents: getPaidCents(treatment) + amount_cents,
+    amount_paid_cents: getPaidCents(treatment) + chargedCents,
     pending_balance_cents: newBalance,
     is_paid: newBalance <= 0,
+    ...(credit_cents > 0 && { credit_used_cents: Number(treatment.credit_used_cents ?? 0) + credit_cents }),
     updated_at: new Date().toISOString(),
   };
-  const { result } = await storeMoney({ clinicId, treatment: { read: treatment, changes } });
-  if (result === 'changed') return null;
+  const stored = await storeMoney({
+    clinicId,
+    treatment: { read: treatment, changes },
+    credits: credit_cents === 0 ? [] : toCreditRows([{ kind: 'used', cents: -credit_cents }], {
+      idOf: () => crypto.randomUUID(),
+      clinic_id: clinicId,
+      patient_id: treatment.patient_id,
+      treatment_id: id,
+      created_by: userId,
+    }),
+  });
+  if (stored.result === 'changed') return null;
+  if (stored.result === 'not_enough') {
+    return treatmentError(409, 'not_enough_credit', 'The patient does not have that much in favor.', {
+      credit_cents: stored.creditCents,
+    });
+  }
 
   return NextResponse.json({
     data: {
       ...withoutConvexFields(treatment),
       ...changes,
       balance_cents: newBalance,
-      payment_registered_cents: amount_cents,
+      payment_registered_cents: chargedCents,
     },
     message: changes.is_paid ? 'Payment completed - fully paid' : 'Payment registered successfully',
   });
@@ -119,7 +149,7 @@ export async function POST(
     if (forbidden) return forbidden;
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      return await withLatest(() => registerPayment(clinicId, params.id, parsed.data));
+      return await withLatest(() => registerPayment({ clinicId, userId, id: params.id, payment: parsed.data }));
     }
 
     // Get current treatment

@@ -4,12 +4,11 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
 import { FormGrid, FormSection, TextareaField } from '@/components/ui/form-field'
 import { SelectWithCreate, type SelectOption } from '@/components/ui/select-with-create'
-import { formatCurrency, pesosToCents } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import type { TreatmentFormData } from '../treatment-form-values'
-import { DepositField } from './DepositField'
+import { MoneySection } from './MoneySection'
 import { ListNotUpdated, PICKER_CLASS, PickerField } from './PickerField'
-import { PendingBalanceFields, PriceFields } from './PricingFields'
+import { PriceFields } from './PricingFields'
 import { ScheduleFields } from './ScheduleFields'
 import { StatusField } from './StatusField'
 import { keepNumber, useIsOpen } from './window-helpers'
@@ -31,6 +30,7 @@ interface TreatmentFormProps {
   readOnly: boolean
   /** The money was given back: its price, what is owed and its state stay as they are */
   isRefunded: boolean
+  canCharge: boolean
   onServiceChange: (serviceId: string) => void
   onMinutesChange: (minutes: number | undefined) => void
   /** Missing when this person may not add them */
@@ -51,6 +51,7 @@ export function TreatmentForm({
   requestId,
   readOnly,
   isRefunded,
+  canCharge,
   onServiceChange,
   onMinutesChange,
   onCreatePatient,
@@ -63,8 +64,6 @@ export function TreatmentForm({
   const isOpen = useIsOpen()
   const patientId = useWatch({ control: form.control, name: 'patient_id' })
   const serviceId = useWatch({ control: form.control, name: 'service_id' })
-  const status = useWatch({ control: form.control, name: 'status' })
-  const creditLeft = useWatch({ control: form.control, name: 'credit_left' })
   const notes = form.register('notes')
   const { errors } = form.formState
 
@@ -153,16 +152,13 @@ export function TreatmentForm({
         <StatusField form={form} errorText={errorText} isNew={!isEditing} isRefunded={isRefunded} />
       </FormSection>
 
-      {creditLeft && status !== 'cancelled' ? (
-        <p role="status" className="rounded-lg bg-muted p-4 text-sm">
-          {t('treatments.money.comesBack', { amount: formatCurrency(pesosToCents(creditLeft)) })}
-        </p>
-      ) : (
-        <>
-          {status === 'pending' && <DepositField form={form} errorText={errorText} />}
-          {status === 'completed' && !isRefunded && <PendingBalanceFields form={form} errorText={errorText} />}
-        </>
-      )}
+      <MoneySection
+        form={form}
+        errorText={errorText}
+        isNew={!isEditing}
+        isRefunded={isRefunded}
+        canCharge={canCharge && !readOnly}
+      />
 
       <FormSection title={t('treatments.additionalInformation')}>
         <TextareaField

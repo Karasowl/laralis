@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { SWRConfig } from 'swr'
+import { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PatientDetailPage from './page'
 
@@ -18,13 +18,19 @@ const answer = (status: number, body: object) => new Response(JSON.stringify(bod
 
 let patient: () => Response | Promise<Response>
 let treatments: () => Response
+let inFavorCents: number
 let permissions: object
 
 beforeEach(() => {
   patient = () => answer(200, { data: ana })
   permissions = { workspaceRole: 'owner', clinicRole: null, permissions: {} }
   treatments = () => new Response(JSON.stringify({ data: [] }))
+  inFavorCents = 0
   vi.stubGlobal('fetch', async (url: string) => {
+    if (url.startsWith('/api/patients/p1/credit')) return answer(200, { data: {
+      balance_cents: inFavorCents,
+      movements: inFavorCents ? [{ id: 'm1', amount_cents: inFavorCents, kind: 'cancelled', created_at: '2026-12-02T15:00:00Z', treatment: null }] : [],
+    } })
     if (url.startsWith('/api/patients/p1')) return patient()
     if (url === '/api/permissions/my') return new Response(JSON.stringify(permissions))
     if (url.startsWith('/api/treatments')) return treatments()
@@ -82,13 +88,27 @@ describe('the record of a patient', () => {
     expect(screen.queryByTestId('patient-detail-summary')).toBeNull()
   })
 
+  it('says what they have in favor, and what is left when it is used', async () => {
+    const reads = () => act(async () => { await mutate((key) => String(key).includes('/credit')) })
+    inFavorCents = 40000
+    render(<PatientDetailPage />)
+    expect((await screen.findByTestId('patient-credit')).textContent).toContain('$400.00')
+
+    // Every change that is sent reads again what is on screen
+    inFavorCents = 15000
+    await reads()
+    expect(screen.getByTestId('patient-credit').textContent).toContain('$150.00')
+  })
+
   it('leaves out the treatments for whoever may not see them', async () => {
     permissions = { workspaceRole: 'viewer', clinicRole: null, permissions: { 'patients.view': true } }
     treatments = () => new Response('{"error":"forbidden"}', { status: 403 })
+    inFavorCents = 40000
     await open()
 
     await waitFor(() => expect(screen.queryByTestId('patient-treatment-history')).toBeNull())
     expect(screen.queryByTestId('patient-detail-summary')).toBeNull()
+    expect(screen.queryByTestId('patient-credit')).toBeNull()
     expect(screen.getByTestId('patient-detail-info')).toBeDefined()
   })
 })

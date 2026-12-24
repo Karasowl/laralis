@@ -1,4 +1,5 @@
 import type { PatientErrorCode } from '@/app/api/patients/errors'
+import { formatCurrency } from '@/lib/money'
 import type { ZPatientForm } from '@/lib/zod'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -11,6 +12,8 @@ export interface PatientErrorBody {
   data?: { name?: string }
   /** What the patient has saved in their name */
   records?: { treatments: number; prescriptions: number }
+  /** What the patient has in favor now */
+  credit_cents?: number
 }
 
 const FIELD_MESSAGES: Partial<Record<keyof ZPatientForm, string>> = {
@@ -45,6 +48,11 @@ export function describePatientError(t: Translate, status: number, body: Patient
       return t('patients.errors.already_saved')
     case 'changed_meanwhile':
       return t('treatments.errors.changedMeanwhile')
+    case 'credit_changed':
+    case 'not_enough_credit':
+      return t('patients.credit.changed', { amount: formatCurrency(body.credit_cents ?? 0) })
+    case 'patient_has_credit':
+      return t('patients.errors.has_credit', { amount: formatCurrency(body.credit_cents ?? 0) })
     case 'patient_in_use':
       return t('patients.errors.in_use', body.records ?? { treatments: 0, prescriptions: 0 })
     case 'patient_not_found':

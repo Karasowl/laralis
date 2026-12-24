@@ -14,12 +14,15 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { SaveResult } from '@/hooks/use-treatments'
+import type { Charge, SaveResult } from '@/hooks/use-treatments'
 import { centsToPesos, formatCurrency, pesosToCents } from '@/lib/money'
 import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
+import { usableCredit } from '@/lib/calc/treatment-money'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import { hasWholeCents } from '../form-money'
+import { CreditFields } from './CreditFields'
 import { keepNumber, useReturnFocus } from './window-helpers'
 
 interface PaymentDialogProps {
@@ -27,16 +30,22 @@ interface PaymentDialogProps {
   onOpenChange: (open: boolean) => void
   treatment: {
     id: string
+    patient_id?: string
     price_cents: number
     amount_paid_cents: number
     pending_balance_cents?: number | null
     service?: { name: string }
     patient?: { first_name: string; last_name: string }
   } | null
-  onSubmit: (treatmentId: string, amountCents: number, balanceCents: number) => Promise<SaveResult>
+  onSubmit: (treatmentId: string, charge: Charge) => Promise<SaveResult>
   /** The treatment is being completed, and this completes it without charging it */
   onLeaveOwed?: () => Promise<SaveResult>
+  /** What the same change already takes from the credit of the patient, so it is not offered twice */
+  creditTakenCents?: number
 }
+
+const toCents = (typed: string | undefined) => pesosToCents(Number(typed) || 0)
+const toText = (cents: number) => String(centsToPesos(cents))
 
 export function PaymentDialog({
   open,
@@ -44,15 +53,21 @@ export function PaymentDialog({
   treatment,
   onSubmit,
   onLeaveOwed,
+  creditTakenCents = 0,
 }: PaymentDialogProps) {
   const t = useTranslations('treatments.payment')
   const tComplete = useTranslations('treatments.complete')
   const tErrors = useTranslations('treatments.errors')
-  const [amount, setAmount] = useState('')
+  /** What the person typed. Nothing while it is the amount that the window writes */
+  const [typed, setTyped] = useState<string>()
+  /** What is used of the credit, as it is typed. Nothing while they do not use it */
+  const [credit, setCredit] = useState<string>()
   const [saving, setSaving] = useState<'charge' | 'leave'>()
   const isSubmitting = saving !== undefined
   const [balanceChanged, setBalanceChanged] = useState(false)
   const leaveOpener = useReturnFocus(open)
+  const amountInput = useRef<HTMLInputElement>(null)
+  const inFavor = usePatientCredit(open ? treatment?.patient_id : null)
 
   const isCompleting = onLeaveOwed !== undefined
   const treatmentId = treatment?.id
@@ -63,9 +78,9 @@ export function PaymentDialog({
   const isSuggested = useRef(false)
 
   const suggestBalance = useCallback(() => {
-    setAmount(String(centsToPesos(balanceCents)))
+    setTyped(undefined)
     isSuggested.current = true
-  }, [balanceCents])
+  }, [])
 
   const close = useCallback(() => {
     leaveOpener()
@@ -88,23 +103,43 @@ export function PaymentDialog({
       return
     }
     if (isOpening) suggestBalance()
-    else setAmount('')
+    else setTyped('')
+    setCredit(undefined)
     setBalanceChanged(!isOpening)
   }, [open, treatmentId, balanceCents, isSubmitting, isCompleting, close, suggestBalance, t, tComplete])
 
   if (!treatment) return null
 
-  const amountCents = pesosToCents(Number(amount) || 0)
-  const problem = amountCents > balanceCents
-    ? t('amountExceedsBalance')
-    : !hasWholeCents(Number(amount)) && tErrors('tooManyDecimals')
-  const isValid = amountCents > 0 && !problem
+  const availableCents = Math.max(0, inFavor.balanceCents - creditTakenCents)
+  const creditCents = toCents(credit)
+  const amount = typed ?? toText(Math.max(0, balanceCents - creditCents))
+  const amountCents = toCents(amount)
+  const leftCents = balanceCents - amountCents - creditCents
+
+  const findProblem = (text: string, isTooMuch: boolean) => {
+    if (isTooMuch) return t('amountExceedsBalance')
+    return !hasWholeCents(Number(text)) && tErrors('tooManyDecimals')
+  }
+  const creditProblem = credit !== undefined && (creditCents > availableCents
+    ? t('creditExceedsAvailable', { amount: formatCurrency(availableCents) })
+    : findProblem(credit, creditCents > balanceCents))
+  const problem = findProblem(amount, !creditProblem && leftCents < 0)
+  const isValid = !problem && !creditProblem
+    && (credit === undefined ? amountCents > 0 : creditCents > 0 && amountCents >= 0)
+
+  const changeUse = (isUsed: boolean) => {
+    if (!isUsed) return setCredit(undefined)
+    // Together with what they already typed, unless it was everything
+    const roomCents = typed === undefined ? balanceCents : balanceCents - amountCents
+    if (roomCents <= 0 || typed === undefined) suggestBalance()
+    setCredit(toText(usableCredit(availableCents, roomCents > 0 ? roomCents : balanceCents)))
+  }
 
   const save = async (which: 'charge' | 'leave', send: () => Promise<SaveResult>) => {
     if (isSubmitting) return
     setSaving(which)
     const { ok, isFinal, isLost } = await send()
-    shown.current.ifSavedCents = isLost && which === 'charge' ? balanceCents - amountCents : undefined
+    shown.current.ifSavedCents = isLost && which === 'charge' ? leftCents : undefined
     setSaving(undefined)
     if (ok || isFinal) close()
   }
@@ -113,7 +148,7 @@ export function PaymentDialog({
     event.preventDefault()
     // This window can be open on top of a form, and React would send that one too
     event.stopPropagation()
-    if (isValid) void save('charge', () => onSubmit(treatment.id, amountCents, balanceCents))
+    if (isValid) void save('charge', () => onSubmit(treatment.id, { amountCents, creditCents, balanceCents }))
   }
 
   const patientName = treatment.patient
@@ -124,6 +159,12 @@ export function PaymentDialog({
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       <DialogContent
         className="max-h-[95vh] overflow-y-auto sm:max-w-[480px]"
+        // On what is charged, also when there is something to choose before it
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          amountInput.current?.focus()
+          amountInput.current?.select()
+        }}
         // The shared window would give the cursor back to the button that charges, and `leaveOpener` avoids it
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
@@ -161,20 +202,31 @@ export function PaymentDialog({
               </div>
             </div>
 
+            {(availableCents > 0 || credit !== undefined) && (
+              <CreditFields
+                availableCents={availableCents}
+                amount={credit}
+                onUse={changeUse}
+                onAmountChange={setCredit}
+                problem={creditProblem}
+              />
+            )}
+
             {/* Payment amount input */}
             <div className="grid gap-2">
-              <Label htmlFor="payment-amount">{t('paymentAmount')}</Label>
+              <Label htmlFor="payment-amount">{t(credit === undefined ? 'paymentAmount' : 'paysNow')}</Label>
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    ref={amountInput}
                     id="payment-amount"
                     type="number"
                     inputMode="decimal"
                     step="0.01"
                     value={amount}
                     onChange={(e) => {
-                      setAmount(e.target.value)
+                      setTyped(e.target.value)
                       isSuggested.current = false
                     }}
                     // What is typed after the first touch takes its place instead of going behind it. When the
@@ -204,6 +256,11 @@ export function PaymentDialog({
               <p id="payment-amount-error" aria-live="polite" className="text-sm text-destructive empty:hidden">
                 {problem || (balanceChanged && tErrors('balanceChanged', { amount: formatCurrency(balanceCents) }))}
               </p>
+              {creditCents > 0 && isValid && (
+                <p className="text-sm text-muted-foreground">
+                  {t('afterCredit', { owed: formatCurrency(leftCents), credit: formatCurrency(availableCents - creditCents) })}
+                </p>
+              )}
             </div>
           </div>
 

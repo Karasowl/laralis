@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  creditTaken,
   getStartingMoney,
   planMoneyChange,
   sumCredit,
@@ -222,5 +223,16 @@ describe('the credit of a patient', () => {
     expect(usableCredit(100000, 90000)).toBe(90000)
     expect(usableCredit(40000, 90000)).toBe(40000)
     expect(usableCredit(-1, 90000)).toBe(0)
+  })
+})
+
+describe('creditTaken', () => {
+  it('tells what comes back with a treatment from what is used to charge it', () => {
+    const credits = [
+      { kind: 'reactivated', cents: -50000 }, { kind: 'used', cents: -30000 }, { kind: 'unused', cents: 10000 },
+    ] as const
+    expect(creditTaken([...credits], 'reactivated')).toBe(50000)
+    expect(creditTaken([...credits], 'used')).toBe(30000)
+    expect(creditTaken([], 'used')).toBe(0)
   })
 })

@@ -146,6 +146,10 @@ export function planMoneyChange(saved: TreatmentMoney, change: MoneyChange): Mon
 export const sumCredit = (movements: Array<{ amount_cents?: number | null }>): number =>
   movements.reduce((total, { amount_cents }) => total + Math.round(Number(amount_cents ?? 0)), 0)
 
+/** How much a change takes from the credit in one of the ways it can, in positive */
+export const creditTaken = (credits: CreditMovement[], kind: 'reactivated' | 'used'): number =>
+  Math.abs(sumCredit(credits.filter((credit) => credit.kind === kind).map(({ cents }) => ({ amount_cents: cents }))))
+
 /** What can be used of a credit: never more than there is, nor more than what is charged */
 export const usableCredit = (creditCents: number, owedCents: number): number =>
   Math.max(0, Math.min(creditCents, owedCents))

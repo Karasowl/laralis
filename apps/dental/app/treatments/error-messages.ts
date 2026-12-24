@@ -18,6 +18,7 @@ const MESSAGE_KEYS: Record<TreatmentErrorCode, string> = {
   credit_used: 'treatments.errors.creditUsed',
   minutes_required: 'treatments.errors.minutesInvalid',
   money_answer_required: 'treatments.errors.moneyAnswerRequired',
+  not_enough_credit: 'treatments.errors.notEnoughCredit',
   paid_changed: 'treatments.errors.paidChanged',
   paid_with_credit: 'treatments.errors.paidWithCredit',
   patient_not_found: 'treatments.errors.patientNotFound',
@@ -39,6 +40,7 @@ interface ErrorBody {
   balance_cents?: number
   price_cents?: number
   paid_cents?: number
+  credit_cents?: number
   conflicts?: Array<{ startTime?: string; patientName?: string }>
 }
 
@@ -54,6 +56,7 @@ export function describeTreatmentError(t: Translate, status: number, body: Error
   if (code === 'balance_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(owedCents) })
   if (code === 'paid_changed') return t(MESSAGE_KEYS[code], { amount: formatCurrency(priceCents - owedCents) })
   if (code === 'money_answer_required') return t(MESSAGE_KEYS[code], { amount: formatCurrency(body.paid_cents ?? 0) })
+  if (code === 'not_enough_credit') return t(MESSAGE_KEYS[code], { amount: formatCurrency(body.credit_cents ?? 0) })
 
   const conflict = body.conflicts?.[0]
   if (code === 'appointment_conflict' && conflict?.startTime) {

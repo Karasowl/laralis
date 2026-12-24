@@ -4,10 +4,13 @@ import { readJson } from '@/lib/validation';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
+import { sumCredit } from '@/lib/calc/treatment-money';
 import { findChanged } from '@/lib/patients/changed-meanwhile';
+import { listPatientCredit } from '@/lib/patients/patient-credit';
 import { findDuplicatePatient } from '@/lib/patients/patient-lookup';
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { applyRowOperations } from '@/lib/snapshots/row-batch';
 import { duplicatePatient, patientError, patientNotFound } from '../errors';
 import { readPatientBody, refuseForeignOrigin, type PatientUpdate } from '../request-body';
 
@@ -290,7 +293,16 @@ export async function DELETE(
         return patientError(409, 'patient_in_use', 'The patient has treatments or prescriptions.', { records });
       }
 
-      await deleteConvexDocumentByLegacyId('patients', params.id);
+      const movements = await listPatientCredit(clinicId, params.id);
+      const creditCents = sumCredit(movements);
+      if (creditCents !== 0) {
+        return patientError(409, 'patient_has_credit', 'The patient still has money in favor.', { credit_cents: creditCents });
+      }
+
+      await applyRowOperations([
+        { op: 'delete', table: 'patients', id: params.id },
+        ...movements.map(({ id }) => ({ op: 'delete' as const, table: 'patient_credits', id })),
+      ]);
       return NextResponse.json({
         message: 'Patient deleted successfully'
       });

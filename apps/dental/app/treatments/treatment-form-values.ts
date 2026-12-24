@@ -287,6 +287,8 @@ export interface TreatmentChanges {
   /** What happened with money that was already paid, and why when it was given back */
   money_answer?: 'returned' | 'credit'
   refund_reason?: string
+  /** The part of what is charged that is paid with what the patient has in favor */
+  credit_cents?: number
   /** Opens it again without what it left in favor of the patient, because it was already used */
   without_credit?: boolean
   /** The same each time it is sent, so the credit does not move twice */

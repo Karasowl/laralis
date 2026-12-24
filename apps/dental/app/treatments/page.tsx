@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
-import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { useTreatments, type Charge, type Treatment } from '@/hooks/use-treatments'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { formatDate } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
@@ -122,8 +122,8 @@ export default function TreatmentsPage() {
   const { changeStatus, asking, answer, stopAsking } = useStatusChange({ treatments, canCharge, onUpdate: updateTreatment })
   const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget, asking].some((target) => target !== null)
   useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
-  const charge = async (id: string, amountCents: number, balanceCents: number) => {
-    const result = await registerPayment(id, amountCents, balanceCents)
+  const charge = async (id: string, amounts: Charge) => {
+    const result = await registerPayment(id, amounts)
     const { current } = result
     if (current) setPaymentTarget((target) => target && withMoneyOfNow(target, current))
     return result

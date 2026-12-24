@@ -3241,6 +3241,28 @@
       "activity": "Activity",
       "created_at": "Registration"
     },
+    "credit": {
+      "title": "Credit in their favor",
+      "help": "It can be used when registering a payment, or given back to the patient.",
+      "loadFailed": "Their credit could not be read.",
+      "giveBack": "Give back",
+      "giveBackTitle": "Give back the credit",
+      "giveBackHelp": "Register it only if you already handed over the money. They have {amount} in their favor now.",
+      "amount": "Amount given back",
+      "amountRequired": "Enter how much was given back",
+      "exceeds": "They only have {amount} in their favor",
+      "givenBack": "The return of {amount} was registered",
+      "giveBackFailed": "The return could not be registered",
+      "changed": "Their credit changed and is {amount} now. Check it before going on.",
+      "kinds": {
+        "cancelled": "Left when it was cancelled",
+        "reactivated": "Went back to the treatment when it was reactivated",
+        "price_lowered": "Left over when the price went down",
+        "used": "Used to pay",
+        "unused": "Came back when what was paid was corrected",
+        "returned": "Given back to the patient"
+      }
+    },
     "errors": {
       "duplicate_name": "A patient with this name already exists",
       "duplicate_name_detail": "A patient named \"{name}\" already exists in this clinic. If they are different people, add something to differentiate them (e.g., \"Jr\", \"Sr\", middle initial).",
@@ -3252,6 +3274,7 @@
       "birth_date_invalid": "This birth date is not valid",
       "first_visit_date_invalid": "This date is not valid",
       "in_use": "It cannot be deleted because it has {treatments, plural, one {# treatment} other {# treatments}} and {prescriptions, plural, one {# prescription} other {# prescriptions}} in its history.",
+      "has_credit": "They still have {amount} in their favor. Give it back from their record before deleting them.",
       "already_saved": "This patient was already saved, and someone changed it since. Close this window and look for them in the list.",
       "not_found": "This patient no longer exists. Someone may have deleted it."
     },
@@ -3415,6 +3438,11 @@
       "total": "Total",
       "amountPlaceholder": "0.00",
       "amountExceedsBalance": "The amount exceeds the outstanding balance",
+      "useCredit": "Use their credit ({amount})",
+      "creditAmount": "How much of the credit to use",
+      "paysNow": "What they pay now",
+      "creditExceedsAvailable": "They only have {amount} in their favor",
+      "afterCredit": "They will owe {owed} and have {credit} left in their favor.",
       "saving": "Saving...",
       "pendingPayments": "Pending payments ({count})"
     },
@@ -3440,6 +3468,7 @@
       "leftInFavor": "Treatment cancelled. {amount} was left in the patient's favor.",
       "restInFavor": "Price saved. {amount} was left in the patient's favor.",
       "comesBack": "Reactivating it brings back to this treatment the {amount} that was left in the patient's favor.",
+      "hasCredit": "This patient has {amount} in their favor. To use it, save the treatment with what they owe and then register the payment.",
       "usedTitle": "The credit was already used",
       "usedDescription": "Cancelling this treatment left {left} in the patient's favor, and now they have {available}. If you reactivate it, it comes back owing everything and the patient's credit does not change.",
       "openAnyway": "Reactivate owing everything"
@@ -3498,6 +3527,7 @@
       "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
       "chargePermissionRequired": "This change moves money that the patient already paid. Ask someone who can charge to do it.",
       "moneyAnswerRequired": "The patient already paid {amount}. Say whether it was given back or stays in their favor.",
+      "notEnoughCredit": "The patient's credit changed and is {amount} now. Check it before charging.",
       "creditUsed": "What was left in the patient's favor was already used. If you reactivate it, it comes back owing everything.",
       "creditKeepsPatient": "The money of this treatment went through the credit of its patient, so it can not be moved to another one.",
       "paidWithCredit": "It was paid with the patient's credit. Cancel it first so that credit goes back, and then delete it.",

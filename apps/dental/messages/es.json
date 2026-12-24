@@ -3418,6 +3418,28 @@
       "activity": "Actividad",
       "created_at": "Registro"
     },
+    "credit": {
+      "title": "Saldo a favor",
+      "help": "Se puede usar al registrarle un pago, o devolvérselo al paciente.",
+      "loadFailed": "No se pudo leer su saldo a favor.",
+      "giveBack": "Devolver",
+      "giveBackTitle": "Devolver saldo a favor",
+      "giveBackHelp": "Regístralo solo si ya le entregaste el dinero. Ahora tiene {amount} a favor.",
+      "amount": "Cantidad que se devolvió",
+      "amountRequired": "Escribe cuánto se devolvió",
+      "exceeds": "Solo tiene {amount} a favor",
+      "givenBack": "Se registró la devolución de {amount}",
+      "giveBackFailed": "No se pudo registrar la devolución",
+      "changed": "Su saldo a favor cambió y ahora es de {amount}. Revísalo antes de continuar.",
+      "kinds": {
+        "cancelled": "Quedó al cancelar",
+        "reactivated": "Volvió al tratamiento al reactivarlo",
+        "price_lowered": "Sobró al bajar el precio",
+        "used": "Se usó para pagar",
+        "unused": "Regresó al corregir lo pagado",
+        "returned": "Se devolvió al paciente"
+      }
+    },
     "errors": {
       "duplicate_name": "Ya existe un paciente con este nombre",
       "duplicate_name_detail": "Ya existe un paciente llamado \"{name}\" en esta clínica. Si son personas diferentes, agrega algo para diferenciarlos (ej: \"Jr\", \"Padre\", inicial del segundo nombre).",
@@ -3429,6 +3451,7 @@
       "birth_date_invalid": "Esta fecha de nacimiento no es válida",
       "first_visit_date_invalid": "Esta fecha no es válida",
       "in_use": "No se puede eliminar porque tiene {treatments, plural, one {# tratamiento} other {# tratamientos}} y {prescriptions, plural, one {# receta} other {# recetas}} en su historial.",
+      "has_credit": "Todavía tiene {amount} a favor. Devuélveselos desde su ficha antes de eliminarlo.",
       "already_saved": "Este paciente ya se había guardado y alguien lo cambió después. Cierra esta ventana y búscalo en la lista.",
       "not_found": "Este paciente ya no existe. Es posible que alguien lo haya eliminado."
     },
@@ -3611,6 +3634,11 @@
       "total": "Total",
       "amountPlaceholder": "0.00",
       "amountExceedsBalance": "El monto excede el saldo pendiente",
+      "useCredit": "Usar su saldo a favor ({amount})",
+      "creditAmount": "Cuánto usar del saldo a favor",
+      "paysNow": "Lo que paga ahora",
+      "creditExceedsAvailable": "Solo tiene {amount} a favor",
+      "afterCredit": "Quedará debiendo {owed} y le quedarán {credit} a favor.",
       "saving": "Guardando...",
       "pendingPayments": "Pagos pendientes ({count})"
     },
@@ -3636,6 +3664,7 @@
       "leftInFavor": "Tratamiento cancelado. Quedaron {amount} a favor del paciente.",
       "restInFavor": "Precio guardado. Quedaron {amount} a favor del paciente.",
       "comesBack": "Al reactivarlo vuelven a este tratamiento los {amount} que quedaron a favor del paciente.",
+      "hasCredit": "Este paciente tiene {amount} a favor. Para usarlos, guarda el tratamiento con lo que debe y después regístrale el pago.",
       "usedTitle": "El saldo a favor ya se usó",
       "usedDescription": "Al cancelar este tratamiento quedaron {left} a favor del paciente, y ahora tiene {available}. Si lo reactivas, vuelve debiendo todo y el saldo del paciente no cambia.",
       "openAnyway": "Reactivar debiendo todo"
@@ -3720,6 +3749,7 @@
       "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
       "chargePermissionRequired": "Este cambio mueve dinero que el paciente ya pagó. Pídeselo a alguien que pueda cobrar.",
       "moneyAnswerRequired": "El paciente ya pagó {amount}. Falta decir si se le devolvió o queda a su favor.",
+      "notEnoughCredit": "El saldo a favor del paciente cambió y ahora es de {amount}. Revísalo antes de cobrar.",
       "creditUsed": "Lo que quedó a favor del paciente ya se usó. Si lo reactivas, vuelve debiendo todo.",
       "creditKeepsPatient": "El dinero de este tratamiento pasó por el saldo a favor de su paciente, así que no se puede pasar a otro.",
       "paidWithCredit": "Se pagó con saldo a favor del paciente. Cancélalo primero para que ese saldo regrese, y después elimínalo.",

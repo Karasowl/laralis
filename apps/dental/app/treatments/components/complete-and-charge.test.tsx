@@ -1,4 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
@@ -38,6 +40,10 @@ const updating = (...results: SaveResult[]) => {
 const box = (name: string) => document.getElementById(`treatment-${name}`) as HTMLInputElement
 const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } })
 const setState = (state: string) => fireEvent.change(screen.getByLabelText('state'), { target: { value: state } })
+/** What the patient has in favor is remembered, and each test has its own */
+const OwnMemory = ({ children }: { children: ReactNode }) => (
+  <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
+)
 const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
 const question = () => screen.findByRole('dialog', { name: 'title' })
 
@@ -197,6 +203,33 @@ describe('the menu of the list', () => {
     fireEvent.change(within(await question()).getByLabelText('paymentAmount'), { target: { value: '750.50' } })
     await press('charge')
     expect(onUpdate.mock.calls[1][1]).toMatchObject({ pending_balance_cents: 124950 })
+  })
+
+  it('charges it with what the patient has in favor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { balance_cents: 80000, movements: [] } }))))
+    const onUpdate = updating()
+    render(<List treatments={[resin]} onUpdate={onUpdate} />, { wrapper: OwnMemory })
+    await press('complete')
+    fireEvent.click(await within(await question()).findByRole('checkbox'))
+    expect((screen.getByLabelText('paysNow') as HTMLInputElement).value).toBe('1200')
+    fireEvent.change(screen.getByLabelText('paysNow'), { target: { value: '1000' } })
+    await press('charge')
+    expect(onUpdate.mock.calls[0][1]).toEqual({
+      status: 'completed', pending_balance_cents: 20000, credit_cents: 80000, expected_money: [onScreen], ...named,
+    })
+  })
+
+  it('stays with what was typed when somebody else used the credit meanwhile', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { balance_cents: 80000, movements: [] } }))))
+    const onUpdate = updating({ ok: false, code: 'not_enough_credit' })
+    render(<List treatments={[resin]} onUpdate={onUpdate} />, { wrapper: OwnMemory })
+    await press('complete')
+    fireEvent.click(await within(await question()).findByRole('checkbox'))
+    fireEvent.change(screen.getByLabelText('creditAmount'), { target: { value: '300' } })
+    await press('charge')
+    expect((screen.getByLabelText('creditAmount') as HTMLInputElement).value).toBe('300')
+    await press('charge')
+    expect(onUpdate.mock.calls[1]).toEqual(onUpdate.mock.calls[0])
   })
 
   it('leaves it owed in one touch too', async () => {

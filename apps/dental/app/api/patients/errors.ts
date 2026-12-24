@@ -6,7 +6,10 @@ export type PatientErrorCode =
   | DuplicateCode
   | 'already_saved'
   | 'changed_meanwhile'
+  | 'credit_changed'
   | 'invalid_data'
+  | 'not_enough_credit'
+  | 'patient_has_credit'
   | 'patient_in_use'
   | 'patient_not_found'
 

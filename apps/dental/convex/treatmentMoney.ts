@@ -4,8 +4,11 @@ import { assertServerSecret } from './lib/serverSecret'
 
 type Row = Record<string, any>
 
-const findRow = (db: any, table: string, legacyId: string): Promise<Row | null> =>
-  db.query(table).withIndex('by_legacyId', (q: any) => q.eq('legacyId', legacyId)).first()
+/** Some old rows only carry their id in `id`, as in migration.ts */
+async function findRow(db: any, table: string, id: string): Promise<Row | null> {
+  const lookup = (index: string, field: string) => db.query(table).withIndex(index, (q: any) => q.eq(field, id)).first()
+  return (await lookup('by_legacyId', 'legacyId')) ?? lookup('by_row_id', 'id')
+}
 
 /**
  * Stores a change of the money of a treatment, together with what it adds to the credit of the patient or

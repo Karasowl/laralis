@@ -32,8 +32,10 @@ import { useTreatments, type Treatment } from '@/hooks/use-treatments'
 import { formatCurrency } from '@/lib/money'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
+import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import type { Patient } from '@/lib/types'
 import { cn, getLocalDateISO } from '@/lib/utils'
+import { PatientCredit } from '../components/PatientCredit'
 import { usePatientDate } from '../use-patient-date'
 
 /**
@@ -44,17 +46,25 @@ const VISIT_MEMORY = { provider: () => new Map() }
 
 export default function PatientDetailPage() {
   const patientId = String(useParams()?.id ?? '')
+  const isAllowed = useAllowed()
   // These stay in the shared memory, where every change that is saved reaches them
   const history = useTreatments({ autoLoad: false, patientId })
+  const credit = usePatientCredit(isAllowed('treatments.view') ? patientId : null)
 
   return (
     <SWRConfig value={VISIT_MEMORY}>
-      <PatientRecord patientId={patientId} history={history} />
+      <PatientRecord patientId={patientId} history={history} credit={credit} />
     </SWRConfig>
   )
 }
 
-function PatientRecord({ patientId, history }: { patientId: string; history: History }) {
+interface PatientRecordProps {
+  patientId: string
+  history: History
+  credit: ReturnType<typeof usePatientCredit>
+}
+
+function PatientRecord({ patientId, history, credit }: PatientRecordProps) {
   const t = useTranslations()
   const endpoint = withClinic(`/api/patients/${patientId}`, useClinicId())
   const { data, error, loading, refresh } = useSwrApi<{ data: Patient }>(endpoint, {
@@ -109,6 +119,7 @@ function PatientRecord({ patientId, history }: { patientId: string; history: His
             {!history.loadFailed && (
               <HistorySummary treatments={history.treatments} summary={history.summary} loading={history.loading} />
             )}
+            <PatientCredit credit={credit} />
             <TreatmentHistory {...history} />
           </>
         )}

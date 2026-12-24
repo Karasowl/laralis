@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
 import type { IsAllowed } from '@/lib/patients/use-allowed'
@@ -40,6 +42,10 @@ const updating = (...results: SaveResult[]) => {
   results.forEach((result) => update.mockResolvedValueOnce(result))
   return update
 }
+/** What the patient has in favor is remembered, and each test has its own */
+const OwnMemory = ({ children }: { children: ReactNode }) => (
+  <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
+)
 const press = (name: string | RegExp) => act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
 const asked = (name: string) => screen.findByRole('dialog', { name })
 const isGone = (name: string) => waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull())
@@ -184,7 +190,8 @@ describe('the form', () => {
       <TreatmentDialog
         target={{ kind: 'edit', treatment }} onClose={onClose} patients={[cleaning.patient!]} services={[cleaning.service!]}
         loadingOptions={false} loadRelatedData={vi.fn()} isAllowed={isAllowed} onCreate={vi.fn()} onUpdate={onUpdate}
-      />
+      />,
+      { wrapper: OwnMemory }
     )
     await screen.findByRole('dialog')
     return { onClose, onUpdate }
@@ -245,7 +252,7 @@ describe('the form', () => {
     const { onUpdate } = await openForm(cancelled)
     expect(screen.queryByText(/comesBack/)).toBeNull()
     setState('completed')
-    expect(screen.getByText('treatments.money.comesBack $1,000.00')).toBeDefined()
+    expect(screen.getByText('comesBack $1,000.00')).toBeDefined()
     expect(document.getElementById('treatment-pending_balance')).toBeNull()
 
     fireEvent.change(document.getElementById('treatment-sale_price')!, { target: { value: '1200' } })
@@ -255,6 +262,45 @@ describe('the form', () => {
     await press('leaveOwed')
     expect(onUpdate.mock.calls[0][1]).toMatchObject({ status: 'completed', price_cents: 120000 })
     expect(onUpdate.mock.calls[0][1].pending_balance_cents).toBeUndefined()
+  })
+
+  it.each<[string, Partial<Treatment>, boolean, boolean]>([
+    ['one that owes something', { amount_paid_cents: 0, pending_balance_cents: 100000 }, true, true],
+    ['one that is paid', {}, true, false],
+    ['one that is cancelled', { status: 'cancelled', amount_paid_cents: 0, pending_balance_cents: 100000 }, true, false],
+    ['who may not charge', { amount_paid_cents: 0, pending_balance_cents: 100000 }, false, false],
+  ])('says where the credit is used to %s: %#', async (_name, money, canCharge, isSaid) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ conflicts: [], data: { balance_cents: 40000, movements: [] } }))))
+    await openForm({ ...cleaning, ...money } as Treatment, updating(), (permission) => canCharge || permission !== 'treatments.mark_paid')
+    await act(async () => {})
+    expect(screen.queryByText('hasCredit $400.00') !== null).toBe(isSaid)
+  })
+
+  it('stays in the window that charges when somebody else used the credit meanwhile', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ conflicts: [], data: { balance_cents: 40000, movements: [] } }))))
+    const pending = { ...cleaning, status: 'pending', amount_paid_cents: 0, pending_balance_cents: 100000 } as Treatment
+    const { onClose, onUpdate } = await openForm(pending, updating({ ok: false, code: 'not_enough_credit' }))
+    setState('completed')
+    await press('common.save')
+    fireEvent.click(await within(await asked('title')).findByRole('checkbox'))
+    await press('charge')
+    expect(onUpdate.mock.calls[0][1]).toMatchObject({ pending_balance_cents: 0, credit_cents: 40000 })
+    expect((screen.getByLabelText('paysNow') as HTMLInputElement).value).toBe('600')
+
+    await press('charge')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not offer twice the credit that comes back with it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ conflicts: [], data: { balance_cents: 100000, movements: [] } }))))
+    await openForm(cancelled)
+    setState('completed')
+    fireEvent.change(document.getElementById('treatment-sale_price')!, { target: { value: '1200' } })
+    await press('common.save')
+    const window = within(await asked('title'))
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/patients/p1/credit'), expect.anything()))
+    await act(async () => {})
+    expect(window.queryByRole('checkbox')).toBeNull()
   })
 
   it('explains that the credit was used, and can save it owing everything', async () => {

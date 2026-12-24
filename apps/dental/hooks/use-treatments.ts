@@ -82,6 +82,15 @@ export interface SaveResult {
   changed?: { patient_id?: string; notes?: string }
 }
 
+/** What is charged of a treatment, and what was owed on screen by then */
+export interface Charge {
+  /** What the patient pays now */
+  amountCents: number
+  /** What is paid with the money that the patient has in favor */
+  creditCents: number
+  balanceCents: number
+}
+
 const FINAL_REASONS = ['ALREADY_REFUNDED', 'CANNOT_REFUND_CANCELLED', 'payment_not_allowed', 'refund_not_allowed']
 
 /** These ones have a window that asks the person, so they need no message */
@@ -315,13 +324,17 @@ export function useTreatments(options: UseTreatmentsOptions = {}) {
     }), [entity, save, t])
 
   /** With the balance the person has on screen, so a second try does not charge twice */
-  const registerPayment = useCallback((id: string, amountCents: number, balanceCents: number) =>
-    save(`/${id}/payment`, 'POST', { amount_cents: amountCents, expected_balance_cents: balanceCents }, {
+  const registerPayment = useCallback((id: string, { amountCents, creditCents, balanceCents }: Charge) =>
+    save(`/${id}/payment`, 'POST', {
+      amount_cents: amountCents,
+      ...(creditCents > 0 && { credit_cents: creditCents }),
+      expected_balance_cents: balanceCents,
+    }, {
       failed: t('treatments.payment.paymentError'),
       saved: () => t('treatments.payment.paymentSuccess'),
       // What is owed went down by just that
       wasDone: (_status, { code, balance_cents: nowOwed }, isRetry) =>
-        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents,
+        isRetry && code === 'balance_changed' && nowOwed === balanceCents - amountCents - creditCents,
     }), [save, t])
 
   /** With what the window says that is given back, in case somebody charged meanwhile */

@@ -7,13 +7,16 @@ import { Button } from '@/components/ui/button'
 import { FormSection } from '@/components/ui/form-field'
 import type { ListedPatient } from '@/hooks/use-patients'
 import { formatCurrency } from '@/lib/money'
+import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import { cn } from '@/lib/utils'
 import { usePatientDate } from '../use-patient-date'
+import { PatientCredit } from './PatientCredit'
 
 export function PatientDetails({ patient }: { patient: ListedPatient }) {
   const t = useTranslations()
   const formatDay = usePatientDate()
   const { activity } = patient
+  const credit = usePatientCredit(activity === undefined ? null : patient.id)
   const balanceCents = activity?.balance_cents ?? 0
   const birthDate = formatDay(patient.birth_date)
   const firstVisit = formatDay(patient.first_visit_date)
@@ -40,6 +43,8 @@ export function PatientDetails({ patient }: { patient: ListedPatient }) {
           )}
         </div>
       )}
+
+      {activity !== undefined && <PatientCredit credit={credit} />}
 
       <div className="flex justify-end">
         <Button variant="outline" asChild>
