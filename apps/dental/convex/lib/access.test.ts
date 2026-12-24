@@ -159,6 +159,18 @@ describe('forRequest', () => {
     expect(await runHandler(forRequest, createFakeCtx(tables, 'users:99|session'), { secret })).toBeNull()
   })
 
+  it('knows the name of who has just registered, until they write their own profile', async () => {
+    const users = [{ email: 'paola@laralis.test', name: 'Paola Nueva' }, { email: 'owner@laralis.test', legacyId: 'owner', name: 'Otra' }]
+    const signedIn = (tables: Record<string, any[]>, subject: string) =>
+      runHandler(forRequest, createFakeCtx(tables, `${subject}|session`), { secret })
+    expect((await signedIn({ users, ...seed() }, 'users:1')).userMetadata).toEqual({ full_name: 'Paola Nueva' })
+
+    const profile = { id: 'users:1', legacyId: 'users:1', user_metadata: { full_name: 'Paola N.', phone: '555' } }
+    const edited = await signedIn({ users, ...seed({ supabase_auth_users: [profile] }) }, 'users:1')
+    expect(edited.userMetadata).toEqual(profile.user_metadata)
+    expect((await signedIn({ users, ...seed() }, 'users:2')).userMetadata).toEqual({ full_name: 'Dueña' })
+  })
+
   it('never returns clinic settings, where the messaging credentials live', async () => {
     const tables = seed()
     Object.assign(tables.clinics[0], { notification_settings: { sms: { twilio_auth_token: 'private' } } })

@@ -299,9 +299,9 @@ Que es un gasto de marketing se decide en un solo lugar: `createMarketingExpense
 | Costo del servicio | Materiales mas tiempo de sillon | Suma de la receta + minutos x costo por minuto | `app/api/services`, `lib/calc/tarifa.ts` |
 | Margen del servicio | Ganancia sobre el costo, con el precio que paga el paciente | (precio - costo) / costo | `app/services/components/ServicesTable.tsx` |
 | Precio sugerido | El precio que daria el margen configurado | Costo x (1 + margen) | `app/services/components/ServicesTable.tsx` |
-| Ingresos Totales y Precio Promedio de Tratamientos | Lo facturado de la lista filtrada | Completados sin reembolso | `convex/treatmentList.ts` |
+| Facturado y Precio Promedio de Tratamientos | Lo facturado de la lista filtrada | Completados sin reembolso | `convex/treatmentList.ts` |
 | Saldo pendiente | Lo que falta cobrar | Saldo guardado en cada tratamiento, sin cancelados ni reembolsados | `lib/calc/treatment-payment.ts` |
-| Ingresos de un paciente | Precio de lo que se le ha hecho | Suma de completados | `app/patients/page.tsx`, `app/patients/[id]/page.tsx` |
+| Facturado de un paciente | Precio de lo que se le ha hecho, pagado o no | Suma de completados | `app/patients/page.tsx`, `app/patients/[id]/page.tsx` |
 | Total gastado y contra el plan | Suma de la lista de gastos, y gastos fijos contra el plan de esas fechas | Igual que Planeado vs Real | `app/api/expenses/stats` |
 
 ### Como volver a comprobarlos

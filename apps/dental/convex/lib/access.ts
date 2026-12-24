@@ -28,11 +28,11 @@ export const forRequest = query({
     if (!authUser) return null
     // Migrated users keep the id that every membership row points to. Newer ones use their Convex id.
     const userId = authUser.legacyId != null ? String(authUser.legacyId) : String(authUser._id)
-    return loadAccess(ctx, userId, authUser.email != null ? String(authUser.email) : null)
+    return loadAccess(ctx, userId, authUser)
   },
 })
 
-async function loadAccess(ctx: any, userId: string, email?: string | null): Promise<AccessSnapshot> {
+async function loadAccess(ctx: any, userId: string, account?: AccessRow): Promise<AccessSnapshot> {
   const [profile, ownedWorkspaces, workspaceUsers, workspaceMembers, clinicUsers] = await Promise.all([
     findRow(ctx, 'supabase_auth_users', userId),
     rowsBy(ctx, 'workspaces', 'by_owner', 'owner_id', userId),
@@ -58,8 +58,9 @@ async function loadAccess(ctx: any, userId: string, email?: string | null): Prom
 
   return {
     userId,
-    email: email ?? (typeof profile?.email === 'string' ? profile.email : null),
-    userMetadata: profile?.user_metadata ?? profile?.raw_user_meta_data ?? {},
+    email: account?.email != null ? String(account.email) : typeof profile?.email === 'string' ? profile.email : null,
+    // Who registered in this system has no profile row until they edit it, only the name they signed up with.
+    userMetadata: profile?.user_metadata ?? profile?.raw_user_meta_data ?? (account?.name ? { full_name: String(account.name) } : {}),
     workspaces: workspaces.map(publicWorkspace),
     workspaceUsers: workspaceUsers.map((row) => pick(row, MEMBERSHIP_FIELDS)),
     workspaceMembers: workspaceMembers.map((row) => pick(row, MEMBERSHIP_FIELDS)),

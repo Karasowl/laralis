@@ -9,6 +9,7 @@ import { useOnScreen } from '@/lib/api/browser-cache';
 import { closeSession } from '@/lib/auth/close-session';
 import type { EffectivePermissions } from '@/lib/permissions/effective';
 import { storedClinicId, storedWorkspaceId } from './active-clinic';
+import { keepsOpenWindow } from './open-window';
 import { useActiveClinic } from './use-active-clinic';
 import { isAppPath, useWorkspaceRedirects } from './use-workspace-redirects';
 import {
@@ -70,12 +71,15 @@ interface Shown {
   clinicId?: string;
 }
 
-/** The session, or null when nobody is signed in. */
+/**
+ * The session, or null when nobody is signed in. If it expires while the person fills in a window, that is
+ * a failure and not an answer, so the screen stays as it was.
+ */
 async function loadSession(url: string): Promise<WorkspaceSession | null> {
   try {
     return await getJson<WorkspaceSession>(url);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (error instanceof ApiError && error.status === 401 && !keepsOpenWindow()) return null;
     throw error;
   }
 }
