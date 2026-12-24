@@ -66,7 +66,13 @@ export default function DashboardPage() {
 
           {!failed && !isDenied && (
             <>
-              <SmartFilters filters={filters} values={values} onChange={onChange} />
+              {/* Two rows on phones, also with a single filter, so the tabs stay under the finger */}
+              <SmartFilters
+                filters={filters}
+                values={values}
+                onChange={onChange}
+                className="min-h-[76px] content-start sm:min-h-0"
+              />
 
               <Tabs value={tab} onValueChange={setTab} className="space-y-6">
                 <TabsList className="grid h-auto w-full grid-cols-2 gap-2 p-2 md:max-w-2xl md:grid-cols-4">
