@@ -8,6 +8,7 @@ import { createDeleteAction, createEditAction, ActionDropdown, type ActionItem }
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { Briefcase, Clock, Package, Percent, Search, X } from 'lucide-react'
+import { withExistingOptions } from './existing-options'
 import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { ServiceMobileCard } from './ServiceMobileCard'
@@ -46,7 +47,7 @@ export function ServicesTable<T extends ListedService>({
   const tFilters = useTranslations('filters')
   const isPhone = useMediaQuery('(max-width: 767px)')
   const [search, setSearch] = useState('')
-  const [filterValues, setFilterValues] = useState<FilterValues>({})
+  const [chosenFilters, setChosenFilters] = useState<FilterValues>({})
 
   // Each layout has its own box, so what was typed in one cannot stay hiding services in the other
   useEffect(() => setSearch(''), [isPhone])
@@ -79,6 +80,7 @@ export function ServicesTable<T extends ListedService>({
     ]
   }, [rows, t])
 
+  const filterValues = useMemo(() => withExistingOptions(chosenFilters, filterConfigs), [chosenFilters, filterConfigs])
   const filteredRows = useSmartFilter(rows, filterValues, filterConfigs)
   const shownRows = useMemo(
     () => filteredRows.filter((row) => matchesSearch(search, row.service.name, row.category)),
@@ -204,7 +206,7 @@ export function ServicesTable<T extends ListedService>({
       <SmartFilters
         filters={filterConfigs}
         values={filterValues}
-        onChange={setFilterValues}
+        onChange={setChosenFilters}
       />
 
       {isPhone ? (

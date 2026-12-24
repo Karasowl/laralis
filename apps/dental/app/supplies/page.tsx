@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Package } from 'lucide-react';
 import { reloadOnFailure } from '@/app/assets/use-dialog-save';
 import { useItemDialog } from '@/app/assets/use-item-dialog';
+import { withExistingOptions } from '@/app/services/components/existing-options';
 import { matchesSearch } from '@/app/services/components/matches-search';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { AppLayout } from '@/components/layouts/AppLayout';
@@ -41,7 +42,7 @@ export default function SuppliesPage() {
   const openForm = formDialog.show;
   const deleteDialog = useItemDialog<Supply>();
   const [search, setSearch] = useState('');
-  const [filterValues, setFilterValues] = useState<FilterValues>({});
+  const [chosenFilters, setChosenFilters] = useState<FilterValues>({});
 
   // After changing clinic the list still holds the supplies of the previous one for a moment
   const clinicId = currentClinic?.id;
@@ -80,6 +81,7 @@ export default function SuppliesPage() {
       },
     ];
   }, [supplies, t]);
+  const filterValues = useMemo(() => withExistingOptions(chosenFilters, filters), [chosenFilters, filters]);
   const filtered = useSmartFilter(supplies, filterValues, filters);
   const shown = useMemo(() => filtered.filter((supply) => matchesSearch(search, supply.name)), [filtered, search]);
 
@@ -96,7 +98,7 @@ export default function SuppliesPage() {
   // The dashboard links here to see what is running out
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('filter');
-    if (wanted === 'low-stock') setFilterValues({ stock_status: ['out', 'low'] });
+    if (wanted === 'low-stock') setChosenFilters({ stock_status: ['out', 'low'] });
   }, []);
 
   // The setup sends the person here to add the first supply
@@ -177,7 +179,7 @@ export default function SuppliesPage() {
       emptyIcon={<Package className="h-8 w-8" />}
       emptyTitle={emptyTexts[0]}
       emptyDescription={emptyTexts[1]}
-      beforeTable={<SmartFilters filters={filters} values={filterValues} onChange={setFilterValues} />}
+      beforeTable={<SmartFilters filters={filters} values={filterValues} onChange={setChosenFilters} />}
     >
       <SupplyFormModal
         open={formDialog.open}
