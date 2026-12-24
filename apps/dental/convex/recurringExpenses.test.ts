@@ -62,6 +62,12 @@ describe('processDue', () => {
     expect(created()).toEqual(['2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30'])
   })
 
+  it('leaves the number of the invoice empty, because each month has its own', async () => {
+    rows = [template({ invoice_number: 'F-1001', vendor: 'Telmex' })]
+    await run('2026-02-28')
+    expect(rows[1]).toMatchObject({ invoice_number: null, vendor: 'Telmex' })
+  })
+
   it('does nothing for a cancelled expense, a generated one or a future date', async () => {
     rows = [
       template({ is_recurring: false }),

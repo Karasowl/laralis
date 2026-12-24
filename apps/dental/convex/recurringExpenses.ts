@@ -98,7 +98,8 @@ export const processDue = mutation({
         description: tpl.description ?? null,
         amount_cents: tpl.amount_cents,
         vendor: tpl.vendor ?? null,
-        invoice_number: tpl.invoice_number ?? null,
+        // Each payment has its own invoice
+        invoice_number: null,
         is_recurring: false,
         is_variable: tpl.is_variable ?? false,
         expense_category: tpl.expense_category ?? null,
