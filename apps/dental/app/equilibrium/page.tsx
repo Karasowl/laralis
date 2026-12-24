@@ -152,7 +152,10 @@ function EquilibriumContent({ clinicId, canSeeSettings, canSeeIncome }: Equilibr
     const parsed = parseScenarioForm(form, base)
     setInvalid(parsed.invalid)
     if (!parsed.scenario) {
-      document.getElementById(simulationFieldId(parsed.invalid[0]))?.focus()
+      const field = document.getElementById(simulationFieldId(parsed.invalid[0]))
+      field?.focus({ preventScroll: true })
+      // On its own the browser leaves it under the fixed header
+      field?.scrollIntoView({ block: 'center' })
       return
     }
 

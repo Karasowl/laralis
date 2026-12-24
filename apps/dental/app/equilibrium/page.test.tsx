@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EquilibriumPage from './page'
 
@@ -65,5 +65,19 @@ describe('EquilibriumPage', () => {
     expect(screen.getByRole('link', { name: 'goToClinics' })).toBeTruthy()
     expect(screen.queryByText('description')).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('takes the person to the value that is wrong, in the middle of the screen', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    render(<EquilibriumPage />)
+    await screen.findByText('$48,800.00')
+    const workDays = document.getElementById('simulation-workDays') as HTMLInputElement
+    fireEvent.change(workDays, { target: { value: '45' } })
+    fireEvent.click(screen.getByText('simulation.apply'))
+    expect(document.activeElement).toBe(workDays)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(workDays)
+    expect(screen.getByText('validation.workDays')).toBeTruthy()
   })
 })
