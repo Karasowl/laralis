@@ -67,6 +67,19 @@ describe('useExpenses', () => {
     expect(await save(() => Promise.reject(new TypeError('Failed to fetch')))).toBe('messages.createError')
   })
 
+  it('reads the list again after a failure, because the change may have arrived without its answer', async () => {
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ data: [{ id: 'e1' }] }))
+    const { result } = await load()
+    expect(result.current.expenses).toHaveLength(1)
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      if (init?.method === 'DELETE') throw new TypeError('Failed to fetch')
+      return Response.json({ data: [] })
+    })
+    await act(async () => { expect(await result.current.deleteExpense('e1')).toBe(false) })
+    expect(toastError).toHaveBeenCalledWith('messages.deleteError')
+    await waitFor(() => expect(result.current.expenses).toHaveLength(0))
+  })
+
   it('repeats the id when the person saves again what had no answer, so the server does not store it twice', async () => {
     const { result } = await load()
     const ids: unknown[] = []

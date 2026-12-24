@@ -257,6 +257,12 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     })
   }, [filters, resetFilters, t])
 
+  const announceFailure = useCallback((error: unknown, message: string) => {
+    toast.error((error as Error).message || message)
+    // The change may have arrived without its answer, and then the list on screen is no longer true
+    void refresh()
+  }, [refresh])
+
   // The server may have saved an expense whose answer never arrived. The same id tells it that it is not another one
   const unanswered = useRef<{ content: string; id?: string } | null>(null)
 
@@ -283,13 +289,13 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         announceSaved(t('messages.createSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
-        toast.error((error as Error).message || t('messages.createError', { entity: t('entity') }))
+        announceFailure(error, t('messages.createError', { entity: t('entity') }))
         return false
       } finally {
         setIsSubmitting(false)
       }
     },
-    [announceSaved, effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, announceSaved, effectiveClinicId, handleRequest, refresh, t]
   )
 
   const updateExpense = useCallback(
@@ -310,13 +316,13 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         announceSaved(t('messages.updateSuccess', { entity: t('entity') }), answer?.data)
         return true
       } catch (error) {
-        toast.error((error as Error).message || t('messages.updateError', { entity: t('entity') }))
+        announceFailure(error, t('messages.updateError', { entity: t('entity') }))
         return false
       } finally {
         setIsSubmitting(false)
       }
     },
-    [announceSaved, effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, announceSaved, effectiveClinicId, handleRequest, refresh, t]
   )
 
   const deleteExpense = useCallback(
@@ -333,11 +339,11 @@ export function useExpenses(options: UseExpensesOptions = {}) {
         toast.success(t('messages.deleteSuccess', { entity: t('entity') }))
         return true
       } catch (error) {
-        toast.error((error as Error).message || t('messages.deleteError', { entity: t('entity') }))
+        announceFailure(error, t('messages.deleteError', { entity: t('entity') }))
         return false
       }
     },
-    [effectiveClinicId, handleRequest, refresh, t]
+    [announceFailure, effectiveClinicId, handleRequest, refresh, t]
   )
 
   const list = readState(listApi, listEndpoint)
