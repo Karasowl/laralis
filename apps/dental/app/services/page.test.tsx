@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { toast, ensureReady, access } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   ensureReady: vi.fn(async () => ({ allowed: false })),
-  access: { can: (_permission: string) => true, loading: false, error: null },
+  access: { can: (_permission: string): boolean => true, loading: false, error: null },
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'norte' } }) }))
