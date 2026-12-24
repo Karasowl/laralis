@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Package } from 'lucide-react';
 import { reloadOnFailure } from '@/app/assets/use-dialog-save';
 import { useItemDialog } from '@/app/assets/use-item-dialog';
+import { useSetupStep } from '@/app/assets/use-setup-step';
 import { withExistingOptions } from '@/app/services/components/existing-options';
 import { matchesSearch } from '@/app/services/components/matches-search';
 import { PermissionGate } from '@/components/auth/PermissionGate';
@@ -26,8 +26,7 @@ import { useSupplyColumns } from './components/use-supply-columns';
 
 export default function SuppliesPage() {
   const t = useTranslations();
-  const router = useRouter();
-  const { currentClinic, workspace } = useWorkspace();
+  const { currentClinic } = useWorkspace();
   const { allowed, loading: permissionsLoading } = useAccess();
   const canCreate = allowed('supplies.create');
   const canEdit = allowed('supplies.edit');
@@ -41,6 +40,7 @@ export default function SuppliesPage() {
   const formDialog = useItemDialog<Supply>();
   const openForm = formDialog.show;
   const deleteDialog = useItemDialog<Supply>();
+  const backToSetup = useSetupStep();
   const [search, setSearch] = useState('');
   const [chosenFilters, setChosenFilters] = useState<FilterValues>({});
 
@@ -113,21 +113,6 @@ export default function SuppliesPage() {
     openForm(null);
   }, [canCreate, openForm]);
 
-  // Whoever is still setting up the clinic goes back to the steps
-  const returnToSetup = () => {
-    let fromSetup = false;
-    try {
-      localStorage.setItem('setup_supplies_done', 'true');
-      fromSetup = sessionStorage.getItem('return_to_setup') === '1';
-    } catch {}
-    const setupDone = workspace?.onboarding_completed ?? !fromSetup;
-    if (setupDone) return;
-    try {
-      sessionStorage.removeItem('return_to_setup');
-    } catch {}
-    router.push('/setup');
-  };
-
   const save = async (changes: Partial<SupplyChanges>, newId?: string) => {
     if (formDialog.item) {
       const { id, clinic_id } = formDialog.item;
@@ -135,7 +120,7 @@ export default function SuppliesPage() {
       return reloadOnFailure(crud.handleUpdate(id, { ...changes, clinic_id }), crud.refresh);
     }
     const created = await reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh);
-    if (created) returnToSetup();
+    if (created) backToSetup();
     return created;
   };
 
