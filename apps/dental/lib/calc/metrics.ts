@@ -161,7 +161,7 @@ export function normalizeCostCategory(value: string | null | undefined): string 
     [/agua|electric|\bluz\b|internet|telefono|servicios? publico|utilities/, 'Servicios'],
     [/mantenimiento|reparacion|maintenance/, 'Mantenimiento'],
     [/aseo|limpieza|cleaning/, 'Limpieza'],
-    [/insumo|material|laboratorio|proveedor|supplies/, 'Insumos'],
+    [/insumo|material|laboratorio|lab_fees|proveedor|supplies/, 'Insumos'],
     [/seguro|insurance/, 'Seguros'],
     [/software|suscripcion/, 'Software'],
   ]

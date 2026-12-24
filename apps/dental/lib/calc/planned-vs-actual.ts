@@ -15,6 +15,8 @@ export interface PlannedCost {
 export interface ActualCost {
   category?: string | null
   subcategory?: string | null
+  /** Type that the person chose for this expense: rent, salaries, other. */
+  expense_category?: string | null
   /** Fixed cost that the person chose for this expense. */
   related_fixed_cost_id?: string | null
   amount_cents?: number | null
@@ -44,7 +46,12 @@ function costKind(specific: string | null | undefined, general: string | null | 
 }
 
 export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept, cost.category)
-const actualCostCategory = (cost: ActualCost) => costKind(cost.subcategory, cost.category)
+
+/** The type decides, except "other", which is what the form has before anyone chooses. */
+function actualCostCategory(cost: ActualCost): string {
+  const byType = normalizeCostCategory(cost.expense_category)
+  return SHARED_CATEGORIES.has(byType) ? byType : costKind(cost.subcategory, cost.category)
+}
 
 function sumByCategory<T extends { amount_cents?: number | null }>(
   rows: T[],

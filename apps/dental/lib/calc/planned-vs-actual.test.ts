@@ -52,6 +52,23 @@ describe('comparePlannedVsActual', () => {
     expect(rows).toHaveLength(3)
   })
 
+  it('believes the type of expense that the person chose before the names', () => {
+    const { category_breakdown: rows } = comparePlannedVsActual(
+      [{ concept: 'Local', category: 'rent', amount_cents: 1200000 }],
+      [
+        { category: 'Administrativos', expense_category: 'rent', amount_cents: 1200000 },
+        { category: 'Servicios', subcategory: 'Laboratorio externo', expense_category: 'lab_fees', amount_cents: 30000 },
+        // "Otro" is what the form has before anyone chooses
+        { category: 'Servicios', subcategory: 'Luz', expense_category: 'other', amount_cents: 70000 },
+      ]
+    )
+    expect(rows).toEqual([
+      expect.objectContaining({ category: 'Servicios', actual_cents: 70000 }),
+      expect.objectContaining({ category: 'Insumos', actual_cents: 30000 }),
+      expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
+    ])
+  })
+
   it('believes the concept before the category, and keeps the words of the person', () => {
     expect(plannedCostCategory({ concept: 'Luz', category: 'other' })).toBe('Servicios')
     expect(plannedCostCategory({ concept: 'Renta QA', category: 'other' })).toBe('Renta')

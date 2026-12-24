@@ -72,7 +72,7 @@ async function getPlanRowsFromSupabase(
 ): Promise<PlanRows> {
   let expensesQuery = supabaseAdmin
     .from('expenses')
-    .select('category, amount_cents, subcategory, related_fixed_cost_id')
+    .select('category, amount_cents, subcategory, expense_category, related_fixed_cost_id')
     .eq('clinic_id', clinicId)
     .eq('is_variable', false)
   if (startDate) expensesQuery = expensesQuery.gte('expense_date', startDate)
