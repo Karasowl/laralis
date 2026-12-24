@@ -69,7 +69,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sorted} layout="vertical" margin={{ top: 4, right: 52, left: 0, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                  <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => formatPercent(value)} />
+                  <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => formatPercent(value, Number.isInteger(value) ? 0 : 1)} />
                   {/* Keyed by id, two campaigns may share a name */}
                   <YAxis
                     type="category"

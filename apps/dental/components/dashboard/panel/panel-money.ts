@@ -1,4 +1,4 @@
-import { formatCompactCurrency, formatCurrency } from '@/lib/money'
+import { formatCurrency } from '@/lib/money'
 
 export interface MoneyFormat {
   currency: string
@@ -27,10 +27,16 @@ function currencySymbol({ currency, locale }: MoneyFormat): string {
   }
 }
 
-/** Short amount for chart axes, in the language of the screen: "-$47 mil", "$1.2M". */
+/** Short amount for chart axes, in the language of the screen: "-$47 mil", "$1.35M". */
 export function formatPanelAxis(cents: number, uiLocale: string, format: MoneyFormat): string {
+  const amount = Math.abs(cents) / 100
+  // A chart without amounts goes from 0 to 4 cents, and each of them would read as one more zero
+  if (amount > 0 && amount < 1) return ''
+
+  const [value, unit] = amount >= 1_000_000
+    ? [amount / 1_000_000, 'M']
+    : amount >= 1_000 ? [amount / 1_000, uiLocale.startsWith('es') ? ' mil' : 'K'] : [amount, '']
   const symbol = currencySymbol(format)
-  const amount = formatCompactCurrency(Math.abs(cents), uiLocale).replace(/^\$/, '')
   const prefix = symbol.length > 1 ? `${symbol} ` : symbol
-  return `${cents < 0 ? '-' : ''}${prefix}${amount}`
+  return `${cents < 0 ? '-' : ''}${prefix}${Number(value.toFixed(2))}${unit}`
 }

@@ -33,10 +33,21 @@ describe('formatPanelPercent', () => {
 
 describe('formatPanelAxis', () => {
   it('reads the value as cents', () => {
-    expect(formatPanelAxis(800_000, 'es', mxn)).toBe('$8.0 mil')
+    expect(formatPanelAxis(65_000, 'es', mxn)).toBe('$650')
+    expect(formatPanelAxis(800_000, 'es', mxn)).toBe('$8 mil')
     expect(formatPanelAxis(3_500_000, 'es', mxn)).toBe('$35 mil')
     expect(formatPanelAxis(150_000_000, 'es', mxn)).toBe('$1.5M')
     expect(formatPanelAxis(0, 'es', mxn)).toBe('$0')
+  })
+
+  it('writes the amount where the line is drawn, not the nearest thousand', () => {
+    expect(formatPanelAxis(1_950_000, 'es', mxn)).toBe('$19.5 mil')
+    expect(formatPanelAxis(195_000, 'es', mxn)).toBe('$1.95 mil')
+    expect(formatPanelAxis(135_000_000, 'en', mxn)).toBe('$1.35M')
+  })
+
+  it('leaves a single zero on the axis of a chart without amounts', () => {
+    expect([0, 1, 2, 3, 4].map((cents) => formatPanelAxis(cents, 'es', mxn))).toEqual(['$0', '', '', '', ''])
   })
 
   it('follows the language of the screen and not the one of the clinic', () => {
@@ -44,7 +55,7 @@ describe('formatPanelAxis', () => {
   })
 
   it('keeps the minus sign first and separates long symbols', () => {
-    expect(formatPanelAxis(-500_000, 'es', mxn)).toBe('-$5.0 mil')
-    expect(formatPanelAxis(500_000, 'es', { currency: 'USD', locale: 'es-MX' })).toBe('USD 5.0 mil')
+    expect(formatPanelAxis(-500_000, 'es', mxn)).toBe('-$5 mil')
+    expect(formatPanelAxis(500_000, 'es', { currency: 'USD', locale: 'es-MX' })).toBe('USD 5 mil')
   })
 })
