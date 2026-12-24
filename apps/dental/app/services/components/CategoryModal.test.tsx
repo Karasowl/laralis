@@ -90,6 +90,15 @@ describe('new category', () => {
     }
   )
 
+  it('is not saved with a name that the list already shows in the language of the person', () => {
+    render(modal())
+    type(newName(), ' OTHER')
+    press('addCategory')
+    expect(toast.error).toHaveBeenCalledWith('categories.errors.duplicate Other')
+    expect(create).not.toHaveBeenCalled()
+    expect(newName().value).toBe(' OTHER')
+  })
+
   it('keeps the name when it could not be saved, and forgets it when it was cancelled', async () => {
     create.mockResolvedValue(false)
     const { rerender } = render(modal())
@@ -137,6 +146,19 @@ describe('existing category', () => {
     press('update')
     expect(await screen.findByText('category_not_renamed')).not.toBeNull()
     expect(oldName().value).toBe('Otros')
+  })
+
+  it('does not take the name of another one, and can keep its own', async () => {
+    render(modal())
+    press('edit: Ortodoncia infantil')
+    type(oldName(), 'other')
+    press('update')
+    expect(await screen.findByText('category_not_renamed')).not.toBeNull()
+    expect(toast.error).toHaveBeenCalledWith('categories.errors.duplicate Other')
+    expect(rename).not.toHaveBeenCalled()
+    type(oldName(), 'Ortodoncia Infantil')
+    press('update')
+    await waitFor(() => expect(rename.mock.calls).toEqual([['c2', 'Ortodoncia Infantil']]))
   })
 
   it('is deleted only after saying where its services go', async () => {

@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { LoadFailedLine } from '@/components/pricing/LoadFailedLine'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { FormSection, InputField } from '@/components/ui/form-field'
 import { FormModal } from '@/components/ui/form-modal'
 import type { CategoryRow } from '@/hooks/use-categories'
+import { normalizeText } from '@/lib/ai/data-tools/values'
 import { CategoryItem, nameProblem } from './CategoryItem'
 import { FocusedContent } from './FocusedContent'
 import { useCategoryLabeler } from './use-category-labeler'
@@ -22,6 +24,8 @@ interface CategoryModalProps {
   onUpdateCategory: (id: string, name: string) => Promise<boolean>
   onDeleteCategory: (id: string) => Promise<boolean>
 }
+
+const keyOf = ({ id, code, name }: CategoryRow) => id || code || name
 
 /** Services, supplies and expenses use it, each one with its own categories. */
 export function CategoryModal({
@@ -47,10 +51,20 @@ export function CategoryModal({
     setProblem(null)
   }, [open])
 
+  // The server compares with the stored names, and the list may show them in another language
+  const isTaken = (wanted: string, exceptId?: string) => {
+    const shown = categories
+      .filter(({ id }) => !exceptId || id !== exceptId)
+      .map((category) => labelOf(keyOf(category)))
+      .find((label) => normalizeText(label) === normalizeText(wanted))
+    if (shown) toast.error(tRoot('categories.errors.duplicate', { name: shown }))
+    return Boolean(shown)
+  }
+
   const create = async () => {
     const wrong = nameProblem(name)
     setProblem(wrong)
-    if (!wrong && (await onCreateCategory(name.trim()))) onOpenChange(false)
+    if (!wrong && !isTaken(name) && (await onCreateCategory(name.trim()))) onOpenChange(false)
   }
 
   return (
@@ -83,14 +97,14 @@ export function CategoryModal({
               <p className="text-sm font-medium text-muted-foreground">{tRoot('existing_categories')}</p>
               <div className="flex flex-col gap-2">
                 {categories.map((category) => {
-                  const key = category.id || category.code || category.name
+                  const key = keyOf(category)
                   return (
                     <CategoryItem
                       key={key}
                       category={category}
                       label={labelOf(key) ?? ''}
                       generalCategory={labelOf('otros') as string}
-                      onRename={onUpdateCategory}
+                      onRename={async (id, name) => !isTaken(name, id) && onUpdateCategory(id, name)}
                       onDelete={onDeleteCategory}
                     />
                   )
