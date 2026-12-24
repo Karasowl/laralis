@@ -25,7 +25,7 @@ describe('Stage permission boundaries', () => {
     )
   }
 
-  function expectRefusal(response: Cypress.Response<any>, method: string, url: string) {
+  function expectRefusal(response: Cypress.Response<{ error?: string }>, method: string, url: string) {
     if (refusesInTheirLanguage(method, url)) {
       expect(response.body.error, `translated refusal of ${method} ${url}`).to.be.oneOf(translatedRefusals)
     } else {
