@@ -1,307 +1,192 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createSupabaseClient } from '@/lib/supabase';
-
+// @vitest-environment node
 /**
- * Integration tests for complete API flows
- * Tests the entire data flow from creation to calculation
+ * The way of the money through the whole app: a supply, the service that uses it, the treatment of a
+ * patient and what the clinic needs to earn. The routes, the formulas and the storage are the real ones.
  */
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ANA, CENTRO, LUIS, NORTE, SUR, app, call, type Row } from '@/tests/helpers/in-memory-app'
+import { POST as createPatient } from '@/app/api/patients/route'
+import { POST as createService } from '@/app/api/services/route'
+import { PUT as updateService } from '@/app/api/services/[id]/route'
+import { GET as getServiceCost } from '@/app/api/services/[id]/cost/route'
+import { POST as addSupplyToService } from '@/app/api/services/[id]/supplies/route'
+import { GET as listSupplies, POST as createSupply } from '@/app/api/supplies/route'
+import { PUT as updateSupply } from '@/app/api/supplies/[id]/route'
+import { GET as listTreatments, POST as createTreatment } from '@/app/api/treatments/route'
+import { EquilibriumCalculator } from '@/lib/calc/equilibrium'
+import { calculateBreakEvenPoint, calculateRequiredServices } from '@/lib/calc/puntoEquilibrio'
+import { calcularPrecioFinal, calculateDiscountAmount, calculateFixedCost } from '@/lib/calc/tarifa'
+import { costPerPortion, variableCostForService } from '@/lib/calc/variable'
+
+type Route = Parameters<typeof call>[0]
+
+const GLOVES = { name: 'Test Gloves', category: 'insumo', presentation: 'box', price_cents: 5000, portions: 100 }
+
+/** Saves through a route and gives back what it answers. */
+async function save(route: Route, path: string, body: Row, { method = 'POST', id }: { method?: string; id?: string } = {}) {
+  const response = await call(route, path, { method, body, id })
+  expect(response.status, JSON.stringify(response.body)).toBeLessThan(300)
+  return response.body.data as Row
+}
+
+/** A cleaning of 30 minutes that uses two gloves. */
+async function saveCleaning() {
+  const supply = await save(createSupply, '/api/supplies', GLOVES)
+  const service = await save(createService, '/api/services', { name: 'Test Cleaning', est_minutes: 30, margin_pct: 50 })
+  const line = await save(addSupplyToService, `/api/services/${service.id}/supplies`, { supply_id: supply.id, qty: 2 }, { id: service.id })
+  return { supply, service, line }
+}
+
+const costOf = async (id: string) => (await call(getServiceCost, `/api/services/${id}/cost`, { id })).body.data as Row
+
+/** The cleaning done to a new patient. */
+async function saveTreatment(serviceId: string) {
+  const patient = await save(createPatient, '/api/patients', { first_name: 'Test', last_name: 'Patient', email: 'test@patient.com' })
+  const treatment = await save(createTreatment, '/api/treatments', {
+    patient_id: patient.id, service_id: serviceId, treatment_date: '2026-11-16', minutes: 30, margin_pct: 50,
+    price_cents: 20000, status: 'completed',
+    // The browser may hold old costs. The ones of the clinic are the ones that count
+    fixed_per_minute_cents: 1, variable_cost_cents: 1,
+  })
+  return { patient, treatment }
+}
+
+const treatmentsOf = async (patientId: string) =>
+  (await call(listTreatments, `/api/treatments?patient_id=${patientId}`)).body.data as Row[]
+
+beforeEach(async () => {
+  // 20 days of 8 hours at 80% are 7,680 minutes, and 38,400.00 a month among them are 5.00 each
+  app.reset({
+    settings_time: [{ id: 'time', clinic_id: CENTRO, work_days: 20, hours_per_day: 8, real_pct: 80 }],
+    fixed_costs: [{ id: 'rent', clinic_id: CENTRO, amount_cents: 3_840_000 }],
+  })
+  await app.signIn(ANA, CENTRO)
+})
 
 describe('API Integration - Complete Business Flow', () => {
-  let clinicId: string = 'test-clinic-' + Date.now();
-  
-  // Mock data
-  const mockSupply = {
-    id: 'supply-1',
-    clinic_id: clinicId,
-    name: 'Test Gloves',
-    unit: 'box',
-    quantity_per_unit: 100,
-    cost_per_unit_cents: 5000,
-    unit_cost_cents: 50
-  };
-
-  const mockService = {
-    id: 'service-1',
-    clinic_id: clinicId,
-    name: 'Test Cleaning',
-    duration_minutes: 30,
-    margin_percentage: 50,
-    is_active: true
-  };
-
-  const mockPatient = {
-    id: 'patient-1',
-    clinic_id: clinicId,
-    first_name: 'Test',
-    last_name: 'Patient',
-    email: 'test@patient.com'
-  };
-
   describe('Supply to Service Flow', () => {
     it('should create supply and use in service calculation', async () => {
-      // Step 1: Create supply
-      const supply = await createSupply(mockSupply);
-      expect(supply).toBeDefined();
-      expect(supply.unit_cost_cents).toBe(50);
+      const { supply, service, line } = await saveCleaning()
+      expect(supply.cost_per_portion_cents).toBe(50)
+      expect(line).toMatchObject({ service_id: service.id, supply_id: supply.id, qty: 2 })
 
-      // Step 2: Create service
-      const service = await createService(mockService);
-      expect(service).toBeDefined();
+      const cost = await costOf(service.id)
+      expect(cost).toMatchObject({ fixed_cost_cents: 15000, variable_cost_cents: 100, total_cost_cents: 15100 })
 
-      // Step 3: Add supply to service
-      const serviceSupply = await addSupplyToService(service.id, supply.id, 2);
-      expect(serviceSupply).toBeDefined();
-      expect(serviceSupply.quantity).toBe(2);
-
-      // Step 4: Calculate service cost
-      const cost = await calculateServiceCost(service.id);
-      expect(cost).toBeDefined();
-      expect(cost.variableCostCents).toBe(100); // 2 * 50
-      
-      // With 30 minutes and 50% margin
-      expect(cost.finalPriceCents).toBeGreaterThan(cost.baseCostCents);
-    });
+      // With a margin of 50% the price covers the cost and half of it more
+      const target_price = calcularPrecioFinal(cost.total_cost_cents, service.margin_pct) / 100
+      await save(updateService, `/api/services/${service.id}`, { target_price }, { method: 'PUT', id: service.id })
+      expect(app.row('services', service.id)).toMatchObject({ clinic_id: CENTRO, price_cents: 22650, margin_pct: 50 })
+    })
 
     it('should update costs when supply price changes', async () => {
-      // Update supply cost
-      const updatedSupply = await updateSupply(mockSupply.id, {
-        cost_per_unit_cents: 7500
-      });
-      expect(updatedSupply.unit_cost_cents).toBe(75);
-
-      // Recalculate service cost
-      const newCost = await calculateServiceCost(mockService.id);
-      expect(newCost.variableCostCents).toBe(150); // 2 * 75
-    });
-  });
+      const { supply, service } = await saveCleaning()
+      const updated = await save(updateSupply, `/api/supplies/${supply.id}`, { price_cents: 7500 }, { method: 'PUT', id: supply.id })
+      expect(updated.cost_per_portion_cents).toBe(75)
+      expect(await costOf(service.id)).toMatchObject({ variable_cost_cents: 150, total_cost_cents: 15150 })
+    })
+  })
 
   describe('Patient to Treatment Flow', () => {
     it('should create patient and record treatment', async () => {
-      // Step 1: Create patient
-      const patient = await createPatient(mockPatient);
-      expect(patient).toBeDefined();
-      expect(patient.clinic_id).toBe(clinicId);
+      const { service } = await saveCleaning()
+      const { patient, treatment } = await saveTreatment(service.id)
+      expect(app.row('patients', patient.id)).toMatchObject({ clinic_id: CENTRO, first_name: 'Test', first_visit_date: '2026-11-16' })
 
-      // Step 2: Create treatment
-      const treatment = {
-        patient_id: patient.id,
-        service_id: mockService.id,
-        clinic_id: clinicId,
-        treatment_date: new Date().toISOString(),
-        status: 'completed',
-        // Snapshot current costs
-        snapshot_costs: {
-          fixedPerMinuteCents: 500,
-          variableCostCents: 100,
-          marginPercentage: 50
-        },
-        price_cents: 20000
-      };
-
-      const createdTreatment = await createTreatment(treatment);
-      expect(createdTreatment).toBeDefined();
-      expect(createdTreatment.snapshot_costs).toBeDefined();
-      
-      // Snapshot should be immutable
-      expect(createdTreatment.snapshot_costs.variableCostCents).toBe(100);
-    });
+      expect(app.row('treatments', treatment.id)).toMatchObject({
+        clinic_id: CENTRO, patient_id: patient.id, service_id: service.id, status: 'completed', price_cents: 20000,
+        fixed_cost_per_minute_cents: 500, duration_minutes: 30, variable_cost_cents: 100, margin_pct: 50,
+        snapshot_costs: { fixedPerMinuteCents: 500, variableCostCents: 100, marginPct: 50, total_cost_cents: 15100, priceCents: 20000 },
+      })
+    })
 
     it('should maintain treatment history when service changes', async () => {
-      // Get existing treatment
-      const treatments = await getTreatmentsByPatient(mockPatient.id);
-      expect(treatments.length).toBeGreaterThan(0);
-      
-      const originalTreatment = treatments[0];
-      const originalPrice = originalTreatment.price_cents;
+      const { supply, service } = await saveCleaning()
+      const { patient } = await saveTreatment(service.id)
+      const before = await treatmentsOf(patient.id)
+      expect(before).toHaveLength(1)
 
-      // Update service margin
-      await updateService(mockService.id, {
-        margin_percentage: 75
-      });
+      await save(updateService, `/api/services/${service.id}`, { margin_pct: 75, target_price: 900, est_minutes: 60 }, { method: 'PUT', id: service.id })
+      await save(updateSupply, `/api/supplies/${supply.id}`, { price_cents: 90000 }, { method: 'PUT', id: supply.id })
+      expect(await costOf(service.id)).toMatchObject({ price_cents: 90000, total_cost_cents: 31800 })
 
-      // Original treatment price should not change
-      const treatmentAfterUpdate = await getTreatment(originalTreatment.id);
-      expect(treatmentAfterUpdate.price_cents).toBe(originalPrice);
-      expect(treatmentAfterUpdate.snapshot_costs).toEqual(originalTreatment.snapshot_costs);
-    });
-  });
+      expect(await treatmentsOf(patient.id)).toEqual(before)
+    })
+  })
 
   describe('Multi-Tenancy Isolation', () => {
-    const otherClinicId = 'other-clinic-' + Date.now();
-
     it('should isolate data between clinics', async () => {
-      // Create supply in other clinic
-      const otherSupply = await createSupply({
-        ...mockSupply,
-        id: 'supply-other',
-        clinic_id: otherClinicId,
-        name: 'Other Clinic Supply'
-      });
+      await app.signIn(LUIS, SUR)
+      const other = await save(createSupply, '/api/supplies', { ...GLOVES, name: 'Other Clinic Supply' })
+      expect(other.clinic_id).toBe(SUR)
 
-      // Should not see other clinic's supply
-      const supplies = await getSuppliesByClinic(clinicId);
-      const otherClinicSupply = supplies.find(s => s.id === 'supply-other');
-      expect(otherClinicSupply).toBeUndefined();
+      await app.signIn(ANA, CENTRO)
+      const own = await save(createSupply, '/api/supplies', GLOVES)
+      const { body } = await call(listSupplies, '/api/supplies')
+      expect(body.data.map(({ id, clinic_id }: Row) => [id, clinic_id])).toEqual([[own.id, CENTRO]])
 
-      // Should only see own clinic's supplies
-      const ownSupply = supplies.find(s => s.clinic_id === clinicId);
-      expect(ownSupply).toBeDefined();
-    });
+      // Nor can a service of hers use it
+      const service = await save(createService, '/api/services', { name: 'Test Cleaning', est_minutes: 30 })
+      const line = await call(addSupplyToService, `/api/services/${service.id}/supplies`, {
+        method: 'POST', body: { supply_id: other.id, qty: 1 }, id: service.id,
+      })
+      expect(line.status).toBe(400)
+      expect(app.rows('service_supplies')).toEqual([])
+    })
 
     it('should prevent cross-clinic service updates', async () => {
-      // Try to update service with wrong clinic_id
-      const result = await updateService(mockService.id, {
-        clinic_id: otherClinicId
-      });
+      const { service } = await saveCleaning()
+      const stored = app.row('services', service.id)
+      const change = (body: Row) => call(updateService, `/api/services/${service.id}`, { method: 'PUT', body, id: service.id })
 
-      // Should fail or maintain original clinic_id
-      expect(result.clinic_id).toBe(clinicId);
-    });
-  });
+      // To the clinic of Luis, to the other one of hers, and Luis himself from his
+      expect((await change({ clinic_id: SUR, margin_pct: 75 })).status).toBe(403)
+      expect((await change({ clinic_id: NORTE, margin_pct: 75 })).status).toBe(404)
+      await app.signIn(LUIS, SUR)
+      expect((await change({ margin_pct: 75 })).status).toBe(404)
+
+      expect(app.row('services', service.id)).toEqual(stored)
+      expect(stored?.clinic_id).toBe(CENTRO)
+    })
+  })
 
   describe('Calculation Consistency', () => {
-    it('should calculate break-even point correctly', async () => {
-      const settings = {
-        clinic_id: clinicId,
-        working_days_per_month: 20,
-        working_hours_per_day: 8,
-        productive_minutes_per_hour: 50
-      };
+    it('should calculate break-even point correctly', () => {
+      const fixedCostsCents = 5_000_000
+      const priceCents = 25_000
+      const workDays = 20
 
-      const fixedCosts = 5000000; // 50,000 pesos
-      const servicePrice = 25000; // 250 pesos
-      const serviceDuration = 30; // minutes
+      // Without materials each service leaves its whole price
+      expect(calculateRequiredServices(fixedCostsCents, priceCents)).toBe(200)
 
-      const breakEven = calculateBreakEven({
-        fixedCostsCents: fixedCosts,
-        servicePriceCents: servicePrice,
-        serviceDurationMinutes: serviceDuration,
-        settings
-      });
+      // With materials of 35 of each 100. The screen and Lara use one function each, and they agree
+      const screen = EquilibriumCalculator.calculate(fixedCostsCents, 35, workDays, 0)
+      const lara = calculateBreakEvenPoint({ monthlyFixedCostsCents: fixedCostsCents, averageVariablePercentage: 0.35 })
+      expect(screen).toMatchObject({ breakEvenRevenueCents: 7_692_308, dailyTargetCents: 384_615 })
+      expect(lara.breakEvenRevenueCents).toBe(screen.breakEvenRevenueCents)
 
-      expect(breakEven).toBeDefined();
-      expect(breakEven.servicesPerMonth).toBeGreaterThan(0);
-      expect(breakEven.revenueNeeded).toBe(
-        breakEven.servicesPerMonth * servicePrice
-      );
-    });
+      // The number of services is enough, and one less is not
+      const services = calculateRequiredServices(screen.breakEvenRevenueCents, priceCents)
+      expect(services * priceCents).toBeGreaterThanOrEqual(screen.breakEvenRevenueCents)
+      expect((services - 1) * priceCents).toBeLessThan(screen.breakEvenRevenueCents)
+    })
 
-    it('should maintain calculation precision with cents', async () => {
-      const calculations = [
-        { input: 10000, operation: 'divide', factor: 3 },
-        { input: 33333, operation: 'multiply', factor: 3 },
-        { input: 12345, operation: 'percentage', factor: 0.15 }
-      ];
-
-      calculations.forEach(calc => {
-        const result = performCalculation(calc);
-        expect(Number.isInteger(result)).toBe(true);
-        expect(result).toBeGreaterThan(0);
-      });
-    });
-  });
-});
-
-// Helper functions (these would normally call real API endpoints)
-async function createSupply(supply: any) {
-  // Mock implementation
-  return { ...supply, created_at: new Date().toISOString() };
-}
-
-async function createService(service: any) {
-  return { ...service, created_at: new Date().toISOString() };
-}
-
-async function addSupplyToService(serviceId: string, supplyId: string, quantity: number) {
-  return {
-    service_id: serviceId,
-    supply_id: supplyId,
-    quantity,
-    created_at: new Date().toISOString()
-  };
-}
-
-async function calculateServiceCost(serviceId: string) {
-  // Mock calculation
-  return {
-    fixedCostCents: 15000,
-    variableCostCents: 100,
-    baseCostCents: 15100,
-    marginCents: 7550,
-    finalPriceCents: 22650
-  };
-}
-
-async function updateSupply(id: string, updates: any) {
-  return {
-    id,
-    ...updates,
-    unit_cost_cents: Math.round(updates.cost_per_unit_cents / 100)
-  };
-}
-
-async function createPatient(patient: any) {
-  return { ...patient, created_at: new Date().toISOString() };
-}
-
-async function createTreatment(treatment: any) {
-  return { ...treatment, id: 'treatment-1', created_at: new Date().toISOString() };
-}
-
-async function getTreatmentsByPatient(patientId: string) {
-  return [{
-    id: 'treatment-1',
-    patient_id: patientId,
-    price_cents: 20000,
-    snapshot_costs: {
-      fixedPerMinuteCents: 500,
-      variableCostCents: 100,
-      marginPercentage: 50
-    }
-  }];
-}
-
-async function getTreatment(id: string) {
-  return {
-    id,
-    price_cents: 20000,
-    snapshot_costs: {
-      fixedPerMinuteCents: 500,
-      variableCostCents: 100,
-      marginPercentage: 50
-    }
-  };
-}
-
-async function updateService(id: string, updates: any) {
-  return { id, clinic_id: 'test-clinic-' + Date.now(), ...updates };
-}
-
-async function getSuppliesByClinic(clinicId: string) {
-  return [{
-    id: 'supply-1',
-    clinic_id: clinicId,
-    name: 'Test Supply'
-  }];
-}
-
-function calculateBreakEven(params: any) {
-  const servicesPerMonth = Math.ceil(params.fixedCostsCents / params.servicePriceCents);
-  return {
-    servicesPerMonth,
-    revenueNeeded: servicesPerMonth * params.servicePriceCents
-  };
-}
-
-function performCalculation(calc: any) {
-  switch(calc.operation) {
-    case 'divide':
-      return Math.round(calc.input / calc.factor);
-    case 'multiply':
-      return Math.round(calc.input * calc.factor);
-    case 'percentage':
-      return Math.round(calc.input * calc.factor);
-    default:
-      return calc.input;
-  }
-}
+    it('should maintain calculation precision with cents', () => {
+      const thirds = { price_cents: 10000, portions: 3 }
+      expect({
+        portion: costPerPortion(thirds),
+        threePortions: variableCostForService([{ qty: 3, supply: thirds }]),
+        minutes: calculateFixedCost(3, 33333),
+        discount: calculateDiscountAmount(12345, 'percentage', 15),
+        price: calcularPrecioFinal(33333, 33),
+      }).toEqual({
+        portion: 3333,
+        // The cents that one portion loses do not add up
+        threePortions: 10000,
+        minutes: 99999,
+        discount: 1852,
+        price: 44333,
+      })
+    })
+  })
+})
