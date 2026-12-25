@@ -62,7 +62,9 @@ describe('outside work of a period', () => {
   it('does not take materials or other bills for a payment', () => {
     const expenses = [
       { description: 'Insumos para corona', amount_cents: 50_000 },
-      { description: 'Renta', category: 'Otros', amount_cents: 400_000 },
+      { description: 'Limas de endodoncia', category: 'Otros', amount_cents: 30_000 },
+      // The same person can charge for something else
+      { description: 'Renta', vendor: 'Dra Quintanar', category: 'Otros', amount_cents: 400_000 },
       { description: 'Anuncios', category: 'Marketing', amount_cents: 60_000 },
     ]
     expect(summary([root], expenses)).toMatchObject({ registered_cents: 0, missing_cents: 200_000 })

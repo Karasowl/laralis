@@ -46,21 +46,22 @@ export function isOutsideWork(supply: Row): boolean {
 }
 
 const OUTSIDE_PAYMENT = /laborator|\blab_fees\b|especialista|specialist|endodonc|endodontist|ortodonc|orthodontist|cirujan|surgeon|insumo externo/
-const MATERIALS = /\binsumos?\b(?! externo)|\bmateriales\b|\bsupplies\b/
+const OTHER_EXPENSE = /\binsumos?\b(?! externo)|\bmaterial(es)?\b|\bsupplies\b|^(renta|rent)\b/
 /** Words of the names that say what the work is and not who does it. */
 const COMMON_WORDS = new Set([
   'corona', 'metal', 'porcelana', 'zirconia', 'puente', 'protesis', 'unidad', 'unidades', 'servicio', 'recurso', 'humano',
   'laboratorio', 'consulta', 'brakets', 'brackets', 'instalacion', 'total', 'totales', 'parcial', 'individual', 'reparacion',
-  'cirugia', 'cirujia', 'molares', 'endodoncia', 'retratamiento', 'acrilico', 'ganchos', 'resina', 'incrustacion', 'para', 'renta',
+  'cirugia', 'cirujia', 'molares', 'endodoncia', 'retratamiento', 'acrilico', 'ganchos', 'resina', 'incrustacion', 'estampado', 'acetato', 'rigido', 'para',
 ])
 const wordsOf = (text: string) => text.split(/[^a-z]+/).filter(word => word.length >= 4 && !COMMON_WORDS.has(word))
 
 /** Whether an expense pays a lab or a specialist: it says so, or it names somebody of the recipes. */
 function paysOutsideWork(expense: Row, people: Set<string>): boolean {
-  const text = plain(expense.description, expense.vendor, expense.category, expense.subcategory, expense.expense_category)
-  if (MATERIALS.test(plain(expense.description))) return false
-  return OUTSIDE_PAYMENT.test(text) || LAB.test(plain(expense.description))
-    || wordsOf(plain(expense.description, expense.vendor)).some(word => people.has(word))
+  const description = plain(expense.description).trim()
+  if (OTHER_EXPENSE.test(description) || BOUGHT.test(description)) return false
+  return OUTSIDE_PAYMENT.test(plain(description, expense.vendor, expense.category, expense.subcategory, expense.expense_category))
+    || LAB.test(description)
+    || wordsOf(plain(description, expense.vendor)).some(word => people.has(word))
 }
 
 export function summarizeOutsideWork(input: {
