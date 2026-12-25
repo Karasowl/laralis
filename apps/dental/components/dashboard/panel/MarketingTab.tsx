@@ -67,7 +67,6 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   }
 
   /** Asks again for what a change in the spending moves, with the numbers on screen meanwhile. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- waits for the button of the table
   const refreshSpend = () => Promise.all([metrics, campaigns, cac].map((item) => item.refresh()))
 
   const shown = campaignsOfPeriod(campaigns.data?.data ?? [])
@@ -102,10 +101,16 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
         {(data) => <MarketingMetrics data={data} />}
       </PanelBlock>
 
-      {/* To link spending from the table: clinicId, period={{ from, to }} and onSpendChanged={refreshSpend} */}
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
         {({ summary }) => (
-          <MarketingROITable campaigns={shown} withoutCampaignCents={summary.withoutCampaignCents} isNew={isNew} />
+          <MarketingROITable
+            campaigns={shown}
+            withoutCampaignCents={summary.withoutCampaignCents}
+            isNew={isNew}
+            clinicId={clinicId}
+            period={{ from, to }}
+            onSpendChanged={refreshSpend}
+          />
         )}
       </PanelBlock>
 

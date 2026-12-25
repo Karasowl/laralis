@@ -43,12 +43,18 @@ que nombran a alguien de las recetas. Es una estimación y la tarjeta lo dice as
 - Un gasto se liga entero a una campaña (`campaign_id`) o se reparte (`campaign_shares`). El gasto sigue siendo uno solo y la suma no
   puede pasar de su monto. Esquema v10.
 - La pestaña abre con la respuesta, en palabras.
-- El costo por paciente nuevo se compara con el promedio de la propia clínica.
+- El costo por paciente nuevo se compara con el promedio de la propia clínica, contado desde el mes de su primer gasto en publicidad.
+  Contar también a quien llegó en los años de antes, que no costó nada, haría ver caro cualquier mes.
 - El retorno total cuenta también la publicidad sin ligar.
 
 ### Datos de pacientes
 
 La bandeja de mensajes y el aviso de correo repetido mandan solo lo que la pantalla usa.
+
+## Qué hay que publicar
+
+Cambia `apps/dental/convex/recurringExpenses.ts`: un gasto recurrente repartido copia su reparto al mes siguiente. Convex se publica
+antes que la app con `npm run convex:prod -- --deploy`. No hay datos que migrar.
 
 ## Cómo probar
 
