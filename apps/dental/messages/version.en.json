@@ -15,6 +15,20 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_10_0": {
+        "date": "2026-12-25",
+        "title": "What you earned and whether your ads worked",
+        "added": [
+          "Real profit: a single number in the dashboard, with what is left to record for it to be complete.",
+          "Link the ad spend that was left loose to its campaign, or split it among several.",
+          "Marketing starts by telling you if your ads worked, how many patients they brought and how much they paid.",
+          "Profitability explains how to get from the profit of the treatments to the real profit."
+        ],
+        "improved": [
+          "The cost per new patient is compared with your own average, and the chart shows that lower is better.",
+          "The return on advertising counts everything you spent, including what is not linked yet."
+        ]
+      },
       "v0_9_3": {
         "date": "2026-12-24",
         "title": "No loose backup files",

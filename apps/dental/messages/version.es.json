@@ -15,6 +15,20 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_10_0": {
+        "date": "2026-12-25",
+        "title": "Cuánto ganaste y si la publicidad sirvió",
+        "added": [
+          "Ganancia real: una sola cifra en el panel, con lo que falta por registrar para que esté completa.",
+          "Liga a su campaña la publicidad que quedó suelta, o repártela entre varias.",
+          "Mercadotecnia contesta de entrada si la publicidad sirvió, cuántos pacientes trajo y cuánto pagaron.",
+          "Rentabilidad explica cómo se llega de la ganancia de los tratamientos a la ganancia real."
+        ],
+        "improved": [
+          "El costo por paciente nuevo se compara con tu propio promedio, y la gráfica muestra que más abajo es mejor.",
+          "El retorno de la publicidad cuenta todo lo gastado, también lo que no se ha ligado."
+        ]
+      },
       "v0_9_3": {
         "date": "2026-12-24",
         "title": "Sin archivos de respaldo sueltos",
