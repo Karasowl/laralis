@@ -61,6 +61,12 @@ export function useClinicSupplies(clinicId: string | undefined, enabled: boolean
   }
 }
 
+/** What one portion costs, or null when the supply does not say how many it holds: that is not a cost of zero. */
+export function portionCostCents({ cost_per_portion_cents, price_cents, portions }: ListedSupply): number | null {
+  if (cost_per_portion_cents) return cost_per_portion_cents
+  return portions ? Math.round((price_cents ?? 0) / portions) : null
+}
+
 /** Supplies that a recipe can use: the ones of the clinic, and the ones the service already has. */
 export function useRecipeSupplies(supplies: ListedSupply[], service?: ServiceWithRecipe | null) {
   const t = useTranslations('services')
@@ -72,11 +78,11 @@ export function useRecipeSupplies(supplies: ListedSupply[], service?: ServiceWit
 
     const prices: SupplyPrices = known
     const options: SupplyOption[] = Array.from(known.values(), (supply) => {
-      const cost = supply.cost_per_portion_cents ?? (supply.portions ? Math.round((supply.price_cents ?? 0) / supply.portions) : null)
+      const cost = portionCostCents(supply)
       return {
         value: supply.id,
         name: supply.name,
-        label: `${supply.name} - ${cost === null ? t('unknown_cost') : formatCurrency(cost)}`,
+        label: `${supply.name} - ${cost === null ? t('unknown_cost') : t('cost_of_one_portion', { cost: formatCurrency(cost) })}`,
       }
     })
     return { prices, options }

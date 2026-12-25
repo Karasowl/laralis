@@ -4,15 +4,17 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Controller, useFormContext } from 'react-hook-form'
 import { leaveNumberOnWheel } from '@/components/pricing/leave-number-on-wheel'
-import { priceAfterDiscount } from '@/components/pricing/service-price'
+import { markupPercent, priceAfterDiscount } from '@/components/pricing/service-price'
 import { useFieldError } from '@/components/pricing/use-field-error'
 import { CategorySelect } from '@/components/ui/category-select'
 import { InputField, TextareaField, FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PROPOSED_PRICE_STEP_CENTS } from '@/lib/calc/tarifa'
+import { PROPOSED_MARKUP_PCT, PROPOSED_PRICE_STEP_CENTS } from '@/lib/calc/tarifa'
 import { formatCurrency } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { AffixedNumber } from './AffixedNumber'
+import { MissingTimeNotice } from './MissingTimeNotice'
 import { RecipeChangedNotice } from './RecipeChangedNotice'
 import { RecipeLines } from './RecipeLines'
 import type { EditableService, ServiceDraft, ServiceFigures } from './service-draft'
@@ -32,6 +34,8 @@ interface ServiceFormProps {
   costPerMinuteCents: number | null | undefined
   /** Without it the price and the markup can only be read */
   canSetPrices: boolean
+  /** Without it the person can only ask for the cost of the minutes when it is missing */
+  canCompleteCosts: boolean
 }
 
 /** An unknown cost is not a cost of zero */
@@ -39,7 +43,8 @@ const amount = (cents: number | null | undefined) => (cents == null ? '-' : form
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
 export function ServiceForm({
-  service, categoryLabel, clinicSupplies, supplyOptions, recipeChanges, onAddSeveral, figures, costPerMinuteCents, canSetPrices,
+  service, categoryLabel, clinicSupplies, supplyOptions, recipeChanges, onAddSeveral, figures, costPerMinuteCents,
+  canSetPrices, canCompleteCosts,
 }: ServiceFormProps) {
   const t = useTranslations('services')
   const fieldError = useFieldError()
@@ -57,6 +62,25 @@ export function ServiceForm({
   const discountValue = Number(service?.discount_value ?? 0)
   const hasDiscount = discountType !== 'none' && discountValue > 0
   const finalPriceCents = priceAfterDiscount(priceCents, discountType, discountValue)
+  const profitCents = finalPriceCents - (baseCostCents ?? 0)
+  // An empty field is a price that nobody wrote yet, not a free service
+  const hasPrice = priceRules ? priceTyped.trim() !== '' : priceCents > 0
+
+  const discountText = () => {
+    const values = {
+      discount: discountType === 'percentage' ? `${discountValue}%` : formatCurrency(Math.round(discountValue * 100)),
+      price: formatCurrency(finalPriceCents),
+    }
+    const left = baseCostCents === null ? null : markupPercent(finalPriceCents, baseCostCents)
+    // With a loss, the line below says how much it is
+    if (left === null || left < 0) return t('final_price_after_discount', values)
+    return t('final_price_after_discount_left', { ...values, percent: round(left, 1) })
+  }
+  const profitText = () => {
+    const price = formatCurrency(finalPriceCents)
+    if (profitCents < 0) return t('loss_if_charged', { price, loss: formatCurrency(-profitCents), cost: amount(baseCostCents) })
+    return t(costPerMinuteCents === 0 ? 'profit_if_charged_no_time' : 'profit_if_charged', { price, profit: formatCurrency(profitCents) })
+  }
 
   return (
     <div className="space-y-6" onWheel={leaveNumberOnWheel}>
@@ -138,7 +162,12 @@ export function ServiceForm({
                 readOnly={!canSetPrices}
                 error={fieldError(fieldState.error?.message)}
               >
-                {canSetPrices && <p>{t('margin_pct_helper', { step: formatCurrency(PROPOSED_PRICE_STEP_CENTS) })}</p>}
+                {canSetPrices && (
+                  <>
+                    {!service && <p>{t('margin_proposed', { percent: PROPOSED_MARKUP_PCT })}</p>}
+                    <p>{t('margin_pct_helper', { step: formatCurrency(PROPOSED_PRICE_STEP_CENTS) })}</p>
+                  </>
+                )}
               </AffixedNumber>
             )}
           />
@@ -157,16 +186,11 @@ export function ServiceForm({
                 error={fieldError(fieldState.error?.message)}
               >
                 <p>{t(canSetPrices ? 'target_price_helper' : 'errors.price_permission')}</p>
-                {hasDiscount && (
-                  <p className="text-foreground">
-                    {t('final_price_after_discount', {
-                      discount: discountType === 'percentage' ? `${discountValue}%` : formatCurrency(Math.round(discountValue * 100)),
-                      price: formatCurrency(finalPriceCents),
-                    })}
+                {hasDiscount && <p className="text-foreground">{discountText()}</p>}
+                {hasPrice && baseCostCents !== null && (
+                  <p className={cn('text-sm font-medium', profitCents < 0 ? 'text-red-700 dark:text-red-300' : 'text-foreground')}>
+                    {profitText()}
                   </p>
-                )}
-                {baseCostCents !== null && finalPriceCents < baseCostCents && (
-                  <p className="text-red-700 dark:text-red-300">{t('margin_warning')}</p>
                 )}
               </AffixedNumber>
             )}
@@ -198,25 +222,26 @@ export function ServiceForm({
         <p className="text-sm text-muted-foreground">{t('cost_summary_note')}</p>
         <div className="grid gap-4 sm:grid-cols-3 pt-4">
           <div className="rounded-lg border bg-card dark:bg-slate-800/50 p-4 shadow-sm">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('variableCost')}</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('variable_cost_label')}</p>
             <p className="mt-1 text-xl font-semibold break-words">{formatCurrency(variableCostCents)}</p>
           </div>
           <div className="rounded-lg border bg-card dark:bg-slate-800/50 p-4 shadow-sm">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('fixedCostTreatment')}</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('fixed_cost_label')}</p>
             <p className="mt-1 text-xl font-semibold break-words">{amount(fixedCostCents)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              {t('fixedPerMinute')}: {amount(costPerMinuteCents)} x {Number(minutes) || 0} min
+              {t('fixedPerMinute')}: {amount(costPerMinuteCents)} x {t('minutesCount', { count: Number(minutes) || 0 })}
             </p>
           </div>
           <div className="rounded-lg border bg-primary/10 dark:bg-primary/20 p-4 shadow-sm backdrop-blur-sm">
-            <p className="text-xs uppercase tracking-wide text-blue-700 dark:text-blue-300">{t('baseCost')}</p>
+            <p className="text-xs uppercase tracking-wide text-blue-700 dark:text-blue-300">{t('base_cost')}</p>
             <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 break-words">{amount(baseCostCents)}</p>
           </div>
         </div>
-        {(costPerMinuteCents === 0 || costPerMinuteCents === null) && (
+        {costPerMinuteCents === 0 && <MissingTimeNotice canComplete={canCompleteCosts} newTab />}
+        {costPerMinuteCents === null && (
           <p className="text-xs text-amber-700 dark:text-amber-400 mt-3">
-            {t(costPerMinuteCents === null ? 'cost_unknown' : 'time_settings_warning')}
-            {costPerMinuteCents === null && canSetPrices && ` ${t('cost_unknown_price')}`}
+            {t('cost_unknown')}
+            {canSetPrices && ` ${t('cost_unknown_price')}`}
           </p>
         )}
       </FormSection>

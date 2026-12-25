@@ -51,7 +51,10 @@ export function QuickSupplyForm({ form, reminded, onCreate, onAdded }: QuickSupp
         <WizardField label={t('supplies.name')} placeholder={t('services.supplyNamePlaceholder')} error={fieldError(errors.name?.message)} {...register('name')} />
         <WizardField label={t('supplies.presentation')} placeholder={t('services.supplyPresentationPlaceholder')} error={fieldError(errors.presentation?.message)} {...register('presentation')} />
         <WizardField label={t('supplies.pricePerPresentation')} type="number" inputMode="decimal" step="any" placeholder="0" error={fieldError(errors.price_pesos?.message)} {...register('price_pesos')} />
-        <WizardField label={t('services.wizard.portions')} type="number" inputMode="numeric" placeholder="0" error={fieldError(errors.portions?.message)} {...register('portions')} />
+        <div className="space-y-1">
+          <WizardField label={t('supplies.form.portions')} type="number" inputMode="numeric" placeholder="0" error={fieldError(errors.portions?.message)} {...register('portions')} />
+          <p className="text-xs text-muted-foreground">{t('supplies.form.portionsHelp')}</p>
+        </div>
       </div>
       {warning && <p role="alert" className="text-sm text-destructive">{warning}</p>}
       {added && !warning && <p role="status" className="text-sm text-muted-foreground break-words">{added}</p>}

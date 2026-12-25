@@ -65,6 +65,7 @@ describe('SupplyFormModal', () => {
     type('form.name', 'Eyector')
     type('form.presentation', 'Bolsa')
     type('form.price', '85')
+    type('form.portions', '50')
     expect([field('inventory.stockQuantity').value, field('inventory.stockQuantity').placeholder]).toEqual(['', 'supplies.inventory.notCounted'])
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
@@ -95,12 +96,45 @@ describe('SupplyFormModal', () => {
     expect(onSave.mock.calls[0][0]).toEqual({ price_pesos: 200, portions: 100, category: 'insumo' })
   })
 
+  it('asks how many portions a new supply holds, because one that nobody chose would give a wrong cost', async () => {
+    openForm(null)
+    expect(field('form.portions').value).toBe('')
+    type('form.name', 'Eyector')
+    type('form.presentation', 'Bolsa')
+    type('form.price', '85')
+    save()
+    await waitFor(() => screen.getByText('supplies.errors.portions'))
+    expect(onSave).not.toHaveBeenCalled()
+    type('form.portions', '50')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0]).toMatchObject({ price_pesos: 85, portions: 50 })
+  })
+
+  it('says what was paid last only while it is another price, and never changes it by itself', () => {
+    const lastPaid = /supplies\.form\.lastPurchaseHelp/
+    openForm({ ...gloves, last_purchase_price_cents: 45000 } as Supply)
+    screen.getByText(lastPaid)
+    expect(field('form.price').value).toBe('189.9')
+    type('form.price', '450')
+    expect(screen.queryByText(lastPaid)).toBeNull()
+  })
+
+  it.each([
+    ['nobody bought it yet', gloves],
+    ['the last one cost the same', { ...gloves, last_purchase_price_cents: 18990 }],
+  ])('says nothing about the last purchase when %s', (_when, supply) => {
+    openForm(supply as Supply)
+    screen.getByText('supplies.form.priceHelp')
+  })
+
   it('stays open when it was not saved, and saves again with the same id', async () => {
     onSave.mockResolvedValue(false)
     openForm(null)
     type('form.name', 'Eyector')
     type('form.presentation', 'Bolsa')
     type('form.price', '85')
+    type('form.portions', '50')
     for (const times of [1, 2]) {
       save()
       await waitFor(() => expect(onSave).toHaveBeenCalledTimes(times))
@@ -196,6 +230,7 @@ describe('SupplyFormModal', () => {
     type('form.name', 'Eyector')
     type('form.presentation', 'Bolsa')
     type('form.price', '85')
+    type('form.portions', '50')
     save()
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     show({ open: false, supply: null })

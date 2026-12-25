@@ -156,10 +156,8 @@ describe('BulkDiscountModal', () => {
     expect(text()).not.toContain('bulk_discount_replaces')
     type('percentage', '10')
     // Only the cleaning: the extraction of $1,200 keeps its $150 off and is still $1,050
-    expect(text()).toContain('total_services1')
-    expect(text()).toContain('$650.00')
-    expect(text()).toContain('$585.00')
-    expect(text()).toContain('-$65.00')
+    expect(text()).toContain('bulk_discount_example $650.00 $585.00')
+    expect(text()).toContain('bulk_discount_how_to_remove')
   })
 
   it('replaces the discount that it had put before in all of them', () => {
@@ -168,16 +166,22 @@ describe('BulkDiscountModal', () => {
     expect(text()).toContain('bulk_discount_replaces 1')
     expect(text()).toContain('bulk_discount_keeps 1')
     type('percentage', '15')
-    expect(text()).toContain('$1,549.50')
-    expect(text()).toContain('$1,317.08')
+    expect(text()).toContain('bulk_discount_example $650.00 $552.50')
   })
 
-  it('tells how many services end up free or below their cost', () => {
+  it('tells how many services end up free and which ones below their cost', () => {
     show({ services: [cleaning, { ...filling, discount_type: 'none', discount_value: 0, price_cents: 89950 }, extraction] })
     type('type', 'fixed')
     type('amount', '700')
     expect(text()).toContain('bulk_discount_free 1 $0.00')
-    expect(text()).toContain('bulk_discount_below_cost 1')
+    expect(text()).toContain('bulk_discount_below_cost 1 Resina simple 0')
+  })
+
+  it('names only the first ones when many end up below their cost', () => {
+    const many = ['Corona', 'Puente', 'Carilla', 'Férula', 'Guarda'].map((name) => ({ ...cleaning, id: name, name, total_cost_cents: 60000 }))
+    show({ services: many })
+    type('percentage', '20')
+    expect(text()).toContain('bulk_discount_below_cost 5 Corona, Puente, Carilla 2')
   })
 
   it('explains that there is nothing to change when every service has its own discount', async () => {

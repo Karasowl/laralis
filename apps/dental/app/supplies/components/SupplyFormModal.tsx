@@ -45,8 +45,8 @@ const toFormValues = (supply: Supply | null, usualCategory: string): SupplyFormV
   category: supply?.category || usualCategory,
   presentation: supply?.presentation ?? '',
   price_pesos: supply ? centsToPesos(supply.price_cents) : '',
-  // Without them it costs $0 in every recipe, so the form asks for them instead of proposing a number
-  portions: supply ? supply.portions || '' : 1,
+  // A number that nobody chose gives a wrong cost to every service that uses it, so the form asks for it
+  portions: supply?.portions || '',
   // Empty while nobody has counted it, so writing a zero means that there is none left
   stock_quantity: supply && isStockCounted(supply) ? supply.stock_quantity ?? 0 : '',
   min_stock_alert: supply?.min_stock_alert ?? DEFAULT_MIN_STOCK,
@@ -84,6 +84,14 @@ export function SupplyFormModal({
   const [typedPrice, typedPortions] = form.watch(['price_pesos', 'portions']);
   const priceCents = pesosToCents(Number(typedPrice) || 0);
   const portions = Number(typedPortions) || 0;
+  // A purchase never moves the price of the supply, so the person has to know when the last one was different
+  const lastPaidCents = supply?.last_purchase_price_cents;
+  const priceHelp = [
+    t('supplies.form.priceHelp'),
+    ...(lastPaidCents && lastPaidCents !== priceCents
+      ? [t('supplies.form.lastPurchaseHelp', { price: formatCurrency(lastPaidCents) })]
+      : []),
+  ].join(' ');
 
   const changeCategory = async (id: string, moveTo: string, change: () => Promise<boolean>) => {
     const row = categories.rows.find((known) => known.id === id);
@@ -158,9 +166,19 @@ export function SupplyFormModal({
             required: true,
           })}
 
-          <FormGrid columns={2}>
-            {input('price_pesos', t('supplies.form.price'), { ...number, placeholder: '0.00', required: true })}
-            {input('portions', t('supplies.form.portions'), { ...number, required: true })}
+          <FormGrid columns={1}>
+            {input('price_pesos', t('supplies.form.price'), {
+              ...number,
+              placeholder: '0.00',
+              helperText: priceHelp,
+              required: true,
+            })}
+            {input('portions', t('supplies.form.portions'), {
+              ...number,
+              placeholder: '0',
+              helperText: t('supplies.form.portionsHelp'),
+              required: true,
+            })}
           </FormGrid>
 
           <div className="border-t pt-4 mt-4">
@@ -174,7 +192,7 @@ export function SupplyFormModal({
               {input('min_stock_alert', t('supplies.inventory.minAlert'), {
                 ...number,
                 placeholder: '0',
-                helperText: t('supplies.inventory.minAlertHelp'),
+                helperText: t('supplies.inventory.minAlertHelp', { start: DEFAULT_MIN_STOCK }),
               })}
             </FormGrid>
           </div>

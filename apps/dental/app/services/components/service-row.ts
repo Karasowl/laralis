@@ -1,10 +1,13 @@
 import { markupPercent, priceBeforeDiscount, type ServicePricing } from '@/components/pricing/service-price'
 import { normalizeText } from '@/lib/ai/data-tools/values'
-import { calcularPrecioFinal } from '@/lib/calc/tarifa'
+import { calcularPrecioFinal, proposedPriceCents } from '@/lib/calc/tarifa'
 import { formatCurrency, pesosToCents } from '@/lib/money'
 import { MAX_MARGIN_PCT } from './service-draft'
 
-const LOW_MARKUP_PCT = 10
+/** Below it, a supply that goes up a little may leave the service without profit */
+export const LOW_MARKUP_PCT = 10
+/** The stored markup has two decimals, so it may be a hair above the one that its own price gives */
+const STORED_MARKUP_ROUNDING = 0.01
 const LOOKS_LIKE_ID = /^[0-9a-f-]{10,}$/i
 
 /** What the list reads of a service. A stored row may lack any of these fields. */
@@ -23,6 +26,8 @@ export interface ListedService extends ServicePricing {
   fixed_cost_cents?: number | null
   variable_cost_cents?: number | null
   total_cost_cents?: number | null
+  /** Its supplies. Only an empty list says that nobody added any */
+  service_supplies?: unknown[] | null
 }
 
 export interface CategoryOption {
@@ -63,10 +68,17 @@ function discountText(service: ListedService): string | null {
 export const markupText = (markup: number, decimals: number) =>
   `${markup.toFixed(decimals).replace(/^-(?=0\.?0*$)/, '')}%`
 
-/** The price to write in the form: once the discount is taken it leaves the configured markup. */
-function suggestedPrice({ discount_type, discount_value }: ServicePricing, costCents: number, markup: number | null) {
-  if (markup === null) return null
-  return priceBeforeDiscount({ price_cents: calcularPrecioFinal(costCents, markup), discount_type, discount_value }) || null
+/**
+ * The price to charge to earn again the markup that was saved, or null when the price still reaches it. The
+ * markup is saved for the price before the discount, so that is the one compared here.
+ */
+function suggestedPrice(beforeDiscountCents: number, costCents: number, configuredMarkup: number | null): number | null {
+  const reached = markupPercent(beforeDiscountCents, costCents)
+  if (reached === null || configuredMarkup === null || reached >= configuredMarkup - STORED_MARKUP_ROUNDING) return null
+  const proposed = proposedPriceCents(costCents, configuredMarkup)
+  // With a small markup the rounding may fall below the cost, and nobody should be told to charge that
+  const price = proposed < costCents ? calcularPrecioFinal(costCents, configuredMarkup) : proposed
+  return price > beforeDiscountCents ? price : null
 }
 
 /** Everything the list shows about the money of one service. */
@@ -74,27 +86,35 @@ export function priceFigures(service: ListedService) {
   const minutes = service.est_minutes || service.duration_minutes || 0
   const fixedCostCents = service.fixed_cost_cents ?? 0
   const costCents = service.total_cost_cents ?? 0
+  // A price of zero is a free service. Without one, nobody has said how much it costs the patient
+  const hasPrice = service.price_cents != null
   const priceCents = service.price_cents ?? 0
-  const markup = markupPercent(priceCents, costCents)
+  const priceBeforeDiscountCents = priceBeforeDiscount(service)
+  const markup = hasPrice ? markupPercent(priceCents, costCents) : null
   const configuredMarkup = configuredMarkupOf(service)
   const status: ProfitStatus =
-    priceCents < costCents ? 'loss' : markup !== null && markup < LOW_MARKUP_PCT ? 'low' : 'ok'
+    hasPrice && priceCents < costCents ? 'loss' : markup !== null && markup < LOW_MARKUP_PCT ? 'low' : 'ok'
 
   return {
     minutes,
     fixedCostCents,
     variableCostCents: service.variable_cost_cents ?? 0,
+    withoutSupplies: service.service_supplies?.length === 0,
     costCents,
     // The settings of the clinic are not for every role, and the service already carries this cost
     costPerMinuteCents: minutes > 0 ? Math.round(fixedCostCents / minutes) : 0,
+    hasPrice,
     priceCents,
-    priceBeforeDiscountCents: priceBeforeDiscount(service),
+    priceBeforeDiscountCents,
     discount: discountText(service),
     profitCents: priceCents - costCents,
     markup,
     status,
     configuredMarkup,
-    suggestedPriceCents: suggestedPrice(service, costCents, configuredMarkup),
+    // Two percentages with the same digits on the screen would only make the person look for a difference
+    configuredMarkupDiffers:
+      configuredMarkup !== null && markup !== null && markupText(configuredMarkup, 1) !== markupText(markup, 1),
+    suggestedPriceCents: hasPrice ? suggestedPrice(priceBeforeDiscountCents, costCents, configuredMarkup) : null,
   }
 }
 

@@ -43,16 +43,19 @@ export function ClinicMembersTab({ can }: { can: (permission: Permission) => boo
       <TeamList
         header={
           <>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <CardTitle className="text-lg font-medium">{t('clinics.title')}</CardTitle>
-              {clinic && (
-                <Badge variant="outline" className="min-w-0 gap-1">
-                  <Building2 className="h-3 w-3 shrink-0" aria-hidden />
-                  <span className="break-words">{clinic.name}</span>
-                </Badge>
-              )}
+            <div className="min-w-0 space-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <CardTitle className="text-lg font-medium">{t('clinics.title')}</CardTitle>
+                {clinic && (
+                  <Badge variant="outline" className="min-w-0 gap-1">
+                    <Building2 className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="break-words">{clinic.name}</span>
+                  </Badge>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">{t('clinics.roleHint')}</p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
               {can('team.edit_roles') && (
                 <Button variant="outline" onClick={() => setAdding(true)} disabled={!clinic} className="px-4">
                   <Users className="mr-2 h-4 w-4" aria-hidden />
@@ -76,7 +79,6 @@ export function ClinicMembersTab({ can }: { can: (permission: Permission) => boo
           <>
             <Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" aria-hidden />
             <p>{t('clinics.noMembers')}</p>
-            <p className="mt-2 text-sm">{t('clinics.noMembersHint')}</p>
           </>
         }
       >

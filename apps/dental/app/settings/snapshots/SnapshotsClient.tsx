@@ -107,10 +107,12 @@ export function SnapshotsClient() {
 
       {snapshots.length > 0 && (
         <div className="space-y-3">
-          {snapshots.map((snapshot) => (
+          {/* The newest comes first */}
+          {snapshots.map((snapshot, index) => (
             <SnapshotCard
               key={snapshot.id}
               snapshot={snapshot}
+              latest={index === 0}
               canManage={canManage}
               onDownload={() => downloadSnapshot(snapshot.id)}
               onDelete={() => ask({ action: 'delete', snapshot })}

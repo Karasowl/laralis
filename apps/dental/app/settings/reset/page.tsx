@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { usePermissions } from '@/hooks/use-permissions'
 
-const DELETED_ITEMS = ['patients', 'treatments', 'expenses', 'services', 'supplies', 'all_config'] as const
+const DELETED_ITEMS = ['patients', 'treatments', 'expenses', 'services', 'supplies', 'costs_and_records', 'all_config'] as const
 
 export default function ResetPage() {
   const t = useTranslations('settings.reset')

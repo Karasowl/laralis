@@ -52,7 +52,8 @@ export async function PUT(request: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     const body = await readJson(request)
     if ('error' in body) return body.error
-    const parsed = validateSchema(preferencesSchema, body.data)
+    // The screen only sends the language and the theme. What it leaves out stays as it was stored
+    const parsed = validateSchema(preferencesSchema.partial({ timezone: true, notifications: true }), body.data)
     if ('error' in parsed) return parsed.error
     await writeUserSetting(user.id, KEY, { ...(await readUserSetting(user.id, KEY)), ...parsed.data })
     return NextResponse.json({ success: true })

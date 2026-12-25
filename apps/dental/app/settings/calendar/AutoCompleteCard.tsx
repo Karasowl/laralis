@@ -7,19 +7,23 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { useCurrentClinic } from '@/hooks/use-current-clinic'
 import { usePermissions } from '@/hooks/use-permissions'
 
-/** Whether an appointment is marked as done by itself once its time passes. */
+/** Whether the pending appointments of the days before are marked as done every night. */
 export function AutoCompleteCard() {
   const t = useTranslations('settings.calendar')
   const { currentClinic } = useCurrentClinic()
+  const { refreshClinics } = useWorkspace()
   const { can } = usePermissions()
   const [enabled, setEnabled] = useState(false)
   const [saving, setSaving] = useState(false)
   const stored = Boolean((currentClinic as { auto_complete_appointments?: boolean } | null)?.auto_complete_appointments)
 
   useEffect(() => setEnabled(stored), [stored, currentClinic?.id])
+
+  if (!can('settings.view')) return null
 
   const change = async (next: boolean) => {
     if (!currentClinic) return
@@ -32,6 +36,8 @@ export function AutoCompleteCard() {
     if (response?.ok) {
       setEnabled(next)
       toast.success(t('saved'))
+      // The clinic travels with the session, so coming back to this page would show the old value
+      void refreshClinics()
     } else {
       toast.error(t(response?.status === 403 ? 'errors.not_allowed' : 'errors.save'))
     }
@@ -53,9 +59,8 @@ export function AutoCompleteCard() {
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="auto-complete" className="flex-1 space-y-0.5 py-2">
-            <span className="block text-sm font-medium">{t('autoCompleteLabel')}</span>
-            <span className="block text-xs font-normal text-muted-foreground">{t('autoCompleteHint')}</span>
+          <Label htmlFor="auto-complete" className="flex-1 py-2">
+            {t('autoCompleteLabel')}
           </Label>
           <Switch
             id="auto-complete"
