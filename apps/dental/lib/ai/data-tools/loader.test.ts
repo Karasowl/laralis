@@ -130,6 +130,33 @@ describe('queries over joined data', () => {
     expect(buildDataToolsPrompt('2026-12-24')).toContain('patient_first_completed_date')
   })
 
+  it('gives each campaign only its part of a shared expense, and what is left goes without one', async () => {
+    tables.marketing_campaigns.push({ id: 'c3', clinic_id: A, name: 'Volantes' })
+    const spent = { clinic_id: A, category: 'Marketing', expense_date: '2026-10-05' }
+    tables.expenses = [
+      { ...spent, id: 'e1', amount_cents: 60000, campaign_id: 'c1' },
+      {
+        ...spent, id: 'e2', amount_cents: 140000, campaign_id: null,
+        campaign_shares: [{ campaign_id: 'c1', amount_cents: 90000 }, { campaign_id: 'c3', amount_cents: 30000 }],
+      },
+    ]
+    const amount = { op: 'sum', field: 'amount_cents' }
+    const { results } = await query({ table: 'expenses', group_by: ['campaign_name'], metrics: [amount] })
+    expect(results.map((row: Record<string, unknown>) => [row.campaign_name, row.sum_amount_cents])).toEqual([
+      ['Meta Octubre', 150000], ['Volantes', 30000], ['(sin dato)', 20000],
+    ])
+    const flyers = { table: 'expenses', filters: [{ field: 'campaign_name', op: 'eq', value: 'Volantes' }] }
+    expect((await query({ ...flyers, metrics: [amount] })).results[0].sum_amount_cents).toBe(30000)
+    // It is still one expense for any other question
+    const all = await query({ table: 'expenses', metrics: [{ op: 'count' }, amount] })
+    expect(all.results[0]).toMatchObject({ count: 2, sum_amount_cents: 200000 })
+    const listed = (denied: string[] = []) => query({ table: 'expenses', filters: [{ field: 'id', op: 'eq', value: 'e2' }] }, denied)
+    expect((await listed()).results).toEqual([expect.objectContaining({
+      amount_cents: 140000, campaign_shares: [expect.objectContaining({ campaign_name: 'Meta Octubre' }), expect.objectContaining({ campaign_name: 'Volantes' })],
+    })])
+    expect(JSON.stringify(await listed(['campaigns.view']))).not.toContain('Volantes')
+  })
+
   it('resolves sources and referrals, and hides internal columns', async () => {
     const { results } = await query({ table: 'patients', filters: [{ field: 'id', op: 'eq', value: 'p2' }] })
     expect(results[0]).toMatchObject({ source_name: 'Referido', referred_by_name: 'Ana Luz' })

@@ -483,6 +483,59 @@ describe('expense categories', () => {
   })
 })
 
+describe('an advertising expense that is shared among campaigns', () => {
+  const uuid = (digit: number) => `${String(digit).repeat(8)}-0000-4000-8000-000000000000`
+  const shares = [{ campaign_id: uuid(1), amount_cents: 90000 }, { campaign_id: uuid(2), amount_cents: 30000 }]
+  const saved = () => {
+    const { amount_cents, campaign_id, campaign_shares } = row('expenses', 'ad')
+    return { amount_cents, campaign_id, campaign_shares }
+  }
+  const WHOLE = { amount_cents: 140000, campaign_id: null, campaign_shares: shares }
+
+  beforeEach(() => {
+    table('categories').push({ id: uuid(8), entity_type: 'expense', name: 'marketing', display_name: 'Marketing', is_system: true, is_active: true })
+    db.tables.marketing_campaigns = [uuid(1), uuid(2), uuid(3)].map((id) => ({ id, clinic_id: 'a', name: id }))
+    db.tables.expenses = [{
+      id: 'ad', clinic_id: 'a', expense_date: '2026-12-02', category: 'Marketing', category_id: uuid(8),
+      amount_cents: 140000, campaign_id: null, campaign_shares: structuredClone(shares),
+    }]
+  })
+
+  it('keeps its parts when something else is corrected', async () => {
+    expect(await update('ad', { vendor: 'Ads', description: 'December' })).toMatchObject({ status: 200, data: { campaign_shares: shares } })
+    await update('ad', { amount_cents: 120000 })
+    expect(saved()).toEqual({ ...WHOLE, amount_cents: 120000 })
+    // Another program can send the whole expense again, where the campaign is empty
+    await update('ad', { campaign_id: null, amount_cents: 200000 })
+    expect(saved()).toEqual({ ...WHOLE, amount_cents: 200000 })
+  })
+
+  it('refuses an amount under what is already shared, and saves nothing', async () => {
+    expect(await update('ad', { amount_cents: 119999, vendor: 'Ads' })).toMatchObject({ status: 400, error: 'expenses.validation.sharesOverAmount' })
+    expect([saved(), row('expenses', 'ad').vendor]).toEqual([WHOLE, undefined])
+  })
+
+  it('goes whole to the campaign that is chosen, also with a smaller amount', async () => {
+    await update('ad', { campaign_id: uuid(3), amount_cents: 50000 })
+    expect(saved()).toEqual({ amount_cents: 50000, campaign_id: uuid(3), campaign_shares: null })
+  })
+
+  it('is left without any campaign when the person says so, or when it stops being advertising', async () => {
+    await update('ad', { campaign_shares: null })
+    expect(saved()).toEqual({ ...WHOLE, campaign_shares: null })
+    row('expenses', 'ad').campaign_shares = shares
+    await update('ad', { category: 'Otros', amount_cents: 1000 })
+    expect(saved()).toEqual({ amount_cents: 1000, campaign_id: null, campaign_shares: null })
+  })
+
+  it('does not accept parts here, where nobody checks them', async () => {
+    const invented = [{ campaign_id: uuid(1), amount_cents: 999999 }]
+    expect((await update('ad', { campaign_shares: invented })).status).toBe(400)
+    expect((await create({ category: 'Marketing', campaign_shares: invented })).status).toBe(400)
+    expect(saved()).toEqual(WHOLE)
+  })
+})
+
 describe('list of expenses', () => {
   const add = (id: string, body: Row = {}) =>
     table('expenses').push({ id, clinic_id: 'a', expense_date: '2026-12-10', category: 'Otros', amount_cents: 1999, ...body })

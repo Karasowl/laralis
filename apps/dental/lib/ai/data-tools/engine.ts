@@ -183,14 +183,18 @@ function sortRows(rows: DataRow[], field: string, direction: 'asc' | 'desc'): Da
   })
 }
 
+const usedFields = (query: DataQuery): string[] => [
+  ...(query.filters ?? []).map((filter) => filter.field),
+  ...(query.group_by ?? []).map((entry) => parseGroup(entry).field),
+  ...(query.metrics ?? []).flatMap((metric) => (metric.field ? [metric.field] : [])),
+  ...(query.fields ?? []),
+]
+
+export const usesField = (query: DataQuery, fields: string[]): boolean =>
+  usedFields(query).some((field) => fields.includes(field))
+
 function assertFields(query: DataQuery, available: Set<string>) {
-  const used = [
-    ...(query.filters ?? []).map((filter) => filter.field),
-    ...(query.group_by ?? []).map((entry) => parseGroup(entry).field),
-    ...(query.metrics ?? []).flatMap((metric) => (metric.field ? [metric.field] : [])),
-    ...(query.fields ?? []),
-  ]
-  const unknown = used.filter((field) => !available.has(field))
+  const unknown = usedFields(query).filter((field) => !available.has(field))
   if (unknown.length > 0) {
     throw new DataQueryError(
       `Unknown field(s): ${Array.from(new Set(unknown)).join(', ')}. Available: ${Array.from(available).sort().join(', ')}`

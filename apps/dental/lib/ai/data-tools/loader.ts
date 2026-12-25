@@ -23,6 +23,7 @@ import {
   withDepreciation,
   withoutFinances,
   withServiceCosts,
+  withShareNames,
   withStockStatus,
   withTreatmentMoney,
   withVisits,
@@ -184,6 +185,7 @@ export class ClinicDataLoader {
     }
     if (table === 'assets') return rows.map(withDepreciation)
     if (table === 'supplies') return rows.map(withStockStatus)
+    if (table === 'expenses' && (await this.canRead('marketing_campaigns'))) return withShareNames(rows, await this.rows('marketing_campaigns'))
     if (table === 'patients' && (await this.canRead('treatments'))) return withVisits(rows, await this.rows('treatments'), clinicToday())
     if (table === 'leads' && (await this.canRead('patients')) && (await this.canRead('treatments'))) {
       return withConversion(rows, await this.rows('patients'), await this.rows('treatments'), clinicToday())

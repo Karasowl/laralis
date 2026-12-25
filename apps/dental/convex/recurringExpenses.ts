@@ -104,6 +104,8 @@ export const processDue = mutation({
         is_variable: tpl.is_variable ?? false,
         expense_category: tpl.expense_category ?? null,
         campaign_id: tpl.campaign_id ?? null,
+        // The amount is the same, so the parts of each campaign still add up
+        campaign_shares: tpl.campaign_shares ?? null,
         related_supply_id: tpl.related_supply_id ?? null,
         quantity: tpl.quantity ?? null,
         notes: tpl.notes ?? null,

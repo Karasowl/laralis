@@ -1,5 +1,7 @@
 import { listCategories, shownName } from '@/app/api/categories/category-store'
-import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { sharedCents, toCampaignLink, type CampaignLink } from '@/lib/calc/campaign-shares'
+import { createMarketingExpenseFilter } from '@/lib/calc/marketing'
+import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server'
 
 type ImportedRecord = Record<string, any>
 
@@ -60,4 +62,29 @@ export async function resolveCategory(clinicId: string, data: ImportedRecord, cu
       : row.id === data.category_id)
 
   return found ? { category: shownName(found), category_id: String(found.id || found.legacyId) } : null
+}
+
+/** Whether the expense counts as advertising, with the same rule as every marketing number */
+export async function isAdvertising(clinicId: string, expense: ImportedRecord): Promise<boolean> {
+  const categories = await listConvexTable('categories') as ImportedRecord[]
+  // The table has the ones of every clinic, and another one can use the same name
+  const own = categories.filter((row) => !row.clinic_id || row.clinic_id === clinicId)
+  return createMarketingExpenseFilter(own as Parameters<typeof createMarketingExpenseFilter>[0])(expense)
+}
+
+/**
+ * What an edit does to an expense that is shared among campaigns. A chosen campaign takes all of it, and
+ * the parts go away with the advertising. Everything else keeps them, as long as they still fit.
+ */
+export async function campaignsAfterEdit(
+  clinicId: string,
+  current: ImportedRecord,
+  edit: ImportedRecord
+): Promise<{ link: CampaignLink } | { error: string }> {
+  const next = { ...current, ...edit }
+  const shares = next.campaign_shares
+  if (!shares?.length) return { link: {} }
+  if (edit.campaign_id || !(await isAdvertising(clinicId, next))) return { link: { campaign_shares: null } }
+  if (sharedCents(shares) > next.amount_cents) return { error: 'expenses.validation.sharesOverAmount' }
+  return { link: toCampaignLink(shares, next.amount_cents) }
 }

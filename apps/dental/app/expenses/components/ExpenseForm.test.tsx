@@ -25,10 +25,11 @@ interface FixtureProps {
   values?: Partial<ExpenseFormData>
   expense?: ExpenseWithRelations
   categories?: typeof OTHER
+  campaigns?: typeof OTHER
   failedLists?: ComponentProps<typeof ExpenseForm>['failedLists']
 }
 
-function Fixture({ values, expense, categories = OTHER, failedLists = {} }: FixtureProps) {
+function Fixture({ values, expense, categories = OTHER, campaigns = [], failedLists = {} }: FixtureProps) {
   const form = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseFormSchema),
     defaultValues: expense ? mapExpenseToFormValues(expense) : { ...getDefaultFormValues(), ...values },
@@ -44,7 +45,7 @@ function Fixture({ values, expense, categories = OTHER, failedLists = {} }: Fixt
         categoryOptions={categories}
         getSubcategoriesForCategory={() => []}
         supplyOptions={SUPPLIES}
-        campaignOptions={[]}
+        campaignOptions={campaigns}
         fixedCostOptions={[]}
         failedLists={failedLists}
       />
@@ -221,6 +222,39 @@ describe('ExpenseForm', () => {
     unmount()
     render(<Fixture expense={expense({ ...links, supply: { id: 's', name: 'Guantes', category: 'insumo' } })} />)
     expect(screen.getByText('Guantes', { ignore: 'option' })).toBeTruthy()
+  })
+
+  it('says that an expense is shared among campaigns, and sends nothing about it until another thing is chosen', async () => {
+    const shares = [{ campaign_id: 'm1', amount_cents: 3000 }, { campaign_id: 'm2', amount_cents: 1000 }]
+    const shared = expense({ category: 'Marketing', campaign_shares: shares })
+    const SPRING = '33333333-3333-4333-8333-333333333333'
+    const campaigns = [{ value: 'none', label: 'none' }, { value: SPRING, label: 'Spring' }]
+    const shown = () => screen.getByLabelText(/^form\.fields\.campaign/).textContent
+    render(<Fixture expense={shared} campaigns={campaigns} />)
+    expect(shown()).toBe('form.fields.sharedCampaigns')
+    screen.getByText('form.fields.sharedCampaignsHelp')
+
+    const sent = async () => {
+      saved.mockClear()
+      save()
+      await waitFor(() => expect(saved).toHaveBeenCalled())
+      return saved.mock.lastCall?.[0]
+    }
+    type('form.fields.vendor', 'Ads')
+    expect(await sent()).toEqual({ vendor: 'Ads' })
+    choose(SPRING)
+    expect(await sent()).toEqual({ vendor: 'Ads', campaign_id: SPRING, campaign_shares: null })
+    choose('none', SPRING)
+    expect(await sent()).toEqual({ vendor: 'Ads', campaign_shares: null })
+    // Thought better of it
+    choose('shared')
+    expect(shown()).toBe('form.fields.sharedCampaigns')
+    expect(await sent()).toEqual({ vendor: 'Ads' })
+  })
+
+  it('says when only a part of the expense has a campaign', () => {
+    render(<Fixture expense={expense({ category: 'Marketing', campaign_shares: [{ campaign_id: 'm1', amount_cents: 3000 }] })} />)
+    expect(screen.getByText('form.fields.partOfCampaign', { ignore: 'option' })).toBeTruthy()
   })
 
   it('shows the category that it is going to save although the list did not arrive', async () => {
