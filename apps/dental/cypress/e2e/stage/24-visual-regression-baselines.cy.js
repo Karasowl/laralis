@@ -31,7 +31,7 @@ describe('Stage visual regression baselines', () => {
       routePath: '/',
       theme: 'dark',
       viewport: { width: 1440, height: 900 },
-      tabPattern: 'Marketing|Mercadotecnia',
+      tabPattern: 'Publicidad|Advertising',
       waitForSelectors: [
         '[data-testid="channel-roi-chart"] .recharts-wrapper',
         '[data-testid="cac-trend-chart"] .recharts-wrapper',

@@ -1,42 +1,58 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
 import { ProfitBridgeCard } from './ProfitBridgeCard'
 
-const answer = (collected: number, expenses: number, missing = 0) => ({
-  revenue_cents: collected,
-  billed_revenue_cents: 3_000_000,
-  costs: { expenses_cents: expenses },
-  outside_work: { missing_cents: missing },
-}) as unknown as ProfitAnalysisData
+const show = ({ billed = 2_000_000, collected = billed, expenses, missing = 0 }: {
+  billed?: number
+  collected?: number
+  expenses: number
+  missing?: number
+}) => render(
+  <ProfitBridgeCard
+    // The treatments should cost $8,000
+    treatmentsProfitCents={billed - 800_000}
+    profit={{
+      billed_revenue_cents: billed,
+      revenue_cents: collected,
+      costs: { expenses_cents: expenses },
+      outside_work: { missing_cents: missing },
+    } as unknown as ProfitAnalysisData}
+  />
+)
 
-it('goes from the profit of the treatments to the real one', () => {
-  render(<ProfitBridgeCard treatmentsProfitCents={900_000} profit={answer(3_000_000, 1_000_000, 800_000)} />)
+describe('ProfitBridgeCard', () => {
+  it('goes from the profit of the treatments to the real one', () => {
+    show({ billed: 1_700_000, expenses: 200_000, missing: 500_000 })
+    expect(screen.getByText('$9,000.00')).toBeTruthy()
+    expect(screen.getByText('+$6,000.00')).toBeTruthy()
+    expect(screen.getByText('$15,000.00')).toBeTruthy()
+    expect(screen.queryByText('receivable')).toBeNull()
+  })
 
-  expect(screen.getByText('$9,000.00')).toBeTruthy()
-  expect(screen.getByText('+$11,000.00')).toBeTruthy()
-  expect(screen.getByText(/outsideNote$/)).toBeTruthy()
-  expect(screen.getByText('$20,000.00')).toBeTruthy()
-  expect(screen.queryByText('receivable')).toBeNull()
-})
+  it('does not speak of a smaller difference when more was spent than calculated', () => {
+    show({ expenses: 1_100_000 })
+    expect(screen.getByText('otherExpenses')).toBeTruthy()
+    expect(screen.getByText('-$3,000.00')).toBeTruthy()
+    expect(screen.queryByText(/offsetNote/)).toBeNull()
+    expect(screen.queryByText(/outsideNote/)).toBeNull()
+  })
 
-it('says the same missing amount as the summary, even when other expenses hide part of it', () => {
-  render(<ProfitBridgeCard treatmentsProfitCents={900_000} profit={answer(3_000_000, 1_000_000, 1_200_000)} />)
+  it('explains why more work is missing than the difference says', () => {
+    // $1,000 are not in the expenses, and the lab alone is missing $4,000
+    show({ expenses: 700_000, missing: 400_000 })
+    expect(screen.getByText('+$1,000.00')).toBeTruthy()
+    expect(screen.getByText('unregisteredNote outsideNote offsetNote')).toBeTruthy()
+  })
 
-  expect(screen.getByText('+$11,000.00')).toBeTruthy()
-  expect(screen.getByText(/outsideNote offsetNote$/)).toBeTruthy()
-})
+  it('leaves that note out when the difference already covers what is missing', () => {
+    show({ expenses: 300_000, missing: 400_000 })
+    expect(screen.getByText('unregisteredNote outsideNote')).toBeTruthy()
+  })
 
-it('takes away the other expenses and what is still to be collected', () => {
-  render(<ProfitBridgeCard treatmentsProfitCents={1_500_000} profit={answer(2_600_000, 2_000_000)} />)
-
-  expect(screen.getByText('otherExpenses')).toBeTruthy()
-  expect(screen.getByText('-$5,000.00')).toBeTruthy()
-  expect(screen.getByText('-$4,000.00')).toBeTruthy()
-  expect(screen.getByText('$6,000.00')).toBeTruthy()
-})
-
-it('has nothing to explain when both are the same', () => {
-  const { container } = render(<ProfitBridgeCard treatmentsProfitCents={2_000_000} profit={answer(3_000_000, 1_000_000)} />)
-  expect(container.innerHTML).toBe('')
+  it('takes out what the patients still owe', () => {
+    show({ expenses: 800_000, collected: 1_500_000 })
+    expect(screen.getByText('receivable')).toBeTruthy()
+    expect(screen.getByText('-$5,000.00')).toBeTruthy()
+  })
 })

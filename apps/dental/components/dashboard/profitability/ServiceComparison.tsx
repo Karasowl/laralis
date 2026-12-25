@@ -29,7 +29,7 @@ interface ServiceComparisonProps {
 
 export function ServiceComparison({ services, loading }: ServiceComparisonProps) {
   const t = useTranslations('dashboard.profitability')
-  const tCommon = useTranslations('common')
+  const tGroups = useTranslations('dashboardComponents.serviceROI')
 
   const [serviceA, setServiceA] = useState<string>('')
   const [serviceB, setServiceB] = useState<string>('')
@@ -166,20 +166,14 @@ export function ServiceComparison({ services, loading }: ServiceComparisonProps)
               <div className="w-full sm:text-right">
                 <p className="font-semibold text-base sm:text-lg">{selectedA.service_name}</p>
                 <Badge variant="outline" className="mt-1 text-xs">
-                  {selectedA.category === 'star' && '⭐ Estrella'}
-                  {selectedA.category === 'gem' && '💎 Gema'}
-                  {selectedA.category === 'volume' && '📦 Volumen'}
-                  {selectedA.category === 'review' && '🔍 Revisar'}
+                  {tGroups(`category.${selectedA.category}`)}
                 </Badge>
               </div>
               <div className="hidden sm:block w-[100px] lg:w-[120px]" />
               <div className="w-full sm:text-left border-t sm:border-t-0 pt-2 sm:pt-0 mt-2 sm:mt-0">
                 <p className="font-semibold text-base sm:text-lg">{selectedB.service_name}</p>
                 <Badge variant="outline" className="mt-1 text-xs">
-                  {selectedB.category === 'star' && '⭐ Estrella'}
-                  {selectedB.category === 'gem' && '💎 Gema'}
-                  {selectedB.category === 'volume' && '📦 Volumen'}
-                  {selectedB.category === 'review' && '🔍 Revisar'}
+                  {tGroups(`category.${selectedB.category}`)}
                 </Badge>
               </div>
             </div>
@@ -187,7 +181,7 @@ export function ServiceComparison({ services, loading }: ServiceComparisonProps)
             {/* Metrics Comparison */}
             <div className="pt-4">
               <ComparisonMetric
-                label="ROI"
+                label={t('average_roi')}
                 valueA={selectedA.roi_percentage}
                 valueB={selectedB.roi_percentage}
                 formatter={(v) => v.toFixed(0)}

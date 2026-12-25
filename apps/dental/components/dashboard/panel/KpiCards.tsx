@@ -12,12 +12,15 @@ import { PanelError } from './PanelNotices'
 import type { PeriodLabel, PeriodRange } from './panel-period'
 import { formatComparedPeriod } from './period-text'
 import type { PanelQuery } from './use-panel-query'
-import type { PeriodNumbers } from './use-period-numbers'
+import type { PeriodNumbers, TreatmentsAnswer } from './use-period-numbers'
 
 /** Written in place of a number that the person has no permission to see. */
 export const MASKED = '***'
 
 export const KPI_GRID = 'grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'
+
+/** The route also sends the ones that were booked and nobody has closed yet. */
+type TreatmentsWithPending = TreatmentsAnswer & { treatments: { pending: number } }
 
 interface KpiProps<T> {
   title: string
@@ -81,7 +84,6 @@ interface KpiCardsProps {
 export function KpiCards({ range, numbers, comparedNumbers, comparison, period, above }: KpiCardsProps) {
   const locale = useLocale()
   const t = useTranslations('dashboard')
-  const tNav = useTranslations('navigation')
   const tPeriod = useTranslations('dashboardComponents.periodMetrics')
   const { format } = usePanelCurrency()
 
@@ -133,13 +135,13 @@ export function KpiCards({ range, numbers, comparedNumbers, comparison, period, 
         />
         <Kpi
           {...shared}
-          title={tNav('treatments')}
+          title={tPeriod('treatmentsDone')}
           icon={Activity}
           color="text-purple-600"
-          current={numbers.treatments}
-          compared={[current.treatments, previous.treatments]}
-          read={(data) => data.treatments.total}
-          note={(data) => tPeriod('completed', { count: data.treatments.completed })}
+          current={numbers.treatments as PanelQuery<TreatmentsWithPending>}
+          compared={[current.treatments, previous.treatments] as [PanelQuery<TreatmentsWithPending>, PanelQuery<TreatmentsWithPending>]}
+          read={(data) => data.treatments.completed}
+          note={(data) => (data.treatments.pending > 0 ? tPeriod('treatmentsOpen', { count: data.treatments.pending }) : '')}
         />
       </div>
     </>

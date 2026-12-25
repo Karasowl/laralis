@@ -245,7 +245,7 @@
       "expense": "Gasto",
       "service": "Servicio",
       "supply": "Insumo",
-      "asset": "Activo",
+      "asset": "Aparato o mueble",
       "fixedCost": "Costo fijo",
       "campaign": "Campaña",
       "platform": "Plataforma",
@@ -255,7 +255,7 @@
       "timeSetting": "Configuración de tiempo",
       "equilibrium": "Punto de equilibrio",
       "patientSource": "Fuente de paciente",
-      "serviceSupply": "Receta de servicio",
+      "serviceSupply": "Insumo de un servicio",
       "tariff": "Tarifa",
       "preference": "Preferencia"
     },
@@ -441,7 +441,7 @@
         "title": "{first} contra {second}",
         "income": "Ingresos",
         "expenses": "Gastos",
-        "profit": "Ganancia",
+        "profit": "Ganancia real",
         "treatments": "Tratamientos completados",
         "patients_attended": "Pacientes atendidos",
         "patients_new": "Pacientes nuevos"

@@ -18,6 +18,7 @@ const GROUPED_CATEGORIES: Record<string, string> = {
   'Renta': 'rent',
   'Marketing': 'marketing',
   'Servicios': 'utilities',
+  'Luz, agua e internet': 'utilities',
   'Mantenimiento': 'maintenance',
   'Limpieza': 'cleaning',
   'Insumos': 'supplies',

@@ -1,9 +1,8 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertCircle, TrendingUp } from 'lucide-react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { NewPatientGrowth } from '@/lib/calc/acquisition-trend'
 import { cn } from '@/lib/utils'
@@ -11,7 +10,7 @@ import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } f
 import { HelpTip } from '../panel/HelpTip'
 import { KeyboardChart } from '../panel/KeyboardChart'
 import { formatComparedPeriod } from '../panel/period-text'
-import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
+import { NOTE_TONES, TEXT_TONES } from '../panel/tones'
 import type { AcquisitionView } from './marketing-view'
 
 /** Names of the point that is not over yet. */
@@ -19,14 +18,6 @@ const CURRENT_POINT = { day: 'today', week: 'thisWeek', month: 'thisMonth' } as 
 
 const REAL_COLOR = 'hsl(217 91% 60%)'
 const PROJECTION_COLOR = 'hsl(271 81% 60%)'
-
-function trendOf(change: number | null): { key: string; tone: Tone } | null {
-  if (change === null) return null
-  if (change > 10) return { key: 'strong_growth', tone: 'good' }
-  if (change > 0) return { key: 'moderate_growth', tone: 'info' }
-  if (change >= -10) return { key: 'stable', tone: 'neutral' }
-  return { key: 'declining', tone: 'bad' }
-}
 
 interface AcquisitionTrendsChartProps {
   view: AcquisitionView
@@ -36,8 +27,8 @@ interface AcquisitionTrendsChartProps {
   isOpen?: boolean
 }
 
-/** Room for two lines on a phone, so the three numbers stay at the same height. */
-const TILE_LABEL = 'flex min-h-8 items-end justify-center gap-1.5 text-xs text-muted-foreground sm:min-h-5 sm:text-sm'
+/** Room for three lines on a phone and two on a computer, so the three numbers stay at the same height. */
+const TILE_LABEL = 'flex min-h-12 items-end justify-center gap-1.5 text-xs text-muted-foreground sm:min-h-10 sm:text-sm'
 
 export function AcquisitionTrendsChart({ view, growth, isOpen = false }: AcquisitionTrendsChartProps) {
   const locale = useLocale()
@@ -47,24 +38,19 @@ export function AcquisitionTrendsChart({ view, growth, isOpen = false }: Acquisi
   const tCompared = useTranslations('dashboardComponents.periodMetrics')
   const { unit } = view
   const change = growth?.change ?? null
-  const trend = trendOf(change)
+  // It only says if more or fewer came. How much is good depends on each clinic
+  const isUp = change !== null && Math.round(change) > 0
+  const isDown = change !== null && Math.round(change) < 0
   const isEmpty = !view.points.some((point) => point.patients)
 
   return (
     <Card>
       <CardHeader className="p-4 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <TrendingUp className="h-5 w-5 shrink-0" aria-hidden="true" />
-              {t('acquisition_trends')}
-            </CardTitle>
-            <CardDescription>{t(`acquisition_by_${unit}`)}</CardDescription>
-          </div>
-          {trend && !isEmpty && (
-            <Badge variant="outline" className={cn('shrink-0', BADGE_TONES[trend.tone])}>{t(trend.key)}</Badge>
-          )}
-        </div>
+        <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+          <TrendingUp className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {t('acquisition_trends')}
+        </CardTitle>
+        <CardDescription>{t(`acquisition_by_${unit}`)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
         <div>
@@ -144,7 +130,7 @@ export function AcquisitionTrendsChart({ view, growth, isOpen = false }: Acquisi
               {t('growth_rate')}
               <HelpTip label={t('growth_rate')}>{t('growth_rate_help')}</HelpTip>
             </dt>
-            <dd className={cn('text-lg font-bold tabular-nums sm:text-2xl', TEXT_TONES[trend?.tone ?? 'neutral'])}>
+            <dd className={cn('text-lg font-bold tabular-nums sm:text-2xl', TEXT_TONES[isUp ? 'good' : isDown ? 'warning' : 'neutral'])}>
               {change === null ? tCommon('notAvailable') : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
             </dd>
             {growth && (
@@ -167,22 +153,16 @@ export function AcquisitionTrendsChart({ view, growth, isOpen = false }: Acquisi
           </div>
         </dl>
 
-        {trend?.tone === 'good' && (
+        {isUp && (
           <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.good)}>
             <TrendingUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block font-medium">{t('excellent_acquisition')}</span>
-              {t('excellent_acquisition_desc', { rate: change!.toFixed(1) })}
-            </span>
+            {t('more_new_patients', { rate: Math.round(change) })}
           </p>
         )}
-        {trend?.tone === 'bad' && (
-          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block font-medium">{t('declining_acquisition')}</span>
-              {t('declining_acquisition_desc')}
-            </span>
+        {isDown && (
+          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES.warning)}>
+            <TrendingDown className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('fewer_new_patients')}
           </p>
         )}
       </CardContent>

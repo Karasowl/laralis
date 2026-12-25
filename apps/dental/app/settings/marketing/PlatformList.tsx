@@ -1,13 +1,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { ChevronRight, Edit, Megaphone, Plus, Trash2 } from 'lucide-react'
+import { Edit, Megaphone, Plus, Trash2 } from 'lucide-react'
 import { ActionDropdown } from '@/components/ui/ActionDropdown'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 
 export interface Platform {
   id: string
@@ -18,15 +17,13 @@ export interface Platform {
 
 interface PlatformListProps {
   platforms: Platform[] | null
-  selectedId: string | null
-  onSelect: (id: string) => void
   /** Each action appears only when the person may do it. */
   onAdd?: () => void
   onEdit?: (platform: Platform) => void
   onDelete?: (platform: Platform) => void
 }
 
-export function PlatformList({ platforms, selectedId, onSelect, onAdd, onEdit, onDelete }: PlatformListProps) {
+export function PlatformList({ platforms, onAdd, onEdit, onDelete }: PlatformListProps) {
   const t = useTranslations('settings.marketing')
   const tCommon = useTranslations('common')
 
@@ -79,35 +76,15 @@ export function PlatformList({ platforms, selectedId, onSelect, onAdd, onEdit, o
       ) : (
         <ul className="space-y-2">
           {platforms.map((platform) => {
-            const isSelected = platform.id === selectedId
             const actions = actionsOf(platform)
             return (
-              <li
-                key={platform.id}
-                className={cn(
-                  'flex items-center rounded-lg border transition-all hover:shadow-sm',
-                  isSelected ? 'border-primary/20 bg-primary/5 shadow-sm' : 'border-border hover:bg-muted/50'
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelect(platform.id)}
-                  aria-current={isSelected}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="rounded-lg bg-primary/10 p-2">
-                    <Megaphone className="h-5 w-5 text-primary" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1 break-words font-medium">{platform.display_name}</span>
-                  <ChevronRight
-                    className={cn('h-4 w-4 shrink-0', isSelected ? 'text-primary' : 'text-muted-foreground')}
-                    aria-hidden
-                  />
-                </button>
+              <li key={platform.id} className="flex items-center gap-3 rounded-lg border border-border p-4">
+                <span className="rounded-lg bg-primary/10 p-2">
+                  <Megaphone className="h-5 w-5 text-primary" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 break-words font-medium">{platform.display_name}</span>
                 {actions.length > 0 && (
-                  <div className="pr-3">
-                    <ActionDropdown actions={actions} triggerLabel={t('optionsFor', { name: platform.display_name })} />
-                  </div>
+                  <ActionDropdown actions={actions} triggerLabel={t('optionsFor', { name: platform.display_name })} />
                 )}
               </li>
             )

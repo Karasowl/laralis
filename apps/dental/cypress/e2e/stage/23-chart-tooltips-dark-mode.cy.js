@@ -110,7 +110,7 @@ describe('Stage chart tooltips and dark mode coverage', () => {
     cy.get('html', { timeout: 15000 }).should('have.class', 'dark')
     cy.location('pathname', { timeout: 15000 }).should('eq', '/')
     cy.assertNotInSetupFlow()
-    cy.contains('button[role="tab"]', /Marketing|Mercadotecnia/i, { timeout: 15000 }).click()
+    cy.contains('button[role="tab"]', /Publicidad|Advertising/i, { timeout: 15000 }).click()
     cy.contains(/Meta Mayo/i, { timeout: 15000 }).should('be.visible')
 
     assertChartDimensions('channel-roi-chart')

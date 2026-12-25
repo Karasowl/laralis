@@ -7,7 +7,9 @@ import { CalendarClock, Stethoscope, Wallet, type LucideIcon } from 'lucide-reac
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
+import { dayBefore } from '@/lib/calc/period'
 import { estimateCompleteProfitCents } from '@/lib/calc/profit'
+import { toClinicDateISO } from '@/lib/date-utils'
 import { cn } from '@/lib/utils'
 import { FitAmount } from './panel/FitAmount'
 import { HelpTip } from './panel/HelpTip'
@@ -53,6 +55,9 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
   const { revenue_cents: collected, costs, profits, open_appointments: open, outside_work: outside } = data
   const profit = profits.real_profit_cents
   const hasMovement = collected !== 0 || costs.expenses_cents !== 0
+  // Only the appointments that went by are counted, so the list ends yesterday
+  const yesterday = dayBefore(toClinicDateISO())
+  const lastOpenDay = range.to < yesterday ? range.to : yesterday
   const isIncomplete = open.count > 0 || outside.missing_cents > 0
   const complete = estimateCompleteProfitCents(profit, {
     collectedCents: open.collected_cents,
@@ -90,7 +95,7 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
                   icon={CalendarClock}
                   title={t('missing.open.title', { count: open.count })}
                   link={canOpen.treatments ? {
-                    href: `/treatments?status=pending&from=${range.from}&to=${range.to}`,
+                    href: `/treatments?status=pending&from=${range.from}&to=${lastOpenDay}`,
                     label: t('missing.open.action'),
                   } : null}
                 >

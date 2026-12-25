@@ -18,13 +18,17 @@ interface RevenueChartProps {
   onGranularityChange: (granularity: ChartGranularity) => void
   /** The numbers on screen are being replaced. */
   refreshing?: boolean
+  /** The period goes on after today, and the days to come are not drawn. */
+  untilToday?: boolean
 }
 
 const GRANULARITIES: ChartGranularity[] = ['day', 'week', 'biweek', 'month']
 const REVENUE_COLOR = 'hsl(221, 83%, 53%)'
 const EXPENSES_COLOR = 'hsl(0, 84%, 60%)'
 
-export function RevenueChart({ data, granularity, onGranularityChange, refreshing = false }: RevenueChartProps) {
+export function RevenueChart({
+  data, granularity, onGranularityChange, refreshing = false, untilToday = false,
+}: RevenueChartProps) {
   const t = useTranslations('dashboard')
   const tChart = useTranslations('dashboardComponents.revenueChart')
   const { format, formatCompact, axisWidth } = usePanelCurrency()
@@ -42,6 +46,7 @@ export function RevenueChart({ data, granularity, onGranularityChange, refreshin
           <div className="min-w-0">
             <CardTitle className="text-base sm:text-lg">{tChart('title')}</CardTitle>
             <CardDescription className="text-xs sm:text-sm">{tChart(`description.${granularity}`)}</CardDescription>
+            {untilToday && <p className="text-xs text-muted-foreground sm:text-sm">{tChart('untilToday')}</p>}
           </div>
           <ChartOptions
             label={tChart('groupBy')}
