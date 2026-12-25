@@ -244,6 +244,10 @@ describe('Marketing Calculations', () => {
       expect(hasCACHistory([{ expense_date: '2026-05-01', amount_cents: 90000 }], april, '2026-05-01')).toBe(false)
     })
 
+    it('does not count the patients from before the first advertising', () => {
+      expect(hasCACHistory([{ expense_date: '2026-05-03', amount_cents: 90000 }], april, '2026-06-01')).toBe(false)
+    })
+
     it('does not trust a year that was typed wrong', () => {
       expect(hasCACHistory([{ expense_date: '0026-04-01', amount_cents: 90000 }], april, '2026-05-01')).toBe(false)
     })

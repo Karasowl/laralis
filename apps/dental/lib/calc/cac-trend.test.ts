@@ -55,6 +55,17 @@ describe('evolution of the cost per new patient', () => {
     expect(summary.averageCACCents).toBe(150000)
   })
 
+  it('leaves out of the average who came before the clinic began to advertise', () => {
+    const { summary } = buildCacTrend({
+      buckets: days('2026-11-01', '2026-11-30'),
+      expenses: [{ expense_date: '2026-10-30', amount_cents: 100000 }, { expense_date: '2026-11-05', amount_cents: 200000 }],
+      // October counts whole, because its ads were paid when it ended
+      firstVisitDates: ['2024-03-01', '2025-05-10', '2026-09-30', '2026-10-01', '2026-10-15', '2026-11-20'],
+    })
+
+    expect(summary.averageCACCents).toBe(100000)
+  })
+
   it('keeps the money and the patients of each bucket', () => {
     const { trend } = buildCacTrend({
       buckets: days('2026-11-01', '2026-11-03'),

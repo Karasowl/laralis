@@ -195,19 +195,29 @@ export function compareWithAverageCAC(cacCents: number | null, averageCents: num
   return { percent: Math.abs(change), level: change > 0 ? 'pricier' : change < 0 ? 'cheaper' : 'same' }
 }
 
+type DatedExpense = { expense_date?: string | null; amount_cents?: number | null }
+
+/**
+ * First day of the month of the first advertising. Who came in the years before it cost nothing, and
+ * would make every month since look expensive. It is the whole month because ads are paid at its end.
+ */
+export function advertisingStart(expenses: DatedExpense[]): string | null {
+  const days = expenses
+    .filter(expense => Number(expense.amount_cents) > 0)
+    .map(expense => String(expense.expense_date || '').slice(0, 10))
+    .filter(day => day >= ALL_TIME_START)
+  return days.length > 0 ? `${days.sort()[0].slice(0, 7)}-01` : null
+}
+
 /** With fewer, one person more or less turns the average around. */
 const MIN_PATIENTS_FOR_AVERAGE = 5
 
 /** Whether the clinic had spent and received enough patients before a day to compare what comes after it. */
-export function hasCACHistory(
-  expenses: Array<{ expense_date?: string | null; amount_cents?: number | null }>,
-  firstVisitDates: Iterable<string>,
-  day: string
-): boolean {
-  const isBefore = (date: string) => date >= ALL_TIME_START && date < day
-  return Array.from(firstVisitDates).filter(isBefore).length >= MIN_PATIENTS_FOR_AVERAGE
-    && expenses.some(expense =>
-      Number(expense.amount_cents) > 0 && isBefore(String(expense.expense_date || '').slice(0, 10)))
+export function hasCACHistory(expenses: DatedExpense[], firstVisitDates: Iterable<string>, day: string): boolean {
+  const start = advertisingStart(expenses)
+  if (!start || !expenses.some(expense =>
+    Number(expense.amount_cents) > 0 && String(expense.expense_date || '') >= start && String(expense.expense_date) < day)) return false
+  return Array.from(firstVisitDates).filter(date => date >= start && date < day).length >= MIN_PATIENTS_FOR_AVERAGE
 }
 
 /**
