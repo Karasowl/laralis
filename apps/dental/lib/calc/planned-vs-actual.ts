@@ -4,6 +4,7 @@
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { amountOfMonth, type DatedCost } from './fixed-costs'
 import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { isOutsidePayment } from './outside-work'
 import type { Period } from './period'
 
 export interface PlannedCost extends DatedCost {
@@ -15,6 +16,8 @@ export interface PlannedCost extends DatedCost {
 }
 
 export interface ActualCost {
+  description?: string | null
+  vendor?: string | null
   category?: string | null
   subcategory?: string | null
   /** Type that the person chose for this expense: rent, salaries, other. */
@@ -67,10 +70,12 @@ export const isFixedExpense = (expense: Pick<ActualCost, 'is_variable'>) =>
 
 /**
  * Expenses that the plan of the month covers. The equipment that was bought is money spent, but the
- * monthly costs already have its wear, so its whole price would count twice.
+ * monthly costs already have its wear, so its whole price would count twice. A lab or a specialist is
+ * paid for each treatment, also when nobody marked it, unless the person linked it to a fixed cost.
  */
-export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id' | 'bought_asset'>) =>
+export const countsAgainstPlan = (expense: ActualCost) =>
   isFixedExpense(expense) && !expense.related_asset_id && !expense.bought_asset
+  && (Boolean(expense.related_fixed_cost_id) || !isOutsidePayment(expense))
 
 /** "Papelería" and "papeleria" are the same name. */
 const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
