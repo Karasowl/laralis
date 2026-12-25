@@ -136,7 +136,10 @@ describe('comparePlannedVsActual', () => {
     const resin = { description: 'Resina', category: 'Insumos', amount_cents: 80000 }
     const linked = { ...resin, related_fixed_cost_id: 'box', amount_cents: 20000 }
 
-    expect(comparePlannedVsActual([rent], [resin, linked]).total_actual_cents).toBe(20000)
+    // Left in "Others", where only the concept says what it was
+    const inOthers = { description: 'Insumos ', category: 'Otros', expense_category: 'other', amount_cents: 44000 }
+
+    expect(comparePlannedVsActual([rent], [resin, linked, inOthers]).total_actual_cents).toBe(20000)
     expect(comparePlannedVsActual([rent, { concept: 'Insumos', amount_cents: 100000 }], [resin]).total_actual_cents).toBe(80000)
   })
 

@@ -10,7 +10,7 @@
  *
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
-import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { calculatePercentageChange, isUnchosenCategory, normalizeCostCategory } from './metrics'
 import { ALL_TIME_START } from './period'
 
 /**
@@ -288,8 +288,6 @@ interface CategorizedExpense {
   description?: string | null
 }
 
-/** What the form has before anyone chooses a category. */
-const NO_CHOICE = new Set(['', 'otro', 'otros', 'other', 'others'])
 const SAYS_ADVERTISING = /\b(marketing|publicidad|anuncios?|advertising|ads)\b/
 
 /**
@@ -333,8 +331,8 @@ export function createMarketingExpenseFilter(
   return expense => {
     const text = plain(expense.category)
     const category = expense.category_id ? byId.get(String(expense.category_id)) : undefined
-    const chosen = text || plain(category?.display_name || category?.name)
-    if (NO_CHOICE.has(chosen) && SAYS_ADVERTISING.test(plain(expense.description))) return true
+    const chosen = expense.category || category?.display_name || category?.name
+    if (isUnchosenCategory(chosen) && SAYS_ADVERTISING.test(plain(expense.description))) return true
     if (category && (!text || namesOf(category).includes(text))) return isMarketing(category)
     const named = byName.get(text)
     if (named) return isMarketing(named)

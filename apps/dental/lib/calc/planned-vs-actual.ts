@@ -3,7 +3,7 @@
  */
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { amountOfMonth, type DatedCost } from './fixed-costs'
-import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { calculatePercentageChange, isUnchosenCategory, normalizeCostCategory } from './metrics'
 import { isOutsidePayment } from './outside-work'
 import type { Period } from './period'
 
@@ -95,9 +95,13 @@ const costKind = (specific: string | null | undefined, general: string | null | 
 
 export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept, cost.category)
 
+/** "Insumos" written as the concept of an expense that was left in "Others". */
+const saysSupplies = (cost: ActualCost) =>
+  !cost.subcategory && isUnchosenCategory(cost.category) && /\binsumos?\b/i.test(cost.description || '')
+
 /** The type decides, except "other", which is what the form has before anyone chooses. */
 const actualCostCategory = (cost: ActualCost): string =>
-  sharedCategory(cost.expense_category) ?? costKind(cost.subcategory, cost.category)
+  sharedCategory(cost.expense_category) ?? (saysSupplies(cost) ? 'Insumos' : costKind(cost.subcategory, cost.category))
 
 /**
  * The expenses that the plan does not cover are left out here, so every screen compares the same ones.

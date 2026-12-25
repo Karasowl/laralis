@@ -148,6 +148,10 @@ export function collectedRevenueCents(treatment: RevenueTreatment): number {
   return treatment.is_paid ? billed : 0
 }
 
+/** What the form has before anyone chooses a category, so it says nothing about the expense. */
+export const isUnchosenCategory = (name: string | null | undefined) =>
+  /^(otros?|others?)?$/i.test(String(name || '').trim())
+
 export function normalizeCostCategory(value: string | null | undefined): string {
   const original = String(value || '').trim()
   const normalized = original
