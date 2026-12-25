@@ -15,7 +15,10 @@ export interface CACTrendData {
   trend: CACTrendMonth[]
   summary: {
     currentCACCents: number
+    /** What a new patient has cost since the clinic began, until the end of the period. */
     averageCACCents: number
+    /** There was enough before the period to compare it with that average. */
+    hasHistory: boolean
     lowestCACCents: number
     highestCACCents: number
   }

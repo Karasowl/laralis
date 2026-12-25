@@ -4,7 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { resolveClinicContext } from '@/lib/clinic'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
-import { createMarketingExpenseFilter } from '@/lib/calc/marketing'
+import { createMarketingExpenseFilter, hasCACHistory } from '@/lib/calc/marketing'
 import { buildBuckets, chooseGranularity } from '@/lib/calc/buckets'
 import { buildCacTrend } from '@/lib/calc/cac-trend'
 import { getFirstTreatmentDateByPatient } from '@/lib/calc/patient-acquisition'
@@ -112,17 +112,19 @@ export async function GET(request: NextRequest) {
     const rangeEnd = requestedEnd > today ? today : requestedEnd
     const buckets = buildBuckets(rangeStart, rangeEnd, granularity, locale)
 
-    const { trend, summary } = buildCacTrend({
-      buckets,
-      expenses: expenses.filter(createMarketingExpenseFilter(categories)),
-      firstVisitDates: firstTreatmentDate.values(),
-    })
+    const marketingExpenses = expenses.filter(createMarketingExpenseFilter(categories))
+    const firstVisitDates = Array.from(firstTreatmentDate.values())
+    const { trend, summary } = buildCacTrend({ buckets, expenses: marketingExpenses, firstVisitDates })
 
     return NextResponse.json({
       granularity,
       months: buckets.length,
       trend,
-      summary,
+      summary: {
+        ...summary,
+        // Without it the average only has the period itself, and there is nothing to compare
+        hasHistory: hasCACHistory(marketingExpenses, firstVisitDates, formatDateToISO(rangeStart)),
+      },
     })
   } catch (error: any) {
     // Log full error server-side; respond with a generic message so DB

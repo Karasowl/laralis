@@ -145,6 +145,11 @@ export function isLonePoint(points: CacView['points'], index: number): boolean {
   return hasCost(index) && !hasCost(index - 1) && !hasCost(index + 1)
 }
 
+/** Leaves room over the average and over the most expensive point, so both sides of the average can be seen. */
+export function cacChartTop(points: CacView['points'], averageCents: number): number {
+  return Math.round(Math.max(averageCents, ...points.map((point) => point.cacCents ?? 0)) * 1.15)
+}
+
 export interface CampaignResult {
   id: string
   name: string

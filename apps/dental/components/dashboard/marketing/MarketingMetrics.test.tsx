@@ -22,7 +22,7 @@ describe('MarketingMetrics', () => {
     ['money was spent and nobody came', 660_000, 0, 'cac_no_patients'],
     ['money was spent and patients came', 660_000, 20, 'cac_description'],
   ])('explains the cost of a patient when %s', (_, spend, patients, note) => {
-    render(<MarketingMetrics data={answer(spend, patients)} roas={null} />)
+    render(<MarketingMetrics data={answer(spend, patients)} />)
     expect(screen.getByText(note)).toBeTruthy()
   })
 
@@ -34,17 +34,17 @@ describe('MarketingMetrics', () => {
       metrics: { ...data.metrics, ltv: { cents, formatted: '' }, ltvCacRatio: { ...critical, value } },
     }) as MarketingMetricsData
 
-    const { rerender } = render(<MarketingMetrics data={billed(0, 0)} roas={null} />)
+    const { rerender } = render(<MarketingMetrics data={billed(0, 0)} />)
     expect(screen.getByText('ratio_no_data')).toBeTruthy()
     expect(screen.queryByText('critical')).toBeNull()
 
-    rerender(<MarketingMetrics data={billed(16_500, 0.5)} roas={null} />)
-    expect(screen.getByText('0.5x')).toBeTruthy()
+    rerender(<MarketingMetrics data={billed(16_500, 0.5)} />)
+    expect(screen.getByText('times')).toBeTruthy()
     expect(screen.getByText('critical')).toBeTruthy()
   })
 
   it('explains that what a patient leaves comes from their whole history', async () => {
-    render(<MarketingMetrics data={answer(660_000, 20)} roas={null} />)
+    render(<MarketingMetrics data={answer(660_000, 20)} />)
     fireEvent.click(screen.getByRole('button', { name: 'ltv' }))
     expect(await screen.findByText('ltv_tooltip')).toBeTruthy()
   })
