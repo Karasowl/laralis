@@ -40,6 +40,17 @@ describe('AssetFormModal', () => {
     )
   })
 
+  it('says that the months of a new one are an example, and only there', () => {
+    const { rerender } = render(<AssetFormModal open asset={null} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect((screen.getByLabelText(/formMonthsLabel/) as HTMLInputElement).value).toBe('36')
+    screen.getByText('assets.formMonthsExample')
+    rerender(<AssetFormModal open={false} asset={CHAIR} onClose={vi.fn()} onSave={vi.fn()} />)
+    rerender(<AssetFormModal open asset={CHAIR} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect((screen.getByLabelText(/formMonthsLabel/) as HTMLInputElement).value).toBe('60')
+    expect(screen.queryByText('assets.formMonthsExample')).toBeNull()
+    screen.getByText('assets.formMonthsHelp')
+  })
+
   it('sends only what the person changed, so a correction made from another device stays', async () => {
     const onSave = vi.fn(async () => true)
     render(<AssetFormModal open asset={CHAIR} onClose={vi.fn()} onSave={onSave} />)

@@ -156,6 +156,8 @@ export function AssetFormModal({ open, asset, onClose, onSave }: AssetFormModalP
                 type="number"
                 step="any"
                 label={t('assets.formMonthsLabel')}
+                // 36 is already written in a new one, and nobody chose it
+                helperText={t(asset ? 'assets.formMonthsHelp' : 'assets.formMonthsExample', { months: DEFAULT_MONTHS })}
                 error={fieldError(fieldState.error?.message)}
                 required
               />

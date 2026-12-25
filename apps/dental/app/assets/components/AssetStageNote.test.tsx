@@ -31,9 +31,9 @@ it('says how much a purchase that is still to come will add, and since when', ()
   expect(note('2027-01-01', 'en')).toBe('Adds $2,000.00 a month from January 2027.')
 })
 
-it('asks to check the asset that already lasted its months', () => {
-  expect(note('2021-12-31')).toBe('Ya cumplió su vida útil. Revisa si lo sigues usando.')
-  expect(note('2020-02-01', 'en')).toContain('Check if you still use it.')
+it('says why the asset that already lasted its months goes on adding, and how much', () => {
+  expect(note('2021-12-31')).toBe('Ya pasó el tiempo que iba a durar. Sigue sumando $2,000.00 al mes para que juntes lo del siguiente. Si ya no lo tienes, elimínalo.')
+  expect(note('2020-02-01', 'en')).toContain('It keeps adding $2,000.00 a month so you can save for the next one.')
 })
 
 it.each(['2022-01-01', '2026-12-31', null])('says nothing of the one in use, bought on %s', (purchase_date) => {

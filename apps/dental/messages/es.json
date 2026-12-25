@@ -2068,18 +2068,6 @@
   },
   "businessSetup": {
     "assets": {
-      "totalInvestment": "Inversión Total",
-      "assets": "activos",
-      "years": "años",
-      "months": "meses",
-      "perMonth": "por mes",
-      "yearlyDepreciation": "Depreciación Anual",
-      "perYear": "por año",
-      "depreciationExplanation": "Explicación de la Depreciación",
-      "formula": "Fórmula",
-      "formulaExplanation": "Precio de compra ÷ Meses de depreciación = Depreciación mensual",
-      "exampleCalculation": "Ejemplo:",
-      "month": "mes",
       "priceHelp": "En pesos mexicanos"
     }
   },
@@ -2175,74 +2163,70 @@
   },
   "assets": {
     "categoryExample": "ej., Esterilización",
-    "entity": "Activo",
-    "pageTitle": "Activos",
-    "pageSubtitle": "Administra los activos fijos del consultorio",
-    "addAssetButton": "Agregar Activo",
-    "monthlyDepreciationTotal": "Depreciación Mensual Total",
+    "entity": "Aparato o mueble",
+    "pageTitle": "Aparatos y mobiliario",
+    "pageSubtitle": "Tu sillón, tu compresor y todo el equipo que un día vas a tener que reponer.",
+    "addAssetButton": "Agregar aparato o mueble",
     "table": {
-      "asset": "Activo",
+      "asset": "Aparato o mueble",
       "name": "Nombre",
-      "purchasePrice": "Precio de Compra",
-      "value": "Valor",
-      "months": "Meses",
-      "monthlyDep": "Dep. Mensual",
-      "depreciation": "Depreciación"
-    },
-    "form": {
-      "nameLabel": "Nombre del activo",
-      "namePlaceholder": "ej., Sillón dental",
-      "categoryLabel": "Categoría",
-      "purchasePriceLabel": "Precio de compra (pesos)",
-      "purchasePricePlaceholder": "0.00",
-      "depreciationMonthsLabel": "Meses de depreciación",
-      "depreciationMonthsPlaceholder": "36",
-      "purchaseDateLabel": "Fecha de compra",
-      "purchaseDatePlaceholder": "Selecciona una fecha"
+      "purchasePrice": "Lo que costó",
+      "months": "Meses que dura",
+      "monthlyDep": "Desgaste al mes"
     },
     "validation": {
-      "name": "Escribe el nombre del activo",
+      "name": "Escribe el nombre, por ejemplo Sillón dental",
       "price": "Escribe cuánto costó, por ejemplo 15000",
       "price_max": "El precio es demasiado grande",
-      "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
+      "months": "Escribe cuántos meses te va a durar, por ejemplo 36",
       "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses",
       "name_long": "El nombre puede tener hasta 200 letras"
     },
     "messages": {
-      "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",
-      "saveError": "No se pudo guardar el activo. Intenta de nuevo",
-      "deleteError": "No se pudo eliminar el activo. Intenta de nuevo",
-      "notFound": "Este activo ya no existe o es de otra clínica. Recarga la página"
+      "loadError": "No se pudo cargar tu lista de aparatos y mobiliario. Intenta de nuevo",
+      "saveError": "No se pudo guardar. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar. Intenta de nuevo",
+      "notFound": "Ya no existe o es de otra clínica. Recarga la página"
     },
-    "addAssetDialogTitle": "Agregar activo",
-    "formDescription": "Su costo se reparte entre los meses que dura y se suma a tus costos fijos",
+    "addAssetDialogTitle": "Agregar aparato o mueble",
+    "formDescription": "Lo que costó se reparte entre los meses que te va a durar y se suma a tus costos fijos",
     "formNameLabel": "Nombre",
     "formCategoryLabel": "Categoría",
-    "formPriceLabel": "Precio de compra",
-    "formMonthsLabel": "Meses de depreciación",
+    "formPriceLabel": "¿Cuánto costó?",
+    "formMonthsLabel": "¿Cuántos meses te va a durar?",
     "formPurchaseDateLabel": "Fecha de compra (opcional)",
-    "count": "{count, plural, one {# activo} other {# activos}}",
-    "yearsCount": "{years} {count, plural, one {año} other {años}}",
-    "monthsCount": "{count, plural, one {# mes} other {# meses}}",
-    "deleteTitle": "Eliminar activo",
+    "count": "{count, plural, one {# aparato o mueble} other {# aparatos y muebles}}",
+    "deleteTitle": "Eliminar aparato o mueble",
     "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
     "stage": {
       "coming": "Suma {amount} al mes desde {month}.",
-      "worn_out": "Ya cumplió su vida útil. Revisa si lo sigues usando."
+      "worn_out": "Ya pasó el tiempo que iba a durar. Sigue sumando {amount} al mes para que juntes lo del siguiente. Si ya no lo tienes, elimínalo."
     },
-    "loadFailed": "No pudimos mostrar tus activos",
-    "averageLife": "Vida útil promedio",
-    "formCancelButton": "Cancelar",
-    "formSaveButton": "Guardar",
+    "loadFailed": "No pudimos mostrar tus aparatos y mobiliario",
     "categories": {
-      "equipment": "Equipo Dental",
+      "equipment": "Aparatos dentales",
       "furniture": "Mobiliario",
       "technology": "Tecnología",
       "instruments": "Instrumental",
       "infrastructure": "Infraestructura",
       "vehicle": "Vehículos",
       "otros": "Otros"
-    }
+    },
+    "summary": {
+      "cost": "Lo que te costaron",
+      "setAside": "Lo que convendría apartar al mes",
+      "setAsideHelp": "Para comprar otro cuando se acaben"
+    },
+    "purpose": {
+      "title": "¿Para qué sirve esto?",
+      "text": "El precio de cada aparato se reparte entre los meses que va a durar. Ese pedacito se suma a tus costos fijos y entra en tus precios, para que cuando se acabe tengas con qué comprar otro.",
+      "example": "Por ejemplo, uno que costó {price} y va a durar {months} meses suma {amount} al mes."
+    },
+    "editAssetDialogTitle": "Editar aparato o mueble",
+    "formMonthsExample": "Pusimos {months} (3 años) como ejemplo, cámbialo por lo tuyo. Usa años completos: 12, 24, 60, 120. Entre más dure, menos suma cada mes a tus costos.",
+    "formMonthsHelp": "Usa años completos: 12, 24, 60, 120. Entre más dure, menos suma cada mes a tus costos.",
+    "emptyTitle": "Todavía no agregas ningún aparato",
+    "emptyDescription": "Agrega tu sillón, tu compresor y lo que un día vas a tener que reponer. Así tus precios ya incluyen lo del siguiente."
   },
   "settings": {
     "hub": {

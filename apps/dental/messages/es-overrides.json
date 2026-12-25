@@ -88,9 +88,9 @@
     }
   },
   "assets": {
-    "editAssetDialogTitle": "Editar Activo",
-    "emptyDescription": "Agrega tus equipos e inversiones para calcular la depreciación",
-    "emptyTitle": "No hay activos registrados",
+    "editAssetDialogTitle": "Editar aparato o mueble",
+    "emptyDescription": "Agrega tu sillón, tu compresor y lo que un día vas a tener que reponer. Así tus precios ya incluyen lo del siguiente.",
+    "emptyTitle": "Todavía no agregas ningún aparato",
     "formUpdateButton": "Actualizar"
   },
   "supplies": {

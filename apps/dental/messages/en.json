@@ -1206,28 +1206,7 @@
     }
   },
   "businessSetup": {
-    "title": "Business Setup",
-    "subtitle": "Define the financial foundations of your clinic",
-    "steps": {
-      "assets": "1. Depreciation (Assets)",
-      "fixedCosts": "2. Fixed Costs",
-      "timeCosts": "3. Time Costs",
-      "equilibrium": "4. Break-even Point"
-    },
     "assets": {
-      "totalInvestment": "Total Investment",
-      "assets": "assets",
-      "years": "years",
-      "months": "months",
-      "perMonth": "per month",
-      "yearlyDepreciation": "Yearly Depreciation",
-      "perYear": "per year",
-      "detailBreakdown": "Detailed Breakdown",
-      "depreciationExplanation": "How Depreciation is Calculated",
-      "formula": "Formula",
-      "formulaExplanation": "Monthly Depreciation = Purchase Price ÷ Depreciation Months",
-      "exampleCalculation": "Example:",
-      "month": "month",
       "priceHelp": "In Mexican pesos"
     }
   },
@@ -1966,67 +1945,46 @@
   },
   "assets": {
     "categoryExample": "e.g., Sterilization",
-    "entity": "Asset",
-    "title": "Assets",
-    "subtitle": "Equipment and investments with depreciation",
-    "totalMonthlyDep": "Total Monthly Depreciation",
-    "add": "Add Asset",
+    "entity": "Item",
     "table": {
-      "asset": "Asset",
+      "asset": "Item",
       "name": "Name",
-      "purchasePrice": "Purchase Price",
-      "value": "Value",
-      "months": "Months",
-      "monthlyDep": "Monthly dep.",
-      "depreciation": "Depreciation"
+      "purchasePrice": "What it cost",
+      "months": "Months it lasts",
+      "monthlyDep": "Wear per month"
     },
-    "form": {
-      "name": "Name",
-      "categoryLabel": "Category",
-      "price": "Price (MXN)",
-      "months": "Months to Depreciate",
-      "purchaseDate": "Purchase Date (optional)",
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "pageTitle": "Assets",
-    "pageSubtitle": "Equipment and investment with depreciation",
-    "monthlyDepreciationTotal": "Total monthly depreciation",
-    "addAssetButton": "Add Asset",
-    "addAssetDialogTitle": "Add asset",
+    "pageTitle": "Equipment and furniture",
+    "pageSubtitle": "Your chair, your compressor and everything you will have to replace one day.",
+    "addAssetButton": "Add equipment or furniture",
+    "addAssetDialogTitle": "Add equipment or furniture",
     "formNameLabel": "Name",
-    "formPriceLabel": "Purchase price",
-    "formMonthsLabel": "Months to depreciate",
+    "formPriceLabel": "How much did it cost?",
+    "formMonthsLabel": "How many months will it last?",
     "formPurchaseDateLabel": "Purchase date (optional)",
-    "formCancelButton": "Cancel",
-    "formSaveButton": "Save",
     "validation": {
-      "name": "Type the name of the asset",
+      "name": "Type the name, for example Dental chair",
       "price": "Type how much it cost, for example 15000",
       "price_max": "The price is too large",
-      "months": "Type how many months it takes to depreciate, for example 36",
+      "months": "Type how many months it will last, for example 36",
       "months_years": "Use whole years, for example 12, 36 or 60 months",
       "name_long": "The name can have up to 200 characters"
     },
     "messages": {
-      "loadError": "Your assets could not be loaded. Try again",
-      "saveError": "The asset could not be saved. Try again",
-      "deleteError": "The asset could not be deleted. Try again",
-      "notFound": "This asset no longer exists or belongs to another clinic. Reload the page"
+      "loadError": "Your list of equipment and furniture could not be loaded. Try again",
+      "saveError": "It could not be saved. Try again",
+      "deleteError": "It could not be deleted. Try again",
+      "notFound": "It no longer exists or belongs to another clinic. Reload the page"
     },
-    "formDescription": "Its cost is spread over the months it lasts and added to your fixed costs",
+    "formDescription": "What it cost is spread over the months it will last and added to your fixed costs",
     "formCategoryLabel": "Category",
-    "count": "{count, plural, one {# asset} other {# assets}}",
-    "yearsCount": "{years} {count, plural, one {year} other {years}}",
-    "monthsCount": "{count, plural, one {# month} other {# months}}",
-    "deleteTitle": "Delete asset",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "deleteTitle": "Delete equipment or furniture",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
     "stage": {
       "coming": "Adds {amount} a month from {month}.",
-      "worn_out": "It reached the end of its useful life. Check if you still use it."
+      "worn_out": "The time it was going to last is over. It keeps adding {amount} a month so you can save for the next one. If you no longer have it, delete it."
     },
-    "loadFailed": "We could not show your assets",
-    "averageLife": "Average useful life",
+    "loadFailed": "We could not show your equipment and furniture",
     "categories": {
       "equipment": "Dental equipment",
       "furniture": "Furniture",
@@ -2035,7 +1993,19 @@
       "infrastructure": "Infrastructure",
       "vehicle": "Vehicles",
       "otros": "Other"
-    }
+    },
+    "summary": {
+      "cost": "What they cost you",
+      "setAside": "What would be good to set aside per month",
+      "setAsideHelp": "To buy another one when they wear out"
+    },
+    "purpose": {
+      "title": "What is this for?",
+      "text": "The price of each item is spread over the months it will last. That small part is added to your fixed costs and goes into your prices, so that when it wears out you have the money to buy another one.",
+      "example": "For example, one that cost {price} and will last {months} months adds {amount} a month."
+    },
+    "formMonthsExample": "We wrote {months} (3 years) as an example, change it to yours. Use whole years: 12, 24, 60, 120. The longer it lasts, the less it adds to your costs each month.",
+    "formMonthsHelp": "Use whole years: 12, 24, 60, 120. The longer it lasts, the less it adds to your costs each month."
   },
   "settings": {
     "hub": {

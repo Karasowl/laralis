@@ -156,20 +156,10 @@
     }
   },
   "assets": {
-    "editAssetDialogTitle": "Edit Asset",
-    "emptyDescription": "Add your equipment and investments to calculate depreciation",
-    "emptyTitle": "No assets registered",
-    "formUpdateButton": "Update",
-    "form": {
-      "nameLabel": "Asset name",
-      "namePlaceholder": "e.g., Dental chair",
-      "purchasePriceLabel": "Purchase price (pesos)",
-      "purchasePricePlaceholder": "0.00",
-      "depreciationMonthsLabel": "Depreciation months",
-      "depreciationMonthsPlaceholder": "36",
-      "purchaseDateLabel": "Purchase date",
-      "purchaseDatePlaceholder": "Pick a date"
-    }
+    "editAssetDialogTitle": "Edit equipment or furniture",
+    "emptyDescription": "Add your chair, your compressor and what you will have to replace one day. That way your prices already include the next one.",
+    "emptyTitle": "You have not added any equipment yet",
+    "formUpdateButton": "Update"
   },
   "supplies": {
     "create_quick_description": "Enter basic information to create a new supply",
