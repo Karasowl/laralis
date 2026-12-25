@@ -3,6 +3,7 @@ import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/m
 import { countCompletedVisits } from '@/lib/calc/patient-metrics';
 import { dayBefore, type Period } from '@/lib/calc/period';
 import { buildForecastBase, calculateConfidence, monthlyDeviation, monthlyTrend } from '@/lib/calc/predictions';
+import { countFirstHalfByService } from '@/lib/calc/first-half';
 import { findDecliningServices } from '@/lib/calc/service-trend';
 import { treatmentCostCents } from '@/lib/calc/treatment-cost';
 
@@ -231,11 +232,15 @@ function calculateRevenuePredictions(
   history: TreatmentData[],
   today: string
 ): BusinessInsights['revenue_predictions'] {
-  const incomeTreatments = history.filter(treatment =>
-    treatment.treatment_date && completedBilledRevenueCents(treatment) > 0
-  );
+  // What the patients paid, as the income of the panel. The first day of work is the first one even if nobody paid it
+  const income = history
+    .filter(treatment => treatment.treatment_date && completedBilledRevenueCents(treatment) > 0)
+    .map(treatment => ({
+      treatment_date: treatment.treatment_date,
+      price_cents: collectedRevenueCents(treatment),
+    }));
   const { completeMonths, monthsWithIncome, runningMonthRevenue, currentYearRevenue } =
-    buildForecastBase(incomeTreatments, today);
+    buildForecastBase(income, today);
 
   if (monthsWithIncome < 3) {
     const unavailable = { ...emptyPrediction(), monthsOfData: monthsWithIncome };
@@ -293,6 +298,9 @@ function calculateRevenuePredictions(
     }),
   };
 }
+
+/** Four in one half and none in the other is what a normal month of a small clinic looks like. */
+const MIN_DONE_BEFORE_FALLING = 10;
 
 function calculateServiceInsights(
   treatments: TreatmentData[],
@@ -354,9 +362,12 @@ function calculateServiceInsights(
   const { from, to } = period ?? { from: dates[0], to: dates[dates.length - 1] };
   // Today is not over. Next to whole days it always looks like a fall
   const lastWholeDay = to === today && from < today ? dayBefore(today) : to;
+  const firstHalf = countFirstHalfByService(treatments, { from, to: lastWholeDay });
   const decliningServices: DecliningService[] = treatments.length === 0
     ? []
-    : findDecliningServices(treatments, { from, to: lastWholeDay }).slice(0, 10);
+    : findDecliningServices(treatments, { from, to: lastWholeDay })
+      .filter(service => (firstHalf.get(service.service_id) ?? 0) >= MIN_DONE_BEFORE_FALLING)
+      .slice(0, 10);
 
   return {
     most_profitable: mostProfitable,
