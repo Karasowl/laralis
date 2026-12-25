@@ -3,11 +3,12 @@
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, DollarSign, Target } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { NoteLink } from '@/components/ui/note-link'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { FitAmount } from '@/components/dashboard/panel/FitAmount'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import { withoutZeroCents, type ScenarioStatus } from '../scenario'
-import { NoteLink, ScenarioNote } from './ScenarioNote'
+import { ScenarioNote } from './ScenarioNote'
 import { SectionTitle } from './SectionTitle'
 
 interface FinancialBaseProps {

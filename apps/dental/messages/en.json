@@ -1231,43 +1231,6 @@
       "priceHelp": "In Mexican pesos"
     }
   },
-  "fixedCostsSummary": {
-    "summary": {
-      "totalMonthly": "Total Monthly Fixed Costs",
-      "breakdown": "Category breakdown",
-      "local": "Premises Expenses",
-      "manualCosts": "Manual Fixed Costs",
-      "includingDepreciation": "Including asset depreciation",
-      "concepts": "concepts",
-      "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets"
-    },
-    "categories": {
-      "rent": "Rent",
-      "salaries": "Salaries",
-      "utilities": "Utilities",
-      "insurance": "Insurance",
-      "maintenance": "Maintenance",
-      "education": "Education & Training",
-      "advertising": "Advertising",
-      "equipment": "Equipment",
-      "other": "Other",
-      "depreciation": "Asset Depreciation"
-    },
-    "breakdownSections": {
-      "manual": "Manual Fixed Costs",
-      "automatic": "Automatic Costs"
-    },
-    "businessFlow": {
-      "title": "Business Cost Flow",
-      "step1": "Step 1",
-      "step1Description": "Register all your monthly fixed costs here",
-      "step2": "Step 2",
-      "step2Description": "The system automatically calculates cost per minute based on your working time",
-      "step3": "Step 3",
-      "step3Description": "This cost is automatically included in every service quote. Monthly total:"
-    }
-  },
   "nav": {
     "home": "Home",
     "profile": "My Profile",
@@ -1471,61 +1434,27 @@
   "fixedCosts": {
     "categoryExample": "e.g., Security",
     "title": "Fixed Costs",
-    "subtitle": "Recurring monthly expenses of your clinic",
+    "subtitle": "What you pay every month even if nobody comes. It is used to calculate your prices and how much you need to collect.",
     "addCost": "Add Fixed Cost",
     "category": "Category",
     "concept": "Concept",
-    "amount": "Amount",
+    "amount": "How much you pay",
     "categoryBreakdown": "Category Breakdown",
     "frequency": {
-      "label": "Payment frequency",
-      "helper": "Choose how often you pay this bill. The amount will be converted to a monthly equivalent.",
+      "label": "How often do you pay it?",
+      "helper": "We work out how much it is per month.",
       "monthly": "Monthly",
-      "monthlyHint": "You pay this amount every month.",
       "weekly": "Weekly",
-      "weeklyHint": "You pay this amount every week.",
       "biweekly": "Twice a month",
-      "biweeklyHint": "You pay this amount twice a month.",
       "quarterly": "Quarterly",
-      "quarterlyHint": "You pay this amount every three months.",
-      "yearly": "Yearly",
-      "yearlyHint": "You pay this amount once a year."
+      "yearly": "Yearly"
     },
     "categories": {
-      "local": "Premises",
-      "provisions": "Provisions",
-      "depreciation": "Depreciation",
+      "depreciation": "Wear of your equipment",
       "marketing": "Marketing",
       "administrative": "Administrative",
       "taxes": "Taxes",
       "otros": "Other"
-    },
-    "items": {
-      "rent": "Rent",
-      "electricity": "Electricity",
-      "water": "Water",
-      "education": "Education",
-      "advertising": "Advertising",
-      "maintenance": "Maintenance",
-      "depreciationFund": "Depreciation Fund"
-    },
-    "form": {
-      "name": "Concept",
-      "namePlaceholder": "e.g., Office rent",
-      "category": "Category",
-      "selectCategory": "Select a category",
-      "amount": "Monthly amount (USD)",
-      "amountPlaceholder": "0.00",
-      "description": "Description (optional)",
-      "descriptionPlaceholder": "Additional expense details",
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "table": {
-      "concept": "Concept",
-      "category": "Category",
-      "amount": "Monthly Amount",
-      "actions": "Actions"
     },
     "effectiveFrom": {
       "label": "Applies from",
@@ -1535,30 +1464,12 @@
       "nothingBefore": "The months before do not count it."
     },
     "summary": {
-      "totalMonthly": "Total Monthly Fixed Costs",
-      "breakdown": "Breakdown by category",
-      "local": "Premises Expenses",
-      "provisions": "Provisions",
-      "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets",
+      "totalMonthly": "Total fixed costs per month",
+      "depreciation": "Wear of your equipment",
       "conceptsCount": "{count, plural, one {# concept} other {# concepts}}",
-      "unavailable": "It could not be loaded. Reload the page"
+      "unavailable": "It could not be loaded. Reload the page",
+      "fromAssets": "It comes from your Equipment and furniture list"
     },
-    "dialogTitle": "Add Fixed Cost",
-    "empty": {
-      "title": "No fixed costs registered",
-      "description": "Add your recurring monthly expenses to calculate break-even point"
-    },
-    "businessFlow": {
-      "title": "Business Calculation Flow",
-      "step1": "Step 1",
-      "step1Description": "Register your monthly fixed costs (rent, utilities, salaries)",
-      "step2": "Step 2",
-      "step2Description": "Monthly depreciation of your assets is automatically added",
-      "step3": "Step 3",
-      "step3Description": "The total monthly fixed costs is"
-    },
-    "concepts": "concepts",
     "validation": {
       "category": "Choose a category",
       "concept": "Type what you are paying for, for example Rent",
@@ -1576,7 +1487,18 @@
     "entity": "Fixed cost",
     "countLabel": "{count, plural, one {fixed cost} other {fixed costs}}",
     "deleteNamed": "“{concept}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
-    "loadFailed": "We could not show your fixed costs"
+    "loadFailed": "We could not show your fixed costs",
+    "notPayments": "This list does not reduce your profit. When you pay, record it in Expenses too.",
+    "goToExpenses": "Go to Expenses",
+    "formHelp": "Write down how much you pay and how often. The payment of each month is recorded in Expenses.",
+    "perMonth": "Per month",
+    "countsAs": "It counts as {amount} per month",
+    "paid": {
+      "weekly": "You pay {amount} every week",
+      "biweekly": "You pay {amount} twice a month",
+      "quarterly": "You pay {amount} every three months",
+      "yearly": "You pay {amount} a year"
+    }
   },
   "supplies": {
     "title": "Supplies",

@@ -2114,54 +2114,29 @@
       "priceHelp": "En pesos mexicanos"
     }
   },
-  "fixedCostsSummary": {
-    "summary": {
-      "totalMonthly": "Total Costos Fijos Mensuales",
-      "breakdown": "Desglose por categoría",
-      "local": "Gastos del Local",
-      "concepts": "conceptos",
-      "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos"
-    },
-    "businessFlow": {
-      "title": "Flujo de Costos en el Negocio",
-      "step1": "Paso 1",
-      "step1Description": "Registras todos tus costos fijos mensuales aquí",
-      "step2": "Paso 2",
-      "step2Description": "El sistema calcula automáticamente el costo por minuto basado en tu tiempo de trabajo",
-      "step3": "Paso 3",
-      "step3Description": "Este costo se incluye automáticamente en cada cotización de servicio. Total mensual:"
-    }
-  },
   "fixedCosts": {
     "categoryExample": "ej., Vigilancia",
     "title": "Costos Fijos",
-    "subtitle": "Gastos mensuales recurrentes de tu clínica",
+    "subtitle": "Lo que pagas cada mes aunque no llegue nadie. Sirve para calcular tus precios y cuánto necesitas cobrar.",
     "addCost": "Agregar Costo Fijo",
     "create": "Crear Costo Fijo",
     "edit": "Editar Costo Fijo",
     "delete": "Eliminar Costo Fijo",
-    "deleteConfirm": "¿Estás seguro de que deseas eliminar este costo fijo?",
     "category": "Categoría",
     "concept": "Concepto",
-    "amount": "Monto",
+    "amount": "Cuánto pagas",
     "categoryBreakdown": "Desglose por Categoría",
     "conceptPlaceholder": "ej., Renta del local",
     "noFixedCosts": "No hay costos fijos registrados",
-    "noFixedCostsDescription": "Agrega tus gastos mensuales recurrentes para calcular el punto de equilibrio",
+    "noFixedCostsDescription": "Agrega lo que pagas cada mes, como la renta y los sueldos, para saber cuánto necesitas cobrar",
     "frequency": {
-      "label": "Frecuencia de pago",
-      "helper": "Ingresa la frecuencia real del gasto. Convertimos el monto al equivalente mensual automáticamente.",
+      "label": "¿Cada cuánto lo pagas?",
+      "helper": "Nosotros sacamos cuánto es al mes.",
       "monthly": "Mensual",
-      "monthlyHint": "Pagas este monto cada mes.",
       "weekly": "Semanal",
-      "weeklyHint": "Pagas este monto cada semana.",
       "biweekly": "Quincenal",
-      "biweeklyHint": "Pagas este monto dos veces al mes.",
       "quarterly": "Trimestral",
-      "quarterlyHint": "Pagas este monto cada tres meses.",
-      "yearly": "Anual",
-      "yearlyHint": "Pagas este monto una vez al año."
+      "yearly": "Anual"
     },
     "effectiveFrom": {
       "label": "Aplica desde",
@@ -2171,36 +2146,33 @@
       "nothingBefore": "Los meses anteriores no lo cuentan."
     },
     "summary": {
-      "totalMonthly": "Total de Costos Fijos Mensuales",
-      "breakdown": "Desglose por categoría",
-      "local": "Gastos del Local",
-      "manualCosts": "Costos Fijos Manuales",
-      "includingDepreciation": "Incluye depreciación de activos",
-      "concepts": "conceptos",
-      "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos",
+      "totalMonthly": "Total de costos fijos al mes",
+      "manualCosts": "Lo que tú anotaste",
+      "includingDepreciation": "Con el desgaste de tus aparatos",
+      "depreciation": "Desgaste de tus aparatos",
       "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}",
-      "unavailable": "No se pudo cargar. Recarga la página"
+      "unavailable": "No se pudo cargar. Recarga la página",
+      "fromAssets": "Sale de tu lista de Aparatos y mobiliario"
     },
     "categories": {
       "rent": "Renta",
       "salaries": "Salarios",
-      "utilities": "Servicios Públicos",
+      "utilities": "Luz, agua e internet",
       "insurance": "Seguros",
       "maintenance": "Mantenimiento",
       "education": "Educación y Capacitación",
       "advertising": "Publicidad",
-      "equipment": "Equipo",
+      "equipment": "Aparatos y mobiliario",
       "other": "Otros",
-      "depreciation": "Depreciación de Activos",
+      "depreciation": "Desgaste de tus aparatos",
       "marketing": "Marketing",
       "administrative": "Administrativo",
       "taxes": "Impuestos",
       "otros": "Otros"
     },
     "breakdownSections": {
-      "manual": "Costos Fijos Manuales",
-      "automatic": "Costos Automáticos"
+      "manual": "Lo que tú anotaste",
+      "automatic": "Sale de tu lista de Aparatos y mobiliario"
     },
     "validation": {
       "category": "Elige una categoría",
@@ -2219,7 +2191,18 @@
     "entity": "Costo fijo",
     "countLabel": "{count, plural, one {costo fijo} other {costos fijos}}",
     "deleteNamed": "Se eliminará «{concept}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
-    "loadFailed": "No pudimos mostrar tus costos fijos"
+    "loadFailed": "No pudimos mostrar tus costos fijos",
+    "notPayments": "Esta lista no resta de tu ganancia. Cuando pagues, regístralo también en Gastos.",
+    "goToExpenses": "Ir a Gastos",
+    "formHelp": "Anota cuánto pagas y cada cuándo. El pago de cada mes se registra en Gastos.",
+    "perMonth": "Al mes",
+    "countsAs": "Cuenta como {amount} al mes",
+    "paid": {
+      "weekly": "Pagas {amount} cada semana",
+      "biweekly": "Pagas {amount} cada quincena",
+      "quarterly": "Pagas {amount} cada tres meses",
+      "yearly": "Pagas {amount} al año"
+    }
   },
   "assets": {
     "categoryExample": "ej., Esterilización",

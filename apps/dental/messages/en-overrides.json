@@ -181,28 +181,26 @@
     "create": "Create Fixed Cost",
     "edit": "Edit Fixed Cost",
     "delete": "Delete Fixed Cost",
-    "deleteConfirm": "Are you sure you want to delete this fixed cost?",
     "noFixedCosts": "No fixed costs",
-    "noFixedCostsDescription": "Add your recurring monthly expenses to track them.",
+    "noFixedCostsDescription": "Add what you pay every month, such as rent and salaries, to know how much you need to collect",
     "categories": {
       "rent": "Rent",
-      "utilities": "Utilities",
+      "utilities": "Power, water and internet",
       "salaries": "Salaries",
       "maintenance": "Maintenance",
       "insurance": "Insurance",
-      "equipment": "Equipment",
+      "equipment": "Equipment and furniture",
       "education": "Education",
       "advertising": "Advertising",
       "other": "Other"
     },
     "summary": {
-      "concepts": "Concepts",
-      "includingDepreciation": "Includes asset depreciation",
-      "manualCosts": "Manual Fixed Costs"
+      "includingDepreciation": "With the wear of your equipment",
+      "manualCosts": "What you wrote down"
     },
     "breakdownSections": {
-      "automatic": "Automatic Costs",
-      "manual": "Manual Fixed Costs"
+      "automatic": "It comes from your Equipment and furniture list",
+      "manual": "What you wrote down"
     }
   },
   "tariffs": {

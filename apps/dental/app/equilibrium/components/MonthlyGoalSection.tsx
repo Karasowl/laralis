@@ -3,13 +3,13 @@
 import { useTranslations } from 'next-intl'
 import { TrendingUp, Calculator, Shield } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { NoteLink } from '@/components/ui/note-link'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { FitAmount } from '@/components/dashboard/panel/FitAmount'
 import { GoalOwner } from '@/components/dashboard/panel/GoalOwner'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
 import { cn } from '@/lib/utils'
 import type { Scenario, evaluateScenario } from '../scenario'
-import { NoteLink } from './ScenarioNote'
 import { SectionTitle } from './SectionTitle'
 
 interface MonthlyGoalSectionProps {
