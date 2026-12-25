@@ -11,6 +11,8 @@ interface SearchInputProps {
   onChange?: (value: string) => void;
   onSearch?: (value: string) => void;
   placeholder?: string;
+  /** The whole sentence for a screen reader, when the box shows less to fit in a phone */
+  label?: string;
   debounceMs?: number;
   className?: string;
   containerClassName?: string;
@@ -24,6 +26,7 @@ export function SearchInput({
   onChange,
   onSearch,
   placeholder,
+  label = placeholder,
   debounceMs = 300,
   className,
   containerClassName,
@@ -82,7 +85,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => handleChange(e.target.value)}
         placeholder={placeholder ?? `${t('search')}...`}
-        aria-label={placeholder ?? t('search')}
+        aria-label={label ?? t('search')}
         className={cn('pl-10 pr-10', className)}
         autoFocus={autoFocus}
         disabled={disabled}

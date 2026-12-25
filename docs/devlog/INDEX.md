@@ -19,7 +19,7 @@ Cada entrada sigue la estructura:
 
 ### 2026-12-24
 
-- **[2026-12-24-cypress-union.md](2026-12-24-cypress-union.md)** - Los 43 archivos de Cypress con las ocho zonas juntas: pasan 36 y los 7 que faltan esperan los avisos o una respuesta. Arregla entrar y cerrar sesión sin internet, una acción de Lara sin sesión y las cajas disparejas de dos formularios.
+- **[2026-12-24-cypress-union.md](2026-12-24-cypress-union.md)** - Los 43 archivos de Cypress con las ocho zonas juntas y la corrida final de la 0.9.0: pasan 38 y los 5 que faltan esperan los avisos. Arregla entrar y cerrar sesión sin internet, una acción de Lara sin sesión, las cajas disparejas de dos formularios y el texto cortado del buscador. Trae capturas a 360 y 1280.
 - **[2026-12-24-debug-union.md](2026-12-24-debug-union.md)** - Unión de la depuración general en ocho zonas: una sola cuenta del costo por minuto, permisos en las rutas nuevas, piezas compartidas y orden de publicación (Convex antes que la app). Esquema v8. Bump 0.9.0.
 - **[2026-12-24-debug-uso-clinica.md](2026-12-24-debug-uso-clinica.md)** - Depuración general. La app compilada con las ocho zonas juntas, usada como la clínica: once arreglos de acceso, avisos y textos, tiempos en un teléfono lento y el modo de acceso de producción.
 - **[2026-12-24-decisions-cobros.md](2026-12-24-decisions-cobros.md)** - Citas por cobrar, qué pasa con el dinero al cancelar y saldo a favor del paciente.

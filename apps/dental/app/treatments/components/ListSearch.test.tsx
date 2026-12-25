@@ -40,3 +40,10 @@ it('shows the search that comes from going back or from clearing the filters', (
   rerender(listWith(''))
   expect(box().value).toBe('')
 })
+
+it('tells a screen reader the whole sentence when the box shows less to fit in a phone', () => {
+  render(<ListSearch search="" onSearch={onSearch} placeholder="Name or phone" label="Search by name or phone" />)
+
+  expect(box().placeholder).toBe('Name or phone')
+  expect(screen.getByRole('textbox', { name: 'Search by name or phone' })).toBe(box())
+})

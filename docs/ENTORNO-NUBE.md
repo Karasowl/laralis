@@ -147,8 +147,8 @@ npx cypress run --spec cypress/e2e/stage/01-readonly-dental-flow.cy.ts
 Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Antes de correrlas todas
 conviene `npm run dev:cloud -- --cypress --reseed`, porque algunas dejan registros cuando fallan.
 
-De los 43 archivos de `cypress/e2e/stage` pasan completos 36. Los otros 7 son 17, 19, 21, 35, 37, 39 y 40, y lo que espera
-cada uno está en `tasks/2026-12-23-convex-only-gaps.md`.
+De los 43 archivos de `cypress/e2e/stage` pasan completos 38. Los otros 5 son 17, 35, 37, 39 y 40, los de los avisos, y lo que
+espera cada uno está en `tasks/2026-12-23-convex-only-gaps.md`.
 
 Para que un fallo sea de la app y no de la máquina:
 
@@ -156,7 +156,8 @@ Para que un fallo sea de la app y no de la máquina:
   con otra copia abierta al lado, el sistema la cerró a media prueba. Para correr los 43 conviene tener una sola copia,
   cerrarla cada ocho archivos más o menos y volver a abrirla sin `--reseed`.
 - La primera vez que se abre una página, la app la compila. Con la máquina ocupada eso puede pasar de los 10 segundos que
-  espera la prueba, y sale `ESOCKETTIMEDOUT`. Se repite ese archivo solo antes de buscar un error.
+  espera la prueba, y sale `ESOCKETTIMEDOUT`. Se evita con `--config '{"e2e":{"responseTimeout":90000}}'` en el comando. La
+  forma corta, `--config responseTimeout=90000`, no hace nada, porque manda lo que dice `cypress.config.ts`.
 - Las pruebas 07 y 24 comparan fotos y necesitan `CHROME_PATH=/usr/bin/google-chrome` en el comando. Si una pantalla cambió a
   propósito, primero se abre la imagen nueva en `cypress/visual-actual` y luego se acepta repitiendo la prueba con
   `CYPRESS_UPDATE_SNAPSHOTS=true`.

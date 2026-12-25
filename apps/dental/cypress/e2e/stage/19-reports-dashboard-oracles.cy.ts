@@ -43,7 +43,8 @@ type Oracles = {
     }
   }
   financial: {
-    completedRevenueCents: number
+    /** What the clinic collected, with the treatment paid by halves: the income of the panel and the reports */
+    cashCollectedCents: number
     marketingSpendCents: number
     actualExpenseCents: number
   }
@@ -104,12 +105,12 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
         expect(data.range.from).to.eq(oracles.period.from)
         expect(data.range.to).to.eq(oracles.period.to)
         expect(data.days, 'inclusive report range days').to.eq(expectedDays)
-        expect(data.total_cents, 'report revenue total').to.eq(oracles.financial.completedRevenueCents)
+        expect(data.total_cents, 'report revenue total').to.eq(oracles.financial.cashCollectedCents)
         expect(data.completed_count, 'report completed treatment count').to.eq(
-          oracles.treatments.byStatus.completed_paid
+          oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
         )
         expect(data.average_daily_cents, 'report average daily revenue').to.eq(
-          Math.round(oracles.financial.completedRevenueCents / expectedDays)
+          Math.round(oracles.financial.cashCollectedCents / expectedDays)
         )
       })
 
@@ -124,7 +125,7 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
         expect(data.dashboard.patientsMonth, 'summary dashboard patient card').to.eq(oracles.patients.total)
         expect(data.dashboard.treatmentsMonth, 'summary dashboard treatment card').to.eq(oracles.treatments.total)
         expect(data.dashboard.revenueMonth, 'summary dashboard revenue card').to.eq(
-          oracles.financial.completedRevenueCents
+          oracles.financial.cashCollectedCents
         )
       })
     })
@@ -141,10 +142,10 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
       cy.request(`/api/dashboard/revenue?${dashboardRange}`).then((response) => {
         expect(response.status).to.eq(200)
         expect(response.body.revenue.current, 'dashboard current revenue').to.eq(
-          oracles.financial.completedRevenueCents
+          oracles.financial.cashCollectedCents
         )
         expect(response.body.totals.current_count, 'dashboard completed count').to.eq(
-          oracles.treatments.byStatus.completed_paid
+          clinicallyCompletedTreatments
         )
       })
 

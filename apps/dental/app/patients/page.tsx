@@ -87,7 +87,8 @@ export default function PatientsPage() {
             className="flex-1"
             search={listState.search}
             onSearch={(search) => updateList({ search })}
-            placeholder={t('patients.searchBy')}
+            placeholder={t('patients.searchHint')}
+            label={t('patients.searchBy')}
             total={loading || loadFailed ? undefined : found.length}
             noun={t('patients.listed', { count: found.length })}
           />

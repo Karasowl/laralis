@@ -137,7 +137,9 @@ Cypress.Commands.add('switchLanguage', (targetLocale: 'en' | 'es') => {
 Cypress.Commands.add('openClinic', (name: string) => {
   const current = '[data-testid="current-clinic-name"]:visible'
 
-  cy.get(current, { timeout: 30000 }).first().click()
+  // The name is there before the clinics of the person, and until they arrive it does not open anything
+  cy.get(`button:has(${current})`, { timeout: 30000 }).first().click()
   cy.contains('[role="menuitemradio"]', name, { timeout: 30000 }).click()
-  cy.get(current, { timeout: 30000 }).first().should('have.text', name)
+  // Changing it loads the page again. The wait goes in the last step, because that is the one Cypress repeats
+  cy.get(current).first({ timeout: 30000 }).should('have.text', name)
 })

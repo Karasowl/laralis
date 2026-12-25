@@ -249,7 +249,8 @@ export default function TreatmentsPage() {
         <ListSearch
           search={listState.search}
           onSearch={(search) => updateList({ search })}
-          placeholder={t('treatments.searchBy')}
+          placeholder={t('treatments.searchHint')}
+          label={t('treatments.searchBy')}
           total={paginationReady && !loadFailed ? pagination.total : undefined}
           noun={t('treatments.listed', { count: pagination.total })}
         />

@@ -48,7 +48,7 @@ export function BookingRequests({ requests, failed, isRetrying, onRetry, today, 
           <Inbox aria-hidden className="h-5 w-5 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{t('toConfirm', { count: requests.length })}</span>
-            <span className="block text-sm">{t('fromPage')}</span>
+            <span className="block text-sm">{t('fromPage', { count: requests.length })}</span>
           </span>
           <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
         </button>
