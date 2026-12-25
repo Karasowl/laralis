@@ -99,17 +99,25 @@ export function AppointmentSigns({ appointment, tinted, className }: {
         </>
       )}
       <Icon aria-hidden className={cn('shrink-0', tinted && tone, className)} />
-      <span className="sr-only">{t(`treatments.calendar.status.${appointment.status}`)}</span>
+      {/* The one that is not closed already says it in words next to its name */}
+      {!appointment.isUnclosed && (
+        <span className="sr-only">{t(`treatments.calendar.status.${appointment.status}`)}</span>
+      )}
     </>
   )
 }
 
-export function StatusBadge({ status, className }: { status: CalendarStatus; className?: string }) {
+export function StatusBadge({ status, isUnclosed, className }: {
+  status: CalendarStatus
+  /** Its day already passed, so "pending" would read as if it were still to come */
+  isUnclosed?: boolean
+  className?: string
+}) {
   const t = useTranslations()
 
   return (
     <Badge variant="outline" className={cn('whitespace-nowrap', STATUS_STYLES[status].chip, className)}>
-      {t(`treatments.calendar.status.${status}`)}
+      {t(isUnclosed ? 'treatments.states.unclosed' : `treatments.calendar.status.${status}`)}
     </Badge>
   )
 }
@@ -120,7 +128,8 @@ export function AppointmentChip({ appointment, className, children }: {
   className: string
   children: ReactNode
 }) {
-  const { time, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
+  const t = useTranslations()
+  const { time, patientName, serviceName, status, isUpcoming, isUnclosed, hasOverlap } = appointment
 
   return (
     <EventTarget
@@ -136,6 +145,9 @@ export function AppointmentChip({ appointment, className, children }: {
       )}
     >
       {children}
+      {isUnclosed && (
+        <span className="mt-0.5 block text-[10px] font-semibold">{t('treatments.states.unclosed')}</span>
+      )}
     </EventTarget>
   )
 }
@@ -148,7 +160,7 @@ export function AppointmentRow({ appointment, detailed, onOpen }: {
   onOpen?: () => void
 }) {
   const t = useTranslations()
-  const { time, minutes, patientName, serviceName, status, isUpcoming, hasOverlap } = appointment
+  const { time, minutes, patientName, serviceName, status, isUpcoming, isUnclosed, hasOverlap } = appointment
 
   return (
     <EventTarget
@@ -181,7 +193,7 @@ export function AppointmentRow({ appointment, detailed, onOpen }: {
         <span className={cn('line-clamp-2 text-muted-foreground', detailed ? 'text-sm' : 'text-xs')}>
           {serviceName || t('common.unknown')}
         </span>
-        {detailed && <StatusBadge status={status} className="mt-2" />}
+        {(detailed || isUnclosed) && <StatusBadge status={status} isUnclosed={isUnclosed} className={detailed ? 'mt-2' : 'mt-1'} />}
       </div>
 
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />

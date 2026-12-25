@@ -2,12 +2,13 @@
 
 import type { ComponentProps } from 'react'
 import { useTranslations } from 'next-intl'
-import { Activity, CreditCard, DollarSign, FileText } from 'lucide-react'
+import { CalendarClock, CreditCard, DollarSign, FileText } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { detectPreset, type DateRange } from '@/components/ui/smart-filters'
 import { SummaryCards } from '@/components/ui/summary-cards'
 import type { OwedTotals, TreatmentTotals } from '@/convex/treatmentList'
 import { formatCurrency } from '@/lib/money'
+import type { TreatmentTypeFilter } from '../list-query'
 
 type Cards = ComponentProps<typeof SummaryCards>['cards']
 
@@ -16,13 +17,25 @@ interface TreatmentSummaryProps {
   filtered: TreatmentTotals | undefined
   /** Of every treatment: what is owed does not depend on the filters */
   overall: OwedTotals
+  /** The tab of the list. Nothing is done yet among the appointments */
+  type: TreatmentTypeFilter
   dates: DateRange
   hasFilters: boolean
   /** The numbers are not here yet. A zero would read as a real one */
   loading: boolean
+  /** Lists the appointments whose day passed and that are still open */
+  onShowUnclosed: () => void
 }
 
-export function TreatmentSummary({ filtered, overall, dates, hasFilters, loading }: TreatmentSummaryProps) {
+export function TreatmentSummary({
+  filtered,
+  overall,
+  type,
+  dates,
+  hasFilters,
+  loading,
+  onShowUnclosed,
+}: TreatmentSummaryProps) {
   const t = useTranslations()
   const preset = dates.from || dates.to ? detectPreset(dates) : 'allTime'
   const periodLabel = preset === 'allTime'
@@ -33,57 +46,64 @@ export function TreatmentSummary({ filtered, overall, dates, hasFilters, loading
     // Five cards in a row leave no room in a laptop for the size of the others, and a million was cut
     : <span className="xl:text-xl 2xl:text-2xl">{value}</span>
 
+  const isAhead = type === 'appointments'
+  // With nothing done these are zeros, and an agenda full of appointments would read as a loss
+  const hasDone = !isAhead && (loading || (filtered?.successfulTreatments ?? 0) > 0)
+  // Missing when the server does not count them yet
+  const unclosed = overall.openPastAppointments
+  // What is said of every treatment, next to cards that follow the filters
+  const ignoresFilters = hasFilters ? t('treatments.summary.ignoresFilters') : undefined
+
   const ofReports: Cards = filtered ? [
-    {
-      label: t('treatments.summary.totalRevenue'),
+    ...(hasDone ? [{
+      label: t('treatments.summary.doneValue'),
       value: show(formatCurrency(filtered.totalRevenue)),
-      subtitle: t('treatments.summary.completedNotRefunded'),
+      subtitle: t('treatments.summary.doneValueNote'),
       periodLabel,
       icon: DollarSign,
-      color: 'primary',
-    },
+      color: 'primary' as const,
+    }] : []),
     {
-      label: t('treatments.summary.totalTreatments'),
+      label: t(`treatments.summary.${isAhead ? 'upcoming' : 'totalTreatments'}`),
       value: show(String(filtered.totalTreatments)),
-      subtitle: t('treatments.summary.excludingCancelled'),
+      subtitle: isAhead ? undefined : t('treatments.summary.doneAndAhead'),
       periodLabel,
       icon: FileText,
       color: 'success',
     },
-    {
-      label: t('treatments.summary.finishedRate'),
-      value: show(`${filtered.completionRate.toFixed(1)}%`),
-      subtitle: loading ? undefined : `${filtered.completedTreatments}/${filtered.totalTreatments}`,
-      periodLabel,
-      icon: Activity,
-      color: 'info',
-    },
-    {
+    ...(hasDone ? [{
       label: t('treatments.summary.averagePrice'),
       value: show(formatCurrency(filtered.averagePrice)),
-      subtitle: t('treatments.summary.perTreatment'),
       periodLabel,
       icon: DollarSign,
-      color: 'warning',
-    },
+      color: 'warning' as const,
+    }] : []),
+    ...(loading || unclosed !== undefined ? [{
+      label: t('treatments.summary.unclosed'),
+      value: show(String(unclosed)),
+      subtitle: loading ? undefined : t('treatments.summary.unclosedNote', { count: unclosed ?? 0 }),
+      periodLabel: ignoresFilters,
+      icon: CalendarClock,
+      color: 'info' as const,
+      onClick: !loading && unclosed ? onShowUnclosed : undefined,
+    }] : []),
   ] : []
 
   return (
     <SummaryCards
-      columns={filtered ? 5 : 3}
+      columns={ofReports.length === 4 ? 5 : ofReports.length === 3 ? 4 : 3}
       cards={[
         ...ofReports,
         {
-          label: t('treatments.summary.accountsReceivable'),
+          label: t('treatments.summary.owedToYou'),
           value: show(formatCurrency(overall.pendingBalanceCents)),
           subtitle: loading
             ? undefined
-            : t(`treatments.summary.${overall.bookedBalanceCents > 0 ? 'owedAndBooked' : 'treatmentsWithBalance'}`, {
+            : t(`treatments.summary.${overall.bookedBalanceCents > 0 ? 'owedAndBooked' : 'owedFor'}`, {
               count: overall.treatmentsWithBalance,
               amount: formatCurrency(overall.bookedBalanceCents),
             }),
-          // The other cards follow the filters, and next to them this number would seem to follow them too
-          periodLabel: hasFilters ? t('treatments.summary.ignoresFilters') : undefined,
+          periodLabel: ignoresFilters,
           icon: CreditCard,
           color: 'danger',
         },

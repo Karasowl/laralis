@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Calendar, Clock, User } from 'lucide-react'
+import { OwedNote } from '@/app/patients/components/OwedBadges'
 import { Card, CardContent } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -48,7 +49,7 @@ export function TodayAppointments({ day, failed, isRetrying, onRetry }: TodayApp
 
 function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
   const t = useTranslations()
-  const { time, minutes, patientName, serviceName, priceCents, status, hasOverlap } = appointment
+  const { time, minutes, patientName, serviceName, priceCents, owed, status, hasOverlap } = appointment
 
   return (
     <EventTarget
@@ -79,8 +80,11 @@ function TodayRow({ appointment }: { appointment: CalendarAppointment }) {
           </span>
         </span>
       </span>
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="text-sm font-medium">{formatCurrency(priceCents)}</span>
+      <div className="flex shrink-0 flex-col items-end gap-x-3 gap-y-1 sm:flex-row sm:items-center">
+        <span className="text-right text-sm font-medium">
+          <span className="block">{formatCurrency(priceCents)}</span>
+          <OwedNote {...owed} />
+        </span>
         <StatusBadge status={status} />
       </div>
     </EventTarget>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PatientDetailPage from './page'
@@ -57,17 +57,20 @@ describe('the record of a patient', () => {
     expect(screen.getByTestId('patient-detail-summary')).toBeDefined()
   })
 
-  it('explains a rate that leaves out what was cancelled', async () => {
-    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 50000, variable_cost_cents: 0, minutes: 30 }
+  it('tells what was paid from what is owed, and leaves out what was given back', async () => {
+    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 50000, minutes: 30 }
     treatments = () => new Response(JSON.stringify({ data: [
-      { ...row, id: 't1', status: 'completed' },
-      { ...row, id: 't2', status: 'cancelled' },
+      { ...row, id: 't1', status: 'completed', amount_paid_cents: 35000, pending_balance_cents: 15000 },
+      { ...row, id: 't2', status: 'completed', is_refunded: true, amount_paid_cents: 50000, pending_balance_cents: 0 },
+      { ...row, id: 't3', status: 'scheduled', amount_paid_cents: 10000, pending_balance_cents: 40000 },
     ] }))
     await open()
 
-    // Nobody understands a 100% with one cancelled right below
-    expect(await screen.findByText('100%')).toBeDefined()
-    expect(screen.getByText('finished')).toBeDefined()
+    await waitFor(() => expect(screen.getByTestId('patient-detail-summary').textContent).toContain('$500.00'))
+    const summary = screen.getByTestId('patient-detail-summary').textContent
+    expect(summary).toContain('paid$350.00')
+    expect(summary).toContain('deposit_note')
+    expect(summary).toContain('owes$150.00')
   })
 
   it('says that a treatment whose patient did not show up is cancelled', async () => {
@@ -81,15 +84,34 @@ describe('the record of a patient', () => {
   })
 
   it('says what they owe for what is done, and apart what the appointments will be', async () => {
-    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 200000, minutes: 30 }
+    const row = { patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 200000, minutes: 30, service: { name: 'Limpieza' } }
     treatments = () => new Response(JSON.stringify({ data: [
       { ...row, id: 't1', status: 'completed', pending_balance_cents: 30000 },
       { ...row, id: 't2', status: 'scheduled', pending_balance_cents: 200000 },
     ] }))
     await open()
 
-    expect(await screen.findByText('$300.00')).toBeDefined()
+    const debts = await screen.findByTestId('patient-debts')
+    expect(within(debts).getAllByText('$300.00')).toHaveLength(1)
+    expect(debts.textContent).toContain('Limpieza')
+    expect(debts.textContent).toContain('1 de diciembre')
     expect(screen.getByText('inAppointments')).toBeDefined()
+  })
+
+  it.each([
+    ['charging, when they owe and the person may charge', 30000, true, 'patients.charge', '/treatments?patient_id=p1&balance=1'],
+    ['their treatments, when the person may not charge', 30000, false, 'treatments.viewTreatments', '/treatments?patient_id=p1'],
+    ['their treatments, when they owe nothing', 0, true, 'treatments.viewTreatments', '/treatments?patient_id=p1'],
+  ])('leads to %s', async (_name, pending_balance_cents, mayCharge, name, href) => {
+    permissions = { workspaceRole: 'viewer', clinicRole: null, permissions: {
+      'patients.view': true, 'treatments.view': true, 'treatments.mark_paid': mayCharge,
+    } }
+    treatments = () => new Response(JSON.stringify({ data: [
+      { id: 't1', patient_id: 'p1', treatment_date: '2026-12-01', price_cents: 200000, minutes: 30, status: 'completed', pending_balance_cents },
+    ] }))
+    await open()
+
+    await waitFor(() => expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href))
   })
 
   it('does not say that nothing was charged when the history could not be read', async () => {

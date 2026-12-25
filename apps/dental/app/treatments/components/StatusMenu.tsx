@@ -22,20 +22,23 @@ const STATUSES = ['pending', 'completed', 'cancelled'] as const
 
 interface StatusMenuProps {
   value: Status
+  /** An appointment whose day already passed. "Pending" would read as if it were still to come */
+  isUnclosed?: boolean
   /** Missing when this person may not change it */
   onChange?: (status: Status) => Promise<unknown>
 }
 
 /** Changes the status from the list, without opening the form */
-export function StatusMenu({ value: savedStatus, onChange }: StatusMenuProps) {
+export function StatusMenu({ value: savedStatus, isUnclosed = false, onChange }: StatusMenuProps) {
   const t = useTranslations('treatments')
   const value = getShownStatus(savedStatus)
+  const label = t(`states.${isUnclosed ? 'unclosed' : value}`)
   const trigger = useRef<HTMLButtonElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
   if (!onChange) {
-    return <Badge variant={BADGE_VARIANT[value]} className="whitespace-nowrap">{t(`states.${value}`)}</Badge>
+    return <Badge variant={BADGE_VARIANT[value]} className="whitespace-nowrap">{label}</Badge>
   }
 
   const change = async (next: string) => {
@@ -54,11 +57,11 @@ export function StatusMenu({ value: savedStatus, onChange }: StatusMenuProps) {
         ref={trigger}
         className="inline-flex min-h-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-disabled={isSaving}
-        aria-label={`${t('fields.status')}: ${t(`states.${value}`)}`}
+        aria-label={`${t('fields.status')}: ${label}`}
       >
         <Badge variant={BADGE_VARIANT[value]} className="cursor-pointer whitespace-nowrap">
           {isSaving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-          <span>{t(`states.${value}`)}</span>
+          <span>{label}</span>
         </Badge>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

@@ -1,20 +1,22 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   Activity,
   ArrowLeft,
   Calendar,
-  CheckCircle,
   Clock,
+  CreditCard,
   DollarSign,
   FileText,
   Mail,
   Phone,
-  TrendingUp,
   User,
+  UserPlus,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { SWRConfig } from 'swr'
@@ -27,16 +29,20 @@ import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
+import { isOpenPastAppointment } from '@/convex/treatmentList'
 import { useSwrApi } from '@/hooks/use-swr-api'
 import { useTreatments, type Treatment } from '@/hooks/use-treatments'
+import { getOwedCents } from '@/lib/calc/treatment-payment'
 import { formatCurrency } from '@/lib/money'
+import { getReceivedCents } from '@/lib/patients/patient-activity'
 import { useAllowed } from '@/lib/patients/use-allowed'
 import { useClinicId, withClinic } from '@/lib/patients/use-clinic-id'
 import { usePatientCredit } from '@/lib/patients/use-patient-credit'
 import type { Patient } from '@/lib/types'
 import { cn, getLocalDateISO } from '@/lib/utils'
-import { OwedBadges } from '../components/OwedBadges'
+import { OwedBadges, OwedNote } from '../components/OwedBadges'
 import { PatientCredit } from '../components/PatientCredit'
+import { PatientOriginBadge } from '../components/PatientOriginBadge'
 import { usePatientDate } from '../use-patient-date'
 
 /**
@@ -121,7 +127,7 @@ function PatientRecord({ patientId, history, credit }: PatientRecordProps) {
               <HistorySummary treatments={history.treatments} summary={history.summary} loading={history.loading} />
             )}
             <PatientCredit credit={credit} />
-            <TreatmentHistory {...history} />
+            <TreatmentHistory {...history} patientId={patientId} canCharge={isAllowed('treatments.mark_paid')} />
           </>
         )}
       </div>
@@ -151,6 +157,7 @@ function BackButton() {
 
 function PatientInfo({ patient }: { patient: Patient }) {
   const t = useTranslations('patients.fields')
+  const tPatients = useTranslations('patients')
   const formatDay = usePatientDate()
   const hasCreationDate = !Number.isNaN(Date.parse(patient.created_at))
 
@@ -163,6 +170,7 @@ function PatientInfo({ patient }: { patient: Patient }) {
           {hasCreationDate && formatDay(getLocalDateISO(patient.created_at))}
         </Info>
         <Info icon={Calendar} label={t('first_visit_date')}>{formatDay(patient.first_visit_date)}</Info>
+        <Info icon={UserPlus} label={tPatients('origin')}><PatientOriginBadge patient={patient} /></Info>
       </div>
       {patient.notes && (
         <div className="mt-6 border-t pt-6">
@@ -196,6 +204,9 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
   const active = treatments.filter(({ status }) => status !== 'cancelled')
   const services = new Set(active.map(({ service }) => service?.name).filter(Boolean))
   const show = (value: string) => (loading && treatments.length === 0 ? '...' : value)
+  const received = treatments.map(getReceivedCents)
+  const paidCents = received.reduce((sum, { doneCents }) => sum + doneCents, 0)
+  const depositCents = received.reduce((sum, { bookedCents }) => sum + bookedCents, 0)
 
   return (
     <div data-testid="patient-detail-summary">
@@ -204,32 +215,29 @@ function HistorySummary({ treatments, summary, loading }: Pick<History, 'treatme
         className="lg:grid-cols-2 xl:grid-cols-4"
         cards={[
           {
-            label: t('total_revenue'),
+            label: t('done_value'),
             value: show(formatCurrency(summary.totalRevenue)),
             icon: DollarSign,
-            subtitle: t('completed_treatments', { count: summary.successfulTreatments }),
+            subtitle: t('done_value_note'),
           },
           {
-            label: t('avg_treatment_price'),
-            value: show(formatCurrency(Math.round(summary.averagePrice))),
-            icon: TrendingUp,
-            subtitle: t('per_treatment'),
+            label: t('paid'),
+            value: show(formatCurrency(paidCents)),
+            icon: Wallet,
+            subtitle: depositCents > 0 ? t('deposit_note', { amount: formatCurrency(depositCents) }) : undefined,
+          },
+          {
+            label: t('owes'),
+            value: show(formatCurrency(summary.pendingBalanceCents)),
+            icon: CreditCard,
+            subtitle: t('owes_note'),
+            color: summary.pendingBalanceCents > 0 ? 'danger' : 'default',
           },
           {
             label: t('total_treatments'),
             value: show(String(summary.totalTreatments)),
             icon: Activity,
             subtitle: t('different_services', { count: services.size }),
-          },
-          {
-            label: t('completion_rate'),
-            value: show(`${Math.round(summary.completionRate)}%`),
-            icon: CheckCircle,
-            subtitle: t('finished', {
-              done: summary.completedTreatments,
-              total: summary.totalTreatments,
-              cancelled: treatments.length - active.length,
-            }),
           },
         ]}
       />
@@ -247,9 +255,13 @@ const STATUS_COLORS = {
 /** Less side space than the shared table, so the state is seen whole next to the side menu */
 const CELL = 'lg:px-3'
 
-function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreatments }: History) {
+function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreatments, patientId, canCharge }: History & {
+  patientId: string
+  canCharge: boolean
+}) {
   const t = useTranslations()
   const formatDay = usePatientDate()
+  const toCharge = summary.pendingBalanceCents > 0 && canCharge
 
   // The keys are the ones of the data, which is what the arrows of the table sort by
   const date: Column<Treatment> = {
@@ -275,7 +287,12 @@ function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreat
     key: 'price_cents',
     label: t('treatments.fields.price'),
     className: CELL,
-    render: (value) => <div className="whitespace-nowrap text-right font-semibold">{formatCurrency(value || 0)}</div>,
+    render: (value, treatment) => (
+      <div className="whitespace-nowrap text-right font-semibold">
+        <span>{formatCurrency(value || 0)}</span>
+        <OwedNote {...getOwedCents(treatment)} />
+      </div>
+    ),
   }
   const status: Column<Treatment> = {
     key: 'status',
@@ -283,9 +300,10 @@ function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreat
     className: CELL,
     render: (_value, treatment) => {
       const shown = treatment.is_refunded ? 'refunded' : getShownStatus(treatment.status)
+      const isUnclosed = isOpenPastAppointment({ ...treatment }, getLocalDateISO())
       return (
         <Badge className={cn('whitespace-nowrap', STATUS_COLORS[shown])}>
-          {t(`treatments.states.${shown}`)}
+          {t(`treatments.states.${isUnclosed ? 'unclosed' : shown}`)}
         </Badge>
       )
     },
@@ -296,7 +314,14 @@ function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreat
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="text-lg font-semibold">{t('patients.treatment_history')}</h2>
         <OwedBadges owedCents={summary.pendingBalanceCents} bookedCents={summary.bookedBalanceCents} />
+        {/* The payment is registered in the list, with the window of always */}
+        <Button asChild variant={toCharge ? 'default' : 'outline'} className="ml-auto">
+          <Link href={`/treatments?patient_id=${patientId}${toCharge ? '&balance=1' : ''}`}>
+            {t(toCharge ? 'patients.charge' : 'treatments.viewTreatments')}
+          </Link>
+        </Button>
       </div>
+      {!loadFailed && <Debts treatments={treatments} />}
       {loadFailed ? (
         <EmptyState
           role="alert"
@@ -324,6 +349,33 @@ function TreatmentHistory({ treatments, summary, loading, loadFailed, fetchTreat
         </div>
       )}
     </Card>
+  )
+}
+
+/** What the debt is for: which treatment and of what day */
+function Debts({ treatments }: Pick<History, 'treatments'>) {
+  const t = useTranslations()
+  const formatDay = usePatientDate()
+  const debts = treatments.filter((treatment) => getOwedCents(treatment).doneCents > 0)
+  if (debts.length === 0) return null
+
+  return (
+    <div
+      className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
+      data-testid="patient-debts"
+    >
+      <p className="font-medium">{t('patients.owes_for')}</p>
+      <ul className="mt-1 space-y-1">
+        {debts.map((treatment) => (
+          <li key={treatment.id} className="flex justify-between gap-4">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {[treatment.service?.name || t('common.notAvailable'), formatDay(treatment.treatment_date)].filter(Boolean).join(', ')}
+            </span>
+            <span className="shrink-0 font-semibold">{formatCurrency(getOwedCents(treatment).doneCents)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

@@ -3,7 +3,9 @@
 import { useTranslations } from 'next-intl'
 import { CreditCard } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import type { getOwedCents } from '@/lib/calc/treatment-payment'
 import { formatCurrency } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 const BADGE = 'gap-1 whitespace-nowrap px-1.5 py-0.5 text-xs'
 
@@ -23,8 +25,7 @@ export function OwedBadges({ owedCents, bookedCents }: OwedBadgesProps) {
       {owedCents > 0 && (
         <Badge variant="warning" className={BADGE}>
           <CreditCard className="h-3 w-3" />
-          <span className="sr-only">{t('pendingBalance.label')}: </span>
-          <span>{formatCurrency(owedCents)}</span>
+          <span>{t('owes', { amount: formatCurrency(owedCents) })}</span>
         </Badge>
       )}
       {bookedCents > 0 && (
@@ -33,5 +34,18 @@ export function OwedBadges({ owedCents, bookedCents }: OwedBadgesProps) {
         </Badge>
       )}
     </>
+  )
+}
+
+/** The same under the price of one treatment. Nothing when it is all paid */
+export function OwedNote({ doneCents, bookedCents }: ReturnType<typeof getOwedCents>) {
+  const t = useTranslations('treatments')
+  const isDebt = doneCents > 0
+  if (!isDebt && bookedCents <= 0) return null
+
+  return (
+    <span className={cn('block text-xs font-medium', isDebt ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+      {t(isDebt ? 'owes' : 'toCollect', { amount: formatCurrency(isDebt ? doneCents : bookedCents) })}
+    </span>
   )
 }

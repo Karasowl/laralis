@@ -193,7 +193,6 @@
       "mature": "Mature (46-60)",
       "seniors": "Seniors (61+)"
     },
-    "hasDebt": "With pending debt",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "minOverMax": "The minimum is greater than the maximum"
@@ -267,9 +266,9 @@
       "unassigned": "Nobody is on it yet"
     },
     "status": {
-      "bot": "Bot",
-      "pending": "Pending",
-      "in_progress": "In progress",
+      "bot": "The bot answers",
+      "pending": "Needs an answer",
+      "in_progress": "Someone is on it",
       "closed": "Closed"
     },
     "leadStatus": {
@@ -283,9 +282,9 @@
       "back": "Back to the conversations",
       "more": "Options of the conversation",
       "assign": "I will take it",
-      "takeOver": "Turn the bot off",
+      "takeOver": "I will answer, without the bot",
       "resumeBot": "Turn the bot on",
-      "transfer": "Leave to the team",
+      "transfer": "Let someone else take it",
       "close": "Close",
       "reply": "Send",
       "convert": "Create patient"
@@ -2480,9 +2479,6 @@
       "newAppointment": "New Appointment",
       "newTreatment": "New Treatment",
       "timeRequired": "Time is required for future appointments",
-      "filterAll": "All",
-      "filterAppointments": "Appointments",
-      "filterTreatments": "Treatments",
       "disconnectTitle": "Disconnect Google Calendar?",
       "disconnectWarning": "New appointments will stop reaching your Google calendar. The ones already there are not deleted.",
       "retry": "Try again",
@@ -3119,7 +3115,6 @@
     "subtitle": "Manage your patient records",
     "listed": "{count, plural, one {patient} other {patients}}",
     "patient": "Patient",
-    "totalSpent": "Billed",
     "patientsDescription": "Manage patient records",
     "create_title": "Create Patient",
     "create_quick_description": "Enter name and basic info to register a new patient",
@@ -3172,12 +3167,7 @@
     "noPatients": "No patients registered",
     "noPatientDescription": "Add your first patient to get started",
     "confirmDelete": "Are you sure you want to delete this patient?",
-    "source": "Source",
-    "select_source": "Select a source",
     "selectSource": "Select a source",
-    "acquisition_source": "How did they find the clinic?",
-    "select_acquisition_source": "Select source",
-    "acquisition_source_help": "Identify the main channel through which the patient learned about your clinic",
     "campaign_help": "Select the advertising campaign that brought this patient",
     "referral_help": "Select the patient who recommended your clinic",
     "organic_platform_help": "Which social network or website did they find you on?",
@@ -3209,30 +3199,23 @@
     "patient_details": "Patient Details",
     "view": "View",
     "entities": {
-      "source": "Source",
       "campaign": "Campaign"
     },
     "acquisition": {
-      "campaigns": "Advertising Campaigns",
-      "referrals": "Referrals",
-      "organic": "Social Organic",
-      "direct": "Direct",
-      "came_directly": "Direct",
-      "not_recorded": "Not recorded",
-      "other": "Other",
-      "direct_visit": "Direct Visit",
-      "referred_by_patient": "Referred by Patient",
-      "campaign_selected": "Patient from advertising campaign",
-      "referral_selected": "Patient referred by another patient",
-      "organic_selected": "Patient from organic channels"
+      "campaigns": "From an ad",
+      "referrals": "Another patient recommended you",
+      "referred_by": "Recommended by {name}",
+      "organic": "Saw your social media or website, without an ad",
+      "came_directly": "Came on their own",
+      "not_recorded": "Not known",
+      "campaign_selected": "They came from an ad you paid for",
+      "referral_selected": "Another patient told them about your clinic",
+      "organic_selected": "They found you online without you paying for an ad"
     },
-    "create_source_title": "Add New Source",
-    "create_source_description": "Enter the name of the new referral source",
     "source_name_placeholder": "e.g., Instagram, Friend Referral",
     "create_campaign_title": "Add New Campaign",
     "create_campaign_description": "Enter the name of the new campaign",
     "campaign_name_placeholder": "e.g., Summer Special, Black Friday",
-    "source_description_placeholder": "Optional description",
     "add_patient": "Add Patient",
     "actions": "Actions",
     "personal_information": "Personal Information",
@@ -3242,6 +3225,11 @@
     "clinic_information": "Clinic Information",
     "notes_placeholder": "Additional notes about the patient...",
     "no_phone": "No phone",
+    "origin": "How they found you",
+    "charge": "Charge",
+    "owes_for": "What they owe:",
+    "only_who_owe": "Only those who owe",
+    "first_visit_on_record": "First visit on their record",
     "same_name": {
       "title": "There is already a patient with that name",
       "description": "If it is someone else, save them too. If it is the same person, go back and use the record they already have.",
@@ -3261,7 +3249,6 @@
       "address": "Address",
       "city": "City",
       "postal_code": "Postal Code",
-      "source": "Source",
       "referred_by": "Referred by",
       "campaign": "Campaign",
       "notes": "Notes",
@@ -3269,7 +3256,6 @@
       "dates": "Dates",
       "description": "Description",
       "platform": "Platform",
-      "acquisition_source": "Patient Source",
       "select_referrer": "Select who referred",
       "start_date": "Start date",
       "budget": "Budget",
@@ -3315,7 +3301,9 @@
     "activity": {
       "visits": "Visits",
       "treatments": "Treat.",
-      "spent": "Billed",
+      "spent": "Total of their treatments",
+      "paid": "Has paid",
+      "owes": "Owes",
       "booked": "Due in appointments"
     },
     "whatsapp": {
@@ -3324,7 +3312,7 @@
       "greeting_short": "Hi {name}"
     },
     "select_gender": "Select gender",
-    "acquisition_information": "Acquisition Information",
+    "acquisition_information": "First visit and how they found you",
     "no_active_campaigns": "No active campaigns",
     "create_new_campaign": "Create new campaign",
     "select_referrer_patient": "Select the referring patient",
@@ -3334,14 +3322,14 @@
     "no_treatments_title": "No treatments recorded",
     "no_treatments_description": "This patient doesn't have any treatments yet",
     "stats": {
-      "total_revenue": "Billed",
-      "avg_treatment_price": "Average Price",
-      "per_treatment": "per treatment",
-      "total_treatments": "Total Treatments",
-      "different_services": "{count, plural, one {# different service} other {# different services}}",
-      "completion_rate": "Completion Rate",
-      "finished": "{done}/{total}{cancelled, plural, =0 {} other {, # cancelled not included}}",
-      "completed_treatments": "{count} completed, not refunded"
+      "done_value": "Total of their treatments",
+      "done_value_note": "Completed, paid or not",
+      "paid": "Has paid",
+      "deposit_note": "Plus {amount} as a deposit for appointments",
+      "owes": "Owes",
+      "owes_note": "For what was already done",
+      "total_treatments": "Treatments and appointments",
+      "different_services": "{count, plural, one {# different service} other {# different services}}"
     }
   },
   "treatments": {
@@ -3349,10 +3337,17 @@
     "subtitle": "Record and track patient treatments",
     "listed": "{count, plural, one {treatment} other {treatments}}",
     "owes": "Owes {amount}",
-    "inAppointments": "{amount} in appointments",
+    "toCollect": "To collect {amount}",
+    "inAppointments": "{amount} due in appointments",
     "views": {
       "list": "List",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "calendarWaiting": "Calendar ({count} to confirm)"
+    },
+    "tabs": {
+      "all": "All",
+      "appointments": "Upcoming appointments",
+      "treatments": "Done and past"
     },
     "calendar": {
       "previous": {
@@ -3454,9 +3449,8 @@
       "duration": "Duration",
       "multiplier": "Quantity",
       "price": "Price",
-      "profit": "Profit",
-      "margin": "Markup on cost (%)",
-      "markup": "Markup on cost",
+      "calculatedProfit": "Calculated profit",
+      "markup": "Profit over the cost",
       "sale_price": "Sale Price",
       "status": "Status",
       "notes": "Notes",
@@ -3465,15 +3459,15 @@
     },
     "filters": {
       "patient": "Patient",
-      "hasBalance": "With pending balance"
+      "hasBalance": "Only those who owe"
     },
-    "sale_price_helper": "What the patient pays. The markup follows it.",
+    "sale_price_helper": "What the patient pays. The profit follows it.",
     "sale_price_helper_each": "This is the price of each one. The {count} of them add up to {total}.",
     "timeHelp": "Appointment time (optional)",
     "checkingSchedule": "Checking the schedule...",
     "onlineRequest": "Request from the booking page, not confirmed yet",
     "serviceLockedTitle": "Service cannot be changed",
-    "serviceLockedMessage": "You cannot change the service of an existing treatment. Service: {service}",
+    "serviceLockedMessage": "This treatment already saved the price and the costs of {service}. If it was a mistake, delete it from the list and create another one with the right service.",
     "patientAndService": "Patient and Service",
     "treatmentDetails": "Treatment Details",
     "durationHelp": "Duration in minutes",
@@ -3485,7 +3479,11 @@
     "selectService": "Select service",
     "selectStatus": "Select status",
     "marginHelp": "Percentage added to base cost. It is not margin on sale price.",
-    "markupHelp": "Percentage added to what it costs. At 100% the price is twice the cost.",
+    "markupHelp": "With 100% you charge twice what it costs you.",
+    "markupHelpCost": "Doing it costs you {cost}. With 100% you charge twice that.",
+    "serviceWithoutCost": "This service has no cost recorded. Add it in Services to know how much you earn.",
+    "savedWithoutCost": "This treatment was saved without a cost, so there is no way to know how much you earn with it. Add it in Services for the next ones.",
+    "openServices": "Open Services",
     "searchPlaceholder": "Search by patient, service, or notes...",
     "searchBy": "Search by patient, service or notes",
     "searchHint": "Patient, service or notes",
@@ -3499,6 +3497,10 @@
     "retry": "Try again",
     "openFailed": "The treatment could not be opened. It may no longer exist.",
     "noNotes": "No notes",
+    "calculatedProfitHelp": "Calculated profit: price minus materials and chair time. It is not what you have already collected.",
+    "noCostRecorded": "No cost recorded",
+    "markDone": "It was done",
+    "unclosedGuide": "The ones that say \"Not closed\" already passed and do not count in your profit yet. If they were done, tap their three dots and choose \"It was done\". If the patient did not come, tap \"Not closed\" and choose \"Cancelled\".",
     "addTreatment": "Add Treatment",
     "newTreatment": "New Treatment",
     "editTreatment": "Edit Treatment",
@@ -3506,20 +3508,18 @@
     "deleteTreatmentConfirm": "Are you sure you want to delete this treatment? This action cannot be undone.",
     "deleteDescription": "It will be removed from the list, the reports and the patient's history. This cannot be undone.",
     "summary": {
-      "totalRevenue": "Billed",
-      "allTreatments": "All treatments",
-      "completedNotRefunded": "Completed, without refunds",
-      "totalTreatments": "Total Treatments",
-      "registered": "registered",
-      "excludingCancelled": "Cancelled ones not included",
-      "completionRate": "Completion Rate",
-      "finishedRate": "Completion rate",
-      "averagePrice": "Average Price",
-      "perTreatment": "per treatment",
-      "accountsReceivable": "Accounts Receivable",
+      "doneValue": "Price of the treatments done",
+      "doneValueNote": "Even if they have not paid you yet. Without refunds",
+      "totalTreatments": "Treatments and appointments",
+      "doneAndAhead": "Done and to be done, without the cancelled ones",
+      "upcoming": "Upcoming appointments",
+      "averagePrice": "Average price per treatment",
+      "unclosed": "Appointments not closed",
+      "unclosedNote": "{count, plural, =0 {No past appointment is still Pending} one {It already passed and is still Pending. It does not count in your profit until you mark it} other {They already passed and are still Pending. They do not count in your profit until you mark them}}",
+      "owedToYou": "You are owed",
+      "owedFor": "{count, plural, =0 {For treatments already done} one {For # treatment already done} other {For # treatments already done}}",
       "ignoresFilters": "filters not applied",
-      "treatmentsWithBalance": "{count, plural, one {# treatment with balance} other {# treatments with balance}}",
-      "owedAndBooked": "{count, plural, one {# treatment with balance} other {# treatments with balance}}. Another {amount} in appointments"
+      "owedAndBooked": "{count, plural, =0 {For treatments already done} one {For # treatment already done} other {For # treatments already done}}. Another {amount} due in appointments"
     },
     "payment": {
       "paid": "Paid",
@@ -3527,21 +3527,22 @@
       "balance": "Balance",
       "registerPayment": "Register Payment",
       "paymentAmount": "Payment Amount",
-      "remainingBalance": "Remaining Balance",
+      "owes": "Owes",
+      "whoOwes": "See who owes ({count})",
+      "countsInMonth": "This payment will count in {month}, which is when the treatment was done, not in this month.",
       "payFull": "Pay Full",
       "paymentSuccess": "Payment registered successfully",
       "paymentError": "Error registering payment",
       "cancel": "Cancel",
       "total": "Total",
       "amountPlaceholder": "0.00",
-      "amountExceedsBalance": "The amount exceeds the outstanding balance",
+      "amountExceedsBalance": "It is more than what they owe",
       "useCredit": "Use their credit ({amount})",
       "creditAmount": "How much of the credit to use",
       "paysNow": "What they pay now",
       "creditExceedsAvailable": "They only have {amount} in their favor",
       "afterCredit": "They will owe {owed} and have {credit} left in their favor.",
-      "saving": "Saving...",
-      "pendingPayments": "Pending payments ({count})"
+      "saving": "Saving..."
     },
     "complete": {
       "title": "Complete and charge",
@@ -3589,13 +3590,12 @@
       "owedEach": "This is the deposit of each one. {amount} is left to charge for each one, and {total} for all {count}."
     },
     "pendingBalance": {
-      "title": "Pending Balance",
-      "hasPending": "Has pending balance",
-      "amount": "Pending amount",
+      "title": "What they owe",
+      "hasPending": "Still owes",
+      "amount": "How much do they owe?",
       "helperText": "Amount the patient owes for this treatment",
       "helperTextEach": "This is what they owe for each one. For all {count} they owe {total}.",
-      "label": "Pending balance",
-      "description": "If the patient still owes part of the treatment, mark it here. After saving, Register payment will appear directly in the list."
+      "description": "If you do not mark anything, it is saved as paid in full. Mark it if the patient still owes something."
     },
     "empty": {
       "title": "No treatments recorded",
@@ -3610,6 +3610,7 @@
     },
     "states": {
       "pending": "Pending",
+      "unclosed": "Not closed",
       "completed": "Completed",
       "cancelled": "Cancelled",
       "refunded": "Refunded"
@@ -3627,10 +3628,10 @@
       "depositExceedsPrice": "The deposit cannot be higher than the price.",
       "minutesInvalid": "The duration must be 1 to 1440 minutes, without decimals",
       "quantityInvalid": "The quantity must be 1 to 100, without decimals",
-      "balanceRequired": "Enter how much the patient owes, or unmark the pending balance",
-      "balanceExceedsPrice": "The balance cannot be higher than the sale price",
+      "balanceRequired": "Enter how much the patient owes, or unmark \"Still owes\"",
+      "balanceExceedsPrice": "They cannot owe more than the price",
       "tooManyDecimals": "Enter the amount with two decimals at most",
-      "balanceChanged": "The balance changed and {amount} is owed now. Check it before going on.",
+      "balanceChanged": "What they owe changed and it is {amount} now. Check it before going on.",
       "paidChanged": "What the patient paid changed, and {amount} will be returned now. Check it before refunding.",
       "changedMeanwhile": "It changed while you were editing it. Look at what it says now before saving again.",
       "changedState": "This treatment was cancelled or reactivated in the meantime, so this was not saved. Open it again to see how it is now.",
@@ -3660,8 +3661,8 @@
       "title": "Refund Treatment",
       "button": "Refund",
       "confirm": "Are you sure you want to refund this treatment?",
-      "confirmDescription": "The refund is irreversible. The treatment will be marked as refunded and the revenue will become $0, but the associated costs (materials and time) will be recorded as losses.",
-      "returned": "{amount} will be returned.",
+      "confirmDescription": "Record it only if you already gave the money back, the app does not return it for you. The treatment stops counting as income, but what you spent on materials and time is still subtracted. This cannot be undone.",
+      "returned": "It is {amount}.",
       "reason": "Refund reason",
       "reasonPlaceholder": "Describe why the refund is being processed...",
       "reasonRequired": "Please provide a reason for the refund",
@@ -6379,12 +6380,12 @@
           "content": "In the patient list, open the three-dot menu of the person and choose View to open their record, or Treatment History to see what has been done. From the same menu you can edit their information."
         },
         "pendingBalance": {
-          "title": "Pending Balance",
-          "content": "When a treatment isn't fully paid, it shows as pending balance. You can see the total pending for each patient and for the entire practice."
+          "title": "What you are owed",
+          "content": "When a treatment that is already done was not paid in full, the patient owes you the rest. Their record shows how much they owe and for which treatments, and Treatments shows how much you are owed in total."
         },
         "acquisitionSource": {
           "title": "How they found you",
-          "content": "Recording how each patient found you helps you measure what your advertising brings in. When you add them you choose between campaigns, referrals, social media or if they came on their own."
+          "content": "Recording how each patient found you helps you know if your advertising worked. When you add them you choose if it was from an ad, if another patient recommended you, if they saw your social media or website, or if they came on their own."
         },
         "export": {
           "title": "Exporting Data",
@@ -6436,7 +6437,7 @@
       },
       "howToCreateTreatment": {
         "question": "How do I register a treatment?",
-        "answer": "Go to Treatments > Add treatment. Select patient, service and date. You can add notes and mark if there is a pending balance."
+        "answer": "Go to Treatments > Add treatment. Select patient, service and date. You can add notes and mark if the patient still owes something."
       },
       "whatIsBreakEven": {
         "question": "What is the Break-Even Point?",

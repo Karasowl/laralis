@@ -36,6 +36,16 @@ it('says that a patient who did not show up is cancelled, and lets it be opened 
   expect(onChange).toHaveBeenCalledWith('completed')
 })
 
+it('says that an appointment of another day is not closed, and offers to close it', async () => {
+  render(<StatusMenu value="pending" isUnclosed onChange={async () => undefined} />)
+  screen.getByRole('button', { name: 'fields.status: states.unclosed' }).focus()
+  await press('Enter')
+
+  expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
+    'states.pending', 'states.completed', 'states.cancelled',
+  ])
+})
+
 it('is changed with the keyboard, and gives the cursor back once it is saved', async () => {
   let finish: () => void = () => undefined
   const onChange = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
