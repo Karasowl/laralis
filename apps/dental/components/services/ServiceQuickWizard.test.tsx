@@ -62,18 +62,18 @@ describe('ServiceQuickWizard', () => {
     setup()
 
     await screen.findByText(/falta tu horario de trabajo/)
-    type('Días de Trabajo por Mes', '22')
-    type('Horas por Día', '7.5')
+    type('Días laborales al mes', '22')
+    type('Horas que abres al día', '7.5')
     press('Guardar')
     expect(await screen.findByText('El mínimo es 10%')).toBeTruthy()
 
-    type('Porcentaje de Productividad', '40')
+    type('¿Qué parte del día pasas atendiendo? (%)', '40')
     expect(screen.getByText(/lo usual va de 50% a 95%/)).toBeTruthy()
-    type('Porcentaje de Productividad', '70')
+    type('¿Qué parte del día pasas atendiendo? (%)', '70')
     expect(screen.queryByText(/lo usual va de 50% a 95%/)).toBeNull()
     press('Guardar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
-    type('Porcentaje de Productividad', '80')
+    type('¿Qué parte del día pasas atendiendo? (%)', '80')
     expect(screen.queryByText(/No hay conexión/)).toBeNull()
 
     Object.assign(api, { 'GET /api/services': { body: SERVICES }, 'POST /api/settings/time': { body: { data: {} } } })
@@ -390,9 +390,9 @@ describe('ServiceQuickWizard', () => {
     setup()
 
     await screen.findByText(/falta tu horario de trabajo/)
-    type('Días de Trabajo por Mes', '22')
-    type('Horas por Día', '8')
-    type('Porcentaje de Productividad', '80')
+    type('Días laborales al mes', '22')
+    type('Horas que abres al día', '8')
+    type('¿Qué parte del día pasas atendiendo? (%)', '80')
     api['GET /api/services'] = { body: SERVICES }
     press('Guardar')
     await fillBasics()
