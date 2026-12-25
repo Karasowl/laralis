@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -86,12 +85,6 @@ export function WorkingDaysSelector({
     }
   }
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 80) return 'text-emerald-700 border-emerald-200 bg-emerald-50 dark:text-emerald-300 dark:border-emerald-800 dark:bg-emerald-950/30'
-    if (confidence >= 60) return 'text-blue-700 border-primary/30 bg-primary/10 dark:text-blue-300'
-    return 'text-amber-700 border-amber-200 bg-amber-50 dark:text-amber-300 dark:border-amber-800 dark:bg-amber-950/30'
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -133,15 +126,6 @@ export function WorkingDaysSelector({
                 <span className="text-sm font-medium text-foreground">
                   {t('detected.title')}
                 </span>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'text-xs',
-                    getConfidenceColor(value.detected!.confidence)
-                  )}
-                >
-                  {t('detected.confidence')}: {value.detected!.confidence}%
-                </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
                 {t('detected.description', {

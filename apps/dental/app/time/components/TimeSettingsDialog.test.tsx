@@ -21,12 +21,12 @@ describe('TimeSettingsDialog', () => {
       <TimeSettingsDialog open onOpenChange={vi.fn()} settings={settings} clinicId="A" canDetectDays={false} onSave={onSave} />
     )
     const { rerender } = render(dialog(BEFORE))
-    fireEvent.change(field(/hours_per_day/), { target: { value: '7.5' } })
+    fireEvent.change(field(/fields.hours/), { target: { value: '7.5' } })
 
     // The screen read everything again behind the window
     rerender(dialog({ ...BEFORE, work_days: 20, real_pct: 75 }))
-    expect(field(/hours_per_day/).value).toBe('7.5')
-    expect(field(/work_days_per_month/).value).toBe('22')
+    expect(field(/fields.hours/).value).toBe('7.5')
+    expect(field(/fields.days/).value).toBe('22')
 
     fireEvent.click(screen.getByRole('button', { name: 'save' }))
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
@@ -40,16 +40,16 @@ describe('TimeSettingsDialog', () => {
 
     for (const name of ['monday', 'wednesday', 'friday']) day(name)
     expect(screen.getAllByText('days_differ')).toHaveLength(2)
-    expect(field(/work_days_per_month/).value).toBe('22')
+    expect(field(/fields.days/).value).toBe('22')
 
-    fireEvent.change(field(/work_days_per_month/), { target: { value: '13' } })
+    fireEvent.change(field(/fields.days/), { target: { value: '13' } })
     expect(screen.queryByText('days_differ')).toBeNull()
   })
 
   it('accepts 40% of a clinic that begins, with a notice, and not 5% nor 101%', async () => {
     const onSave = vi.fn(async () => true)
     render(<TimeSettingsDialog open onOpenChange={vi.fn()} settings={BEFORE} clinicId="A" canDetectDays={false} onSave={onSave} />)
-    const productivity = field(/productivity_percentage/)
+    const productivity = field(/fields.with_patients/)
     const save = () => fireEvent.click(screen.getByRole('button', { name: 'save' }))
     expect(screen.queryByText('unusual_productivity')).toBeNull()
 
