@@ -2332,8 +2332,8 @@
           "description": "Correos, WhatsApp y SMS para tus pacientes"
         },
         "calendar": {
-          "title": "Google Calendar",
-          "description": "Tus citas en tu calendario de Google"
+          "title": "Citas",
+          "description": "Qué hacer con las citas que ya pasaron"
         },
         "snapshots": {
           "title": "Respaldos",
@@ -2854,30 +2854,14 @@
     },
     "calendar": {
       "cardTitle": "Google Calendar",
-      "cardDescription": "Sincroniza citas con Google Calendar",
-      "title": "Google Calendar",
-      "subtitle": "Tus citas de Laralis en tu calendario de Google",
+      "title": "Citas",
+      "subtitle": "Qué hace Laralis con las citas que ya pasaron",
       "connected": "Conectado",
-      "disconnected": "No conectado",
-      "connect": "Conectar Google Calendar",
       "disconnect": "Desconectar",
-      "reconnect": "Reconectar",
-      "connectDescription": "Conecta tu cuenta de Google y tus citas pendientes aparecerán en tu calendario.",
       "connectedAs": "Conectado como",
-      "lastSync": "Última sincronización",
       "calendarId": "Calendario",
       "selectCalendar": "Seleccionar calendario",
-      "syncSettings": "Qué pasa cuando está conectado",
-      "syncOnCreate": "Una cita nueva se agrega a tu calendario",
-      "syncOnUpdate": "Si la cambias aquí, cambia allá",
-      "syncOnDelete": "Si la cancelas aquí, desaparece de allá",
-      "eventFormat": "Formato del evento",
-      "eventFormatDescription": "Cómo aparecerá el evento en Google Calendar",
-      "eventPreview": "Vista previa: {preview}",
-      "connectionSuccess": "Google Calendar conectado",
-      "connectionError": "Error al conectar con Google Calendar",
       "disconnectSuccess": "Google Calendar desconectado",
-      "disconnectConfirm": "¿Estás seguro de desconectar Google Calendar? Los eventos existentes no se eliminarán.",
       "syncError": "Error al sincronizar con Google Calendar",
       "tokenExpired": "Tu sesión de Google ha expirado. Por favor reconecta.",
       "noCalendars": "No se encontraron calendarios",
@@ -2896,8 +2880,6 @@
       "syncTokenExpired": "El token de Google Calendar expiró. Por favor reconecta en Configuración.",
       "syncStatusSkipped": "Este estado no se sincroniza con el calendario",
       "syncApiError": "Error de API al sincronizar con calendario",
-      "setupGuide": "Guía de configuración",
-      "setupGuideDescription": "Consulta la guía para configurar la integración con Google Calendar",
       "conflictWarning": "Conflicto de horario detectado",
       "conflictSingle": "Se superpone con la cita de {patient} a las {time} ({overlap} min)",
       "conflictMultiple": "Se superpone con {count} citas existentes",
@@ -2919,7 +2901,7 @@
       "filterAppointments": "Citas",
       "filterTreatments": "Tratamientos",
       "disconnectTitle": "¿Desconectar Google Calendar?",
-      "disconnectWarning": "Las citas nuevas dejarán de llegar a tu calendario de Google. Las que ya están allá no se borran.",
+      "disconnectWarning": "Laralis deja de guardar el acceso a esa cuenta de Google. Las citas que ya están en tu calendario no se borran.",
       "retry": "Reintentar",
       "saved": "Cambios guardados",
       "errors": {
@@ -2927,13 +2909,13 @@
         "calendars": "No se pudieron leer tus calendarios. Intenta de nuevo o vuelve a conectar tu cuenta.",
         "save": "No se guardó. Intenta de nuevo.",
         "disconnect": "No se pudo desconectar. Intenta de nuevo.",
-        "notConfigured": "La conexión con Google todavía no está lista en Laralis.",
         "denied": "No diste permiso en Google, así que no se conectó.",
         "expired": "La conexión tardó demasiado o empezó en otro navegador. Intenta de nuevo.",
         "not_allowed": "No tienes permiso para cambiar esto.",
         "no_calendars": "Esa cuenta de Google no tiene ningún calendario.",
         "failed": "No se pudo conectar con Google Calendar. Intenta de nuevo."
-      }
+      },
+      "notCopied": "Por ahora las citas no se copian a Google Calendar. Las ves en el calendario de Laralis."
     },
     "booking": {
       "title": "Reservas en línea",
