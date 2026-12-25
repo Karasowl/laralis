@@ -4,7 +4,7 @@ import { parseResendEmailWebhook } from '@/lib/email/webhooks'
 import { formatPhoneNumber, getSMSConfigFromSettings, isEventEnabled, parseTwilioSMSStatusWebhook } from '@/lib/sms/service'
 import { TwilioWhatsAppProvider } from '@/lib/whatsapp/providers/twilio'
 import { Dialog360WhatsAppProvider } from '@/lib/whatsapp/providers/dialog360'
-import { getQuickReplyButtonsForTemplate, interpolateTemplate } from '@/lib/whatsapp/service'
+import { getQuickReplyButtonsForTemplate, interpolateTemplate } from '@/lib/whatsapp/templates'
 import type { WhatsAppConfig } from '@/lib/whatsapp/types'
 import {
   buildEmailRetryMetadata,

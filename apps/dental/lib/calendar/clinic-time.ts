@@ -86,3 +86,9 @@ export function getWeekday(date: string): (typeof WEEKDAYS)[number] {
 export function minutesUntil(from: ClinicMoment, to: ClinicMoment): number {
   return Math.round((toUtcDay(to.date) - toUtcDay(from.date)) / 60000) + to.minutes - from.minutes
 }
+
+/** The instant when the clock of the clinic shows that moment, wherever the server is */
+export function clinicMomentToDate(moment: ClinicMoment): Date {
+  const asUtc = toUtcDay(moment.date) + moment.minutes * 60000
+  return new Date(asUtc + minutesUntil(getClinicNow(new Date(asUtc)), moment) * 60000)
+}

@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { findByProviderMessage, patchNotificationRow } from '@/lib/notifications/rows'
 
 export type ResendEmailEventType =
   | 'email.sent'
@@ -136,54 +136,15 @@ export function parseResendEmailWebhook(payload: unknown): ResendEmailStatusUpda
 export async function updateEmailDeliveryStatus(update: ResendEmailStatusUpdate): Promise<{
   updatedCount: number
 }> {
-  const { data: rows, error: readError } = await supabaseAdmin
-    .from('email_notifications')
-    .select('id, metadata')
-    .eq('provider_message_id', update.providerMessageId)
-
-  if (readError) {
-    console.error('[email/webhooks] Failed to read notification rows:', readError)
-    throw readError
-  }
-
-  let updatedCount = 0
-  for (const row of rows || []) {
-    const existingMetadata =
-      row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
-        ? (row.metadata as Record<string, unknown>)
-        : {}
-
-    const updateData: Record<string, unknown> = {
+  const rows = await findByProviderMessage('email_notifications', 'provider_message_id', update.providerMessageId)
+  for (const row of rows) {
+    await patchNotificationRow('email_notifications', row.id, {
       status: update.status,
-      updated_at: new Date().toISOString(),
-      metadata: {
-        ...existingMetadata,
-        ...update.metadata,
-      },
-    }
-
-    if (update.status === 'sent') {
-      updateData.sent_at = update.eventAt
-    }
-    if (update.status === 'opened') {
-      updateData.opened_at = update.eventAt
-    }
-    if (update.errorMessage) {
-      updateData.error_message = update.errorMessage
-    }
-
-    const { error: updateError } = await supabaseAdmin
-      .from('email_notifications')
-      .update(updateData)
-      .eq('id', row.id)
-
-    if (updateError) {
-      console.error('[email/webhooks] Failed to update notification row:', updateError)
-      throw updateError
-    }
-
-    updatedCount += 1
+      metadata: { ...(isRecord(row.metadata) ? row.metadata : {}), ...update.metadata },
+      ...(update.status === 'sent' && { sent_at: update.eventAt }),
+      ...(update.status === 'opened' && { opened_at: update.eventAt }),
+      ...(update.errorMessage && { error_message: update.errorMessage }),
+    })
   }
-
-  return { updatedCount }
+  return { updatedCount: rows.length }
 }

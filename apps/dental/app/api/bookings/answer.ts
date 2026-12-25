@@ -7,6 +7,7 @@ import type { ConflictDetail } from '@/lib/calendar/conflict-detection'
 import { getRequestMinutes, getRequestPriceCents, normalizeTime } from '@/lib/calendar/schedule'
 import { findBlockingAppointments, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts'
 import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { scheduleReminders } from '@/lib/notifications/schedule-reminders'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { findRequestPatient } from './request-patient'
 
@@ -164,6 +165,8 @@ export async function confirmRequest({ booking, clinicId, userId, patientId }: {
     ])
     return timeTaken(await findConflicts())
   }
+
+  await scheduleReminders(clinicId, [treatment])
 
   return NextResponse.json({
     data: { ...withoutConvexFields(booking), ...changes },

@@ -15,6 +15,17 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_9_2": {
+        "date": "2026-12-25",
+        "title": "Reminders on time",
+        "fixed": [
+          "The reminder of an appointment goes out only once, at your clinic's time.",
+          "If you move an appointment, its reminder moves with it.",
+          "Patients without an email get the reminder by SMS, if you turned it on.",
+          "A message that fails for a moment is tried again, and a bounced email or a delivered WhatsApp message is recorded as such.",
+          "A new treatment notifies the team's phones that turned notifications on."
+        ]
+      },
       "v0_9_1": {
         "date": "2026-12-24",
         "title": "Backups for 30 days",

@@ -300,12 +300,20 @@ export async function POST(request: NextRequest) {
           created_at: now,
           updated_at: now,
         });
+        if (!result.success) {
+          await queueNotificationRetry({
+            clinicId,
+            channel: 'email',
+            notificationId,
+            provider: 'resend',
+            reason: 'email_provider_failure',
+            errorMessage: result.error || null,
+            metadata: retryMetadata,
+          });
+        }
       } catch (convexError) {
         console.error('[notifications/send-confirmation] Failed to log notification (convex):', convexError);
       }
-      // queueNotificationRetry writes notification_retry_queue via supabaseAdmin only
-      // (the shared retry-queue lib has no Convex write path), so skip the retry enqueue
-      // on the convex-only path. The enqueue is a best-effort side-effect.
     } else {
       const { data: notificationLog, error: notificationLogError } = await supabaseAdmin.from('email_notifications').insert({
         clinic_id: clinicId,

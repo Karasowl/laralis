@@ -1,15 +1,7 @@
-import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import type { AppointmentEmailData, BookingConfirmationData } from '@/lib/email/service'
-import { listConvexTable, decodeConvexValue } from '@/lib/convex/server'
-import { shouldReturnConvexData } from '@/lib/data-backend'
+import { insertNotificationRow, listNotificationRows, patchNotificationRow } from './rows'
 
-type ConvexImportedRecord = Record<string, any>
-
-function normalizeRetryConvexRecord(row: ConvexImportedRecord): ConvexImportedRecord {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  // metadata is JSONB; decode nested keys so retry_payload matches Supabase.
-  return { ...rest, metadata: decodeConvexValue(rest.metadata) }
-}
+const QUEUE = 'notification_retry_queue'
 
 export type NotificationRetryChannel = 'email' | 'sms'
 export type NotificationRetryStatus = 'pending' | 'processing' | 'succeeded' | 'abandoned' | 'cancelled'
@@ -143,63 +135,37 @@ export function readEmailRetryPayload(metadata: unknown): EmailRetryPayload | nu
   return null
 }
 
+/** A message that could not go out waits here for another try. A failure to store it only gets logged */
 export async function queueNotificationRetry(params: QueueNotificationRetryParams): Promise<NotificationRetryRow | null> {
-  if (!isRetryableNotificationError(params.errorMessage)) {
-    return null
-  }
+  if (!isRetryableNotificationError(params.errorMessage)) return null
 
-  const nextRetryAt = params.nextRetryAt || calculateNotificationRetryAt(0)
-  const metadata = {
-    ...(params.metadata || {}),
-    queued_from: 'initial_failure',
-  }
+  const nextRetryAt = (params.nextRetryAt || calculateNotificationRetryAt(0)).toISOString()
+  const metadata = { ...(params.metadata || {}), queued_from: 'initial_failure' }
 
-  const { data: existing, error: existingError } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .select('*')
-    .eq('channel', params.channel)
-    .eq('notification_id', params.notificationId)
-    .in('status', ['pending', 'processing'])
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  try {
+    const waiting = (await listNotificationRows(QUEUE))
+      .filter((row) =>
+        row.channel === params.channel &&
+        row.notification_id === params.notificationId &&
+        ['pending', 'processing'].includes(row.status))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0]
 
-  if (existingError) {
-    console.error('[notification-retry] Failed to read existing retry row:', existingError)
-    return null
-  }
-
-  if (existing?.id) {
-    const { data, error } = await supabaseAdmin
-      .from('notification_retry_queue')
-      .update({
+    if (waiting) {
+      const changes = {
         status: 'pending',
-        provider: params.provider || existing.provider || null,
-        provider_message_id: params.providerMessageId || existing.provider_message_id || null,
-        reason: params.reason || existing.reason || 'transient_provider_failure',
-        error_message: params.errorMessage || existing.error_message || null,
-        max_attempts: params.maxAttempts || existing.max_attempts || 3,
-        next_retry_at: nextRetryAt.toISOString(),
-        metadata: {
-          ...((existing.metadata as Record<string, unknown> | null) || {}),
-          ...metadata,
-        },
-      })
-      .eq('id', existing.id)
-      .select('*')
-      .single()
-
-    if (error) {
-      console.error('[notification-retry] Failed to update retry row:', error)
-      return null
+        provider: params.provider || waiting.provider || null,
+        provider_message_id: params.providerMessageId || waiting.provider_message_id || null,
+        reason: params.reason || waiting.reason || 'transient_provider_failure',
+        error_message: params.errorMessage || waiting.error_message || null,
+        max_attempts: params.maxAttempts || waiting.max_attempts || 3,
+        next_retry_at: nextRetryAt,
+        metadata: { ...(waiting.metadata || {}), ...metadata },
+      }
+      await patchNotificationRow(QUEUE, waiting.id, changes)
+      return { ...waiting, ...changes } as unknown as NotificationRetryRow
     }
 
-    return data as NotificationRetryRow
-  }
-
-  const { data, error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .insert({
+    return (await insertNotificationRow(QUEUE, {
       clinic_id: params.clinicId,
       channel: params.channel,
       notification_id: params.notificationId,
@@ -210,128 +176,60 @@ export async function queueNotificationRetry(params: QueueNotificationRetryParam
       error_message: params.errorMessage || null,
       retry_count: 0,
       max_attempts: params.maxAttempts || 3,
-      next_retry_at: nextRetryAt.toISOString(),
+      next_retry_at: nextRetryAt,
+      last_attempt_at: null,
+      processed_at: null,
       metadata,
-    })
-    .select('*')
-    .single()
-
-  if (error) {
+    })) as unknown as NotificationRetryRow
+  } catch (error) {
     console.error('[notification-retry] Failed to queue retry:', error)
     return null
   }
-
-  return data as NotificationRetryRow
 }
 
 export async function listDueNotificationRetries(limit = 25, now: Date = new Date()): Promise<NotificationRetryRow[]> {
-  const safeLimit = Math.max(1, Math.min(limit, 100))
-
-  // Convex read branch (flag-gated, default Supabase). notification_retry_queue is
-  // read across all clinics, so read the whole table and filter/sort/limit in JS,
-  // mirroring status='pending' AND next_retry_at <= now ORDER BY next_retry_at ASC.
-  if (shouldReturnConvexData('notification_retry_queue')) {
-    const nowISO = now.toISOString()
-    const rows = (await listConvexTable('notification_retry_queue', 10000) as ConvexImportedRecord[])
-      .map(normalizeRetryConvexRecord)
-      .filter((r) => r.status === 'pending' && String(r.next_retry_at ?? '') <= nowISO)
-      .sort((a, b) => String(a.next_retry_at ?? '').localeCompare(String(b.next_retry_at ?? '')))
-      .slice(0, safeLimit)
-    return rows as NotificationRetryRow[]
-  }
-
-  const { data, error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .select('*')
-    .eq('status', 'pending')
-    .lte('next_retry_at', now.toISOString())
-    .order('next_retry_at', { ascending: true })
-    .limit(safeLimit)
-
-  if (error) {
-    if (isMissingNotificationRetryQueueTable(error)) {
-      console.warn('[notification-retry] notification_retry_queue table is not installed; skipping retry processing')
-      return []
-    }
-
-    throw new Error(`Failed to fetch notification retries: ${error.message}`)
-  }
-
-  return (data || []) as NotificationRetryRow[]
+  const due = (await listNotificationRows(QUEUE))
+    .filter((row) => row.status === 'pending' && String(row.next_retry_at ?? '') <= now.toISOString())
+    .sort((a, b) => String(a.next_retry_at ?? '').localeCompare(String(b.next_retry_at ?? '')))
+  return due.slice(0, Math.max(1, Math.min(limit, 100))) as unknown as NotificationRetryRow[]
 }
 
-function isMissingNotificationRetryQueueTable(error: { code?: string; message?: string }) {
-  const message = error.message || ''
-  return (
-    error.code === '42P01' ||
-    error.code === 'PGRST205' ||
-    /notification_retry_queue|schema cache|relation .* does not exist|Could not find the table/i.test(message)
-  )
-}
-
+/** Before the message goes out, so it can not go out twice when what comes after fails */
 export async function markNotificationRetryProcessing(retryId: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .update({
-      status: 'processing',
-      last_attempt_at: new Date().toISOString(),
-    })
-    .eq('id', retryId)
-
-  if (error) {
-    throw new Error(`Failed to mark notification retry processing: ${error.message}`)
-  }
+  await patchNotificationRow(QUEUE, retryId, { status: 'processing', last_attempt_at: new Date().toISOString() })
 }
 
-export async function markNotificationRetrySucceeded(
+export async function markNotificationRetrySucceeded(retryId: string, update: RetryStateUpdate = {}): Promise<void> {
+  await patchNotificationRow(QUEUE, retryId, {
+    status: 'succeeded',
+    provider_message_id: update.providerMessageId || null,
+    error_message: null,
+    processed_at: new Date().toISOString(),
+  })
+}
+
+export async function rescheduleNotificationRetry(
   retryId: string,
-  update: RetryStateUpdate = {}
+  update: Required<Pick<RetryStateUpdate, 'retryCount' | 'nextRetryAt'>> & RetryStateUpdate
 ): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .update({
-      status: 'succeeded',
-      provider_message_id: update.providerMessageId || null,
-      error_message: null,
-      processed_at: new Date().toISOString(),
-    })
-    .eq('id', retryId)
-
-  if (error) {
-    throw new Error(`Failed to mark notification retry succeeded: ${error.message}`)
-  }
+  await patchNotificationRow(QUEUE, retryId, {
+    status: 'pending',
+    retry_count: update.retryCount,
+    next_retry_at: update.nextRetryAt.toISOString(),
+    error_message: update.errorMessage || null,
+    provider_message_id: update.providerMessageId || null,
+  })
 }
 
-export async function rescheduleNotificationRetry(retryId: string, update: Required<Pick<RetryStateUpdate, 'retryCount' | 'nextRetryAt'>> & RetryStateUpdate): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .update({
-      status: 'pending',
-      retry_count: update.retryCount,
-      next_retry_at: update.nextRetryAt.toISOString(),
-      error_message: update.errorMessage || null,
-      provider_message_id: update.providerMessageId || null,
-    })
-    .eq('id', retryId)
-
-  if (error) {
-    throw new Error(`Failed to reschedule notification retry: ${error.message}`)
-  }
-}
-
-export async function abandonNotificationRetry(retryId: string, update: Required<Pick<RetryStateUpdate, 'retryCount'>> & RetryStateUpdate): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from('notification_retry_queue')
-    .update({
-      status: 'abandoned',
-      retry_count: update.retryCount,
-      error_message: update.errorMessage || null,
-      provider_message_id: update.providerMessageId || null,
-      processed_at: new Date().toISOString(),
-    })
-    .eq('id', retryId)
-
-  if (error) {
-    throw new Error(`Failed to abandon notification retry: ${error.message}`)
-  }
+export async function abandonNotificationRetry(
+  retryId: string,
+  update: Required<Pick<RetryStateUpdate, 'retryCount'>> & RetryStateUpdate
+): Promise<void> {
+  await patchNotificationRow(QUEUE, retryId, {
+    status: 'abandoned',
+    retry_count: update.retryCount,
+    error_message: update.errorMessage || null,
+    provider_message_id: update.providerMessageId || null,
+    processed_at: new Date().toISOString(),
+  })
 }

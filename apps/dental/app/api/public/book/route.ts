@@ -248,9 +248,17 @@ async function logBookingEmailNotification(params: {
       console.error('Failed to log public booking email notification (convex):', convexError)
       return null
     }
-    // queueNotificationRetry writes notification_retry_queue via supabaseAdmin only
-    // (no Convex write path in the shared retry-queue lib); skip it on the convex-only
-    // path so the booking succeeds. The retry enqueue is a best-effort side-effect.
+    if (!params.success && isRetryableNotificationError(params.error)) {
+      await queueNotificationRetry({
+        clinicId: params.clinicId,
+        channel: 'email',
+        notificationId: id,
+        provider: 'resend',
+        reason: 'email_provider_failure',
+        errorMessage: params.error || null,
+        metadata: retryMetadata,
+      })
+    }
     return id
   }
 

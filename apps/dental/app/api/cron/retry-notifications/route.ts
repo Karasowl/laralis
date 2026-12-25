@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { requireCronAuth } from '@/lib/cron-auth'
 import {
   abandonNotificationRetry,
@@ -15,21 +14,10 @@ import {
 import { getQaNotificationMode, type QaNotificationMode } from '@/lib/notifications/qa'
 import { sendBookingConfirmation, sendConfirmationEmail, sendReminderEmail, type EmailResult } from '@/lib/email/service'
 import { sendSMSDeliveryAttempt, type SendSMSResult } from '@/lib/sms'
-import { getConvexDocumentByLegacyId, decodeConvexValue } from '@/lib/convex/server'
-import { shouldReturnConvexData } from '@/lib/data-backend'
+import { patchNotificationRow, readNotificationRow } from '@/lib/notifications/rows'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
-
-type ImportedRecord = Record<string, any>
-
-// Normalize a Convex notification row to the flat Supabase shape, decoding the
-// JSONB metadata (encoded keys) so readEmailRetryPayload sees retry_payload intact.
-function normalizeNotificationRecord(row: ImportedRecord | null | undefined): ImportedRecord | null {
-  if (!row) return null
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return { ...rest, metadata: decodeConvexValue(rest.metadata) }
-}
 
 type RetryAttemptResult = {
   success: boolean
@@ -163,26 +151,7 @@ async function processRetryAttempt(retry: NotificationRetryRow, mode: QaNotifica
 }
 
 async function processEmailRetry(retry: NotificationRetryRow, mode: QaNotificationMode): Promise<RetryAttemptResult> {
-  // Convex read branch (flag-gated, default Supabase). Lookup by id; email_notifications
-  // is keyed by id, so getConvexDocumentByLegacyId is the maybeSingle() equivalent.
-  let notification: ImportedRecord | null
-  if (shouldReturnConvexData('email_notifications')) {
-    notification = normalizeNotificationRecord(
-      await getConvexDocumentByLegacyId('email_notifications', retry.notification_id) as ImportedRecord | null
-    )
-  } else {
-    const { data, error } = await supabaseAdmin
-      .from('email_notifications')
-      .select('*')
-      .eq('id', retry.notification_id)
-      .maybeSingle()
-
-    if (error) {
-      return { success: false, error: error.message }
-    }
-    notification = data ?? null
-  }
-
+  const notification = await readNotificationRow('email_notifications', retry.notification_id)
   if (!notification) {
     return {
       success: false,
@@ -239,25 +208,7 @@ async function processEmailRetry(retry: NotificationRetryRow, mode: QaNotificati
 }
 
 async function processSmsRetry(retry: NotificationRetryRow, mode: QaNotificationMode): Promise<RetryAttemptResult> {
-  // Convex read branch (flag-gated, default Supabase). Lookup by id.
-  let notification: ImportedRecord | null
-  if (shouldReturnConvexData('sms_notifications')) {
-    notification = normalizeNotificationRecord(
-      await getConvexDocumentByLegacyId('sms_notifications', retry.notification_id) as ImportedRecord | null
-    )
-  } else {
-    const { data, error } = await supabaseAdmin
-      .from('sms_notifications')
-      .select('*')
-      .eq('id', retry.notification_id)
-      .maybeSingle()
-
-    if (error) {
-      return { success: false, error: error.message }
-    }
-    notification = data ?? null
-  }
-
+  const notification = await readNotificationRow('sms_notifications', retry.notification_id)
   if (!notification) {
     return {
       success: false,
@@ -304,47 +255,21 @@ async function processSmsRetry(retry: NotificationRetryRow, mode: QaNotification
 
 async function markNotificationSourceSent(retry: NotificationRetryRow, attempt: RetryAttemptResult): Promise<void> {
   const now = new Date().toISOString()
+  const sent = { sent_at: now, provider_message_id: attempt.messageId || null, error_message: null }
 
   if (retry.channel === 'email') {
-    const { error } = await supabaseAdmin
-      .from('email_notifications')
-      .update({
-        status: 'sent',
-        sent_at: now,
-        provider_message_id: attempt.messageId || null,
-        error_message: null,
-      })
-      .eq('id', retry.notification_id)
-
-    if (error) throw new Error(`Failed to mark email notification sent: ${error.message}`)
+    await patchNotificationRow('email_notifications', retry.notification_id, { status: 'sent', ...sent })
     return
   }
-
-  const { error } = await supabaseAdmin
-    .from('sms_notifications')
-    .update({
-      status: attempt.status === 'delivered' ? 'delivered' : 'sent',
-      sent_at: now,
-      delivered_at: attempt.status === 'delivered' ? now : null,
-      provider_message_id: attempt.messageId || null,
-      error_message: null,
-    })
-    .eq('id', retry.notification_id)
-
-  if (error) throw new Error(`Failed to mark SMS notification sent: ${error.message}`)
+  const isDelivered = attempt.status === 'delivered'
+  await patchNotificationRow('sms_notifications', retry.notification_id, {
+    status: isDelivered ? 'delivered' : 'sent',
+    delivered_at: isDelivered ? now : null,
+    ...sent,
+  })
 }
 
 async function markNotificationSourceFailed(retry: NotificationRetryRow, errorMessage: string): Promise<void> {
   const table = retry.channel === 'email' ? 'email_notifications' : 'sms_notifications'
-  const { error } = await supabaseAdmin
-    .from(table)
-    .update({
-      status: 'failed',
-      error_message: errorMessage,
-    })
-    .eq('id', retry.notification_id)
-
-  if (error) {
-    throw new Error(`Failed to mark ${retry.channel} notification failed: ${error.message}`)
-  }
+  await patchNotificationRow(table, retry.notification_id, { status: 'failed', error_message: errorMessage })
 }

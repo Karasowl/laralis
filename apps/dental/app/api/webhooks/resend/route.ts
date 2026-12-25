@@ -38,11 +38,18 @@ function verifyResendWebhookPayload(payload: string, request: NextRequest): unkn
 export async function POST(request: NextRequest) {
   const payload = await request.text()
 
+  let eventPayload: unknown
   try {
-    const eventPayload = isStageQaWebhookRequest(request)
+    eventPayload = isStageQaWebhookRequest(request)
       ? JSON.parse(payload)
       : verifyResendWebhookPayload(payload, request)
+  } catch (error) {
+    console.error('[webhooks/resend] Rejected webhook:', error)
+    const message = error instanceof Error ? error.message : 'Invalid webhook payload'
+    return NextResponse.json({ error: message }, { status: 403 })
+  }
 
+  try {
     const update = parseResendEmailWebhook(eventPayload)
     if (!update) {
       return NextResponse.json({ success: true, ignored: true })
@@ -59,7 +66,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('[webhooks/resend] Failed to process webhook:', error)
-    const message = error instanceof Error ? error.message : 'Invalid webhook payload'
-    return NextResponse.json({ error: message }, { status: 403 })
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

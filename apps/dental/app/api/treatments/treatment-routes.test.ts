@@ -28,7 +28,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({}) }))
 vi.mock('@/lib/google-calendar', () => ({}))
 vi.mock('@/lib/email/service', () => ({}))
 vi.mock('@/lib/sms/service', () => ({}))
-vi.mock('@/lib/notifications/qa', () => ({}))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('@/lib/notifications/qa', () => ({ getPushNotificationServiceForRequest: () => ({ sendNotificationToClinic: push }) }))
 vi.mock('@/lib/data-backend', () => ({
   shouldReturnConvexData: () => true,
   shouldUseConvexOnlyWritePath: () => true,
@@ -117,6 +118,7 @@ beforeEach(() => {
   for (const table of Object.keys(tables)) delete tables[table]
   missingPermissions = []
   beforePatch = beforeUpsert = async () => {}
+  push.mockReset().mockResolvedValue({ attempted: 1, sent: 1, failed: 0, skipped: 0 })
   convexPage = { data: [], pagination: { total: 0, truncated: false } }
   tables.patients = [
     { id: PATIENT, clinic_id: CLINIC, first_name: 'Ana', last_name: 'Ruiz' },
@@ -364,6 +366,29 @@ describe('creating a treatment', () => {
     await create({ request_id: FORM })
 
     expect(tables.scheduled_reminders).toHaveLength(1)
+  })
+
+  it('moves the reminder with the appointment, and drops it when it is cancelled', async () => {
+    tables.clinics = [{ id: CLINIC, notification_settings: { reminder_enabled: true } }]
+    await create({})
+    const [, { id }] = tables.treatments
+    expect(tables.scheduled_reminders).toMatchObject([{ status: 'pending', scheduled_for: '2026-06-19T18:00:00.000Z' }])
+
+    expect((await PUT(request('PUT', { treatment_date: '2026-06-25' }), on(id))).status).toBe(200)
+    expect(tables.scheduled_reminders).toMatchObject([{ status: 'pending', scheduled_for: '2026-06-24T18:00:00.000Z' }])
+
+    expect((await PUT(request('PUT', { status: 'cancelled', money_answer: 'credit', request_id: FORM }), on(id))).status).toBe(200)
+    expect(tables.scheduled_reminders).toMatchObject([{ status: 'cancelled' }])
+  })
+
+  it('tells the phones of the team once, and is saved even when that fails', async () => {
+    expect(await (await create({ request_id: FORM })).json()).toMatchObject({ pushSent: true })
+    await create({ request_id: FORM })
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(push.mock.calls[0][0]).toMatchObject({ clinicId: CLINIC, payload: { body: 'Limpieza para Ana Ruiz' } })
+
+    push.mockRejectedValue(new Error('no answer'))
+    expect((await create({ treatment_time: '15:00' })).status).toBe(200)
   })
 
   it('never writes over a treatment of another clinic', async () => {

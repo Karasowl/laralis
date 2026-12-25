@@ -1,15 +1,20 @@
 # Current Database Schema
 
-**Current Version:** v8
-**Date:** 2026-12-24
-**File:** [SCHEMA-v8-2026-12-24.md](schemas/SCHEMA-v8-2026-12-24.md)
-**Previous Version:** [v7 (2026-11-23)](schemas/SCHEMA-v7-2026-11-23.md)
+**Current Version:** v9
+**Date:** 2026-12-25
+**File:** [SCHEMA-v9-2026-12-25.md](schemas/SCHEMA-v9-2026-12-25.md)
+**Previous Version:** [v8 (2026-12-24)](schemas/SCHEMA-v8-2026-12-24.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v8
+## What's New in v9
+
+**Reminders that go out once** (Convex only, no migration):
+- `scheduled_reminders.status` has a new value, `processing`, and the table has `error_message` and `updated_at`.
+
+## What was New in v8
 
 **Optional fields that let a repeated or corrected operation end well** (Convex only, no migration):
 - New table `patient_credits`: the money that a patient has in favor, one row for each movement.
