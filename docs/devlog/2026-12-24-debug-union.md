@@ -101,8 +101,8 @@ Ismael contestó lo que tenía dos respuestas razonables (`tasks/2026-12-24-debu
   capacidad para Lara y los reportes, la meta visible para quien ve el punto de equilibrio, y la app en pie con la página traducida por el
   navegador o con el almacenamiento bloqueado.
 - Lo que toca datos y acceso de esa pasada tuvo su revisión aparte, sin cambios pedidos.
-- Tipos: 97 errores, ninguno nuevo. `main` tiene 187.
-- Textos: 5,699 claves, completas en español y en inglés.
+- Tipos: 91 errores, ninguno nuevo. `main` tiene 187.
+- Textos: 5,834 claves, completas en español y en inglés.
 - Pruebas cortas de cada zona: pasan.
 - Compila para producción. Entrada, registro, privacidad, términos y página no encontrada se abrieron a 360 y a 1280 px, sin texto cortado ni claves
   sin traducir, y una pantalla privada sin sesión lleva a la entrada.
