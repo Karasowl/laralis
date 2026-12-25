@@ -38,7 +38,8 @@ it('tells a new clinic what each step asks for, and why', async () => {
   state.missing = ['cost_per_min', 'supplies', 'service_recipe']
   await show(2)
 
-  expect(read()).toContain('Dinos cuántos días y horas abres. Con eso repartimos tus costos fijos y sabes cuánto te cuesta cada minuto de sillón.')
+  // The screen counts the steps first and then moves to the one that is missing
+  await waitFor(() => expect(read()).toContain('Dinos cuántos días y horas abres. Con eso repartimos tus costos fijos y sabes cuánto te cuesta cada minuto de sillón.'))
   expect(read()).toContain('Sin esto no podemos calcular tus precios.')
   expect(read()).not.toContain('Ir al Panel')
   fireEvent.click(button('Poner mi horario'))
