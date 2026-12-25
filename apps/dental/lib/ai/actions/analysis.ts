@@ -5,6 +5,7 @@
 import { DEFAULT_MIN_STOCK, stockStatus, type StockStatus } from '@/app/supplies/components/supply-row'
 import { sameDays } from '@/lib/calc/comparison'
 import { calculatePercentageChange, completedBilledRevenueCents } from '@/lib/calc/metrics'
+import type { OutsideLine } from '@/lib/calc/outside-lines'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { calcularPrecioFinal } from '@/lib/calc/tarifa'
 import { parseLocalDate } from '@/lib/date-utils'
@@ -210,7 +211,7 @@ export function suppliesToBuy(
   }
 }
 
-export type ComparedMetric = 'income' | 'expenses' | 'profit' | 'treatments' | 'patients_attended' | 'patients_new'
+export type ComparedMetric = 'income' | 'expenses' | 'unrecorded_outside' | 'profit' | 'treatments' | 'patients_attended' | 'patients_new'
 
 const METRICS: Record<NonNullable<ActionParams['compare_periods']['metrics']>[number], ComparedMetric[]> = {
   revenue: ['income'],
@@ -221,7 +222,7 @@ const METRICS: Record<NonNullable<ActionParams['compare_periods']['metrics']>[nu
 
 export function comparePeriods(
   params: ActionParams['compare_periods'],
-  rows: { treatments: Row[]; expenses: Row[] },
+  rows: { treatments: Row[]; expenses: Row[]; outside?: OutsideLine[] },
   today: string
 ) {
   const older = { from: params.period1_start, to: params.period1_end }
@@ -236,6 +237,7 @@ export function comparePeriods(
     return {
       income: totals.income_cents,
       expenses: totals.expenses_cents ?? 0,
+      unrecorded_outside: totals.unrecorded_outside_cents ?? 0,
       profit: totals.profit_cents ?? 0,
       treatments: totals.treatments.completed,
       patients_attended: totals.patients.attended,
@@ -244,13 +246,15 @@ export function comparePeriods(
   }
   const before = values(first)
   const after = values(second)
-  const all: ComparedMetric[] = ['income', 'expenses', 'profit', 'treatments', 'patients_attended', 'patients_new']
+  const all: ComparedMetric[] = ['income', 'expenses', 'unrecorded_outside', 'profit', 'treatments', 'patients_attended', 'patients_new']
 
   return {
     first,
     second,
     metrics: all
       .filter((metric) => !wanted || wanted.includes(metric))
+      // Without it the profit would not add up, and with nothing pending there is nothing to say
+      .filter((metric) => metric !== 'unrecorded_outside' || before[metric] > 0 || after[metric] > 0)
       .map((metric) => ({
         metric,
         before: before[metric],

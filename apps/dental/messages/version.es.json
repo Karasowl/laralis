@@ -15,6 +15,22 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_12_0": {
+        "date": "2026-12-25",
+        "title": "La ganancia ya resta lo que pagas a otros",
+        "added": [
+          "Al completar un tratamiento con laboratorio o especialista, la app te pregunta si ya lo pagaste y lo anota en Gastos con un toque.",
+          "Gastos muestra los pagos de laboratorio y especialistas que faltan por anotar, y los anotas todos juntos."
+        ],
+        "improved": [
+          "La Ganancia real siempre resta al laboratorio y a los especialistas de los tratamientos cobrados, aunque falte anotar el pago.",
+          "Un mismo pago ya no se cuenta para dos tratamientos ni para dos meses."
+        ],
+        "fixed": [
+          "En el teléfono, el botón del micrófono ya no tapa las cantidades mientras bajas por la pantalla.",
+          "En el calendario del mes se lee el nombre del paciente."
+        ]
+      },
       "v0_11_0": {
         "date": "2026-12-25",
         "title": "Todo dicho en palabras claras",

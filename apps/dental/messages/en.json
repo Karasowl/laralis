@@ -4826,7 +4826,7 @@
       "measure": "What to compare",
       "descriptions": {
         "collected": "What each service collected in the period",
-        "profit": "Profit from treatments: the price of each one minus what it should cost. It is not the Real profit above, which is what you collected minus the expenses you recorded.",
+        "profit": "Profit from treatments: the price of each one minus what it should cost. It is not the Real profit above, which is what you collected minus what you spent.",
         "count": "Completed treatments of each service in the period"
       },
       "emptyTexts": {
@@ -4868,7 +4868,7 @@
     },
     "earnings": {
       "title": "Real profit",
-      "help": "What you collected for the treatments of the period minus the expenses you recorded. A payment counts on the date of its treatment, even if it comes later, so it may not match the cash you have today.",
+      "help": "What you collected for the treatments of the period, minus your expenses and minus what the lab and the specialists charged for those treatments, even if you did not record it. A payment counts on the date of its treatment, even if it comes later, so it may not match the cash you have today.",
       "sentence": "You collected {collected} and recorded {spent} in expenses.",
       "keptOfHundred": "Out of every {hundred} you collected, you kept {kept}.",
       "spentMore": "You spent more than you collected.",
@@ -4883,13 +4883,15 @@
         },
         "outside": {
           "title": "{amount} of lab and specialist work is missing from your expenses",
-          "detail": "According to your services, these treatments cost {expected} in work done by someone else. Your expenses have {registered}. If you already paid the rest, record it so it is subtracted.",
+          "detail": "It belongs to treatments you already collected, so we already subtract it from your profit with the cost of your services. Record it to keep what you really paid.",
           "list": "See which work it is",
           "work": "{name} ({count})",
-          "action": "See expenses of these dates"
+          "action": "Record these payments"
         },
-        "estimate": "With everything recorded, your real profit would be about"
-      }
+        "estimate": "With those appointments completed, your real profit would be about",
+        "toWrite": "You have payments left to record"
+      },
+      "sentenceWithOutside": "You collected {collected}. We subtract {spent} in expenses and {outside} of lab and specialist work that is not recorded yet."
     },
     "priceCheck": {
       "title": "Is what you did enough to cover your costs?",
@@ -4915,17 +4917,16 @@
       "treatments": "Profit from treatments",
       "treatmentsNote": "The price of each treatment minus what it should cost: {calculated} of materials, lab, specialists and chair time.",
       "unregistered": "Costs that are not in Expenses",
-      "unregisteredNote": "The treatments subtract {calculated}, but Expenses only has {registered}. The real profit does not subtract what is not recorded.",
-      "outsideNote": "Lab and specialist work alone is missing {amount}.",
+      "unregisteredNote": "The treatments subtract {calculated}. The real profit only subtracts {spent}. The difference is costs that are not in Expenses.",
       "otherExpenses": "Expenses that do not belong to a treatment",
-      "otherExpensesNote": "You spent {registered}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
+      "otherExpensesNote": "The real profit subtracts {spent}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
       "receivable": "What you are still owed",
       "receivableNote": "The real profit only counts what you were already paid.",
       "real": "Real profit",
-      "realNote": "What you collected minus the expenses you recorded.",
-      "offsetNote": "The difference is smaller because Expenses also has payments that do not belong to a treatment, such as advertising.",
+      "realNote": "What you collected minus your expenses and the lab and specialist work.",
       "unrecordedPayment": "Marked as paid with less money written down",
-      "unrecordedPaymentNote": "Some treatments say Paid and have less written down than their price. If you were paid in full, correct the amount paid in Treatments."
+      "unrecordedPaymentNote": "Some treatments say Paid and have less written down than their price. If you were paid in full, correct the amount paid in Treatments.",
+      "spentWithOutside": "{registered} in expenses plus {outside} of lab and specialist work that is not recorded yet"
     },
     "campaignSpend": {
       "title": "Which campaign was each expense for?",

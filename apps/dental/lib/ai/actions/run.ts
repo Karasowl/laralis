@@ -1,6 +1,6 @@
 /** Prepares the card of an action, and carries out the one the person confirmed. */
 import type { ClinicDataLoader } from '../data-tools'
-import { loadCategories, loadCostInputs, loadPriceRows } from '../snapshot/sources'
+import { loadCategories, loadCostInputs, loadOutside, loadPriceRows } from '../snapshot/sources'
 import type { ActionParams, ActionType } from '../types'
 import * as analysis from './analysis'
 import type { ActionChange, ActionPreview } from './changes'
@@ -63,7 +63,8 @@ const ANALYSTS: { [A in ActionType]?: Analyst<A> } = {
   },
   compare_periods: async (params, { loader, today, text }) => {
     const [treatments, expenses] = await Promise.all([loader.rows('treatments'), loader.rows('expenses')])
-    return outcome(analysis.comparePeriods(params, { treatments, expenses }, today), reports.comparisonReport, text)
+    const outside = await loadOutside(loader, treatments, expenses)
+    return outcome(analysis.comparePeriods(params, { treatments, expenses, outside }, today), reports.comparisonReport, text)
   },
 }
 

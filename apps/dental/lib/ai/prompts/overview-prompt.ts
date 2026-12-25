@@ -36,7 +36,8 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
   if (sees.expenses) lines.push(row('Recorded expenses', (totals) => amount(totals.expenses_cents)))
   if (sees.finances && sees.expenses) {
     lines.push(
-      row('Profit, "Ganancia real" (income - expenses)', (totals) => amount(totals.profit_cents)),
+      row('Lab and specialists of the charged treatments that nobody wrote in the expenses', (totals) => amount(totals.unrecorded_outside_cents)),
+      row('Profit, "Ganancia real" (income - expenses - lab and specialists not written down)', (totals) => amount(totals.profit_cents)),
       row('Profit over income', (totals) => pct(totals.profit_margin_pct))
     )
   }

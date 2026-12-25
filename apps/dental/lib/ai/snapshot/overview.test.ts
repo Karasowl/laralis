@@ -64,13 +64,25 @@ describe('buildOverview', () => {
 })
 
 describe('buildOverviewPrompt', () => {
+  it('takes the specialist that nobody wrote down away from the profit, as the panel does', async () => {
+    const { treatments, supplies } = tables
+    tables.supplies = [{ id: 'i2', clinic_id: A, name: 'Endodoncia', portions: 1, price_cents: 50_000 }]
+    tables.service_supplies = [{ service_id: 's1', supply_id: 'i2', qty: 1 }]
+    tables.treatments = [{ ...treatments[0], variable_cost_cents: 50_000 }]
+    const prompt = await promptFor([])
+    Object.assign(tables, { treatments, supplies, service_supplies: [] })
+    expect(prompt).toContain('| Lab and specialists of the charged treatments that nobody wrote in the expenses | $500.00 |')
+    // 1,111 - 222 - 500
+    expect(prompt).toContain('not written down) | $389.00 |')
+  })
+
   it('gives the owner the numbers of the panel', async () => {
     const prompt = await promptFor([])
     expect(prompt).toContain('| Income (money received, by treatment date) | $1,111.00 | $0.00 | $0.00 | $1,111.00 |')
     // The panel compares the month that goes halfway with these days, so she does too
     expect(prompt).toContain('| Dates | 2026-12-01 to 2026-12-31 | 2026-11-01 to 2026-11-23 | 2026-11-01 to 2026-11-30 |')
     expect(prompt).toContain('| Recorded expenses | $222.00 |')
-    expect(prompt).toContain('| Profit, "Ganancia real" (income - expenses) | $889.00 |')
+    expect(prompt).toContain('| Profit, "Ganancia real" (income - expenses - lab and specialists not written down) | $889.00 |')
     // Names that are no longer in any screen
     expect(prompt).not.toMatch(/Utilidad/)
     // Fixed costs $3,333 + depreciation $444.40

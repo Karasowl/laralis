@@ -610,6 +610,18 @@ describe('editing a treatment', () => {
   })
 })
 
+describe('what was paid to the specialist of a treatment', () => {
+  it('goes to the day that the treatment is moved to, unless somebody chose another one', async () => {
+    const paid = (id: string, treatment: string, date: string) =>
+      ({ id, clinic_id: CLINIC, related_treatment_id: treatment, expense_date: date, amount_cents: 100 })
+    tables.treatments = [appointment('done', { status: 'completed', treatment_date: '2026-06-01' })]
+    tables.expenses = [paid('same', 'done', '2026-06-01'), paid('chosen', 'done', '2026-06-05'), paid('other', 'another', '2026-06-01')]
+
+    expect((await PUT(request('PUT', { treatment_date: '2026-05-31' }), on('done'))).status).toBe(200)
+    expect(tables.expenses.map((row) => row.expense_date)).toEqual(['2026-05-31', '2026-06-05', '2026-06-01'])
+  })
+})
+
 describe('the prescription of a treatment that turns out to be of somebody else', () => {
   const prescription = (id: string, extra: Row = {}): Row =>
     ({ id, clinic_id: CLINIC, patient_id: PATIENT, treatment_id: 'booked', prescription_number: `2026-${id}`, status: 'active', ...extra })

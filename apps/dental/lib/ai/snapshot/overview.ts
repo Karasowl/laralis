@@ -11,7 +11,7 @@ import { breakEven, type BreakEven } from './break-even'
 import { capacityIn, type Capacity } from './capacity'
 import { lastDays, monthRange, periodTotals, previousMonth, type DateRange, type PeriodTotals } from './period-totals'
 import { dayOf, type Row } from './rows'
-import { loadCategories, loadCostInputs, loadRecipes } from './sources'
+import { loadCategories, loadCostInputs, loadOutside, loadRecipes } from './sources'
 import {
   assetDepreciation,
   clinicSchedule,
@@ -126,7 +126,10 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
     loadCostInputs(loader),
     savesExpenses && acts ? loadCategories(loader.clinicId) : undefined,
   ])
-  const recipes = seesServices ? await loadRecipes(services) : []
+  const [recipes, outside] = await Promise.all([
+    seesServices ? loadRecipes(services) : [],
+    finances && expenseRows ? loadOutside(loader, treatments, expenseRows) : [],
+  ])
   const serviceNames = new Map(services.map((row) => [String(row.id), nameOf(row)]))
   const patientNames = new Map(
     (patients ?? []).map((row) => [String(row.id), [row.first_name, row.last_name].filter(Boolean).join(' ')])
@@ -141,7 +144,7 @@ export async function buildOverview(loader: ClinicDataLoader, today: string): Pr
   const lastMonth = previousMonth(today)
   const recent = lastDays(today, 30)
   const sees = { finances, expenses, treatments: seesTreatments, patients: seesPatients }
-  const totals = (range: DateRange) => visible(periodTotals({ treatments: named, expenses: expenseRows }, range, today), sees)
+  const totals = (range: DateRange) => visible(periodTotals({ treatments: named, expenses: expenseRows, outside }, range, today), sees)
   const fixed = monthlyFixedCosts(costs)
   // The same warnings as the Supplies screen
   const suppliesWith = (status: StockStatus) =>

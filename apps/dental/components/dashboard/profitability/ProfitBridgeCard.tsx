@@ -17,31 +17,30 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
   const t = useTranslations('dashboardComponents.profitBridge')
   const { format } = usePanelCurrency()
 
+  const expenses = profit.costs.expenses_cents
+  const missingOutside = profit.outside_work.missing_cents
   const bridge = bridgeToRealProfit({
     treatmentsProfitCents,
     billedCents: profit.billed_revenue_cents,
     collectedCents: profit.revenue_cents,
     owedCents: profit.accounts_receivable_cents,
-    expensesCents: profit.costs.expenses_cents,
+    spentCents: expenses + missingOutside,
   })
   if (bridge.real_profit_cents === bridge.treatments_profit_cents) return null
 
   const isUnregistered = bridge.unregistered_cents > 0
-  const missingOutside = isUnregistered ? profit.outside_work.missing_cents : 0
   const amounts = {
     calculated: format(bridge.calculated_costs_cents),
-    registered: format(profit.costs.expenses_cents),
+    spent: missingOutside > 0
+      ? t('spentWithOutside', { registered: format(expenses), outside: format(missingOutside) })
+      : format(expenses),
   }
   const steps = [
     { key: 'treatments', cents: bridge.treatments_profit_cents, note: t('treatmentsNote', amounts) },
     {
       key: isUnregistered ? 'unregistered' : 'otherExpenses',
       cents: bridge.unregistered_cents,
-      note: [
-        t(isUnregistered ? 'unregisteredNote' : 'otherExpensesNote', amounts),
-        missingOutside > 0 && t('outsideNote', { amount: format(missingOutside) }),
-        isUnregistered && missingOutside > bridge.unregistered_cents && t('offsetNote'),
-      ].filter(Boolean).join(' '),
+      note: t(isUnregistered ? 'unregisteredNote' : 'otherExpensesNote', amounts),
     },
     { key: 'receivable', cents: -bridge.receivable_cents, note: t('receivableNote') },
     { key: 'unrecordedPayment', cents: -bridge.unrecorded_payment_cents, note: t('unrecordedPaymentNote') },

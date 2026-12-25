@@ -106,7 +106,7 @@ export function suppliesReport(data: ReturnType<typeof suppliesToBuy>, text: Act
 
 export function comparisonReport(data: ReturnType<typeof comparePeriods>, text: ActionText): string {
   const { t, money, locale } = text
-  const isMoney = (metric: string) => ['income', 'expenses', 'profit'].includes(metric)
+  const isMoney = (metric: string) => ['income', 'expenses', 'unrecorded_outside', 'profit'].includes(metric)
   const range = (period: Range) => t('results.compare.range', days(period, text))
   return [
     `**${t('results.compare.title', { first: range(data.first), second: range(data.second) })}**`,

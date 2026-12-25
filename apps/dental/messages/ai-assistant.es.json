@@ -443,6 +443,7 @@
         "expenses": "Gastos",
         "profit": "Ganancia real",
         "treatments": "Tratamientos completados",
+        "unrecorded_outside": "Laboratorio y especialistas sin anotar",
         "patients_attended": "Pacientes atendidos",
         "patients_new": "Pacientes nuevos"
       },

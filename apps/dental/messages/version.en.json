@@ -15,6 +15,22 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_12_0": {
+        "date": "2026-12-25",
+        "title": "The profit now subtracts what you pay to others",
+        "added": [
+          "When you complete a treatment with a lab or a specialist, the app asks if you already paid for it and records it in Expenses with one tap.",
+          "Expenses shows the lab and specialist payments that are not recorded yet, and you record them all together."
+        ],
+        "improved": [
+          "Real profit always subtracts the lab and the specialists of the treatments you collected, even if the payment is not recorded yet.",
+          "One payment is no longer counted for two treatments or for two months."
+        ],
+        "fixed": [
+          "On the phone, the microphone button no longer covers the amounts while you scroll down.",
+          "The month calendar shows the name of the patient."
+        ]
+      },
       "v0_11_0": {
         "date": "2026-12-25",
         "title": "Everything in plain words",

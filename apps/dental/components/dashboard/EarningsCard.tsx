@@ -54,14 +54,15 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
 
   const { revenue_cents: collected, costs, profits, open_appointments: open, outside_work: outside } = data
   const profit = profits.real_profit_cents
-  const hasMovement = collected !== 0 || costs.expenses_cents !== 0
+  const hasMovement = collected !== 0 || costs.expenses_cents !== 0 || outside.missing_cents !== 0
   // Only the appointments that went by are counted, so the list ends yesterday
   const yesterday = dayBefore(toClinicDateISO())
   const lastOpenDay = range.to < yesterday ? range.to : yesterday
-  const isIncomplete = open.count > 0 || outside.missing_cents > 0
+  const missing = outside.missing_cents
+  const isIncomplete = open.count > 0 || missing > 0
   const complete = estimateCompleteProfitCents(profit, {
     collectedCents: open.collected_cents,
-    missingExpensesCents: outside.missing_cents,
+    outsideCents: open.outside_cents,
   })
 
   return (
@@ -79,7 +80,9 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
           <p className="mt-1 text-sm text-muted-foreground sm:text-base">
             {!hasMovement
               ? t('noMovement')
-              : t('sentence', { collected: format(collected), spent: format(costs.expenses_cents) })}
+              : t(missing > 0 ? 'sentenceWithOutside' : 'sentence', {
+                collected: format(collected), spent: format(costs.expenses_cents), outside: format(missing),
+              })}
             {collected > 0 && ` ${profit >= 0
               ? t('keptOfHundred', { kept: format(Math.round((profit / collected) * 10_000)), hundred: format(10_000) })
               : t('spentMore')}`}
@@ -88,7 +91,8 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
 
         {isIncomplete && (
           <section className={cn('rounded-lg border px-4 pb-4 pt-3', NOTE_TONES.warning)}>
-            <h3 className="font-semibold">{t('missing.title')}</h3>
+            {/* What nobody wrote down is already out of the number, and only an open appointment can move it */}
+            <h3 className="font-semibold">{t(open.count > 0 ? 'missing.title' : 'missing.toWrite')}</h3>
             <ul className="divide-y divide-amber-200 dark:divide-amber-900">
               {open.count > 0 && (
                 <MissingPiece
@@ -104,21 +108,16 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
                     : t('missing.open.unpaid')}
                 </MissingPiece>
               )}
-              {outside.missing_cents > 0 && (
+              {missing > 0 && (
                 <MissingPiece
                   icon={Stethoscope}
-                  title={t('missing.outside.title', { amount: format(outside.missing_cents) })}
+                  title={t('missing.outside.title', { amount: format(missing) })}
                   link={canOpen.expenses ? {
-                      href: `/expenses?from=${range.from}&to=${range.to}`,
+                      href: `/expenses?from=${range.from}&to=${range.to}&pending=outside`,
                       label: t('missing.outside.action'),
                     } : null}
                 >
-                  <p>
-                    {t('missing.outside.detail', {
-                      expected: format(outside.expected_cents),
-                      registered: format(outside.registered_cents),
-                    })}
-                  </p>
+                  <p>{t('missing.outside.detail')}</p>
                   <details className="mt-1">
                     <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4 [@media(pointer:fine)]:min-h-0">
                       {t('missing.outside.list')}

@@ -275,6 +275,30 @@
       "quantityTooLarge": "The quantity is too large.",
       "recurrenceRequired": "Choose how often it repeats.",
       "sharesOverAmount": "You already shared more than that among your campaigns. Choose a single campaign here, or first lower the parts in the Dashboard, on the Advertising tab, with the button Review what each campaign spent."
+    },
+    "outsideWork": {
+      "question": "{count, plural, one {Did you already pay for this work?} other {Did you already pay for this work?}}",
+      "questionHint": "A lab or a specialist did it. Write what you paid and it goes to Expenses with the date of the treatment.",
+      "yes": "{count, plural, =0 {Record the expense} one {Yes, record the expense} other {Yes, record # expenses}}",
+      "notYet": "Not yet",
+      "listTitle": "Lab and specialist payments not recorded",
+      "listHint": "They belong to treatments you already collected. Check how much you paid for each one and record them together. Each expense keeps the date of its treatment.",
+      "save": "{count, plural, =0 {Record} one {Record # expense} other {Record # expenses}}",
+      "later": "Not now",
+      "all": "All ({count})",
+      "total": "Total {amount}",
+      "before": "Expenses already has {amount} of this work.",
+      "amountOf": "How much you paid for {name}",
+      "amountRequired": "Write how much you paid, or 0 if you paid nothing.",
+      "chooseOne": "Select at least one.",
+      "zeroHint": "If you did not have to pay for one, write 0. The ones you do not select stay in the list.",
+      "noticeTitle": "{amount} of lab and specialist work is not recorded",
+      "noticeHint": "{count, plural, one {It is # job of a treatment you already collected.} other {They are # jobs of treatments you already collected.}} Your real profit already subtracts them with the cost of your services. Recording them keeps what you really paid.",
+      "open": "See the list and record them",
+      "saved": "{count, plural, one {# expense was recorded} other {# expenses were recorded}} for {amount}.",
+      "alreadySaved": "{count, plural, one {# payment was already in Expenses and did not change. If the amount is different, correct it there.} other {# payments were already in Expenses and did not change. If an amount is different, correct it there.}}",
+      "saveError": "The payments could not be recorded. Check your connection and try again.",
+      "gone": "{count, plural, one {# was not recorded because its treatment is no longer completed.} other {# were not recorded because their treatments are no longer completed.}}"
     }
   }
 }

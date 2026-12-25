@@ -10,6 +10,7 @@ import { usePermissions } from '@/hooks/use-permissions'
 import type { Permission } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import type { LaraClinic } from './types'
+import { useReadingDown } from './use-reading-down'
 
 type Mode = 'entry' | 'query'
 
@@ -46,6 +47,7 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
   const [expanded, setExpanded] = useState(false)
   const [mode, setMode] = useState<Mode | null>(null)
   const [loading, setLoading] = useState(false)
+  const isReadingDown = useReadingDown()
   /** The ones already loaded. They stay mounted, so closing them loses nothing */
   const [windows, setWindows] = useState<Partial<Record<Mode, AssistantWindow>>>({})
 
@@ -105,7 +107,11 @@ function Launcher({ clinic }: { clinic: LaraClinic }) {
     <>
       <div
         ref={menu}
-        className="no-print pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-3 sm:right-6"
+        className={cn(
+          'no-print pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-3 transition-transform duration-200 motion-reduce:transition-none sm:right-6',
+          // On a phone it covers the amounts, which are on the right. Focus brings it back for the keyboard
+          isReadingDown && !expanded && !loading && 'max-sm:translate-y-[calc(100%+3rem)] max-sm:focus-within:translate-y-0'
+        )}
       >
         {expanded && (
           <div id="lara-menu" className="pointer-events-auto flex flex-col items-end gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">

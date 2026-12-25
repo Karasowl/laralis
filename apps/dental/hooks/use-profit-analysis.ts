@@ -13,7 +13,7 @@ export interface ProfitCosts {
 }
 
 export interface ProfitMetrics {
-  // NEW: Real profit based on registered expenses
+  // Collected minus the registered expenses and the lab and specialists that nobody registered
   real_profit_cents: number
   real_margin_pct: number
   // Theoretical profit (if you spent exactly what you configured)
@@ -41,9 +41,9 @@ export interface ProfitAnalysisData {
   accounts_receivable_cents: number
   costs: ProfitCosts
   profits: ProfitMetrics
-  /** Appointments of the period that went by and are still open. */
-  open_appointments: OpenAppointments
-  /** Lab and specialists of the treatments, next to what is registered for them. */
+  /** Appointments of the period that went by and are still open, and the lab and specialists that they take. */
+  open_appointments: OpenAppointments & { outside_cents: number }
+  /** Lab and specialists of the charged treatments. What is missing is already out of the real profit. */
   outside_work: OutsideWorkSummary
   benchmarks: ProfitBenchmarks
   period: {

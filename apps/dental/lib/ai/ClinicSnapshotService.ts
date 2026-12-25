@@ -16,7 +16,7 @@ import { EXPORT_SCHEMA } from './snapshot/export-schema'
 import { inRange, lastDays, periodTotals, type DateRange } from './snapshot/period-totals'
 import { cents, dayOf, round2, type Row } from './snapshot/rows'
 import { assetDepreciation, clinicSchedule, monthlyFixedCosts, serviceCosts } from './snapshot/service-costs'
-import { loadCostInputs, loadRecipes } from './snapshot/sources'
+import { loadCostInputs, loadOutside, loadRecipes } from './snapshot/sources'
 
 interface SnapshotOptions {
   /** Days back, today included */
@@ -121,9 +121,13 @@ export class ClinicSnapshotService {
       ),
     ])
     const [treatments, patients, services, supplies, expenses, leads, conversations] = tables
-    const [recipes, messages] = await Promise.all([loadRecipes(services), loadMessages(supabase, conversations, range)])
+    const [recipes, messages, outside] = await Promise.all([
+      loadRecipes(services),
+      loadMessages(supabase, conversations, range),
+      loadOutside(loader, treatments, expenses),
+    ])
 
-    const totals = periodTotals({ treatments, expenses }, range, today)
+    const totals = periodTotals({ treatments, expenses, outside }, range, today)
     const even = breakEven({ treatments, ...costs }, today)
     const schedule = clinicSchedule(costs.timeSettings)
     const fixed = monthlyFixedCosts(costs)
