@@ -15,6 +15,13 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_9_3": {
+        "date": "2026-12-24",
+        "title": "Sin archivos de respaldo sueltos",
+        "fixed": [
+          "Los archivos de respaldos antiguos que ya no salían en la pantalla de Respaldos también se borran."
+        ]
+      },
       "v0_9_2": {
         "date": "2026-12-25",
         "title": "Recordatorios a su hora",

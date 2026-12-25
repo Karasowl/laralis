@@ -1,6 +1,6 @@
 # Borrar los respaldos de más de 30 días
 
-TASK-20261225-old-backups. Versión 0.9.1.
+TASK-20261225-old-backups. Versiones 0.9.1 y 0.9.3.
 
 ## Contexto y problema
 
@@ -38,3 +38,19 @@ Hasta la 0.8.1, la limpieza buscaba los respaldos vencidos en Supabase, que ya n
 
 Lo borrado no se recupera. Revertir el commit solo evita que se borren más. No cambia nada en `convex/`, así que no hay que
 publicar Convex.
+
+## Cómo salió, y los archivos sueltos (0.9.3)
+
+La primera noche se borraron 816 respaldos en unos 4 minutos y quedaron 122, todos con su archivo. Las filas de pacientes,
+tratamientos, gastos y servicios no cambiaron.
+
+Quedaron 35 archivos de mayo y junio sin fila en `clinic_snapshots`. La limpieza parte de las filas, así que nunca los vería.
+Ismael aceptó borrarlos también:
+
+- `deleteLooseBackupFiles` recorre `storage_objects` y borra los archivos de respaldo de más de 30 días que no tienen fila. Corre al
+  final de la misma tarea.
+- Pregunta por la fila de cada archivo, una por una. Comparar contra una lista que llegara cortada haría pasar por sueltos archivos
+  buenos.
+- Espera 30 días porque un respaldo guarda primero su archivo y después su fila.
+- No corre la noche en que falló un respaldo o una limpieza.
+- No toca los `manifest.json`, otros buckets ni un archivo sin fecha.

@@ -37,6 +37,7 @@ type Actor = Pick<ExportOptions, 'userId' | 'userEmail'>
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 export const backupPath = (clinicId: string, snapshotId: string) => `${clinicId}/snapshots/${snapshotId}.json.gz`
+const BACKUP_FILE = /^[^/]+\/snapshots\/([^/]+)\.json\.gz$/
 
 async function readClinic(clinicId: string): Promise<StoredRow> {
   const clinic = await getConvexDocumentByLegacyId('clinics', clinicId)
@@ -254,4 +255,26 @@ export async function deleteExpiredBackups(clinicId: string, now = Date.now()): 
   // The Convex client sends the writes one by one, so there is nothing to win by asking for several at once.
   for (const snapshot of expired) await deleteBackup(snapshot)
   return expired.length
+}
+
+/**
+ * Deletes the backup files that lost their row. No screen shows them and nobody can restore them, but
+ * they hold the data of the patients. Returns how many. They wait 30 days too: a backup saves its file
+ * before its row, so a file from today without one may be a backup in progress.
+ */
+export async function deleteLooseBackupFiles(now = Date.now()): Promise<number> {
+  const files = (await listConvexTable('storage_objects')) as Array<Record<string, unknown>>
+  let deleted = 0
+  for (const file of files) {
+    const path = String(file.path)
+    const snapshotId = path.match(BACKUP_FILE)?.[1]
+    const savedAt = Date.parse(String(file.convex_created_at))
+    const isOld = Number.isFinite(savedAt) && now - savedAt > retentionDays * DAY_MS
+    if (file.bucket !== bucketName || !snapshotId || !isOld) continue
+    // Asked one by one and not compared with a list: a list cut short would make good files look loose.
+    if (await getConvexDocumentByLegacyId('clinic_snapshots', snapshotId)) continue
+    await deleteConvexStorageObject(bucketName, path)
+    deleted += 1
+  }
+  return deleted
 }
