@@ -80,14 +80,13 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                       dataKey="id"
                       width={104}
                       interval={0}
-                      // It is cut where it no longer fits, and the bubble has the whole name
+                      // Two lines, because in one every name that starts with "Campaign" looks the same
                       tick={({ x, y, payload }) => (
                         <Text
                           x={x}
                           y={y}
                           width={x}
-                          maxLines={1}
-                          breakAll
+                          maxLines={2}
                           textAnchor="end"
                           verticalAnchor="middle"
                           fill={AXIS_TICK.fill}
