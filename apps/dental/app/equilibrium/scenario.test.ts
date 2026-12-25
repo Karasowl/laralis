@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { summarizeMonthlyGoal } from '@/components/dashboard/panel/monthly-goal'
-import { baseScenario, evaluateScenario, isSameScenario, parseScenarioForm, scenarioToForm } from './scenario'
+import {
+  baseScenario, evaluateScenario, isSameScenario, parseScenarioForm, scenarioToForm, withoutZeroCents,
+} from './scenario'
 
 // $40,000 of fixed costs with 20% of variable cost: the break-even point is $50,000
 const data = {
   fixedCostsCents: 4_000_000,
   variableCostPercentage: 20,
-  safetyMarginPercentage: 20,
+  safetyMarginPercentage: 0,
   workDays: 20,
   workedDays: 10,
   remainingWorkDays: 10,
@@ -15,16 +17,33 @@ const data = {
 const INCOME = 3_000_000
 
 describe('evaluateScenario', () => {
-  it('uses the safety margin while the clinic has no goal', () => {
+  it('measures against the costs while the clinic has no goal', () => {
     const result = evaluateScenario(data, INCOME, baseScenario(data, null))
     expect(result).toMatchObject({
       breakEvenRevenueCents: 5_000_000,
+      monthlyTargetCents: 5_000_000,
+      dailyTargetCents: 250_000,
+      safetyMarginCents: 0,
+      revenueGapCents: 2_000_000,
+      breakEvenGapCents: 2_000_000,
+      daysToTarget: 7,
+      targetSource: 'breakEven',
+    })
+  })
+
+  it('only asks for something extra when the person tries it', () => {
+    const extra = { ...baseScenario(data, null), safetyMarginPercentage: 20 }
+    expect(evaluateScenario(data, INCOME, extra)).toMatchObject({
       monthlyTargetCents: 6_000_000,
-      dailyTargetCents: 300_000,
-      revenueGapCents: 3_000_000,
-      daysToTarget: 10,
+      safetyMarginCents: 1_000_000,
       targetSource: 'margin',
     })
+  })
+
+  it('tells the costs of the month from the goal', () => {
+    const goal = baseScenario(data, 9_000_000)
+    expect(evaluateScenario(data, INCOME, goal)).toMatchObject({ breakEvenGapCents: 2_000_000, revenueGapCents: 6_000_000 })
+    expect(evaluateScenario(data, 5_500_000, goal)).toMatchObject({ breakEvenGapCents: 0, revenueGapCents: 3_500_000 })
   })
 
   it('uses the goal that the clinic saved', () => {
@@ -57,7 +76,7 @@ describe('evaluateScenario', () => {
 
   it('has no pace to project while nothing was collected', () => {
     const result = evaluateScenario(data, 0, baseScenario(data, null))
-    expect(result).toMatchObject({ status: 'pending', daysToTarget: null, dailyNeededCents: 600_000 })
+    expect(result).toMatchObject({ status: 'pending', daysToTarget: null, dailyNeededCents: 500_000 })
   })
 
   it('gives the same days as the panel for the same month', () => {
@@ -76,10 +95,10 @@ describe('evaluateScenario', () => {
 
   it('counts the days left with the simulated ones', () => {
     const base = baseScenario(data, null)
-    expect(evaluateScenario(data, INCOME, base)).toMatchObject({ daysToTarget: 10, remainingWorkingDays: 10 })
+    expect(evaluateScenario(data, INCOME, base)).toMatchObject({ daysToTarget: 7, remainingWorkingDays: 10 })
     // Half of a month of 5 days went by, three of them at $10,000 a day
     expect(evaluateScenario(data, INCOME, { ...base, workDays: 5 })).toMatchObject({
-      daysToTarget: 3,
+      daysToTarget: 2,
       remainingWorkingDays: 2,
     })
   })
@@ -95,7 +114,7 @@ describe('evaluateScenario', () => {
     expect(evaluateScenario(data, 18_000_000, baseScenario(data, null))).toMatchObject({
       status: 'reached',
       revenueGapCents: 0,
-      progressPercentage: 300,
+      progressPercentage: 360,
     })
   })
 })
@@ -134,5 +153,12 @@ describe('parseScenarioForm', () => {
   it('takes an empty goal as no goal and keeps the cents exact', () => {
     expect(parseScenarioForm({ ...form, manualMonthlyTarget: '' }, base).scenario?.manualTargetCents).toBe(0)
     expect(parseScenarioForm({ ...form, manualMonthlyTarget: '1999.99' }, base).scenario?.manualTargetCents).toBe(199_999)
+  })
+})
+
+describe('withoutZeroCents', () => {
+  it('drops the cents that say nothing, in every way of writing money', () => {
+    expect(['$100.00', '$65.00', '$4.40', '$1,000.00', 'S/ 100.00', '100,00 €', '$0.00'].map(withoutZeroCents))
+      .toEqual(['$100', '$65', '$4.40', '$1,000', 'S/ 100', '100 €', '$0'])
   })
 })

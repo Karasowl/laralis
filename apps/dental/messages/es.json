@@ -212,7 +212,7 @@
     "profile": "Perfil",
     "logout": "Cerrar Sesión",
     "equilibrium": "Punto de Equilibrio",
-    "assets": "Activos",
+    "assets": "Aparatos y mobiliario",
     "fixedCosts": "Costos fijos",
     "tariffs": "Tarifas",
     "time": "Tiempo",
@@ -222,9 +222,8 @@
     "setup": "Configuración inicial",
     "finance": "Finanzas",
     "fixed_costs": "Costos Fijos",
-    "configuration": "Configuración",
     "administration": "Administración",
-    "billing": "Facturación",
+    "billing": "Tu plan de Laralis",
     "help": "Ayuda",
     "user": "Usuario",
     "cancel_setup": "Cancelar configuración",
@@ -246,7 +245,8 @@
       "description": "Se perderá lo que escribiste y todavía no has guardado.",
       "confirm": "Cambiar sin guardar",
       "keep": "Seguir aquí"
-    }
+    },
+    "yourCosts": "Tus costos"
   },
   "inbox": {
     "title": "Bandeja de entrada",
@@ -372,16 +372,11 @@
       "title": "Configuración inicial",
       "subtitle": "Te guiamos paso a paso para que tus precios reflejen la realidad de tu clínica."
     },
-    "loading": {
-      "message": "Cargando configuración...",
-      "subtitle": "Un momento, estamos preparando todo para ti."
-    },
     "progress": {
-      "title": "Progreso general",
       "description": "Avanza a tu ritmo. Puedes volver a un paso cuando quieras para ajustar datos.",
       "badge": {
         "complete": "¡Lista completa!",
-        "incomplete": "Seguimos afinando detalles"
+        "incomplete": "Faltan pasos"
       },
       "count": "{completed} de {total} pasos listos",
       "label": "Tu avance",
@@ -390,12 +385,7 @@
       "refreshing": "Verificando..."
     },
     "stepper": {
-      "step": "Paso {index}",
-      "status": {
-        "done": "Completado",
-        "inProgress": "En curso",
-        "pending": "Pendiente"
-      }
+      "step": "Paso {index}"
     },
     "currentStep": {
       "label": "Paso {index} de {total}",
@@ -403,63 +393,20 @@
       "inProgress": "En progreso"
     },
     "withoutEquipment": {
-      "hint": "¿Rentas el equipo, o ya lo tiene el lugar donde atiendes? Sigue sin registrar activos. Cuando compres uno, agrégalo en Activos.",
-      "action": "No tengo equipo propio"
+      "hint": "¿Rentas los aparatos, o ya los tiene el lugar donde atiendes? Sigue sin anotar ninguno. Cuando compres uno, agrégalo en Aparatos y mobiliario.",
+      "action": "No tengo aparatos propios"
     },
     "withoutSupplies": "Si tus servicios no gastan materiales, pasa al paso siguiente. Puedes agregar insumos cuando los necesites.",
     "primaryPanel": {
-      "title": "Acción principal",
-      "description": "Prioriza la acción principal y refresca cuando termines para marcar este paso como completo.",
       "refresh": "Actualizar estado",
       "refreshing": "Verificando..."
     },
-    "guide": {
-      "title": "Puntos clave",
-      "description": "Antes de continuar, verifica que estos puntos estén cubiertos."
-    },
-    "reflection": {
-      "summary": "Comprueba tu comprensión",
-      "acknowledge": "Sí, lo tengo claro",
-      "acknowledged": "¡Entendido!",
-      "openModule": "Revisar en la herramienta"
-    },
     "navigation": {
-      "previous": "Paso anterior ({index})",
-      "next": "Siguiente paso ({index})",
-      "previousShort": "Paso anterior",
       "nextShort": "Paso siguiente",
-      "caption": "Paso {index} de {total}",
       "locked": "Completa el paso actual para continuar.",
       "completeDisabled": "Completa todos los pasos para finalizar",
-      "completeReady": "Listo, ir al panel",
+      "completeReady": "Ir al Panel",
       "completing": "Finalizando..."
-    },
-    "nextSection": {
-      "title": "¿Qué sigue?",
-      "description": "Con la base financiera lista, enfócate en atender pacientes y medir resultados. Estas acciones te ayudan a aprovechar lo que acabas de configurar.",
-      "cards": {
-        "patients": {
-          "title": "Crea a tu primer paciente",
-          "description": "Guarda historial, preferencias y tratamientos activos en un solo lugar.",
-          "cta": "Abrir pacientes"
-        },
-        "treatments": {
-          "title": "Diseña un tratamiento",
-          "description": "Combina servicios y receta, asigna tiempos y calcula márgenes al instante.",
-          "cta": "Crear tratamiento"
-        },
-        "services": {
-          "title": "Comparte tu catálogo",
-          "description": "Usa las tarifas finales para armar paquetes promocionales y comunicar precios.",
-          "cta": "Ver servicios"
-        }
-      },
-      "cta": {
-        "patient": "Crear paciente",
-        "treatment": "Crear tratamiento",
-        "finish": "Completar la configuración y abrir el panel"
-      },
-      "note": "Cuando todos los pasos estén en verde podrás finalizar la configuración. Siempre puedes volver a editar cualquier dato."
     },
     "toasts": {
       "checkError": "No pudimos verificar tu avance. Intenta de nuevo en unos segundos.",
@@ -469,101 +416,39 @@
     },
     "steps": {
       "depreciation": {
-        "title": "Depreciación de equipos",
-        "caption": "Registra los activos que usas para cada tratamiento.",
-        "description": "Define cuánto vale cada equipo por mes para que el costo real se reparta de forma justa entre tus servicios.",
-        "points": {
-          "0": "Crea un activo por cada equipo o herramienta relevante.",
-          "1": "Ingresa costo de compra, vida útil y valor residual.",
-          "2": "Asigna los activos a los servicios que los usan."
-        },
-        "action": "Configurar activos",
-        "tip": "Si dudas con la vida útil, empieza con 36 meses para equipos medianos y ajusta luego.",
-        "reflection": {
-          "title": "¿Ya están considerados todos los equipos críticos?",
-          "description": "Si falta alguno, tus servicios quedarán subvalorados y perderás margen."
-        }
+        "title": "Aparatos y mobiliario",
+        "caption": "Así tus precios ya incluyen lo que vas a necesitar para comprar los siguientes.",
+        "description": "Anota tu sillón, tu compresor y lo que un día vas a tener que reponer: cuánto te costó y cuántos meses te va a durar.",
+        "action": "Agregar mis aparatos"
       },
       "fixed_costs": {
-        "title": "Costos fijos mensuales",
-        "caption": "Tu base financiera sin importar la cantidad de pacientes.",
-        "description": "Detalla los gastos que pagas sí o sí cada mes para calcular cuánto necesitas facturar para cubrirlos.",
-        "points": {
-          "0": "Lista tus gastos fijos (alquiler, sueldos, licencias, etc.).",
-          "1": "Asigna un responsable o etiqueta para ubicarlos rápido.",
-          "2": "Revisa que las fechas y montos estén actualizados."
-        },
-        "action": "Registrar costos fijos",
-        "tip": "Agrupa tus gastos por categorías (operación, personal, marketing) para analizarlos mejor.",
-        "reflection": {
-          "title": "¿Conoces tu punto de equilibrio mensual?",
-          "description": "Con estos datos puedes estimarlo y decidir metas de facturación realistas."
-        }
+        "title": "Costos fijos",
+        "caption": "Con esto sabes cuánto necesitas cobrar al mes para no perder dinero.",
+        "description": "Anota lo que pagas cada mes aunque no llegue nadie, como la renta, los sueldos y la luz.",
+        "action": "Agregar mis costos fijos"
       },
       "cost_per_min": {
-        "title": "Costo por minuto",
-        "caption": "La base para poner precios rentables.",
-        "description": "Configura el tiempo promedio de tus servicios y cuánto cuesta cada minuto de tu equipo humano.",
-        "points": {
-          "0": "Define el tiempo estándar para cada tipo de servicio.",
-          "1": "Ingresa la tarifa por hora del personal que lo ejecuta.",
-          "2": "Añade tiempos de preparación o limpieza si aplican."
-        },
-        "action": "Configurar tiempos y tarifas",
-        "tip": "Empieza con el tiempo real observado y luego ajusta con datos históricos.",
-        "reflection": {
-          "title": "¿El tiempo configurado refleja la realidad?",
-          "description": "Si subestimas minutos, tus precios quedarán por debajo de tus costos."
-        }
+        "title": "Tu horario",
+        "caption": "Sin esto no podemos calcular tus precios.",
+        "description": "Dinos cuántos días y horas abres. Con eso repartimos tus costos fijos y sabes cuánto te cuesta cada minuto de sillón.",
+        "action": "Poner mi horario"
       },
       "supplies": {
-        "title": "Insumos y presentaciones",
-        "caption": "Controla cada material que usas en tus servicios.",
-        "description": "Carga tus insumos, define presentaciones y fracciona porciones para conocer su costo exacto por servicio.",
-        "points": {
-          "0": "Registra cada insumo con su precio actualizado.",
-          "1": "Define cómo lo compras (presentación) y en qué porciones lo usas.",
-          "2": "Marca inventario mínimo para no sorprenderte sin stock."
-        },
-        "action": "Configurar insumos",
-        "tip": "Añade proveedores para identificar rápidamente quién ofrece mejor costo.",
-        "reflection": {
-          "title": "¿Sabes cuánto cuesta cada porción utilizada?",
-          "description": "Ese dato alimenta automáticamente las recetas de tus servicios."
-        }
+        "title": "Insumos",
+        "caption": "Así sabemos cuánto te cuesta lo que usas en cada tratamiento.",
+        "description": "Anota los materiales que compras, cuánto te cuesta cada caja y cuántas porciones trae.",
+        "action": "Agregar mis insumos"
       },
       "service_recipe": {
-        "title": "Recetas por servicio",
-        "caption": "El detalle de materiales y tiempos por tratamiento.",
-        "description": "Define qué insumos y cuánta mano de obra requiere cada servicio para calcular el costo completo.",
-        "points": {
-          "0": "Elige el servicio y suma cada insumo con su cantidad.",
-          "1": "Incluye tiempo del personal y equipos involucrados.",
-          "2": "Guarda la receta y revísala con el equipo para validarla."
-        },
-        "action": "Completar recetas",
-        "tip": "Crea versiones por complejidad (básica, premium) para ofrecer alternativas rentables.",
-        "reflection": {
-          "title": "¿El equipo coincide con esta receta paso a paso?",
-          "description": "Si todos la siguen igual, estandarizas el costo y la calidad."
-        }
-      },
-      "tariffs": {
-        "title": "Tarifas y redondeo",
-        "caption": "Convierte tus costos en precios claros para tus pacientes.",
-        "description": "Define márgenes objetivo, políticas de redondeo e impuestos para publicar precios listos para usar.",
-        "points": {
-          "0": "Selecciona el margen objetivo (utilidad) para cada servicio.",
-          "1": "Configura redondeos y moneda para comunicar precios simples.",
-          "2": "Verifica que los impuestos aplicables estén incorporados."
-        },
-        "action": "Publicar tarifas",
-        "tip": "Crea reglas de margen diferentes para servicios de captación vs. fidelización.",
-        "reflection": {
-          "title": "¿Los precios finales sostienen tu margen esperado?",
-          "description": "Revisa la simulación antes de comunicarlo al equipo o pacientes."
-        }
+        "title": "Insumos de cada servicio",
+        "caption": "Con lo que te cuesta puedes poner un precio que te deje ganancia.",
+        "description": "Elige qué insumos usa cada servicio y cuántos minutos dura, para saber cuánto te cuesta hacerlo.",
+        "action": "Elegir insumos"
       }
+    },
+    "complete": {
+      "title": "Ya está todo",
+      "description": "Laralis ya puede calcular lo que te cuesta cada servicio y cuánto necesitas cobrar. Si quieres cambiar algo, toca un paso de arriba."
     }
   },
   "auth": {
@@ -936,7 +821,6 @@
     "operating_profit": "Utilidad Operativa",
     "variable_costs": "Costos Variables",
     "fixed_costs": "Costos Fijos",
-    "depreciation": "Depreciación",
     "expense_breakdown": "Desglose de gastos",
     "healthy": "Saludable",
     "net_profit": "Ganancia Neta",
@@ -1238,7 +1122,7 @@
     "features": {
       "calc": {
         "title": "Cálculo Automático",
-        "desc": "Costos, márgenes y tarifas"
+        "desc": "Costos, ganancia y precios"
       },
       "multi": {
         "title": "Multi-Clínica",
@@ -1293,11 +1177,11 @@
       "created": "Has creado:",
       "nextSteps": "Próximos pasos:",
       "todo": {
-        "time": "Configurar tiempo de trabajo",
+        "time": "Poner tu horario",
         "fixed": "Agregar costos fijos",
         "supplies": "Cargar insumos",
         "services": "Crear servicios",
-        "tariffs": "Definir tarifario"
+        "tariffs": "Revisar tus precios"
       }
     },
     "actions": {
@@ -1333,9 +1217,9 @@
     "dashboard": "Panel",
     "operations": "Operaciones",
     "dailyOperations": "Operaciones Diarias",
-    "businessSetup": "Configuración",
+    "businessSetup": "Tus costos",
     "initialConfig": "Costos Fijos",
-    "variableCosts": "Costos Variables",
+    "variableCosts": "Insumos y servicios",
     "pricing": "Tarifas",
     "resetData": "Reiniciar Datos",
     "time": "Tiempo",
@@ -1344,7 +1228,7 @@
     "supplies": "Insumos",
     "services": "Servicios",
     "tariffs": "Tarifario",
-    "assets": "Activos",
+    "assets": "Aparatos y mobiliario",
     "patients": "Pacientes",
     "treatments": "Tratamientos",
     "expenses": "Gastos",
@@ -1360,8 +1244,7 @@
     "sections": {
       "operations": "Operaciones",
       "finance": "Finanzas",
-      "inventory": "Inventario",
-      "configuration": "Configuración"
+      "inventory": "Inventario"
     },
     "inbox": "Bandeja de entrada"
   },
@@ -1399,75 +1282,37 @@
   },
   "time": {
     "title": "Configuración de Tiempo",
-    "subtitle": "Configura tu horario de trabajo y calendario",
-    "adjust_settings": "Ajustar Configuración",
+    "subtitle": "Con tu horario y tus costos fijos sabes cuánto te cuesta cada minuto de sillón.",
+    "adjust_settings": "Cambiar mi horario",
     "refresh": "Actualizar",
-    "work_days": "Días Laborales",
-    "per_month": "por mes",
+    "work_days": "Días laborales",
+    "per_month": "al mes",
     "hours_per_day": "Horas por Día",
-    "scheduled": "programadas",
-    "productivity": "Productividad",
-    "real_time": "tiempo real",
-    "time_calculations": "Cálculos de Tiempo",
-    "based_on_settings": "Basado en tu configuración actual",
-    "hours_month": "Horas/Mes",
-    "hours_year": "Horas/Año",
-    "productive_hours_month": "Horas Productivas/Mes",
-    "productive_hours_year": "Horas Productivas/Año",
-    "cost_per_time": "Costo por Unidad de Tiempo",
-    "fixed_cost_allocation": "Asignación de costos fijos por unidad de tiempo",
-    "cost_per_minute": "Costo por Minuto",
-    "productive_minute": "minuto productivo",
-    "cost_per_hour": "Costo por Hora",
-    "productive_hour": "hora productiva",
-    "cost_explanation": "Estos costos se calculan basándose en tus costos fijos mensuales totales divididos por el tiempo productivo.",
-    "minutes_summary": "Resumen de Minutos",
-    "total_productive_time": "Desglose del tiempo productivo total",
-    "minutes_month": "Minutos/Mes",
-    "minutes_year": "Minutos/Año",
-    "productive_minutes_month": "Minutos Productivos/Mes",
-    "productive_minutes_year": "Minutos Productivos/Año",
-    "time_settings": "Configuración de Tiempo",
-    "fixed_costs_breakdown": "Desglose de Costos Fijos",
-    "monthly_fixed_costs": "Resumen de costos fijos mensuales",
-    "assets_depreciation": "Depreciación de Activos",
-    "monthly": "Mensual",
-    "total_fixed_costs": "Total de Costos Fijos",
-    "work_configuration": "Configuración de Trabajo",
+    "time_settings": "Tu horario",
+    "fixed_costs_breakdown": "De dónde salen tus costos fijos",
+    "total_fixed_costs": "Total de costos fijos al mes",
+    "work_configuration": "Tu horario",
     "work_days_per_month": "Días de Trabajo por Mes",
     "productivity_percentage": "Porcentaje de Productividad",
-    "settings_explanation": "Configura tu horario de trabajo para calcular con precisión los costos basados en tiempo. El porcentaje de productividad representa el tiempo productivo real dentro de las horas programadas.",
-    "monthly_goal": "Meta Mensual de Ingresos",
-    "monthly_goal_help": "Define tu objetivo de ingresos mensual. El punto de equilibrio se mostrará como marcador intermedio.",
+    "monthly_goal": "¿Cuánto quieres cobrar al mes?",
+    "monthly_goal_help": "La ves en el Panel y en Punto de equilibrio. Si la dejas vacía, medimos contra lo que necesitas para no perder.",
     "monthly_goal_placeholder": "Ej: 50000",
-    "monthly_goal_section": "Meta de Ingresos",
-    "monthly_goal_explanation": "Tu meta mensual aparecerá en el panel junto al punto de equilibrio, permitiéndote ver el progreso hacia ambos objetivos.",
-    "workDaysPerMonth": "Días de Trabajo por Mes",
-    "hoursPerDay": "Horas por Día",
-    "effectiveWorkPercentage": "Porcentaje de Trabajo Efectivo",
-    "totalMinutesPerMonth": "Minutos Totales por Mes",
-    "effectiveMinutesPerMonth": "Minutos Efectivos por Mes",
-    "formDescription": "Establece tus horas de trabajo mensuales para calcular costos con precisión",
-    "calculate": "Calcular Costos",
-    "calculating": "Calculando...",
-    "results": "Resultados",
-    "preview": "Vista Previa",
+    "monthly_goal_section": "Tu meta",
     "workingDays": {
-      "title": "Días Laborales",
-      "subtitle": "Configura qué días de la semana trabajas normalmente",
-      "refresh": "Actualizar Patrón",
+      "title": "Días laborales de la semana",
+      "subtitle": "Marca los días que abres",
+      "refresh": "Buscar mis días",
       "detected": {
-        "title": "Patrón Histórico Detectado",
-        "description": "Basado en {sampleSize} tratamientos completados",
-        "confidence": "Confianza",
-        "useHistorical": "Usar los días que encontramos",
-        "useHistoricalHelp": "Si tus días cambian, toca Actualizar Patrón y guarda"
+        "title": "Los días que sueles atender",
+        "description": "{sampleSize, plural, one {Sale de # tratamiento completado} other {Sale de tus # tratamientos completados}}",
+        "useHistorical": "Usar estos días",
+        "useHistoricalHelp": "Si tus días cambian, toca Buscar mis días y guarda"
       },
       "manual": {
-        "title": "Configuración Manual",
-        "subtitle": "Selecciona los días que trabajas",
-        "titleDisabled": "Configuración Manual (Deshabilitada)",
-        "subtitleDisabled": "Usando los días que encontramos"
+        "title": "Marca tus días",
+        "subtitle": "Toca los días que abres",
+        "titleDisabled": "Los días que marcaste no se están usando",
+        "subtitleDisabled": "Usamos los días que sueles atender. Para usar los tuyos, apaga Usar estos días."
       },
       "days": {
         "monday": {
@@ -1500,39 +1345,22 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Usando los días que encontramos en tus tratamientos",
-        "usingManual": "Trabajas {count, plural, one {# día} other {# días}} por semana según configuración manual",
-        "notChosen": "Todavía no eliges tus días. Mientras tanto se usan los días por mes que escribiste arriba"
+        "usingHistorical": "Usamos los días que sueles atender",
+        "usingManual": "{count, plural, one {Marcaste # día por semana} other {Marcaste # días por semana}}",
+        "notChosen": "Todavía no marcas tus días. Mientras tanto usamos los días al mes que escribiste arriba."
       },
       "refreshError": "No se pudo revisar tu historial. Intenta de nuevo",
-      "refreshEmpty": "Todavía no hay suficientes tratamientos completados en los últimos {days} días para saber qué días trabajas",
-      "refreshFound": "Encontramos los días que sueles trabajar. Revísalos y guarda"
+      "refreshEmpty": "Todavía no hay suficientes tratamientos completados en los últimos {days} días para saber qué días atiendes",
+      "refreshFound": "Encontramos los días que sueles atender. Revísalos y guarda"
     },
-    "fixedCostPerMinute": "Costo Fijo por Minuto",
-    "formTitle": "Configuración de Tiempo",
-    "livePreviewDescription": "Valores calculados en tiempo real",
-    "monthlyFixedCosts": "Costos fijos mensuales",
-    "basedOnFixedCosts": "Basado en costos fijos mensuales de",
-    "totalMinutes": "Minutos Totales",
-    "effectiveMinutes": "Minutos Efectivos",
-    "percentageHelp": "Ingresa el porcentaje (ej: 80 para 80%)",
-    "plannedHoursPerMonth": "Horas Planeadas al Mes",
-    "realHoursPerMonth": "Horas Reales al Mes",
-    "days": "días",
-    "hoursPerDayShort": "hrs/día",
-    "ofPlannedHours": "de horas planeadas",
-    "formula": "Fórmula",
     "messages": {
       "saved": "Configuración de tiempo guardada exitosamente",
       "saveError": "Error al guardar configuración de tiempo",
-      "loadError": "Error al cargar configuración de tiempo",
       "noClinic": "Elige una clínica para guardar tu configuración",
       "noConnection": "No se pudo guardar. Revisa tu conexión a internet e intenta de nuevo"
     },
-    "calculatedCosts": "Costos Calculados",
-    "fixedCostPerHour": "Costo Fijo por Hora",
     "notices": {
-      "days_differ": "Tus días de la semana suman unos {marked} al mes y escribiste {written}. El costo por minuto usa {written}. Revisa cuál es el correcto.",
+      "days_differ": "Marcaste días que suman unos {marked} al mes y escribiste {written}. El costo por minuto usa {written} y el punto de equilibrio usa los que marcaste. Corrige el que no sea.",
       "unusual_productivity": "Este número es poco común: lo usual va de 50% a 95%. Si es el tuyo, guárdalo así."
     },
     "validation": {
@@ -1544,21 +1372,45 @@
       "max_hours": "No puede pasar de 16 horas",
       "min_pct": "El mínimo es 10%",
       "max_pct": "El máximo es 100%",
-      "missing": "Primero guarda tus días, horas y productividad en Configuración de Tiempo",
-      "days_range": "Los días de trabajo deben ir de 1 a 31",
+      "missing": "Primero guarda en Tiempo tus días, tus horas y qué parte del día pasas atendiendo",
+      "days_range": "Los días laborales deben ir de 1 a 31",
       "hours_range": "Las horas por día deben ir de 1 a 24",
-      "pct_range": "La productividad debe ser mayor a 0% y de máximo 100%",
+      "pct_range": "La parte del día que pasas atendiendo debe ser mayor a 0% y de máximo 100%",
       "week": "Revisa los días de la semana que marcaste",
       "min_goal": "La meta no puede ser negativa",
       "max_goal": "La meta es demasiado grande"
     },
-    "min_hours_help": "Las horas que tu consultorio está abierto al día, por ejemplo 7.5",
+    "min_hours_help": "Por ejemplo 7.5",
     "refreshed": "Los datos están al día",
     "refresh_error": "No se pudieron actualizar todos los datos. Intenta de nuevo",
-    "costs_hidden": "Tu rol no puede ver los costos fijos ni los activos, por eso no se muestra el costo por minuto",
+    "costs_hidden": "Tu rol no puede ver los costos fijos ni los aparatos, por eso no se muestra cuánto cuesta cada minuto",
     "costs_failed": "No se pudieron cargar los costos. Toca Actualizar para intentar de nuevo",
     "loadFailed": "No pudimos mostrar tu tiempo de trabajo",
-    "fixed_costs_missing": "Faltan tus costos fijos. Agrégalos para saber cuánto te cuesta cada minuto"
+    "fixed_costs_missing": "Faltan tus costos fijos, por eso no podemos calcular cuánto te cuesta cada minuto.",
+    "open_hours": "Horas que abres",
+    "per_day": "al día",
+    "with_patients": "Tiempo con pacientes",
+    "with_patients_hours": "unas {hours} horas de las {total} que abres al día",
+    "your_hours": "Tus horas",
+    "open_hours_month": "Horas que abres al mes",
+    "open_hours_year": "Horas que abres al año",
+    "patient_hours_month": "Horas con pacientes al mes",
+    "patient_hours_year": "Horas con pacientes al año",
+    "cost_title": "Lo que te cuesta tener abierto",
+    "cost_each_minute": "Cada minuto con pacientes",
+    "cost_each_hour": "Cada hora con pacientes",
+    "cost_shared": "Repartimos {total} de costos fijos entre las {hours} horas al mes que atiendes. No incluye materiales. Este costo entra en el precio de tus servicios. Si atiendes menos horas, cada una te sale más cara.",
+    "add_fixed_costs": "Agregar costos fijos",
+    "schedule_missing": "Dinos cuántos días y horas abres para calcular cuánto te cuesta cada minuto.",
+    "set_schedule": "Poner mi horario",
+    "wear": "Desgaste de tus aparatos",
+    "wear_from_assets": "Sale de tu lista de Aparatos y mobiliario",
+    "fields": {
+      "days": "Días laborales al mes",
+      "hours": "Horas que abres al día",
+      "with_patients": "¿Qué parte del día pasas atendiendo? (%)",
+      "with_patients_help": "Quita los ratos sin paciente, la limpieza y el papeleo. Si abres 8 horas y atiendes 6, escribe 75."
+    }
   },
   "supplies": {
     "title": "Insumos",
@@ -2056,69 +1908,32 @@
   },
   "businessSetup": {
     "assets": {
-      "totalInvestment": "Inversión Total",
-      "assets": "activos",
-      "years": "años",
-      "months": "meses",
-      "perMonth": "por mes",
-      "yearlyDepreciation": "Depreciación Anual",
-      "perYear": "por año",
-      "depreciationExplanation": "Explicación de la Depreciación",
-      "formula": "Fórmula",
-      "formulaExplanation": "Precio de compra ÷ Meses de depreciación = Depreciación mensual",
-      "exampleCalculation": "Ejemplo:",
-      "month": "mes",
       "priceHelp": "En pesos mexicanos"
-    }
-  },
-  "fixedCostsSummary": {
-    "summary": {
-      "totalMonthly": "Total Costos Fijos Mensuales",
-      "breakdown": "Desglose por categoría",
-      "local": "Gastos del Local",
-      "concepts": "conceptos",
-      "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos"
-    },
-    "businessFlow": {
-      "title": "Flujo de Costos en el Negocio",
-      "step1": "Paso 1",
-      "step1Description": "Registras todos tus costos fijos mensuales aquí",
-      "step2": "Paso 2",
-      "step2Description": "El sistema calcula automáticamente el costo por minuto basado en tu tiempo de trabajo",
-      "step3": "Paso 3",
-      "step3Description": "Este costo se incluye automáticamente en cada cotización de servicio. Total mensual:"
     }
   },
   "fixedCosts": {
     "categoryExample": "ej., Vigilancia",
     "title": "Costos Fijos",
-    "subtitle": "Gastos mensuales recurrentes de tu clínica",
+    "subtitle": "Lo que pagas cada mes aunque no llegue nadie. Sirve para calcular tus precios y cuánto necesitas cobrar.",
     "addCost": "Agregar Costo Fijo",
     "create": "Crear Costo Fijo",
     "edit": "Editar Costo Fijo",
     "delete": "Eliminar Costo Fijo",
-    "deleteConfirm": "¿Estás seguro de que deseas eliminar este costo fijo?",
     "category": "Categoría",
     "concept": "Concepto",
-    "amount": "Monto",
+    "amount": "Cuánto pagas",
     "categoryBreakdown": "Desglose por Categoría",
     "conceptPlaceholder": "ej., Renta del local",
     "noFixedCosts": "No hay costos fijos registrados",
-    "noFixedCostsDescription": "Agrega tus gastos mensuales recurrentes para calcular el punto de equilibrio",
+    "noFixedCostsDescription": "Agrega lo que pagas cada mes, como la renta y los sueldos, para saber cuánto necesitas cobrar",
     "frequency": {
-      "label": "Frecuencia de pago",
-      "helper": "Ingresa la frecuencia real del gasto. Convertimos el monto al equivalente mensual automáticamente.",
+      "label": "¿Cada cuánto lo pagas?",
+      "helper": "Nosotros sacamos cuánto es al mes.",
       "monthly": "Mensual",
-      "monthlyHint": "Pagas este monto cada mes.",
       "weekly": "Semanal",
-      "weeklyHint": "Pagas este monto cada semana.",
       "biweekly": "Quincenal",
-      "biweeklyHint": "Pagas este monto dos veces al mes.",
       "quarterly": "Trimestral",
-      "quarterlyHint": "Pagas este monto cada tres meses.",
-      "yearly": "Anual",
-      "yearlyHint": "Pagas este monto una vez al año."
+      "yearly": "Anual"
     },
     "effectiveFrom": {
       "label": "Aplica desde",
@@ -2128,36 +1943,33 @@
       "nothingBefore": "Los meses anteriores no lo cuentan."
     },
     "summary": {
-      "totalMonthly": "Total de Costos Fijos Mensuales",
-      "breakdown": "Desglose por categoría",
-      "local": "Gastos del Local",
-      "manualCosts": "Costos Fijos Manuales",
-      "includingDepreciation": "Incluye depreciación de activos",
-      "concepts": "conceptos",
-      "depreciation": "Depreciación de Activos",
-      "autoAddedNote": "Agregado automáticamente desde activos",
+      "totalMonthly": "Total de costos fijos al mes",
+      "manualCosts": "Lo que tú anotaste",
+      "includingDepreciation": "Con el desgaste de tus aparatos",
+      "depreciation": "Desgaste de tus aparatos",
       "conceptsCount": "{count, plural, one {# concepto} other {# conceptos}}",
-      "unavailable": "No se pudo cargar. Recarga la página"
+      "unavailable": "No se pudo cargar. Recarga la página",
+      "fromAssets": "Sale de tu lista de Aparatos y mobiliario"
     },
     "categories": {
       "rent": "Renta",
       "salaries": "Salarios",
-      "utilities": "Servicios Públicos",
+      "utilities": "Luz, agua e internet",
       "insurance": "Seguros",
       "maintenance": "Mantenimiento",
       "education": "Educación y Capacitación",
       "advertising": "Publicidad",
-      "equipment": "Equipo",
+      "equipment": "Aparatos y mobiliario",
       "other": "Otros",
-      "depreciation": "Depreciación de Activos",
+      "depreciation": "Desgaste de tus aparatos",
       "marketing": "Marketing",
       "administrative": "Administrativo",
       "taxes": "Impuestos",
       "otros": "Otros"
     },
     "breakdownSections": {
-      "manual": "Costos Fijos Manuales",
-      "automatic": "Costos Automáticos"
+      "manual": "Lo que tú anotaste",
+      "automatic": "Sale de tu lista de Aparatos y mobiliario"
     },
     "validation": {
       "category": "Elige una categoría",
@@ -2176,78 +1988,85 @@
     "entity": "Costo fijo",
     "countLabel": "{count, plural, one {costo fijo} other {costos fijos}}",
     "deleteNamed": "Se eliminará «{concept}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
-    "loadFailed": "No pudimos mostrar tus costos fijos"
+    "loadFailed": "No pudimos mostrar tus costos fijos",
+    "notPayments": "Esta lista no resta de tu ganancia. Cuando pagues, regístralo también en Gastos.",
+    "goToExpenses": "Ir a Gastos",
+    "formHelp": "Anota cuánto pagas y cada cuándo. El pago de cada mes se registra en Gastos.",
+    "perMonth": "Al mes",
+    "countsAs": "Cuenta como {amount} al mes",
+    "paid": {
+      "weekly": "Pagas {amount} cada semana",
+      "biweekly": "Pagas {amount} cada quincena",
+      "quarterly": "Pagas {amount} cada tres meses",
+      "yearly": "Pagas {amount} al año"
+    }
   },
   "assets": {
     "categoryExample": "ej., Esterilización",
-    "entity": "Activo",
-    "pageTitle": "Activos",
-    "pageSubtitle": "Administra los activos fijos del consultorio",
-    "addAssetButton": "Agregar Activo",
-    "monthlyDepreciationTotal": "Depreciación Mensual Total",
+    "entity": "Aparato o mueble",
+    "pageTitle": "Aparatos y mobiliario",
+    "pageSubtitle": "Tu sillón, tu compresor y todo el equipo que un día vas a tener que reponer.",
+    "addAssetButton": "Agregar aparato o mueble",
     "table": {
-      "asset": "Activo",
+      "asset": "Aparato o mueble",
       "name": "Nombre",
-      "purchasePrice": "Precio de Compra",
-      "value": "Valor",
-      "months": "Meses",
-      "monthlyDep": "Dep. Mensual",
-      "depreciation": "Depreciación"
-    },
-    "form": {
-      "nameLabel": "Nombre del activo",
-      "namePlaceholder": "ej., Sillón dental",
-      "categoryLabel": "Categoría",
-      "purchasePriceLabel": "Precio de compra (pesos)",
-      "purchasePricePlaceholder": "0.00",
-      "depreciationMonthsLabel": "Meses de depreciación",
-      "depreciationMonthsPlaceholder": "36",
-      "purchaseDateLabel": "Fecha de compra",
-      "purchaseDatePlaceholder": "Selecciona una fecha"
+      "purchasePrice": "Lo que costó",
+      "months": "Meses que dura",
+      "monthlyDep": "Desgaste al mes"
     },
     "validation": {
-      "name": "Escribe el nombre del activo",
+      "name": "Escribe el nombre, por ejemplo Sillón dental",
       "price": "Escribe cuánto costó, por ejemplo 15000",
       "price_max": "El precio es demasiado grande",
-      "months": "Escribe en cuántos meses se deprecia, por ejemplo 36",
+      "months": "Escribe cuántos meses te va a durar, por ejemplo 36",
       "months_years": "Usa años completos, por ejemplo 12, 36 o 60 meses",
       "name_long": "El nombre puede tener hasta 200 letras"
     },
     "messages": {
-      "loadError": "No se pudieron cargar tus activos. Intenta de nuevo",
-      "saveError": "No se pudo guardar el activo. Intenta de nuevo",
-      "deleteError": "No se pudo eliminar el activo. Intenta de nuevo",
-      "notFound": "Este activo ya no existe o es de otra clínica. Recarga la página"
+      "loadError": "No se pudo cargar tu lista de aparatos y mobiliario. Intenta de nuevo",
+      "saveError": "No se pudo guardar. Intenta de nuevo",
+      "deleteError": "No se pudo eliminar. Intenta de nuevo",
+      "notFound": "Ya no existe o es de otra clínica. Recarga la página"
     },
-    "addAssetDialogTitle": "Agregar activo",
-    "formDescription": "Su costo se reparte entre los meses que dura y se suma a tus costos fijos",
+    "addAssetDialogTitle": "Agregar aparato o mueble",
+    "formDescription": "Lo que costó se reparte entre los meses que te va a durar y se suma a tus costos fijos",
     "formNameLabel": "Nombre",
     "formCategoryLabel": "Categoría",
-    "formPriceLabel": "Precio de compra",
-    "formMonthsLabel": "Meses de depreciación",
+    "formPriceLabel": "¿Cuánto costó?",
+    "formMonthsLabel": "¿Cuántos meses te va a durar?",
     "formPurchaseDateLabel": "Fecha de compra (opcional)",
-    "count": "{count, plural, one {# activo} other {# activos}}",
-    "yearsCount": "{years} {count, plural, one {año} other {años}}",
-    "monthsCount": "{count, plural, one {# mes} other {# meses}}",
-    "deleteTitle": "Eliminar activo",
+    "count": "{count, plural, one {# aparato o mueble} other {# aparatos y muebles}}",
+    "deleteTitle": "Eliminar aparato o mueble",
     "deleteConfirm": "Se eliminará «{name}» y dejará de sumar a tus costos fijos. Esto no se puede deshacer.",
     "stage": {
       "coming": "Suma {amount} al mes desde {month}.",
-      "worn_out": "Ya cumplió su vida útil. Revisa si lo sigues usando."
+      "worn_out": "Ya pasó el tiempo que iba a durar. Sigue sumando {amount} al mes para que juntes lo del siguiente. Si ya no lo tienes, elimínalo."
     },
-    "loadFailed": "No pudimos mostrar tus activos",
-    "averageLife": "Vida útil promedio",
-    "formCancelButton": "Cancelar",
-    "formSaveButton": "Guardar",
+    "loadFailed": "No pudimos mostrar tus aparatos y mobiliario",
     "categories": {
-      "equipment": "Equipo Dental",
+      "equipment": "Aparatos dentales",
       "furniture": "Mobiliario",
       "technology": "Tecnología",
       "instruments": "Instrumental",
       "infrastructure": "Infraestructura",
       "vehicle": "Vehículos",
       "otros": "Otros"
-    }
+    },
+    "summary": {
+      "cost": "Lo que te costaron",
+      "setAside": "Lo que convendría apartar al mes",
+      "setAsideHelp": "Para comprar otro cuando se acaben"
+    },
+    "purpose": {
+      "title": "¿Para qué sirve esto?",
+      "text": "El precio de cada aparato se reparte entre los meses que va a durar. Ese pedacito se suma a tus costos fijos y entra en tus precios, para que cuando se acabe tengas con qué comprar otro.",
+      "example": "Por ejemplo, uno que costó {price} y va a durar {months} meses suma {amount} al mes."
+    },
+    "editAssetDialogTitle": "Editar aparato o mueble",
+    "formMonthsExample": "Pusimos {months} (3 años) como ejemplo, cámbialo por lo tuyo. Usa años completos: 12, 24, 60, 120. Entre más dure, menos suma cada mes a tus costos.",
+    "formMonthsHelp": "Usa años completos: 12, 24, 60, 120. Entre más dure, menos suma cada mes a tus costos.",
+    "emptyTitle": "Todavía no agregas ningún aparato",
+    "emptyDescription": "Agrega tu sillón, tu compresor y lo que un día vas a tener que reponer. Así tus precios ya incluyen lo del siguiente."
   },
   "settings": {
     "hub": {
@@ -2270,7 +2089,7 @@
         },
         "security": {
           "title": "Seguridad",
-          "description": "Contraseña y otros equipos"
+          "description": "Contraseña y otros dispositivos"
         },
         "workspaces": {
           "title": "Espacios y clínicas",
@@ -2360,7 +2179,6 @@
     "accountSecurity": "Cuenta y Seguridad",
     "workspacesDesc": "Administra tus espacios de trabajo",
     "clinicsDesc": "Gestiona las sucursales de tu negocio",
-    "assetsDesc": "Equipo e inversión con depreciación",
     "workspaces": {
       "entity": "Espacio de Trabajo",
       "name": "Nombre",
@@ -2409,10 +2227,6 @@
     "fixedCosts": {
       "title": "Costos Fijos",
       "description": "Administra gastos mensuales recurrentes"
-    },
-    "assets": {
-      "title": "Activos",
-      "description": "Gestiona equipos y su depreciación"
     },
     "supplies": {
       "title": "Insumos",
@@ -2542,17 +2356,17 @@
         "switch": "Enviar SMS",
         "staff_switch": "Avisar también a la clínica"
       },
-      "push_notifications": "Alertas en este equipo",
-      "push_notifications_description": "Aparecen en este equipo aunque no tengas Laralis abierto. Se guardan al momento.",
+      "push_notifications": "Alertas en este dispositivo",
+      "push_notifications_description": "Aparecen en este dispositivo aunque no tengas Laralis abierto. Se guardan al momento.",
       "push_not_supported": "Este navegador no puede mostrar alertas. En iPhone, primero agrega Laralis a la pantalla de inicio.",
       "push_permission_description": "Activa las notificaciones push para recibir alertas instantáneas en tu navegador",
       "enable_push_notifications": "Activar notificaciones push",
-      "push_enabled": "Este equipo recibe alertas",
+      "push_enabled": "Este dispositivo recibe alertas",
       "push_enabled_description": "Recibirás notificaciones del navegador en tiempo real",
       "disable_push_notifications": "Desactivar",
-      "push_enabled_success": "Alertas activadas en este equipo",
+      "push_enabled_success": "Alertas activadas en este dispositivo",
       "push_enable_error": "Error al activar notificaciones push",
-      "push_disabled_success": "Alertas desactivadas en este equipo",
+      "push_disabled_success": "Alertas desactivadas en este dispositivo",
       "push_disable_error": "No se pudieron desactivar las alertas. Intenta de nuevo.",
       "email_enabled": "Correo",
       "email_enabled_description": "Correos automáticos para tus pacientes.",
@@ -2607,7 +2421,7 @@
         }
       },
       "push_errors": {
-        "denied": "El navegador tiene bloqueadas las alertas de Laralis. Permítelas en sus ajustes e intenta de nuevo.",
+        "denied": "El navegador tiene bloqueadas las alertas de Laralis. Permítelas en su configuración e intenta de nuevo.",
         "unavailable": "Las alertas todavía no están listas en Laralis.",
         "failed": "No se pudieron activar las alertas. Intenta de nuevo."
       }
@@ -2938,7 +2752,7 @@
       "cardTitle": "Cuenta y perfil",
       "cardDescription": "Tu nombre y tu teléfono",
       "title": "Cuenta y perfil",
-      "subtitle": "Tus datos y cómo está configurado este equipo",
+      "subtitle": "Tus datos y cómo está configurado este dispositivo",
       "noName": "Sin nombre",
       "profile": {
         "title": "Tus datos",
@@ -3028,7 +2842,7 @@
       "subtitle": "Quién puede entrar a tu cuenta",
       "password": {
         "title": "Contraseña",
-        "subtitle": "Al cambiarla se cierran las sesiones de tus otros equipos.",
+        "subtitle": "Al cambiarla se cierran las sesiones de tus otros dispositivos.",
         "current": "Contraseña actual",
         "new": "Contraseña nueva",
         "confirm": "Repite la nueva",
@@ -3044,18 +2858,18 @@
           "tooMany": "Fallaste muchas veces. Espera una hora e intenta de nuevo.",
           "failed": "No se pudo cambiar la contraseña. Intenta de nuevo."
         },
-        "savedSome": "Contraseña cambiada. Algún equipo puede tardar hasta 30 días en salir."
+        "savedSome": "Contraseña cambiada. Algún dispositivo puede tardar hasta 30 días en salir."
       },
       "sessions": {
-        "title": "Otros equipos",
+        "title": "Otros dispositivos",
         "description": "Si perdiste un teléfono o usaste una computadora ajena, cierra la sesión ahí desde aquí.",
-        "close": "Cerrar sesión en los demás equipos",
-        "confirmTitle": "¿Cerrar sesión en los demás equipos?",
-        "confirmText": "Este equipo sigue dentro. Los demás pedirán la contraseña, como mucho en una hora.",
+        "close": "Cerrar sesión en los demás dispositivos",
+        "confirmTitle": "¿Cerrar sesión en los demás dispositivos?",
+        "confirmText": "Este dispositivo sigue dentro. Los demás pedirán la contraseña, como mucho en una hora.",
         "confirm": "Cerrar sesión",
-        "closed": "Listo. Los demás equipos saldrán en menos de una hora.",
-        "failed": "No se pudo cerrar la sesión en los demás equipos. Intenta de nuevo.",
-        "closedSome": "Listo, aunque algún equipo puede tardar hasta 30 días en salir."
+        "closed": "Listo. Los demás dispositivos saldrán en menos de una hora.",
+        "failed": "No se pudo cerrar la sesión en los demás dispositivos. Intenta de nuevo.",
+        "closedSome": "Listo, aunque algún dispositivo puede tardar hasta 30 días en salir."
       }
     },
     "dataManagement": {
@@ -3109,7 +2923,6 @@
     "summary": {
       "services": "Servicios",
       "supplies": "Insumos",
-      "assets": "Activos",
       "patients": "Pacientes",
       "expenses": "Gastos",
       "fixed_costs": "Costos fijos",
@@ -3152,7 +2965,7 @@
       "deleteTitle": "¿Eliminar {name}?",
       "deleteClinic": "Eliminar clínica",
       "deleteWorkspace": "Eliminar espacio",
-      "deleteClinicWarning": "Se borra la clínica con todo lo que contiene: pacientes, tratamientos, gastos, citas, insumos, ajustes y también sus respaldos.",
+      "deleteClinicWarning": "Se borra la clínica con todo lo que contiene: pacientes, tratamientos, gastos, citas, insumos, configuración y también sus respaldos.",
       "deleteWorkspaceWarning": "Se borra el espacio de trabajo con su equipo, sus invitaciones y sus roles.",
       "deleteIsFinal": "No hay forma de recuperarlo. Si quieres una copia, descárgala antes en Exportar e importar.",
       "errors": {
@@ -3918,143 +3731,98 @@
   },
   "equilibrium": {
     "title": "Punto de Equilibrio",
-    "subtitle": "Cálculo del ingreso mínimo necesario para cubrir costos",
+    "subtitle": "Lo que tienes que cobrar al mes para no perder dinero",
     "refresh": "Actualizar",
-    "fixed_costs": "Costos Fijos",
-    "monthly_fixed": "Fijos mensuales con depreciación",
-    "break_even": "Punto de Equilibrio",
-    "minimum_revenue": "Ingreso mínimo requerido",
-    "monthly_target": "Meta Mensual",
-    "with_safety_margin": "Con margen de seguridad",
-    "daily_target": "Meta Diaria",
-    "work_days": "días laborales",
-    "monthly_progress": "Progreso Mensual",
-    "current_vs_target": "Ingreso actual vs meta",
-    "current_revenue": "Ingreso Actual",
+    "fixed_costs": "Costos fijos",
+    "break_even": "Punto de equilibrio",
+    "minimum_revenue": "Con esto no ganas ni pierdes",
+    "monthly_target": "Tu meta del mes",
+    "with_safety_margin": "Lo necesario para no perder más el extra que estás probando",
+    "daily_target": "Promedio por día",
+    "monthly_progress": "Avance del mes",
+    "current_vs_target": "{aim, select, goal {Lo que llevas cobrado contra tu meta} other {Lo que llevas cobrado contra lo que necesitas para no perder}}",
+    "current_revenue": "Cobrado este mes",
     "completed": "completado",
-    "target": "Meta",
-    "revenue_gap": "Brecha de Ingresos",
-    "amount_needed": "Cantidad Necesaria",
-    "days_to_achieve": "Días para Lograrlo",
-    "days": "días",
-    "contribution_analysis": "Análisis de Contribución",
-    "variable_costs": "Costos Variables",
-    "contribution_margin": "Margen de Contribución",
-    "contribution_explanation": "De cada $100 de ingresos, {margin} queda para cubrir costos fijos y generar utilidad",
-    "safety_margin": "Margen de Seguridad",
-    "safety_amount": "Monto de Seguridad",
-    "safety_percentage": "Porcentaje de Seguridad",
-    "safety_explanation": "El margen de seguridad asegura que tu clínica opere con un colchón financiero para gastos inesperados o fluctuaciones en los ingresos",
-    "equilibrium_settings": "Configuración del Punto de Equilibrio",
-    "parameters": "Parámetros",
-    "variable_cost_percentage": "% Costo Variable",
-    "calculation": {
-      "title": "Cálculo del Punto de Equilibrio",
-      "description": "Ingreso mínimo mensual necesario para no tener pérdidas"
-    },
-    "inputs": {
-      "title": "Parámetros del Cálculo",
-      "monthlyFixedCosts": "Costos Fijos Mensuales",
-      "variableCostPercentage": "Costo Variable Promedio (%)",
-      "variableCostHelp": "Porcentaje promedio estimado de costos variables (insumos, materiales)",
-      "contributionMargin": "Margen de Contribución",
-      "contributionMarginHelp": "Porcentaje que queda después de descontar costos variables"
-    },
-    "results": {
-      "title": "Resultados del Punto de Equilibrio",
-      "breakEvenRevenue": "Ingreso Punto de Equilibrio",
-      "breakEvenRevenueHelp": "Ingreso mensual mínimo necesario para cubrir todos los costos",
-      "dailyTarget": "Meta Diaria",
-      "dailyTargetHelp": "Ingreso diario necesario (basado en días laborales)",
-      "safetyMargin": "Margen de Seguridad (20%)",
-      "safetyMarginHelp": "Ingreso recomendado con 20% adicional de seguridad"
-    },
-    "formula": {
-      "title": "Fórmula del Cálculo",
-      "explanation": "Punto de Equilibrio = Costos Fijos ÷ Margen de Contribución",
-      "where": "Donde:",
-      "marginContribution": "Margen de Contribución = 100% - % Costo Variable"
-    },
-    "warning": {
-      "title": "Información Importante",
-      "missingData": "Para obtener cálculos precisos, asegúrate de haber configurado:",
-      "steps": {
-        "assets": "✓ Activos y depreciación",
-        "fixedCosts": "✓ Todos los costos fijos",
-        "timeCosts": "✓ Configuración de tiempo de trabajo"
-      }
-    },
-    "go_to_time_settings": "Ir a Configuración de Tiempo",
+    "target": "{aim, select, goal {Tu meta} other {Para no perder}}",
+    "amount_needed": "Te falta por cobrar",
+    "safety_margin": "Extra para imprevistos",
+    "go_to_time_settings": "Ir a Tiempo",
     "summary": {
-      "title": "Resumen en Lenguaje Claro",
-      "subtitle": "Entendiendo tu punto de equilibrio en términos simples",
-      "line1": "Tu clínica necesita {breakEven} al mes para cubrir todos los costos fijos (punto de equilibrio).",
-      "line2": "Con un margen de seguridad del {safetyMargin}, tu meta mensual es {monthlyTarget}, lo que significa {dailyTarget} por día a lo largo de {workDays} días laborales.",
-      "line3": "Actualmente tienes {currentRevenue} en ingresos este mes. Necesitas {revenueGap} más para alcanzar tu meta, lo que requiere aproximadamente {days} días al ritmo actual.",
-      "line3_goalReached": "¡Felicidades! Has alcanzado tu meta mensual de {monthlyTarget}. ¡Sigue con el excelente trabajo!",
-      "goalBadge": "¡Meta Alcanzada!",
+      "goalBadge": "{aim, select, goal {¡Meta alcanzada!} other {Costos cubiertos}}",
       "gapBadge": "{days, plural, one {Falta # día al ritmo actual} other {Faltan # días al ritmo actual}}",
       "gapBadgeAtRisk": "{days, plural, one {Falta # día} other {Faltan # días}} y {remaining, plural, =0 {ya no queda ninguno} one {solo queda #} other {solo quedan #}}",
-      "daysLabel": "{days, plural, one {# día} other {# días}}",
-      "goalMessage": "¡Has alcanzado exitosamente tu meta mensual! Continúa monitoreando para mantener la rentabilidad.",
-      "atRiskWarning": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}}, y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}. Necesitas aumentar tu ritmo diario.",
+      "goalMessage": "{aim, select, goal {Ya llegaste a tu meta del mes. } other {}}Tu ganancia depende también de lo que registraste en Gastos, y la ves en el Panel.",
+      "atRiskWarning": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}}, y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}. Para llegar necesitas {daily} por día.",
       "noIncomeBadge": "Sin ingresos este mes",
-      "neededPerDay": "Necesitas por día laboral",
+      "neededPerDay": "Necesitas por día en lo que queda del mes",
       "noIncomeHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Queda # día laboral este mes.} other {Quedan # días laborales este mes.}} Registra tus tratamientos para ver a qué ritmo vas."
     },
     "simulation": {
-      "title": "Simular Escenarios",
-      "description": "Ajusta los parámetros para ver cómo los cambios afectan tu punto de equilibrio y metas",
-      "work_days_label": "Días Laborales por Mes",
-      "work_days_hint": "Valor base: {value} días",
-      "variable_cost_label": "Porcentaje de Costo Variable",
-      "variable_cost_calculated": "Calculado: {value} (basado en {sample} tratamientos de los últimos {days} días)",
-      "variable_cost_fallback": "Estimación predeterminada: {value}",
-      "variable_cost_calculated_short": "Auto: {value} ({sample} tratamientos, {days} días)",
-      "variable_cost_fallback_short": "Predeterminado: {value}",
-      "safety_margin_label": "Margen de Seguridad (%)",
-      "safety_margin_hint": "Colchón adicional por encima del punto de equilibrio",
-      "safety_margin_custom_hint": "Usando margen personalizado: {percentage}",
-      "manual_target_label": "Meta Mensual Manual (opcional)",
-      "manual_target_hint": "Sobreescribe la meta calculada con un monto específico",
-      "manual_target_active_hint": "Meta manual activa: {amount}",
-      "apply": "Aplicar Simulación",
-      "reset": "Restablecer a Valores Base",
-      "applied": "Simulación aplicada",
+      "title": "Probar con otra meta",
+      "description": "Cambia la meta, los días o los materiales y mira qué pasaría. Es solo una prueba, no se guarda.",
+      "work_days_label": "Días laborales al mes",
+      "work_days_hint": "Los tuyos: {value} días",
+      "variable_cost_label": "Lo que se va en materiales (%)",
+      "variable_cost_calculated": "Lo tuyo: {value}, según {sample, plural, one {# tratamiento} other {# tratamientos}} de los últimos {days} días",
+      "variable_cost_fallback": "Suponemos {value} mientras no haya tratamientos para medirlo",
+      "safety_margin_label": "Extra para imprevistos (%)",
+      "safety_margin_hint": "Lo que quieres cobrar arriba de lo necesario para no perder",
+      "manual_target_label": "La meta que quieres probar (opcional)",
+      "manual_target_hint": "Cuánto quieres cobrar al mes. Aquí no cambia la meta que guardaste.",
+      "apply": "Ver qué pasaría",
+      "reset": "Volver a mis números",
+      "applied": "Estás viendo la prueba",
       "restored": "Volviste a los números reales de la clínica",
-      "appliedSummary": "Punto de equilibrio {breakEven} y meta {target}",
-      "activeTitle": "Estás viendo una simulación",
-      "activeDescription": "Estos números salen de los valores que escribiste. No cambian los datos de la clínica.",
-      "safety_margin_unused": "No se usa mientras haya una meta manual"
+      "appliedSummary": "Para no perder necesitas {breakEven}. La meta queda en {target}.",
+      "activeTitle": "Estás viendo una prueba",
+      "activeDescription": "Estos números salen de lo que escribiste. Es solo una prueba, no se guarda.",
+      "safety_margin_unused": "No se usa mientras escribas una meta",
+      "onlyATry": "Es solo una prueba, no se guarda."
     },
     "validation": {
       "workDays": "Los días laborales deben estar entre 1 y 31",
-      "variableCost": "El porcentaje de costo variable debe estar entre 0 y 100",
-      "safetyMargin": "El margen de seguridad debe estar entre 0 y 200",
-      "manualTarget": "La meta manual debe ser un número positivo"
+      "variableCost": "Lo que se va en materiales debe estar entre 0 y 100",
+      "safetyMargin": "El extra para imprevistos debe estar entre 0 y 200",
+      "manualTarget": "Escribe la meta con números"
     },
     "sections": {
-      "financialBase": "Base Financiera",
-      "financialBaseTooltip": "Tus costos fijos y el ingreso mínimo necesario para cubrirlos",
-      "financialBaseDescription": "Tu clínica necesita al menos {breakEven} mensuales para cubrir todos los costos fijos antes de generar utilidad.",
-      "costBreakdown": "Análisis de Costos",
-      "costBreakdownTooltip": "Cómo se distribuyen tus ingresos entre costos variables y margen de contribución",
-      "revenueDistribution": "Distribución de Ingresos",
-      "monthlyGoal": "Tu Meta Mensual",
-      "monthlyGoalTooltip": "Ingreso objetivo incluyendo margen de seguridad para gastos inesperados",
-      "currentProgress": "Progreso Actual",
-      "currentProgressTooltip": "Lo que has cobrado de los tratamientos de este mes comparado con tu meta. Un pago cuenta en la fecha del tratamiento, aunque llegue después.",
-      "noCosts": "Todavía no hay costos fijos registrados, así que no se puede calcular cuánto necesita ingresar la clínica. <link>Registrar costos fijos</link>",
+      "financialBase": "¿Cuánto necesitas cobrar para no perder?",
+      "financialBaseTooltip": "El punto de equilibrio es lo que necesitas cobrar en el mes para no perder. Si cobras menos, pierdes dinero. Si cobras más, empiezas a ganar.",
+      "financialBaseDescription": "Para no perder, este mes necesitas cobrar {breakEven}. De ahí salen {fixed} de costos fijos y {materials} de materiales, laboratorio y especialistas{measured, select, yes {, según tus tratamientos de los últimos {days} días} other {}}.",
+      "costBreakdown": "De cada {hundred} que cobras",
+      "costBreakdownTooltip": "Una parte de lo que cobras se va en hacer el tratamiento. Con lo que queda pagas tus costos fijos, y lo que sobre es tu ganancia.",
+      "monthlyGoal": "Tu meta del mes",
+      "monthlyGoalTooltip": "La meta la pones tú. Si no pones una, contamos lo que necesitas para no perder.",
+      "currentProgress": "¿Cómo vas este mes?",
+      "currentProgressTooltip": "Compara lo que ya cobraste por los tratamientos de este mes con lo que necesitas. Un pago cuenta en la fecha del tratamiento, aunque llegue después.",
+      "noCosts": "Todavía no hay costos fijos en tu lista, así que no podemos calcular cuánto necesitas cobrar. <link>Agregar costos fijos</link>",
       "unreachable": "Los costos variables se llevan todo el ingreso, así que ningún monto alcanza para cubrir los costos fijos. Revisa tus precios.",
-      "costBreakdownWindow": "El {value} de costo variable sale de {sample, plural, one {# tratamiento} other {# tratamientos}} de los últimos {days} días",
-      "costBreakdownEstimate": "Todavía no hay tratamientos recientes para calcular el costo variable, así que se usa una estimación del {value}",
-      "goalFromClinic": "meta definida por la clínica",
-      "goalFromBreakEven": "igual al punto de equilibrio",
-      "goalAboveBreakEven": "Lo que tu meta pide por encima del punto de equilibrio",
-      "goalBelowBreakEven": "Tu meta de {amount} no cubre los costos, por eso se usa el punto de equilibrio",
-      "workDaysOfMonth": "{days, plural, one {# día laboral al mes} other {# días laborales al mes}}",
-      "monthlyFixedWithDepreciation": "Al mes, con la depreciación del equipo incluida",
-      "contributionPerHundred": "Por cada {hundred} de ingresos, {margin} contribuyen a cubrir costos fijos y generar utilidad"
+      "costBreakdownWindow": "Lo medimos en {sample, plural, one {tu tratamiento} other {tus # tratamientos}} de los últimos {days} días.",
+      "contributionPerHundred": "De cada {hundred} que cobras, {materials} se van en materiales, laboratorio y especialistas. Con los otros {left} pagas tus costos fijos, y lo que sobre es tu ganancia.",
+      "fixedCostsNote": "Al mes, con el desgaste de tus aparatos. Solo cuenta lo que está en tu lista.",
+      "seeFixedCosts": "Ver mi lista",
+      "materialsMissing": "{count, plural, one {Tu último tratamiento no tiene insumos cargados.} other {Tus últimos # tratamientos no tienen insumos cargados.}} Si usaste material, este monto está más bajo de lo real.",
+      "addMaterials": "Agregar insumos a mis servicios",
+      "materialsAssumed": "Todavía no hay tratamientos para medir tus materiales. Suponemos que se llevan {materials} de cada {hundred}.",
+      "materialsTakeAll": "Los materiales, el laboratorio y los especialistas se llevan todo lo que cobras, así que ningún monto alcanza para pagar tus costos fijos.",
+      "reviewServices": "Revisar mis servicios",
+      "materialsPart": "Materiales, laboratorio y especialistas",
+      "leftPart": "Lo que queda para la renta, los sueldos y tu ganancia",
+      "neededMonthly": "Lo que necesitas para no perder",
+      "goalPerDay": "La meta repartida entre {days, plural, one {el día que abres} other {los # días que abres}} este mes",
+      "neededPerDay": "Lo que necesitas, repartido entre {days, plural, one {el día que abres} other {los # días que abres}} este mes",
+      "extraNote": "Lo que se suma arriba de lo necesario para no perder",
+      "workDays": {
+        "weekdays": "{days, plural, one {# día laboral} other {# días laborales}} este mes, según los días de la semana que marcaste en Tiempo",
+        "detected": "{days, plural, one {# día laboral} other {# días laborales}} este mes, según los días que sueles atender",
+        "monthly": "{days, plural, one {# día laboral} other {# días laborales}} este mes, los que escribiste en Tiempo",
+        "assumed": "Suponemos {days} días laborales al mes.",
+        "setYours": "Pon los tuyos en Tiempo"
+      },
+      "costsCovered": "Ya cubriste los costos de este mes.",
+      "costsMissing": "Te faltan {gap} para cubrir los costos de este mes.",
+      "goalMissing": "Para tu meta te faltan {gap}",
+      "onlyCompleted": "Solo cuentan las citas marcadas como completadas"
     }
   },
   "expenses": {
@@ -4090,9 +3858,9 @@
       "vendor": "Proveedor",
       "invoice_number": "Número de Factura",
       "recurring": "Recurrente",
-      "is_variable": "Costo Variable",
-      "expense_category": "Tipo de Gasto",
-      "expense_category_help": "Para análisis financiero (Gross Profit, EBITDA, etc.)",
+      "is_variable": "Depende de los tratamientos, como materiales o laboratorio",
+      "expense_category": "Se compara con",
+      "expense_category_help": "Si lo dejas en Otros, usamos la categoría de arriba.",
       "quantity": "Cantidad",
       "supply": "Insumo",
       "integration": "Integración",
@@ -4105,7 +3873,7 @@
       "supplies_dental": "Insumos Dentales",
       "rent": "Renta",
       "salaries": "Salarios",
-      "utilities": "Servicios (luz, agua, etc.)",
+      "utilities": "Luz, agua e internet",
       "insurance": "Seguros",
       "software_subscriptions": "Software / Suscripciones",
       "marketing": "Marketing",
@@ -4220,15 +3988,15 @@
         "vendor": "Proveedor o Beneficiario",
         "invoiceNumber": "Número de Factura",
         "amount": "Monto",
-        "isRecurring": "Repetir cada período",
+        "isRecurring": "Se repite solo",
         "relatedSupply": "Insumo Relacionado",
         "relatedSupplyNone": "Sin insumo",
-        "campaign": "Campaña de Marketing",
-        "campaignHelp": "Vincula este gasto a una campaña de marketing para tracking de ROI",
+        "campaign": "Campaña",
+        "campaignHelp": "Elige la campaña que pagaste y verás en el Panel si valió la pena.",
         "noCampaign": "Sin campaña",
         "quantity": "Cantidad",
-        "createAsset": "Crear activo para depreciación",
-        "assetName": "Nombre del Activo",
+        "createAsset": "Agregar esta compra a Aparatos y mobiliario",
+        "assetName": "Nombre del aparato o mueble",
         "usefulLifeYears": "Vida Útil (años)"
       },
       "submit": {
@@ -4322,13 +4090,6 @@
         "campaignCreateFailed": "Error al crear campaña de marketing",
         "campaignUpdateFailed": "Error al actualizar campaña de marketing",
         "campaignDeleteFailed": "Error al eliminar campaña de marketing"
-      },
-      "assets": {
-        "fetchFailed": "Error al obtener activos",
-        "createFailed": "Error al crear activo",
-        "updateFailed": "Error al actualizar activo",
-        "deleteFailed": "Error al eliminar activo",
-        "notFound": "Activo no encontrado"
       },
       "account": {
         "deleteFailed": "Error al eliminar cuenta"
@@ -4539,7 +4300,7 @@
     },
     "all": {
       "title": "Todos tus datos",
-      "description": "Un archivo con lo de todas tus clínicas: pacientes, tratamientos, gastos, precios y ajustes. Sirve para volver a importarlo aquí."
+      "description": "Un archivo con lo de todas tus clínicas: pacientes, tratamientos, gastos, precios y configuración. Sirve para volver a importarlo aquí."
     },
     "actions": {
       "export": "Exportar datos",
@@ -4556,7 +4317,7 @@
       "readFailed": "No se pudo revisar el archivo. Intenta de nuevo.",
       "importFailed": "No se pudo importar. Intenta de nuevo.",
       "importNotAllowed": "No tienes permiso para importar.",
-      "openFailed": "No se pudo abrir. Ábrelo desde Ajustes, Espacios y clínicas.",
+      "openFailed": "No se pudo abrir. Ábrelo desde Configuración, Espacios y clínicas.",
       "nothingChanged": "No se guardó nada: todo sigue como estaba.",
       "permissions": "No se pudieron revisar tus permisos."
     },
@@ -4594,7 +4355,7 @@
       "importing": "Importando. No cierres esta página...",
       "chooseAnother": "Elegir otro archivo",
       "done": "Tus datos ya están en un espacio nuevo",
-      "doneNext": "Los avisos a pacientes quedaron apagados para que nadie los reciba dos veces. Cuando empieces a trabajar en este espacio, enciéndelos en Ajustes, Notificaciones.",
+      "doneNext": "Los avisos a pacientes quedaron apagados para que nadie los reciba dos veces. Cuando empieces a trabajar en este espacio, enciéndelos en Configuración, Notificaciones.",
       "open": "Abrir el espacio nuevo"
     },
     "problems": {
@@ -4654,66 +4415,68 @@
       }
     },
     "breakEvenProgress": {
-      "title": "Meta Mensual",
-      "subtitle": "Progreso hacia tu punto de equilibrio",
+      "title": "Meta del mes",
       "currentMonthOnly": "Mes actual",
       "progress": "Progreso",
-      "remaining": "Te faltan",
-      "daysWorked": "Días laborables transcurridos",
-      "projection": "Al ritmo actual, alcanzarás la meta en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
-      "atRisk": "Necesitas acelerar el ritmo para alcanzar la meta este mes",
-      "congratulations": "¡Felicitaciones! 🎉",
-      "goalReached": "{isExact, select, true {Llegaste justo a tu meta} other {Superaste tu meta por {excess}}}",
+      "daysWorked": "Días laborales que ya pasaron",
+      "projection": "{aim, select, goal {Al ritmo actual llegas a la meta} other {Al ritmo actual cubres tus costos}} en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
+      "atRisk": "{aim, select, goal {Para llegar a la meta este mes necesitas cobrar más por día} other {Para cubrir tus costos este mes necesitas cobrar más por día}}",
+      "congratulations": "{aim, select, goal {¡Felicidades! Llegaste a tu meta} other {Ya cubriste los costos de este mes}}",
+      "goalReached": "{aim, select, goal {{isExact, select, true {Cobraste justo lo que pusiste de meta} other {Cobraste {excess} más que tu meta}}} other {{isExact, select, true {Cobraste justo lo que necesitas para no perder} other {Cobraste {excess} más de lo que necesitas para no perder}}}}",
       "suggestion": {
-        "title": "Sugerencia para alcanzar la meta",
-        "message": "{remainingDays, plural, one {Necesitas generar {daily} en el último día laboral del mes} other {Necesitas generar {daily} diarios en los # días laborales que quedan}}",
-        "noDaysLeft": "Ya no quedan días laborales este mes y faltan {gap} para la meta"
+        "title": "Lo que necesitas de aquí en adelante",
+        "message": "{remainingDays, plural, one {Necesitas cobrar {daily} en el último día laboral del mes} other {Necesitas cobrar {daily} por día en los # días laborales que quedan}}",
+        "noDaysLeft": "Ya no quedan días laborales este mes y {aim, select, goal {faltan {gap} para la meta} other {faltan {gap} para cubrir tus costos}}"
       },
       "status": {
-        "success": "¡Meta alcanzada!",
+        "success": "{aim, select, goal {¡Meta alcanzada!} other {Costos cubiertos}}",
         "ontrack": "Bien encaminado",
         "warning": "Requiere atención",
-        "danger": "Urgente",
+        "danger": "Vas atrasado",
         "empty": "Sin ingresos aún"
       },
       "status_tooltip": {
-        "success": "Ya alcanzaste tu meta de ingresos del mes. ¡Excelente trabajo!",
-        "ontrack": "Tu progreso está al ritmo esperado o por encima. Mantén el ritmo.",
-        "warning": "Estás ligeramente por debajo del ritmo necesario. Considera incrementar esfuerzos.",
-        "danger": "Estás significativamente por debajo del objetivo. Necesitas acelerar urgentemente.",
+        "success": "{aim, select, goal {Ya cobraste lo que pusiste de meta este mes.} other {Ya cobraste lo que necesitas para no perder este mes.}}",
+        "ontrack": "{aim, select, goal {A este paso llegas a la meta este mes.} other {A este paso cubres tus costos este mes.}}",
+        "warning": "{aim, select, goal {A este paso no llegas a la meta este mes.} other {A este paso no cubres tus costos este mes.}}",
+        "danger": "{aim, select, goal {A este paso no llegas a la meta este mes.} other {A este paso no cubres tus costos este mes.}}",
         "empty": "El mes acaba de empezar y todavía no hay ingresos registrados."
       },
       "noRevenueYet": "Sin ingresos registrados aún",
-      "noRevenueHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Te queda # día laboral para alcanzar tu meta.} other {Te quedan # días laborales para alcanzar tu meta.}} Comienza a registrar tratamientos para ver tu progreso real.",
+      "noRevenueHelp": "{remaining, plural, =0 {Ya no quedan días laborales este mes.} one {Te queda # día laboral este mes.} other {Te quedan # días laborales este mes.}} Registra tus tratamientos para ver cómo vas.",
       "collapse": "Contraer",
       "expand": "Expandir",
-      "breakEvenMarker": "Punto de equilibrio",
-      "toBreakEven": "Para equilibrio",
-      "current": "Actual",
-      "toGoal": "Para meta",
+      "breakEvenMarker": "Desde aquí ya no pierdes",
+      "toBreakEven": "Te falta para no perder",
+      "current": "Cobrado este mes",
+      "toGoal": "Te falta para la meta",
       "editGoal": {
-        "edit": "Editar meta",
-        "title": "Editar Meta Mensual",
-        "description": "Establece tu meta de ingresos mensual. Se recomienda que sea igual o mayor al punto de equilibrio.",
-        "goalAmount": "Monto de la meta",
-        "breakEvenReference": "Punto de equilibrio",
-        "minimumRequired": "mínimo requerido",
-        "goalBelowBreakEven": "Esta meta es menor que tu punto de equilibrio. El panel seguirá usando el punto de equilibrio.",
-        "invalidGoal": "La meta debe ser un número válido",
-        "goalSaved": "Meta actualizada correctamente",
-        "goalSaveError": "Error al guardar la meta",
-        "manualGoal": "Meta manual",
-        "calculatedGoal": "Calculada",
+        "title": "Tu meta del mes",
+        "description": "Escribe cuánto quieres cobrar al mes. Conviene que alcance para cubrir tus costos.",
+        "goalAmount": "Mi meta",
+        "breakEvenReference": "Lo que necesitas para no perder",
+        "goalBelowBreakEven": "Esta meta no cubre tus costos. Vamos a seguir contando lo que necesitas para no perder.",
+        "invalidGoal": "Escribe la meta con números",
         "cancel": "Cancelar",
         "save": "Guardar",
         "saving": "Guardando...",
-        "emptyHelp": "Déjalo vacío para usar la meta calculada",
-        "needsTimeSettings": "Antes de fijar una meta, configura los días y las horas de trabajo de la clínica",
+        "emptyHelp": "Déjalo vacío si no quieres una meta. Contamos lo que necesitas para no perder.",
+        "needsTimeSettings": "Antes de poner una meta, dinos en Tiempo qué días y horas abres",
         "loadError": "No se pudo cargar la meta guardada. Cierra esta ventana y vuelve a intentarlo."
       },
       "projectionLate": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}} y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}",
-      "needsFixedCosts": "Registra tus costos fijos para saber cuánto necesita ingresar la clínica este mes",
-      "addFixedCosts": "Registrar costos fijos"
+      "needsFixedCosts": "Agrega tus costos fijos para saber cuánto necesitas cobrar este mes",
+      "addFixedCosts": "Agregar costos fijos",
+      "coveredButGoal": "Ya cubriste tus costos. Te faltan {gap} para la meta.",
+      "owner": {
+        "none": "Todavía no pones una meta. Esto es lo que necesitas para no perder.",
+        "noneReadOnly": "Tu clínica todavía no pone una meta. Esto es lo que necesita para no perder.",
+        "own": "La pusiste tú",
+        "ownReadOnly": "La puso tu clínica",
+        "belowCosts": "La meta que pusiste es de {amount} y no cubre tus costos. Por eso contamos lo que necesitas para no perder.",
+        "set": "Poner mi meta",
+        "change": "Cambiar mi meta"
+      }
     },
     "businessMetrics": {
       "avgTicket": "Precio promedio por tratamiento",
@@ -5849,7 +5612,7 @@
       "supplies": "Insumos",
       "expenses": "Gastos",
       "fixed_costs": "Costos fijos",
-      "assets": "Activos",
+      "assets": "Aparatos y mobiliario",
       "patient_sources": "Vías de llegada",
       "marketing_campaigns": "Campañas",
       "medications": "Medicamentos",
@@ -6167,7 +5930,7 @@
       "supplies": "Insumos",
       "expenses": "Gastos",
       "fixed_costs": "Costos fijos",
-      "assets": "Activos",
+      "assets": "Aparatos y mobiliario",
       "financial_reports": "Reportes financieros",
       "break_even": "Punto de equilibrio",
       "campaigns": "Campañas",
@@ -6221,29 +5984,21 @@
       "gettingStarted": {
         "title": "Primeros Pasos",
         "description": "Aprende a configurar tu clínica en Laralis",
-        "intro": "Esta guía te llevará paso a paso para configurar tu clínica en Laralis y empezar a usarlo en menos de 10 minutos.",
-        "step1": {
+        "intro": "Sigue estos pasos en orden. Son los mismos de la configuración inicial, y sin ellos tus costos y tus precios salen mal.",
+        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando.",
+        "completed": "¡Listo! Ya puedes empezar a usar Laralis.",
+        "workspace": {
           "title": "Crea tu espacio de trabajo",
           "content": "Al registrarte, el primer paso es crear un espacio de trabajo. Ahí puedes tener una o varias clínicas. Escribe el nombre de tu consultorio o grupo de clínicas."
         },
-        "step2": {
-          "title": "Configura tu Primera Clínica",
+        "clinic": {
+          "title": "Agrega tu primera clínica",
           "content": "Dentro del espacio de trabajo, crea tu primera clínica. Ingresa el nombre, dirección y datos de contacto. Esta información aparece en tus recetas y en los correos de cita que reciben tus pacientes."
         },
-        "step3": {
-          "title": "Configura tus Horarios",
-          "content": "Ve a Configuración > Tiempo para establecer tus días y horas de trabajo. Esto es importante para calcular tu capacidad productiva y punto de equilibrio."
-        },
-        "step4": {
-          "title": "Agrega tus Servicios",
-          "content": "En la sección Servicios, agrega los tratamientos que ofreces con sus precios. Puedes configurar costos variables, márgenes y descuentos."
-        },
-        "step5": {
-          "title": "Registra tu Primer Paciente",
+        "patient": {
+          "title": "Registra tu primer paciente",
           "content": "Ve a Pacientes y agrega tu primer paciente. Solo necesitas nombre y apellido. El historial se irá llenando conforme registres tratamientos."
-        },
-        "tip": "Consejo: Puedes usar el asistente de voz Lara (botón flotante) para agregar datos más rápido hablando.",
-        "completed": "¡Listo! Ya puedes empezar a usar Laralis."
+        }
       },
       "patients": {
         "title": "Gestión de Pacientes",
@@ -6279,12 +6034,12 @@
           "content": "Tu panel muestra un resumen de ingresos, gastos, tratamientos y pacientes del período seleccionado. Usa los filtros de fecha para ver diferentes períodos."
         },
         "breakEven": {
-          "title": "Punto de Equilibrio",
-          "content": "El punto de equilibrio es el monto mínimo que necesitas facturar para cubrir todos tus costos. Se calcula dividiendo tus costos fijos entre tu margen de contribución. Si facturas menos, pierdes dinero."
+          "title": "Punto de equilibrio",
+          "content": "El punto de equilibrio es lo mínimo que necesitas cobrar en el mes para pagar todos tus costos. Si cobras menos, pierdes dinero."
         },
         "fixedVsVariable": {
-          "title": "Costos Fijos vs Variables",
-          "content": "Los costos fijos (renta, salarios, servicios) se pagan siempre, hagas o no tratamientos. Los costos variables (materiales) aumentan con cada tratamiento. Ambos afectan tu punto de equilibrio."
+          "title": "Costos fijos y materiales",
+          "content": "Los costos fijos (renta, sueldos, luz, agua, internet) se pagan siempre, hagas o no tratamientos. Lo que se va en materiales, laboratorio y especialistas aumenta con cada tratamiento. Los dos cuentan para tu punto de equilibrio."
         },
         "margins": {
           "title": "Cuánto te deja cada servicio",
@@ -6319,7 +6074,7 @@
       },
       "whatIsBreakEven": {
         "question": "¿Qué es el Punto de Equilibrio?",
-        "answer": "Es el monto mínimo de ingresos para cubrir todos tus costos. Te dice cuántos tratamientos necesitas para no perder dinero."
+        "answer": "Es lo mínimo que necesitas cobrar en el mes para pagar todos tus costos. Si cobras menos, pierdes dinero."
       },
       "howToTrackExpenses": {
         "question": "¿Cómo registro mis gastos?",
@@ -6331,15 +6086,15 @@
       },
       "howToConfigureTime": {
         "question": "¿Por qué es importante configurar mis horarios?",
-        "answer": "Tus horarios determinan tu capacidad productiva. Esto se usa para calcular el costo por minuto y el punto de equilibrio correctamente."
+        "answer": "Con tus días y tus horas repartimos tus costos fijos. Así sabes cuánto te cuesta cada minuto de sillón y cuánto necesitas cobrar para no perder."
       },
       "whatIsFixedCost": {
         "question": "¿Qué son los costos fijos?",
-        "answer": "Son gastos que pagas siempre sin importar cuántos pacientes atiendas: renta, salarios, servicios, seguros, etc."
+        "answer": "Es lo que pagas cada mes sin importar cuántos pacientes atiendas: renta, sueldos, luz, agua, internet, seguros. Sirve para calcular tus precios. Cuando pagues, regístralo también en Gastos."
       },
       "whatIsVariableCost": {
-        "question": "¿Qué son los costos variables?",
-        "answer": "Son materiales que usas en cada tratamiento: guantes, anestesia, resinas, etc. Aumentan con cada paciente atendido."
+        "question": "¿Qué es lo que se va en materiales, laboratorio y especialistas?",
+        "answer": "Es lo que pagas por cada tratamiento que haces: guantes, anestesia, resinas, el trabajo del laboratorio. Entre más pacientes atiendes, más se va en eso."
       },
       "howToCalculatePrice": {
         "question": "¿Cómo calculo el precio de un servicio?",
@@ -6383,7 +6138,7 @@
     }
   },
   "billing": {
-    "title": "Facturación",
+    "title": "Tu plan de Laralis",
     "description": "Gestiona tu suscripción y pagos",
     "trial": {
       "title": "¡Bienvenido a Laralis!",
@@ -6411,7 +6166,7 @@
       "comingSoon": "Los planes de pago estarán disponibles próximamente"
     },
     "footer": {
-      "questions": "¿Tienes preguntas sobre facturación?"
+      "questions": "¿Tienes preguntas sobre tu plan?"
     }
   },
   "connection": {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Calculator, Plus, Receipt, TrendingUp } from 'lucide-react'
 import { toast } from 'sonner'
@@ -16,10 +17,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
+import { NoteLink } from '@/components/ui/note-link'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SummaryCards } from '@/components/ui/summary-cards'
 import { useCategories } from '@/hooks/use-categories'
 import { useFixedCosts, type FixedCost, type FixedCostChanges } from '@/hooks/use-fixed-costs'
+import { paymentOf } from '@/lib/calc/fixed-costs'
 import { getCategoryDisplayName } from '@/lib/format'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -33,6 +36,7 @@ const showAmount = (cents: number | null) => (cents === null ? NO_VALUE : format
 export default function FixedCostsPage() {
   const t = useTranslations()
   const tSetup = useTranslations('setupWizard')
+  const router = useRouter()
   const { allowed, loading: permissionsLoading } = useAccess()
   const canCreate = allowed('fixed_costs.create')
   const canEdit = allowed('fixed_costs.edit')
@@ -84,10 +88,21 @@ export default function FixedCostsPage() {
     },
     {
       key: 'amount_cents',
-      label: t('fixedCosts.amount'),
-      render: (_value: unknown, cost: FixedCost) => (
-        <div className="text-right font-semibold">{formatCurrency(cost.amount_cents)}</div>
-      ),
+      label: t('fixedCosts.perMonth'),
+      render: (_value: unknown, cost: FixedCost) => {
+        const { frequency, payment_cents } = paymentOf(cost)
+        return (
+          <div className="text-right">
+            <div className="font-semibold">{formatCurrency(cost.amount_cents)}</div>
+            {frequency !== 'monthly' && (
+              // What the person typed, otherwise the amount of a year seems to have been saved wrong
+              <div className="text-xs text-muted-foreground">
+                {t(`fixedCosts.paid.${frequency}`, { amount: formatCurrency(payment_cents) })}
+              </div>
+            )}
+          </div>
+        )
+      },
     },
     ...(canEdit || canDelete
       ? [{
@@ -110,12 +125,6 @@ export default function FixedCostsPage() {
       : []),
   ]
   const columns = [categoryColumn, ...mobileColumns]
-
-  // While it is read, the card keeps an empty line. Without it, the list below moves when the assets arrive.
-  const countedAssets = summary.depreciationCents === null
-    ? '\u00a0'
-    : t('assets.count', { count: summary.assetCount })
-  const depreciationNote = summary.depreciationFailed ? t('fixedCosts.summary.unavailable') : countedAssets
 
   // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
   if (!permissionsLoading && !allowed('fixed_costs.view')) {
@@ -148,7 +157,12 @@ export default function FixedCostsPage() {
               )}
             </div>
           }
-        />
+        >
+          <p className="text-sm text-muted-foreground">
+            {t('fixedCosts.notPayments')}
+            {allowed('expenses.view') && <> <NoteLink href="/expenses">{t('fixedCosts.goToExpenses')}</NoteLink></>}
+          </p>
+        </PageHeader>
 
         <SummaryCards
           cards={[
@@ -171,9 +185,10 @@ export default function FixedCostsPage() {
             {
               label: t('fixedCosts.summary.depreciation'),
               value: showAmount(summary.depreciationCents),
-              subtitle: depreciationNote,
+              subtitle: t(summary.depreciationFailed ? 'fixedCosts.summary.unavailable' : 'fixedCosts.summary.fromAssets'),
               icon: TrendingUp,
-              color: 'info'
+              color: 'info',
+              onClick: allowed('assets.view') ? () => router.push('/assets') : undefined,
             },
           ]}
           columns={3}

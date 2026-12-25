@@ -13,6 +13,7 @@ import { FormGrid, FormSection, InputField, SelectField } from '@/components/ui/
 import { FormModal } from '@/components/ui/form-modal'
 import type { FixedCost, FixedCostChanges } from '@/hooks/use-fixed-costs'
 import { toClinicDateISO } from '@/lib/date-utils'
+import { formatCurrency } from '@/lib/money'
 import type { FixedCostFrequency } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import {
@@ -49,6 +50,8 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
 
   const thisMonth = toClinicDateISO().slice(0, 7)
   const plan = monthlyPlan(form.watch(), cost, thisMonth)
+  const { frequency, amount_pesos: typedAmount } = form.watch()
+  const showsMonthly = frequency !== 'monthly' && Number(typedAmount) > 0
   const save = useDialogSave(open, onSave, onClose)
   const handleSave = (data: FixedCostFormData) => save(changesToSend(data, cost, thisMonth))
 
@@ -57,7 +60,7 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
       open={open}
       onOpenChange={(next) => { if (!next) onClose() }}
       title={cost ? t('fixedCosts.edit') : t('fixedCosts.create')}
-      description={t('fixedCosts.subtitle')}
+      description={t('fixedCosts.formHelp')}
       onSubmit={form.handleSubmit(handleSave)}
       isSubmitting={form.formState.isSubmitting}
       cancelLabel={t('common.cancel')}
@@ -145,6 +148,8 @@ export function FixedCostFormModal({ open, cost, nameOf, onClose, onSave }: Fixe
                   step="any"
                   label={t('fixedCosts.amount')}
                   placeholder={t('validation.placeholders.amount')}
+                  // The list shows what it takes in a month, not the amount of the receipt
+                  helperText={showsMonthly ? t('fixedCosts.countsAs', { amount: formatCurrency(plan.amountCents) }) : undefined}
                   error={fieldError(fieldState.error?.message)}
                   required
                 />

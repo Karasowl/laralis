@@ -31,6 +31,12 @@ describe('WorkingDaysSelector', () => {
     expect(look).toHaveBeenCalledTimes(2)
   })
 
+  it('does not show how sure it is, which nobody can use', () => {
+    render(<WorkingDaysSelector value={FOUND} onChange={vi.fn()} />)
+    screen.getByText('detected.title')
+    expect(document.body.textContent).not.toMatch(/confidence|84%/)
+  })
+
   it('says how to change the days that were found only to who has the button for it', () => {
     const { rerender } = render(<WorkingDaysSelector value={FOUND} onChange={vi.fn()} onRefreshPattern={vi.fn()} />)
     expect(screen.queryByText('detected.useHistoricalHelp')).not.toBeNull()

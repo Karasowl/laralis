@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
 import { HelpTip } from '@/components/dashboard/panel/HelpTip'
 import { usePanelCurrency } from '@/components/dashboard/panel/PanelCurrency'
+import { withoutZeroCents } from '../scenario'
 
 interface ContributionAnalysisProps {
   numbers: BreakEvenNumbers
@@ -23,15 +24,21 @@ export function ContributionAnalysis({
   const { format } = usePanelCurrency()
 
   const formatPercent = (value: number) => `${value.toFixed(1)}%`
+  const formatShort = (cents: number) => withoutZeroCents(format(cents))
+  // Out of a hundred, so the two amounts always add up to it
+  const materialsCents = Math.min(100_00, Math.round(variableCostPercentage * 100))
+  const leftCents = 100_00 - materialsCents
+  const hundred = formatShort(100_00)
   // The note tells where the cost of the clinic comes from, not the one being tried out
   const isSimulated = variableCostPercentage !== numbers.variableCostPercentage
 
   const parts = [
-    { key: 'cost', name: t('variable_costs'), value: variableCostPercentage, color: 'bg-rose-600', text: 'text-foreground' },
+    { key: 'cost', name: t('sections.materialsPart'), value: variableCostPercentage, cents: materialsCents, color: 'bg-rose-600', text: 'text-foreground' },
     {
       key: 'margin',
-      name: t('contribution_margin'),
+      name: t('sections.leftPart'),
       value: contributionMargin,
+      cents: leftCents,
       color: 'bg-emerald-700',
       text: 'text-emerald-700 dark:text-emerald-400',
     },
@@ -43,8 +50,8 @@ export function ContributionAnalysis({
         <div className="shrink-0 rounded-lg bg-violet-100 p-1.5 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400">
           <PieChart className="h-4 w-4" aria-hidden="true" />
         </div>
-        <CardTitle className="text-base font-medium">{t('sections.costBreakdown')}</CardTitle>
-        <HelpTip label={t('sections.costBreakdown')}>{t('sections.costBreakdownTooltip')}</HelpTip>
+        <CardTitle className="text-base font-medium">{t('sections.costBreakdown', { hundred })}</CardTitle>
+        <HelpTip label={t('sections.costBreakdown', { hundred })}>{t('sections.costBreakdownTooltip')}</HelpTip>
       </CardHeader>
       <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
         <div className="space-y-3">
@@ -61,12 +68,12 @@ export function ContributionAnalysis({
           </div>
           <dl className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-sm">
             {parts.map((part) => (
-              <div key={part.key} className="flex items-center gap-2">
-                <dt className="flex items-center gap-2 text-muted-foreground">
+              <div key={part.key} className="flex items-start gap-2">
+                <dt className="flex items-baseline gap-2 text-muted-foreground">
                   <span className={`h-3 w-3 shrink-0 rounded ${part.color}`} aria-hidden="true" />
                   {part.name}
                 </dt>
-                <dd className={`font-medium tabular-nums ${part.text}`}>{formatPercent(part.value)}</dd>
+                <dd className={`shrink-0 font-medium tabular-nums ${part.text}`}>{formatShort(part.cents)}</dd>
               </div>
             ))}
           </dl>
@@ -74,20 +81,22 @@ export function ContributionAnalysis({
 
         <div className="space-y-2 rounded-lg bg-muted/50 p-4">
           <p className="text-sm text-muted-foreground">
-            {t('sections.contributionPerHundred', {
-              hundred: format(100_00),
-              margin: format(Math.round(contributionMargin * 100)),
-            })}
+            {leftCents > 0
+              ? t('sections.contributionPerHundred', {
+                  hundred,
+                  materials: formatShort(materialsCents),
+                  left: formatShort(leftCents),
+                })
+              : t('sections.materialsTakeAll')}
           </p>
           {!isSimulated && (
             <p className="text-xs text-muted-foreground">
               {numbers.variableCostSource === 'calculated'
                 ? t('sections.costBreakdownWindow', {
-                    value: formatPercent(numbers.variableCostPercentage),
                     sample: numbers.variableCostSampleSize,
                     days: numbers.variableCostDays,
                   })
-                : t('sections.costBreakdownEstimate', { value: formatPercent(numbers.variableCostPercentage) })}
+                : t('sections.materialsAssumed', { materials: formatShort(materialsCents), hundred })}
             </p>
           )}
         </div>

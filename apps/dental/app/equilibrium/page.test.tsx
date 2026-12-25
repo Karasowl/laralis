@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   failed: false,
   noClinics: false,
-  access: { breakEven: true, reports: true, settings: true },
+  access: { breakEven: true, reports: true, settings: true, services: true, editGoal: true },
 }))
 
 vi.mock('@/components/dashboard/panel/use-panel-access', () => ({ usePanelAccess: () => state }))
@@ -31,7 +31,7 @@ beforeEach(() => {
   Object.assign(state, {
     clinic: { id: 'clinic', name: 'Centro' },
     noClinics: false,
-    access: { breakEven: true, reports: true, settings: true },
+    access: { breakEven: true, reports: true, settings: true, services: true, editGoal: true },
   })
   vi.stubGlobal('fetch', vi.fn(async (address: string) => new Response(JSON.stringify(ANSWERS[address.split('?')[0]] ?? {}))))
 })

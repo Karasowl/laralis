@@ -22,7 +22,7 @@ const desktopPages: PageCase[] = [
   { label: 'supplies', path: '/supplies', expected: /Insumos|Supplies/i },
   { label: 'expenses', path: '/expenses', expected: /Gastos|Expenses/i },
   { label: 'fixed costs', path: '/fixed-costs', expected: /Costos fijos|Fixed costs/i },
-  { label: 'assets', path: '/assets', expected: /Activos|Assets/i },
+  { label: 'assets', path: '/assets', expected: /Aparatos y mobiliario|Equipment and furniture/i },
   { label: 'time', path: '/time', expected: /Tiempo|Time/i },
   { label: 'marketing', path: '/marketing', expected: /Mercadotecnia|Marketing|Campañas|Campaigns/i },
   { label: 'team settings', path: '/settings/team', expected: /Equipo|Team|Miembros|Members/i },

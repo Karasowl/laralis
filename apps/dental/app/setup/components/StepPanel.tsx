@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { requestErrorMessage, sendJson } from '@/lib/api/browser'
 
 interface StepPanelProps {
-  step: { id: string; title: string; caption: string; action: { href: string; label: string } }
+  step: { id: string; caption: string; action: { href: string; label: string } }
   /** The clinic does not have it yet. It is not said while nobody can tell. */
   missing: boolean
   clinicId?: string
@@ -43,9 +43,7 @@ export function StepPanel({ step, missing, clinicId, checking, onRefresh }: Step
 
   return (
     <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-primary/20 p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase text-primary">{t('primaryPanel.title')}</p>
-      <h4 className="mt-2 text-lg font-semibold leading-tight">{step.title}</h4>
-      <p className="mt-2 text-sm text-muted-foreground">{step.caption}</p>
+      <p className="text-sm text-foreground">{step.caption}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="lg" onClick={openScreen} className="flex-1 min-w-[200px] justify-center">
           {step.action.label}

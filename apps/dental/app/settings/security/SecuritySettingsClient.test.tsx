@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 describe.each([
-  ['es', es, ['Contraseña', 'Otros equipos']],
+  ['es', es, ['Contraseña', 'Otros dispositivos']],
   ['en', en, ['Password', 'Other devices']],
 ])('the security screen in %s', (locale, messages, titles) => {
   it('has the password and the other devices, and nothing else', () => {

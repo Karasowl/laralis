@@ -56,6 +56,15 @@ describe('GET /api/expenses/alerts', () => {
     expect(data.summary).toEqual({ total_alerts: 8, by_severity: { high: 1, medium: 7, low: 0 } })
   })
 
+  it('says which minimum is the one of always and which one the clinic wrote', async () => {
+    supply('without one', { stock_quantity: 3, min_stock_alert: undefined })
+    // The one that a new supply is saved with
+    supply('new', { stock_quantity: 4, min_stock_alert: 10 })
+    supply('its own', { stock_quantity: 5, min_stock_alert: 20 })
+    expect((await alerts()).low_stock.map((item: Row) => [item.id, item.min_stock_alert, item.is_default_minimum]))
+      .toEqual([['without one', 10, true], ['new', 10, true], ['its own', 20, false]])
+  })
+
   it('does not warn about the supplies that nobody counted', async () => {
     for (let i = 0; i < 60; i += 1) supply(`captured-${i}`, { stock_quantity: 0, min_stock_alert: 10 })
     supply('used', { stock_quantity: 0, last_purchase_date: '2026-11-03' })

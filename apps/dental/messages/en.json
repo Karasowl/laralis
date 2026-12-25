@@ -212,7 +212,7 @@
     "profile": "Profile",
     "logout": "Logout",
     "equilibrium": "Break-even Point",
-    "assets": "Assets",
+    "assets": "Equipment and furniture",
     "fixedCosts": "Fixed Costs",
     "tariffs": "Tariffs",
     "time": "Time",
@@ -222,9 +222,8 @@
     "setup": "Initial Setup",
     "finance": "Finance",
     "fixed_costs": "Fixed Costs",
-    "configuration": "Configuration",
     "administration": "Administration",
-    "billing": "Billing",
+    "billing": "Your Laralis plan",
     "help": "Help",
     "user": "User",
     "cancel_setup": "Cancel Setup",
@@ -246,7 +245,8 @@
       "description": "What you wrote and have not saved yet will be lost.",
       "confirm": "Change without saving",
       "keep": "Stay here"
-    }
+    },
+    "yourCosts": "Your costs"
   },
   "inbox": {
     "title": "Inbox",
@@ -372,16 +372,11 @@
       "title": "Initial setup",
       "subtitle": "We guide you step by step so your prices reflect the reality of your clinic."
     },
-    "loading": {
-      "message": "Loading setup...",
-      "subtitle": "Hold on, we're getting everything ready for you."
-    },
     "progress": {
-      "title": "Overall progress",
       "description": "Move at your own pace. You can revisit any step whenever you need to adjust data.",
       "badge": {
         "complete": "Checklist complete!",
-        "incomplete": "Still polishing details"
+        "incomplete": "Some steps are missing"
       },
       "count": "{completed} of {total} steps done",
       "label": "Your progress",
@@ -390,12 +385,7 @@
       "refreshing": "Checking..."
     },
     "stepper": {
-      "step": "Step {index}",
-      "status": {
-        "done": "Done",
-        "inProgress": "In progress",
-        "pending": "Pending"
-      }
+      "step": "Step {index}"
     },
     "currentStep": {
       "label": "Step {index} of {total}",
@@ -403,63 +393,20 @@
       "inProgress": "In progress"
     },
     "withoutEquipment": {
-      "hint": "Do you rent your equipment, or does the place where you see patients already have it? Go on without adding assets. When you buy one, add it in Assets.",
+      "hint": "Do you rent the equipment, or does the place where you see patients already have it? Go on without adding any. When you buy one, add it in Equipment and furniture.",
       "action": "I have no equipment of my own"
     },
     "withoutSupplies": "If your services use no materials, go to the next step. You can add supplies whenever you need them.",
     "primaryPanel": {
-      "title": "Primary action",
-      "description": "Focus on the main action and refresh when you finish to mark this step as complete.",
       "refresh": "Refresh status",
       "refreshing": "Checking..."
     },
-    "guide": {
-      "title": "Key points",
-      "description": "Before you continue, make sure these points are covered."
-    },
-    "reflection": {
-      "summary": "Confirm understanding",
-      "acknowledge": "Yes, I'm clear",
-      "acknowledged": "Got it!",
-      "openModule": "Open in the tool"
-    },
     "navigation": {
-      "previous": "Previous step ({index})",
-      "next": "Next step ({index})",
-      "previousShort": "Previous",
       "nextShort": "Next",
-      "caption": "Step {index} of {total}",
       "locked": "Finish the current step before moving on.",
       "completeDisabled": "Complete all steps to finish",
-      "completeReady": "Done, go to dashboard",
+      "completeReady": "Go to the Dashboard",
       "completing": "Finishing..."
-    },
-    "nextSection": {
-      "title": "What's next?",
-      "description": "With your financial foundation ready, focus on caring for patients and measuring results. These actions help you make the most of the setup.",
-      "cards": {
-        "patients": {
-          "title": "Create your first patient",
-          "description": "Store history, preferences, and active treatments in one place.",
-          "cta": "Open patients"
-        },
-        "treatments": {
-          "title": "Design a treatment",
-          "description": "Combine services and recipes, assign timing, and calculate margins instantly.",
-          "cta": "Create treatment"
-        },
-        "services": {
-          "title": "Share your catalog",
-          "description": "Use final tariffs to build promo bundles and communicate prices.",
-          "cta": "View services"
-        }
-      },
-      "cta": {
-        "patient": "Create patient",
-        "treatment": "Create treatment",
-        "finish": "Complete setup and open the dashboard"
-      },
-      "note": "When every step is green you can finish the setup. You can always edit the data later."
     },
     "toasts": {
       "checkError": "We couldn't verify your progress. Try again in a moment.",
@@ -469,101 +416,39 @@
     },
     "steps": {
       "depreciation": {
-        "title": "Equipment depreciation",
-        "caption": "Record the assets you use for each treatment.",
-        "description": "Determine how much each piece of equipment costs per month so the real cost is distributed fairly across your services.",
-        "points": {
-          "0": "Create an asset for every relevant tool or piece of equipment.",
-          "1": "Enter purchase cost, useful life, and residual value.",
-          "2": "Assign the assets to the services that use them."
-        },
-        "action": "Configure assets",
-        "tip": "If you're unsure about useful life, start with 36 months for mid-range equipment and adjust later.",
-        "reflection": {
-          "title": "Are all critical pieces of equipment covered?",
-          "description": "Missing assets will undervalue your services and hurt your margin."
-        }
+        "title": "Equipment and furniture",
+        "caption": "That way your prices already include what you will need to buy the next ones.",
+        "description": "Write down your chair, your compressor and what you will have to replace one day: what it cost and how many months it will last.",
+        "action": "Add my equipment"
       },
       "fixed_costs": {
-        "title": "Monthly fixed costs",
-        "caption": "Your financial baseline regardless of patient volume.",
-        "description": "Detail the expenses you pay every month so you know how much you must bill to cover them.",
-        "points": {
-          "0": "List your fixed expenses (rent, salaries, software, etc.).",
-          "1": "Tag an owner or label so you can find them quickly.",
-          "2": "Double-check that amounts and dates are up to date."
-        },
-        "action": "Register fixed costs",
-        "tip": "Group expenses by category (operations, staff, marketing) to analyze them more easily.",
-        "reflection": {
-          "title": "Do you know your monthly break-even point?",
-          "description": "With this data you can estimate it and set realistic revenue goals."
-        }
+        "title": "Fixed costs",
+        "caption": "With this you know how much you need to collect per month so you do not lose money.",
+        "description": "Write down what you pay every month even if nobody comes, such as rent, salaries and power.",
+        "action": "Add my fixed costs"
       },
       "cost_per_min": {
-        "title": "Cost per minute",
-        "caption": "The foundation for profitable pricing.",
-        "description": "Set the typical duration of your services and how much each minute of your team costs.",
-        "points": {
-          "0": "Define the standard duration for each type of service.",
-          "1": "Enter the hourly rate of the staff who performs it.",
-          "2": "Add prep or cleanup time when needed."
-        },
-        "action": "Configure timing and rates",
-        "tip": "Start with the actual time observed and refine it with historical data.",
-        "reflection": {
-          "title": "Does the configured time reflect reality?",
-          "description": "If you underestimate minutes, your prices will fall below your costs."
-        }
+        "title": "Your schedule",
+        "caption": "Without this we cannot work out your prices.",
+        "description": "Tell us how many days and hours you open. With that we spread your fixed costs and you know how much each minute of the chair costs you.",
+        "action": "Set my schedule"
       },
       "supplies": {
-        "title": "Supplies and presentations",
-        "caption": "Control every material you use in your services.",
-        "description": "Upload supplies, define presentations, and portion them to know the exact cost per service.",
-        "points": {
-          "0": "Register each supply with its most recent price.",
-          "1": "Define how you buy it (presentation) and how you use it (portion).",
-          "2": "Set a minimum stock so you don't run out unexpectedly."
-        },
-        "action": "Configure supplies",
-        "tip": "Add providers so you can quickly spot who offers the best cost.",
-        "reflection": {
-          "title": "Do you know how much each portion used costs?",
-          "description": "That value feeds your service recipes automatically."
-        }
+        "title": "Supplies",
+        "caption": "That way we know how much what you use in each treatment costs you.",
+        "description": "Write down the materials you buy, how much each box costs and how many portions it has.",
+        "action": "Add my supplies"
       },
       "service_recipe": {
-        "title": "Service recipes",
-        "caption": "Every material and timing detail per treatment.",
-        "description": "Define which supplies and labor each service needs to calculate the full cost.",
-        "points": {
-          "0": "Pick the service and add every supply with its quantity.",
-          "1": "Include staff time and equipment involved.",
-          "2": "Save the recipe and review it with the team to validate."
-        },
-        "action": "Complete recipes",
-        "tip": "Create versions by complexity (basic, premium) to offer profitable alternatives.",
-        "reflection": {
-          "title": "Is your team following this recipe step by step?",
-          "description": "When everyone uses it, you standardize cost and quality."
-        }
-      },
-      "tariffs": {
-        "title": "Tariffs and rounding",
-        "caption": "Turn your costs into clear patient-facing prices.",
-        "description": "Define target margins, rounding rules, and taxes so prices are ready to publish.",
-        "points": {
-          "0": "Select the target margin for each service.",
-          "1": "Configure rounding rules and currency to communicate simple prices.",
-          "2": "Confirm that any applicable taxes are included."
-        },
-        "action": "Publish tariffs",
-        "tip": "Use different margin rules for acquisition versus retention services.",
-        "reflection": {
-          "title": "Do the final prices sustain your expected margin?",
-          "description": "Review the simulation before sharing it with the team or patients."
-        }
+        "title": "Supplies of each service",
+        "caption": "Knowing what it costs you, you can set a price that leaves you a profit.",
+        "description": "Choose which supplies each service uses and how many minutes it takes, to know how much it costs you to do it.",
+        "action": "Choose supplies"
       }
+    },
+    "complete": {
+      "title": "Everything is ready",
+      "description": "Laralis can now work out what each service costs you and how much you need to collect. If you want to change something, tap a step above."
     }
   },
   "entities": {
@@ -1072,7 +957,7 @@
     "features": {
       "calc": {
         "title": "Automatic Calculation",
-        "desc": "Costs, margins and pricing"
+        "desc": "Costs, profit and prices"
       },
       "multi": {
         "title": "Multi-Clinic",
@@ -1127,11 +1012,11 @@
       "created": "You created:",
       "nextSteps": "Next steps:",
       "todo": {
-        "time": "Configure working time",
+        "time": "Set your schedule",
         "fixed": "Add fixed costs",
         "supplies": "Load supplies",
         "services": "Create services",
-        "tariffs": "Define pricing"
+        "tariffs": "Check your prices"
       }
     },
     "actions": {
@@ -1163,66 +1048,8 @@
     }
   },
   "businessSetup": {
-    "title": "Business Setup",
-    "subtitle": "Define the financial foundations of your clinic",
-    "steps": {
-      "assets": "1. Depreciation (Assets)",
-      "fixedCosts": "2. Fixed Costs",
-      "timeCosts": "3. Time Costs",
-      "equilibrium": "4. Break-even Point"
-    },
     "assets": {
-      "totalInvestment": "Total Investment",
-      "assets": "assets",
-      "years": "years",
-      "months": "months",
-      "perMonth": "per month",
-      "yearlyDepreciation": "Yearly Depreciation",
-      "perYear": "per year",
-      "detailBreakdown": "Detailed Breakdown",
-      "depreciationExplanation": "How Depreciation is Calculated",
-      "formula": "Formula",
-      "formulaExplanation": "Monthly Depreciation = Purchase Price ÷ Depreciation Months",
-      "exampleCalculation": "Example:",
-      "month": "month",
       "priceHelp": "In Mexican pesos"
-    }
-  },
-  "fixedCostsSummary": {
-    "summary": {
-      "totalMonthly": "Total Monthly Fixed Costs",
-      "breakdown": "Category breakdown",
-      "local": "Premises Expenses",
-      "manualCosts": "Manual Fixed Costs",
-      "includingDepreciation": "Including asset depreciation",
-      "concepts": "concepts",
-      "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets"
-    },
-    "categories": {
-      "rent": "Rent",
-      "salaries": "Salaries",
-      "utilities": "Utilities",
-      "insurance": "Insurance",
-      "maintenance": "Maintenance",
-      "education": "Education & Training",
-      "advertising": "Advertising",
-      "equipment": "Equipment",
-      "other": "Other",
-      "depreciation": "Asset Depreciation"
-    },
-    "breakdownSections": {
-      "manual": "Manual Fixed Costs",
-      "automatic": "Automatic Costs"
-    },
-    "businessFlow": {
-      "title": "Business Cost Flow",
-      "step1": "Step 1",
-      "step1Description": "Register all your monthly fixed costs here",
-      "step2": "Step 2",
-      "step2Description": "The system automatically calculates cost per minute based on your working time",
-      "step3": "Step 3",
-      "step3Description": "This cost is automatically included in every service quote. Monthly total:"
     }
   },
   "nav": {
@@ -1231,15 +1058,14 @@
     "sections": {
       "operations": "Operations",
       "finance": "Finance",
-      "inventory": "Inventory",
-      "configuration": "Settings"
+      "inventory": "Inventory"
     },
     "dashboard": "Dashboard",
     "operations": "Operations",
     "dailyOperations": "Daily Operations",
-    "businessSetup": "Configuration",
+    "businessSetup": "Your costs",
     "initialConfig": "Fixed Costs",
-    "variableCosts": "Variable Costs",
+    "variableCosts": "Supplies and services",
     "pricing": "Pricing",
     "resetData": "Reset Data",
     "time": "Time Settings",
@@ -1248,7 +1074,7 @@
     "supplies": "Supplies",
     "services": "Services",
     "tariffs": "Tariffs",
-    "assets": "Assets",
+    "assets": "Equipment and furniture",
     "patients": "Patients",
     "treatments": "Treatments",
     "expenses": "Expenses",
@@ -1264,84 +1090,37 @@
   },
   "time": {
     "title": "Time Settings",
-    "subtitle": "Configure your working hours and calendar",
-    "adjust_settings": "Adjust Settings",
+    "subtitle": "Your schedule and your fixed costs tell you how much each minute of the chair costs you.",
+    "adjust_settings": "Change my schedule",
     "refresh": "Refresh",
-    "work_days": "Work Days",
+    "work_days": "Work days",
     "per_month": "per month",
     "hours_per_day": "Hours per Day",
-    "scheduled": "scheduled",
-    "productivity": "Productivity",
-    "real_time": "real time",
-    "time_calculations": "Time Calculations",
-    "based_on_settings": "Based on your current settings",
-    "hours_month": "Hours/Month",
-    "hours_year": "Hours/Year",
-    "productive_hours_month": "Productive Hours/Month",
-    "productive_hours_year": "Productive Hours/Year",
-    "cost_per_time": "Cost per Time Unit",
-    "fixed_cost_allocation": "Fixed cost allocation per time unit",
-    "cost_per_minute": "Cost per Minute",
-    "productive_minute": "productive minute",
-    "cost_per_hour": "Cost per Hour",
-    "productive_hour": "productive hour",
-    "cost_explanation": "These costs are calculated based on your total fixed monthly costs divided by productive time.",
-    "minutes_summary": "Minutes Summary",
-    "total_productive_time": "Total productive time breakdown",
-    "minutes_month": "Minutes/Month",
-    "minutes_year": "Minutes/Year",
-    "productive_minutes_month": "Productive Minutes/Month",
-    "productive_minutes_year": "Productive Minutes/Year",
-    "time_settings": "Time Settings",
-    "fixed_costs_breakdown": "Fixed Costs Breakdown",
-    "monthly_fixed_costs": "Monthly fixed costs summary",
-    "assets_depreciation": "Assets Depreciation",
-    "monthly": "Monthly",
-    "total_fixed_costs": "Total Fixed Costs",
-    "work_configuration": "Work Configuration",
+    "time_settings": "Your schedule",
+    "fixed_costs_breakdown": "Where your fixed costs come from",
+    "total_fixed_costs": "Total fixed costs per month",
+    "work_configuration": "Your schedule",
     "work_days_per_month": "Work Days per Month",
     "productivity_percentage": "Productivity Percentage",
-    "settings_explanation": "Configure your work schedule to accurately calculate time-based costs. The productivity percentage represents the actual productive time within scheduled hours.",
-    "monthly_goal": "Monthly Revenue Goal",
-    "monthly_goal_help": "Set your monthly revenue target. The break-even point will appear as an intermediate marker.",
+    "monthly_goal": "How much do you want to collect per month?",
+    "monthly_goal_help": "You see it on the Dashboard and in Break-even. If you leave it empty, we measure against what you need so you do not lose money.",
     "monthly_goal_placeholder": "e.g., 50000",
-    "monthly_goal_section": "Revenue Goal",
-    "monthly_goal_explanation": "Your monthly goal will appear on the dashboard alongside the break-even point, letting you track progress toward both targets.",
-    "workDaysPerMonth": "Work Days per Month",
-    "hoursPerDay": "Hours per Day",
-    "effectiveWorkPercentage": "Real Percentage of Effective Hours",
-    "plannedHoursPerMonth": "Planned Hours per Month",
-    "realHoursPerMonth": "Real Hours per Month",
-    "days": "days",
-    "hoursPerDayShort": "hrs/day",
-    "ofPlannedHours": "of planned hours",
-    "calculatedCosts": "Calculated Costs",
-    "fixedCostPerHour": "Fixed Cost per Hour",
-    "fixedCostPerMinute": "Fixed Cost per Minute",
-    "formula": "Formula",
-    "totalMinutesPerMonth": "Total Minutes per Month",
-    "effectiveMinutesPerMonth": "Effective Minutes per Month",
-    "formDescription": "Set your monthly working hours to calculate costs accurately",
-    "calculate": "Calculate Costs",
-    "calculating": "Calculating...",
-    "results": "Results",
-    "preview": "Live Preview",
+    "monthly_goal_section": "Your goal",
     "workingDays": {
-      "title": "Working Days",
-      "subtitle": "Configure which days of the week you normally work",
-      "refresh": "Refresh Pattern",
+      "title": "Work days of the week",
+      "subtitle": "Mark the days you open",
+      "refresh": "Find my days",
       "detected": {
-        "title": "Historical Pattern Detected",
-        "description": "Based on {sampleSize} completed treatments",
-        "confidence": "Confidence",
-        "useHistorical": "Use the days we found",
-        "useHistoricalHelp": "If your days change, tap Refresh Pattern and save"
+        "title": "The days you usually see patients",
+        "description": "{sampleSize, plural, one {It comes from # completed treatment} other {It comes from your # completed treatments}}",
+        "useHistorical": "Use these days",
+        "useHistoricalHelp": "If your days change, tap Find my days and save"
       },
       "manual": {
-        "title": "Manual Configuration",
-        "subtitle": "Select the days you work",
-        "titleDisabled": "Manual Configuration (Disabled)",
-        "subtitleDisabled": "Using the days we found"
+        "title": "Mark your days",
+        "subtitle": "Tap the days you open",
+        "titleDisabled": "The days you marked are not being used",
+        "subtitleDisabled": "We use the days you usually see patients. To use yours, turn off Use these days."
       },
       "days": {
         "monday": {
@@ -1374,30 +1153,22 @@
         }
       },
       "summary": {
-        "usingHistorical": "✓ Using the days we found in your treatments",
-        "usingManual": "You work {count, plural, one {# day} other {# days}} per week according to manual configuration",
-        "notChosen": "You have not chosen your days yet. Until then, the days per month you typed above are used"
+        "usingHistorical": "We use the days you usually see patients",
+        "usingManual": "{count, plural, one {You marked # day a week} other {You marked # days a week}}",
+        "notChosen": "You have not marked your days yet. Until then we use the days per month you wrote above."
       },
       "refreshError": "Your history could not be checked. Try again",
-      "refreshEmpty": "There are not enough completed treatments in the last {days} days to tell which days you work",
-      "refreshFound": "We found the days you usually work. Check them and save"
+      "refreshEmpty": "There are not enough completed treatments in the last {days} days to tell which days you see patients",
+      "refreshFound": "We found the days you usually see patients. Check them and save"
     },
-    "formTitle": "Time Configuration",
-    "livePreviewDescription": "Real-time calculated values",
-    "monthlyFixedCosts": "Monthly fixed costs",
-    "basedOnFixedCosts": "Based on fixed costs of",
-    "totalMinutes": "Total Minutes",
-    "effectiveMinutes": "Effective Minutes",
-    "percentageHelp": "As decimal (e.g: 0.8 = 80%)",
     "messages": {
       "saved": "Time settings saved successfully",
       "saveError": "Error saving time settings",
-      "loadError": "Error loading time settings",
       "noClinic": "Choose a clinic to save your settings",
       "noConnection": "It could not be saved. Check your internet connection and try again"
     },
     "notices": {
-      "days_differ": "Your weekdays add up to about {marked} a month and you wrote {written}. The cost per minute uses {written}. Check which one is right.",
+      "days_differ": "You marked days that add up to about {marked} a month and wrote {written}. The cost per minute uses {written} and the break-even point uses the ones you marked. Correct the one that is wrong.",
       "unusual_productivity": "This number is unusual: it normally goes from 50% to 95%. If it is yours, save it as it is."
     },
     "validation": {
@@ -1409,80 +1180,70 @@
       "max_hours": "It cannot be more than 16 hours",
       "min_pct": "The minimum is 10%",
       "max_pct": "The maximum is 100%",
-      "missing": "First save your days, hours and productivity in Time Settings",
+      "missing": "First save your days, your hours and how much of the day you spend with patients in Time",
       "days_range": "Work days must be between 1 and 31",
       "hours_range": "Hours per day must be between 1 and 24",
-      "pct_range": "Productivity must be above 0% and at most 100%",
+      "pct_range": "The part of the day you spend with patients must be above 0% and at most 100%",
       "week": "Check the days of the week you selected",
       "min_goal": "The goal cannot be negative",
       "max_goal": "The goal is too large"
     },
-    "min_hours_help": "The hours your clinic is open each day, for example 7.5",
+    "min_hours_help": "For example 7.5",
     "refreshed": "The data is up to date",
     "refresh_error": "Some data could not be updated. Try again",
-    "costs_hidden": "Your role cannot see the fixed costs or the assets, so the cost per minute is not shown",
+    "costs_hidden": "Your role cannot see the fixed costs or the equipment, so the cost of each minute is not shown",
     "costs_failed": "The costs could not be loaded. Tap Refresh to try again",
     "loadFailed": "We could not show your work time",
-    "fixed_costs_missing": "Your fixed costs are missing. Add them to know what each minute costs you"
+    "fixed_costs_missing": "Your fixed costs are missing, so we cannot work out how much each minute costs you.",
+    "open_hours": "Hours you open",
+    "per_day": "per day",
+    "with_patients": "Time with patients",
+    "with_patients_hours": "about {hours} of the {total} hours you open each day",
+    "your_hours": "Your hours",
+    "open_hours_month": "Hours you open per month",
+    "open_hours_year": "Hours you open per year",
+    "patient_hours_month": "Hours with patients per month",
+    "patient_hours_year": "Hours with patients per year",
+    "cost_title": "What it costs you to be open",
+    "cost_each_minute": "Each minute with patients",
+    "cost_each_hour": "Each hour with patients",
+    "cost_shared": "We spread {total} of fixed costs over the {hours} hours a month you spend with patients. It does not include materials. This cost goes into the price of your services. If you see patients for fewer hours, each one costs you more.",
+    "add_fixed_costs": "Add fixed costs",
+    "schedule_missing": "Tell us how many days and hours you open to work out how much each minute costs you.",
+    "set_schedule": "Set my schedule",
+    "wear": "Wear of your equipment",
+    "wear_from_assets": "It comes from your Equipment and furniture list",
+    "fields": {
+      "days": "Work days per month",
+      "hours": "Hours you open per day",
+      "with_patients": "What part of the day do you spend with patients? (%)",
+      "with_patients_help": "Leave out the time without patients, the cleaning and the paperwork. If you open 8 hours and see patients for 6, write 75."
+    }
   },
   "fixedCosts": {
     "categoryExample": "e.g., Security",
     "title": "Fixed Costs",
-    "subtitle": "Recurring monthly expenses of your clinic",
+    "subtitle": "What you pay every month even if nobody comes. It is used to calculate your prices and how much you need to collect.",
     "addCost": "Add Fixed Cost",
     "category": "Category",
     "concept": "Concept",
-    "amount": "Amount",
+    "amount": "How much you pay",
     "categoryBreakdown": "Category Breakdown",
     "frequency": {
-      "label": "Payment frequency",
-      "helper": "Choose how often you pay this bill. The amount will be converted to a monthly equivalent.",
+      "label": "How often do you pay it?",
+      "helper": "We work out how much it is per month.",
       "monthly": "Monthly",
-      "monthlyHint": "You pay this amount every month.",
       "weekly": "Weekly",
-      "weeklyHint": "You pay this amount every week.",
       "biweekly": "Twice a month",
-      "biweeklyHint": "You pay this amount twice a month.",
       "quarterly": "Quarterly",
-      "quarterlyHint": "You pay this amount every three months.",
-      "yearly": "Yearly",
-      "yearlyHint": "You pay this amount once a year."
+      "yearly": "Yearly"
     },
     "categories": {
-      "local": "Premises",
-      "provisions": "Provisions",
-      "depreciation": "Depreciation",
+      "depreciation": "Wear of your equipment",
       "marketing": "Marketing",
       "administrative": "Administrative",
       "taxes": "Taxes",
       "otros": "Other"
-    },
-    "items": {
-      "rent": "Rent",
-      "electricity": "Electricity",
-      "water": "Water",
-      "education": "Education",
-      "advertising": "Advertising",
-      "maintenance": "Maintenance",
-      "depreciationFund": "Depreciation Fund"
-    },
-    "form": {
-      "name": "Concept",
-      "namePlaceholder": "e.g., Office rent",
-      "category": "Category",
-      "selectCategory": "Select a category",
-      "amount": "Monthly amount (USD)",
-      "amountPlaceholder": "0.00",
-      "description": "Description (optional)",
-      "descriptionPlaceholder": "Additional expense details",
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "table": {
-      "concept": "Concept",
-      "category": "Category",
-      "amount": "Monthly Amount",
-      "actions": "Actions"
     },
     "effectiveFrom": {
       "label": "Applies from",
@@ -1492,30 +1253,12 @@
       "nothingBefore": "The months before do not count it."
     },
     "summary": {
-      "totalMonthly": "Total Monthly Fixed Costs",
-      "breakdown": "Breakdown by category",
-      "local": "Premises Expenses",
-      "provisions": "Provisions",
-      "depreciation": "Asset Depreciation",
-      "autoAddedNote": "Automatically added from assets",
+      "totalMonthly": "Total fixed costs per month",
+      "depreciation": "Wear of your equipment",
       "conceptsCount": "{count, plural, one {# concept} other {# concepts}}",
-      "unavailable": "It could not be loaded. Reload the page"
+      "unavailable": "It could not be loaded. Reload the page",
+      "fromAssets": "It comes from your Equipment and furniture list"
     },
-    "dialogTitle": "Add Fixed Cost",
-    "empty": {
-      "title": "No fixed costs registered",
-      "description": "Add your recurring monthly expenses to calculate break-even point"
-    },
-    "businessFlow": {
-      "title": "Business Calculation Flow",
-      "step1": "Step 1",
-      "step1Description": "Register your monthly fixed costs (rent, utilities, salaries)",
-      "step2": "Step 2",
-      "step2Description": "Monthly depreciation of your assets is automatically added",
-      "step3": "Step 3",
-      "step3Description": "The total monthly fixed costs is"
-    },
-    "concepts": "concepts",
     "validation": {
       "category": "Choose a category",
       "concept": "Type what you are paying for, for example Rent",
@@ -1533,7 +1276,18 @@
     "entity": "Fixed cost",
     "countLabel": "{count, plural, one {fixed cost} other {fixed costs}}",
     "deleteNamed": "“{concept}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
-    "loadFailed": "We could not show your fixed costs"
+    "loadFailed": "We could not show your fixed costs",
+    "notPayments": "This list does not reduce your profit. When you pay, record it in Expenses too.",
+    "goToExpenses": "Go to Expenses",
+    "formHelp": "Write down how much you pay and how often. The payment of each month is recorded in Expenses.",
+    "perMonth": "Per month",
+    "countsAs": "It counts as {amount} per month",
+    "paid": {
+      "weekly": "You pay {amount} every week",
+      "biweekly": "You pay {amount} twice a month",
+      "quarterly": "You pay {amount} every three months",
+      "yearly": "You pay {amount} a year"
+    }
   },
   "supplies": {
     "title": "Supplies",
@@ -2032,67 +1786,46 @@
   },
   "assets": {
     "categoryExample": "e.g., Sterilization",
-    "entity": "Asset",
-    "title": "Assets",
-    "subtitle": "Equipment and investments with depreciation",
-    "totalMonthlyDep": "Total Monthly Depreciation",
-    "add": "Add Asset",
+    "entity": "Item",
     "table": {
-      "asset": "Asset",
+      "asset": "Item",
       "name": "Name",
-      "purchasePrice": "Purchase Price",
-      "value": "Value",
-      "months": "Months",
-      "monthlyDep": "Monthly dep.",
-      "depreciation": "Depreciation"
+      "purchasePrice": "What it cost",
+      "months": "Months it lasts",
+      "monthlyDep": "Wear per month"
     },
-    "form": {
-      "name": "Name",
-      "categoryLabel": "Category",
-      "price": "Price (MXN)",
-      "months": "Months to Depreciate",
-      "purchaseDate": "Purchase Date (optional)",
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "pageTitle": "Assets",
-    "pageSubtitle": "Equipment and investment with depreciation",
-    "monthlyDepreciationTotal": "Total monthly depreciation",
-    "addAssetButton": "Add Asset",
-    "addAssetDialogTitle": "Add asset",
+    "pageTitle": "Equipment and furniture",
+    "pageSubtitle": "Your chair, your compressor and everything you will have to replace one day.",
+    "addAssetButton": "Add equipment or furniture",
+    "addAssetDialogTitle": "Add equipment or furniture",
     "formNameLabel": "Name",
-    "formPriceLabel": "Purchase price",
-    "formMonthsLabel": "Months to depreciate",
+    "formPriceLabel": "How much did it cost?",
+    "formMonthsLabel": "How many months will it last?",
     "formPurchaseDateLabel": "Purchase date (optional)",
-    "formCancelButton": "Cancel",
-    "formSaveButton": "Save",
     "validation": {
-      "name": "Type the name of the asset",
+      "name": "Type the name, for example Dental chair",
       "price": "Type how much it cost, for example 15000",
       "price_max": "The price is too large",
-      "months": "Type how many months it takes to depreciate, for example 36",
+      "months": "Type how many months it will last, for example 36",
       "months_years": "Use whole years, for example 12, 36 or 60 months",
       "name_long": "The name can have up to 200 characters"
     },
     "messages": {
-      "loadError": "Your assets could not be loaded. Try again",
-      "saveError": "The asset could not be saved. Try again",
-      "deleteError": "The asset could not be deleted. Try again",
-      "notFound": "This asset no longer exists or belongs to another clinic. Reload the page"
+      "loadError": "Your list of equipment and furniture could not be loaded. Try again",
+      "saveError": "It could not be saved. Try again",
+      "deleteError": "It could not be deleted. Try again",
+      "notFound": "It no longer exists or belongs to another clinic. Reload the page"
     },
-    "formDescription": "Its cost is spread over the months it lasts and added to your fixed costs",
+    "formDescription": "What it cost is spread over the months it will last and added to your fixed costs",
     "formCategoryLabel": "Category",
-    "count": "{count, plural, one {# asset} other {# assets}}",
-    "yearsCount": "{years} {count, plural, one {year} other {years}}",
-    "monthsCount": "{count, plural, one {# month} other {# months}}",
-    "deleteTitle": "Delete asset",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "deleteTitle": "Delete equipment or furniture",
     "deleteConfirm": "“{name}” will be deleted and will no longer add to your fixed costs. This cannot be undone.",
     "stage": {
       "coming": "Adds {amount} a month from {month}.",
-      "worn_out": "It reached the end of its useful life. Check if you still use it."
+      "worn_out": "The time it was going to last is over. It keeps adding {amount} a month so you can save for the next one. If you no longer have it, delete it."
     },
-    "loadFailed": "We could not show your assets",
-    "averageLife": "Average useful life",
+    "loadFailed": "We could not show your equipment and furniture",
     "categories": {
       "equipment": "Dental equipment",
       "furniture": "Furniture",
@@ -2101,7 +1834,19 @@
       "infrastructure": "Infrastructure",
       "vehicle": "Vehicles",
       "otros": "Other"
-    }
+    },
+    "summary": {
+      "cost": "What they cost you",
+      "setAside": "What would be good to set aside per month",
+      "setAsideHelp": "To buy another one when they wear out"
+    },
+    "purpose": {
+      "title": "What is this for?",
+      "text": "The price of each item is spread over the months it will last. That small part is added to your fixed costs and goes into your prices, so that when it wears out you have the money to buy another one.",
+      "example": "For example, one that cost {price} and will last {months} months adds {amount} a month."
+    },
+    "formMonthsExample": "We wrote {months} (3 years) as an example, change it to yours. Use whole years: 12, 24, 60, 120. The longer it lasts, the less it adds to your costs each month.",
+    "formMonthsHelp": "Use whole years: 12, 24, 60, 120. The longer it lasts, the less it adds to your costs each month."
   },
   "settings": {
     "hub": {
@@ -2210,7 +1955,6 @@
     "accountSecurity": "Account & Security",
     "workspacesDesc": "Manage your workspaces",
     "clinicsDesc": "Manage your business branches",
-    "assetsDesc": "Equipment and investment with depreciation",
     "workspaces": {
       "entity": "Workspace",
       "name": "Name",
@@ -2510,10 +2254,6 @@
     "fixedCosts": {
       "title": "Fixed Costs",
       "description": "Manage recurring monthly expenses"
-    },
-    "assets": {
-      "title": "Assets",
-      "description": "Manage equipment and depreciation"
     },
     "supplies": {
       "title": "Supplies",
@@ -2989,7 +2729,6 @@
     "summary": {
       "services": "Services",
       "supplies": "Supplies",
-      "assets": "Assets",
       "patients": "Patients",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
@@ -3956,143 +3695,98 @@
   },
   "equilibrium": {
     "title": "Break-even Point",
-    "subtitle": "Calculate minimum revenue needed to cover costs",
+    "subtitle": "What you have to collect per month to not lose money",
     "refresh": "Refresh",
-    "fixed_costs": "Fixed Costs",
-    "monthly_fixed": "Monthly fixed costs with depreciation",
-    "break_even": "Break-even Point",
-    "minimum_revenue": "Minimum revenue required",
-    "monthly_target": "Monthly Target",
-    "with_safety_margin": "With safety margin",
-    "daily_target": "Daily Target",
-    "work_days": "work days",
-    "monthly_progress": "Monthly Progress",
-    "current_vs_target": "Current revenue vs target",
-    "current_revenue": "Current Revenue",
+    "fixed_costs": "Fixed costs",
+    "break_even": "Break-even point",
+    "minimum_revenue": "With this you neither earn nor lose",
+    "monthly_target": "Your monthly goal",
+    "with_safety_margin": "What you need to break even plus the extra you are trying out",
+    "daily_target": "Average per day",
+    "monthly_progress": "Progress of the month",
+    "current_vs_target": "{aim, select, goal {What you have collected against your goal} other {What you have collected against what you need to break even}}",
+    "current_revenue": "Collected this month",
     "completed": "completed",
-    "target": "Target",
-    "revenue_gap": "Revenue Gap",
-    "amount_needed": "Amount Needed",
-    "days_to_achieve": "Days to Achieve",
-    "days": "days",
-    "contribution_analysis": "Contribution Analysis",
-    "variable_costs": "Variable Costs",
-    "contribution_margin": "Contribution Margin",
-    "contribution_explanation": "Of every $100 of revenue, {margin} is left to cover fixed costs and make a profit",
-    "safety_margin": "Safety Margin",
-    "safety_amount": "Safety Amount",
-    "safety_percentage": "Safety Percentage",
-    "safety_explanation": "The safety margin ensures your clinic operates with a financial cushion for unexpected expenses or revenue fluctuations",
-    "equilibrium_settings": "Break-even Settings",
-    "parameters": "Parameters",
-    "variable_cost_percentage": "Variable Cost %",
-    "calculation": {
-      "title": "Break-even Calculation",
-      "description": "Minimum monthly revenue needed to avoid losses"
-    },
-    "inputs": {
-      "title": "Calculation Parameters",
-      "monthlyFixedCosts": "Monthly Fixed Costs",
-      "variableCostPercentage": "Average Variable Cost (%)",
-      "variableCostHelp": "Estimated average percentage of variable costs (supplies, materials)",
-      "contributionMargin": "Contribution Margin",
-      "contributionMarginHelp": "Percentage remaining after deducting variable costs"
-    },
-    "results": {
-      "title": "Break-even Results",
-      "breakEvenRevenue": "Break-even Revenue",
-      "breakEvenRevenueHelp": "Minimum monthly revenue needed to cover all costs",
-      "dailyTarget": "Daily Target",
-      "dailyTargetHelp": "Required daily revenue (based on working days)",
-      "safetyMargin": "Safety Margin (20%)",
-      "safetyMarginHelp": "Recommended revenue with 20% additional safety margin"
-    },
-    "formula": {
-      "title": "Calculation Formula",
-      "explanation": "Break-even Point = Fixed Costs ÷ Contribution Margin",
-      "where": "Where:",
-      "marginContribution": "Contribution Margin = 100% - % Variable Cost"
-    },
-    "warning": {
-      "title": "Important Information",
-      "missingData": "For accurate calculations, make sure you have configured:",
-      "steps": {
-        "assets": "✓ Assets and depreciation",
-        "fixedCosts": "✓ All fixed costs",
-        "timeCosts": "✓ Working time configuration"
-      }
-    },
-    "go_to_time_settings": "Go to Time Settings",
+    "target": "{aim, select, goal {Your goal} other {To break even}}",
+    "amount_needed": "Still to collect",
+    "safety_margin": "Extra for the unexpected",
+    "go_to_time_settings": "Go to Time",
     "summary": {
-      "title": "Plain Language Summary",
-      "subtitle": "Understanding your break-even point in simple terms",
-      "line1": "Your clinic needs {breakEven} per month to cover all fixed costs (break-even point).",
-      "line2": "With a {safetyMargin} safety margin, your monthly target is {monthlyTarget}, which means {dailyTarget} per day across {workDays} work days.",
-      "line3": "You currently have {currentRevenue} in revenue this month. You need {revenueGap} more to reach your target, which requires approximately {days} days at current pace.",
-      "line3_goalReached": "Congratulations! You've reached your monthly target of {monthlyTarget}. Keep up the excellent work!",
-      "goalBadge": "Goal Reached!",
+      "goalBadge": "{aim, select, goal {Goal reached!} other {Costs covered}}",
       "gapBadge": "{days, plural, one {# day needed at the current pace} other {# days needed at the current pace}}",
       "gapBadgeAtRisk": "{days, plural, one {# day needed} other {# days needed}} and {remaining, plural, =0 {none left} other {only # left}}",
-      "daysLabel": "{days, plural, one {# day} other {# days}}",
-      "goalMessage": "You've successfully reached your monthly target! Continue monitoring to maintain profitability.",
-      "atRiskWarning": "At the current pace you need {days, plural, one {# work day} other {# work days}}, and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}. You need to increase your daily pace.",
+      "goalMessage": "{aim, select, goal {You already reached your goal of the month. } other {}}Your profit also depends on what you recorded in Expenses, and you can see it in the Dashboard.",
+      "atRiskWarning": "At the current pace you need {days, plural, one {# work day} other {# work days}}, and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}. To get there you need {daily} per day.",
       "noIncomeBadge": "No revenue this month",
-      "neededPerDay": "Needed per work day",
+      "neededPerDay": "Needed per day in what is left of the month",
       "noIncomeHelp": "{remaining, plural, =0 {There are no work days left this month.} one {There is # work day left this month.} other {There are # work days left this month.}} Record your treatments to see your pace."
     },
     "simulation": {
-      "title": "Simulate Scenarios",
-      "description": "Adjust parameters to see how changes affect your break-even point and targets",
-      "work_days_label": "Work Days per Month",
-      "work_days_hint": "Base value: {value} days",
-      "variable_cost_label": "Variable Cost Percentage",
-      "variable_cost_calculated": "Calculated: {value} (based on {sample} treatments over the last {days} days)",
-      "variable_cost_fallback": "Default estimate: {value}",
-      "variable_cost_calculated_short": "Auto: {value} ({sample} treatments, {days} days)",
-      "variable_cost_fallback_short": "Default: {value}",
-      "safety_margin_label": "Safety Margin (%)",
-      "safety_margin_hint": "Additional buffer above break-even point",
-      "safety_margin_custom_hint": "Using custom margin: {percentage}",
-      "manual_target_label": "Manual Monthly Target (optional)",
-      "manual_target_hint": "Override calculated target with a specific amount",
-      "manual_target_active_hint": "Manual target active: {amount}",
-      "apply": "Apply Simulation",
-      "reset": "Reset to Base Values",
-      "applied": "Simulation applied",
+      "title": "Try another goal",
+      "description": "Change the goal, the days or the materials and see what would happen. It is only a test, it is not saved.",
+      "work_days_label": "Work days per month",
+      "work_days_hint": "Yours: {value} days",
+      "variable_cost_label": "What goes in materials (%)",
+      "variable_cost_calculated": "Yours: {value}, from {sample, plural, one {# treatment} other {# treatments}} over the last {days} days",
+      "variable_cost_fallback": "We assume {value} until there are treatments to measure it",
+      "safety_margin_label": "Extra for the unexpected (%)",
+      "safety_margin_hint": "What you want to collect above what you need to break even",
+      "manual_target_label": "The goal you want to try (optional)",
+      "manual_target_hint": "How much you want to collect per month. This does not change the goal you saved.",
+      "apply": "See what would happen",
+      "reset": "Back to my numbers",
+      "applied": "You are looking at the test",
       "restored": "Back to the real numbers of the clinic",
-      "appliedSummary": "Break-even point {breakEven} and target {target}",
-      "activeTitle": "You are looking at a simulation",
-      "activeDescription": "These numbers come from the values you typed. They do not change the clinic data.",
-      "safety_margin_unused": "Not used while there is a manual target"
+      "appliedSummary": "To break even you need {breakEven}. The goal is {target}.",
+      "activeTitle": "You are looking at a test",
+      "activeDescription": "These numbers come from what you typed. It is only a test, it is not saved.",
+      "safety_margin_unused": "Not used while you type a goal",
+      "onlyATry": "It is only a test, it is not saved."
     },
     "validation": {
       "workDays": "Work days must be between 1 and 31",
-      "variableCost": "Variable cost percentage must be between 0 and 100",
-      "safetyMargin": "Safety margin must be between 0 and 200",
-      "manualTarget": "Manual target must be a positive number"
+      "variableCost": "What goes in materials must be between 0 and 100",
+      "safetyMargin": "The extra for the unexpected must be between 0 and 200",
+      "manualTarget": "Type the goal with numbers"
     },
     "sections": {
-      "financialBase": "Financial Base",
-      "financialBaseTooltip": "Your fixed costs and the minimum revenue needed to cover them",
-      "financialBaseDescription": "Your clinic needs at least {breakEven} monthly to cover all fixed costs before generating any profit.",
-      "costBreakdown": "Cost Analysis",
-      "costBreakdownTooltip": "How your revenue is distributed between variable costs and contribution margin",
-      "revenueDistribution": "Revenue Distribution",
-      "monthlyGoal": "Your Monthly Goal",
-      "monthlyGoalTooltip": "Target revenue including safety margin for unexpected expenses",
-      "currentProgress": "Current Progress",
-      "currentProgressTooltip": "What you have collected for the treatments of this month compared with your goal. A payment counts on the date of the treatment, even when it comes later.",
-      "noCosts": "There are no fixed costs recorded yet, so it is not possible to calculate how much revenue the clinic needs. <link>Add fixed costs</link>",
+      "financialBase": "How much do you need to collect to break even?",
+      "financialBaseTooltip": "The break-even point is what you need to collect in the month to not lose money. If you collect less, you lose money. If you collect more, you start to earn.",
+      "financialBaseDescription": "To break even, this month you need to collect {breakEven}. It pays for {fixed} of fixed costs and {materials} of materials, lab work and specialists{measured, select, yes {, based on your treatments of the last {days} days} other {}}.",
+      "costBreakdown": "Out of every {hundred} you collect",
+      "costBreakdownTooltip": "Part of what you collect goes into doing the treatment. With what is left you pay your fixed costs, and the rest is your profit.",
+      "monthlyGoal": "Your monthly goal",
+      "monthlyGoalTooltip": "You set the goal. If you do not set one, we count what you need to break even.",
+      "currentProgress": "How are you doing this month?",
+      "currentProgressTooltip": "Compares what you already collected for the treatments of this month with what you need. A payment counts on the date of the treatment, even when it comes later.",
+      "noCosts": "There are no fixed costs on your list yet, so we cannot calculate how much you need to collect. <link>Add fixed costs</link>",
       "unreachable": "Variable costs take all the revenue, so no amount is enough to cover the fixed costs. Review your prices.",
-      "costBreakdownWindow": "The {value} variable cost comes from {sample, plural, one {# treatment} other {# treatments}} over the last {days} days",
-      "costBreakdownEstimate": "There are no recent treatments to calculate the variable cost yet, so a {value} estimate is used",
-      "goalFromClinic": "goal set by the clinic",
-      "goalFromBreakEven": "same as the break-even point",
-      "goalAboveBreakEven": "What your goal asks for above the break-even point",
-      "goalBelowBreakEven": "Your goal of {amount} does not cover the costs, so the break-even point is used",
-      "workDaysOfMonth": "{days, plural, one {# work day per month} other {# work days per month}}",
-      "monthlyFixedWithDepreciation": "Per month, including equipment depreciation",
-      "contributionPerHundred": "For every {hundred} of revenue, {margin} contributes to covering fixed costs and profit"
+      "costBreakdownWindow": "Measured in {sample, plural, one {your treatment} other {your # treatments}} of the last {days} days.",
+      "contributionPerHundred": "Out of every {hundred} you collect, {materials} go to materials, lab work and specialists. With the other {left} you pay your fixed costs, and the rest is your profit.",
+      "fixedCostsNote": "Per month, with the wear of your equipment. Only what is on your list counts.",
+      "seeFixedCosts": "See my list",
+      "materialsMissing": "{count, plural, one {Your last treatment has no supplies loaded.} other {Your last # treatments have no supplies loaded.}} If you used materials, this amount is lower than the real one.",
+      "addMaterials": "Add supplies to my services",
+      "materialsAssumed": "There are no treatments yet to measure your materials. We assume they take {materials} out of every {hundred}.",
+      "materialsTakeAll": "Materials, lab work and specialists take everything you collect, so no amount is enough to pay your fixed costs.",
+      "reviewServices": "Review my services",
+      "materialsPart": "Materials, lab work and specialists",
+      "leftPart": "What is left for the rent, the salaries and your profit",
+      "neededMonthly": "What you need to break even",
+      "goalPerDay": "The goal split across {days, plural, one {the day} other {the # days}} you open this month",
+      "neededPerDay": "What you need, split across {days, plural, one {the day} other {the # days}} you open this month",
+      "extraNote": "What is added above what you need to break even",
+      "workDays": {
+        "weekdays": "{days, plural, one {# work day} other {# work days}} this month, from the days of the week you marked in Time",
+        "detected": "{days, plural, one {# work day} other {# work days}} this month, from the days you usually see patients",
+        "monthly": "{days, plural, one {# work day} other {# work days}} this month, the ones you typed in Time",
+        "assumed": "We assume {days} work days per month.",
+        "setYours": "Set yours in Time"
+      },
+      "costsCovered": "You already covered the costs of this month.",
+      "costsMissing": "You need {gap} more to cover the costs of this month.",
+      "goalMissing": "You need {gap} more for your goal",
+      "onlyCompleted": "Only appointments marked as completed count"
     }
   },
   "expenses": {
@@ -4127,9 +3821,9 @@
       "vendor": "Vendor",
       "invoice_number": "Invoice Number",
       "recurring": "Recurring",
-      "is_variable": "Variable Cost",
-      "expense_category": "Expense Type",
-      "expense_category_help": "For financial analysis (Gross Profit, EBITDA, etc.)",
+      "is_variable": "It depends on the treatments, such as materials or laboratory",
+      "expense_category": "It is compared with",
+      "expense_category_help": "If you leave it in Other, we use the category above.",
       "quantity": "Quantity",
       "supply": "Supply",
       "integration": "Integration",
@@ -4143,7 +3837,7 @@
       "supplies_dental": "Dental Supplies",
       "rent": "Rent",
       "salaries": "Salaries",
-      "utilities": "Utilities",
+      "utilities": "Power, water and internet",
       "insurance": "Insurance",
       "software_subscriptions": "Software / Subscriptions",
       "marketing": "Marketing",
@@ -4258,15 +3952,15 @@
         "vendor": "Vendor or Beneficiary",
         "invoiceNumber": "Invoice Number",
         "amount": "Amount",
-        "isRecurring": "Repeat each period",
+        "isRecurring": "It repeats on its own",
         "relatedSupply": "Related Supply",
         "relatedSupplyNone": "No supply",
-        "campaign": "Marketing Campaign",
-        "campaignHelp": "Link this expense to a marketing campaign for ROI tracking",
+        "campaign": "Campaign",
+        "campaignHelp": "Choose the campaign you paid for and you will see on the Dashboard whether it was worth it.",
         "noCampaign": "No campaign",
         "quantity": "Quantity",
-        "createAsset": "Create asset for depreciation",
-        "assetName": "Asset Name",
+        "createAsset": "Add this purchase to Equipment and furniture",
+        "assetName": "Name of the equipment or furniture",
         "usefulLifeYears": "Useful Life (years)"
       },
       "submit": {
@@ -4315,13 +4009,6 @@
         "campaignCreateFailed": "Failed to create marketing campaign",
         "campaignUpdateFailed": "Failed to update marketing campaign",
         "campaignDeleteFailed": "Failed to delete marketing campaign"
-      },
-      "assets": {
-        "fetchFailed": "Failed to fetch assets",
-        "createFailed": "Failed to create asset",
-        "updateFailed": "Failed to update asset",
-        "deleteFailed": "Failed to delete asset",
-        "notFound": "Asset not found"
       },
       "account": {
         "deleteFailed": "Failed to delete account"
@@ -4647,66 +4334,68 @@
       }
     },
     "breakEvenProgress": {
-      "title": "Monthly Goal",
-      "subtitle": "Progress toward your break-even point",
+      "title": "Monthly goal",
       "currentMonthOnly": "Current month",
       "progress": "Progress",
-      "remaining": "Remaining",
-      "daysWorked": "Working days elapsed",
-      "projection": "At the current pace, you will reach the goal in {days, plural, one {# work day} other {# work days}}. {remaining, plural, other {# left}}",
-      "atRisk": "You need to accelerate the pace to reach the goal this month",
-      "congratulations": "Congratulations! 🎉",
-      "goalReached": "{isExact, select, true {You reached your goal exactly} other {You exceeded your goal by {excess}}}",
+      "daysWorked": "Work days that went by",
+      "projection": "{aim, select, goal {At the current pace you will reach the goal} other {At the current pace you will cover your costs}} in {days, plural, one {# work day} other {# work days}}. {remaining, plural, other {# left}}",
+      "atRisk": "{aim, select, goal {To reach the goal this month you need to collect more per day} other {To cover your costs this month you need to collect more per day}}",
+      "congratulations": "{aim, select, goal {Congratulations! You reached your goal} other {You already covered the costs of this month}}",
+      "goalReached": "{aim, select, goal {{isExact, select, true {You collected exactly the goal you set} other {You collected {excess} more than your goal}}} other {{isExact, select, true {You collected exactly what you need to break even} other {You collected {excess} more than you need to break even}}}}",
       "suggestion": {
-        "title": "Suggestion to reach the goal",
-        "message": "{remainingDays, plural, one {You need to generate {daily} on the last work day of the month} other {You need to generate {daily} daily over the # work days left}}",
-        "noDaysLeft": "There are no work days left this month and the goal is {gap} away"
+        "title": "What you need from now on",
+        "message": "{remainingDays, plural, one {You need to collect {daily} on the last work day of the month} other {You need to collect {daily} per day over the # work days left}}",
+        "noDaysLeft": "There are no work days left this month and {aim, select, goal {you are {gap} short of the goal} other {you are {gap} short of covering your costs}}"
       },
       "status": {
-        "success": "Goal reached!",
+        "success": "{aim, select, goal {Goal reached!} other {Costs covered}}",
         "ontrack": "On track",
         "warning": "Needs attention",
-        "danger": "Urgent",
+        "danger": "You are behind",
         "empty": "No income yet"
       },
       "status_tooltip": {
-        "success": "You've already reached your monthly revenue goal. Excellent work!",
-        "ontrack": "Your progress is at or above the expected pace. Keep it up.",
-        "warning": "You're slightly below the required pace. Consider increasing efforts.",
-        "danger": "You're significantly below target. You need to accelerate urgently.",
+        "success": "{aim, select, goal {You already collected the goal you set for this month.} other {You already collected what you need to break even this month.}}",
+        "ontrack": "{aim, select, goal {At this pace you will reach the goal this month.} other {At this pace you will cover your costs this month.}}",
+        "warning": "{aim, select, goal {At this pace you will not reach the goal this month.} other {At this pace you will not cover your costs this month.}}",
+        "danger": "{aim, select, goal {At this pace you will not reach the goal this month.} other {At this pace you will not cover your costs this month.}}",
         "empty": "The month has just started and no income has been recorded yet."
       },
       "noRevenueYet": "No revenue recorded yet",
-      "noRevenueHelp": "{remaining, plural, =0 {There are no work days left this month.} one {You have # work day left to reach your goal.} other {You have # work days left to reach your goal.}} Start recording treatments to see your real progress.",
+      "noRevenueHelp": "{remaining, plural, =0 {There are no work days left this month.} one {You have # work day left this month.} other {You have # work days left this month.}} Record your treatments to see how you are doing.",
       "collapse": "Collapse",
       "expand": "Expand",
-      "breakEvenMarker": "Break-even point",
-      "toBreakEven": "To break-even",
-      "current": "Current",
-      "toGoal": "To goal",
+      "breakEvenMarker": "From here on you stop losing money",
+      "toBreakEven": "Still needed to break even",
+      "current": "Collected this month",
+      "toGoal": "Still needed for the goal",
       "editGoal": {
-        "edit": "Edit goal",
-        "title": "Edit Monthly Goal",
-        "description": "Set your monthly revenue goal. It's recommended to be equal or greater than break-even.",
-        "goalAmount": "Goal amount",
-        "breakEvenReference": "Break-even point",
-        "minimumRequired": "minimum required",
-        "goalBelowBreakEven": "This goal is below your break-even point. The dashboard will keep using the break-even point.",
-        "invalidGoal": "Goal must be a valid number",
-        "goalSaved": "Goal updated successfully",
-        "goalSaveError": "Error saving goal",
-        "manualGoal": "Manual goal",
-        "calculatedGoal": "Calculated",
+        "title": "Your monthly goal",
+        "description": "Type how much you want to collect per month. It should be enough to cover your costs.",
+        "goalAmount": "My goal",
+        "breakEvenReference": "What you need to break even",
+        "goalBelowBreakEven": "This goal does not cover your costs. We will keep counting what you need to break even.",
+        "invalidGoal": "Type the goal with numbers",
         "cancel": "Cancel",
         "save": "Save",
         "saving": "Saving...",
-        "emptyHelp": "Leave it empty to use the calculated goal",
-        "needsTimeSettings": "Set the clinic work days and hours before choosing a goal",
+        "emptyHelp": "Leave it empty if you do not want a goal. We count what you need to break even.",
+        "needsTimeSettings": "Before setting a goal, tell us in Time which days and hours you open",
         "loadError": "The saved goal could not be loaded. Close this window and try again."
       },
       "projectionLate": "At the current pace you need {days, plural, one {# work day} other {# work days}} and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}",
-      "needsFixedCosts": "Add your fixed costs to know how much revenue the clinic needs this month",
-      "addFixedCosts": "Add fixed costs"
+      "needsFixedCosts": "Add your fixed costs to know how much you need to collect this month",
+      "addFixedCosts": "Add fixed costs",
+      "coveredButGoal": "You already covered your costs. You need {gap} more to reach the goal.",
+      "owner": {
+        "none": "You have not set a goal yet. This is what you need to break even.",
+        "noneReadOnly": "Your clinic has not set a goal yet. This is what it needs to break even.",
+        "own": "You set it",
+        "ownReadOnly": "Your clinic set it",
+        "belowCosts": "The goal you set is {amount} and it does not cover your costs. That is why we count what you need to break even.",
+        "set": "Set my goal",
+        "change": "Change my goal"
+      }
     },
     "businessMetrics": {
       "avgTicket": "Average price per treatment",
@@ -5839,7 +5528,7 @@
       "supplies": "Supplies",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
-      "assets": "Assets",
+      "assets": "Equipment and furniture",
       "patient_sources": "Acquisition sources",
       "marketing_campaigns": "Campaigns",
       "medications": "Medications",
@@ -6157,7 +5846,7 @@
       "supplies": "Supplies",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
-      "assets": "Assets",
+      "assets": "Equipment and furniture",
       "financial_reports": "Financial reports",
       "break_even": "Break-even",
       "campaigns": "Campaigns",
@@ -6211,29 +5900,21 @@
       "gettingStarted": {
         "title": "Getting Started",
         "description": "Learn how to set up your clinic in Laralis",
-        "intro": "This guide will walk you through setting up your clinic in Laralis and getting started in less than 10 minutes.",
-        "step1": {
-          "title": "Create Your Workspace",
-          "content": "When you sign up, the first step is to create a Workspace. A workspace is your main work area where you can have multiple clinics. Enter the name of your practice or clinic group."
+        "intro": "Follow these steps in order. They are the same ones as in the initial setup, and without them your costs and your prices come out wrong.",
+        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
+        "completed": "All set! You can start using Laralis.",
+        "workspace": {
+          "title": "Create your workspace",
+          "content": "When you sign up, the first step is to create a workspace. You can have one or several clinics in it. Write the name of your practice or group of clinics."
         },
-        "step2": {
-          "title": "Set Up Your First Clinic",
+        "clinic": {
+          "title": "Add your first clinic",
           "content": "Within the workspace, create your first clinic. Enter the name, address, and contact details. This information appears on your prescriptions and in the appointment emails that your patients receive."
         },
-        "step3": {
-          "title": "Configure Your Schedule",
-          "content": "Go to Settings > Time to set your working days and hours. This is important for calculating your productive capacity and break-even point."
-        },
-        "step4": {
-          "title": "Add Your Services",
-          "content": "In the Services section, add the treatments you offer with their prices. You can configure variable costs, margins, and discounts."
-        },
-        "step5": {
-          "title": "Register Your First Patient",
+        "patient": {
+          "title": "Register your first patient",
           "content": "Go to Patients and add your first patient. You only need first and last name. The history will fill in as you register treatments."
-        },
-        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
-        "completed": "All set! You can start using Laralis."
+        }
       },
       "patients": {
         "title": "Managing Patients",
@@ -6269,12 +5950,12 @@
           "content": "Your dashboard shows a summary of revenue, expenses, treatments, and patients for the selected period. Use the date filters to view different periods."
         },
         "breakEven": {
-          "title": "Break-Even Point",
-          "content": "The break-even point is the minimum amount you need to bill to cover all your costs. It's calculated by dividing your fixed costs by your contribution margin. If you bill less, you lose money."
+          "title": "Break-even point",
+          "content": "The break-even point is the least you need to collect in the month to pay all your costs. If you collect less, you lose money."
         },
         "fixedVsVariable": {
-          "title": "Fixed vs Variable Costs",
-          "content": "Fixed costs (rent, salaries, utilities) are paid regardless of treatments. Variable costs (materials) increase with each treatment. Both affect your break-even point."
+          "title": "Fixed costs and materials",
+          "content": "Fixed costs (rent, salaries, power, water, internet) are paid whether or not you do treatments. What goes on materials, lab work and specialists grows with each treatment. Both count towards your break-even point."
         },
         "margins": {
           "title": "What each service leaves you",
@@ -6309,7 +5990,7 @@
       },
       "whatIsBreakEven": {
         "question": "What is the Break-Even Point?",
-        "answer": "It's the minimum revenue to cover all your costs. It tells you how many treatments you need to not lose money."
+        "answer": "It is the least you need to collect in the month to pay all your costs. If you collect less, you lose money."
       },
       "howToTrackExpenses": {
         "question": "How do I track my expenses?",
@@ -6321,15 +6002,15 @@
       },
       "howToConfigureTime": {
         "question": "Why is it important to configure my schedule?",
-        "answer": "Your schedule determines your productive capacity. This is used to correctly calculate the cost per minute and break-even point."
+        "answer": "With your days and hours we spread your fixed costs. That way you know how much each minute of the chair costs you and how much you need to collect so you do not lose money."
       },
       "whatIsFixedCost": {
         "question": "What are fixed costs?",
-        "answer": "These are expenses you pay regardless of how many patients you see: rent, salaries, utilities, insurance, etc."
+        "answer": "It is what you pay every month no matter how many patients you see: rent, salaries, power, water, internet, insurance. It is used to calculate your prices. When you pay, record it in Expenses too."
       },
       "whatIsVariableCost": {
-        "question": "What are variable costs?",
-        "answer": "These are materials used in each treatment: gloves, anesthesia, resins, etc. They increase with each patient treated."
+        "question": "What goes on materials, lab work and specialists?",
+        "answer": "It is what you pay for each treatment you do: gloves, anesthesia, resins, lab work. The more patients you see, the more goes on it."
       },
       "howToCalculatePrice": {
         "question": "How do I calculate a service price?",
@@ -6373,7 +6054,7 @@
     }
   },
   "billing": {
-    "title": "Billing",
+    "title": "Your Laralis plan",
     "description": "Manage your subscription and payments",
     "trial": {
       "title": "Welcome to Laralis!",
@@ -6401,7 +6082,7 @@
       "comingSoon": "Payment plans will be available soon"
     },
     "footer": {
-      "questions": "Questions about billing?"
+      "questions": "Questions about your plan?"
     }
   },
   "connection": {
