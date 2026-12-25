@@ -9,7 +9,7 @@ import AssetsPage from './page'
 vi.unmock('next-intl')
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
-const access = vi.hoisted(() => ({ loading: false, denied: [] as string[], allowed: (_permission: string): boolean => true }))
+const access = vi.hoisted(() => ({ loading: false, denied: [] as string[], allowed: ((): boolean => true) as (permission: string) => boolean }))
 vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => access }))
 vi.mock('@/hooks/use-categories', () => ({ useCategories: () => ({ categories: [] }) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'A' }, workspace: { onboarding_completed: true } }) }))

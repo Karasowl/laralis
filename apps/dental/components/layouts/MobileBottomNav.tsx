@@ -270,7 +270,7 @@ export function MobileBottomNav({ user, workspace, onSignOut }: MobileBottomNavP
             {showSettings && (
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider">
-                  {t('nav.sections.configuration')}
+                  {t('navigation.account')}
                 </DropdownMenuLabel>
                 {moreMenuItems.settings.map((item) => {
                   const Icon = item.icon;

@@ -8,7 +8,7 @@ import { BreakEvenProgress } from './BreakEvenProgress'
 vi.unmock('next-intl')
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: null }) }))
 
-const saveSettings = vi.fn(async (_changes: { monthly_goal_cents: number | null }) => true)
+const saveSettings = vi.fn<(changes: { monthly_goal_cents: number | null }) => Promise<boolean>>(async () => true)
 const stored = { goal: null as number | null }
 vi.mock('@/hooks/use-time-settings', () => ({
   useTimeSettings: () => {

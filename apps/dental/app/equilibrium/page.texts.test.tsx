@@ -68,7 +68,7 @@ it('a clinic with everything set reads where its number comes from, and the two 
   const read = await open()
   expect(read()).toContain('Lo que tienes que cobrar al mes para no perder dinero')
   expect(read()).toContain(
-    'Para no perder, este mes necesitas cobrar $75,076.92. De ahí salen $48,800.00 de costos fijos y $26,276.92 de materiales, laboratorio y especialistas.'
+    'Para no perder, este mes necesitas cobrar $75,076.92. De ahí salen $48,800.00 de costos fijos y $26,276.92 de materiales, laboratorio y especialistas, según tus tratamientos de los últimos 90 días.'
   )
   expect(read()).toContain('Te faltan $15,076.92 para cubrir los costos de este mes.')
   expect(read()).toContain('De cada $100 que cobras, $35 se van en materiales, laboratorio y especialistas. Con los otros $65 pagas tus costos fijos, y lo que sobre es tu ganancia.')

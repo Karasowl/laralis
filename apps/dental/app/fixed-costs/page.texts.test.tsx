@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => router, usePathname: () => '/fixed-costs', useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
-const access = vi.hoisted(() => ({ loading: false, denied: [] as string[], allowed: (_permission: string): boolean => true }))
+const access = vi.hoisted(() => ({ loading: false, denied: [] as string[], allowed: ((): boolean => true) as (permission: string) => boolean }))
 vi.mock('@/components/pricing/use-access', () => ({ useAccess: () => access }))
 vi.mock('@/components/pricing/use-screen-clinic', () => ({ useScreenClinic: () => ({ id: 'A' }) }))
 vi.mock('@/app/assets/use-setup-step', () => ({ useSetupStep: () => () => false }))

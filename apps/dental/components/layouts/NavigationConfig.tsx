@@ -115,7 +115,7 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
       ]
     },
     {
-      title: t('navigation.configuration'),
+      title: t('navigation.yourCosts'),
       items: [
         {
           href: '/time',
@@ -134,7 +134,11 @@ export function getNavigationSections(t: any, options: NavigationOptions = {}): 
           label: t('navigation.fixed_costs'),
           icon: DollarSign,
           permission: 'fixed_costs.view'
-        },
+        }
+      ]
+    },
+    {
+      items: [
         {
           href: '/settings',
           label: t('navigation.settings'),

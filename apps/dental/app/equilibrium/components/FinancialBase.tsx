@@ -33,6 +33,9 @@ export function FinancialBase({
   const { fixedCostsCents } = numbers
   // A clinic can have a goal and still miss its costs, so the status alone does not tell
   const missing = status === 'unreachable' ? status : fixedCostsCents <= 0 ? 'noCosts' : null
+  // The share of the materials moves with the last treatments, not with the ones of this month
+  const isMeasured = numbers.variableCostSource === 'calculated'
+    && variableCostPercentage === numbers.variableCostPercentage
 
   return (
     <section className="space-y-4">
@@ -88,6 +91,8 @@ export function FinancialBase({
               breakEven: format(breakEvenRevenueCents),
               fixed: format(fixedCostsCents),
               materials: format(breakEvenRevenueCents - fixedCostsCents),
+              measured: isMeasured ? 'yes' : 'no',
+              days: numbers.variableCostDays,
             })}
           </p>
         )}

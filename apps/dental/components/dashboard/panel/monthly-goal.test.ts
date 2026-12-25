@@ -137,6 +137,23 @@ describe('summarizeMonthlyGoal', () => {
     expect(summarizeMonthlyGoal({ ...covered, breakEvenCents: 0, suggestedTargetCents: 0 }).status).toBe('danger')
   })
 
+  it('does not turn good into bad from one day to the next with the same sales', () => {
+    const month = Array.from({ length: 26 }, (_, day) => ({ workedDays: day + 1, remainingWorkDays: 25 - day }))
+    // Without a goal of the clinic the month is measured against its costs, as buildBreakEven gives them
+    const noGoal = { ...base, suggestedTargetCents: base.breakEvenCents }
+    const status = (input: Partial<Parameters<typeof summarizeMonthlyGoal>[0]>) =>
+      month.map((day) => summarizeMonthlyGoal({ ...noGoal, ...input, ...day }).status)
+
+    expect(new Set(status({}))).toEqual(new Set(['success']))
+    expect(status({ manualGoalCents: 20_000_000 })).not.toContain('danger')
+
+    // The materials are measured in the last 90 days, so the costs of the month move a little every day.
+    // A month that was enough yesterday and is $750 short today is still not an alarm.
+    const dearer = { breakEvenCents: 7_850_000, suggestedTargetCents: 7_850_000 }
+    expect(status(dearer)).not.toContain('danger')
+    expect(new Set(status(dearer).slice(0, 25))).toEqual(new Set(['ontrack']))
+  })
+
   it('has no projection without income nor plan without days left', () => {
     const goal = summarizeMonthlyGoal({ ...base, currentRevenueCents: 0, remainingWorkDays: 0 })
     expect(goal.daysAtCurrentPace).toBeNull()

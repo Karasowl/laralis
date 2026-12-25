@@ -212,19 +212,18 @@
     "profile": "Profile",
     "logout": "Logout",
     "equilibrium": "Break-even Point",
-    "assets": "Assets",
+    "assets": "Equipment and furniture",
     "fixedCosts": "Fixed Costs",
     "tariffs": "Tariffs",
     "time": "Time",
-    "marketing": "Marketing",
+    "marketing": "Campaigns",
     "clinics": "Clinics",
     "workspaces": "Workspaces",
     "setup": "Initial Setup",
     "finance": "Finance",
     "fixed_costs": "Fixed Costs",
-    "configuration": "Configuration",
     "administration": "Administration",
-    "billing": "Billing",
+    "billing": "Your Laralis plan",
     "help": "Help",
     "user": "User",
     "cancel_setup": "Cancel Setup",
@@ -246,7 +245,8 @@
       "description": "What you wrote and have not saved yet will be lost.",
       "confirm": "Change without saving",
       "keep": "Stay here"
-    }
+    },
+    "yourCosts": "Your costs"
   },
   "inbox": {
     "title": "Inbox",
@@ -372,16 +372,11 @@
       "title": "Initial setup",
       "subtitle": "We guide you step by step so your prices reflect the reality of your clinic."
     },
-    "loading": {
-      "message": "Loading setup...",
-      "subtitle": "Hold on, we're getting everything ready for you."
-    },
     "progress": {
-      "title": "Overall progress",
       "description": "Move at your own pace. You can revisit any step whenever you need to adjust data.",
       "badge": {
         "complete": "Checklist complete!",
-        "incomplete": "Still polishing details"
+        "incomplete": "Some steps are missing"
       },
       "count": "{completed} of {total} steps done",
       "label": "Your progress",
@@ -390,12 +385,7 @@
       "refreshing": "Checking..."
     },
     "stepper": {
-      "step": "Step {index}",
-      "status": {
-        "done": "Done",
-        "inProgress": "In progress",
-        "pending": "Pending"
-      }
+      "step": "Step {index}"
     },
     "currentStep": {
       "label": "Step {index} of {total}",
@@ -403,63 +393,20 @@
       "inProgress": "In progress"
     },
     "withoutEquipment": {
-      "hint": "Do you rent your equipment, or does the place where you see patients already have it? Go on without adding assets. When you buy one, add it in Assets.",
+      "hint": "Do you rent the equipment, or does the place where you see patients already have it? Go on without adding any. When you buy one, add it in Equipment and furniture.",
       "action": "I have no equipment of my own"
     },
     "withoutSupplies": "If your services use no materials, go to the next step. You can add supplies whenever you need them.",
     "primaryPanel": {
-      "title": "Primary action",
-      "description": "Focus on the main action and refresh when you finish to mark this step as complete.",
       "refresh": "Refresh status",
       "refreshing": "Checking..."
     },
-    "guide": {
-      "title": "Key points",
-      "description": "Before you continue, make sure these points are covered."
-    },
-    "reflection": {
-      "summary": "Confirm understanding",
-      "acknowledge": "Yes, I'm clear",
-      "acknowledged": "Got it!",
-      "openModule": "Open in the tool"
-    },
     "navigation": {
-      "previous": "Previous step ({index})",
-      "next": "Next step ({index})",
-      "previousShort": "Previous",
       "nextShort": "Next",
-      "caption": "Step {index} of {total}",
       "locked": "Finish the current step before moving on.",
       "completeDisabled": "Complete all steps to finish",
-      "completeReady": "Done, go to dashboard",
+      "completeReady": "Go to the Dashboard",
       "completing": "Finishing..."
-    },
-    "nextSection": {
-      "title": "What's next?",
-      "description": "With your financial foundation ready, focus on caring for patients and measuring results. These actions help you make the most of the setup.",
-      "cards": {
-        "patients": {
-          "title": "Create your first patient",
-          "description": "Store history, preferences, and active treatments in one place.",
-          "cta": "Open patients"
-        },
-        "treatments": {
-          "title": "Design a treatment",
-          "description": "Combine services and recipes, assign timing, and calculate margins instantly.",
-          "cta": "Create treatment"
-        },
-        "services": {
-          "title": "Share your catalog",
-          "description": "Use final tariffs to build promo bundles and communicate prices.",
-          "cta": "View services"
-        }
-      },
-      "cta": {
-        "patient": "Create patient",
-        "treatment": "Create treatment",
-        "finish": "Complete setup and open the dashboard"
-      },
-      "note": "When every step is green you can finish the setup. You can always edit the data later."
     },
     "toasts": {
       "checkError": "We couldn't verify your progress. Try again in a moment.",
@@ -469,101 +416,39 @@
     },
     "steps": {
       "depreciation": {
-        "title": "Equipment depreciation",
-        "caption": "Record the assets you use for each treatment.",
-        "description": "Determine how much each piece of equipment costs per month so the real cost is distributed fairly across your services.",
-        "points": {
-          "0": "Create an asset for every relevant tool or piece of equipment.",
-          "1": "Enter purchase cost, useful life, and residual value.",
-          "2": "Assign the assets to the services that use them."
-        },
-        "action": "Configure assets",
-        "tip": "If you're unsure about useful life, start with 36 months for mid-range equipment and adjust later.",
-        "reflection": {
-          "title": "Are all critical pieces of equipment covered?",
-          "description": "Missing assets will undervalue your services and hurt your margin."
-        }
+        "title": "Equipment and furniture",
+        "caption": "That way your prices already include what you will need to buy the next ones.",
+        "description": "Write down your chair, your compressor and what you will have to replace one day: what it cost and how many months it will last.",
+        "action": "Add my equipment"
       },
       "fixed_costs": {
-        "title": "Monthly fixed costs",
-        "caption": "Your financial baseline regardless of patient volume.",
-        "description": "Detail the expenses you pay every month so you know how much you must bill to cover them.",
-        "points": {
-          "0": "List your fixed expenses (rent, salaries, software, etc.).",
-          "1": "Tag an owner or label so you can find them quickly.",
-          "2": "Double-check that amounts and dates are up to date."
-        },
-        "action": "Register fixed costs",
-        "tip": "Group expenses by category (operations, staff, marketing) to analyze them more easily.",
-        "reflection": {
-          "title": "Do you know your monthly break-even point?",
-          "description": "With this data you can estimate it and set realistic revenue goals."
-        }
+        "title": "Fixed costs",
+        "caption": "With this you know how much you need to collect per month so you do not lose money.",
+        "description": "Write down what you pay every month even if nobody comes, such as rent, salaries and power.",
+        "action": "Add my fixed costs"
       },
       "cost_per_min": {
-        "title": "Cost per minute",
-        "caption": "The foundation for profitable pricing.",
-        "description": "Set the typical duration of your services and how much each minute of your team costs.",
-        "points": {
-          "0": "Define the standard duration for each type of service.",
-          "1": "Enter the hourly rate of the staff who performs it.",
-          "2": "Add prep or cleanup time when needed."
-        },
-        "action": "Configure timing and rates",
-        "tip": "Start with the actual time observed and refine it with historical data.",
-        "reflection": {
-          "title": "Does the configured time reflect reality?",
-          "description": "If you underestimate minutes, your prices will fall below your costs."
-        }
+        "title": "Your schedule",
+        "caption": "Without this we cannot work out your prices.",
+        "description": "Tell us how many days and hours you open. With that we spread your fixed costs and you know how much each minute of the chair costs you.",
+        "action": "Set my schedule"
       },
       "supplies": {
-        "title": "Supplies and presentations",
-        "caption": "Control every material you use in your services.",
-        "description": "Upload supplies, define presentations, and portion them to know the exact cost per service.",
-        "points": {
-          "0": "Register each supply with its most recent price.",
-          "1": "Define how you buy it (presentation) and how you use it (portion).",
-          "2": "Set a minimum stock so you don't run out unexpectedly."
-        },
-        "action": "Configure supplies",
-        "tip": "Add providers so you can quickly spot who offers the best cost.",
-        "reflection": {
-          "title": "Do you know how much each portion used costs?",
-          "description": "That value feeds your service recipes automatically."
-        }
+        "title": "Supplies",
+        "caption": "That way we know how much what you use in each treatment costs you.",
+        "description": "Write down the materials you buy, how much each box costs and how many portions it has.",
+        "action": "Add my supplies"
       },
       "service_recipe": {
-        "title": "Service recipes",
-        "caption": "Every material and timing detail per treatment.",
-        "description": "Define which supplies and labor each service needs to calculate the full cost.",
-        "points": {
-          "0": "Pick the service and add every supply with its quantity.",
-          "1": "Include staff time and equipment involved.",
-          "2": "Save the recipe and review it with the team to validate."
-        },
-        "action": "Complete recipes",
-        "tip": "Create versions by complexity (basic, premium) to offer profitable alternatives.",
-        "reflection": {
-          "title": "Is your team following this recipe step by step?",
-          "description": "When everyone uses it, you standardize cost and quality."
-        }
-      },
-      "tariffs": {
-        "title": "Tariffs and rounding",
-        "caption": "Turn your costs into clear patient-facing prices.",
-        "description": "Define target margins, rounding rules, and taxes so prices are ready to publish.",
-        "points": {
-          "0": "Select the target margin for each service.",
-          "1": "Configure rounding rules and currency to communicate simple prices.",
-          "2": "Confirm that any applicable taxes are included."
-        },
-        "action": "Publish tariffs",
-        "tip": "Use different margin rules for acquisition versus retention services.",
-        "reflection": {
-          "title": "Do the final prices sustain your expected margin?",
-          "description": "Review the simulation before sharing it with the team or patients."
-        }
+        "title": "Supplies of each service",
+        "caption": "Knowing what it costs you, you can set a price that leaves you a profit.",
+        "description": "Choose which supplies each service uses and how many minutes it takes, to know how much it costs you to do it.",
+        "action": "Choose supplies"
       }
+    },
+    "complete": {
+      "title": "Everything is ready",
+      "description": "Laralis can now work out what each service costs you and how much you need to collect. If you want to change something, tap a step above."
     }
   },
   "entities": {
@@ -1115,7 +1000,7 @@
     "features": {
       "calc": {
         "title": "Automatic Calculation",
-        "desc": "Costs, margins and pricing"
+        "desc": "Costs, profit and prices"
       },
       "multi": {
         "title": "Multi-Clinic",
@@ -1170,11 +1055,11 @@
       "created": "You created:",
       "nextSteps": "Next steps:",
       "todo": {
-        "time": "Configure working time",
+        "time": "Set your schedule",
         "fixed": "Add fixed costs",
         "supplies": "Load supplies",
         "services": "Create services",
-        "tariffs": "Define pricing"
+        "tariffs": "Check your prices"
       }
     },
     "actions": {
@@ -1216,15 +1101,14 @@
     "sections": {
       "operations": "Operations",
       "finance": "Finance",
-      "inventory": "Inventory",
-      "configuration": "Settings"
+      "inventory": "Inventory"
     },
     "dashboard": "Dashboard",
     "operations": "Operations",
     "dailyOperations": "Daily Operations",
-    "businessSetup": "Configuration",
+    "businessSetup": "Your costs",
     "initialConfig": "Fixed Costs",
-    "variableCosts": "Variable Costs",
+    "variableCosts": "Supplies and services",
     "pricing": "Pricing",
     "resetData": "Reset Data",
     "time": "Time Settings",
@@ -1233,7 +1117,7 @@
     "supplies": "Supplies",
     "services": "Services",
     "tariffs": "Tariffs",
-    "assets": "Assets",
+    "assets": "Equipment and furniture",
     "patients": "Patients",
     "treatments": "Treatments",
     "expenses": "Expenses",
@@ -2114,7 +1998,6 @@
     "accountSecurity": "Account & Security",
     "workspacesDesc": "Manage your workspaces",
     "clinicsDesc": "Manage your business branches",
-    "assetsDesc": "Equipment and investment with depreciation",
     "workspaces": {
       "entity": "Workspace",
       "name": "Name",
@@ -2431,10 +2314,6 @@
     "fixedCosts": {
       "title": "Fixed Costs",
       "description": "Manage recurring monthly expenses"
-    },
-    "assets": {
-      "title": "Assets",
-      "description": "Manage equipment and depreciation"
     },
     "supplies": {
       "title": "Supplies",
@@ -2910,7 +2789,6 @@
     "summary": {
       "services": "Services",
       "supplies": "Supplies",
-      "assets": "Assets",
       "patients": "Patients",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
@@ -3979,7 +3857,7 @@
     "sections": {
       "financialBase": "How much do you need to collect to break even?",
       "financialBaseTooltip": "The break-even point is what you need to collect in the month to not lose money. If you collect less, you lose money. If you collect more, you start to earn.",
-      "financialBaseDescription": "To break even, this month you need to collect {breakEven}. It pays for {fixed} of fixed costs and {materials} of materials, lab work and specialists.",
+      "financialBaseDescription": "To break even, this month you need to collect {breakEven}. It pays for {fixed} of fixed costs and {materials} of materials, lab work and specialists{measured, select, yes {, based on your treatments of the last {days} days} other {}}.",
       "costBreakdown": "Out of every {hundred} you collect",
       "costBreakdownTooltip": "Part of what you collect goes into doing the treatment. With what is left you pay your fixed costs, and the rest is your profit.",
       "monthlyGoal": "Your monthly goal",
@@ -4236,13 +4114,6 @@
         "campaignCreateFailed": "Failed to create marketing campaign",
         "campaignUpdateFailed": "Failed to update marketing campaign",
         "campaignDeleteFailed": "Failed to delete marketing campaign"
-      },
-      "assets": {
-        "fetchFailed": "Failed to fetch assets",
-        "createFailed": "Failed to create asset",
-        "updateFailed": "Failed to update asset",
-        "deleteFailed": "Failed to delete asset",
-        "notFound": "Asset not found"
       },
       "account": {
         "deleteFailed": "Failed to delete account"
@@ -5788,7 +5659,7 @@
       "supplies": "Supplies",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
-      "assets": "Assets",
+      "assets": "Equipment and furniture",
       "patient_sources": "Acquisition sources",
       "marketing_campaigns": "Campaigns",
       "medications": "Medications",
@@ -6106,7 +5977,7 @@
       "supplies": "Supplies",
       "expenses": "Expenses",
       "fixed_costs": "Fixed costs",
-      "assets": "Assets",
+      "assets": "Equipment and furniture",
       "financial_reports": "Financial reports",
       "break_even": "Break-even",
       "campaigns": "Campaigns",
@@ -6160,29 +6031,21 @@
       "gettingStarted": {
         "title": "Getting Started",
         "description": "Learn how to set up your clinic in Laralis",
-        "intro": "This guide will walk you through setting up your clinic in Laralis and getting started in less than 10 minutes.",
-        "step1": {
-          "title": "Create Your Workspace",
-          "content": "When you sign up, the first step is to create a Workspace. A workspace is your main work area where you can have multiple clinics. Enter the name of your practice or clinic group."
+        "intro": "Follow these steps in order. They are the same ones as in the initial setup, and without them your costs and your prices come out wrong.",
+        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
+        "completed": "All set! You can start using Laralis.",
+        "workspace": {
+          "title": "Create your workspace",
+          "content": "When you sign up, the first step is to create a workspace. You can have one or several clinics in it. Write the name of your practice or group of clinics."
         },
-        "step2": {
-          "title": "Set Up Your First Clinic",
+        "clinic": {
+          "title": "Add your first clinic",
           "content": "Within the workspace, create your first clinic. Enter the name, address, and contact details. This information appears on your prescriptions and in the appointment emails that your patients receive."
         },
-        "step3": {
-          "title": "Configure Your Schedule",
-          "content": "Go to Settings > Time to set your working days and hours. This is important for calculating your productive capacity and break-even point."
-        },
-        "step4": {
-          "title": "Add Your Services",
-          "content": "In the Services section, add the treatments you offer with their prices. You can configure variable costs, margins, and discounts."
-        },
-        "step5": {
-          "title": "Register Your First Patient",
+        "patient": {
+          "title": "Register your first patient",
           "content": "Go to Patients and add your first patient. You only need first and last name. The history will fill in as you register treatments."
-        },
-        "tip": "Tip: You can use the Lara voice assistant (floating button) to add data faster by speaking.",
-        "completed": "All set! You can start using Laralis."
+        }
       },
       "patients": {
         "title": "Managing Patients",
@@ -6218,12 +6081,12 @@
           "content": "Your dashboard shows a summary of revenue, expenses, treatments, and patients for the selected period. Use the date filters to view different periods."
         },
         "breakEven": {
-          "title": "Break-Even Point",
-          "content": "The break-even point is the minimum amount you need to bill to cover all your costs. It's calculated by dividing your fixed costs by your contribution margin. If you bill less, you lose money."
+          "title": "Break-even point",
+          "content": "The break-even point is the least you need to collect in the month to pay all your costs. If you collect less, you lose money."
         },
         "fixedVsVariable": {
-          "title": "Fixed vs Variable Costs",
-          "content": "Fixed costs (rent, salaries, utilities) are paid regardless of treatments. Variable costs (materials) increase with each treatment. Both affect your break-even point."
+          "title": "Fixed costs and materials",
+          "content": "Fixed costs (rent, salaries, power, water, internet) are paid whether or not you do treatments. What goes on materials, lab work and specialists grows with each treatment. Both count towards your break-even point."
         },
         "margins": {
           "title": "Service Margins",
@@ -6258,7 +6121,7 @@
       },
       "whatIsBreakEven": {
         "question": "What is the Break-Even Point?",
-        "answer": "It's the minimum revenue to cover all your costs. It tells you how many treatments you need to not lose money."
+        "answer": "It is the least you need to collect in the month to pay all your costs. If you collect less, you lose money."
       },
       "howToTrackExpenses": {
         "question": "How do I track my expenses?",
@@ -6270,15 +6133,15 @@
       },
       "howToConfigureTime": {
         "question": "Why is it important to configure my schedule?",
-        "answer": "Your schedule determines your productive capacity. This is used to correctly calculate the cost per minute and break-even point."
+        "answer": "With your days and hours we spread your fixed costs. That way you know how much each minute of the chair costs you and how much you need to collect so you do not lose money."
       },
       "whatIsFixedCost": {
         "question": "What are fixed costs?",
-        "answer": "These are expenses you pay regardless of how many patients you see: rent, salaries, utilities, insurance, etc."
+        "answer": "It is what you pay every month no matter how many patients you see: rent, salaries, power, water, internet, insurance. It is used to calculate your prices. When you pay, record it in Expenses too."
       },
       "whatIsVariableCost": {
-        "question": "What are variable costs?",
-        "answer": "These are materials used in each treatment: gloves, anesthesia, resins, etc. They increase with each patient treated."
+        "question": "What goes on materials, lab work and specialists?",
+        "answer": "It is what you pay for each treatment you do: gloves, anesthesia, resins, lab work. The more patients you see, the more goes on it."
       },
       "howToCalculatePrice": {
         "question": "How do I calculate a service price?",
@@ -6322,7 +6185,7 @@
     }
   },
   "billing": {
-    "title": "Billing",
+    "title": "Your Laralis plan",
     "description": "Manage your subscription and payments",
     "trial": {
       "title": "Welcome to Laralis!",
@@ -6350,7 +6213,7 @@
       "comingSoon": "Payment plans will be available soon"
     },
     "footer": {
-      "questions": "Questions about billing?"
+      "questions": "Questions about your plan?"
     }
   },
   "connection": {
