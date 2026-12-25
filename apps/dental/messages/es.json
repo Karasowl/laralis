@@ -43,7 +43,7 @@
     "language": "Idioma",
     "business": "Negocio",
     "clinic": "Clínica",
-    "notAvailable": "N/D",
+    "notAvailable": "Sin datos",
     "minutes": "minutos",
     "record": "registro",
     "records": "registros",
@@ -184,7 +184,7 @@
       "periodLabel": "Periodo: {period}",
       "custom": "Rango personalizado"
     },
-    "sex": "Sexo",
+    "sex": "Género",
     "ageRange": "Rango de edad",
     "ageRanges": {
       "minors": "Menores (0-17)",
@@ -253,7 +253,8 @@
     "search": {
       "placeholder": "Buscar por nombre, teléfono o campaña",
       "nothing": "Nadie coincide con la búsqueda",
-      "nothingHint": "Prueba con otro nombre o con parte del teléfono."
+      "nothingHint": "Prueba con otro nombre o con parte del teléfono.",
+      "short": "Buscar conversación"
     },
     "messages": "Mensajes",
     "notSent": "No se envió",
@@ -740,7 +741,7 @@
     "noPhone": "Sin teléfono",
     "defaultUser": "Usuario",
     "fullName": "Nombre Completo",
-    "email": "Email",
+    "email": "Correo",
     "preferences": "Preferencias",
     "language": "Idioma",
     "spanish": "Español",
@@ -918,8 +919,8 @@
       "growth_rate": "Contra las fechas anteriores",
       "avg_monthly": "Promedio mensual",
       "last_month": "Último mes",
-      "channel_roi": "Retorno de cada campaña",
-      "channel_roi_description": "Cuánto regresó de más por cada $100 que gastaste. Arriba de 0% recuperaste lo que gastaste.",
+      "channel_roi": "Lo que regresó cada campaña",
+      "channel_roi_description": "Cuánto pagaron sus pacientes nuevos por cada peso que gastaste. La línea punteada es {one}: ahí recuperaste lo que gastaste.",
       "no_channel_data": "Sin datos de canales de marketing",
       "no_campaigns_message": "Aún no tienes campañas de marketing creadas",
       "create_first_campaign": "Crear tu primera campaña",
@@ -958,7 +959,7 @@
       "acquisition_by_day": "Pacientes nuevos por día",
       "acquisition_by_week": "Pacientes nuevos por semana",
       "acquisition_by_month": "Pacientes nuevos por mes",
-      "average_by_day": "Promedio por día",
+      "average_by_day": "Promedio por día del calendario",
       "average_by_week": "Promedio por semana",
       "average_by_month": "Promedio por mes",
       "last_day": "Último día",
@@ -1293,7 +1294,6 @@
     "adjust_settings": "Cambiar mi horario",
     "refresh": "Actualizar",
     "work_days": "Días laborales",
-    "per_month": "al mes",
     "hours_per_day": "Horas por Día",
     "time_settings": "Tu horario",
     "fixed_costs_breakdown": "De dónde salen tus costos fijos",
@@ -1417,7 +1417,8 @@
       "hours": "Horas que abres al día",
       "with_patients": "¿Qué parte del día pasas atendiendo? (%)",
       "with_patients_help": "Quita los ratos sin paciente, la limpieza y el papeleo. Si abres 8 horas y atiendes 6, escribe 75."
-    }
+    },
+    "per_month_for_cost": "al mes. Con este número sacamos tu costo por minuto. Los de cada mes están en Punto de equilibrio."
   },
   "supplies": {
     "title": "Insumos",
@@ -3062,7 +3063,7 @@
     "firstName": "Nombre",
     "lastName": "Apellido",
     "name": "Nombre",
-    "email": "Email",
+    "email": "Correo",
     "phone": "Teléfono",
     "birthDate": "Fecha de Nacimiento",
     "firstVisitDate": "Primera Cita",
@@ -3137,7 +3138,7 @@
       "name": "Nombre",
       "first_name": "Nombre",
       "last_name": "Apellido",
-      "email": "Email",
+      "email": "Correo",
       "phone": "Teléfono",
       "birth_date": "Fecha de Nacimiento",
       "first_visit_date": "Fecha de Primera Visita",
@@ -3197,7 +3198,7 @@
     },
     "activity": {
       "visits": "Visitas",
-      "treatments": "Trat.",
+      "treatments": "{count, plural, one {# tratamiento} other {# tratamientos}}",
       "spent": "Total de sus tratamientos",
       "booked": "Por cobrar en citas",
       "paid": "Ha pagado",
@@ -3245,7 +3246,7 @@
     "charge": "Cobrar",
     "owes_for": "Lo que debe:",
     "only_who_owe": "Solo los que deben",
-    "first_visit_on_record": "Primera visita según su ficha"
+    "first_visit_on_record": "Primera visita en su ficha"
   },
   "treatments": {
     "title": "Tratamientos",
@@ -3608,7 +3609,7 @@
     "serviceWithoutCost": "Este servicio no tiene costo registrado. Agrégalo en Servicios para saber cuánto ganas.",
     "savedWithoutCost": "Este tratamiento se guardó sin costo, así que no se sabe cuánto ganas con él. Agrégalo en Servicios para los próximos.",
     "openServices": "Abrir Servicios",
-    "calculatedProfitHelp": "Ganancia calculada: precio menos materiales y tiempo de sillón. No es lo que ya cobraste.",
+    "calculatedProfitHelp": "Ganancia calculada: precio menos materiales, laboratorio, especialistas y tiempo de sillón. No es lo que ya cobraste.",
     "noCostRecorded": "Sin costo registrado",
     "markDone": "Ya se hizo",
     "unclosedGuide": "Las que dicen \"Sin cerrar\" ya pasaron y todavía no cuentan en tu ganancia. Si se hicieron, toca sus tres puntos y elige \"Ya se hizo\". Si el paciente no vino, toca \"Sin cerrar\" y elige \"Cancelado\"."
@@ -3619,7 +3620,7 @@
     "tabs": {
       "overview": "Resumen",
       "profitability": "Rentabilidad",
-      "patientsCapacity": "Pacientes & Capacidad",
+      "patientsCapacity": "Pacientes y agenda",
       "marketing": "Publicidad"
     },
     "overview": {
@@ -3795,7 +3796,8 @@
       "costsCovered": "Ya cubriste los costos de este mes.",
       "costsMissing": "Te faltan {gap} para cubrir los costos de este mes.",
       "goalMissing": "Para tu meta te faltan {gap}",
-      "onlyCompleted": "Solo cuentan las citas marcadas como completadas"
+      "onlyCompleted": "Solo cuentan las citas marcadas como completadas",
+      "goalExtra": "Lo que tu meta pide de más"
     }
   },
   "expenses": {
@@ -3999,7 +4001,7 @@
     "dates": "Fechas",
     "first_name": "Nombre",
     "last_name": "Apellido",
-    "email": "Email",
+    "email": "Correo",
     "phone": "Teléfono",
     "birth_date": "Fecha de Nacimiento",
     "first_visit_date": "Fecha de Primera Visita",
@@ -4509,7 +4511,7 @@
         "assumed": "para no perder, si cada visita dejara {amount}"
       },
       "toReachBreakEvenInPeriod": "para no perder en estas fechas",
-      "newPatientsTotal": "{count} en total en estas fechas"
+      "newPatientsTotal": "{count, plural, =0 {Ninguno en estas fechas} other {# en total. Se reparten solo entre los días que abres.}}"
     },
     "recentActivity": {
       "title": "Actividad Reciente",
@@ -4585,7 +4587,7 @@
       "noDataHint": "Registra gastos con categoría 'Marketing' o 'Publicidad' para ver el análisis de ROI",
       "totalInvestment": "Gastaste en publicidad",
       "totalRevenue": "Pagaron los pacientes que trajo",
-      "totalROI": "Retorno total",
+      "totalROI": "Regresó por cada peso",
       "paidCampaignsOnly": "Solo cuenta las campañas en las que gastaste: costaron {investment} y sus pacientes pagaron {revenue}",
       "noInvestmentBasis": "Sin gasto ligado",
       "withoutCampaign": "Sin campaña",
@@ -4614,7 +4616,7 @@
         "investment": "Gastaste",
         "revenue": "Pagaron",
         "patients": "Pacientes nuevos",
-        "roi": "Retorno",
+        "roi": "Regresó por cada peso",
         "status": "Estado"
       },
       "help": {
@@ -4636,7 +4638,8 @@
       "notKnownYet": "Aún no se sabe",
       "unknownReturn": "Gastaste {investment} y todavía no se sabe qué trajo. Liga el gasto a su campaña y anota en cada paciente por cuál llegó.",
       "linkToCampaign": "Ligar a una campaña",
-      "reviewSpend": "Revisar el gasto de cada campaña"
+      "reviewSpend": "Revisar el gasto de cada campaña",
+      "backPerPeso": "{amount} por cada peso"
     },
     "marketingTimeline": {
       "title": "Línea de tiempo de marketing",
@@ -4998,11 +5001,13 @@
       "outsideNote": "Solo de laboratorio y especialistas faltan {amount}.",
       "otherExpenses": "Gastos que no son de un tratamiento",
       "otherExpensesNote": "Gastaste {registered}, más que los {calculated} que restan los tratamientos. Aquí entra lo que se paga aunque no haya pacientes, como la renta, los sueldos o la publicidad.",
-      "receivable": "Te deben",
+      "receivable": "Lo que todavía te deben",
       "receivableNote": "La ganancia real solo cuenta lo que ya te pagaron.",
       "real": "Ganancia real",
       "realNote": "Lo cobrado menos los gastos registrados.",
-      "offsetNote": "La diferencia sale menor porque en Gastos también hay pagos que no son de un tratamiento, como la publicidad."
+      "offsetNote": "La diferencia sale menor porque en Gastos también hay pagos que no son de un tratamiento, como la publicidad.",
+      "unrecordedPayment": "Marcado como pagado, pero con menos dinero anotado",
+      "unrecordedPaymentNote": "Hay tratamientos que dicen Pagado y tienen anotado menos que su precio. Si te pagaron completo, corrige lo pagado en Tratamientos."
     },
     "campaignSpend": {
       "title": "¿De qué campaña fue cada gasto?",

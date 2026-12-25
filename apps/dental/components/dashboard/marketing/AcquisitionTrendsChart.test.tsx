@@ -59,7 +59,7 @@ describe('AcquisitionTrendsChart', () => {
 
   it('gives no growth without a period before, nor says if they go up', () => {
     renderChart({ growth: null })
-    expect(growthTile()).toMatch(/N\/D$/)
+    expect(growthTile()).toMatch(/Sin datos$/)
     expect(screen.queryByText(/^Llegaron/)).toBeNull()
   })
 })

@@ -40,7 +40,7 @@ async function getMarketingRowsFromConvex(clinicId: string): Promise<MarketingRo
 
 async function getMarketingRowsFromSupabase(clinicId: string): Promise<MarketingRows> {
   const [expenses, categories, treatments, leads, patients] = await Promise.all([
-    supabaseAdmin.from('expenses').select('amount_cents, expense_date, category_id, category').eq('clinic_id', clinicId),
+    supabaseAdmin.from('expenses').select('amount_cents, expense_date, category_id, category, description').eq('clinic_id', clinicId),
     supabaseAdmin
       .from('categories')
       .select('id, name, display_name, parent_id')

@@ -23,7 +23,7 @@ function summarizeSupplies(supplies: Record<string, any>[]) {
     total: supplies.length,
     lowStock,
     // With only one the notice says which one it is
-    onlyLow: lowStock === 1 ? { name: String(low[0].name ?? ''), stock: Number(low[0].stock_quantity) || 0 } : null,
+    onlyLow: lowStock === 1 ? { name: String(low[0].name ?? '').trim(), stock: Number(low[0].stock_quantity) || 0 } : null,
     inventoryValue: Math.round(inventoryValue),
     trend: lowStock > 0 ? 'warning' : 'good',
     trendValue: lowStock,

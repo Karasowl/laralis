@@ -139,7 +139,7 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
       render: (_value, { activity }) => activity === undefined ? null : (
         <div className="flex flex-wrap items-center justify-end gap-x-3">
           <span className="text-muted-foreground">
-            {`${activity?.treatments ?? 0} ${t('patients.activity.treatments')}`}
+            {t('patients.activity.treatments', { count: activity?.treatments ?? 0 })}
           </span>
           <span className="font-medium">{formatCurrency(activity?.spent_cents ?? 0)}</span>
         </div>

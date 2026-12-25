@@ -25,14 +25,15 @@ Cada pantalla se escribió por su cuenta y con las palabras del código (margen,
 
 - **Palabras.** Un solo glosario para las cuatro zonas: "lo que te cuesta", "tiempo de consultorio", "te queda", "aparatos y mobiliario", "citas sin cerrar". En el menú, "Mercadotecnia" es "Campañas" y los costos están juntos en "Tus costos". La pestaña "Marketing" del panel es "Publicidad".
 - **Panel.** Cada monto dice qué cuenta. Solo la meta dice si el mes va bien o mal. Los pronósticos y lo que paga un paciente usan el dinero cobrado. Fechas ya terminadas no dicen cuánto "necesitas". La frase de Rentabilidad que explicaba una diferencia ya no sale cuando se gastó más de lo previsto.
-- **Costos.** La meta es el punto de equilibrio exacto, salvo que la persona ponga la suya. Lo planeado contra lo real ya no cuenta los pagos al laboratorio o a especialistas.
+- **Costos.** La meta es el punto de equilibrio exacto, salvo que la persona ponga la suya. Lo planeado contra lo real ya no cuenta los pagos al laboratorio o a especialistas, ni los insumos.
+- **Publicidad.** Lo que regresó se dice en pesos y no en porcentaje. Un gasto que se quedó en "Otros" con el concepto "Marketing" ya cuenta como publicidad.
 - **Servicios e insumos.** Debajo del precio sale cuánto queda, con aviso si es poco o si se pierde. Las porciones de un insumo nuevo se piden, ya no empiezan en 1.
 - **Tratamientos y pacientes.** Las citas de días pasados se cuentan y se cierran desde ahí. La ficha dice cuánto ha pagado el paciente y cuánto debe.
 - **Configuración.** Solo queda lo que funciona. Los respaldos dicen qué traen. Google Calendar no se ofrece mientras las citas no se copien. Quien lo tenía conectado lo puede desconectar.
 
 ## Archivos tocados
 
-- Cálculos: `lib/calc/{equilibrium,planned-vs-actual,outside-work,marketing-summary,visit-value,first-half}.ts`, `lib/analytics.ts`.
+- Cálculos: `lib/calc/{equilibrium,planned-vs-actual,outside-work,marketing,marketing-summary,channel-roi,ad-verdict,profit,visit-value,first-half}.ts`, `lib/analytics.ts`.
 - Convex: `convex/lib/accessRules.ts` y `convex/treatmentList.ts`. No cambia ningún campo ni tabla.
 - Pantallas y textos de `app/`, `components/` y `messages/`.
 
@@ -42,6 +43,9 @@ Cada pantalla se escribió por su cuenta y con las palabras del código (margen,
 | --- | --- | --- |
 | Meta del mes sin meta propia | Punto de equilibrio + 20% | Punto de equilibrio |
 | Pagos al laboratorio en lo planeado | Contaban como fijos si nadie los marcaba | No cuentan, aunque nadie los marque |
+| Insumos en lo planeado | Contaban como fijos si nadie los marcaba | No cuentan, salvo que haya insumos en Costos fijos |
+| "Te deben" en Rentabilidad | Precio menos lo cobrado | El mismo saldo que Tratamientos. Lo que dice Pagado con menos dinero anotado va en su propio renglón |
+| Gasto en "Otros" que dice "Marketing" | No contaba como publicidad | Cuenta |
 | Precio propuesto en Tratamientos sin precio guardado | Costo + 60% | Costo + 40%, igual que en Servicios |
 | Citas viejas sin cerrar | Una tasa de finalización | Cuántas son y un botón para cerrarlas |
 

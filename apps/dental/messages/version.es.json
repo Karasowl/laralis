@@ -30,10 +30,14 @@
           "La meta del mes es lo que necesitas cobrar para no perder, salvo que pongas la tuya.",
           "En el menú, lo que cuesta tener abierta la clínica está junto en \"Tus costos\", y \"Mercadotecnia\" se llama \"Campañas\".",
           "Los pronósticos y lo que paga un paciente cuentan el dinero cobrado, no el precio de lo hecho.",
-          "Cada respaldo dice cuándo se hizo y cuántos pacientes, tratamientos y gastos trae."
+          "Cada respaldo dice cuándo se hizo y cuántos pacientes, tratamientos y gastos trae.",
+          "Publicidad dice cuánto regresó por cada peso que gastaste, sin porcentajes."
         ],
         "fixed": [
           "Lo planeado contra lo real ya no cuenta los pagos al laboratorio o a especialistas como costos fijos.",
+          "Los insumos tampoco se cuentan como costos fijos al comparar con lo planeado.",
+          "\"Te deben\" dice lo mismo en el Panel y en Tratamientos. Lo que está marcado como pagado con menos dinero anotado sale aparte.",
+          "Un gasto que se quedó en \"Otros\" con el concepto \"Marketing\" ya cuenta como publicidad.",
           "Marcar las citas pasadas como hechas muestra si de verdad está encendido.",
           "La ganancia de un tratamiento solo sale cuando ya se hizo, y dice si no tiene costo registrado."
         ],

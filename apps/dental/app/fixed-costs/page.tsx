@@ -31,7 +31,6 @@ import { CategoryBreakdownCard } from './components/CategoryBreakdownCard'
 import { FixedCostFormModal } from './components/FixedCostFormModal'
 
 const NO_VALUE = '-'
-const showAmount = (cents: number | null) => (cents === null ? NO_VALUE : formatCurrency(cents))
 
 export default function FixedCostsPage() {
   const t = useTranslations()
@@ -64,6 +63,8 @@ export default function FixedCostsPage() {
     return saved
   }
 
+  const showAmount = (cents: number | null) =>
+    cents !== null ? formatCurrency(cents) : loading ? t('common.loading') : NO_VALUE
   const { categories } = useCategories('fixed_costs')
   const nameOf = categoryNamer(categories, useLocale(), (code) => getCategoryDisplayName(code, t))
   // The table sorts by what each row holds, so the row needs the name that the person reads

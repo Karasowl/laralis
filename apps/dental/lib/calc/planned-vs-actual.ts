@@ -99,7 +99,10 @@ export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept,
 const actualCostCategory = (cost: ActualCost): string =>
   sharedCategory(cost.expense_category) ?? costKind(cost.subcategory, cost.category)
 
-/** The expenses that the plan does not cover are left out here, so every screen compares the same ones. */
+/**
+ * The expenses that the plan does not cover are left out here, so every screen compares the same ones.
+ * The supplies are a cost of the treatments, also when nobody marked them, unless the plan has some.
+ */
 export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCost[]) {
   // The first name that appears, usually the one of the plan, is the one of the row
   const names = new Map<string, string>()
@@ -116,7 +119,10 @@ export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCos
 
   const plannedTotals = sumByCategory(planned, plannedCostCategory)
   const linkedCategory = new Map(planned.map(cost => [cost.id, plannedCostCategory(cost)]))
-  const actualTotals = sumByCategory(actual.filter(countsAgainstPlan), cost =>
+  const plansSupplies = planned.some(cost => plannedCostCategory(cost) === 'Insumos')
+  const covered = actual.filter(cost => countsAgainstPlan(cost)
+    && (plansSupplies || Boolean(cost.related_fixed_cost_id) || actualCostCategory(cost) !== 'Insumos'))
+  const actualTotals = sumByCategory(covered, cost =>
     (cost.related_fixed_cost_id && linkedCategory.get(cost.related_fixed_cost_id)) || actualCostCategory(cost))
   const total = (totals: Map<string, number>) => Array.from(totals.values()).reduce((sum, cents) => sum + cents, 0)
   const plannedCents = total(plannedTotals)

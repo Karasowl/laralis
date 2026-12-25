@@ -131,6 +131,15 @@ describe('comparePlannedVsActual', () => {
     expect(result.category_breakdown.map(row => row.category).sort()).toEqual(['Renta', 'Servicios'])
   })
 
+  it('leaves out the supplies that nobody marked, unless the plan has some or they are linked to a fixed cost', () => {
+    const rent = { concept: 'Local', category: 'rent', amount_cents: 1850000 }
+    const resin = { description: 'Resina', category: 'Insumos', amount_cents: 80000 }
+    const linked = { ...resin, related_fixed_cost_id: 'box', amount_cents: 20000 }
+
+    expect(comparePlannedVsActual([rent], [resin, linked]).total_actual_cents).toBe(20000)
+    expect(comparePlannedVsActual([rent, { concept: 'Insumos', amount_cents: 100000 }], [resin]).total_actual_cents).toBe(80000)
+  })
+
   it('leaves out a lab or a specialist that nobody marked, but not a repair or what is linked to a fixed cost', () => {
     const counted = [
       { description: 'Laboratorio: dos coronas', category: 'Otros', amount_cents: 240000 },

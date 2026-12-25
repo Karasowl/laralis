@@ -36,7 +36,7 @@
     "more": "More",
     "business": "Business",
     "clinic": "Clinic",
-    "notAvailable": "N/A",
+    "notAvailable": "No data",
     "minutes": "minutes",
     "record": "record",
     "records": "records",
@@ -184,7 +184,7 @@
       "periodLabel": "Period: {period}",
       "custom": "Custom range"
     },
-    "sex": "Sex",
+    "sex": "Gender",
     "ageRange": "Age range",
     "ageRanges": {
       "minors": "Minors (0-17)",
@@ -253,7 +253,8 @@
     "search": {
       "placeholder": "Search by name, phone or campaign",
       "nothing": "Nobody matches the search",
-      "nothingHint": "Try another name or part of the phone."
+      "nothingHint": "Try another name or part of the phone.",
+      "short": "Search conversations"
     },
     "messages": "Messages",
     "notSent": "Not sent",
@@ -752,8 +753,8 @@
       "growth_rate": "Against the previous dates",
       "avg_monthly": "Avg monthly",
       "last_month": "Last month",
-      "channel_roi": "Return of each campaign",
-      "channel_roi_description": "How much came back on top of every $100 you spent. Above 0% you got back what you spent.",
+      "channel_roi": "What came back from each campaign",
+      "channel_roi_description": "What its new patients paid for every $1 you spent. The dotted line is {one}: that is where you got back what you spent.",
       "no_channel_data": "No marketing channel data",
       "no_campaigns_message": "You don't have any marketing campaigns yet",
       "create_first_campaign": "Create your first campaign",
@@ -806,7 +807,7 @@
       "acquisition_by_day": "New patients per day",
       "acquisition_by_week": "New patients per week",
       "acquisition_by_month": "New patients per month",
-      "average_by_day": "Average per day",
+      "average_by_day": "Average per calendar day",
       "average_by_week": "Average per week",
       "average_by_month": "Average per month",
       "last_day": "Last day",
@@ -1101,7 +1102,6 @@
     "adjust_settings": "Change my schedule",
     "refresh": "Refresh",
     "work_days": "Work days",
-    "per_month": "per month",
     "hours_per_day": "Hours per Day",
     "time_settings": "Your schedule",
     "fixed_costs_breakdown": "Where your fixed costs come from",
@@ -1225,7 +1225,8 @@
       "hours": "Hours you open per day",
       "with_patients": "What part of the day do you spend with patients? (%)",
       "with_patients_help": "Leave out the time without patients, the cleaning and the paperwork. If you open 8 hours and see patients for 6, write 75."
-    }
+    },
+    "per_month_for_cost": "per month. We use this number for your cost per minute. The ones of each month are in Break-even."
   },
   "fixedCosts": {
     "categoryExample": "e.g., Security",
@@ -2947,7 +2948,7 @@
     },
     "activity": {
       "visits": "Visits",
-      "treatments": "Treat.",
+      "treatments": "{count, plural, one {# treatment} other {# treatments}}",
       "spent": "Total of their treatments",
       "booked": "Due in appointments",
       "paid": "Has paid",
@@ -2982,7 +2983,7 @@
     "charge": "Charge",
     "owes_for": "What they owe:",
     "only_who_owe": "Only those who owe",
-    "first_visit_on_record": "First visit on their record"
+    "first_visit_on_record": "First visit on record"
   },
   "treatments": {
     "title": "Treatments",
@@ -3349,7 +3350,7 @@
     "serviceWithoutCost": "This service has no cost recorded. Add it in Services to know how much you earn.",
     "savedWithoutCost": "This treatment was saved without a cost, so there is no way to know how much you earn with it. Add it in Services for the next ones.",
     "openServices": "Open Services",
-    "calculatedProfitHelp": "Calculated profit: price minus materials and chair time. It is not what you have already collected.",
+    "calculatedProfitHelp": "Calculated profit: price minus materials, lab, specialists and chair time. It is not what you have already collected.",
     "noCostRecorded": "No cost recorded",
     "markDone": "It was done",
     "unclosedGuide": "The ones that say \"Not closed\" already passed and do not count in your profit yet. If they were done, tap their three dots and choose \"It was done\". If the patient did not come, tap \"Not closed\" and choose \"Cancelled\"."
@@ -3360,7 +3361,7 @@
     "tabs": {
       "overview": "Overview",
       "profitability": "Profitability",
-      "patientsCapacity": "Patients & Capacity",
+      "patientsCapacity": "Patients and schedule",
       "marketing": "Advertising"
     },
     "overview": {
@@ -3760,7 +3761,8 @@
       "costsCovered": "You already covered the costs of this month.",
       "costsMissing": "You need {gap} more to cover the costs of this month.",
       "goalMissing": "You need {gap} more for your goal",
-      "onlyCompleted": "Only appointments marked as completed count"
+      "onlyCompleted": "Only appointments marked as completed count",
+      "goalExtra": "What your goal asks for on top"
     }
   },
   "expenses": {
@@ -4430,7 +4432,7 @@
         "assumed": "so you do not lose money, if each visit left {amount}"
       },
       "toReachBreakEvenInPeriod": "so you do not lose money in these dates",
-      "newPatientsTotal": "{count} in total in these dates"
+      "newPatientsTotal": "{count, plural, =0 {None in these dates} other {# in total. Shared only among the days you open.}}"
     },
     "recentActivity": {
       "title": "Recent Activity",
@@ -4506,7 +4508,7 @@
       "noDataHint": "Register expenses with 'Marketing' or 'Advertising' category to see ROI analysis",
       "totalInvestment": "You spent on advertising",
       "totalRevenue": "Paid by the patients it brought",
-      "totalROI": "Total return",
+      "totalROI": "Came back for every $1",
       "paidCampaignsOnly": "It only counts the campaigns you spent money on: they cost {investment} and their patients paid {revenue}",
       "noInvestmentBasis": "No linked spending",
       "withoutCampaign": "No campaign",
@@ -4535,7 +4537,7 @@
         "investment": "You spent",
         "revenue": "They paid",
         "patients": "New patients",
-        "roi": "Return",
+        "roi": "Came back for every $1",
         "status": "Status"
       },
       "help": {
@@ -4554,7 +4556,8 @@
       "notKnownYet": "Not known yet",
       "unknownReturn": "You spent {investment} and we do not know yet what it brought. Link the expense to its campaign, and note for each patient which one they came from.",
       "linkToCampaign": "Link to a campaign",
-      "reviewSpend": "Review what each campaign spent"
+      "reviewSpend": "Review what each campaign spent",
+      "backPerPeso": "{amount} for every $1"
     },
     "marketingTimeline": {
       "title": "Marketing Timeline",
@@ -4916,11 +4919,13 @@
       "outsideNote": "Lab and specialist work alone is missing {amount}.",
       "otherExpenses": "Expenses that do not belong to a treatment",
       "otherExpensesNote": "You spent {registered}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
-      "receivable": "They owe you",
+      "receivable": "What you are still owed",
       "receivableNote": "The real profit only counts what you were already paid.",
       "real": "Real profit",
       "realNote": "What you collected minus the expenses you recorded.",
-      "offsetNote": "The difference is smaller because Expenses also has payments that do not belong to a treatment, such as advertising."
+      "offsetNote": "The difference is smaller because Expenses also has payments that do not belong to a treatment, such as advertising.",
+      "unrecordedPayment": "Marked as paid with less money written down",
+      "unrecordedPaymentNote": "Some treatments say Paid and have less written down than their price. If you were paid in full, correct the amount paid in Treatments."
     },
     "campaignSpend": {
       "title": "Which campaign was each expense for?",

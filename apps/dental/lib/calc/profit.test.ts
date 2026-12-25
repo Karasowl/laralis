@@ -51,11 +51,12 @@ it('estimates the profit with the open appointments and the payments nobody regi
 
 describe('the way from the profit of the treatments to the real one', () => {
   const adds = (bridge: ReturnType<typeof bridgeToRealProfit>) =>
-    bridge.treatments_profit_cents + bridge.unregistered_cents - bridge.receivable_cents
+    bridge.treatments_profit_cents + bridge.unregistered_cents
+    - bridge.receivable_cents - bridge.unrecorded_payment_cents
 
   it('explains a bigger real profit with the costs that are not in the expenses', () => {
     const bridge = bridgeToRealProfit({
-      treatmentsProfitCents: 900_000, billedCents: 3_000_000, collectedCents: 3_000_000, expensesCents: 1_000_000,
+      treatmentsProfitCents: 900_000, billedCents: 3_000_000, collectedCents: 3_000_000, owedCents: 0, expensesCents: 1_000_000,
     })
     expect(bridge).toMatchObject({ calculated_costs_cents: 2_100_000, unregistered_cents: 1_100_000, real_profit_cents: 2_000_000 })
     expect(adds(bridge)).toBe(bridge.real_profit_cents)
@@ -63,9 +64,12 @@ describe('the way from the profit of the treatments to the real one', () => {
 
   it('explains a smaller one with the other expenses and what is still to be collected', () => {
     const bridge = bridgeToRealProfit({
-      treatmentsProfitCents: 1_500_000, billedCents: 3_000_000, collectedCents: 2_600_000, expensesCents: 2_000_000,
+      treatmentsProfitCents: 1_500_000, billedCents: 3_000_000, collectedCents: 2_600_000, owedCents: 150_000, expensesCents: 2_000_000,
     })
-    expect(bridge).toMatchObject({ unregistered_cents: -500_000, receivable_cents: 400_000, real_profit_cents: 600_000 })
+    // $1,500 are owed. The other $2,500 say that they were paid and have less money written down
+    expect(bridge).toMatchObject({
+      unregistered_cents: -500_000, receivable_cents: 150_000, unrecorded_payment_cents: 250_000, real_profit_cents: 600_000,
+    })
     expect(adds(bridge)).toBe(bridge.real_profit_cents)
   })
 })

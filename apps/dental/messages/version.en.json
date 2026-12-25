@@ -30,10 +30,14 @@
           "The goal of the month is what you need to collect so you do not lose money, unless you set your own.",
           "In the menu, what it costs to keep the clinic open is together under \"Your costs\", and \"Marketing\" is called \"Campaigns\".",
           "The forecasts and what a patient pays count the money collected, not the price of what was done.",
-          "Each backup says when it was made and how many patients, treatments and expenses it holds."
+          "Each backup says when it was made and how many patients, treatments and expenses it holds.",
+          "Advertising says how much came back for every $1 you spent, without percentages."
         ],
         "fixed": [
           "Planned against actual no longer counts payments to the lab or to specialists as fixed costs.",
+          "Supplies are no longer counted as fixed costs when comparing with the plan either.",
+          "What you are owed is the same in the Dashboard and in Treatments. What is marked as paid with less money written down is shown apart.",
+          "An expense left in \"Others\" with the concept \"Marketing\" now counts as advertising.",
           "Marking past appointments as done shows whether it is really on.",
           "The profit of a treatment only shows once it is done, and says when no cost was recorded."
         ],

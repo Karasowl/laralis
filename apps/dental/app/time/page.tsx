@@ -189,7 +189,7 @@ export default function TimeSettingsPage() {
             icon={Calendar}
             title={t('work_days')}
             value={amount(settings.work_days)}
-            subtitle={t('per_month')}
+            subtitle={t('per_month_for_cost')}
             variant="primary"
           />
 

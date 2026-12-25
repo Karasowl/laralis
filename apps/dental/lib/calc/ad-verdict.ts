@@ -34,6 +34,10 @@ export interface AdVerdict {
   uncountedPatients: number
 }
 
+/** Cents that came back for each peso. Rounded up, $0.996 would read as if all the money had come back. */
+export const backPerPeso = (revenueCents: number, spendCents: number): number | null =>
+  spendCents > 0 ? Math.floor((revenueCents * 100) / spendCents) : null
+
 function caseOf({ spendCents, revenueCents, campaignPatients, hasCampaigns }: AdResults): AdVerdictCase {
   if (spendCents <= 0) {
     if (campaignPatients > 0) return 'patients_without_spend'
@@ -50,8 +54,7 @@ export function judgeAds(results: AdResults): AdVerdict {
 
   return {
     case: caseOf(results),
-    // Rounded up, $0.996 would read as if all the money had come back
-    backPerPesoCents: spendCents > 0 ? Math.floor((revenueCents * 100) / spendCents) : null,
+    backPerPesoCents: backPerPeso(revenueCents, spendCents),
     uncountedPatients: hasSomething ? Math.max(0, newPatients - campaignPatients) : 0,
   }
 }

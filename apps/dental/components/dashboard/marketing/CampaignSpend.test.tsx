@@ -123,7 +123,7 @@ describe('linking the advertising to its campaigns', () => {
     await open()
     expect(inTable('withoutCampaign')).toBe('$1,400.00')
     // 4,000 came back for the 2,000 that were spent, and not only for the 600 that had a campaign
-    expect(totalReturn()).toBe('100.0%')
+    expect(totalReturn()).toBe('$2.00')
     screen.getByText('toLink 1 $1,400.00')
     const offered = within(expense('Ads of the first week')).getAllByRole('button').map((button) => button.textContent)
     expect(offered).toEqual(['Smile', 'Autumn (Radio, status.paused)', 'split'])

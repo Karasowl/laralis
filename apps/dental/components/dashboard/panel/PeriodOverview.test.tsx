@@ -157,7 +157,7 @@ describe('the summary of the panel, with its real routes', () => {
     openSummary(december, [], NORTE)
     await settled()
 
-    expect(text()).toContain('Visitas que necesitas por díaN/DRegistra tus costos fijos para calcularlo')
+    expect(text()).toContain('Visitas que necesitas por díaSin datosRegistra tus costos fijos para calcularlo')
     expect(text()).toContain('Se calcula cuando haya tratamientos hechos en estas fechas.')
     expect(text()).not.toMatch(/NaN|Infinity|undefined/)
     expect(problems).toEqual([])

@@ -97,7 +97,7 @@ export function MonthlyGoalSection({
         {hasExtra && (
           <Card className="sm:col-span-2 xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
-              <CardTitle className="text-sm font-medium">{t('safety_margin')}</CardTitle>
+              <CardTitle className="text-sm font-medium">{t(targetSource === 'goal' ? 'sections.goalExtra' : 'safety_margin')}</CardTitle>
               <div className="shrink-0 rounded-lg bg-slate-100 p-2 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                 <Shield className="h-4 w-4" aria-hidden="true" />
               </div>

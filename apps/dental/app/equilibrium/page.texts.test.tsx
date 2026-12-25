@@ -87,7 +87,7 @@ it('a goal and a week saved long ago stay as they were', async () => {
   expect(read()).toContain('La pusiste tú')
   expect(read()).toContain('Tu meta del mes$90,000.00')
   expect(read()).toContain('Para tu meta te faltan $30,000.00')
-  expect(read()).toContain('Extra para imprevistos$14,923.08')
+  expect(read()).toContain('Lo que tu meta pide de más$14,923.08')
   // Monday to Friday of May 2026
   expect(read()).toContain('La meta repartida entre los 21 días que abres este mes')
   expect(read()).toContain('21 días laborales este mes, según los días de la semana que marcaste en Tiempo')

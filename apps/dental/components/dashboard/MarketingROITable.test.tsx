@@ -30,7 +30,7 @@ describe('MarketingROITable', () => {
 
   it('counts all the money in the total return while part of it has no campaign, and says so', () => {
     const { rerender } = render(<MarketingROITable campaigns={[facebook, campaign('Volantes', 0, 800_000)]} withoutCampaignCents={200_000} />)
-    expect(total('totalROI')).toBe('150.0%')
+    expect(total('totalROI')).toBe('$2.50')
     expect(screen.getByText('allTheMoney')).toBeTruthy()
 
     // Nothing is linked and no patient has a campaign: nobody knows it yet, and it did not lose everything
@@ -42,12 +42,12 @@ describe('MarketingROITable', () => {
   it('takes the total return only from the campaigns that cost something, and says with which money', () => {
     const { rerender } = render(<MarketingROITable campaigns={[facebook, campaign('Volantes', 0, 800_000)]} />)
     expect(total('totalRevenue')).toBe('$20,000.00')
-    expect(total('totalROI')).toBe('100.0%')
+    expect(total('totalROI')).toBe('$2.00')
     expect(screen.getByText('paidCampaignsOnly')).toBeTruthy()
 
     // When every campaign cost something, the two amounts beside it already say it
     rerender(<MarketingROITable campaigns={[facebook]} />)
-    expect(total('totalROI')).toBe('100.0%')
+    expect(total('totalROI')).toBe('$2.00')
     expect(screen.queryByText('paidCampaignsOnly')).toBeNull()
   })
 

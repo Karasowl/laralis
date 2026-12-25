@@ -117,6 +117,7 @@ describe('totalCampaigns', () => {
       paidInvestmentCents: 600000,
       paidRevenueCents: 1200000,
       roi: 100,
+      backPerPesoCents: 200,
       roas: 2,
     })
   })

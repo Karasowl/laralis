@@ -153,7 +153,7 @@ export function CampaignList({ campaigns, platforms, onAdd, onEdit, onArchive, o
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t('campaignsTitle')}</h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
-            {t('campaignsSummary', { count: live })}
+            {campaigns && t('campaignsSummary', { count: live })}
           </p>
         </div>
         {onAdd && (

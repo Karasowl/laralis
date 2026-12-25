@@ -21,6 +21,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
     treatmentsProfitCents,
     billedCents: profit.billed_revenue_cents,
     collectedCents: profit.revenue_cents,
+    owedCents: profit.accounts_receivable_cents,
     expensesCents: profit.costs.expenses_cents,
   })
   if (bridge.real_profit_cents === bridge.treatments_profit_cents) return null
@@ -43,6 +44,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
       ].filter(Boolean).join(' '),
     },
     { key: 'receivable', cents: -bridge.receivable_cents, note: t('receivableNote') },
+    { key: 'unrecordedPayment', cents: -bridge.unrecorded_payment_cents, note: t('unrecordedPaymentNote') },
   ].filter((step) => step.cents !== 0 || step.key === 'treatments')
 
   return (

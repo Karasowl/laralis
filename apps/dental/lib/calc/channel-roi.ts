@@ -2,6 +2,7 @@
  * Return of each marketing campaign in a period: what was spent on it, and what the patients
  * who were new in the period paid in it. Dates are YYYY-MM-DD, both ends included.
  */
+import { backPerPeso } from './ad-verdict'
 import { splitSpend, type CampaignLink } from './campaign-shares'
 import { createMarketingExpenseFilter } from './marketing'
 import { collectedRevenueCents, type RevenueTreatment } from './metrics'
@@ -141,6 +142,8 @@ export function totalCampaigns(
     paidInvestmentCents,
     paidRevenueCents,
     roi: isKnown ? returnOf(broughtCents, costCents) : null,
+    /** Cents that came back for each peso, as every campaign says it. */
+    backPerPesoCents: isKnown ? backPerPeso(broughtCents, costCents) : null,
     /** Pesos that came back for each peso spent. */
     roas: isKnown && costCents > 0 ? broughtCents / costCents : null,
   }
