@@ -61,8 +61,8 @@ moverla, cancelarla, reabrirla, y correr dos veces la tarea. La segunda vez no e
 
 ## Falta
 
-- El correo y el SMS de confirmación al crear, mover o confirmar una cita no salen sobre Convex. No se encendieron: mandarían
-  mensajes nuevos a pacientes y lo decide Ismael.
+- El correo y el SMS de confirmación al crear, mover o confirmar una cita no salen sobre Convex. Se quedan
+  apagados por decisión de Ismael del 2026-12-25.
 - El recordatorio de 2 horas aparece en los ajustes de SMS, pero nada lo programa.
 - Google Calendar tampoco recibe las citas nuevas sobre Convex.
 - Verificar el dominio en Resend y activar la cuenta de Twilio (TASK-20261223-sender-accounts).
