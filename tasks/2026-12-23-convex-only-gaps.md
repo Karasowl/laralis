@@ -14,9 +14,9 @@ links: [TASK-20260731-supabase-dependency-sweep, TASK-20260728-supabase-raw-clie
 El 2026-12-23 se corrieron los 43 archivos de `cypress/e2e/stage` contra un Convex local, sin Supabase, que es como corre
 producción. En `main` pasaban completos 20.
 
-El 2026-12-24 se corrieron con las ocho zonas de la depuración juntas. Pasan completos 36. Los otros 7 no esperan un arreglo
-suelto: cinco son de avisos a pacientes o al equipo, que están en espera por orden de Ismael, y dos son una pregunta sobre
-los pagos parciales. El detalle está en `docs/devlog/2026-12-24-cypress-union.md`.
+El 2026-12-24 se corrieron con el paquete completo de la 0.9.0. Pasan completos 38. Los otros 5 no esperan un arreglo suelto:
+son de avisos a pacientes o al equipo, que están en espera por orden de Ismael. El detalle está en "Corrida final" de
+`docs/devlog/2026-12-24-cypress-union.md`.
 
 ## Sigue abierto
 
@@ -32,18 +32,11 @@ La 17 es la primera que hay que cerrar cuando se retomen los avisos. En la copia
 recordatorios y los 3 están cancelados, así que ese día no se estaba repitiendo ninguno. Las 4 clínicas tienen los
 recordatorios activados, por lo que puede pasar con la próxima cita que genere uno.
 
-## Pregunta sobre los pagos parciales
+## Pregunta sobre los pagos parciales, ya contestada
 
-19 y 21: la app suma a los ingresos del mes lo que ya se pagó de un tratamiento a medias, y las dos pruebas esperan que no.
-En la clínica ficticia son $77,750.00 contra $76,500.00.
-
-- **Dejarlo como está.** Se corrige `docs/qa/oracles.json`. Es lo que recomienda la zona de pacientes (pregunta 21 de
-  `docs/devlog/2026-12-23-debug-pacientes.md`), porque es el dinero que entró.
-- **Cambiar la cuenta.** Se vuelve a tomar la imagen `dashboard-overview-desktop-light` de la prueba 24, que enseña ese
-  ingreso.
-
-La decisión 5 de `tasks/2026-12-24-debug-decisions.md` dice en qué mes cuenta un pago, no si cuenta antes de terminar de
-pagarse. Esa lista no trae esta pregunta.
+19 y 21: la app suma a los ingresos del mes lo que ya se pagó de un tratamiento a medias, y las dos pruebas esperaban que no.
+Ismael decidió el 2026-12-24 que **sí cuenta**, porque es el dinero que entró. En la clínica ficticia son $77,750.00. Las dos
+pruebas, `docs/qa/oracles.md` y `docs/qa/numeric-oracles.md` ya esperan esa cantidad.
 
 La otra pregunta que había aquí ya tiene respuesta en el código: los promedios por día se dividen entre los días
 trabajados, y la prueba 19 lo comprueba así.
@@ -90,4 +83,4 @@ Lo que se rompió o se notó al juntarlas, arreglado el 2026-12-24:
 
 - [ ] Un recordatorio enviado queda como enviado en Convex y no sale dos veces
 - [x] Cada fallo de la app tiene arreglo o una decisión escrita de no hacerlo
-- [ ] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`. Pasan 36
+- [ ] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`. Pasan 38

@@ -106,9 +106,10 @@ Ismael contestó lo que tenía dos respuestas razonables (`tasks/2026-12-24-debu
 - Pruebas cortas de cada zona: pasan.
 - Compila para producción. Entrada, registro, privacidad, términos y página no encontrada se abrieron a 360 y a 1280 px, sin texto cortado ni claves
   sin traducir, y una pantalla privada sin sesión lleva a la entrada.
+- Corrida final con las decisiones dentro: Vitest completo pasa, y de los 43 archivos de Cypress pasan 38. Los números y las capturas están en
+  "Corrida final" de [Cypress](2026-12-24-cypress-union.md).
 
 ## Falta
 
-- Usar la app con todo junto y una clínica cargada, y correr Cypress y las pruebas completas una vez.
-- Volver a tomar las imágenes de la prueba 24 de Cypress.
-- Contestar `tasks/2026-12-24-debug-decisions.md` (TASK-20261224-debug-decisions).
+- Publicar, en el orden de "Cómo publicarlo".
+- Los avisos, en espera por orden de Ismael. De ellos dependen los otros 5 archivos de Cypress (TASK-20261223-convex-only-gaps).

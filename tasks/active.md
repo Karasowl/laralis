@@ -4,8 +4,8 @@
 
 - [ ] TASK-20261223-debug-general - Depurar toda la app: cálculos, conceptos, pantallas, teléfono y rapidez
   - **Priority**: P1 | **Estimate**: L | **Area**: calc/ui/data
-  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos, y las decisiones de Ismael están construidas. Faltan las pruebas completas y publicar. Convex se publica antes que la app.
-  - Ver: `docs/devlog/2026-12-24-debug-union.md`, `docs/devlog/2026-12-24-debug-uso-clinica.md`
+  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos, y las decisiones de Ismael están construidas. La corrida final está hecha: Vitest completo pasa y de Cypress pasan 38 de 43, los otros 5 esperan los avisos (TASK-20261223-convex-only-gaps). Falta publicar. Convex se publica antes que la app.
+  - Ver: `docs/devlog/2026-12-24-debug-union.md`, `docs/devlog/2026-12-24-debug-uso-clinica.md`, `docs/devlog/2026-12-24-cypress-union.md`
 
 - [ ] TASK-20261224-debug-decisions - Decidir los casos con dos respuestas razonables que dejó la depuración
   - **Priority**: P1 | **Estimate**: M | **Area**: calc/ui
