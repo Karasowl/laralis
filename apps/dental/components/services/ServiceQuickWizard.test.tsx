@@ -124,7 +124,7 @@ describe('ServiceQuickWizard', () => {
   it('leaves a number when the wheel of the mouse turns over it, because the browser would change it', async () => {
     setup()
     await fillBasics()
-    const quantity = screen.getByLabelText('Cantidad de Guantes')
+    const quantity = screen.getByLabelText('Porciones que usas de Guantes')
     quantity.focus()
     fireEvent.wheel(quantity)
     expect(document.activeElement).not.toBe(quantity)
@@ -148,7 +148,7 @@ describe('ServiceQuickWizard', () => {
 
     press('Atrás')
     const typed = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value
-    expect([typed('Nombre del Servicio'), typed('Duración (minutos)'), typed('Recargo sobre costo (%)')]).toEqual(['Corona', '75', '33.5'])
+    expect([typed('Nombre del Servicio'), typed('Duración (minutos)'), typed('Ganancia sobre el costo (%)')]).toEqual(['Corona', '75', '33.5'])
   })
 
   it('stores the price and the markup that it shows', async () => {
@@ -156,7 +156,7 @@ describe('ServiceQuickWizard', () => {
     setup()
 
     await fillBasics()
-    type('Cantidad de Anestesia lidocaína', '2')
+    type('Porciones que usas de Anestesia lidocaína', '2')
     press('Siguiente')
 
     // 30 x 4.24 = 127.20 and 2 x 23.00 = 46.00, 173.20 x 1.6 = 277.12, to the nearest 50 pesos
@@ -180,7 +180,7 @@ describe('ServiceQuickWizard', () => {
   it('proposes 40% over the cost at the nearest 50 pesos, the same as the form of the services', async () => {
     setup()
     await screen.findByRole('button', { name: 'Siguiente' })
-    expect((screen.getByLabelText('Recargo sobre costo (%)') as HTMLInputElement).value).toBe('40')
+    expect((screen.getByLabelText('Ganancia sobre el costo (%)') as HTMLInputElement).value).toBe('40')
     // 118 x 4.24 = 500.32, x 1.4 = 700.45
     await fillBasics({ minutes: '118', markup: '40' })
     press('Siguiente')
@@ -221,7 +221,7 @@ describe('ServiceQuickWizard', () => {
     setup()
     await screen.findByRole('button', { name: 'Siguiente' })
     type('Nombre del Servicio', 'Pulpotomía')
-    expect(screen.queryByLabelText('Recargo sobre costo (%)')).toBeNull()
+    expect(screen.queryByLabelText('Ganancia sobre el costo (%)')).toBeNull()
     press('Siguiente')
     await screen.findByRole('button', { name: 'Atrás' })
     press('Siguiente')
@@ -261,7 +261,7 @@ describe('ServiceQuickWizard', () => {
 
     // 12.72 x 1.1 = 13.99 rounds down to 10.00
     await choose('Redondear a', '$10.00')
-    expect(screen.getByText(/por debajo del costo, que es \$12\.72/)).toBeTruthy()
+    expect(screen.getByText(/por debajo de lo que te cuesta, que es \$12\.72/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Crear' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -269,7 +269,7 @@ describe('ServiceQuickWizard', () => {
     api['POST /api/services'] = { status: 409, body: { error: 'duplicate_service_name', message: 'Ya existe' } }
     setup()
     await fillBasics({ name: 'Limpieza dental', minutes: '45' })
-    type('Cantidad de Guantes', '2')
+    type('Porciones que usas de Guantes', '2')
     press('Siguiente')
     press('Crear')
 
@@ -282,7 +282,7 @@ describe('ServiceQuickWizard', () => {
     type('Nombre del Servicio', 'Limpieza profunda')
     expect(screen.queryByText(/Ya existe un servicio/)).toBeNull()
     press('Siguiente')
-    expect(((await screen.findByLabelText('Cantidad de Guantes')) as HTMLInputElement).value).toBe('2')
+    expect(((await screen.findByLabelText('Porciones que usas de Guantes')) as HTMLInputElement).value).toBe('2')
   })
 
   it.each([
@@ -398,10 +398,10 @@ describe('ServiceQuickWizard', () => {
     await fillBasics()
     writeSupply()
     press('Agregar')
-    await screen.findByText('«Eyector» se agregó a la receta.')
+    await screen.findByText('«Eyector» se agregó a este servicio.')
     press('Eliminar Guantes de los insumos de la clínica')
     press('Eliminar')
-    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
+    await waitFor(() => expect(screen.queryByLabelText('Porciones que usas de Guantes')).toBeNull())
     press('Siguiente')
     press('Crear')
     await waitFor(() => expect(onDone).toHaveBeenCalled())

@@ -218,7 +218,7 @@ const WORKSPACE_FIELDS = [
 ]
 const CLINIC_FIELDS = [
   'id', 'legacyId', 'workspace_id', 'name', 'slug', 'address', 'phone', 'email', 'is_active', 'currency', 'locale',
-  'price_rounding', 'global_discount_config', 'created_at', 'updated_at',
+  'price_rounding', 'global_discount_config', 'auto_complete_appointments', 'created_at', 'updated_at',
 ]
 
 export function pick(row: AccessRow, fields: string[]): AccessRow {

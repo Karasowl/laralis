@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { getClinicRolePermissions, getWorkspaceRolePermissions } from '@/lib/permissions/role-templates'
 import {
-  PERMISSION_RESOURCES,
   getAllPermissions,
+  getAllPermissionsForResource,
   getPermissionCategories,
   type ClinicRole,
   type Permission,
@@ -16,6 +16,26 @@ import {
   type WorkspaceRole,
 } from '@/lib/permissions/types'
 import { cn } from '@/lib/utils'
+
+/** Nothing in the app depends on these yet, so their box would change nothing. What was stored for them stays. */
+const WITHOUT_EFFECT = new Set<Permission>([
+  ...getAllPermissionsForResource('quotes'),
+  'supplies.manage_stock',
+  'financial_reports.export',
+  'leads.create',
+  'leads.edit',
+  'leads.delete',
+])
+
+const OFFERED = getPermissionCategories().map(({ key, resources }) => ({
+  key,
+  resources: resources
+    .map((resource) => ({
+      resource,
+      permissions: getAllPermissionsForResource(resource).filter((permission) => !WITHOUT_EFFECT.has(permission)),
+    }))
+    .filter(({ permissions }) => permissions.length > 0),
+}))
 
 interface PermissionMatrixProps {
   baseRole: Role | null
@@ -61,16 +81,15 @@ export function PermissionMatrix({
 
   return (
     <div className="space-y-4">
-      {getPermissionCategories().map((category) => (
+      {OFFERED.map((category) => (
         <div key={category.key} className="rounded-lg border border-border/60 p-3 sm:p-4">
           <p className="mb-3 text-sm font-semibold">{t(`categories.${category.key}`)}</p>
           <div className="space-y-4">
-            {category.resources.map((resource) => (
+            {category.resources.map(({ resource, permissions }) => (
               <fieldset key={resource} className="space-y-2">
                 <legend className="text-xs font-medium uppercase text-muted-foreground">{t(`resources.${resource}`)}</legend>
                 <div className="grid grid-cols-2 gap-x-2 lg:grid-cols-3">
-                  {PERMISSION_RESOURCES[resource].map((action) => {
-                    const permission = `${resource}.${action}` as Permission
+                  {permissions.map((permission) => {
                     const checked = (overrides?.[permission] ?? base[permission]) === true
                     const locked = disabled || (!checked && !canGrant(permission))
                     return (
@@ -86,7 +105,7 @@ export function PermissionMatrix({
                           disabled={locked}
                           onCheckedChange={(value) => toggle(permission, Boolean(value))}
                         />
-                        <span className="min-w-0 break-words">{t(`actions.${action}`)}</span>
+                        <span className="min-w-0 break-words">{t(`actions.${permission.split('.')[1]}`)}</span>
                       </label>
                     )
                   })}

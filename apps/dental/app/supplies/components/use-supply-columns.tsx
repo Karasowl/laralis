@@ -6,7 +6,7 @@ import type { Column } from '@/components/ui/DataTable';
 import { formatNumber } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import type { SupplyRow } from './supply-row';
+import { hasPortions, minStock, type SupplyRow } from './supply-row';
 
 // With these every column and the menu fit on a tablet, and beside the side bar on a laptop
 const TIGHT = 'px-2 lg:px-2';
@@ -44,9 +44,12 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
     key: 'cost_per_portion_cents',
     label: t('supplies.costPerPortion'),
     className: TWO_LINES,
-    render: (_value, supply) => (
-      <span className="font-medium text-green-700 dark:text-green-500">{formatCurrency(supply.cost_per_portion_cents ?? 0)}</span>
-    ),
+    render: (_value, supply) =>
+      hasPortions(supply) ? (
+        <span className="font-medium text-green-700 dark:text-green-500">{formatCurrency(supply.cost_per_portion_cents ?? 0)}</span>
+      ) : (
+        <span className="text-amber-700 dark:text-amber-500">{t('supplies.portionsMissing')}</span>
+      ),
   };
   const stock: Column<SupplyRow> = {
     key: 'stock_quantity',
@@ -69,7 +72,7 @@ export function useSupplyColumns({ onEdit, onDelete }: RowActions): { wide: Colu
               className={cn('whitespace-nowrap text-[10px] px-1.5 py-0', status === 'low' && 'border-amber-500 text-amber-700 dark:text-amber-500')}
             >
               <AlertTriangle className="h-3 w-3 mr-1" />
-              {status === 'out' ? t('supplies.inventory.outOfStock') : t('supplies.inventory.lowStock')}
+              {status === 'out' ? t('supplies.inventory.outOfStock') : t('supplies.inventory.fewLeft', { count: minStock(supply) })}
             </Badge>
           )}
         </div>

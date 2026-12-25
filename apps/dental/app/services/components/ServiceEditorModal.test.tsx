@@ -88,7 +88,7 @@ describe('ServiceEditorModal', () => {
     expect(field('fields.margin_pct').value).toBe('100')
     type('target_price', '200')
     expect(field('fields.margin_pct').value).toBe('-21.4')
-    expect(screen.getByText('margin_warning')).toBeTruthy()
+    expect(screen.getByText(/^loss_if_charged/)).toBeTruthy()
     // The price that was typed stays, whatever the cost does
     type(/fields\.duration/, '30')
     expect(field('target_price').value).toBe('200')
@@ -116,7 +116,7 @@ describe('ServiceEditorModal', () => {
   it('asks for the price when it cannot be worked out, and does not show a cost of zero as if it were true', async () => {
     const { onSave, field, type, save } = open({ costPerMinuteCents: null })
     expect(field('fields.base_price_auto').value).toBe('-')
-    expect(screen.getByRole('dialog').textContent).toContain('fixedPerMinute: - x 30')
+    expect(screen.getByRole('dialog').textContent).toContain('fixedPerMinute: - x minutesCount')
     expect(screen.getByText('cost_unknown cost_unknown_price')).toBeTruthy()
     type(/fields\.name/, 'Corona')
     save()

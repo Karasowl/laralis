@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useClinicSupplies } from './use-recipe-supplies'
+import { portionCostCents, useClinicSupplies } from './use-recipe-supplies'
 
 const supplies = [{ id: 's1', name: 'Resina' }]
 const found = (data: unknown[]) => new Response(JSON.stringify({ data }))
@@ -79,4 +79,12 @@ describe('useClinicSupplies', () => {
     rerender({ clinicId: 'sur' })
     expect(result.current).toMatchObject({ supplies: [], loading: true, loadFailed: false })
   })
+})
+
+it('has no cost of a portion while nobody said how many there are, which is not a cost of zero', () => {
+  const gloves = { id: 'gloves', name: 'Guantes', price_cents: 19000, cost_per_portion_cents: 760, portions: 25 }
+  expect(portionCostCents(gloves)).toBe(760)
+  expect(portionCostCents({ ...gloves, portions: 0, cost_per_portion_cents: 0 })).toBeNull()
+  // A sample that somebody gave them has portions and costs nothing
+  expect(portionCostCents({ ...gloves, price_cents: 0, cost_per_portion_cents: 0 })).toBe(0)
 })

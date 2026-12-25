@@ -84,17 +84,13 @@ export function previewDiscount(service: ListedService, draft: DiscountDraft) {
   }
 }
 
+/** What the discount would do to these services: one of them as an example, and the ones that end up badly. */
 export function previewDiscountForAll(services: ListedService[], draft: DiscountDraft) {
-  return services
-    .map((service) => previewDiscount(service, draft))
-    .reduce(
-      (total, one) => ({
-        beforeCents: total.beforeCents + one.beforeCents,
-        afterCents: total.afterCents + one.afterCents,
-        savingsCents: total.savingsCents + one.savingsCents,
-        free: total.free + Number(one.free),
-        belowCost: total.belowCost + Number(one.belowCost),
-      }),
-      { beforeCents: 0, afterCents: 0, savingsCents: 0, free: 0, belowCost: 0 }
-    )
+  const previews = services.map((service) => ({ service, ...previewDiscount(service, draft) }))
+  return {
+    example: previews.find(({ savingsCents }) => savingsCents > 0),
+    free: previews.filter(({ free }) => free).length,
+    // One without a price is not below its cost because of the discount
+    belowCost: previews.filter(({ belowCost, savingsCents }) => belowCost && savingsCents > 0).map(({ service }) => service.name ?? ''),
+  }
 }
