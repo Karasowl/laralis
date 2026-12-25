@@ -1,11 +1,15 @@
 /**
- * GET /api/cron/snapshots - Daily backup of every active clinic, and cleanup of the ones
- * older than 30 days. Runs from vercel.json every day at 3:00 UTC.
+ * GET /api/cron/snapshots - Daily backup of every active clinic. Runs from vercel.json every
+ * day at 3:00 UTC.
+ *
+ * It does not delete the ones older than 30 days. No version before did it either, so the first
+ * run would delete months of them at once, and the owner decides that first
+ * (TASK-20261225-old-backups). deleteExpiredBackups is ready for that day.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server'
-import { createBackup, deleteExpiredBackups, toStoredRow } from '@/lib/snapshots'
+import { createBackup, toStoredRow } from '@/lib/snapshots'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -27,15 +31,12 @@ export async function GET(request: NextRequest) {
   try {
     const clinics = ((await listConvexTable('clinics')) as Row[]).map(toStoredRow).filter((clinic) => clinic.is_active !== false)
     const results = []
-    let cleanedUp = 0
 
     // One by one: a clinic that fails must not leave the others without their backup.
     for (const clinic of clinics) {
       try {
         const { snapshotId, stats } = await createBackup(clinic.id, { type: 'scheduled', ...(await ownerOf(clinic.workspace_id)) })
         results.push({ clinicId: clinic.id, success: true, snapshotId, totalRecords: stats.totalRecords })
-        // Only after today's backup exists.
-        cleanedUp += await deleteExpiredBackups(clinic.id)
       } catch (error) {
         console.error(`[cron/snapshots] Clinic ${clinic.id} failed:`, error)
         results.push({ clinicId: clinic.id, success: false, error: error instanceof Error ? error.message : 'Unknown error' })
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
 
     const failed = results.filter((result) => !result.success).length
-    return NextResponse.json({ success: failed === 0, created: results.length - failed, failed, cleanedUp, results })
+    return NextResponse.json({ success: failed === 0, created: results.length - failed, failed, results })
   } catch (error) {
     console.error('[cron/snapshots] Unexpected error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
