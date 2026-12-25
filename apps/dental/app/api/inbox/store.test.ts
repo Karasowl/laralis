@@ -41,6 +41,11 @@ describe('the inbox on Convex', () => {
     await expect(read('c3')).rejects.toThrow('403')
   })
 
+  it('says the name of the patient and nothing else of them', async () => {
+    fakeConvex.seed('patients', [{ id: 'p9', clinic_id: 'clinic', first_name: 'Rosa', last_name: 'Gil', phone: '7220000001', email: 'rosa@laralis.test' }])
+    expect((await listConversations('clinic'))[0].patients).toEqual({ id: 'p9', first_name: 'Rosa', last_name: 'Gil' })
+  })
+
   it('makes one patient of a contact, who has not come to the clinic yet', async () => {
     const first = await convertLead(await read(), { firstName: 'Eva', lastName: 'Ruiz' })
     expect(first).toMatchObject({ alreadyLinked: false, patient: { email: 'eva@laralis.test', campaign_id: 'k1', first_visit_date: null, acquisition_date: '2026-05-05' } })

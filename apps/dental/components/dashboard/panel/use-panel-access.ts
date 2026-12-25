@@ -24,6 +24,7 @@ export function panelAccess(can: (permission: Permission) => boolean) {
     treatments: can('treatments.view'),
     services: can('services.view'),
     supplies: can('supplies.view'),
+    expenses: can('expenses.view'),
     breakEven: can('break_even.view') && can('fixed_costs.view') && can('assets.view'),
     settings: can('settings.view'),
     editGoal: can('settings.view') && can('settings.edit'),

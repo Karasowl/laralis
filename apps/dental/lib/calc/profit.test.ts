@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateProfit } from './profit'
+import { bridgeToRealProfit, calculateProfit, estimateCompleteProfitCents } from './profit'
 
 const may = {
   revenueCents: 7775000,
@@ -42,5 +42,30 @@ describe('profit of a period', () => {
       gross_margin_pct: 0,
       theoretical_margin_pct: 0,
     })
+  })
+})
+
+it('estimates the profit with the open appointments and the payments nobody registered', () => {
+  expect(estimateCompleteProfitCents(2_000_000, { collectedCents: 400_000, missingExpensesCents: 1_100_000 })).toBe(1_300_000)
+})
+
+describe('the way from the profit of the treatments to the real one', () => {
+  const adds = (bridge: ReturnType<typeof bridgeToRealProfit>) =>
+    bridge.treatments_profit_cents + bridge.unregistered_cents - bridge.receivable_cents
+
+  it('explains a bigger real profit with the costs that are not in the expenses', () => {
+    const bridge = bridgeToRealProfit({
+      treatmentsProfitCents: 900_000, billedCents: 3_000_000, collectedCents: 3_000_000, expensesCents: 1_000_000,
+    })
+    expect(bridge).toMatchObject({ calculated_costs_cents: 2_100_000, unregistered_cents: 1_100_000, real_profit_cents: 2_000_000 })
+    expect(adds(bridge)).toBe(bridge.real_profit_cents)
+  })
+
+  it('explains a smaller one with the other expenses and what is still to be collected', () => {
+    const bridge = bridgeToRealProfit({
+      treatmentsProfitCents: 1_500_000, billedCents: 3_000_000, collectedCents: 2_600_000, expensesCents: 2_000_000,
+    })
+    expect(bridge).toMatchObject({ unregistered_cents: -500_000, receivable_cents: 400_000, real_profit_cents: 600_000 })
+    expect(adds(bridge)).toBe(bridge.real_profit_cents)
   })
 })

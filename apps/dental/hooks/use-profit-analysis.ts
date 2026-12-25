@@ -1,5 +1,7 @@
 'use client'
 
+import type { OpenAppointments } from '@/lib/calc/open-appointments'
+import type { OutsideWorkSummary } from '@/lib/calc/outside-work'
 import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface ProfitCosts {
@@ -39,6 +41,10 @@ export interface ProfitAnalysisData {
   accounts_receivable_cents: number
   costs: ProfitCosts
   profits: ProfitMetrics
+  /** Appointments of the period that went by and are still open. */
+  open_appointments: OpenAppointments
+  /** Lab and specialists of the treatments, next to what is registered for them. */
+  outside_work: OutsideWorkSummary
   benchmarks: ProfitBenchmarks
   period: {
     start: string | null

@@ -1,8 +1,6 @@
 'use client'
 
 import { memo } from 'react'
-import { useTranslations } from 'next-intl'
-import { DollarSign } from 'lucide-react'
 import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
 import { Skeleton } from '@/components/ui/skeleton'
 import { detectPreset } from '@/components/ui/smart-filters'
@@ -11,17 +9,16 @@ import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
 import type { ReportsKpis } from '@/hooks/use-reports'
 import type { ComparedPeriods } from '@/lib/calc/comparison'
 import { BusinessMetricsGrid } from '../BusinessMetricsGrid'
-import { MetricCard } from '../MetricCard'
+import { EarningsCard } from '../EarningsCard'
 import { PlannedVsActualCard } from '../PlannedVsActualCard'
-import { ProfitBreakdownCard } from '../ProfitBreakdownCard'
+import { PriceCheckCard } from '../PriceCheckCard'
 import type { ChartGranularity } from '../RevenueChart'
 import { GoalSection } from './GoalSection'
 import { KpiCards } from './KpiCards'
 import { lazyPiece } from './LazyPiece'
 import { PanelBlock } from './PanelBlock'
-import { usePanelCurrency } from './PanelCurrency'
 import { PanelError } from './PanelNotices'
-import { BusinessMetricsSkeleton, ChartsSkeleton, GOAL_HEIGHT, PROFIT_GRID, TWO_COLUMNS } from './PanelSkeletons'
+import { BusinessMetricsSkeleton, ChartsSkeleton, GOAL_HEIGHT, TWO_COLUMNS } from './PanelSkeletons'
 import { MIN_TREATMENTS_FOR_TICKET } from './monthly-goal'
 import {
   isCurrentCalendarMonth,
@@ -66,9 +63,6 @@ export function PeriodOverview({
   clinicId, range, comparison, granularity, onGranularityChange, serviceMetric, onServiceMetricChange,
   access, breakEven, above,
 }: PeriodOverviewProps) {
-  const t = useTranslations('dashboard')
-  const { format } = usePanelCurrency()
-
   const isMonth = isCurrentCalendarMonth(range)
   const isFinished = isFinishedPeriod(range)
   const isUpcoming = isUpcomingPeriod(range)
@@ -139,30 +133,9 @@ export function PeriodOverview({
         above={above}
       />
 
-      <PanelBlock query={profit} skeleton={
-        <div className={PROFIT_GRID}>
-          <MetricCard title={t('gross_profit')} value={null} subtitle={null} icon={DollarSign} color="text-emerald-600" />
-          <MetricCard title={t('real_profit')} value={null} subtitle={null} icon={DollarSign} />
-        </div>
-      }>
-        {({ profits, revenue_cents: collected, billed_revenue_cents: billed }) => (
-          <div className={PROFIT_GRID}>
-            {/* Without income there is nothing to take a margin from */}
-            <MetricCard
-              title={t('gross_profit')}
-              value={format(profits.gross_profit_cents)}
-              icon={DollarSign}
-              color="text-emerald-600"
-              subtitle={billed > 0 ? `${profits.gross_margin_pct.toFixed(1)}% ${t('gross_margin')}` : undefined}
-            />
-            <MetricCard
-              title={t('real_profit')}
-              value={format(profits.real_profit_cents)}
-              icon={DollarSign}
-              color={profits.real_profit_cents < 0 ? 'text-destructive' : 'text-primary'}
-              subtitle={collected > 0 ? `${profits.real_margin_pct.toFixed(1)}% ${t('real_margin')}` : undefined}
-            />
-          </div>
+      <PanelBlock query={profit} skeleton={<Skeleton className="h-44" />}>
+        {(data) => (
+          <EarningsCard data={data} range={range} canOpen={{ treatments: access.treatments, expenses: access.expenses }} />
         )}
       </PanelBlock>
 
@@ -192,7 +165,7 @@ export function PeriodOverview({
 
       <div className={TWO_COLUMNS}>
         {profit.loading && <Skeleton className="h-[620px]" />}
-        {profit.data && <ProfitBreakdownCard data={profit.data} isFinished={isFinished} isUpcoming={isUpcoming} />}
+        {profit.data && <PriceCheckCard data={profit.data} isFinished={isFinished} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
           {(data) => <PlannedVsActualCard data={data} isUpcoming={isUpcoming} />}
         </PanelBlock>

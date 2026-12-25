@@ -150,6 +150,15 @@ describe('registering a patient', () => {
       expect(await refused.json()).toMatchObject({ code: 'DUPLICATE_PATIENT_EMAIL' })
       expect(tables.patients).toHaveLength(1)
     })
+
+    it('tells whose email it is only to who may see the patients', async () => {
+      await create({ ...form, email: 'eva@demo.test' })
+      const taken = { first_name: 'Otra', last_name: 'Persona', email: 'eva@demo.test' }
+
+      expect((await (await create(taken)).json()).data).toEqual({ name: 'Eva Sol', email: 'eva@demo.test' })
+      denied = ['patients.view']
+      expect((await (await create(taken)).json()).data).toEqual({ name: '', email: 'eva@demo.test' })
+    })
   })
 })
 

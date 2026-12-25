@@ -13,7 +13,10 @@ vi.mock('@/lib/middleware/with-permission', () => ({
     (request: NextRequest) => handler(request, { clinicId: 'a', userId: 'u', workspaceId: 'w' }),
 }))
 vi.mock('@/lib/data-backend', () => ({ shouldReturnConvexData: () => true }))
-vi.mock('@/lib/convex/server', () => ({ listConvexDocumentsByClinic: async (table: string) => tables[table] ?? [] }))
+vi.mock('@/lib/convex/server', () => ({
+  listConvexDocumentsByClinic: async (table: string) => tables[table] ?? [],
+  listConvexTable: async (table: string) => tables[table] ?? [],
+}))
 
 import { GET as equilibrium } from '../equilibrium/route'
 import { GET as costPerMinute } from '../time/cost-per-minute/route'

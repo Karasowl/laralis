@@ -39,7 +39,8 @@ export interface SameNamePatient {
 
 /**
  * An email that is taken has to be changed. A name can be shared: the same request is saved once it
- * comes with `allow_same_name`. The phones only go to who may see the patients.
+ * comes with `allow_same_name`. The phones only go to who may see the patients, and so does the name
+ * behind an email: whoever types a name already knows it, and whoever types an email may not.
  */
 export function duplicatePatient({ code, patients }: DuplicatePatient, canSeePatients: boolean): NextResponse {
   const name = fullName(patients[0])
@@ -48,6 +49,8 @@ export function duplicatePatient({ code, patients }: DuplicatePatient, canSeePat
     phone: (canSeePatients && patient.phone) || '',
   }))
   return patientError(409, code, 'Another patient of this clinic has the same details.', {
-    data: code === 'DUPLICATE_PATIENT_NAME' ? { name, same_name: sameName } : { name, email: patients[0].email },
+    data: code === 'DUPLICATE_PATIENT_NAME'
+      ? { name, same_name: sameName }
+      : { name: canSeePatients ? name : '', email: patients[0].email },
   })
 }

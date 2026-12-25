@@ -14,7 +14,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
-import { listConvexDocumentsByClinic } from '@/lib/convex/server'
+import { listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import {
   collectedRevenueCents,
@@ -24,6 +24,8 @@ import {
 import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { amountOfMonth } from '@/lib/calc/fixed-costs'
+import { openPastAppointments } from '@/lib/calc/open-appointments'
+import { summarizeOutsideWork } from '@/lib/calc/outside-work'
 import { chargedCostsPeriod, firstActivityDate } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
 import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
@@ -41,6 +43,11 @@ interface ProfitRows {
   /** Monthly fixed costs and assets of the clinic, without dates. */
   fixedCosts: ImportedRecord[]
   assets: ImportedRecord[]
+  /** Everything of the period in the agenda that is not completed. */
+  appointments: ImportedRecord[]
+  /** Lines of the recipes, and the supplies they use. */
+  recipes: ImportedRecord[]
+  supplies: ImportedRecord[]
   /** Day of the first treatment or expense of the clinic. */
   firstRecord: string | null
 }
@@ -56,17 +63,22 @@ async function getProfitRowsFromConvex(
   startDate: string | null,
   endDate: string | null
 ): Promise<ProfitRows> {
-  const [treatments, expenses, fixedCosts, assets] = await Promise.all([
+  const [treatments, expenses, fixedCosts, assets, supplies, recipes] = await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('expenses', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('fixed_costs', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('assets', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('supplies', clinicId, 10000) as Promise<ImportedRecord[]>,
+    // The recipes have no clinic. Only the lines with a supply of this one are read
+    listConvexTable('service_supplies') as Promise<ImportedRecord[]>,
   ])
+  const inPeriod = treatments.filter(row => isInRange(row.treatment_date, startDate, endDate))
 
   return {
-    treatments: treatments.filter(row =>
-      row.status === 'completed' && isInRange(row.treatment_date, startDate, endDate)
-    ),
+    treatments: inPeriod.filter(row => row.status === 'completed'),
+    appointments: inPeriod.filter(row => row.status !== 'completed'),
+    recipes,
+    supplies,
     expenses: expenses.filter(row => isInRange(row.expense_date, startDate, endDate)),
     fixedCosts,
     assets: assets.map(normalizeAssetRecord),
@@ -113,6 +125,9 @@ async function getProfitRowsFromSupabase(
     expenses: expenses.data || [],
     fixedCosts: fixedCosts.data || [],
     assets: assets.data || [],
+    appointments: [],
+    recipes: [],
+    supplies: [],
     firstRecord: startDate,
   }
 }
@@ -136,9 +151,10 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const endDate = searchParams.get('end_date')
     const clinicId = context.clinicId
 
-    const { treatments, expenses, fixedCosts, assets, firstRecord } = shouldReturnConvexData('treatments')
+    const rows = shouldReturnConvexData('treatments')
       ? await getProfitRowsFromConvex(clinicId, startDate, endDate)
       : await getProfitRowsFromSupabase(clinicId, startDate, endDate)
+    const { treatments, expenses, fixedCosts, assets, firstRecord } = rows
 
     const revenueCents = sum(treatments.map(collectedRevenueCents))
     const billedRevenueCents = sum(treatments.map(completedBilledRevenueCents))
@@ -192,6 +208,9 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         configuredFixedCents,
         depreciationCents,
       }),
+      // What keeps the real profit from being complete
+      open_appointments: openPastAppointments(rows.appointments, toClinicDateISO()),
+      outside_work: summarizeOutsideWork(rows),
       benchmarks: {
         gross_margin_target_pct: 85,        // 85-90% for dental clinics
         operating_margin_target_pct: 20,    // 15-25% for small clinics

@@ -4863,44 +4863,6 @@
         "assumed": "Assuming {amount} per treatment"
       }
     },
-    "profitBreakdown": {
-      "title": "Profit Breakdown",
-      "description": "Complete analysis of your profitability",
-      "descriptionReal": "Real money in hand (Revenue - Registered Expenses)",
-      "revenue": "Treatment Collections",
-      "revenueTooltip": "A payment counts on the date of the treatment, even when it comes later. If a crown from May is paid off in December, that money adds up in May.",
-      "accountsReceivable": "Accounts Receivable",
-      "accountsReceivableSubtitle": "completed billing that has not been collected yet",
-      "expenses": "Period Expenses",
-      "variableCosts": "Variable Costs (Materials)",
-      "fixedCosts": "Fixed Costs (Configured)",
-      "depreciation": "Asset Depreciation",
-      "grossProfit": "Gross Profit",
-      "grossProfitSubtitle": "before operating expenses",
-      "grossProfitTooltip": "Completed treatment billing minus material costs. Shows clinical margin before operating expenses.",
-      "netProfit": "Real Profit",
-      "netProfitSubtitle": "after registered expenses",
-      "netProfitTooltip": "What was collected for the treatments of the period minus all registered expenses. It is not the cash on hand, because a payment counts on the date of the treatment even when it comes later.",
-      "theoreticalProfit": "Theoretical Profit",
-      "theoreticalProfitSubtitle": "with the configured costs of the whole period",
-      "theoreticalProfitUntilToday": "with the configured costs until today",
-      "theoreticalProfitTooltip": "What the clinic would earn if it spent exactly its configured costs (materials, fixed and depreciation). While the period is not over, the fixed ones and the depreciation only count until today, so halfway through the month it does not carry the rent of the whole month. Useful to verify if your prices are correct.",
-      "realProfit": "Real Profit",
-      "margin": "margin",
-      "spentLess": "Your registered expenses are {amount} LESS than the materials used and the planned fixed costs",
-      "spentMore": "Your registered expenses are {amount} MORE than the materials used and the planned fixed costs",
-      "noExpensesDifference": "Expenses as planned",
-      "status": {
-        "profitable": "✓ You're generating profits this period",
-        "breakEven": "⚠️ You're at break-even point",
-        "losses": "⚠️ You're having losses this period",
-        "noMovement": "No revenue or expenses in this period"
-      },
-      "billed": "Billed",
-      "billedPending": "includes {amount} still to be collected",
-      "realAboveTheoretical": "The real profit is {amount} above the theoretical one",
-      "realBelowTheoretical": "The real profit is {amount} below the theoretical one"
-    },
     "recentActivity": {
       "title": "Recent Activity",
       "description": "The latest entries in your clinic, whatever period you chose",
@@ -5078,8 +5040,8 @@
         "lastDays": "Last {days} days",
         "tooltips": {
           "totalProfit": {
-            "formula": "Σ (Price - Materials - Minutes × Cost per minute)",
-            "explanation": "What the treatments of the period left. It only subtracts the chair time they used, not the rent or the salaries of the hours without patients. That is why it can be higher than Real Profit."
+            "formula": "Price - Materials - Minutes × Cost per minute",
+            "explanation": "What the treatments of the period left, based on what each one should cost. Use it to compare services with each other. Below is the calculation that goes from this number to the real profit."
           },
           "avgROI": {
             "formula": "(Profit ÷ Total Cost) × 100",
@@ -5332,6 +5294,63 @@
       "comparedWith": "vs {dates}",
       "comparedUntilToday": "until today vs {dates}",
       "nothingToCompare": "No data to compare ({dates})"
+    },
+    "earnings": {
+      "title": "Real profit",
+      "help": "What you collected for the treatments of the period minus the expenses you recorded. A payment counts on the date of its treatment, even if it comes later, so it may not match the cash you have today.",
+      "sentence": "You collected {collected} and recorded {spent} in expenses.",
+      "keptOfHundred": "Out of every {hundred} you collected, you kept {kept}.",
+      "spentMore": "You spent more than you collected.",
+      "noMovement": "There are no payments or expenses in this period yet.",
+      "missing": {
+        "title": "This number is not complete yet",
+        "open": {
+          "title": "{count, plural, one {# past appointment is still open} other {# past appointments are still open}}",
+          "paid": "You were already paid {amount} for them, but that money does not count until you mark them as completed.",
+          "unpaid": "Mark them as completed or cancelled so they count correctly.",
+          "action": "Review appointments"
+        },
+        "outside": {
+          "title": "{amount} of lab and specialist work is missing from your expenses",
+          "detail": "According to your services, these treatments cost {expected} in work done by someone else. Your expenses have {registered}. If you already paid the rest, record it so it is subtracted.",
+          "list": "See which work it is",
+          "work": "{name} ({count})",
+          "action": "Go to Expenses"
+        },
+        "estimate": "With everything recorded, your real profit would be about"
+      }
+    },
+    "priceCheck": {
+      "title": "Do your prices cover your costs?",
+      "description": "This is a calculation to check your prices. It is not money that came in or went out.",
+      "help": "It takes what you charge for the treatments of the period and subtracts what they should cost, based on your Supplies, Fixed costs and Assets. If something is left, your prices are enough. What you really earned is above, in Real profit.",
+      "billed": "Price of the completed treatments",
+      "materials": "Materials, lab and specialists",
+      "materialsNote": "what each service uses, based on its supplies",
+      "fixed": "Fixed costs you set up",
+      "fixedWholePeriod": "rent, salaries and the rest for the whole period",
+      "fixedUntilToday": "rent, salaries and the rest until today",
+      "equipment": "Wear of your equipment",
+      "equipmentNote": "what you should set aside to replace it",
+      "enough": "Yes, they are enough. After covering all your costs, {amount} is left.",
+      "short": "They are not enough. You are {amount} short of covering all your costs.",
+      "nothingBilled": "This is calculated once there are completed treatments in the period.",
+      "noCosts": "Set up your supplies and your fixed costs to find out."
+    },
+    "profitBridge": {
+      "title": "Why is the real profit {real}?",
+      "description": "It is the same clinic and the same money, counted in two ways. This is how you get from one number to the other.",
+      "treatments": "Profit from treatments",
+      "treatmentsNote": "The price of each treatment minus what it should cost: {calculated} of materials, lab, specialists and chair time.",
+      "unregistered": "Costs that are not in Expenses",
+      "unregisteredNote": "The treatments subtract {calculated}, but Expenses only has {registered}. The real profit does not subtract what is not recorded.",
+      "outsideNote": "Of that, {amount} is lab and specialist work.",
+      "otherExpenses": "Expenses that do not belong to a treatment",
+      "otherExpensesNote": "You spent {registered}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
+      "receivable": "What is still to be collected",
+      "receivableNote": "The real profit only counts what you were already paid.",
+      "real": "Real profit",
+      "realNote": "What you collected minus the expenses you recorded."
     }
   },
   "aiAssistant": {

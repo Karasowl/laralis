@@ -46,7 +46,13 @@ function SummaryCard({ icon: Icon, iconClass, label, help, children }: {
   )
 }
 
-export function ServiceROIAnalysis({ data }: { data: ROIAnalysis }) {
+interface ServiceROIAnalysisProps {
+  data: ROIAnalysis
+  /** Goes right under the summary, to explain its numbers. */
+  children?: ReactNode
+}
+
+export function ServiceROIAnalysis({ data, children }: ServiceROIAnalysisProps) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const locale = useLocale()
   const { format, formatPercent } = usePanelCurrency()
@@ -121,6 +127,8 @@ export function ServiceROIAnalysis({ data }: { data: ROIAnalysis }) {
           </p>
         </SummaryCard>
       </div>
+
+      {children}
 
       <Tabs defaultValue="total" className="space-y-4">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
