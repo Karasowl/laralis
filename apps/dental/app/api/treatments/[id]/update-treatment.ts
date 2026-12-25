@@ -5,7 +5,8 @@ import { deriveTreatmentPaymentState, getTreatmentOutstandingBalanceCents } from
 import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { holdsSlot } from '@/lib/calendar/conflict-detection'
 import { findBlockingAppointments } from '@/lib/calendar/server-conflicts'
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { followReminder } from '@/lib/notifications/schedule-reminders'
 import { findChanged } from '@/lib/patients/changed-meanwhile'
 import { followFirstVisit } from '@/lib/patients/first-visit'
 import { isCreditStored, storeMoney, toCreditRows } from '@/lib/patients/patient-credit'
@@ -228,8 +229,7 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
     return takenMeanwhile
   }
 
-  const isOver = payload.status === 'completed' || isCancelledStatus(payload.status)
-  if (isOver && String(current.status) === 'scheduled') await cancelReminders(clinicId, id)
+  await followReminder(clinicId, current, next)
   try {
     await followFirstVisit(clinicId, current, next)
   } catch (error) {
@@ -311,22 +311,4 @@ async function findTimeProblem(clinicId: string, current: TreatmentRow, next: Tr
     excludeId: String(current.id ?? current.legacyId),
   })
   return conflicts.length > 0 ? appointmentConflict(conflicts) : null
-}
-
-/** Nobody has to be reminded of one that is done or cancelled */
-async function cancelReminders(clinicId: string, treatmentId: string) {
-  try {
-    const reminders = await listConvexDocumentsByClinic('scheduled_reminders', clinicId) as TreatmentRow[]
-    const now = new Date().toISOString()
-    for (const reminder of reminders) {
-      if (String(reminder.treatment_id) !== treatmentId || reminder.status !== 'pending') continue
-      await patchConvexDocumentByLegacyId('scheduled_reminders', String(reminder.id ?? reminder.legacyId), {
-        status: 'cancelled',
-        processed_at: now,
-        updated_at: now,
-      })
-    }
-  } catch (error) {
-    console.warn('[treatments PUT] Failed to cancel Convex reminders:', error)
-  }
 }

@@ -147,8 +147,7 @@ npx cypress run --spec cypress/e2e/stage/01-readonly-dental-flow.cy.ts
 Las pruebas que cuentan registros no pueden correr al mismo tiempo que las que crean y borran. Antes de correrlas todas
 conviene `npm run dev:cloud -- --cypress --reseed`, porque algunas dejan registros cuando fallan.
 
-De los 43 archivos de `cypress/e2e/stage` pasan completos 38. Los otros 5 son 17, 35, 37, 39 y 40, los de los avisos, y lo que
-espera cada uno está en `tasks/2026-12-23-convex-only-gaps.md`.
+De los 43 archivos de `cypress/e2e/stage`, 38 pasaron completos el 2026-12-24 y los otros 5, los de los avisos, el 2026-12-25.
 
 Para que un fallo sea de la app y no de la máquina:
 

@@ -7,9 +7,14 @@
   - **Status**: Ismael aceptó borrar los que se habían juntado y dejar activado el borrado. Sale en la 0.9.1. Primero se guardan los respaldos del día de todas las clínicas, y una clínica sin el suyo conserva los viejos.
   - Ver: `docs/devlog/2026-12-25-old-backups.md`
 
+- [x] TASK-20261223-convex-only-gaps - Arreglar los avisos que seguían dependiendo de Supabase ✅ COMPLETADO 2026-12-25
+  - **Priority**: P1 | **Estimate**: M | **Area**: data
+  - **Status**: listo en la 0.9.2, falta publicarla. El recordatorio sale una vez, a la hora de la clínica y se mueve con la cita. Pasan las cinco de Cypress que faltaban. Queda por decidir si se encienden las confirmaciones al crear una cita.
+  - Ver: `docs/devlog/2026-12-25-patient-notices.md`
+
 - [ ] TASK-20261223-debug-general - Depurar toda la app: cálculos, conceptos, pantallas, teléfono y rapidez
   - **Priority**: P1 | **Estimate**: L | **Area**: calc/ui/data
-  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos, y las decisiones de Ismael están construidas. La corrida final está hecha: Vitest completo pasa y de Cypress pasan 38 de 43, los otros 5 esperan los avisos (TASK-20261223-convex-only-gaps). Convex se publicó en producción el 2026-12-25 a las 02:25 UTC y la app sale con la unión a `main`. Quedan los avisos (TASK-20261223-convex-only-gaps).
+  - **Status**: ocho zonas revisadas en la nube y juntadas en `debug/union-2026-12-23` (0.9.0). Los usos reales con todo junto están hechos y corregidos, y las decisiones de Ismael están construidas. La corrida final está hecha: Vitest completo pasa y de Cypress pasan 38 de 43, los otros 5 esperan los avisos (TASK-20261223-convex-only-gaps). Convex se publicó en producción el 2026-12-25 a las 02:25 UTC y la app sale con la unión a `main`. Los avisos se arreglaron en la 0.9.2 (TASK-20261223-convex-only-gaps).
   - Ver: `docs/devlog/2026-12-24-debug-union.md`, `docs/devlog/2026-12-24-debug-uso-clinica.md`, `docs/devlog/2026-12-24-cypress-union.md`
 
 - [ ] TASK-20261224-debug-decisions - Decidir los casos con dos respuestas razonables que dejó la depuración

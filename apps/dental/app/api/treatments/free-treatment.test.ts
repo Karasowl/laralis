@@ -13,7 +13,9 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({}) }))
 vi.mock('@/lib/google-calendar', () => ({}))
 vi.mock('@/lib/email/service', () => ({}))
 vi.mock('@/lib/sms/service', () => ({}))
-vi.mock('@/lib/notifications/qa', () => ({}))
+vi.mock('@/lib/notifications/qa', () => ({
+  getPushNotificationServiceForRequest: () => ({ sendNotificationToClinic: async () => ({ attempted: 0, sent: 0, failed: 0, skipped: 0 }) }),
+}))
 vi.mock('@/lib/data-backend', () => ({
   shouldReturnConvexData: () => true, shouldUseConvexOnlyWritePath: () => true, shouldWriteConvexData: () => true,
 }))

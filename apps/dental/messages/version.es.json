@@ -15,6 +15,17 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_9_2": {
+        "date": "2026-12-25",
+        "title": "Recordatorios a su hora",
+        "fixed": [
+          "El recordatorio de una cita sale una sola vez, con la hora de tu clínica.",
+          "Si mueves una cita, su recordatorio se mueve con ella.",
+          "Los pacientes sin correo reciben el recordatorio por SMS, si lo tienes encendido.",
+          "Un mensaje que falla por un momento se vuelve a intentar, y queda anotado si un correo rebotó o si un WhatsApp llegó.",
+          "Un tratamiento nuevo avisa a los teléfonos del equipo que activaron los avisos."
+        ]
+      },
       "v0_9_1": {
         "date": "2026-12-24",
         "title": "Respaldos por 30 días",

@@ -1,7 +1,7 @@
 ---
 id: TASK-20261223-convex-only-gaps
 title: Arreglar lo que sigue dependiendo de Supabase y destapó Cypress
-status: blocked
+status: done
 priority: P1
 estimate: M
 area: data
@@ -14,23 +14,14 @@ links: [TASK-20260731-supabase-dependency-sweep, TASK-20260728-supabase-raw-clie
 El 2026-12-23 se corrieron los 43 archivos de `cypress/e2e/stage` contra un Convex local, sin Supabase, que es como corre
 producción. En `main` pasaban completos 20.
 
-El 2026-12-24 se corrieron con el paquete completo de la 0.9.0. Pasan completos 38. Los otros 5 no esperan un arreglo suelto:
-son de avisos a pacientes o al equipo, que están en espera por orden de Ismael. El detalle está en "Corrida final" de
+El 2026-12-24 se corrieron con el paquete completo de la 0.9.0. Pasaron completos 38. Los otros 5
+eran de avisos a pacientes o al equipo, que estaban en espera por orden de Ismael. El detalle está en "Corrida final" de
 `docs/devlog/2026-12-24-cypress-union.md`.
 
-## Sigue abierto
+## Los avisos, resueltos el 2026-12-25
 
-| Prueba | Qué pasa | Dónde |
-| --- | --- | --- |
-| 17 | El recordatorio de cita se envía, pero se marca como enviado en Supabase y en Convex queda pendiente. El cron corre cada 15 minutos, así que lo repetiría hasta la hora de la cita | `app/api/cron/send-reminders/route.ts` |
-| 35 | No se guarda el estado "entregado" de WhatsApp | `lib/whatsapp/service.ts` |
-| 37 | Sin aviso push de tratamiento nuevo | `app/api/treatments/route.ts` |
-| 39 | El aviso de correo rebotado contesta 403 | `lib/email/webhooks.ts`, `app/api/webhooks/resend/route.ts` |
-| 40 | La cola de reintentos no procesa ninguno | `lib/notifications/retry-queue.ts` |
-
-La 17 es la primera que hay que cerrar cuando se retomen los avisos. En la copia de los datos reales del 2026-12-23 hay 3
-recordatorios y los 3 están cancelados, así que ese día no se estaba repitiendo ninguno. Las 4 clínicas tienen los
-recordatorios activados, por lo que puede pasar con la próxima cita que genere uno.
+Los cinco archivos que faltaban (17, 35, 37, 39 y 40) pasan completos con la 0.9.2. Qué pasaba y qué cambió está en
+`docs/devlog/2026-12-25-patient-notices.md`, junto con lo que falta decidir.
 
 ## Pregunta sobre los pagos parciales, ya contestada
 
@@ -81,6 +72,6 @@ Lo que se rompió o se notó al juntarlas, arreglado el 2026-12-24:
 
 ## Criterios de Aceptación
 
-- [ ] Un recordatorio enviado queda como enviado en Convex y no sale dos veces
+- [x] Un recordatorio enviado queda como enviado en Convex y no sale dos veces
 - [x] Cada fallo de la app tiene arreglo o una decisión escrita de no hacerlo
-- [ ] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`. Pasan 38
+- [x] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`. Pasaban 38 el 2026-12-24 y los otros 5 pasan desde el 2026-12-25

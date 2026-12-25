@@ -4,9 +4,20 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 8 (2026-12-24)
+## Version 9 (2026-12-25)
 
 **Status:** ✅ Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v9-2026-12-25.md](schemas/SCHEMA-v9-2026-12-25.md)
+
+- `scheduled_reminders.status`: new value `processing`, for a reminder that is being sent.
+- `scheduled_reminders.error_message` and `scheduled_reminders.updated_at`.
+
+---
+
+## Version 8 (2026-12-24)
+
+**Status:** Superseded by v9
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v8-2026-12-24.md](schemas/SCHEMA-v8-2026-12-24.md)
 

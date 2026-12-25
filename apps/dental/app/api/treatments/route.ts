@@ -27,7 +27,9 @@ import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/
 import { createTreatmentListPage, normalizeTreatmentForList, withoutIncome, type TreatmentListFilters } from '@/convex/treatmentList';
 import { followFirstVisit } from '@/lib/patients/first-visit';
 import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
+import { scheduleReminders } from '@/lib/notifications/schedule-reminders';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
+import { pushTreatmentCreated } from './created-push';
 import { appointmentConflict, priceRequired, treatmentError } from './errors';
 import { centsSchema } from './cents';
 
@@ -163,64 +165,8 @@ async function getTreatmentPageFromConvex(
   return createTreatmentListPage({ rows, filters, page, pageSize });
 }
 
-/**
- * Convex port of create_treatment_reminder() (migration 61). For each newly created
- * scheduled treatment whose date is today or later, insert a scheduled_reminders row
- * based on the clinic's notification_settings (reminder_enabled / reminder_hours_before).
- * Best-effort: a failure logs and never fails treatment creation. Fresh treatment ids
- * mean no ON CONFLICT (treatment_id, reminder_type) collision on the create path.
- */
-async function scheduleConvexTreatmentReminders(
-  createdRows: Array<Record<string, any>>,
-  clinicId: string,
-  now: string
-): Promise<void> {
-  try {
-    const todayStr = now.slice(0, 10);
-    const scheduledRows = createdRows.filter(
-      (r) => r.status === 'scheduled' && String(r.treatment_date).slice(0, 10) >= todayStr
-    );
-    if (scheduledRows.length === 0) return;
-
-    const clinic = (await getConvexDocumentByLegacyId('clinics', clinicId)) as Record<string, any> | null;
-    const settings = (clinic?.notification_settings ?? null) as Record<string, any> | null;
-    if (!settings || settings.reminder_enabled !== true) return;
-
-    // COALESCE(reminder_hours_before, 24): only NULL/undefined defaults to 24, an
-    // explicit 0 stays 0 (reminder at treatment time). `Number(x) || 24` would wrongly
-    // turn 0 into 24.
-    const rawReminderHours = settings.reminder_hours_before;
-    const reminderHours =
-      rawReminderHours != null && !Number.isNaN(Number(rawReminderHours))
-        ? Number(rawReminderHours)
-        : 24;
-    const reminderType =
-      reminderHours === 24 ? '24h' : reminderHours === 48 ? '48h' : reminderHours === 1 ? '1h' : 'custom';
-    const nowMs = new Date(now).getTime();
-
-    for (const r of scheduledRows) {
-      const time = r.treatment_time || '12:00:00';
-      const treatmentDateTime = new Date(`${String(r.treatment_date).slice(0, 10)}T${time}`);
-      const reminderDateTime = new Date(treatmentDateTime.getTime() - reminderHours * 3600 * 1000);
-      if (reminderDateTime.getTime() <= nowMs) continue;
-      const id = crypto.randomUUID();
-      await upsertConvexDocumentByLegacyId('scheduled_reminders', id, {
-        id,
-        clinic_id: clinicId,
-        treatment_id: r.id,
-        patient_id: r.patient_id,
-        scheduled_for: reminderDateTime.toISOString(),
-        reminder_type: reminderType,
-        status: 'pending',
-        created_at: now,
-      });
-    }
-  } catch (error) {
-    console.warn('[treatments] convex reminder scheduling failed', { clinicId, error });
-  }
-}
-
 async function createTreatmentsInConvex(
+  request: NextRequest,
   clinicId: string,
   payloadBody: z.infer<typeof treatmentSchema>,
   treatmentCount: number,
@@ -345,11 +291,7 @@ async function createTreatmentsInConvex(
     }));
   }
 
-  // Reproduce create_treatment_reminder() (trigger, migration 61): schedule a
-  // reminder row for each future scheduled treatment per the clinic's notification
-  // settings. In Supabase mode the DB trigger does this; the inline confirmation
-  // email/SMS/push is separate.
-  if (!sentBefore) await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
+  if (!sentBefore) await scheduleReminders(clinicId, createdRows);
 
   // The treatment is already saved: failing here would make the person save it twice
   try {
@@ -370,6 +312,10 @@ async function createTreatmentsInConvex(
     console.warn('[treatments POST] Failed to adjust Convex patient first_visit_date:', error);
   }
 
+  const pushSummary = !sentBefore && treatmentCount === 1
+    ? await pushTreatmentCreated(request, clinicId, createdRows[0].id, patient, service)
+    : undefined;
+
   const mappedRows = createdRows.map((row) => ({
     ...row,
     patient: { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
@@ -383,7 +329,8 @@ async function createTreatmentsInConvex(
     calendarSync: undefined,
     emailSent: false,
     smsSent: false,
-    pushSent: false,
+    pushSent: (pushSummary?.sent ?? 0) > 0,
+    pushSummary,
   });
 }
 
@@ -588,6 +535,7 @@ export async function POST(request: NextRequest) {
     if (shouldUseConvexOnlyWritePath('treatments')) {
       // With the await, a failure halfway reaches the catch below instead of leaving without an answer
       return await createTreatmentsInConvex(
+        request,
         clinicId,
         payloadBody,
         treatmentCount,

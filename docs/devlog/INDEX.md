@@ -19,6 +19,7 @@ Cada entrada sigue la estructura:
 
 ### 2026-12-25
 
+- **[2026-12-25-patient-notices.md](2026-12-25-patient-notices.md)** - Los avisos sobre Convex: el recordatorio de cita sale una sola vez, a su hora y sigue a la cita. Reintentos, correo rebotado, WhatsApp entregado y aviso de tratamiento nuevo. Esquema v9. Bump 0.9.2.
 - **[2026-12-25-old-backups.md](2026-12-25-old-backups.md)** - Los respaldos de más de 30 días se borran cada noche, después de guardar los del día de todas las clínicas. Bump 0.9.1.
 
 ### 2026-12-24
