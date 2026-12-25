@@ -1209,6 +1209,14 @@
     "success": {
       "title": "✅ ¡Configuración completada!",
       "description": "Tu espacio de trabajo y clínica han sido creados exitosamente"
+    },
+    "costsStep": {
+      "title": "Tus costos",
+      "subtitle": "Anota tus aparatos, tus costos fijos y tu horario. Con eso sabemos cuánto te cuesta cada minuto de sillón."
+    },
+    "servicesStep": {
+      "title": "Tus insumos y servicios",
+      "subtitle": "Anota lo que gastas en cada servicio y Laralis te propone cuánto cobrar."
     }
   },
   "nav": {
@@ -2457,8 +2465,8 @@
       "not_allowed": "No tienes permiso para vaciar esta clínica.",
       "all_data": "Todos los datos",
       "all_data_desc": "Elimina todo: clínicas, pacientes, tratamientos, gastos y configuración",
-      "assets": "Activos",
-      "assets_desc": "Equipos y su depreciación",
+      "assets": "Aparatos y mobiliario",
+      "assets_desc": "Tus aparatos y lo que apartas para reponerlos",
       "completed": "Completado",
       "confirm_message": "¿Seguro que quieres continuar? No se puede deshacer.",
       "confirm_required": "Escribe BORRAR TODO para confirmar",
@@ -2609,7 +2617,8 @@
       "campaignsSummary": "{count, plural, =0 {Ninguna activa} one {# activa} other {# activas}}",
       "campaignPlatform": "¿En qué plataforma te anuncias?",
       "platformRequired": "Elige una plataforma.",
-      "noCampaignsNoPlatform": "Primero agrega la plataforma donde te anuncias."
+      "noCampaignsNoPlatform": "Primero agrega la plataforma donde te anuncias.",
+      "seeResults": "Ver si te sirvieron"
     },
     "calendar": {
       "cardTitle": "Google Calendar",
@@ -4872,7 +4881,9 @@
     "lowStock": {
       "title": "Alertas",
       "message": "{count, plural, one {Hay # insumo agotado o por acabarse} other {Hay # insumos agotados o por acabarse}}",
-      "action": "Ver insumos"
+      "action": "Ver insumos",
+      "oneLow": "{count, plural, one {Queda # porción} other {Quedan # porciones}} de {name}.",
+      "oneOut": "Se acabó: {name}."
     },
     "revenueChart": {
       "title": "Ingresos vs Gastos",
@@ -5906,7 +5917,8 @@
       "settings": "Configuración",
       "team": "Equipo",
       "lara": "Lara",
-      "export_import": "Exportar e importar"
+      "export_import": "Exportar e importar",
+      "quotes": "Cotizaciones"
     },
     "actions": {
       "view": "Ver",

@@ -4,7 +4,7 @@ import { EquilibriumCalculator } from './equilibrium'
 describe('break-even point', () => {
   it('matches the reference spreadsheet', () => {
     // Punto Equilibrio: 18,545.33 of fixed costs, 35% of materials, 28,531.28
-    const result = EquilibriumCalculator.calculate(1854533, 35, 20)
+    const result = EquilibriumCalculator.calculate(1854533, 35, 20, 20)
 
     expect(result.contributionMargin).toBe(65)
     expect(result.breakEvenRevenueCents).toBe(2853128)
@@ -20,13 +20,17 @@ describe('break-even point', () => {
     })
   })
 
+  it('adds nothing to the break-even point when nobody asked for it', () => {
+    expect(EquilibriumCalculator.calculate(6500000, 35, 20)).toMatchObject({ monthlyTargetCents: 10000000, safetyMarginCents: 0 })
+  })
+
   it('keeps a manual goal, but never below the break-even point', () => {
     expect(EquilibriumCalculator.calculate(6500000, 35, 20, 20, 20000000).monthlyTargetCents).toBe(20000000)
     expect(EquilibriumCalculator.calculate(6500000, 35, 20, 20, 100).monthlyTargetCents).toBe(10000000)
   })
 
   it('puts the goal out of reach when the materials cost as much as the price', () => {
-    const result = EquilibriumCalculator.calculate(5000000, 100, 20)
+    const result = EquilibriumCalculator.calculate(5000000, 100, 20, 20)
 
     // Zero would say that the goal is already reached
     expect(result).toMatchObject({ contributionMargin: 0, breakEvenRevenueCents: 500000000 })
@@ -69,7 +73,7 @@ describe('progress to the goal', () => {
 
   it('does not add a day because of the rounding of the daily goal', () => {
     // 27,692.30 in 18 days are 1,538.4611 a day, which is stored as 1,538.46
-    const { monthlyTargetCents, dailyTargetCents } = EquilibriumCalculator.calculate(1500000, 35, 18)
+    const { monthlyTargetCents, dailyTargetCents } = EquilibriumCalculator.calculate(1500000, 35, 18, 20)
     expect([monthlyTargetCents, dailyTargetCents]).toEqual([2769230, 153846])
     expect(EquilibriumCalculator.calculateProgress(0, monthlyTargetCents, dailyTargetCents, 5).daysToBreakEven).toBe(18)
     // 1,000 in 11 days and 1,000 more to go

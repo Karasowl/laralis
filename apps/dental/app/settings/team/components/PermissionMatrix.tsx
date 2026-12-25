@@ -17,9 +17,15 @@ import {
 } from '@/lib/permissions/types'
 import { cn } from '@/lib/utils'
 
-/** Nothing in the app depends on these yet, so their box would change nothing. What was stored for them stays. */
+/**
+ * Nothing in the app depends on these yet, so their box would change nothing. What was stored for them stays.
+ * Seeing the quotes is not here: Lara asks for it before she answers about them.
+ */
 const WITHOUT_EFFECT = new Set<Permission>([
-  ...getAllPermissionsForResource('quotes'),
+  'quotes.create',
+  'quotes.edit',
+  'quotes.delete',
+  'quotes.send',
   'supplies.manage_stock',
   'financial_reports.export',
   'leads.create',

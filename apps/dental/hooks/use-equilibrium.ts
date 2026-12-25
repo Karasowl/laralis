@@ -146,7 +146,7 @@ export function useEquilibrium(
     clinicId,
     defaultWorkDays = 20,
     defaultVariableCostPercentage = 35,
-    safetyMarginPercentage = 20,
+    safetyMarginPercentage = 0,
     startDate,
     endDate
   } = options

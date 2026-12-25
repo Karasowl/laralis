@@ -1044,6 +1044,14 @@
     "success": {
       "title": "✅ Setup completed!",
       "description": "Your workspace and clinic were created successfully"
+    },
+    "costsStep": {
+      "title": "Your costs",
+      "subtitle": "Write down your equipment, your fixed costs and your schedule. With that we know what each minute of the chair costs you."
+    },
+    "servicesStep": {
+      "title": "Your supplies and services",
+      "subtitle": "Write down what you use in each service and Laralis suggests how much to charge."
     }
   },
   "businessSetup": {
@@ -2103,7 +2111,8 @@
       "campaignsSummary": "{count, plural, =0 {None active} one {# active} other {# active}}",
       "campaignPlatform": "On which platform do you advertise?",
       "platformRequired": "Choose a platform.",
-      "noCampaignsNoPlatform": "First add the platform where you advertise."
+      "noCampaignsNoPlatform": "First add the platform where you advertise.",
+      "seeResults": "See if they worked"
     },
     "calendar": {
       "cardTitle": "Google Calendar",
@@ -2457,8 +2466,8 @@
       "not_allowed": "You are not allowed to empty this clinic.",
       "all_data": "All data",
       "all_data_desc": "Deletes everything: clinics, patients, treatments, expenses and settings",
-      "assets": "Assets",
-      "assets_desc": "Equipment and its depreciation",
+      "assets": "Equipment and furniture",
+      "assets_desc": "Your equipment and what you set aside to replace it",
       "completed": "Completed",
       "confirm_message": "Are you sure you want to continue? This cannot be undone.",
       "confirm_required": "Type DELETE ALL to confirm",
@@ -4790,7 +4799,9 @@
     "lowStock": {
       "title": "Alerts",
       "message": "{count, plural, one {# supply is out of stock or running low} other {# supplies are out of stock or running low}}",
-      "action": "View supplies"
+      "action": "View supplies",
+      "oneLow": "{count, plural, one {# portion} other {# portions}} of {name} left.",
+      "oneOut": "Ran out: {name}."
     },
     "revenueChart": {
       "title": "Revenue vs Expenses",
@@ -5824,7 +5835,8 @@
       "settings": "Settings",
       "team": "Team",
       "lara": "Lara",
-      "export_import": "Export & import"
+      "export_import": "Export & import",
+      "quotes": "Quotes"
     },
     "actions": {
       "view": "View",

@@ -60,7 +60,7 @@ export function AccessFields({ scope, value, onChange, overriddenBy }: AccessFie
             <SelectTrigger id={`${id}-role`}>
               <SelectValue placeholder={t('invite.selectRole')}>{t(`roles.${value.role}`)}</SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="max-w-md">
               {ROLES[scope].map((role) => (
                 <SelectItem key={role} value={role}>
                   <div className="flex flex-col">

@@ -25,7 +25,8 @@ function show(overrides: PermissionMap | null = null) {
 describe('PermissionMatrix', () => {
   it('does not offer what nothing in the app depends on', () => {
     const { boxes } = show()
-    expect(screen.queryByRole('group', { name: 'Cotizaciones' })).toBeNull()
+    // Lara asks for this one before she answers about the quotes
+    expect(boxes('Cotizaciones')).toEqual(['Ver'])
     expect(boxes('Insumos')).toEqual(['Ver', 'Crear', 'Editar', 'Eliminar'])
     expect(boxes('Reportes financieros')).toEqual(['Ver'])
     expect(boxes('Contactos')).toEqual(['Ver'])
@@ -40,7 +41,7 @@ describe('PermissionMatrix', () => {
   })
 
   it('keeps the hidden ones that were stored when another box changes and goes back', () => {
-    const stored: PermissionMap = { 'quotes.view': false, 'supplies.manage_stock': true }
+    const stored: PermissionMap = { 'quotes.edit': false, 'supplies.manage_stock': true }
     const { onChange } = show(stored)
     const seesExpenses = within(screen.getByRole('group', { name: 'Gastos' })).getAllByRole('checkbox')[0]
     fireEvent.click(seesExpenses)

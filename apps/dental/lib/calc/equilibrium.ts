@@ -31,7 +31,7 @@ export class EquilibriumCalculator {
     fixedCostsCents: number,
     variableCostPercentage: number,
     workDays: number,
-    safetyMarginPercentage: number = 20,
+    safetyMarginPercentage: number = 0,
     manualMonthlyTargetCents?: number
   ): EquilibriumTargets {
     const contributionMargin = Math.max(0, 100 - variableCostPercentage)

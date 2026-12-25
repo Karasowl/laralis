@@ -7,7 +7,7 @@ import type { ComparedPeriods } from '@/lib/calc/comparison'
 import { RecentActivity } from '../RecentActivity'
 import type { ChartGranularity } from '../RevenueChart'
 import { PanelBlock } from './PanelBlock'
-import { LowStockNotice } from './PanelNotices'
+import { LowStockNotice, type LowSupply } from './PanelNotices'
 import type { PeriodRange } from './panel-period'
 import { PeriodOverview } from './PeriodOverview'
 import type { ServiceMetric } from './service-slices'
@@ -27,6 +27,7 @@ interface OverviewTabProps {
 interface SuppliesAnswer {
   total: number
   lowStock: number
+  onlyLow: LowSupply | null
   inventoryValue: number
 }
 
@@ -51,7 +52,7 @@ export function OverviewTab({ clinicId, range, access, ...overview }: OverviewTa
 
   return (
     <>
-      {showsLowStock && <LowStockNotice count={lowStock} />}
+      {showsLowStock && <LowStockNotice count={lowStock} only={supplies.data?.onlyLow} />}
       {/* A new period starts from skeletons, so no number stays under dates that are not its own */}
       <PeriodOverview
         key={`${range.from}|${range.to}`}

@@ -64,14 +64,14 @@ export function useOnboarding() {
     },
     {
       id: 3,
-      title: 'Base financiera',
-      description: 'Completa depreciación, costos fijos y tiempo (costo por minuto) antes de continuar.',
+      title: t('costsStep.title'),
+      description: t('costsStep.subtitle'),
       icon: 'calculator'
     },
     {
       id: 4,
-      title: 'Catálogo y tarifas',
-      description: 'Crea insumos, define recetas de servicios y calcula tarifas.',
+      title: t('servicesStep.title'),
+      description: t('servicesStep.subtitle'),
       icon: 'list'
     },
     {

@@ -64,8 +64,14 @@ export function NoClinics() {
   )
 }
 
-export function LowStockNotice({ count }: { count: number }) {
+export interface LowSupply {
+  name: string
+  stock: number
+}
+
+export function LowStockNotice({ count, only }: { count: number; only?: LowSupply | null }) {
   const t = useTranslations('dashboardComponents.lowStock')
+  const named = only?.name ? t(only.stock > 0 ? 'oneLow' : 'oneOut', { name: only.name, count: only.stock }) : null
 
   return (
     <div
@@ -75,7 +81,7 @@ export function LowStockNotice({ count }: { count: number }) {
       <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">{t('title')}</p>
-        <p className="text-sm">{t('message', { count })}</p>
+        <p className="text-sm">{named ?? t('message', { count })}</p>
       </div>
       <Button asChild variant="outline" size="sm" className={cn(TOUCH_BUTTON, 'text-foreground')}>
         <Link href="/supplies?filter=low-stock">{t('action')}</Link>

@@ -64,6 +64,8 @@ export function withChanges(change: Change): Treatment {
   return {
     ...change.treatment,
     status: change.changes.status ?? change.treatment.status,
+    // The window says in which month the money is going to count
+    treatment_date: change.changes.treatment_date ?? change.treatment.treatment_date,
     price_cents: priceCents,
     pending_balance_cents: priceCents - paidCents,
     amount_paid_cents: paidCents,

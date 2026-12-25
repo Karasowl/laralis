@@ -50,10 +50,10 @@ export function ScheduleStep({ onSaved, onCancel }: ScheduleStepProps) {
     <WizardForm onSubmit={save} onChange={() => setProblem(null)} busy={isSubmitting}>
       <p className="text-sm text-muted-foreground">{t('services.wizard.schedule_missing')}</p>
       <div className="grid gap-4">
-        <WizardField label={t('time.work_days_per_month')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />
-        <WizardField label={t('time.hours_per_day')} type="number" inputMode="decimal" step="any" placeholder="7" error={fieldError(errors.hours_per_day?.message)} {...register('hours_per_day')} />
+        <WizardField label={t('time.fields.days')} type="number" inputMode="numeric" placeholder="22" error={fieldError(errors.work_days?.message)} {...register('work_days')} />
+        <WizardField label={t('time.fields.hours')} type="number" inputMode="decimal" step="any" placeholder="7" error={fieldError(errors.hours_per_day?.message)} {...register('hours_per_day')} />
         <div>
-          <WizardField label={t('time.productivity_percentage')} type="number" inputMode="decimal" step="any" placeholder="70" error={fieldError(errors.real_pct?.message)} {...register('real_pct')} />
+          <WizardField label={t('time.fields.with_patients')} type="number" inputMode="decimal" step="any" placeholder="70" error={fieldError(errors.real_pct?.message)} {...register('real_pct')} />
           <ProductivityNotice percent={watch('real_pct')} />
         </div>
       </div>

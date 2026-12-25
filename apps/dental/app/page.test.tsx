@@ -61,6 +61,18 @@ describe('DashboardPage', () => {
     expect(router.replace).not.toHaveBeenCalled()
   })
 
+  it('opens the tab that the address asks for, and the summary when it does not exist', async () => {
+    const selected = () => screen.getByRole('tab', { selected: true }).textContent
+    window.history.replaceState(null, '', '/?tab=marketing')
+    const { unmount } = render(show(false, 'treatments.view', 'financial_reports.view', 'campaigns.view'))
+    expect(selected()).toBe('tabs.marketing')
+    unmount()
+    window.history.replaceState(null, '', '/?tab=nothing')
+    render(show(false, 'treatments.view', 'financial_reports.view'))
+    expect(selected()).toBe('tabs.overview')
+    window.history.replaceState(null, '', '/')
+  })
+
   it('explains it to who can see neither the money nor the treatments', () => {
     render(show(false, 'expenses.view'))
     expect(screen.getAllByText('***')).toHaveLength(4)

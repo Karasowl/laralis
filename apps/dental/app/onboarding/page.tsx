@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { STEP_ROUTES, type RequirementId } from '@/app/setup/steps'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useOnboarding } from '@/hooks/use-onboarding'
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal'
@@ -29,6 +31,9 @@ const forgetProgress = (isGone: (key: string) => boolean = () => true) => {
 
 export default function OnboardingPage() {
   const router = useRouter()
+  const tSetup = useTranslations('setupWizard.steps')
+  const stepItems = (...ids: RequirementId[]) =>
+    ids.map((id) => ({ id, label: tSetup(`${id}.title`), href: STEP_ROUTES[id] }))
   const { user, workspace } = useWorkspace()
   const userId = user?.id
 
@@ -110,20 +115,13 @@ export default function OnboardingPage() {
       case 3:
         return (
           <ChecklistStep
-            items={[
-              { id: 'depreciation', label: 'Depreciación (activos/equipos)', href: '/assets' },
-              { id: 'fixed_costs', label: 'Costos fijos mensuales', href: '/fixed-costs' },
-              { id: 'cost_per_min', label: 'Configuración de tiempo / Costo por minuto', href: '/time' }
-            ]}
+            items={stepItems('depreciation', 'fixed_costs', 'cost_per_min')}
           />
         )
       case 4:
         return (
           <ChecklistStep
-            items={[
-              { id: 'supplies', label: 'Insumos (presentación y porciones)', href: '/supplies' },
-              { id: 'service_recipe', label: 'Recetas por servicio', href: '/services' }
-            ]}
+            items={stepItems('supplies', 'service_recipe')}
           />
         )
       case 5:

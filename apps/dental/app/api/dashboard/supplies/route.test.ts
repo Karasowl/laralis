@@ -27,7 +27,15 @@ describe('GET /api/dashboard/supplies', () => {
       { price_cents: 100_000, portions: 3, stock_quantity: 2, min_stock_alert: 1 },
       { price_cents: 5_000, portions: 0, stock_quantity: 50, min_stock_alert: 1 },
     ]
-    expect(await read()).toEqual({ total: 3, lowStock: 0, inventoryValue: 70_667, trend: 'good', trendValue: 0 })
+    expect(await read()).toEqual({ total: 3, lowStock: 0, onlyLow: null, inventoryValue: 70_667, trend: 'good', trendValue: 0 })
+  })
+
+  it('names the supply when only one is running out', async () => {
+    const plenty = { name: 'Guantes', price_cents: 100, portions: 1, stock_quantity: 80 }
+    supplies = [plenty, { name: 'Resina', price_cents: 100, portions: 1, stock_quantity: 4 }]
+    expect(await read()).toMatchObject({ lowStock: 1, onlyLow: { name: 'Resina', stock: 4 } })
+    supplies = [plenty, { name: 'Resina', price_cents: 100, portions: 1, stock_quantity: 0, stock_counted: true }]
+    expect(await read()).toMatchObject({ lowStock: 1, onlyLow: { name: 'Resina', stock: 0 } })
   })
 
   it('uses 10 as the minimum of a supply that has none, and respects a minimum of zero', async () => {

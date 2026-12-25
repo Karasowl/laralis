@@ -6,7 +6,7 @@ import { usePanelQuery } from './use-panel-query'
 export interface RevenueAnswer { data: { total_cents: number } & PeriodActivity }
 export interface ExpensesAnswer { expenses: { current: number } }
 export interface PatientsAnswer { patients: { new: number; attended: number; visits: number } }
-export interface TreatmentsAnswer { treatments: { total: number; completed: number } }
+export interface TreatmentsAnswer { treatments: { total: number; completed: number; pending: number } }
 
 export type PeriodNumbers = ReturnType<typeof usePeriodNumbers>
 
