@@ -5,6 +5,7 @@
 - [x] TASK-20261225-old-backups - Borrar cada noche los respaldos de más de 30 días ✅ COMPLETADO 2026-12-25
   - **Priority**: P2 | **Estimate**: XS | **Area**: data
   - **Status**: Ismael aceptó borrar los que se habían juntado y dejar activado el borrado. Sale en la 0.9.1. Primero se guardan los respaldos del día de todas las clínicas, y una clínica sin el suyo conserva los viejos.
+  - **0.9.3**: borra también los archivos de respaldo de más de 30 días que perdieron su fila. Eran 35. Aceptado por Ismael.
   - Ver: `docs/devlog/2026-12-25-old-backups.md`
 
 - [x] TASK-20261223-convex-only-gaps - Arreglar los avisos que seguían dependiendo de Supabase ✅ COMPLETADO 2026-12-25

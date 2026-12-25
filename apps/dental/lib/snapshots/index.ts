@@ -7,6 +7,7 @@ export {
   createBackup,
   deleteBackup,
   deleteExpiredBackups,
+  deleteLooseBackupFiles,
   openBackup,
   restoreBackup,
 } from './convex-backup'

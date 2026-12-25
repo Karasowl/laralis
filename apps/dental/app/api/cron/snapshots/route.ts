@@ -1,11 +1,11 @@
 /**
  * GET /api/cron/snapshots - Daily backup of every active clinic, and cleanup of the ones
- * older than 30 days. Runs from vercel.json every day at 3:00 UTC.
+ * older than 30 days and of the backup files without their row. Runs from vercel.json every day at 3:00 UTC.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server'
-import { createBackup, deleteExpiredBackups, toStoredRow } from '@/lib/snapshots'
+import { createBackup, deleteExpiredBackups, deleteLooseBackupFiles, toStoredRow } from '@/lib/snapshots'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -54,12 +54,24 @@ export async function GET(request: NextRequest) {
     }
 
     const failed = results.length - saved.length
+    let looseFiles = 0
+    // A night that went wrong is no night to decide which files are loose.
+    if (failed === 0 && cleanupFailed === 0) {
+      try {
+        looseFiles = await deleteLooseBackupFiles()
+      } catch (error) {
+        cleanupFailed += 1
+        console.error('[cron/snapshots] Loose backup files not deleted:', error)
+      }
+    }
+
     return NextResponse.json({
       success: failed === 0 && cleanupFailed === 0,
       created: saved.length,
       failed,
       cleanedUp,
       cleanupFailed,
+      looseFiles,
       results,
     })
   } catch (error) {
