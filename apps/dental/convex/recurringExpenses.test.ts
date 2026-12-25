@@ -91,6 +91,13 @@ describe('processDue', () => {
     expect(rows.find((row) => row.parent_expense_id)).toMatchObject(links)
   })
 
+  it('shares each month among the same campaigns, with the same parts', async () => {
+    const campaign_shares = [{ campaign_id: 'm1', amount_cents: 30000 }, { campaign_id: 'm2', amount_cents: 15000 }]
+    rows = [template({ campaign_id: null, campaign_shares })]
+    await run('2026-03-01')
+    expect(rows.find((row) => row.parent_expense_id)).toMatchObject({ amount_cents: 50000, campaign_id: null, campaign_shares })
+  })
+
   it('leaves a repeated purchase waiting for somebody to say that it arrived', async () => {
     rows = [
       template({ related_supply_id: 's1', quantity: 2, auto_processed: true }),

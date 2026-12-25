@@ -11,7 +11,7 @@ import {
   upsertConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
 import { buysSupply, isInStock, matchesExpenseFilters, newestFirst, waitsForArrival } from './expense-filters'
-import { findLinkError, getClinicRecord, resolveCategory } from './expense-links'
+import { campaignsAfterEdit, findLinkError, getClinicRecord, resolveCategory } from './expense-links'
 import { dueDateAfterEdit, firstDueDate, keepsRepetition } from './recurrence'
 import { buysTheSame, movePurchasedStock, paysTheSame, refreshLastPurchase } from './supply-inventory'
 
@@ -208,6 +208,9 @@ export async function updateExpenseInConvex(expenseId: string, clinicId: string,
   const category = await resolveCategory(clinicId, updateData, currentExpense)
   if (!category) return refuse('expenses.validation.categoryNotFound')
   Object.assign(updateData, category)
+  const campaigns = await campaignsAfterEdit(clinicId, currentExpense, updateData)
+  if ('error' in campaigns) return refuse(campaigns.error)
+  Object.assign(updateData, campaigns.link)
 
   const nextExpense = { ...currentExpense, ...updateData }
   // The recurring expense that created it was deleted, and from now on it repeats by itself

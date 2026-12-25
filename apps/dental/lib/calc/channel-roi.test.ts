@@ -56,6 +56,22 @@ describe('buildChannelRoi', () => {
     expect(result.summary.totalMarketingExpensesCents).toBe(145000)
   })
 
+  it('gives each campaign its part of a shared expense, and leaves the rest without a campaign', () => {
+    const shared = (amount_cents: number, parts: Record<string, number>) => ({
+      amount_cents, expense_date: '2026-09-07', category_id: 'mkt', campaign_id: null,
+      campaign_shares: Object.entries(parts).map(([campaign_id, cents]) => ({ campaign_id, amount_cents: cents })),
+    })
+    const result = buildChannelRoi({
+      ...base,
+      expenses: [...base.expenses, shared(140000, { fb: 90000, vol: 30000 }), shared(20000, { gone: 15000, vol: 5000 })],
+    })
+
+    expect(byId(result, 'fb').investmentCents).toBe(190000)
+    expect(byId(result, 'vol').investmentCents).toBe(35000)
+    expect(result.withoutCampaignCents).toBe(20000 + 15000)
+    expect(result.summary.totalMarketingExpensesCents).toBe(260000)
+  })
+
   it('counts who was new in the period and what they paid in it, not who came back', () => {
     const result = buildChannelRoi({
       ...base,
@@ -93,7 +109,7 @@ describe('totalCampaigns', () => {
   const facebook = { investmentCents: 600000, revenueCents: 1200000 }
   const flyers = { investmentCents: 0, revenueCents: 800000 }
 
-  it('measures the return only with the campaigns that cost something', () => {
+  it('measures the return only with the campaigns that cost something once all the money has one', () => {
     // With all the income it would say 233%
     expect(totalCampaigns([facebook, flyers])).toEqual({
       investmentCents: 600000,
@@ -105,14 +121,23 @@ describe('totalCampaigns', () => {
     })
   })
 
-  it('adds the money without a campaign to what was spent, but nobody knows what it brought', () => {
-    expect(totalCampaigns([facebook, flyers], 300000)).toMatchObject({
-      investmentCents: 900000, paidInvestmentCents: 600000, roi: 100, roas: 2,
-    })
+  it('counts everything while part of the money has no campaign, because it may have brought anyone', () => {
+    const totals = totalCampaigns([facebook, flyers], 200000)
+    expect(totals).toMatchObject({ investmentCents: 800000, revenueCents: 2000000, paidInvestmentCents: 600000, roi: 150, roas: 2.5 })
+    // Leaving out the biggest part of the money made a return of 1,900% look real
+    expect(totalCampaigns([{ investmentCents: 80000, revenueCents: 1600000 }], 120000).roi).toBe(700)
   })
 
-  it('has no return when no campaign cost anything', () => {
-    expect(totalCampaigns([flyers], 300000)).toMatchObject({ investmentCents: 300000, roi: null, roas: null })
+  it('measures also the money without a campaign when the campaigns that brought someone were free', () => {
+    expect(totalCampaigns([flyers], 200000)).toMatchObject({ investmentCents: 200000, paidInvestmentCents: 0, roi: 300, roas: 4 })
+  })
+
+  it('has no return when nothing was spent, or when no campaign spent or brought anything', () => {
+    expect(totalCampaigns([flyers])).toMatchObject({ investmentCents: 0, roi: null, roas: null })
     expect(totalCampaigns([])).toMatchObject({ investmentCents: 0, revenueCents: 0, roi: null, roas: null })
+    const unused = { investmentCents: 0, revenueCents: 0 }
+    expect(totalCampaigns([unused], 300000)).toMatchObject({ investmentCents: 300000, roi: null, roas: null })
+    // One that cost money and brought nobody did lose it
+    expect(totalCampaigns([{ investmentCents: 100000, revenueCents: 0 }], 300000).roi).toBe(-100)
   })
 })

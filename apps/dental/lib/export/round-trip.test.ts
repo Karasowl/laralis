@@ -56,7 +56,16 @@ function seed() {
   fakeConvex.seed('supplies', [{ id: 'su', clinic_id: 'a', name: 'Guantes', price_cents: 1050 }])
   fakeConvex.seed('services', [{ id: 's1', clinic_id: 'a', price_cents: 100000, discount_type: 'percentage', discount_value: 5 }])
   fakeConvex.seed('service_supplies', [{ id: 'ss', service_id: 's1', supply_id: 'su', qty: 2 }])
-  fakeConvex.seed('marketing_campaigns', [{ id: 'c1', clinic_id: 'a', platform_id: 'meta', name: 'Mayo' }])
+  fakeConvex.seed('marketing_campaigns', [
+    { id: 'c1', clinic_id: 'a', platform_id: 'meta', name: 'Mayo' },
+    { id: 'c2', clinic_id: 'a', platform_id: 'meta', name: 'Volantes' },
+  ])
+  fakeConvex.seed('expenses', [
+    {
+      id: 'e1', clinic_id: 'a', category: 'Marketing', amount_cents: 140000, campaign_id: null,
+      campaign_shares: [{ campaign_id: 'c1', amount_cents: 90000 }, { campaign_id: 'c2', amount_cents: 30000 }],
+    },
+  ])
   fakeConvex.seed('patients', [
     { id: 'p1', clinic_id: 'a', first_name: 'Íñigo', campaign_id: 'c1', referred_by_patient_id: 'p2', custom: { related: ['p2'] } },
     { id: 'p2', clinic_id: 'a', first_name: 'Ana' },
@@ -127,6 +136,16 @@ describe('exporting a workspace and importing it', () => {
     const after = fakeConvex.dump()
     for (const [table, rows] of Object.entries(before)) expect(after[table]).toEqual(expect.arrayContaining(rows))
     expect(after.categories.filter((row) => !row.clinic_id)).toHaveLength(1)
+  })
+
+  it('shares the expense of the copy among the campaigns of the copy', async () => {
+    const { clinicIds } = await importWorkspace(await exportWorkspace('ws', owner), 'owner')
+    const inCopy = (table: string) => fakeConvex.rows(table).filter((row) => clinicIds.includes(String(row.clinic_id)))
+    const idOf = (name: string) => inCopy('marketing_campaigns').find((row) => row.name === name)?.id
+    expect(['c1', 'c2']).not.toContain(idOf('Mayo'))
+    expect(inCopy('expenses')).toMatchObject([
+      { amount_cents: 140000, campaign_id: null, campaign_shares: [{ campaign_id: idOf('Mayo'), amount_cents: 90000 }, { campaign_id: idOf('Volantes'), amount_cents: 30000 }] },
+    ])
   })
 
   it('lets only the person who imported it open the copy', async () => {

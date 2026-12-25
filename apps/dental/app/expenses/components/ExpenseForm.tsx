@@ -28,6 +28,9 @@ interface Option {
   label: string
 }
 
+/** Of the list of campaigns, for an expense that has parts */
+const SHARED = 'shared'
+
 interface ExpenseFormProps {
   form: ReturnType<typeof useForm<ExpenseFormData>>
   t: (key: string) => string
@@ -56,7 +59,10 @@ export function ExpenseForm({
   const fieldError = useFieldError()
   const { getCategoryLabel, getSubcategoryLabel } = useExpenseLabels()
   const selectedCategory = form.watch('category')
-  const selectedCampaign = form.watch('campaign_id') || 'none'
+  // Its parts are changed next to the return of the campaigns. Here it can only become whole of one, or of none
+  const shares = expense?.campaign_shares ?? []
+  const keepsShares = shares.length > 0 && form.watch('campaign_shares') === undefined
+  const selectedCampaign = form.watch('campaign_id') || (keepsShares ? SHARED : 'none')
   const selectedFixedCost = form.watch('related_fixed_cost_id') || 'none'
 
   // Calculate subcategories dynamically based on selected category
@@ -220,10 +226,17 @@ export function ExpenseForm({
               label={t('form.fields.campaign')}
               value={selectedCampaign}
               onChange={(value) => {
-                form.setValue('campaign_id', value === 'none' ? undefined : value)
+                form.setValue('campaign_id', value === 'none' || value === SHARED ? undefined : value)
+                if (shares.length > 0) form.setValue('campaign_shares', value === SHARED ? undefined : null)
               }}
-              options={withCurrent(campaignOptions, expense?.campaign_id, keptLink)}
-              helperText={t('form.fields.campaignHelp')}
+              options={withCurrent(
+                shares.length > 0
+                  ? [{ value: SHARED, label: t(`form.fields.${shares.length > 1 ? 'sharedCampaigns' : 'partOfCampaign'}`) }, ...campaignOptions]
+                  : campaignOptions,
+                expense?.campaign_id,
+                keptLink
+              )}
+              helperText={t(`form.fields.${selectedCampaign === SHARED ? 'sharedCampaignsHelp' : 'campaignHelp'}`)}
               failedTitle={t('messages.campaignsLoadError')}
               onRetry={failedLists.campaigns}
             />

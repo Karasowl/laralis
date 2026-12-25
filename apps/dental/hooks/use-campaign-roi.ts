@@ -23,7 +23,7 @@ export interface CampaignROISummary {
   withoutCampaignCents: number;
   totalRevenueCents: number;
   totalPatientsCount: number;
-  /** Return of the campaigns that cost something, together. Null when none did. */
+  /** Return of everything spent, or only of the campaigns that cost something when all of it has one. */
   averageROI: number | null;
   totalCampaigns: number;
 }

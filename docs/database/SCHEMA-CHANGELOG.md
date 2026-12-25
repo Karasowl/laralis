@@ -4,9 +4,19 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 9 (2026-12-25)
+## Version 10 (2026-12-25)
 
 **Status:** ✅ Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v10-2026-12-25.md](schemas/SCHEMA-v10-2026-12-25.md)
+
+- `expenses.campaign_shares`: how much of an advertising expense was for each campaign, when it is not whole of one.
+
+---
+
+## Version 9 (2026-12-25)
+
+**Status:** Superseded by v10
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v9-2026-12-25.md](schemas/SCHEMA-v9-2026-12-25.md)
 

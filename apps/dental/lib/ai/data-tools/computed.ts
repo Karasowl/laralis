@@ -4,6 +4,7 @@
  */
 import { missingFigures } from '@/app/api/assets/asset-record'
 import { supplyRow } from '@/app/supplies/components/supply-row'
+import { splitSpend, type CampaignLink, type CampaignShare } from '@/lib/calc/campaign-shares'
 import { createLeadConversion } from '@/lib/calc/lead-conversion'
 import { firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
@@ -83,3 +84,27 @@ export const withDepreciation = (row: DataRow): DataRow => ({
   ...missingFigures(row),
   monthly_depreciation_cents: assetDepreciation(row),
 })
+
+type NamedShare = CampaignShare & { campaign_name?: unknown }
+const sharesOf = (row: DataRow) => (row.campaign_shares ?? []) as NamedShare[]
+
+/** The parts of an expense only have the id of their campaign */
+export function withShareNames(expenses: DataRow[], campaigns: DataRow[]): DataRow[] {
+  const names = new Map(campaigns.map((campaign) => [campaign.id, campaign.name]))
+  return expenses.map((row) => sharesOf(row).length === 0 ? row : {
+    ...row,
+    campaign_shares: sharesOf(row).map((share) => ({ ...share, campaign_name: names.get(share.campaign_id) ?? null })),
+  })
+}
+
+/** One row for each part of a shared expense and one for what is left, so each campaign adds up only its money */
+export function byCampaign(expenses: DataRow[]): DataRow[] {
+  return expenses.flatMap((row) => {
+    if (row.campaign_id || sharesOf(row).length === 0) return [row]
+    const expense: DataRow = { ...row, campaign_shares: null }
+    const { shares, unlinkedCents } = splitSpend(row as CampaignLink)
+    const names = new Map(sharesOf(row).map((share) => [share.campaign_id, share.campaign_name]))
+    const parts: DataRow[] = shares.map((share) => ({ ...expense, ...share, campaign_name: names.get(share.campaign_id) ?? null }))
+    return unlinkedCents > 0 ? [...parts, { ...expense, amount_cents: unlinkedCents }] : parts
+  })
+}

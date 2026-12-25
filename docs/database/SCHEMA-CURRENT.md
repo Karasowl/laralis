@@ -1,15 +1,20 @@
 # Current Database Schema
 
-**Current Version:** v9
+**Current Version:** v10
 **Date:** 2026-12-25
-**File:** [SCHEMA-v9-2026-12-25.md](schemas/SCHEMA-v9-2026-12-25.md)
-**Previous Version:** [v8 (2026-12-24)](schemas/SCHEMA-v8-2026-12-24.md)
+**File:** [SCHEMA-v10-2026-12-25.md](schemas/SCHEMA-v10-2026-12-25.md)
+**Previous Version:** [v9 (2026-12-25)](schemas/SCHEMA-v9-2026-12-25.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v9
+## What's New in v10
+
+**One advertising expense shared among several campaigns** (Convex only, no migration):
+- `expenses.campaign_shares` says how much of the expense was for each campaign. `expenses.campaign_id` is still the one of a whole expense.
+
+## What was New in v9
 
 **Reminders that go out once** (Convex only, no migration):
 - `scheduled_reminders.status` has a new value, `processing`, and the table has `error_message` and `updated_at`.
@@ -64,10 +69,10 @@ This file always points to the most recent schema version. When the schema chang
 
 ## Quick Links
 
-- 📄 [Current Schema (v8)](schemas/SCHEMA-v8-2026-12-24.md)
+- 📄 [Current Schema (v10)](schemas/SCHEMA-v10-2026-12-25.md)
 - 📋 [Schema Changelog](SCHEMA-CHANGELOG.md)
 - 🔄 [All Schema Versions](schemas/)
-- 📜 [Previous Version (v7)](schemas/SCHEMA-v7-2026-11-23.md)
+- 📜 [Previous Version (v9)](schemas/SCHEMA-v9-2026-12-25.md)
 
 ## How to Update Schema
 
