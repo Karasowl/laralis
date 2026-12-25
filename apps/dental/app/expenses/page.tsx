@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -47,6 +48,9 @@ import {
 export default function ExpensesPage() {
   const t = useTranslations('expenses')
   const tCommon = useTranslations('common')
+  // The panel sends here with its own dates
+  const address = useSearchParams()
+  const initialFilters = { start_date: address?.get('from') || undefined, end_date: address?.get('to') || undefined }
 
   const {
     expenses,
@@ -67,7 +71,7 @@ export default function ExpensesPage() {
     setFilters,
     refresh,
     clinicId,
-  } = useExpenses()
+  } = useExpenses({ initialFilters })
   const { allowed, loading: permissionsLoading } = useAccess()
   const canCreate = allowed('expenses.create')
   const canEdit = allowed('expenses.edit')

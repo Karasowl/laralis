@@ -114,7 +114,10 @@
         "quantityHelpArrival": "El inventario aumenta cuando confirmes que llegó, desde el menú de este gasto en la lista.",
         "categoryPlaceholder": "Elige una categoría",
         "subcategoryNone": "Sin subcategoría",
-        "keptLink": "Se conserva como estaba"
+        "keptLink": "Se conserva como estaba",
+        "sharedCampaigns": "Repartido entre varias campañas",
+        "partOfCampaign": "Solo una parte tiene campaña",
+        "sharedCampaignsHelp": "Para cambiar cuánto le toca a cada campaña, ve al Panel, en la pestaña Marketing, y toca Revisar el gasto de cada campaña."
       },
       "submit": {
         "create": "Guardar gasto",
@@ -259,7 +262,8 @@
       "textTooLong": "Ese texto puede tener hasta 500 letras.",
       "notesTooLong": "Las notas pueden tener hasta 5,000 letras.",
       "quantityTooLarge": "La cantidad es demasiado grande.",
-      "recurrenceRequired": "Elige cada cuánto se repite."
+      "recurrenceRequired": "Elige cada cuánto se repite.",
+      "sharesOverAmount": "Ya repartiste más que eso entre tus campañas. Elige aquí una sola campaña, o primero baja el reparto en el Panel, en la pestaña Marketing, con el botón Revisar el gasto de cada campaña."
     }
   }
 }

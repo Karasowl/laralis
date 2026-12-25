@@ -4,6 +4,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isLinkedTo, withoutCampaign, type CampaignLink } from '@/lib/calc/campaign-shares'
 import {
   deleteConvexDocumentByLegacyId,
   getConvexDocumentByLegacyId,
@@ -201,11 +202,15 @@ export async function deleteCampaign(campaign: StoredRow, clinicId: string): Pro
   const before = new Map<string, StoredRow>([[`marketing_campaigns/${campaign.id}`, campaign]])
   const operations: RowOperation[] = []
   const linked = async (table: string, rows: Promise<StoredRow[]>) =>
-    (await rows).filter((row) => row.campaign_id === campaign.id).map((row) => {
+    (await rows).filter((row) => isLinkedTo(row as CampaignLink, String(campaign.id))).map((row) => {
       before.set(`${table}/${row.id}`, row)
       return row
     })
-  for (const table of ['expenses', 'leads', 'inbox_conversations']) {
+  for (const row of await linked('expenses', readClinicTable('expenses', clinicId))) {
+    // One that is shared among several keeps the parts of the others
+    operations.push({ op: 'put', table: 'expenses', row: { ...row, ...withoutCampaign(row as CampaignLink, String(campaign.id)) } })
+  }
+  for (const table of ['leads', 'inbox_conversations']) {
     for (const row of await linked(table, readClinicTable(table, clinicId))) {
       operations.push({ op: 'put', table, row: { ...row, campaign_id: null } })
     }

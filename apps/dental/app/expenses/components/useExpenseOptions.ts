@@ -42,6 +42,7 @@ export function getDefaultFormValues(): ExpenseFormData {
     is_variable: false,
     expense_category: 'other',
     campaign_id: undefined,
+    campaign_shares: undefined,
     quantity: undefined,
     related_supply_id: undefined,
     create_asset: false,
@@ -72,6 +73,7 @@ export function mapExpenseToFormValues(expense?: ExpenseWithRelations | null): E
     is_variable: Boolean(expense.is_variable),
     expense_category: expense.expense_category || '',
     campaign_id: expense.campaign_id || undefined,
+    campaign_shares: undefined, // The parts stay as they are until the person chooses another thing
     quantity: expense.quantity ?? undefined,
     related_supply_id: expense.related_supply_id || undefined,
     create_asset: false,

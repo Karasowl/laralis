@@ -100,9 +100,9 @@ interface CacOptions extends ViewOptions {
   spentCents?: number
 }
 
-/** Money spent with nobody new has no cost per patient, and that is not a cost of zero. */
+/** Without spending or without anybody new there is no cost per patient, and that is not a cost of zero. */
 export function costPerNewPatient(spendCents: number, newPatients: number): number | null {
-  return newPatients > 0 ? calculateCAC(spendCents, newPatients) : null
+  return spendCents > 0 && newPatients > 0 ? calculateCAC(spendCents, newPatients) : null
 }
 
 /**
@@ -143,6 +143,11 @@ export function buildCacView(
 export function isLonePoint(points: CacView['points'], index: number): boolean {
   const hasCost = (at: number) => (points[at]?.cacCents ?? null) !== null
   return hasCost(index) && !hasCost(index - 1) && !hasCost(index + 1)
+}
+
+/** Leaves room over the average and over the most expensive point, so both sides of the average can be seen. */
+export function cacChartTop(points: CacView['points'], averageCents: number): number {
+  return Math.round(Math.max(averageCents, ...points.map((point) => point.cacCents ?? 0)) * 1.15)
 }
 
 export interface CampaignResult {

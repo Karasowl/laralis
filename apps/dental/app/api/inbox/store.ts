@@ -78,7 +78,10 @@ async function linkedRows(table: string, clinicId: string, ids: unknown[]): Prom
   return new Map(rows.flatMap((row) => (row?.clinic_id === clinicId ? [[String(row.id), row] as const] : [])))
 }
 
-/** Conversations of a clinic, newest first, with the campaign, lead and patient the list shows. */
+/**
+ * Conversations of a clinic, newest first, with the campaign, lead and patient the list shows. Who
+ * answers messages may not see the patients, so only the name of the patient goes with them.
+ */
 export async function listConversations(clinicId: string): Promise<InboxRow[]> {
   const conversations = (await listConvexDocumentsByClinic('inbox_conversations', clinicId)) as InboxRow[]
   const [campaignById, leadById, patientById] = await Promise.all([
@@ -111,7 +114,6 @@ export async function listConversations(clinicId: string): Promise<InboxRow[]> {
               id: patient.id,
               first_name: patient.first_name ?? null,
               last_name: patient.last_name ?? null,
-              phone: patient.phone ?? null,
             }
           : null,
       }

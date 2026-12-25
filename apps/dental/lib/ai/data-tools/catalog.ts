@@ -136,10 +136,12 @@ export const DATA_CATALOG: Record<DataTableName, TableSpec> = {
   },
   expenses: {
     permission: 'expenses.view',
-    description: 'Expenses. Marketing spend is linked through campaign_name.',
+    description:
+      'Expenses. Marketing spend is linked through campaign_name. One expense may be shared among several campaigns, with its parts in campaign_shares and whatever is left without a campaign. A query that uses campaign_name or campaign_id brings one row for each part, with amount_cents of that part, so the amounts add up; to count expenses there, use count_distinct id.',
     fields: [
       'id', 'expense_date', 'category', 'subcategory', 'description', 'amount_cents', 'vendor',
-      'is_recurring', 'is_paid', 'payment_method', 'campaign_id', 'campaign_name', 'notes', 'created_at',
+      'is_recurring', 'is_paid', 'payment_method', 'campaign_id', 'campaign_name', 'campaign_shares',
+      'notes', 'created_at',
     ],
     joins: [campaignJoin],
   },

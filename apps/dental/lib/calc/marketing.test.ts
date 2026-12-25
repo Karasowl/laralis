@@ -6,8 +6,8 @@ import {
   calculateConversionRate,
   calculateLTVCACRatio,
   getLTVCACRatioQuality,
-  calculateTargetCAC,
-  compareWithTargetCAC,
+  compareWithAverageCAC,
+  hasCACHistory,
   calculateGrowthRate,
   calculatePaybackPeriod,
   createMarketingExpenseFilter
@@ -208,49 +208,50 @@ describe('Marketing Calculations', () => {
     })
   })
 
-  describe('compareWithTargetCAC', () => {
+  describe('compareWithAverageCAC', () => {
     it.each([
-      [50000, -50, 'within'],
-      [100000, 0, 'within'],
-      [109000, 9, 'near'],
-      [110000, 10, 'above'],
-      [250000, 150, 'above'],
-    ])('reads a cost of %i cents against a target of $1,000', (cacCents, percent, level) => {
-      expect(compareWithTargetCAC(cacCents, 100000)).toEqual({ percent, level })
+      [50000, 50, 'cheaper'],
+      [100000, 0, 'same'],
+      [109000, 9, 'pricier'],
+      [250000, 150, 'pricier'],
+    ])('reads a cost of %i cents against an average of $1,000', (cacCents, percent, level) => {
+      expect(compareWithAverageCAC(cacCents, 100000)).toEqual({ percent, level })
     })
 
     it('decides with the percentage that is read on screen', () => {
-      expect(compareWithTargetCAC(109600, 100000)).toEqual({ percent: 10, level: 'above' })
-      expect(compareWithTargetCAC(100300, 100000)).toEqual({ percent: 0, level: 'within' })
+      expect(compareWithAverageCAC(100300, 100000)).toEqual({ percent: 0, level: 'same' })
+      expect(compareWithAverageCAC(99700, 100000)).toEqual({ percent: 0, level: 'same' })
     })
 
-    it('has nothing to say without new patients or without a target', () => {
-      expect(compareWithTargetCAC(null, 100000)).toBeNull()
-      expect(compareWithTargetCAC(50000, 0)).toBeNull()
+    it('has nothing to say without new patients or without an average', () => {
+      expect(compareWithAverageCAC(null, 100000)).toBeNull()
+      expect(compareWithAverageCAC(50000, 0)).toBeNull()
     })
   })
 
-  describe('calculateTargetCAC', () => {
-    it('should calculate target CAC with default ratio 3', () => {
-      // $2,000 / 3 = $666.67
-      expect(calculateTargetCAC(200000)).toBe(66667)
+  describe('hasCACHistory', () => {
+    const april = ['2026-04-02', '2026-04-08', '2026-04-15', '2026-04-20', '2026-04-29']
+    const ad = (expense_date: string) => ({ expense_date, amount_cents: 90000 })
+    const ads = [ad('2026-04-30'), ad('2026-05-01')]
+    const may = { from: '2026-05-01', to: '2026-05-31' }
+
+    it('needs five new patients before the period, in months with advertising', () => {
+      expect(hasCACHistory(ads, [...april, '2026-05-10'], may)).toBe(true)
+      expect(hasCACHistory(ads, april.slice(1), may)).toBe(false)
+      expect(hasCACHistory([ad('2026-05-01')], april, may)).toBe(false)
+      expect(hasCACHistory([], april, may)).toBe(false)
     })
 
-    it('should calculate target CAC with custom ratio', () => {
-      // $2,000 / 4 = $500
-      expect(calculateTargetCAC(200000, 4)).toBe(50000)
+    it('does not compare a period with patients in a month without advertising', () => {
+      const spring = { from: '2026-05-01', to: '2026-06-30' }
+      expect(hasCACHistory(ads, [...april, '2026-05-10'], spring)).toBe(true)
+      expect(hasCACHistory(ads, [...april, '2026-05-10', '2026-06-02'], spring)).toBe(false)
+      // What comes after the period does not matter
+      expect(hasCACHistory(ads, [...april, '2026-05-10', '2026-06-02'], may)).toBe(true)
     })
 
-    it('should return 0 when ratio is 0', () => {
-      expect(calculateTargetCAC(200000, 0)).toBe(0)
-    })
-
-    it('should return 0 when ratio is negative', () => {
-      expect(calculateTargetCAC(200000, -3)).toBe(0)
-    })
-
-    it('should return 0 when LTV is negative', () => {
-      expect(calculateTargetCAC(-100000, 3)).toBe(0)
+    it('does not trust a year that was typed wrong', () => {
+      expect(hasCACHistory([ad('0026-04-01')], april, may)).toBe(false)
     })
   })
 

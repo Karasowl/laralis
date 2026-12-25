@@ -24,6 +24,19 @@ describe('MarketingROITable', () => {
     // On a phone there is no table, and the row is one more card of the list
     expect(within(screen.getByRole('list')).getByText('withoutCampaign').closest('li')!.textContent).toContain('$3,000.00')
     expect(total('totalInvestment')).toBe('$9,000.00')
+    // Only the panel that says its clinic and its days can link it
+    expect(screen.queryAllByRole('button')).toEqual([])
+  })
+
+  it('counts all the money in the total return while part of it has no campaign, and says so', () => {
+    const { rerender } = render(<MarketingROITable campaigns={[facebook, campaign('Volantes', 0, 800_000)]} withoutCampaignCents={200_000} />)
+    expect(total('totalROI')).toBe('150.0%')
+    expect(screen.getByText('allTheMoney')).toBeTruthy()
+
+    // Nothing is linked and no patient has a campaign: nobody knows it yet, and it did not lose everything
+    rerender(<MarketingROITable campaigns={[]} withoutCampaignCents={200_000} />)
+    expect(total('totalROI')).toBe('notKnownYet')
+    expect(screen.getByText('unknownReturn')).toBeTruthy()
   })
 
   it('takes the total return only from the campaigns that cost something, and says with which money', () => {

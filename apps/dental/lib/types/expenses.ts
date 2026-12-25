@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { CampaignShare } from '@/lib/calc/campaign-shares'
 import { isRealDay } from '@/lib/zod'
 
 // Expense categorization for financial analysis
@@ -52,6 +53,7 @@ export interface Expense {
   is_variable?: boolean  // True if variable cost (materials, lab fees), false if fixed
   expense_category?: string  // Category: materials, lab_fees, rent, salaries, etc.
   campaign_id?: string
+  campaign_shares?: CampaignShare[] | null  // Its parts, when it is not whole of one campaign
   related_asset_id?: string
   bought_asset?: boolean  // The asset that it bought was deleted from the assets later
   related_supply_id?: string
@@ -193,6 +195,7 @@ export const expenseFormSchema = z.object({
   is_variable: z.boolean().default(false),  // For financial analysis categorization
   expense_category: z.string().optional(),  // materials, lab_fees, rent, salaries, etc.
   campaign_id: z.string().uuid().optional(),
+  campaign_shares: z.null().optional(),  // Null once the person chooses another thing than the parts it has
   quantity: typedWholeNumber(MAX_BOXES, undefined, 'expenses.validation.quantityTooLarge'),
   related_supply_id: z.string().optional(),
   create_asset: z.boolean().default(false),
@@ -227,6 +230,7 @@ export const expenseDbSchema = z.object({
   is_variable: z.boolean().default(false),  // For financial analysis categorization
   expense_category: z.string().nullish(),  // materials, lab_fees, rent, salaries, etc.
   campaign_id: z.string().uuid().nullish(),
+  campaign_shares: z.null().optional(),  // Here they are only taken away. The route of the campaigns shares it
   quantity: z.number().int().positive().max(MAX_BOXES, 'expenses.validation.quantityTooLarge').nullish(),
   related_supply_id: z.string().nullish(),
   create_asset: z.boolean().default(false),

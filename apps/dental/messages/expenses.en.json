@@ -114,7 +114,10 @@
         "quantityHelpArrival": "The stock grows when you confirm that it arrived, from the menu of this expense in the list.",
         "categoryPlaceholder": "Choose a category",
         "subcategoryNone": "No subcategory",
-        "keptLink": "Keeps the one it had"
+        "keptLink": "Keeps the one it had",
+        "sharedCampaigns": "Shared among several campaigns",
+        "partOfCampaign": "Only a part of it has a campaign",
+        "sharedCampaignsHelp": "To change how much goes to each campaign, go to the Dashboard, open the Marketing tab and tap Review what each campaign spent."
       },
       "submit": {
         "create": "Save expense",
@@ -259,7 +262,8 @@
       "textTooLong": "That text can have up to 500 characters.",
       "notesTooLong": "The notes can have up to 5,000 characters.",
       "quantityTooLarge": "The quantity is too large.",
-      "recurrenceRequired": "Choose how often it repeats."
+      "recurrenceRequired": "Choose how often it repeats.",
+      "sharesOverAmount": "You already shared more than that among your campaigns. Choose a single campaign here, or first lower the parts in the Dashboard, on the Marketing tab, with the button Review what each campaign spent."
     }
   }
 }

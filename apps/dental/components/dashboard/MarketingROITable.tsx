@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DollarSign, Megaphone, Target, TrendingUp, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +10,8 @@ import type { CampaignROI } from '@/hooks/use-campaign-roi'
 import { totalCampaigns } from '@/lib/calc/channel-roi'
 import { cn } from '@/lib/utils'
 import { CampaignInsights } from './marketing/CampaignInsights'
+import { CampaignSpendButton } from './marketing/CampaignSpendButton'
+import { CampaignSpendDialog, type CampaignSpendProps } from './marketing/CampaignSpendDialog'
 import { FitAmount } from './panel/FitAmount'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import { BADGE_TONES, TEXT_TONES, roiTone, type Tone } from './panel/tones'
@@ -19,7 +22,8 @@ const STATUS: Record<CampaignROI['status'], { key: 'active' | 'paused' | 'comple
   archived: { key: 'completed', tone: 'neutral' },
 }
 
-interface MarketingROITableProps {
+/** Without the clinic and the period the table only shows, and nothing can be linked from it. */
+interface MarketingROITableProps extends Partial<CampaignSpendProps> {
   campaigns: CampaignROI[]
   /** Marketing money of the period that was not linked to any campaign. */
   withoutCampaignCents?: number
@@ -27,17 +31,40 @@ interface MarketingROITableProps {
   isNew?: boolean
 }
 
-export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew = false }: MarketingROITableProps) {
+export function MarketingROITable({
+  campaigns,
+  withoutCampaignCents = 0,
+  isNew = false,
+  clinicId,
+  period,
+  onSpendChanged,
+}: MarketingROITableProps) {
   const t = useTranslations('dashboardComponents.marketingROI')
   const tMarketing = useTranslations('dashboard.marketing')
   const { format, formatPercent } = usePanelCurrency()
   const totals = totalCampaigns(campaigns, withoutCampaignCents)
-  // The return leaves out what a free campaign brought and what has no campaign, so it says its two amounts
-  const leavesOut = totals.roi !== null
-    && (totals.paidInvestmentCents !== totals.investmentCents || totals.paidRevenueCents !== totals.revenueCents)
+  const [isSpendOpen, setIsSpendOpen] = useState(false)
+  const spend = clinicId && period && { clinicId, period, onSpendChanged }
+  const linkButton = spend && (
+    <CampaignSpendButton onClick={() => setIsSpendOpen(true)}>{t('linkToCampaign')}</CampaignSpendButton>
+  )
 
   const roiText = (roi: number | null, digits = 0) =>
     roi === null ? t('noInvestmentBasis') : formatPercent(roi, digits)
+  const totalNote = () => {
+    if (withoutCampaignCents > 0) {
+      return t(totals.roi === null ? 'unknownReturn' : 'allTheMoney', {
+        investment: format(totals.investmentCents),
+        revenue: format(totals.revenueCents),
+        withoutCampaign: format(withoutCampaignCents),
+      })
+    }
+    // The return leaves out what a free campaign brought, so it says its two amounts
+    return totals.roi !== null && totals.paidRevenueCents !== totals.revenueCents && t('paidCampaignsOnly', {
+      investment: format(totals.paidInvestmentCents),
+      revenue: format(totals.paidRevenueCents),
+    })
+  }
   const roiBadge = (roi: number | null) => (
     <Badge variant="outline" className={cn('whitespace-normal tabular-nums', BADGE_TONES[roiTone(roi)])}>
       {roiText(roi)}
@@ -75,12 +102,9 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
               {
                 icon: TrendingUp,
                 label: t('totalROI'),
-                value: roiText(totals.roi, 1),
+                value: totals.roi === null && withoutCampaignCents > 0 ? t('notKnownYet') : roiText(totals.roi, 1),
                 tone: roiTone(totals.roi),
-                note: leavesOut && t('paidCampaignsOnly', {
-                  investment: format(totals.paidInvestmentCents),
-                  revenue: format(totals.paidRevenueCents),
-                }),
+                note: totalNote(),
               },
             ].map(({ icon: Icon, label, value, tone, note }) => (
               <div key={label} className="min-w-0">
@@ -131,7 +155,12 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
                   <TableRow>
                     <TableCell className="font-medium">{t('withoutCampaign')}</TableCell>
                     <TableCell className="text-right tabular-nums">{format(withoutCampaignCents)}</TableCell>
-                    <TableCell colSpan={4} className="text-xs text-muted-foreground">{t('withoutCampaignHint')}</TableCell>
+                    <TableCell colSpan={4} className="text-xs text-muted-foreground">
+                      <div className="flex items-center justify-between gap-3">
+                        {t('withoutCampaignHint')}
+                        {linkButton}
+                      </div>
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -180,13 +209,21 @@ export function MarketingROITable({ campaigns, withoutCampaignCents = 0, isNew =
                   <dd className="font-medium tabular-nums"><FitAmount amount={format(withoutCampaignCents)} /></dd>
                 </dl>
                 <p className="text-muted-foreground">{t('withoutCampaignHint')}</p>
+                {linkButton}
               </li>
             )}
           </ul>
 
+          {spend && totals.investmentCents > 0 && (
+            <CampaignSpendButton variant="ghost" className="text-muted-foreground" onClick={() => setIsSpendOpen(true)}>
+              {t('reviewSpend')}
+            </CampaignSpendButton>
+          )}
+
           <CampaignInsights campaigns={campaigns} />
         </CardContent>
       )}
+      {spend && <CampaignSpendDialog open={isSpendOpen} onOpenChange={setIsSpendOpen} {...spend} />}
     </Card>
   )
 }

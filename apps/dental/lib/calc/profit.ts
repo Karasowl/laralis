@@ -58,3 +58,47 @@ export function calculateProfit(input: ProfitInput): ProfitBreakdown {
     net_margin_pct: realMarginPct,
   }
 }
+
+/**
+ * What the profit would be once the appointments that went by are marked as done and the lab and
+ * the specialists are in the expenses. It is an estimate: only the clinic knows if both happened.
+ */
+export function estimateCompleteProfitCents(
+  realProfitCents: number,
+  pending: { collectedCents: number; missingExpensesCents: number }
+): number {
+  return realProfitCents + pending.collectedCents - pending.missingExpensesCents
+}
+
+export interface ProfitBridge {
+  /** What the treatments left, with the costs that each one should have. */
+  treatments_profit_cents: number
+  /** Materials, outside work and chair time of those treatments. */
+  calculated_costs_cents: number
+  /**
+   * Calculated costs minus registered expenses. Positive: the treatments take away costs that are
+   * not in the expenses. Negative: the clinic spent on more than its treatments.
+   */
+  unregistered_cents: number
+  /** Billed and not collected yet, so it is only in the profit of the treatments. */
+  receivable_cents: number
+  real_profit_cents: number
+}
+
+/** Steps from what the treatments left to the real profit. They always add up. */
+export function bridgeToRealProfit(input: {
+  treatmentsProfitCents: number
+  billedCents: number
+  collectedCents: number
+  expensesCents: number
+}): ProfitBridge {
+  const calculatedCosts = input.billedCents - input.treatmentsProfitCents
+
+  return {
+    treatments_profit_cents: input.treatmentsProfitCents,
+    calculated_costs_cents: calculatedCosts,
+    unregistered_cents: calculatedCosts - input.expensesCents,
+    receivable_cents: input.billedCents - input.collectedCents,
+    real_profit_cents: input.collectedCents - input.expensesCents,
+  }
+}

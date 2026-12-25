@@ -2,6 +2,11 @@
 
 ## En Progreso
 
+- [ ] TASK-20261225-clear-panel - Que el panel conteste cuánto se ganó y si la publicidad sirvió
+  - **Priority**: P1 | **Estimate**: M | **Area**: calc/ui/data
+  - **Status**: construido en `feat/clear-earnings` (0.10.0). Falta que Ismael lo vea y decida publicarlo.
+  - Ver: `docs/devlog/2026-12-25-clear-panel.md`
+
 - [x] TASK-20261225-old-backups - Borrar cada noche los respaldos de más de 30 días ✅ COMPLETADO 2026-12-25
   - **Priority**: P2 | **Estimate**: XS | **Area**: data
   - **Status**: Ismael aceptó borrar los que se habían juntado y dejar activado el borrado. Sale en la 0.9.1. Primero se guardan los respaldos del día de todas las clínicas, y una clínica sin el suyo conserva los viejos.

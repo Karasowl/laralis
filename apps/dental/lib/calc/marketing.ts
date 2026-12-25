@@ -11,6 +11,7 @@
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
 import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { ALL_TIME_START } from './period'
 
 /**
  * Calcula el CAC (Costo de Adquisición por Cliente)
@@ -180,42 +181,50 @@ export function getLTVCACRatioQuality(ratio: number): {
   }
 }
 
-/**
- * Calcula el CAC objetivo basado en LTV deseado y ratio target
- *
- * @param desiredLTVCents - LTV objetivo en centavos
- * @param targetRatio - Ratio LTV/CAC objetivo (default: 3)
- * @returns CAC objetivo en centavos
- *
- * @example
- * calculateTargetCAC(200000, 3) // $2,000 / 3
- * // returns 66667 (≈ $667 CAC objetivo)
- */
-export function calculateTargetCAC(
-  desiredLTVCents: number,
-  targetRatio: number = 3
-): number {
-  if (targetRatio <= 0) return 0
-  if (desiredLTVCents < 0) return 0
-
-  return Math.round(desiredLTVCents / targetRatio)
-}
-
-/** From this percentage over the target, the cost of a new patient deserves a warning. */
-export const CAC_WARNING_PERCENT = 10
-
-export interface TargetCACComparison {
-  /** Whole percentage over the target, negative when it costs less. */
+export interface AverageCACComparison {
+  /** Whole percentage of difference, always positive. */
   percent: number
-  level: 'within' | 'near' | 'above'
+  level: 'cheaper' | 'same' | 'pricier'
 }
 
-/** How far a new patient is from the target cost. Null when one of the two is not known. */
-export function compareWithTargetCAC(cacCents: number | null, targetCents: number): TargetCACComparison | null {
-  if (cacCents === null || targetCents <= 0) return null
-  // Rounded like the text, so the percentage that is read and the warning always agree
-  const percent = calculatePercentageChange(cacCents, targetCents, 0) || 0
-  return { percent, level: percent >= CAC_WARNING_PERCENT ? 'above' : percent > 0 ? 'near' : 'within' }
+/** How a new patient of the period compares with what one has cost on average. Null when one of the two is not known. */
+export function compareWithAverageCAC(cacCents: number | null, averageCents: number): AverageCACComparison | null {
+  if (cacCents === null || averageCents <= 0) return null
+  // Rounded like the text, so the percentage that is read and the words always agree
+  const change = calculatePercentageChange(cacCents, averageCents, 0) || 0
+  return { percent: Math.abs(change), level: change > 0 ? 'pricier' : change < 0 ? 'cheaper' : 'same' }
+}
+
+type DatedExpense = { expense_date?: string | null; amount_cents?: number | null }
+
+const monthOf = (date: string | null | undefined) => String(date || '').slice(0, 7)
+
+/**
+ * Months (YYYY-MM) with advertising written down. Who came in the others looks free, because nobody
+ * advertised or nobody wrote it, and would make every month with ads look expensive.
+ */
+export function advertisedMonths(expenses: DatedExpense[]): Set<string> {
+  return new Set(expenses
+    .filter(expense => Number(expense.amount_cents) > 0 && String(expense.expense_date || '') >= ALL_TIME_START)
+    .map(expense => monthOf(expense.expense_date)))
+}
+
+/** With fewer, one person more or less turns the average around. */
+const MIN_PATIENTS_FOR_AVERAGE = 5
+
+/**
+ * Whether a period can be compared with the average: enough patients came before it in months with
+ * advertising, and so did all of its own.
+ */
+export function hasCACHistory(
+  expenses: DatedExpense[],
+  firstVisitDates: Iterable<string>,
+  period: { from: string; to: string }
+): boolean {
+  const months = advertisedMonths(expenses)
+  const visits = Array.from(firstVisitDates)
+  return visits.filter(date => date < period.from && months.has(monthOf(date))).length >= MIN_PATIENTS_FOR_AVERAGE
+    && visits.every(date => date < period.from || date > period.to || months.has(monthOf(date)))
 }
 
 /**

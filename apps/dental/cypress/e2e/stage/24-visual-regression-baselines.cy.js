@@ -36,7 +36,7 @@ describe('Stage visual regression baselines', () => {
         '[data-testid="channel-roi-chart"] .recharts-wrapper',
         '[data-testid="cac-trend-chart"] .recharts-wrapper',
       ],
-      waitForText: 'Inversi.n Total|Total Investment|Ingresos Generados|Generated Revenue',
+      waitForText: 'Qu. dej. cada campa.a|What each campaign brought',
       // This tab counts up to today, and the campaign of the fake clinic is paid on May 5
       frozenNow: '2026-05-28T18:00:00.000Z',
       baselineName: 'dashboard-marketing-desktop-dark',
