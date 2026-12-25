@@ -14,13 +14,11 @@ import { costPerNewPatient } from './marketing-view'
 
 interface MarketingMetricsProps {
   data: MarketingMetricsData
-  /** Pesos that the campaigns brought for each peso spent, null without spending and undefined when unknown. */
-  roas?: number | null
 }
 
 const RATIO_TONES: Record<string, Tone> = { excellent: 'good', good: 'info', acceptable: 'warning', critical: 'bad' }
 
-export const MARKETING_GRID = 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5'
+export const MARKETING_GRID = 'grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4'
 
 function Metric({ icon: Icon, color, label, help, value, badge, note }: {
   icon: LucideIcon
@@ -53,7 +51,7 @@ function Metric({ icon: Icon, color, label, help, value, badge, note }: {
   )
 }
 
-export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
+export function MarketingMetrics({ data }: MarketingMetricsProps) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
   const { format } = usePanelCurrency()
@@ -66,8 +64,6 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
   const quality = metrics.ltvCacRatio.quality.label
   // Without leads the route sends another number: patients seen out of every one registered
   const conversion = rawData.conversionSource === 'leads' ? metrics.conversionRate.value : null
-  const hasRoas = roas !== null && roas !== undefined
-  const roasTone: Tone = !hasRoas ? 'neutral' : roas >= 4 ? 'good' : roas >= 2 ? 'info' : 'warning'
 
   return (
     <div className={MARKETING_GRID}>
@@ -92,7 +88,7 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
         color="bg-purple-600"
         label={t('ltv_cac_ratio')}
         help={t('ratio_tooltip')}
-        value={hasRatio ? `${metrics.ltvCacRatio.value.toFixed(1)}x` : tCommon('notAvailable')}
+        value={hasRatio ? t('times', { value: metrics.ltvCacRatio.value.toFixed(1) }) : tCommon('notAvailable')}
         badge={hasRatio && RATIO_TONES[quality] ? { label: t(quality), tone: RATIO_TONES[quality] } : undefined}
         note={hasRatio && RATIO_TONES[quality] ? t(`ratio_${quality}_desc`) : t('ratio_no_data')}
       />
@@ -108,23 +104,6 @@ export function MarketingMetrics({ data, roas }: MarketingMetricsProps) {
             ? { label: t('high'), tone: 'good' }
             : conversion >= 8 ? { label: t('average'), tone: 'info' } : { label: t('low'), tone: 'warning' }}
         note={conversion === null ? t('conversion_no_leads') : t('conversion_description')}
-      />
-      <Metric
-        icon={TrendingUp}
-        color="bg-indigo-600"
-        label={t('roas')}
-        help={
-          <div className="space-y-2">
-            <p>{t('roas_tooltip')}</p>
-            <p className="text-xs text-muted-foreground">{t('ltv_cac_vs_roas')}</p>
-          </div>
-        }
-        value={hasRoas ? `${roas.toFixed(1)}x` : tCommon('notAvailable')}
-        badge={hasRoas ? {
-          label: t(roasTone === 'good' ? 'roas_excellent' : roasTone === 'info' ? 'roas_good' : 'roas_needs_improvement'),
-          tone: roasTone,
-        } : undefined}
-        note={hasRoas ? t('roas_benchmark') : roas === null ? t('roas_no_spend') : undefined}
       />
     </div>
   )

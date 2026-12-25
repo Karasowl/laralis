@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAcquisitionView,
   buildCacView,
+  cacChartTop,
   campaignsOfPeriod,
   compareCampaigns,
   isLonePoint,
@@ -166,6 +167,15 @@ describe('isLonePoint', () => {
     const alone = months.filter((_, index) => isLonePoint(months, index))
 
     expect(alone.map((month) => month.cacCents)).toEqual([300, 200, 250])
+  })
+})
+
+describe('cacChartTop', () => {
+  const points = [300_00, null, 120_00].map((cacCents) => ({ label: '', cacCents }))
+
+  it('goes over the most expensive point and over the average, whichever is higher', () => {
+    expect(cacChartTop(points, 190_00)).toBe(345_00)
+    expect(cacChartTop(points, 400_00)).toBe(460_00)
   })
 })
 

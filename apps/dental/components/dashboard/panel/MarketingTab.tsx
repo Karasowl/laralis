@@ -9,8 +9,8 @@ import type { MarketingMetrics as MarketingMetricsData } from '@/hooks/use-marke
 import type { NewPatientGrowth } from '@/lib/calc/acquisition-trend'
 import type { Granularity } from '@/lib/calc/buckets'
 import { totalCampaigns } from '@/lib/calc/channel-roi'
-import { calculateTargetCAC } from '@/lib/calc/marketing'
 import { AcquisitionTrendsChart } from '../marketing/AcquisitionTrendsChart'
+import { AdVerdictCard } from '../marketing/AdVerdictCard'
 import { CACTrendChart } from '../marketing/CACTrendChart'
 import { ChannelROIChart } from '../marketing/ChannelROIChart'
 import { MARKETING_GRID, MarketingMetrics } from '../marketing/MarketingMetrics'
@@ -34,7 +34,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
   const { allTime } = range
   const query = `clinicId=${clinicId}&startDate=${from}&endDate=${to}`
   const metrics = usePanelQuery<MarketingMetricsData>(`/api/analytics/marketing-metrics?${query}`)
-  // One answer for the table, the chart and the return of the cards, so they cannot disagree
+  // One answer for the verdict, the table and the chart, so they cannot disagree
   const campaigns = usePanelQuery<CampaignROIResponse>(`/api/marketing/campaigns/roi?${query}&includeArchived=true`)
   const cac = usePanelQuery<CACTrendData & { granularity?: Granularity }>(`/api/analytics/cac-trend?${query}`)
   // It stops at today by itself, and needs the whole period to find the one before
@@ -66,22 +66,43 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
     return <PanelError onRetry={() => all.forEach((item) => item.retry())} />
   }
 
+  /** Asks again for what a change in the spending moves, with the numbers on screen meanwhile. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- waits for the button of the table
+  const refreshSpend = () => Promise.all([metrics, campaigns, cac].map((item) => item.refresh()))
+
   const shown = campaignsOfPeriod(campaigns.data?.data ?? [])
   const isNew = campaigns.data?.data.length === 0
-  const roas = campaigns.data ? totalCampaigns(shown).roas : undefined
+  const isOpen = to !== range.to
+  const totals = totalCampaigns(shown, campaigns.data?.summary.withoutCampaignCents)
 
   return (
     <>
-      {metrics.loading || campaigns.loading ? (
-        <div className={MARKETING_GRID}>
-          {[1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className="h-40 sm:h-44" />)}
-        </div>
-      ) : (
-        <PanelBlock query={metrics} skeleton={null}>
-          {(data) => <MarketingMetrics data={data} roas={roas} />}
-        </PanelBlock>
+      {campaigns.loading || metrics.loading ? <Skeleton className="h-[28rem] sm:h-80" /> : campaigns.data && (
+        // When the campaigns fail, the table below says so and has the button to try again
+        <AdVerdictCard
+          results={{
+            spendCents: totals.investmentCents,
+            revenueCents: totals.revenueCents,
+            campaignPatients: campaigns.data.summary.totalPatientsCount,
+            newPatients: metrics.data?.rawData.newPatientsCount ?? 0,
+            hasCampaigns: !isNew,
+          }}
+          isOpen={isOpen}
+        />
       )}
 
+      <PanelBlock
+        query={metrics}
+        skeleton={
+          <div className={MARKETING_GRID}>
+            {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-44" />)}
+          </div>
+        }
+      >
+        {(data) => <MarketingMetrics data={data} />}
+      </PanelBlock>
+
+      {/* To link spending from the table: clinicId, period={{ from, to }} and onSpendChanged={refreshSpend} */}
       <PanelBlock query={campaigns} skeleton={<Skeleton className="h-96" />}>
         {({ summary }) => (
           <MarketingROITable campaigns={shown} withoutCampaignCents={summary.withoutCampaignCents} isNew={isNew} />
@@ -90,7 +111,7 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
 
       <PanelBlock query={acquisition} skeleton={<Skeleton className="h-96" />}>
         {({ growth }) => view.acquisition && (
-          <AcquisitionTrendsChart view={view.acquisition} growth={growth} isOpen={to !== range.to} />
+          <AcquisitionTrendsChart view={view.acquisition} growth={growth} isOpen={isOpen} />
         )}
       </PanelBlock>
 
@@ -99,11 +120,11 @@ export function MarketingTab({ clinicId, range }: PeriodTabProps) {
         {campaigns.data && <ChannelROIChart campaigns={shown} isNew={isNew} />}
         {cac.data && metrics.loading ? <Skeleton className="h-[480px]" /> : (
           <PanelBlock query={cac} skeleton={<Skeleton className="h-[480px]" />}>
-            {() => view.cac && (
+            {({ summary }) => view.cac && (
               <CACTrendChart
                 view={view.cac}
-                targetCents={metrics.data ? calculateTargetCAC(metrics.data.metrics.ltv.cents) : 0}
-                isOpen={to !== range.to}
+                averageCents={summary.hasHistory ? summary.averageCACCents : 0}
+                isOpen={isOpen}
               />
             )}
           </PanelBlock>
