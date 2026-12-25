@@ -22,7 +22,7 @@ const patient = {
 }
 const campaign = { id: 'c1', clinic_id: 'a', name: 'Primavera', platform_id: 'f1', budget_cents: 500000, notes: 'Folletos' }
 const platform = { id: 'f1', name: 'facebook', display_name: 'Facebook', entity_type: 'marketing_platform', is_system: true }
-const activity = { treatments: 3, visits: 2, spent_cents: 90000, balance_cents: 30000, booked_cents: 200000 }
+const activity = { treatments: 3, visits: 2, spent_cents: 90000, paid_cents: 60000, balance_cents: 30000, booked_cents: 200000 }
 
 const patients = {
   'from a campaign': { ...patient, acquisition_type: 'campaign', campaign_id: 'c1', campaign },

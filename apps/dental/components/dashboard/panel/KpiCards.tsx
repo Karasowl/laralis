@@ -81,7 +81,6 @@ interface KpiCardsProps {
 export function KpiCards({ range, numbers, comparedNumbers, comparison, period, above }: KpiCardsProps) {
   const locale = useLocale()
   const t = useTranslations('dashboard')
-  const tNav = useTranslations('navigation')
   const tPeriod = useTranslations('dashboardComponents.periodMetrics')
   const { format } = usePanelCurrency()
 
@@ -133,13 +132,13 @@ export function KpiCards({ range, numbers, comparedNumbers, comparison, period, 
         />
         <Kpi
           {...shared}
-          title={tNav('treatments')}
+          title={tPeriod('treatmentsDone')}
           icon={Activity}
           color="text-purple-600"
           current={numbers.treatments}
           compared={[current.treatments, previous.treatments]}
-          read={(data) => data.treatments.total}
-          note={(data) => tPeriod('completed', { count: data.treatments.completed })}
+          read={(data) => data.treatments.completed}
+          note={(data) => (data.treatments.pending > 0 ? tPeriod('treatmentsOpen', { count: data.treatments.pending }) : '')}
         />
       </div>
     </>

@@ -62,8 +62,8 @@ describe('useEquilibrium', () => {
       remainingWorkingDays: 7,
       // The days before it opened were not days to reach the goal
       totalWorkDaysInPeriod: 11,
-      // 2,400,000 of goal - 800,000, at 200,000 a day
-      daysToBreakEven: 8,
+      // 2,000,000 of goal - 800,000, at 200,000 a day
+      daysToBreakEven: 6,
     })
   })
 
@@ -75,8 +75,8 @@ describe('useEquilibrium', () => {
     const { result } = renderHook(() => useEquilibrium(december))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    // 500,000 to go at 100,000 a day
-    expect(result.current.data).toMatchObject({ actualDaysWorked: 19, daysToBreakEven: 5 })
+    // 100,000 to go at 100,000 a day
+    expect(result.current.data).toMatchObject({ actualDaysWorked: 19, daysToBreakEven: 1 })
   })
 
   it('uses the month of the clinic in a device with another time zone', async () => {
@@ -99,10 +99,10 @@ describe('useEquilibrium', () => {
     await waitFor(() => expect(page.result.current.loading || dashboard.result.current.loading).toBe(false))
 
     expect(page.result.current.data.monthlyTargetCents).toBe(5000000)
-    expect(dashboard.result.current.data?.monthlyTargetCents).toBe(2400000)
+    expect(dashboard.result.current.data?.monthlyTargetCents).toBe(2000000)
 
     act(() => page.result.current.simulate({ manualMonthlyTargetPesos: null }))
-    expect(page.result.current.data.monthlyTargetCents).toBe(2400000)
+    expect(page.result.current.data.monthlyTargetCents).toBe(2000000)
     act(() => page.result.current.resetSimulation())
     expect(page.result.current.data.monthlyTargetCents).toBe(5000000)
   })

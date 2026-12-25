@@ -143,6 +143,9 @@ export default function ExpensesPage() {
   )), [expenses, search, getCategoryLabel, getSubcategoryLabel])
   const isSearching = Boolean(search.trim())
   const isNarrowed = isSearching || Object.keys(filters).length > 0
+  // The dates change the plan too, but nothing else does
+  const { start_date, end_date, ...otherFilters } = filters
+  const isPartial = isSearching || Object.keys(otherFilters).length > 0
   // The server knows the filters but not the search, which only happens here
   const charts = useMemo(
     () => (stats && isSearching ? expenseTotals(shownExpenses) : stats),
@@ -210,6 +213,9 @@ export default function ExpensesPage() {
           listFailed={listFailed}
           stats={stats}
           statsLoading={statsLoading}
+          dates={{ start_date, end_date }}
+          isPartial={isPartial}
+          canSeeFixedCosts={allowed('fixed_costs.view')}
         />
 
         <ExpenseSmartFilters
@@ -221,6 +227,20 @@ export default function ExpensesPage() {
         />
 
         {outdated && <LoadFailedLine title={t('messages.outdated')} onRetry={refresh} />}
+
+        {/* Where the money goes comes before the list, which can take many pages */}
+        {charts && charts.by_category.length > 0 && (
+          <ExpenseCharts
+            categoryBreakdown={charts.by_category}
+            monthlyBreakdown={charts.by_month}
+            getCategoryLabel={getCategoryLabel}
+            t={t}
+          />
+        )}
+        {statsLoading && <Skeleton className="h-64 w-full rounded-xl" />}
+        {!permissionsLoading && !listFailed && (statsFailed || alertsFailed) && (
+          <LoadFailed title={t('messages.chartsLoadError')} onRetry={refresh} />
+        )}
 
         {/* The server also refuses who has no access, and that is only known once the permissions arrive */}
         {listFailed && !permissionsLoading ? (
@@ -253,19 +273,8 @@ export default function ExpensesPage() {
           </Card>
         )}
 
-        {charts && (
-          <ExpenseCharts
-            categoryBreakdown={charts.by_category}
-            monthlyBreakdown={charts.by_month}
-            getCategoryLabel={getCategoryLabel}
-            t={t}
-          />
-        )}
-        {alerts && <ExpenseAlertsCard alerts={alerts} t={t} />}
-        {(statsLoading || alertsLoading) && <Skeleton className="h-64 w-full rounded-xl" />}
-        {!permissionsLoading && !listFailed && (statsFailed || alertsFailed) && (
-          <LoadFailed title={t('messages.chartsLoadError')} onRetry={refresh} />
-        )}
+        {alerts && <ExpenseAlertsCard alerts={alerts} canSeeSupplies={allowed('supplies.view')} t={t} />}
+        {alertsLoading && <Skeleton className="h-64 w-full rounded-xl" />}
 
         {canCreate && (
           <FormModal

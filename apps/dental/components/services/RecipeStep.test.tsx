@@ -11,23 +11,23 @@ describe('RecipeStep', () => {
   it('takes fractions of a portion and points at the quantity that is empty or zero', async () => {
     setup()
     await fillBasics()
-    type('Cantidad de Anestesia lidocaína', '0.25')
-    type('Cantidad de Guantes', '2')
-    type('Cantidad de Guantes', '')
+    type('Porciones que usas de Anestesia lidocaína', '0.25')
+    type('Porciones que usas de Guantes', '2')
+    type('Porciones que usas de Guantes', '')
     // The wrong one is out of sight
     type('Insumos del Servicio', 'anestesia LIDOCAINA')
-    expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull()
+    expect(screen.queryByLabelText('Porciones que usas de Guantes')).toBeNull()
 
     press('Siguiente')
     expect(await screen.findByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Cantidad de Guantes'))
+    expect(document.activeElement).toBe(screen.getByLabelText('Porciones que usas de Guantes'))
     expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
 
-    type('Cantidad de Guantes', '0')
+    type('Porciones que usas de Guantes', '0')
     press('Siguiente')
     expect(screen.getByText(/Escribe una cantidad mayor que cero/)).toBeTruthy()
 
-    press('Quitar Guantes de la receta')
+    press('Quitar Guantes de este servicio')
     expect(screen.queryByText(/Escribe una cantidad mayor que cero/)).toBeNull()
     expect(screen.getByText('$5.75')).toBeTruthy()
     press('Siguiente')
@@ -39,7 +39,7 @@ describe('RecipeStep', () => {
     setup()
     await fillBasics()
     expect(requests.find(({ url }) => url.startsWith('/api/supplies'))?.url).toBe('/api/supplies')
-    expect(screen.getAllByLabelText('Cantidad de Guantes')).toHaveLength(2)
+    expect(screen.getAllByLabelText('Porciones que usas de Guantes')).toHaveLength(2)
     expect(screen.getByText('Costo por porción: $2.50')).toBeTruthy()
   })
 
@@ -52,14 +52,14 @@ describe('RecipeStep', () => {
 
     api['GET /api/supplies'] = { body: { data: SUPPLIES } }
     press('Intentar de nuevo')
-    expect(await screen.findByLabelText('Cantidad de Guantes')).toBeTruthy()
+    expect(await screen.findByLabelText('Porciones que usas de Guantes')).toBeTruthy()
   })
 
   it('asks before deleting a supply of the clinic, and says why it could not', async () => {
     api['DELETE /api/supplies/gloves'] = { status: 409, body: { message: 'No se puede eliminar porque lo usa el servicio Limpieza.' } }
     setup()
     await fillBasics()
-    type('Cantidad de Guantes', '2')
+    type('Porciones que usas de Guantes', '2')
     press('Eliminar Guantes de los insumos de la clínica')
     expect(screen.getByText(/Se eliminará «Guantes»/)).toBeTruthy()
     press('Cancelar')
@@ -73,7 +73,7 @@ describe('RecipeStep', () => {
 
     api['DELETE /api/supplies/gloves'] = { body: { data: null } }
     press('Eliminar')
-    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Guantes')).toBeNull())
+    await waitFor(() => expect(screen.queryByLabelText('Porciones que usas de Guantes')).toBeNull())
     expect(screen.getByText('$0.00')).toBeTruthy()
   })
 
@@ -92,7 +92,7 @@ describe('RecipeStep', () => {
     writeSupply()
     press('Agregar')
 
-    expect(await screen.findByText('«Eyector» se agregó a la receta.')).toBeTruthy()
+    expect(await screen.findByText('«Eyector» se agregó a este servicio.')).toBeTruthy()
     expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
       name: 'Eyector',
       category: 'insumo',
@@ -100,7 +100,7 @@ describe('RecipeStep', () => {
       price_pesos: 1234.5,
       portions: 100,
     })
-    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
+    expect((screen.getByLabelText('Porciones que usas de Eyector') as HTMLInputElement).value).toBe('1')
     expect(screen.getByText('$12.35')).toBeTruthy()
     // Ready for the next one
     expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('')
@@ -122,7 +122,7 @@ describe('RecipeStep', () => {
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
 
     api['POST /api/supplies'] = { status: 500, body: { error: 'Convex exploded' } }
-    type('Porciones por presentación', '40')
+    type('¿Para cuántas porciones alcanza?', '40')
     press('Agregar')
     expect(await screen.findByText('Error al guardar el insumo')).toBeTruthy()
     expect((screen.getByLabelText('Nombre del Insumo') as HTMLInputElement).value).toBe('Eyector')
@@ -136,7 +136,7 @@ describe('RecipeStep', () => {
 
     expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
-    expect((screen.getByLabelText('Cantidad de Anestesia lidocaína') as HTMLInputElement).value).toBe('1')
+    expect((screen.getByLabelText('Porciones que usas de Anestesia lidocaína') as HTMLInputElement).value).toBe('1')
     expect(screen.getByText('$23.00')).toBeTruthy()
   })
 
@@ -152,7 +152,7 @@ describe('RecipeStep', () => {
     api['GET /api/supplies'] = { body: { data: [...SUPPLIES, { id: 'ejector', name: 'Eyector', price_cents: 123450, portions: 100 }] } }
     press('Agregar')
     expect(await screen.findByText(/ya estaba en tus insumos/)).toBeTruthy()
-    expect((screen.getByLabelText('Cantidad de Eyector') as HTMLInputElement).value).toBe('1')
+    expect((screen.getByLabelText('Porciones que usas de Eyector') as HTMLInputElement).value).toBe('1')
     expect(screen.getByText('$12.35')).toBeTruthy()
   })
 
@@ -161,7 +161,7 @@ describe('RecipeStep', () => {
     await fillBasics()
     writeSupply()
     press('Siguiente')
-    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    expect(await screen.findByText(/Este insumo todavía no está en el servicio/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
 
     // Going back does not lose it either
@@ -181,14 +181,14 @@ describe('RecipeStep', () => {
     await fillBasics()
     writeSupply()
     press('Siguiente')
-    expect(await screen.findByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    expect(await screen.findByText(/Este insumo todavía no está en el servicio/)).toBeTruthy()
     press('Agregar')
     expect(await screen.findByText(/No hay conexión/)).toBeTruthy()
 
     // What went wrong is no longer true of what is written now
     writeSupply({ name: 'Eyector desechable' })
     expect(screen.queryByText(/No hay conexión/)).toBeNull()
-    expect(screen.getByText(/Este insumo todavía no está en la receta/)).toBeTruthy()
+    expect(screen.getByText(/Este insumo todavía no está en el servicio/)).toBeTruthy()
   })
 
   it('keeps the place of the keyboard when a button goes away with what it did', async () => {
@@ -206,17 +206,17 @@ describe('RecipeStep', () => {
     await screen.findByText('No se pudieron cargar los insumos')
     api['GET /api/supplies'] = { body: { data: SUPPLIES } }
     pressWithKeyboard('Intentar de nuevo')
-    const gloves = await screen.findByLabelText('Cantidad de Guantes')
+    const gloves = await screen.findByLabelText('Porciones que usas de Guantes')
     expect(place().contains(gloves)).toBe(true)
     expect(place().contains(screen.getByLabelText('Insumos del Servicio'))).toBe(false)
 
-    type('Cantidad de Guantes', '2')
-    pressWithKeyboard('Quitar Guantes de la receta')
+    type('Porciones que usas de Guantes', '2')
+    pressWithKeyboard('Quitar Guantes de este servicio')
     expect(place()).toBe(gloves.closest('li'))
 
     pressWithKeyboard('Eliminar Anestesia lidocaína de los insumos de la clínica')
     pressWithKeyboard('Eliminar')
-    await waitFor(() => expect(screen.queryByLabelText('Cantidad de Anestesia lidocaína')).toBeNull())
+    await waitFor(() => expect(screen.queryByLabelText('Porciones que usas de Anestesia lidocaína')).toBeNull())
     expect(place()).toBe(gloves.closest('li'))
   })
 })

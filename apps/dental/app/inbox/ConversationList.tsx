@@ -55,7 +55,7 @@ export function ConversationList({ conversations, openId, onOpen, onRetry, searc
           type="search"
           value={search}
           onChange={(event) => onSearch(event.target.value)}
-          placeholder={t('search.placeholder')}
+          placeholder={t('search.short')}
           aria-label={t('search.placeholder')}
           className="pl-9"
         />

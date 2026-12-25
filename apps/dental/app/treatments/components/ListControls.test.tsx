@@ -1,10 +1,28 @@
 import type { ComponentProps } from 'react'
 import { act, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { translatePage } from '@/lib/patients/translated-page'
-import { PatientBanner } from './ListControls'
+import { PatientBanner, TreatmentTabs } from './ListControls'
+
+let requests: object[] | undefined
+vi.mock('../calendar/use-booking-requests', () => ({ useBookingRequests: () => ({ requests }) }))
 
 const patient = { id: 'p1', first_name: 'Ana', last_name: 'Prueba' }
+
+// Nobody finds the requests of the public page if the way to the calendar does not say that they are there
+it.each([
+  ['nobody waits', [], 'treatments.views.calendar'],
+  ['they are still loading', undefined, 'treatments.views.calendar'],
+  ['somebody waits for an answer', [{}, {}, {}], 'treatments.views.calendarWaiting'],
+])('says on the way to the calendar when %s', (_name, waiting, says) => {
+  requests = waiting
+  render(<TreatmentTabs type="all" onTypeChange={vi.fn()} />)
+
+  expect(screen.getByRole('link').textContent).toBe(says)
+  expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
+    'treatments.tabs.all', 'treatments.tabs.appointments', 'treatments.tabs.treatments',
+  ])
+})
 
 describe('the treatments of one patient', () => {
   it('says whose they are and how many', () => {

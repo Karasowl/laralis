@@ -14,8 +14,8 @@ function CategoryBadge({ category }: { category: ServiceCategory }) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { icon: Icon, badge } = CATEGORY_STYLES[category]
   return (
-    <Badge variant="outline" className={cn('mt-1 gap-1 text-xs', badge)}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
+    <Badge variant="outline" className={cn('mt-1 gap-1 whitespace-normal text-xs', badge)}>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       {t(`category.${category}`)}
     </Badge>
   )
@@ -93,7 +93,7 @@ export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) 
   )
 }
 
-/** Services by what each treatment leaves, which is where the hidden gems show up. */
+/** Services by what each treatment leaves, which is where the ones that are done little show up. */
 export function ServicesByUnitProfit({ services }: { services: ServiceROI[] }) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { format } = usePanelCurrency()

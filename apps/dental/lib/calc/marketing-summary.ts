@@ -57,11 +57,11 @@ export interface MarketingSummary {
   totalPatients: number
   /** Patients treated in the period. */
   convertedPatients: number
-  /** Income of the whole clinic in the period. */
+  /** Price of what the whole clinic did in the period, paid or not. */
   totalRevenueCents: number
   /** Income collected in the period from the patients of a campaign. */
   campaignRevenueCents: number
-  /** Income and patients since the first day of the clinic. */
+  /** What the patients paid since the first day of the clinic, and how many they are. */
   lifetimeRevenueCents: number
   lifetimePatients: number
 }
@@ -113,7 +113,7 @@ export function summarizeMarketing(input: MarketingSummaryInput): MarketingSumma
     campaignRevenueCents: sum(completedInPeriod
       .filter(treatment => campaignPatients.has(String(treatment.patient_id)))
       .map(collectedRevenueCents)),
-    lifetimeRevenueCents: sum(completed.map(completedBilledRevenueCents)),
+    lifetimeRevenueCents: sum(completed.map(collectedRevenueCents)),
     lifetimePatients: treatedPatients.size,
   }
 }

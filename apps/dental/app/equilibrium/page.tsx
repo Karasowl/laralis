@@ -97,9 +97,11 @@ interface EquilibriumContentProps {
   clinicId: string
   /** Without this permission the screen shows the costs and the goal, and leaves the progress out. */
   canSeeIncome: boolean
+  canSeeServices: boolean
+  canEditGoal: boolean
 }
 
-function EquilibriumContent({ clinicId, canSeeIncome }: EquilibriumContentProps) {
+function EquilibriumContent({ clinicId, canSeeIncome, canSeeServices, canEditGoal }: EquilibriumContentProps) {
   const t = useTranslations('equilibrium')
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format } = usePanelCurrency()
@@ -164,7 +166,7 @@ function EquilibriumContent({ clinicId, canSeeIncome }: EquilibriumContentProps)
     setDraft(null)
     toast.success(t(next ? 'simulation.applied' : 'simulation.restored'), {
       description: simulated.status === 'unreachable'
-        ? t('sections.unreachable')
+        ? t('sections.materialsTakeAll')
         : t('simulation.appliedSummary', {
             breakEven: format(simulated.breakEvenRevenueCents),
             target: format(simulated.monthlyTargetCents),
@@ -194,9 +196,29 @@ function EquilibriumContent({ clinicId, canSeeIncome }: EquilibriumContentProps)
       )}
 
       <FinancialBase
-        fixedCostsCents={numbers.fixedCostsCents}
+        numbers={numbers}
         breakEvenRevenueCents={result.breakEvenRevenueCents}
+        variableCostPercentage={scenario.variableCostPercentage}
         status={result.status}
+        canSeeServices={canSeeServices}
+      />
+
+      {income.data && (
+        <ProgressSection
+          currentRevenueCents={currentRevenueCents}
+          result={result}
+          canSeeServices={canSeeServices}
+        />
+      )}
+
+      <MonthlyGoalSection
+        clinicId={clinicId}
+        numbers={numbers}
+        scenario={scenario}
+        result={result}
+        goalCents={goalCents}
+        onGoalSaved={canEditGoal ? breakEven.setGoalCents : undefined}
+        isSimulated={simulation !== null}
       />
 
       <ContributionAnalysis
@@ -204,10 +226,6 @@ function EquilibriumContent({ clinicId, canSeeIncome }: EquilibriumContentProps)
         variableCostPercentage={scenario.variableCostPercentage}
         contributionMargin={result.contributionMargin}
       />
-
-      <MonthlyGoalSection scenario={scenario} result={result} />
-
-      {income.data && <ProgressSection currentRevenueCents={currentRevenueCents} result={result} />}
 
       <SimulationControls
         values={form}
@@ -232,6 +250,8 @@ export default function EquilibriumPage() {
             key={clinic.id}
             clinicId={clinic.id}
             canSeeIncome={access.reports}
+            canSeeServices={access.services}
+            canEditGoal={access.editGoal}
           />
         </PanelCurrencyProvider>
       ) : (

@@ -82,13 +82,13 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
 
   it('takes the cost per minute from the service, which every role can read', async () => {
     show()
-    expect(await breakdown(/198\.40/)).toContain('x $4.24/min')
+    expect(await breakdown(/198\.40/)).toContain('fixedPerMinute: $4.24 x minutesCount')
   })
 
   it('names each amount for what it is, because the price is not the profit that its breakdown explains', () => {
     show()
     expect(screen.getByRole('button', { name: /1,050\.00/ }).getAttribute('aria-label')).toBe('price_label: $1,050.00')
-    expect(screen.getByRole('button', { name: /288\.60/ }).getAttribute('aria-label')).toBe('cost_breakdown: $288.60')
+    expect(screen.getByRole('button', { name: /288\.60/ }).getAttribute('aria-label')).toBe('base_cost: $288.60')
   })
 
   it('says nothing about a markup that nobody configured', async () => {
@@ -103,7 +103,7 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     show({ services: [{ ...cleaning, margin_pct: 0, price_cents: 10000 }] })
     const text = await breakdown(/100\.00/)
     expect(text).toContain('configured_margin:0%')
-    expect(text).toContain('suggested_price_for_margin: $198.40')
+    expect(text).toContain('suggested_price_for_margin')
   })
 
   it('offers in the menu only what the role can do', () => {

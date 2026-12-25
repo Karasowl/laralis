@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -85,7 +85,7 @@ describe.each([
     screen.getByText(texts.minute)
     screen.getByText(texts.minutes)
     fireEvent.click(screen.getByRole('button', { name: /\$4\.24/ }))
-    expect((await screen.findByRole('dialog')).textContent).toContain(`${texts.minute} x $4.24/min`)
+    expect((await screen.findByRole('dialog')).textContent).toContain(`$4.24 x ${texts.minute}`)
   })
 
   it.each(['phone', 'desktop'] as const)('names on a %s the categories that come with Laralis, and leaves the ones of the clinic', (size) => {
@@ -132,5 +132,67 @@ describe.each([
   it('says which ones change and which ones keep theirs', () => {
     const dialog = show([check, { ...own(filling), discount_is_general: true }, own({ ...check, id: 'own' })])
     for (const sentence of applied) expect(dialog.textContent).toContain(sentence)
+  })
+})
+
+describe.each(['phone', 'desktop'] as const)('the money of a service in plain words on a %s', (size) => {
+  const cleaning = {
+    id: 's1', name: 'Limpieza', category: 'otros', est_minutes: 45, margin_pct: 60, original_price_cents: 65000, price_cents: 65000,
+    discount_type: 'none', discount_value: 0, fixed_cost_cents: 19080, variable_cost_cents: 760, total_cost_cents: 19840,
+    service_supplies: [{ supply_id: 'gloves' }],
+  }
+  const list = (change: object) => show('es', size, [{ ...cleaning, ...change }])
+  const read = async (name: RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name }))
+    return (await screen.findByRole('dialog')).textContent
+  }
+
+  it('says without opening anything how much is left, and warns when it is little or nothing', () => {
+    list({})
+    screen.getByText('Te quedan $451.60')
+    cleanup()
+    list({ price_cents: 21000, original_price_cents: 21000 })
+    expect(screen.getByText('Te queda poco: $11.60').closest('[class*="text-amber-700"]')).not.toBeNull()
+    cleanup()
+    list({ price_cents: 10000, original_price_cents: 10000 })
+    expect(screen.getByText('Pierdes $98.40').closest('[class*="text-red-700"]')).not.toBeNull()
+  })
+
+  it('has one percentage, and the saved one only when it is another, with the reason', async () => {
+    list({ margin_pct: 227.62 })
+    const same = await read(/^Precio: /)
+    expect(same).toContain('Ganancia sobre el costo:227.6%')
+    expect(same).not.toContain('Porcentaje que guardaste')
+    cleanup()
+    list({})
+    const other = await read(/^Precio: /)
+    expect(other).toContain('Porcentaje que guardaste:60%')
+    expect(other).toContain('No coinciden cuando cambian tus costos, cuando hay descuento o porque el precio se redondea.')
+  })
+
+  it('says how much to charge when the cost of a service that already existed went up', async () => {
+    list({ total_cost_cents: 45000 })
+    screen.getByText('Te quedan $200.00')
+    expect(await read(/^Precio: /)).toContain('Para volver a ganar 60% sobre el costo, cobra $700.00.')
+  })
+
+  it('says what is low, and how much to charge', async () => {
+    list({ price_cents: 21000, original_price_cents: 21000 })
+    const text = await read(/^Precio: /)
+    expect(text).toContain('Te queda menos del 10% de lo que te cuesta. Si sube un insumo, puedes perder dinero.')
+    expect(text).toContain('cobra $300.00.')
+  })
+
+  it('does not call $0.00 a price that nobody wrote, nor supplies that nobody added', async () => {
+    list({ price_cents: null, original_price_cents: null, service_supplies: [] })
+    const text = await read(/^Precio: Sin precio$/)
+    expect(text).not.toContain('%')
+    expect(screen.queryByText(/Te quedan|Pierdes/)).toBeNull()
+    cleanup()
+    list({ service_supplies: [] })
+    const cost = await read(/^Lo que te cuesta: /)
+    expect(cost).toContain('Insumos:sin agregar')
+    expect(cost).toContain('agrégalos en Gestionar Insumos')
+    expect(cost).not.toMatch(/costo (base|total|fijo|variable)/i)
   })
 })

@@ -1,4 +1,5 @@
 import type { Treatment } from '@/hooks/use-treatments'
+import { getOwedCents } from '@/lib/calc/treatment-payment'
 import { minutesToTime, timeToMinutes } from '@/lib/calendar/clinic-time'
 import { findAllConflictsForDate, holdsSlot } from '@/lib/calendar/conflict-detection'
 import type { PendingRequest } from '@/lib/calendar/pending-request'
@@ -21,9 +22,13 @@ export interface CalendarAppointment {
   shortName: string
   serviceName: string
   priceCents: number
+  /** What is left to pay: `doneCents` once it is done, `bookedCents` while it is still an appointment */
+  owed: ReturnType<typeof getOwedCents>
   status: CalendarStatus
   /** Still to be attended, from today on */
   isUpcoming: boolean
+  /** Its day already passed and nobody said whether it was done */
+  isUnclosed: boolean
   /** Nobody else fits in its time */
   takesTime: boolean
   hasOverlap: boolean
@@ -60,8 +65,10 @@ function toAppointment(treatment: Treatment, today: string, hasOverlap: boolean)
     ...toNames(patient?.first_name ?? '', patient?.last_name?.trim() ?? ''),
     serviceName: service?.name ?? '',
     priceCents: treatment.price_cents,
+    owed: getOwedCents(treatment),
     status,
     isUpcoming: status === 'pending' && treatment.treatment_date >= today,
+    isUnclosed: status === 'pending' && treatment.treatment_date < today,
     takesTime: holdsSlot(treatment, today),
     hasOverlap,
   }
@@ -77,8 +84,10 @@ export function fromRequest(request: PendingRequest, hasOverlap = false): Calend
     ...toNames(firstName, otherNames.join(' ')),
     serviceName: request.service_name ?? '',
     priceCents: request.price_cents,
+    owed: { doneCents: 0, bookedCents: 0 },
     status: 'request',
     isUpcoming: false,
+    isUnclosed: false,
     takesTime: !request.is_over,
     hasOverlap,
   }

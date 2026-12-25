@@ -55,6 +55,12 @@ export default function DashboardPage() {
   // The charts are the heaviest part. They download while the session is read, when the network is idle
   useEffect(() => { loadCharts().catch(() => undefined) }, [])
 
+  // Another screen can send to one of its tabs, as the campaigns do
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab')
+    if (TABS.some(({ value }) => value === asked)) setTab(asked as string)
+  }, [])
+
   // The summary has more filters, which take two or three rows on a phone. The other tabs
   // keep the height the bar had there, so the tabs stay under the finger.
   const filterBar = useRef<HTMLDivElement>(null)

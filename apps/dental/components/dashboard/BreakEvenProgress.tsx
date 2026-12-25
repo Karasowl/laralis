@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
@@ -9,7 +9,6 @@ import {
   ChevronUp,
   Flame,
   Lightbulb,
-  Pencil,
   Target,
   TrendingUp,
   Trophy,
@@ -19,8 +18,8 @@ import { Badge, badgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { GoalOwner } from './panel/GoalOwner'
 import { HelpTip } from './panel/HelpTip'
-import { MonthlyGoalDialog } from './panel/MonthlyGoalDialog'
 import { usePanelCurrency } from './panel/PanelCurrency'
 import {
   goalPercentText,
@@ -31,9 +30,9 @@ import {
 
 interface BreakEvenProgressProps {
   clinicId: string
-  /** Income that covers the costs of the month, without the suggested extra. */
+  /** Income that covers the costs of the month. */
   breakEvenCents: number
-  /** Break-even point plus the safety margin the app suggests. */
+  /** What the month is measured against while the clinic has no goal. */
   suggestedTargetCents: number
   /** Goal set by the clinic, if it has one. */
   monthlyGoalCents?: number | null
@@ -83,6 +82,9 @@ const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surfac
   },
 }
 
+/** The texts speak of the goal of the clinic, or of its costs while it has not set one. */
+const aimOf = (goal: MonthlyGoalSummary) => (goal.isManual ? 'goal' : 'costs')
+
 function GoalBar({ goal, className }: { goal: MonthlyGoalSummary; className?: string }) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
   const filled = Math.min(100, goal.percent)
@@ -123,12 +125,9 @@ export function BreakEvenProgress({
   onGoalSaved,
 }: BreakEvenProgressProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress')
-  const tEquilibrium = useTranslations('equilibrium.sections')
   const { format } = usePanelCurrency()
   const detailsId = useId()
   const [isExpanded, setIsExpanded] = useState(false)
-  const [isEditingGoal, setIsEditingGoal] = useState(false)
-  const editButton = useRef<HTMLButtonElement>(null)
 
   const goal = useMemo(() => summarizeMonthlyGoal({
     breakEvenCents,
@@ -152,6 +151,10 @@ export function BreakEvenProgress({
   const StatusIcon = styles.icon
   // Nobody can go faster on days that are over
   const hasNoDaysLeft = remainingWorkingDays <= 0
+  const aim = aimOf(goal)
+  const statusText = t(`status.${goal.status}`, { aim })
+  const isMissingOnlyTheGoal = goal.isManual && breakEvenCents > 0
+    && goal.breakEvenGapCents === 0 && goal.goalGapCents > 0
 
   return (
     <Card className={cn('border-2 transition-all duration-200 hover:shadow-lg', styles.border)}>
@@ -169,19 +172,19 @@ export function BreakEvenProgress({
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <HelpTip
-              label={t(`status.${goal.status}`)}
+              label={statusText}
               className={cn(badgeVariants({ variant: 'outline' }), 'whitespace-nowrap', styles.surface, styles.text, styles.border)}
               trigger={
                 <>
                   <StatusIcon className="mr-1 h-3 w-3" aria-hidden="true" />
-                  {t(`status.${goal.status}`)}
+                  {statusText}
                 </>
               }
             >
               <p>
                 {goal.status !== 'success' && hasNoDaysLeft
-                  ? t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })
-                  : t(`status_tooltip.${goal.status}`)}
+                  ? t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents), aim })
+                  : t(`status_tooltip.${goal.status}`, { aim })}
               </p>
             </HelpTip>
             <Button
@@ -209,6 +212,16 @@ export function BreakEvenProgress({
             </span>
           </div>
         )}
+
+        {isMissingOnlyTheGoal && (
+          <p className="text-sm font-medium">{t('coveredButGoal', { gap: format(goal.goalGapCents) })}</p>
+        )}
+        <GoalOwner
+          clinicId={clinicId}
+          breakEvenCents={breakEvenCents}
+          goalCents={monthlyGoalCents}
+          onGoalSaved={onGoalSaved}
+        />
       </div>
 
       {isExpanded && (
@@ -229,7 +242,7 @@ export function BreakEvenProgress({
           <div className="flex flex-wrap gap-4 [&>*]:flex-[1_1_calc(50%-0.5rem)]">
             <GoalFact icon={TrendingUp} label={t('current')} value={format(currentRevenueCents)} />
             <GoalFact icon={Calendar} label={t('daysWorked')} value={`${actualDaysWorked} / ${totalWorkDaysInPeriod}`} />
-            {goal.breakEvenMarkPercent !== null && goal.breakEvenGapCents > 0 && (
+            {goal.breakEvenGapCents > 0 && (
               <GoalFact
                 icon={Target}
                 label={t('toBreakEven')}
@@ -237,34 +250,10 @@ export function BreakEvenProgress({
                 className="text-amber-700 dark:text-amber-400"
               />
             )}
-            <div className="space-y-1">
+            {goal.isManual && goal.goalGapCents > 0 && (
               <GoalFact icon={Target} label={t('toGoal')} value={format(goal.goalGapCents)} />
-              <div className="flex items-center gap-2">
-                <Badge variant="outline">
-                  {goal.isManual ? t('editGoal.manualGoal') : t('editGoal.calculatedGoal')}
-                </Badge>
-                {onGoalSaved && (
-                  <Button
-                    ref={editButton}
-                    variant="ghost"
-                    size="icon"
-                    className="relative h-8 w-8 after:absolute after:-inset-1.5"
-                    onClick={() => setIsEditingGoal(true)}
-                    aria-label={t('editGoal.edit')}
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            </div>
+            )}
           </div>
-
-          {/* Otherwise a saved goal would seem to have been ignored */}
-          {!goal.isManual && Boolean(monthlyGoalCents) && (
-            <p className="text-sm text-muted-foreground">
-              {tEquilibrium('goalBelowBreakEven', { amount: format(monthlyGoalCents ?? 0) })}
-            </p>
-          )}
 
           <GoalMessage
             goal={goal}
@@ -273,16 +262,6 @@ export function BreakEvenProgress({
             hasNoDaysLeft={hasNoDaysLeft}
           />
         </CardContent>
-      )}
-
-      {isEditingGoal && onGoalSaved && (
-        <MonthlyGoalDialog
-          clinicId={clinicId}
-          breakEvenCents={breakEvenCents}
-          onClose={() => setIsEditingGoal(false)}
-          onSaved={onGoalSaved}
-          openedBy={editButton}
-        />
       )}
     </Card>
   )
@@ -314,12 +293,13 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays, hasNoDay
   const t = useTranslations('dashboardComponents.breakEvenProgress')
   const { format } = usePanelCurrency()
   const styles = STATUS_STYLES[goal.status]
+  const aim = aimOf(goal)
 
   if (goal.status === 'success') {
     const excessCents = currentRevenueCents - goal.targetCents
     return (
-      <GoalNote icon={Trophy} styles={styles} title={t('congratulations')}>
-        {t('goalReached', { excess: format(excessCents), isExact: String(excessCents === 0) })}
+      <GoalNote icon={Trophy} styles={styles} title={t('congratulations', { aim })}>
+        {t('goalReached', { excess: format(excessCents), isExact: String(excessCents === 0), aim })}
       </GoalNote>
     )
   }
@@ -329,7 +309,7 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays, hasNoDay
       <GoalNote
         icon={Calendar}
         styles={styles}
-        title={t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents) })}
+        title={t('suggestion.noDaysLeft', { gap: format(goal.goalGapCents), aim })}
       />
     )
   }
@@ -349,9 +329,10 @@ function GoalMessage({ goal, currentRevenueCents, remainingWorkingDays, hasNoDay
           title={t(isLate ? 'projectionLate' : 'projection', {
             days: goal.daysAtCurrentPace,
             remaining: remainingWorkingDays,
+            aim,
           })}
         >
-          {isLate ? t('atRisk') : null}
+          {isLate ? t('atRisk', { aim }) : null}
         </GoalNote>
       )}
       <div className="flex items-start gap-2 border-t pt-4 text-sm">

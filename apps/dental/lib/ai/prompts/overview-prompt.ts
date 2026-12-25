@@ -30,13 +30,13 @@ function periodsSection({ periods, sees }: ClinicOverview, money: Money): string
       row('Billed (price of completed treatments)', (totals) => amount(totals.billed_cents)),
       row('Billed and not collected yet', (totals) => amount(totals.uncollected_cents)),
       row('Materials of the completed treatments', (totals) => amount(totals.materials_cents)),
-      row('Gross profit, "Utilidad Bruta" (billed - materials)', (totals) => amount(totals.gross_profit_cents))
+      row('Billed - materials', (totals) => amount(totals.gross_profit_cents))
     )
   }
   if (sees.expenses) lines.push(row('Recorded expenses', (totals) => amount(totals.expenses_cents)))
   if (sees.finances && sees.expenses) {
     lines.push(
-      row('Profit, "Ganancia Real" (income - expenses)', (totals) => amount(totals.profit_cents)),
+      row('Profit, "Ganancia real" (income - expenses)', (totals) => amount(totals.profit_cents)),
       row('Profit over income', (totals) => pct(totals.profit_margin_pct))
     )
   }
@@ -88,7 +88,7 @@ function serviceLine(service: ServiceCost, money: Money): string {
   return (
     `- **${label(service.name)}** (id ${service.id}): price ${price}. ${service.est_minutes} min. ` +
     `Cost ${money(service.total_cost_cents)} = time ${money(service.fixed_cost_cents)} + ${service.supplies_count} supplies ${money(service.variable_cost_cents)}. ` +
-    `Profit ${money(service.profit_cents)}. Markup over cost ${pct(service.markup_pct)}. Margin over price ${pct(service.margin_on_price_pct)}`
+    `Profit ${money(service.profit_cents)}. Percentage over the cost ${pct(service.markup_pct)}. Over the price ${pct(service.margin_on_price_pct)}`
   )
 }
 

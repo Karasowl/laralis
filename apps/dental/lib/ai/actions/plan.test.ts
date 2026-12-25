@@ -233,9 +233,9 @@ describe('planTime', () => {
       time: { data: saved },
       variableCost: { data: { variableCostPercentage: 35, sampleSize: 9, period: { days: 90 } } },
     }, { from: '2026-12-01', to: '2026-12-31' })
-    // 65,000 / 65% + 20% = 120,000 in 18 days. With Monday to Saturday they were 27 days of 4,444.44
+    // 65,000 / 65% = 100,000 in 18 days. With Monday to Saturday they were 27 days of 3,703.70
     expect(goal.workDays).toBe(18)
-    expect(Math.round(goal.suggestedTargetCents / goal.workDays)).toBe(666_667)
+    expect(Math.round(goal.suggestedTargetCents / goal.workDays)).toBe(555_556)
   })
 
   it('keeps the week that somebody chose', () => {

@@ -19,7 +19,7 @@ import { Loading } from '@/components/ui/loading'
 import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { matchesSearch } from './matches-search'
-import type { ClinicSupplies, ListedSupply } from './use-recipe-supplies'
+import { portionCostCents, type ClinicSupplies, type ListedSupply } from './use-recipe-supplies'
 
 interface SupplyMultiSelectorProps {
   open: boolean
@@ -27,7 +27,7 @@ interface SupplyMultiSelectorProps {
   clinicSupplies: ClinicSupplies
   onConfirm: (selectedIds: string[]) => void
   alreadySelectedIds: string[]
-  t: (key: string, values?: Record<string, number>) => string
+  t: (key: string, values?: Record<string, string | number>) => string
 }
 
 export function SupplyMultiSelector({
@@ -99,6 +99,11 @@ export function SupplyMultiSelector({
   const handleRetry = () => {
     content.current?.focus()
     void retry()
+  }
+
+  const costText = (supply: ListedSupply) => {
+    const cost = portionCostCents(supply)
+    return cost === null ? t('unknown_cost') : t('wizard.cost_per_portion', { cost: formatCurrency(cost) })
   }
 
   const emptyText = () => {
@@ -184,7 +189,7 @@ export function SupplyMultiSelector({
                     <div className="flex-1 min-w-0">
                       <p className="font-medium break-words">{supply.name}</p>
                       <p className="text-sm text-emerald-700 dark:text-emerald-400">
-                        {formatCurrency(supply.cost_per_portion_cents ?? 0)}
+                        {costText(supply)}
                       </p>
                     </div>
                     {selected.has(supply.id) && (

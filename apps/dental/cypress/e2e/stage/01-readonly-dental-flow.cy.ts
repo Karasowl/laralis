@@ -80,7 +80,7 @@ describe('Stage read-only dental data integrity flow from demo video', () => {
     cy.assertAppShell()
     cy.get('main').contains(/Pacientes|Patients/i, { timeout: 30000 }).should('be.visible')
     cy.get('main').contains(/Agregar paciente|Add Patient/i, { timeout: 30000 }).should('be.visible')
-    cy.contains(/Edad|Age|Deuda|Debt|Sexo|Gender|Origen|Source/i, { timeout: 30000 }).should('exist')
+    cy.contains(/Edad|Age|Deben|Owe|Sexo|Gender|Cómo llegó|How they found you/i, { timeout: 30000 }).should('exist')
     cy.contains(/No hay datos disponibles|No data available/i).should('not.exist')
 
     cy.get('main').contains('button', /Agregar paciente|Add Patient/i).click()
@@ -88,12 +88,12 @@ describe('Stage read-only dental data integrity flow from demo video', () => {
     cy.get('[role="dialog"]', { timeout: 30000 }).within(() => {
       cy.contains(/Crear Paciente|Create Patient|Nuevo paciente|New Patient/i)
         .should('be.visible')
-      cy.contains(/Información de Origen|Acquisition Information/i, { timeout: 30000 })
+      cy.contains(/Primera visita y cómo llegó|First visit and how they found you/i, { timeout: 30000 })
         .scrollIntoView()
         .should('be.visible')
-      cy.contains(/Campañas Publicitarias|Advertising Campaigns/i).should('be.visible')
-      cy.contains(/Referencias|Referrals/i).should('be.visible')
-      cy.contains(/Directo|Direct/i).should('be.visible')
+      cy.contains(/Por un anuncio|From an ad/i).should('be.visible')
+      cy.contains(/Lo recomendó un paciente|Another patient recommended you/i).should('be.visible')
+      cy.contains(/Llegó por su cuenta|Came on their own/i).should('be.visible')
       cy.contains('button', /Cancelar|Cancel/i).click()
     })
 
@@ -118,7 +118,7 @@ describe('Stage read-only dental data integrity flow from demo video', () => {
 
     cy.visit('/marketing')
     cy.assertAppShell()
-    cy.contains(/Marketing/i, { timeout: 30000 }).should('be.visible')
+    cy.contains(/Campañas|Campaigns/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Plataformas|Platforms/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Campañas|Campaigns/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Meta Ads|Google Ads|Instagram|Facebook|Campaña|Campaign/i, { timeout: 30000 })

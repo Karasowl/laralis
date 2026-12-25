@@ -25,7 +25,7 @@ describe('ContributionAnalysis', () => {
       </PanelCurrencyProvider>
     )
     const text = screen.getByText(/sections\.contributionPerHundred/).textContent?.replace(/\s/g, ' ')
-    expect(text).toBe('sections.contributionPerHundred: S/ 100.00 | S/ 65.00')
+    expect(text).toBe('sections.contributionPerHundred: S/ 100 | S/ 35 | S/ 65')
   })
 
   it('does not say where the variable cost comes from while another one is being tried out', () => {
@@ -37,8 +37,18 @@ describe('ContributionAnalysis', () => {
       </PanelCurrencyProvider>
     )
     const { rerender } = render(show(35))
-    expect(screen.getByText('sections.costBreakdownEstimate: 35.0%')).toBeTruthy()
+    expect(screen.getByText(/^sections\.materialsAssumed: S\/.35 \| S\/.100$/)).toBeTruthy()
     rerender(show(40))
-    expect(screen.queryByText(/costBreakdownEstimate/)).toBeNull()
+    expect(screen.queryByText(/materialsAssumed/)).toBeNull()
+  })
+
+  it('shares out the cents of a small cost without losing any', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const numbers = {
+      variableCostPercentage: 4.4, contributionMargin: 95.6, variableCostSource: 'calculated', variableCostSampleSize: 30, variableCostDays: 90,
+    } as BreakEvenNumbers
+    render(<PanelCurrencyProvider><ContributionAnalysis numbers={numbers} /></PanelCurrencyProvider>)
+    const text = screen.getByText(/sections\.contributionPerHundred/).textContent?.replace(/\s/g, ' ')
+    expect(text).toBe('sections.contributionPerHundred: S/ 100 | S/ 4.40 | S/ 95.60')
   })
 })

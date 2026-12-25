@@ -11,6 +11,7 @@ const treatment = (overrides: Partial<TreatmentData> = {}): TreatmentData => ({
   fixed_per_minute_cents: 100,
   minutes: 30,
   margin_pct: 999,
+  is_paid: true,
   status: 'completed',
   ...overrides,
 })
@@ -73,6 +74,30 @@ describe('business analytics contracts', () => {
     expect(forecast.next_quarter.predictedValue).toBe(330000)
     // 335,000 already earned plus 29 of the 31 days of an average December. Nobody has come today
     expect(forecast.year_end.predictedValue).toBe(335000 + Math.round(110000 * 29 / 31))
+  })
+
+  it('forecasts with what was paid, not with the price of what was done', () => {
+    const history = [
+      treatment({ id: 's', treatment_date: '2026-09-10', price_cents: 100000, amount_paid_cents: 40000 }),
+      treatment({ id: 'o', treatment_date: '2026-10-10', price_cents: 60000 }),
+      treatment({ id: 'n', treatment_date: '2026-11-10', price_cents: 80000 }),
+      treatment({ id: 'unpaid', treatment_date: '2026-11-12', price_cents: 500000, is_paid: false }),
+      treatment({ id: 'd', treatment_date: '2026-12-31', price_cents: 90000, amount_paid_cents: 10000 }),
+    ]
+    const { revenue_predictions: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-31' })
+
+    // 400, 600 and 800 pesos: what is still owed is not in the average
+    expect(forecast.next_month.predictedValue).toBe(60000)
+    // The year ends today with the 1,800 of before and the 100 of December
+    expect(forecast.year_end.predictedValue).toBe(190000)
+  })
+
+  it('does not count a month in which nobody paid', () => {
+    const history = ['2026-09-10', '2026-10-10', '2026-11-10'].map((treatment_date, index) =>
+      treatment({ id: treatment_date, treatment_date, is_paid: index > 0 }))
+    const { next_month: forecast } = generateBusinessInsights([], [], { history, today: '2026-12-03' }).revenue_predictions
+
+    expect(forecast).toMatchObject({ available: false, monthsOfData: 2 })
   })
 
   it('widens the range and lowers the confidence when the months are very different', () => {
@@ -221,6 +246,22 @@ describe('business analytics contracts', () => {
 
     const scheduled = generateBusinessInsights([treatment({ status: 'scheduled' })], [], { today: '2026-07-15' })
     expect(scheduled.service_analysis).toEqual({ most_profitable: [], growth_opportunities: [], declining_services: [] })
+  })
+
+  it('does not say that a service is falling when few were done before', () => {
+    const daily = (service: string, from: number, times: number) => Array.from({ length: times }, (_, index) => treatment({
+      id: `${service}-${from}-${index}`, service_id: service, treatment_date: `2026-05-${String(from + index).padStart(2, '0')}`,
+    }))
+    const falling = (before: number) => generateBusinessInsights(
+      // Every day of May somebody came for a cleaning, and the crowns stopped in the second half
+      [...daily('cleaning', 1, 31), ...daily('crown', 1, before)],
+      [],
+      { today: '2026-07-15', period: { from: '2026-05-01', to: '2026-05-31' } }
+    ).service_analysis.declining_services
+
+    expect(falling(4)).toEqual([])
+    expect(falling(9)).toEqual([])
+    expect(falling(10)).toEqual([{ service_id: 'crown', frequency: 0, decline_rate: -1 }])
   })
 
   it('uses configured capacity and period patient definitions', () => {

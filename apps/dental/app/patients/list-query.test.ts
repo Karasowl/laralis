@@ -13,9 +13,9 @@ const patients = [
   patient('Lía', {
     gender: 'female', birth_date: '2008-12-23', first_visit_date: '2026-11-30', campaign_id: 'c1',
     // Only an appointment, which nobody can charge today
-    activity: { treatments: 1, visits: 1, spent_cents: 0, balance_cents: 0, booked_cents: 200000 },
+    activity: { treatments: 1, visits: 1, spent_cents: 0, paid_cents: 0, balance_cents: 0, booked_cents: 200000 },
   }),
-  patient('Nora', { phone: '722 555 0101', activity: { treatments: 1, visits: 1, spent_cents: 0, balance_cents: 100, booked_cents: 0 } }),
+  patient('Nora', { phone: '722 555 0101', activity: { treatments: 1, visits: 1, spent_cents: 0, paid_cents: 0, balance_cents: 100, booked_cents: 0 } }),
 ]
 
 const find = (query: string) => filterPatients(patients, readListState(query), TODAY).map(({ id }) => id)

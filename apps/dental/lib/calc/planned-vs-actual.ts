@@ -3,7 +3,8 @@
  */
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { amountOfMonth, type DatedCost } from './fixed-costs'
-import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { calculatePercentageChange, isUnchosenCategory, normalizeCostCategory } from './metrics'
+import { isOutsidePayment } from './outside-work'
 import type { Period } from './period'
 
 export interface PlannedCost extends DatedCost {
@@ -15,6 +16,8 @@ export interface PlannedCost extends DatedCost {
 }
 
 export interface ActualCost {
+  description?: string | null
+  vendor?: string | null
   category?: string | null
   subcategory?: string | null
   /** Type that the person chose for this expense: rent, salaries, other. */
@@ -67,10 +70,12 @@ export const isFixedExpense = (expense: Pick<ActualCost, 'is_variable'>) =>
 
 /**
  * Expenses that the plan of the month covers. The equipment that was bought is money spent, but the
- * monthly costs already have its wear, so its whole price would count twice.
+ * monthly costs already have its wear, so its whole price would count twice. A lab or a specialist is
+ * paid for each treatment, also when nobody marked it, unless the person linked it to a fixed cost.
  */
-export const countsAgainstPlan = (expense: Pick<ActualCost, 'is_variable' | 'related_asset_id' | 'bought_asset'>) =>
+export const countsAgainstPlan = (expense: ActualCost) =>
   isFixedExpense(expense) && !expense.related_asset_id && !expense.bought_asset
+  && (Boolean(expense.related_fixed_cost_id) || !isOutsidePayment(expense))
 
 /** "Papelería" and "papeleria" are the same name. */
 const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -90,11 +95,18 @@ const costKind = (specific: string | null | undefined, general: string | null | 
 
 export const plannedCostCategory = (cost: PlannedCost) => costKind(cost.concept, cost.category)
 
+/** "Insumos" written as the concept of an expense that was left in "Others". */
+const saysSupplies = (cost: ActualCost) =>
+  !cost.subcategory && isUnchosenCategory(cost.category) && /\binsumos?\b/i.test(cost.description || '')
+
 /** The type decides, except "other", which is what the form has before anyone chooses. */
 const actualCostCategory = (cost: ActualCost): string =>
-  sharedCategory(cost.expense_category) ?? costKind(cost.subcategory, cost.category)
+  sharedCategory(cost.expense_category) ?? (saysSupplies(cost) ? 'Insumos' : costKind(cost.subcategory, cost.category))
 
-/** The expenses that the plan does not cover are left out here, so every screen compares the same ones. */
+/**
+ * The expenses that the plan does not cover are left out here, so every screen compares the same ones.
+ * The supplies are a cost of the treatments, also when nobody marked them, unless the plan has some.
+ */
 export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCost[]) {
   // The first name that appears, usually the one of the plan, is the one of the row
   const names = new Map<string, string>()
@@ -111,7 +123,10 @@ export function comparePlannedVsActual(planned: PlannedCost[], actual: ActualCos
 
   const plannedTotals = sumByCategory(planned, plannedCostCategory)
   const linkedCategory = new Map(planned.map(cost => [cost.id, plannedCostCategory(cost)]))
-  const actualTotals = sumByCategory(actual.filter(countsAgainstPlan), cost =>
+  const plansSupplies = planned.some(cost => plannedCostCategory(cost) === 'Insumos')
+  const covered = actual.filter(cost => countsAgainstPlan(cost)
+    && (plansSupplies || Boolean(cost.related_fixed_cost_id) || actualCostCategory(cost) !== 'Insumos'))
+  const actualTotals = sumByCategory(covered, cost =>
     (cost.related_fixed_cost_id && linkedCategory.get(cost.related_fixed_cost_id)) || actualCostCategory(cost))
   const total = (totals: Map<string, number>) => Array.from(totals.values()).reduce((sum, cents) => sum + cents, 0)
   const plannedCents = total(plannedTotals)

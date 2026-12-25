@@ -97,18 +97,19 @@ describe('previewDiscount', () => {
 })
 
 describe('previewDiscountForAll', () => {
-  it('adds the exact price of each service', () => {
-    expect(previewDiscountForAll(all, draft('percentage', '15'))).toEqual({
-      beforeCents: 274950,
-      afterCents: 233708,
-      savingsCents: 41242,
-      free: 0,
-      belowCost: 0,
+  it('gives the first service that changes as an example, to the cent', () => {
+    expect(previewDiscountForAll(all, draft('percentage', '15')).example).toMatchObject({
+      service: cleaning,
+      beforeCents: 65000,
+      afterCents: 55250,
     })
+    const withoutPrice = { ...cleaning, id: 's0', price_cents: null, original_price_cents: null }
+    expect(previewDiscountForAll([withoutPrice, filling], draft('percentage', '10')).example).toMatchObject({ service: filling })
+    expect(previewDiscountForAll([withoutPrice], draft('percentage', '10'))).toEqual({ example: undefined, free: 0, belowCost: [] })
   })
 
-  it('counts the services that end up free or below their cost', () => {
-    expect(previewDiscountForAll(all, draft('fixed', '700'))).toMatchObject({ afterCents: 69950, free: 1, belowCost: 1 })
-    expect(previewDiscountForAll(all, draft('percentage', '100'))).toMatchObject({ afterCents: 0, free: 3, belowCost: 0 })
+  it('counts the services that end up free and names the ones that end up below their cost', () => {
+    expect(previewDiscountForAll(all, draft('fixed', '700'))).toMatchObject({ free: 1, belowCost: ['Resina simple'] })
+    expect(previewDiscountForAll(all, draft('percentage', '100'))).toMatchObject({ free: 3, belowCost: [] })
   })
 })

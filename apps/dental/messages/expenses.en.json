@@ -8,18 +8,29 @@
       "new": "Register expense"
     },
     "summary": {
-      "totalSpentTitle": "Total spent",
       "totalSpentSubtitle": "{count, plural, one {# expense recorded} other {# expenses recorded}}",
-      "varianceTitle": "Variance vs plan (fixed only)",
-      "varianceSubtitle": "{percentage}% difference",
-      "varianceNoReference": "No comparable budget for this period",
-      "planNotConfiguredTitle": "Budget not configured",
-      "planNotConfiguredValue": "Set up your budget",
-      "planNotConfiguredSubtitle": "Open Fixed costs to define your monthly budget and compare it against your real spend.",
-      "recurringTitle": "Recurring",
-      "recurringSubtitle": "Marked as recurring",
-      "expenseGuidanceTitle": "How this differs from Fixed costs",
-      "expenseGuidanceDescription": "Expenses record what you pay day to day. Fixed costs are your planned monthly commitments. The variance compares fixed expenses with the plan of the whole month, even when the month is half way. It leaves out the ones that depend on treatments, such as materials, laboratory or specialist payments, and the equipment you bought as an asset, which counts every month through its wear."
+      "recurringTitle": "They repeat on their own",
+      "recurringSubtitle": "Expenses that Laralis records again for you on their date",
+      "expenseGuidanceTitle": "What is the plan?",
+      "expenseGuidanceDescription": "The plan is the sum of your Fixed costs of each month. We compare your fixed expenses with the plan of the months you are looking at. If the month is half way, the plan of the whole month counts.",
+      "totalSpent": {
+        "always": "Total spent since your first record",
+        "between": "Total spent from {from} to {to}",
+        "oneDay": "Total spent on {from}",
+        "since": "Total spent since {from}",
+        "until": "Total spent until {to}"
+      },
+      "onlyFiltered": "{count, plural, one {Only what you filtered, # expense} other {Only what you filtered, # expenses}}",
+      "planTitle": "Fixed expenses against the plan",
+      "planLess": "{amount} less",
+      "planMore": "{amount} more",
+      "planEqual": "Exactly as planned",
+      "planDetail": "You spent {actual} of the {planned} planned.",
+      "wholeClinic": "Of the whole clinic, not only of what you filtered.",
+      "planNotInDates": "Nothing was planned in these dates yet.",
+      "planMissing": "Nothing is planned yet",
+      "planMissingHelp": "Add your fixed costs, such as rent and salaries, to compare.",
+      "planMissingLink": "Add fixed costs"
     },
     "filters": {
       "title": "Filters",
@@ -35,7 +46,7 @@
       "amount": "Amount",
       "amountMin": "Min amount",
       "amountMax": "Max amount",
-      "recurring": "Recurring",
+      "recurring": "Repeats on its own",
       "any": "Any",
       "yes": "Yes",
       "no": "No",
@@ -50,8 +61,8 @@
       "description": "Description",
       "noDescription": "No description",
       "amount": "Amount",
-      "recurring": "Recurring",
-      "recurringYes": "Recurring",
+      "recurring": "Repeats on its own",
+      "recurringYes": "Repeats on its own",
       "recurringNo": "No",
       "arrivalPending": "Not in the inventory yet: confirm that it arrived",
       "confirmArrival": "Confirm that it arrived",
@@ -63,30 +74,31 @@
       "noMatchDescription": "Change the search or the filters to see more expenses."
     },
     "form": {
-      "boughtAsset": "This expense added “{name}” to Assets. What you change here does not change the asset. If you need to, correct it there too.",
+      "boughtAsset": "This expense added “{name}” to Equipment and furniture. What you change here does not change it there. If you need to, correct it in that list too.",
       "createTitle": "Register expense",
       "editTitle": "Edit expense",
       "sections": {
         "basic": "Basic information",
         "classification": "Classification",
         "inventory": "Inventory",
-        "asset": "Create asset"
+        "asset": "New equipment or furniture",
+        "compare": "To compare with the plan"
       },
       "fields": {
         "date": "Expense date",
         "amount": "Amount (MXN)",
         "description": "Concept",
-        "descriptionPlaceholder": "Consumables, rent, utilities...",
+        "descriptionPlaceholder": "Supplies, rent, power...",
         "vendor": "Vendor",
         "vendorPlaceholder": "Supplier or payee",
         "invoice": "Invoice number",
         "notes": "Internal notes",
         "category": "Category",
         "subcategory": "Subcategory",
-        "campaign": "Marketing campaign",
-        "campaignHelp": "Link this expense to a campaign to calculate its ROI",
-        "isRecurring": "This is a recurring expense",
-        "recurrenceInterval": "Repeat frequency",
+        "campaign": "Campaign",
+        "campaignHelp": "Choose the campaign you paid for and you will see on the Dashboard whether it was worth it.",
+        "isRecurring": "It repeats on its own",
+        "recurrenceInterval": "How often does it repeat?",
         "recurrenceIntervalNone": "Do not repeat",
         "recurrenceIntervalWeekly": "Weekly",
         "recurrenceIntervalMonthly": "Monthly",
@@ -100,15 +112,15 @@
         "relatedFixedCostNone": "No fixed cost",
         "relatedFixedCostHelp": "Notes which fixed cost this payment belongs to.",
         "quantity": "Boxes or packages bought",
-        "createAsset": "Create a new asset from this purchase",
-        "assetName": "Asset name",
-        "assetLife": "Useful life (years)",
+        "createAsset": "Add this purchase to Equipment and furniture",
+        "assetName": "Name of the equipment or furniture",
+        "assetLife": "How many years will it last?",
         "isVariable": "Variable expense (treatment-related)",
         "expenseCategory": "Expense type",
-        "expenseCategoryHelp": "Mark as variable expenses tied to treatments (materials, lab, specialists). Fixed expenses are compared against budget.",
+        "expenseCategoryHelp": "The ones you mark like this are not compared with the plan.",
         "weeklyHelp": "It is added every 7 days from the date of the expense.",
         "yearlyHelp": "It is added every year on the same date.",
-        "generatedHelp": "This expense was added automatically by a recurring expense. To change or stop the repetition, edit the expense marked as recurring.",
+        "generatedHelp": "This expense was recorded on its own because it comes from another one that repeats. To change or stop the repetition, edit the expense that says “Repeats on its own”.",
         "quantityHelp": "The stock grows with all the portions of each one.",
         "quantityHelpRepeated": "The stock grows with all the portions of each one. The repeated purchases add to it when you confirm that they arrived.",
         "quantityHelpArrival": "The stock grows when you confirm that it arrived, from the menu of this expense in the list.",
@@ -117,7 +129,7 @@
         "keptLink": "Keeps the one it had",
         "sharedCampaigns": "Shared among several campaigns",
         "partOfCampaign": "Only a part of it has a campaign",
-        "sharedCampaignsHelp": "To change how much goes to each campaign, go to the Dashboard, open the Marketing tab and tap Review what each campaign spent."
+        "sharedCampaignsHelp": "To change how much goes to each campaign, go to the Dashboard, open the Advertising tab and tap Review what each campaign spent."
       },
       "submit": {
         "create": "Save expense",
@@ -128,34 +140,33 @@
     },
     "alerts": {
       "title": "Alerts",
-      "empty": "No alerts for this period.",
-      "budgetTitle": "Budget variance",
+      "empty": "There is nothing to attend to today.",
+      "budgetTitle": "Fixed expenses against the plan",
       "budgetPlanned": "Planned",
-      "budgetActual": "Actual",
-      "budgetVariance": "Variance",
-      "lowStockTitle": "Supplies at low stock",
-      "lowStockIndicator": "{current} in stock · minimum {minimum}",
+      "budgetActual": "What you spent",
+      "budgetVariance": "Difference",
+      "lowStockTitle": "Supplies about to run out",
+      "lowStockIndicator": "{current, plural, =0 {None left.} other {# left.}} Your minimum is {minimum}.",
       "priceChangesTitle": "Significant price changes",
       "priceChangeUp": "+{value}% against the price saved in Supplies",
       "priceChangeDown": "-{value}% against the price saved in Supplies",
-      "summaryTitle": "{total, plural, one {# alert} other {# alerts}} · {high} high · {medium} medium · {low} low",
       "severity": {
         "high": "High",
         "medium": "Medium",
         "low": "Low"
       },
-      "budgetOver": "This month you are {percentage}% over budget",
-      "more": "and {count} more in Supplies"
+      "budgetOver": "This month you have spent {percentage}% more than planned",
+      "more": "and {count} more in Supplies",
+      "lowStockDefault": "{current, plural, =0 {None left.} other {# left.}} We tell you at {minimum} or fewer because you have not set another minimum.",
+      "seeSupplies": "See in Supplies"
     },
     "charts": {
       "byCategory": {
-        "title": "Spend by category",
-        "empty": "No data for this range.",
-        "transactions": "{count, plural, one {# expense} other {# expenses}}"
+        "title": "Where your money goes",
+        "share": "{percentage, plural, =0 {Less than 1%} other {#%}} of what you spent, {count, plural, one {# expense} other {# expenses}}"
       },
       "byMonth": {
-        "title": "Monthly spend",
-        "empty": "Add expenses to see the trend.",
+        "title": "How much you spent each month",
         "transactions": "{count, plural, one {# expense} other {# expenses}}"
       }
     },
@@ -165,7 +176,7 @@
         "description": "This will permanently delete \"{description}\".",
         "recurringNote": "It will not repeat any more. The expenses it already created stay.",
         "stockNote": "What it added to the inventory will be taken out too.",
-        "assetNote": "The asset “{name}” will stay in Assets and in your costs. If you no longer have it, delete it there too."
+        "assetNote": "“{name}” will stay in Equipment and furniture and in your costs. If you no longer have it, delete it there too."
       }
     },
     "messages": {
@@ -185,9 +196,9 @@
       "noConnection": "There is no connection. Check your internet and try again."
     },
     "categories": {
-      "equipos": "Equipment",
+      "equipos": "Equipment and furniture",
       "insumos": "Supplies",
-      "servicios": "Services",
+      "servicios": "Power, water and internet",
       "mantenimiento": "Maintenance",
       "marketing": "Marketing",
       "administrativos": "Administrative",
@@ -229,7 +240,7 @@
       "supplies_dental": "Dental supplies",
       "rent": "Rent",
       "salaries": "Salaries",
-      "utilities": "Utilities",
+      "utilities": "Power, water and internet",
       "insurance": "Insurance",
       "software_subscriptions": "Software subscriptions",
       "marketing": "Marketing",
@@ -237,9 +248,9 @@
       "other": "Other"
     },
     "fields": {
-      "expense_category": "Financial expense type",
-      "expense_category_help": "It separates what depends on the treatments from what you pay every month.",
-      "is_variable": "Variable expense (treatment-related)"
+      "expense_category": "It is compared with",
+      "expense_category_help": "If you leave it in Other, we use the category above.",
+      "is_variable": "It depends on the treatments, such as materials or laboratory"
     },
     "validation": {
       "supplyNotFound": "That supply is no longer in this clinic. Choose another one or remove the link.",
@@ -255,7 +266,7 @@
       "amountTooLarge": "The amount is too large.",
       "quantityRequired": "Write how many boxes or packages you bought.",
       "wholeNumber": "Write a whole number greater than 0.",
-      "assetNameRequired": "Write the name of the asset.",
+      "assetNameRequired": "Write the name of the equipment or furniture.",
       "assetLifeRequired": "Write how many years it will last.",
       "recurrenceDayInvalid": "Write a day between 1 and 31.",
       "invalidData": "Check the data of the expense.",
@@ -263,7 +274,7 @@
       "notesTooLong": "The notes can have up to 5,000 characters.",
       "quantityTooLarge": "The quantity is too large.",
       "recurrenceRequired": "Choose how often it repeats.",
-      "sharesOverAmount": "You already shared more than that among your campaigns. Choose a single campaign here, or first lower the parts in the Dashboard, on the Marketing tab, with the button Review what each campaign spent."
+      "sharesOverAmount": "You already shared more than that among your campaigns. Choose a single campaign here, or first lower the parts in the Dashboard, on the Advertising tab, with the button Review what each campaign spent."
     }
   }
 }

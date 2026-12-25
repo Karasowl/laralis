@@ -90,8 +90,8 @@ export function ConversationPanel(props: ConversationPanelProps) {
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </Button>
         <div className="min-w-0 flex-1 space-y-1 lg:space-y-2">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-base font-semibold" data-testid="inbox-conversation-title">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="max-w-full truncate text-base font-semibold" data-testid="inbox-conversation-title">
               {name}
             </h2>
             <StatusBadge status={status} />

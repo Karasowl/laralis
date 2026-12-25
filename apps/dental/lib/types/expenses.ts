@@ -322,6 +322,8 @@ export interface LowStockAlert {
   category: string
   stock_quantity: number
   min_stock_alert: number
+  /** Nobody chose the minimum, it is the one that every supply starts with */
+  is_default_minimum?: boolean
   clinic_id: string
   clinic_name: string
 }

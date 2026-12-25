@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
+import { backPerPeso } from '@/lib/calc/ad-verdict'
 import { cn } from '@/lib/utils'
 import { AXIS_TICK, ChartTooltip } from '../panel/ChartTooltip'
 import { usePanelCurrency } from '../panel/PanelCurrency'
@@ -33,10 +34,12 @@ interface ChannelROIChartProps {
 export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tRoi = useTranslations('dashboardComponents.marketingROI')
-  const { format, formatPercent } = usePanelCurrency()
+  const { format } = usePanelCurrency()
 
-  const sorted = [...campaigns].sort((a, b) => (b.roi ?? -Infinity) - (a.roi ?? -Infinity))
-  const roiText = (roi: number | null) => (roi === null ? tRoi('noInvestmentBasis') : formatPercent(roi))
+  const sorted = campaigns
+    .map((campaign) => ({ ...campaign, back: backPerPeso(campaign.revenueCents, campaign.investmentCents) }))
+    .sort((a, b) => (b.back ?? -Infinity) - (a.back ?? -Infinity))
+  const backText = (cents: number | null) => (cents === null ? tRoi('noInvestmentBasis') : format(cents))
   const nameOf = (id: string) => sorted.find((campaign) => campaign.id === id)?.name ?? ''
 
   return (
@@ -46,7 +49,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
           <Megaphone className="h-5 w-5 shrink-0" aria-hidden="true" />
           {t('channel_roi')}
         </CardTitle>
-        <CardDescription>{t('channel_roi_description')}</CardDescription>
+        <CardDescription>{t('channel_roi_description', { one: format(100) })}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
         {sorted.length === 0 ? (
@@ -61,7 +64,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
           </div>
         ) : (
           <>
-            {sorted.some((campaign) => campaign.roi !== null) ? (
+            {sorted.some((campaign) => campaign.back !== null) ? (
               <div
                 data-testid="channel-roi-chart"
                 className="text-muted-foreground"
@@ -70,21 +73,20 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={sorted} layout="vertical" margin={{ top: 4, right: 52, left: 0, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                    <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => formatPercent(value, Number.isInteger(value) ? 0 : 1)} />
+                    <XAxis type="number" tick={AXIS_TICK} tickFormatter={(value: number) => format(value)} />
                     {/* Keyed by id, two campaigns may share a name */}
                     <YAxis
                       type="category"
                       dataKey="id"
                       width={104}
                       interval={0}
-                      // It is cut where it no longer fits, and the bubble has the whole name
+                      // Two lines, because in one every name that starts with "Campaign" looks the same
                       tick={({ x, y, payload }) => (
                         <Text
                           x={x}
                           y={y}
                           width={x}
-                          maxLines={1}
-                          breakAll
+                          maxLines={2}
                           textAnchor="end"
                           verticalAnchor="middle"
                           fill={AXIS_TICK.fill}
@@ -94,13 +96,13 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                         </Text>
                       )}
                     />
-                    {/* The bars start at zero, also when every campaign loses money */}
-                    <ReferenceLine x={0} ifOverflow="extendDomain" className="stroke-border" />
+                    {/* Where the money that was spent is back. A shorter bar lost some of it */}
+                    <ReferenceLine x={100} ifOverflow="extendDomain" stroke="currentColor" strokeDasharray="5 5" />
                     <Tooltip
                       filterNull={false}
                       cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
                       content={({ active, payload }) => {
-                        const campaign = payload?.[0]?.payload as CampaignROI | undefined
+                        const campaign = payload?.[0]?.payload as (typeof sorted)[number] | undefined
                         if (!active || !campaign) return null
                         return (
                           <ChartTooltip
@@ -109,7 +111,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                             className="max-sm:max-w-[170px]"
                             title={campaign.name}
                             rows={[
-                              { name: tRoi('table.roi'), value: roiText(campaign.roi) },
+                              { name: tRoi('table.roi'), value: backText(campaign.back) },
                               { name: t('spent'), value: format(campaign.investmentCents) },
                               { name: t('revenue'), value: format(campaign.revenueCents) },
                               { name: tRoi('table.patients'), value: String(campaign.patientsCount) },
@@ -118,22 +120,21 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                         )
                       }}
                     />
-                    <Bar dataKey="roi" radius={4} maxBarSize={28}>
+                    <Bar dataKey="back" radius={4} maxBarSize={28}>
                       {sorted.map((campaign) => (
                         <Cell key={campaign.id} fill={BAR_COLORS[roiTone(campaign.roi)]} />
                       ))}
-                      {/* A loss is written on the free side of the zero, on the other one it covers the names */}
                       <LabelList
-                        dataKey="roi"
+                        dataKey="back"
                         content={({ x, y, width, height, value }) => (
                           typeof value !== 'number' ? null : (
                             <text
-                              x={Number(x) + Math.max(0, Number(width)) + 6}
+                              x={Number(x) + Number(width) + 6}
                               y={Number(y) + Number(height) / 2}
                               dominantBaseline="central"
                               className="fill-foreground text-xs"
                             >
-                              {formatPercent(value)}
+                              {format(value)}
                             </text>
                           )
                         )}
@@ -159,7 +160,7 @@ export function ChannelROIChart({ campaigns, isNew }: ChannelROIChartProps) {
                     </p>
                   </div>
                   <Badge variant="outline" className={cn('shrink-0 tabular-nums', BADGE_TONES[roiTone(campaign.roi)])}>
-                    {campaign.roi === null ? roiText(null) : `${tRoi('table.roi')} ${roiText(campaign.roi)}`}
+                    {campaign.back === null ? backText(null) : tRoi('backPerPeso', { amount: backText(campaign.back) })}
                   </Badge>
                 </li>
               ))}

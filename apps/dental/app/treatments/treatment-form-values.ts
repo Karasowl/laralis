@@ -4,6 +4,8 @@ import {
   calculateBaseCost,
   calculateFixedCost,
   calculateRequiredMargin,
+  PROPOSED_MARKUP_PCT,
+  proposedPriceCents,
 } from '@/lib/calc/tarifa'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
@@ -19,7 +21,6 @@ import { getShownStatus } from './treatment-status'
  */
 
 const DEFAULT_MINUTES = 30
-const DEFAULT_MARKUP_PCT = 60
 const MAX_MINUTES = 24 * 60
 /** Same ceiling the service catalog has */
 const MAX_PRICE_CENTS = 2_147_483_647
@@ -195,7 +196,8 @@ export function emptyTreatmentForm(date: string): TreatmentFormData {
     treatment_time: '',
     quantity: 1,
     minutes: DEFAULT_MINUTES,
-    margin_pct: DEFAULT_MARKUP_PCT,
+    // Until a service is chosen there is no cost to earn anything over
+    margin_pct: undefined,
     sale_price: undefined,
     status: 'pending',
     notes: '',
@@ -210,12 +212,12 @@ export function getServiceDefaults(service: ServiceCosts, written: { minutes?: n
   if (written.sale_price !== undefined) {
     return { minutes, sale_price: written.sale_price, margin_pct: marginFromPrice(costCents, written.sale_price) }
   }
-  // Zero is a price too: a first visit that is free
+  // Zero is a price too: a first visit that is free. Without one, the same that Services proposes
   if (service.price_cents === null || service.price_cents === undefined) {
     return {
       minutes,
-      sale_price: priceFromMargin(costCents, DEFAULT_MARKUP_PCT),
-      margin_pct: DEFAULT_MARKUP_PCT,
+      sale_price: centsToPesos(proposedPriceCents(costCents)),
+      margin_pct: PROPOSED_MARKUP_PCT,
     }
   }
 

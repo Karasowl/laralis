@@ -26,7 +26,7 @@ beforeEach(() => {
   refreshData.mockReset()
   time.current = {
     settings: { work_days: 22, hours_per_day: 8, real_pct: 80 },
-    calculations: { fixedCostPerMinuteCents: 424, fixedCostPerHourCents: 25440 },
+    calculations: { realHoursMonth: 140.8, fixedCostPerMinuteCents: 424, fixedCostPerHourCents: 25440 },
     fixedCosts: [],
     assetsDepreciation: 210000,
     totalFixedCosts: 3585050,

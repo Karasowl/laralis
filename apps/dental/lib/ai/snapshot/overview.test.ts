@@ -70,7 +70,9 @@ describe('buildOverviewPrompt', () => {
     // The panel compares the month that goes halfway with these days, so she does too
     expect(prompt).toContain('| Dates | 2026-12-01 to 2026-12-31 | 2026-11-01 to 2026-11-23 | 2026-11-01 to 2026-11-30 |')
     expect(prompt).toContain('| Recorded expenses | $222.00 |')
-    expect(prompt).toContain('| Profit, "Ganancia Real" (income - expenses) | $889.00 |')
+    expect(prompt).toContain('| Profit, "Ganancia real" (income - expenses) | $889.00 |')
+    // Names that are no longer in any screen
+    expect(prompt).not.toMatch(/Utilidad/)
     // Fixed costs $3,333 + depreciation $444.40
     expect(prompt).toContain('Total $3,777.40')
     expect(prompt).toContain('Servicios / Luz: c2')

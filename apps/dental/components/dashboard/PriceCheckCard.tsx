@@ -15,18 +15,17 @@ interface PriceCheckCardProps {
   isFinished?: boolean
 }
 
-/** Whether the prices are enough for the costs of the settings. It is a calculation, not money that came in. */
+/** Whether what was done is enough for the costs of the settings. It is a calculation, not money that came in. */
 export function PriceCheckCard({ data, isFinished = false }: PriceCheckCardProps) {
   const t = useTranslations('dashboardComponents.priceCheck')
   const { format } = usePanelCurrency()
 
   const { costs, billed_revenue_cents: billed } = data
   const left = data.profits.theoretical_profit_cents
-  const fixedNote = t(isFinished ? 'fixedWholePeriod' : 'fixedUntilToday')
   const rows = [
     { key: 'materials', cents: costs.variable_cents, note: t('materialsNote') },
-    { key: 'fixed', cents: costs.configured_fixed_cents, note: fixedNote },
-    { key: 'equipment', cents: costs.depreciation_cents, note: t('equipmentNote') },
+    { key: 'fixed', cents: costs.configured_fixed_cents, note: t(isFinished ? 'fixedWholePeriod' : 'fixedUntilToday') },
+    { key: 'equipment', cents: costs.depreciation_cents, note: t(isFinished ? 'equipmentWholePeriod' : 'equipmentUntilToday') },
   ].filter((row) => row.cents > 0)
 
   return (

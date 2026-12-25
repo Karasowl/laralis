@@ -1,9 +1,10 @@
 'use client'
 
 import type { FocusEvent } from 'react'
+import Link from 'next/link'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
-import { Wallet } from 'lucide-react'
+import { ExternalLink, Wallet } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormGrid, FormSection } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -43,6 +44,12 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
   const marginPct = useWatch({ control: form.control, name: 'margin_pct' })
   const salePrice = useWatch({ control: form.control, name: 'sale_price' })
   const quantity = useWatch({ control: form.control, name: 'quantity' })
+  const serviceId = useWatch({ control: form.control, name: 'service_id' })
+  const minutes = useWatch({ control: form.control, name: 'minutes' })
+  // While the minutes are being typed again there is no cost for a moment, and nobody has to fix that
+  const isCostMissing = Boolean(serviceId && minutes) && costCents <= 0
+  // Only a new one can be several, and one that was saved keeps the cost of its day
+  const isSaved = form.formState.defaultValues?.quantity === undefined
   const priceOfAll = sumOfCopies(quantity, salePrice)
   const priceHelp = priceOfAll === undefined
     ? t('treatments.sale_price_helper')
@@ -79,18 +86,21 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
             id="treatment-margin_pct"
             type="number"
             {...replaceNumber}
-            value={asText(marginPct)}
+            // Without a cost there is nothing to earn over, and a number here would be one that nobody wrote
+            value={costCents > 0 ? asText(marginPct) : ''}
             onChange={(event) => changeMargin(readNumber(event.target.value))}
-            placeholder="60"
             step="any"
-            // Without a cost there is nothing to add a markup to
             disabled={disabled || costCents <= 0}
             aria-describedby="treatment-margin_pct-help"
             className={cn(FIELD_HEIGHT, 'pr-8')}
           />
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
         </div>
-        <p id="treatment-margin_pct-help" className="mt-1 text-xs text-muted-foreground">{t('treatments.markupHelp')}</p>
+        <div id="treatment-margin_pct-help" className="mt-1 text-xs text-muted-foreground">
+          {isCostMissing ? <CostMissing isSaved={isSaved} /> : (
+            <p>{costCents > 0 ? t('treatments.markupHelpCost', { cost: formatCurrency(costCents) }) : t('treatments.markupHelp')}</p>
+          )}
+        </div>
       </div>
 
       <div>
@@ -119,6 +129,25 @@ export function PriceFields({ form, errorText, costCents, disabled }: PriceField
           : <p id="treatment-sale_price-help" className="mt-1 text-xs text-muted-foreground">{priceHelp}</p>}
       </div>
     </FormGrid>
+  )
+}
+
+/** Where to write what the service costs. In another tab, because this one has what they wrote */
+function CostMissing({ isSaved }: { isSaved: boolean }) {
+  const t = useTranslations()
+
+  return (
+    <>
+      <p>{t(isSaved ? 'treatments.savedWithoutCost' : 'treatments.serviceWithoutCost')}</p>
+      <Link
+        href="/services"
+        target="_blank"
+        className="inline-flex min-h-[44px] items-center gap-1 text-primary underline [@media(pointer:fine)]:min-h-0"
+      >
+        {t('treatments.openServices')}
+        <ExternalLink aria-hidden className="h-3 w-3" />
+      </Link>
+    </>
   )
 }
 

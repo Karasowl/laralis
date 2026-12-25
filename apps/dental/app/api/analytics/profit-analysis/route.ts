@@ -28,6 +28,7 @@ import { openPastAppointments } from '@/lib/calc/open-appointments'
 import { summarizeOutsideWork } from '@/lib/calc/outside-work'
 import { chargedCostsPeriod, firstActivityDate } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
+import { getOwedCents } from '@/lib/calc/treatment-payment'
 import { clinicToday, parseLocalDate, toClinicDateISO } from '@/lib/date-utils'
 
 export const runtime = 'nodejs'
@@ -190,7 +191,11 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     return NextResponse.json({
       revenue_cents: revenueCents,
       billed_revenue_cents: billedRevenueCents,
-      accounts_receivable_cents: Math.max(0, billedRevenueCents - revenueCents),
+      // The same balance as the treatments, so the panel and that screen say the same debt
+      accounts_receivable_cents: sum(treatments.map(row => Math.min(
+        getOwedCents(row).doneCents,
+        completedBilledRevenueCents(row) - collectedRevenueCents(row)
+      ))),
       costs: {
         // Registered expenses (what you actually paid)
         expenses_cents: expensesCents,

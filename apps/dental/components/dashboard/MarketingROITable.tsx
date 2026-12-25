@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
+import { backPerPeso } from '@/lib/calc/ad-verdict'
 import { totalCampaigns } from '@/lib/calc/channel-roi'
 import { cn } from '@/lib/utils'
 import { CampaignInsights } from './marketing/CampaignInsights'
@@ -41,7 +42,7 @@ export function MarketingROITable({
 }: MarketingROITableProps) {
   const t = useTranslations('dashboardComponents.marketingROI')
   const tMarketing = useTranslations('dashboard.marketing')
-  const { format, formatPercent } = usePanelCurrency()
+  const { format } = usePanelCurrency()
   const totals = totalCampaigns(campaigns, withoutCampaignCents)
   const [isSpendOpen, setIsSpendOpen] = useState(false)
   const spend = clinicId && period && { clinicId, period, onSpendChanged }
@@ -49,8 +50,7 @@ export function MarketingROITable({
     <CampaignSpendButton onClick={() => setIsSpendOpen(true)}>{t('linkToCampaign')}</CampaignSpendButton>
   )
 
-  const roiText = (roi: number | null, digits = 0) =>
-    roi === null ? t('noInvestmentBasis') : formatPercent(roi, digits)
+  const backText = (cents: number | null) => (cents === null ? t('noInvestmentBasis') : format(cents))
   const totalNote = () => {
     if (withoutCampaignCents > 0) {
       return t(totals.roi === null ? 'unknownReturn' : 'allTheMoney', {
@@ -65,9 +65,9 @@ export function MarketingROITable({
       revenue: format(totals.paidRevenueCents),
     })
   }
-  const roiBadge = (roi: number | null) => (
+  const backBadge = ({ roi, revenueCents, investmentCents }: CampaignROI) => (
     <Badge variant="outline" className={cn('whitespace-normal tabular-nums', BADGE_TONES[roiTone(roi)])}>
-      {roiText(roi)}
+      {backText(backPerPeso(revenueCents, investmentCents))}
     </Badge>
   )
   const statusBadge = (status: CampaignROI['status']) => (
@@ -102,7 +102,7 @@ export function MarketingROITable({
               {
                 icon: TrendingUp,
                 label: t('totalROI'),
-                value: totals.roi === null && withoutCampaignCents > 0 ? t('notKnownYet') : roiText(totals.roi, 1),
+                value: totals.roi === null && withoutCampaignCents > 0 ? t('notKnownYet') : backText(totals.backPerPesoCents),
                 tone: roiTone(totals.roi),
                 note: totalNote(),
               },
@@ -147,7 +147,7 @@ export function MarketingROITable({
                         {campaign.patientsCount}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">{roiBadge(campaign.roi)}</TableCell>
+                    <TableCell className="text-right">{backBadge(campaign)}</TableCell>
                     <TableCell>{statusBadge(campaign.status)}</TableCell>
                   </TableRow>
                 ))}
@@ -196,7 +196,7 @@ export function MarketingROITable({
                   </div>
                   <div className="min-w-0">
                     <dt className="text-muted-foreground">{t('table.roi')}</dt>
-                    <dd>{roiBadge(campaign.roi)}</dd>
+                    <dd>{backBadge(campaign)}</dd>
                   </div>
                 </dl>
               </li>

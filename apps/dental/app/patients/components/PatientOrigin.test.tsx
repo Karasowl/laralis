@@ -81,14 +81,14 @@ async function save(initial: Patient, steps: string[]) {
 
 describe('patient origin form', () => {
   it('saves an organic origin with its platform', async () => {
-    expect(await save(patient({}), ['Redes orgánicas', 'Facebook'])).toMatchObject({
+    expect(await save(patient({}), ['Vio tus redes o tu página, sin anuncio', 'Facebook'])).toMatchObject({
       acquisition_type: 'organic',
       platform_id: 'fb',
     })
   })
 
   it('saves direct only when it is chosen', async () => {
-    expect(await save(patient({}), ['Directo'])).toMatchObject({ acquisition_type: 'direct' })
+    expect(await save(patient({}), ['Llegó por su cuenta'])).toMatchObject({ acquisition_type: 'direct' })
   })
 
   it('does not invent an origin when nobody picks one', async () => {
@@ -96,7 +96,7 @@ describe('patient origin form', () => {
   })
 
   it('drops the previous campaign when the origin changes', async () => {
-    expect(await save(patient({ campaign_id: 'c1' }), ['Referencias', 'Beto Sol'])).toMatchObject({
+    expect(await save(patient({ campaign_id: 'c1' }), ['Lo recomendó un paciente', 'Beto Sol'])).toMatchObject({
       acquisition_type: 'referral',
       referred_by_patient_id: 'p2',
       campaign_id: null,
@@ -106,7 +106,7 @@ describe('patient origin form', () => {
   it('takes away an origin that was chosen by mistake', async () => {
     const onSave = vi.fn()
     render(wrap(<Form initial={patient({ acquisition_type: 'campaign', campaign_id: 'c1' })} onSave={onSave} />))
-    fireEvent.click(screen.getByRole('button', { name: 'Sin registrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'No se sabe' }))
     fireEvent.click(screen.getByText('GUARDAR'))
 
     await waitFor(() => expect(onSave).toHaveBeenCalled())
@@ -114,7 +114,7 @@ describe('patient origin form', () => {
   })
 
   it('keeps the campaign when the same origin is clicked again', async () => {
-    expect(await save(patient({ campaign_id: 'c1' }), ['Campañas Publicitarias'])).toMatchObject({ campaign_id: 'c1' })
+    expect(await save(patient({ campaign_id: 'c1' }), ['Por un anuncio'])).toMatchObject({ campaign_id: 'c1' })
   })
 })
 
@@ -123,7 +123,7 @@ it('the origin changes with the page translated by the browser', async () => {
   const stopTranslating = translatePage()
   try {
     render(wrap(<Form initial={patient({})} onSave={vi.fn()} />))
-    for (const name of ['Campañas Publicitarias', 'Referencias', 'Redes orgánicas', 'Directo']) {
+    for (const name of ['Por un anuncio', 'Lo recomendó un paciente', 'Vio tus redes o tu página, sin anuncio', 'Llegó por su cuenta']) {
       await act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
     }
     expect(screen.getByText('GUARDAR')).toBeTruthy()
@@ -173,12 +173,12 @@ describe('patient origin badge', () => {
   it('shows the detail, and tells direct from not recorded', () => {
     expect(text({ campaign_id: 'c1', campaign: { id: 'c1', name: 'Campaña Demo' } })).toBe('Campaña Demo')
     expect(text({ platform_id: 'fb', platform: { id: 'fb', name: 'facebook', display_name: 'Facebook' } })).toBe('Facebook')
-    expect(text({ acquisition_type: 'direct' })).toBe('Directo')
+    expect(text({ acquisition_type: 'direct' })).toBe('Llegó por su cuenta')
     // Whoever books online with a single name has no last name
     const referrer = { id: 'p2', first_name: 'Madonna', last_name: null } as unknown as Patient
-    expect(text({ referred_by_patient_id: 'p2', referred_by: referrer })).toBe('Madonna')
-    expect(text({})).toBe('Sin registrar')
-    expect(text({ acquisition_type: 'direct' }, 'en')).toBe('Direct')
-    expect(text({}, 'en')).toBe('Not recorded')
+    expect(text({ referred_by_patient_id: 'p2', referred_by: referrer })).toBe('Lo recomendó Madonna')
+    expect(text({})).toBe('No se sabe')
+    expect(text({ acquisition_type: 'direct' }, 'en')).toBe('Came on their own')
+    expect(text({}, 'en')).toBe('Not known')
   })
 })

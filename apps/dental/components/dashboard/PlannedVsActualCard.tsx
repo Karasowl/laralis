@@ -1,51 +1,62 @@
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, Clock, Info, Minus } from 'lucide-react'
+import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, Clock, Info, Minus, Receipt } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
 import { usePanelCurrency } from './panel/PanelCurrency'
+import type { PeriodRange } from './panel/panel-period'
 import { buildPlannedRows, categoryMessage, type PlannedRow } from './panel/planned-rows'
 import { BADGE_TONES } from './panel/tones'
+import { TOUCH_BUTTON } from './panel/touch'
 
 interface PlannedVsActualCardProps {
   data: PlannedVsActualData
+  range: PeriodRange
   /** The period begins after today. */
   isUpcoming?: boolean
+  /** The person may see the list of expenses, where a missing payment is written down. */
+  canOpenExpenses?: boolean
 }
 
 const OUTCOMES = {
   over: { icon: AlertTriangle, tone: 'text-amber-600', badge: 'bad', title: 'overBudget', hint: 'overBudgetHint' },
-  under: { icon: CheckCircle2, tone: 'text-emerald-600', badge: 'info', title: 'underBudget', hint: 'underBudgetHint' },
+  // Spending less is almost always a payment that nobody wrote down, so it is not good news
+  under: { icon: Receipt, tone: 'text-muted-foreground', badge: 'neutral', title: 'underBudget', hint: 'underBudgetHint' },
   onTrack: { icon: CheckCircle2, tone: 'text-muted-foreground', badge: 'info', title: 'onTrack', hint: null },
   open: { icon: Clock, tone: 'text-muted-foreground', badge: 'neutral', title: 'periodOpen', hint: 'periodOpenHint' },
   partial: { icon: Clock, tone: 'text-muted-foreground', badge: 'neutral', title: 'partialMonth', hint: 'partialMonthHint' },
 } as const
 
-export function PlannedVsActualCard({ data, isUpcoming = false }: PlannedVsActualCardProps) {
+export function PlannedVsActualCard({
+  data, range, isUpcoming = false, canOpenExpenses = false,
+}: PlannedVsActualCardProps) {
   const t = useTranslations('dashboard.plannedVsActual')
   const tAll = useTranslations()
   const tPanel = useTranslations('dashboardComponents.panel')
   const { format, formatPercent } = usePanelCurrency()
 
   const variance = data.total_variance_cents
-  const isWhole = data.coverage === 'whole'
-  // Any day over the plan of the month is an excess, but less is only a saving with all its days
-  const result = variance > 0 ? 'over' : variance === 0 ? 'onTrack' : isWhole ? 'under' : data.coverage as 'open' | 'partial'
+  // Any day over the plan of the month is an excess, but less only says something with all its days
+  const result = variance > 0
+    ? 'over'
+    : variance === 0 ? 'onTrack' : data.coverage === 'whole' ? 'under' : data.coverage as 'open' | 'partial'
   const { icon: StatusIcon, ...outcome } = OUTCOMES[result]
   // Before it begins nothing is spent, and "-100%" would read as a result
   const hasNoResult = isUpcoming && variance < 0
 
   const varianceColor = (cents: number) => {
     if (cents > 0) return 'text-red-700 dark:text-red-400'
-    if (cents < 0 && isWhole) return 'text-emerald-700 dark:text-emerald-400'
     return cents === 0 ? 'text-muted-foreground' : 'text-foreground'
   }
   const planOf = t('planned', { months: data.planned_months })
+  const difference = { amount: format(Math.abs(variance)) }
   const signed = (cents: number) => `${cents > 0 ? '+' : ''}${format(cents)}`
   const rows = buildPlannedRows(data.category_breakdown)
 
@@ -90,17 +101,16 @@ export function PlannedVsActualCard({ data, isUpcoming = false }: PlannedVsActua
           <>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span className="text-muted-foreground">{planOf}</span>
+                <span className="min-w-0 text-muted-foreground">
+                  {planOf}
+                  <span className="block text-xs">{t('plannedNote')}</span>
+                </span>
                 <span className="font-medium tabular-nums">{format(data.total_planned_cents)}</span>
               </div>
 
               <Progress
                 value={actualPercentage}
-                className={cn(
-                  'h-2',
-                  result === 'over' && '[&>div]:bg-red-600',
-                  result === 'under' && '[&>div]:bg-emerald-600'
-                )}
+                className={cn('h-2', result === 'over' && '[&>div]:bg-red-600')}
                 aria-hidden="true"
               />
 
@@ -121,13 +131,18 @@ export function PlannedVsActualCard({ data, isUpcoming = false }: PlannedVsActua
 
             <Alert variant={result === 'over' ? 'destructive' : 'default'}>
               <Info className="h-4 w-4" aria-hidden="true" />
-              <AlertTitle className="text-xs font-medium sm:text-sm">
-                {hasNoResult ? tPanel('periodUpcoming') : t(outcome.title)}
+              <AlertTitle className="text-xs font-medium leading-snug sm:text-sm">
+                {hasNoResult ? tPanel('periodUpcoming') : t(outcome.title, difference)}
               </AlertTitle>
               {outcome.hint && !hasNoResult && (
-                <AlertDescription className="text-xs">
-                  {t(outcome.hint, { amount: format(Math.abs(variance)) })}
-                </AlertDescription>
+                <AlertDescription className="text-xs">{t(outcome.hint, difference)}</AlertDescription>
+              )}
+              {result === 'under' && !hasNoResult && canOpenExpenses && (
+                <div className="pt-3">
+                  <Button asChild variant="outline" size="sm" className={TOUCH_BUTTON}>
+                    <Link href={`/expenses?from=${range.from}&to=${range.to}`}>{t('seeExpenses')}</Link>
+                  </Button>
+                </div>
               )}
             </Alert>
 

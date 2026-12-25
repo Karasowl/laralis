@@ -80,8 +80,10 @@ export interface ProfitBridge {
    * not in the expenses. Negative: the clinic spent on more than its treatments.
    */
   unregistered_cents: number
-  /** Billed and not collected yet, so it is only in the profit of the treatments. */
+  /** What the patients still owe, so it is only in the profit of the treatments. */
   receivable_cents: number
+  /** Marked as paid with less money written down than the price. Nobody owes it, and it is not collected either. */
+  unrecorded_payment_cents: number
   real_profit_cents: number
 }
 
@@ -90,15 +92,19 @@ export function bridgeToRealProfit(input: {
   treatmentsProfitCents: number
   billedCents: number
   collectedCents: number
+  /** Balance of the treatments that are not paid yet. */
+  owedCents: number
   expensesCents: number
 }): ProfitBridge {
   const calculatedCosts = input.billedCents - input.treatmentsProfitCents
+  const notCollected = input.billedCents - input.collectedCents
 
   return {
     treatments_profit_cents: input.treatmentsProfitCents,
     calculated_costs_cents: calculatedCosts,
     unregistered_cents: calculatedCosts - input.expensesCents,
-    receivable_cents: input.billedCents - input.collectedCents,
+    receivable_cents: input.owedCents,
+    unrecorded_payment_cents: notCollected - input.owedCents,
     real_profit_cents: input.collectedCents - input.expensesCents,
   }
 }

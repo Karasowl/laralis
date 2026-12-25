@@ -4,7 +4,7 @@ export type GoalStatus = 'success' | 'ontrack' | 'warning' | 'danger' | 'empty'
 export interface MonthlyGoalInput {
   /** Income that covers every cost of the month, without any extra. */
   breakEvenCents: number
-  /** Target the app suggests when the clinic has not set its own goal. */
+  /** What the month is measured against when the clinic has not set its own goal. */
   suggestedTargetCents: number
   /** Goal typed by the clinic. Empty or zero means it has none. */
   manualGoalCents?: number | null
@@ -60,14 +60,16 @@ const FAR_BEHIND_PERCENT = 15
 
 function resolveStatus(
   percent: number,
-  { currentRevenueCents, totalWorkDays, ...input }: MonthlyGoalInput,
+  { breakEvenCents, currentRevenueCents, totalWorkDays, ...input }: MonthlyGoalInput,
   targetCents: number
 ): GoalStatus {
   if (percent >= 100) return 'success'
 
   const workedDays = countWorked(input.workedDays, currentRevenueCents)
   const elapsedPercent = totalWorkDays > 0 ? (workedDays / totalWorkDays) * 100 : 0
-  if (elapsedPercent - percent > FAR_BEHIND_PERCENT) return 'danger'
+  // A month that already paid its costs loses nothing: missing the goal is not an alarm
+  const isCovered = breakEvenCents > 0 && currentRevenueCents >= breakEvenCents
+  if (!isCovered && elapsedPercent - percent > FAR_BEHIND_PERCENT) return 'danger'
   if (currentRevenueCents <= 0) return 'empty'
   // In whole cents, so it always agrees with the days that the projection needs
   return currentRevenueCents * totalWorkDays >= targetCents * workedDays ? 'ontrack' : 'warning'

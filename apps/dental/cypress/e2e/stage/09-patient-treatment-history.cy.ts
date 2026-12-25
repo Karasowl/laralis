@@ -113,7 +113,8 @@ describe('Stage patient treatment history', () => {
       cy.get('[data-testid="patient-detail-summary"]').within(() => {
         cy.contains(formatCurrency(totalRevenue)).should('be.visible')
         cy.contains(new RegExp(`\\b${treatments.length}\\b`)).should('be.visible')
-        cy.contains(new RegExp(`\\b${completedTreatments.length}\\b`)).should('exist')
+        cy.contains(/Ha pagado|Has paid/i).should('be.visible')
+        cy.contains(/Por lo que ya se le hizo|For what was already done/i).should('be.visible')
       })
 
       cy.get('[data-testid="patient-treatment-history"]').should(($card) => {
@@ -139,7 +140,7 @@ describe('Stage patient treatment history', () => {
           expect(visibleText).to.match(/Completado|Completed/i)
         }
         if (treatments.some((treatment) => treatment.status === 'pending')) {
-          expect(visibleText).to.match(/Pendiente|Pending/i)
+          expect(visibleText).to.match(/Pendiente|Pending|Sin cerrar|Not closed/i)
         }
         if (treatments.some((treatment) => treatment.status === 'cancelled')) {
           expect(visibleText).to.match(/Cancelado|Cancelled/i)

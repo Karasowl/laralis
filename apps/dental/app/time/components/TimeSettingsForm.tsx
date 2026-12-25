@@ -54,30 +54,25 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
         <FormGrid columns={1}>
           <div>
             {numberField('work_days', {
-              label: t('work_days_per_month'),
+              label: t('fields.days'),
               placeholder: v('placeholders.defaultDays20'),
             })}
             {daysNotice}
           </div>
           {numberField('hours_per_day', {
-            label: t('hours_per_day'),
+            label: t('fields.hours'),
             placeholder: v('placeholders.defaultHours7'),
             helperText: t('min_hours_help'),
           })}
           <div>
             {numberField('real_pct', {
-              label: t('productivity_percentage'),
+              label: t('fields.with_patients'),
               placeholder: v('placeholders.defaultPercentage80'),
+              helperText: t('fields.with_patients_help'),
             })}
             <ProductivityNotice percent={percent} />
           </div>
         </FormGrid>
-
-        <div className="mt-4 p-3 bg-muted rounded-lg">
-          <p className="text-sm text-muted-foreground">
-            {t('settings_explanation')}
-          </p>
-        </div>
       </FormSection>
 
       <FormSection title={t('monthly_goal_section')} className="mt-6">
@@ -88,11 +83,6 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
             helperText: t('monthly_goal_help'),
           })}
         </FormGrid>
-        <div className="mt-4 p-3 bg-muted rounded-lg">
-          <p className="text-sm text-muted-foreground">
-            {t('monthly_goal_explanation')}
-          </p>
-        </div>
       </FormSection>
 
       <div className="mt-6">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Supply } from '@/lib/types'
-import { isStockCounted, stockStatus, supplyRow } from './supply-row'
+import { hasPortions, isStockCounted, minStock, stockStatus, supplyRow } from './supply-row'
 
 describe('stockStatus', () => {
   it.each([
@@ -17,6 +17,14 @@ describe('stockStatus', () => {
     expect(stockStatus({ stock_quantity: 10 })).toBe('low')
     expect(stockStatus({ stock_quantity: 11 })).toBe('ok')
   })
+})
+
+it('warns with the number of each supply, which starts in 10 and may be zero', () => {
+  expect([{}, { min_stock_alert: 0 }, { min_stock_alert: 25 }].map(minStock)).toEqual([10, 0, 25])
+})
+
+it('knows that the portions are missing in an old row', () => {
+  expect([{ portions: 25 }, { portions: 0 }, {}].map(hasPortions)).toEqual([true, false, false])
 })
 
 describe('a supply that nobody counted', () => {

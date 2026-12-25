@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import type { CampaignROI } from '@/hooks/use-campaign-roi'
+import { backPerPeso } from '@/lib/calc/ad-verdict'
 import { cn } from '@/lib/utils'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { NOTE_TONES } from '../panel/tones'
@@ -8,7 +9,7 @@ import { compareCampaigns } from './marketing-view'
 /** Best and worst campaign. Nothing to say with a single one or with a tie. */
 export function CampaignInsights({ campaigns }: { campaigns: CampaignROI[] }) {
   const t = useTranslations('dashboardComponents.marketingROI')
-  const { formatPercent } = usePanelCurrency()
+  const { format } = usePanelCurrency()
   const comparison = compareCampaigns(campaigns)
   if (!comparison) return null
 
@@ -26,7 +27,7 @@ export function CampaignInsights({ campaigns }: { campaigns: CampaignROI[] }) {
           <p className="break-words text-sm font-semibold">{campaign.name}</p>
           <p className="flex flex-wrap gap-x-4 text-xs tabular-nums">
             <span>{campaign.platform_name}</span>
-            <span>{t('table.roi')}: {formatPercent(campaign.roi)}</span>
+            <span>{t('table.roi')}: {format(backPerPeso(campaign.revenueCents, campaign.investmentCents) ?? 0)}</span>
           </p>
         </div>
       ))}

@@ -100,6 +100,8 @@ describe('ServicesPage', () => {
     replies['/api/services'] = () => Response.json([service('sin minutos', 0, 0), service('limpieza', 0)])
     await open()
     expect(warning()).toBe(text)
+    const links = screen.queryAllByRole('link').map((link) => link.getAttribute('href'))
+    expect(links).toEqual(text === 'time_settings_warning' ? ['/time', '/fixed-costs'] : [])
   })
 
   it.each([

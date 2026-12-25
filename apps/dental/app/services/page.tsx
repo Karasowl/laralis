@@ -16,6 +16,7 @@ import { useCategories } from '@/hooks/use-categories'
 import { useServices, type Service } from '@/hooks/use-services'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
 import { CategoryModal } from './components/CategoryModal'
+import { MissingTimeNotice } from './components/MissingTimeNotice'
 import { RecipeModal } from './components/RecipeModal'
 import { ServiceEditorModal } from './components/ServiceEditorModal'
 import { ServicesTable } from './components/ServicesTable'
@@ -147,9 +148,7 @@ export default function ServicesPage() {
         />
 
         {costPerMinuteCents === 0 && services.length > 0 && !loadingPermissions && (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
-            {t(canCompleteCosts ? 'time_settings_warning' : 'time_settings_warning_view_only')}
-          </p>
+          <MissingTimeNotice canComplete={canCompleteCosts} />
         )}
 
         {loadFailed ? (
@@ -176,6 +175,7 @@ export default function ServicesPage() {
             categories={categories as any}
             costPerMinuteCents={costPerMinuteCents}
             canSetPrices={canSetPrices}
+            canCompleteCosts={canCompleteCosts}
             onClose={close}
             onSave={save}
           />

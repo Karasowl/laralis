@@ -106,6 +106,16 @@ describe('access rules by role', () => {
     }
   })
 
+  it('carries whether the clinic marks its appointments as done, without its credentials, and only to its own team', async () => {
+    const tables = seed()
+    Object.assign(tables.clinics[0], { auto_complete_appointments: true, notification_settings: { api_key: 'secret' } })
+    const ctx = createFakeCtx(tables)
+    const ofClinic = async (userId: string) => (await accessOf(ctx, userId)).clinics.find(({ id }) => id === 'a')
+    expect(await ofClinic('owner')).toMatchObject({ auto_complete_appointments: true })
+    expect(await ofClinic('owner')).not.toHaveProperty('notification_settings')
+    for (const userId of ['other-owner', 'stranger']) expect(await ofClinic(userId), userId).toBeUndefined()
+  })
+
   it('still accepts a member who only exists in the legacy table', async () => {
     const access = await accessOf(createFakeCtx(seed({ workspace_users: [] })), 'assistant')
     expect(canEnterClinic(access, 'b')).toBe(true)

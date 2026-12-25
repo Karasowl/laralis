@@ -64,8 +64,16 @@ export function normalizeTreatmentForList(row: MirroredTreatment): NormalizedTre
 export type TreatmentTotals = ReturnType<typeof summarizeTreatments>
 /** What the patients owe, which is all that is told of the money to who may not see the reports */
 export type OwedTotals = Pick<TreatmentTotals, 'treatmentsWithBalance' | 'pendingBalanceCents' | 'bookedBalanceCents'>
+  & Partial<Pick<TreatmentTotals, 'openPastAppointments'>>
 
-export function summarizeTreatments(rows: MirroredTreatment[]) {
+/** An appointment whose day already passed and that nobody marked as done or cancelled, so it does not count yet */
+export function isOpenPastAppointment(row: MirroredTreatment, today: string) {
+  const day = String(row.treatment_date ?? '').slice(0, 10)
+  return normalizeStatus(row.status) === 'pending' && row.is_refunded !== true && day !== '' && day < today
+}
+
+/** With `today` it also counts the appointments that are still open from days before */
+export function summarizeTreatments(rows: MirroredTreatment[], today?: string) {
   const activeRows = rows.filter((row) => normalizeStatus(row.status) !== 'cancelled')
   const completedRows = activeRows.filter((row) => normalizeStatus(row.status) === 'completed')
   const successfulRows = completedRows.filter((row) => row.is_refunded !== true)
@@ -97,6 +105,8 @@ export function summarizeTreatments(rows: MirroredTreatment[]) {
     treatmentsWithBalance: owed.filter(({ doneCents }) => doneCents > 0).length,
     pendingBalanceCents: owed.reduce((sum, { doneCents }) => sum + doneCents, 0),
     bookedBalanceCents: owed.reduce((sum, { bookedCents }) => sum + bookedCents, 0),
+    // Missing without a day, and also from a server that does not send it yet
+    openPastAppointments: today ? rows.filter((row) => isOpenPastAppointment(row, today)).length : undefined,
   }
 }
 
@@ -195,6 +205,6 @@ export function createTreatmentListPage(params: {
       truncated: params.truncated === true,
     },
     filteredSummary: summarizeTreatments(filteredRows),
-    overallSummary: summarizeTreatments(scopedRows),
+    overallSummary: summarizeTreatments(scopedRows, params.filters.today),
   }
 }

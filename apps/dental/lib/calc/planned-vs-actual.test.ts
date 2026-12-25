@@ -105,14 +105,14 @@ describe('comparePlannedVsActual', () => {
       [{ concept: 'Local', category: 'rent', amount_cents: 1200000 }],
       [
         { category: 'Administrativos', expense_category: 'rent', amount_cents: 1200000 },
-        { category: 'Servicios', subcategory: 'Laboratorio externo', expense_category: 'lab_fees', amount_cents: 30000 },
+        { category: 'Servicios', subcategory: 'Local', expense_category: 'insurance', amount_cents: 30000 },
         // "Otro" is what the form has before anyone chooses
         { category: 'Servicios', subcategory: 'Luz', expense_category: 'other', amount_cents: 70000 },
       ]
     )
     expect(rows).toEqual([
       expect.objectContaining({ category: 'Servicios', actual_cents: 70000 }),
-      expect.objectContaining({ category: 'Insumos', actual_cents: 30000 }),
+      expect.objectContaining({ category: 'Seguros', actual_cents: 30000 }),
       expect.objectContaining({ category: 'Renta', variance_cents: 0 }),
     ])
   })
@@ -129,6 +129,30 @@ describe('comparePlannedVsActual', () => {
     const result = comparePlannedVsActual(plan, [rent, autoclave, soldChair, gloves, imported])
     expect(result.total_actual_cents).toBe(1920000)
     expect(result.category_breakdown.map(row => row.category).sort()).toEqual(['Renta', 'Servicios'])
+  })
+
+  it('leaves out the supplies that nobody marked, unless the plan has some or they are linked to a fixed cost', () => {
+    const rent = { concept: 'Local', category: 'rent', amount_cents: 1850000 }
+    const resin = { description: 'Resina', category: 'Insumos', amount_cents: 80000 }
+    const linked = { ...resin, related_fixed_cost_id: 'box', amount_cents: 20000 }
+
+    // Left in "Others", where only the concept says what it was
+    const inOthers = { description: 'Insumos ', category: 'Otros', expense_category: 'other', amount_cents: 44000 }
+
+    expect(comparePlannedVsActual([rent], [resin, linked, inOthers]).total_actual_cents).toBe(20000)
+    expect(comparePlannedVsActual([rent, { concept: 'Insumos', amount_cents: 100000 }], [resin]).total_actual_cents).toBe(80000)
+  })
+
+  it('leaves out a lab or a specialist that nobody marked, but not a repair or what is linked to a fixed cost', () => {
+    const counted = [
+      { description: 'Laboratorio: dos coronas', category: 'Otros', amount_cents: 240000 },
+      { description: 'Pago al especialista', category: 'Otros', amount_cents: 150000 },
+      { description: 'Trabajos del mes', expense_category: 'lab_fees', amount_cents: 90000 },
+      { description: 'Reparación del aire acondicionado', category: 'Otros', amount_cents: 80000 },
+      { description: 'Laboratorio, cuota fija', category: 'Otros', related_fixed_cost_id: 'lab', amount_cents: 50000 },
+      { description: 'Material de laboratorio', category: 'Otros', amount_cents: 30000 },
+    ]
+    expect(comparePlannedVsActual([], counted).total_actual_cents).toBe(160000)
   })
 
   it('believes the concept before the category, and keeps the words of the person', () => {

@@ -8,22 +8,57 @@ import {
   Building,
   Clock,
   Briefcase,
+  DollarSign,
+  Package,
   Users,
   Lightbulb,
-  CheckCircle2
+  CheckCircle2,
+  Wrench,
+  type LucideIcon
 } from 'lucide-react'
+import { STEP_IDS, STEP_ROUTES, type RequirementId } from '@/app/setup/steps'
+import { useAccess } from '@/components/pricing/use-access'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { NoteLink } from '@/components/ui/note-link'
+import type { Permission } from '@/lib/permissions/types'
 
-const STEPS = [
-  { key: 'step1', icon: Building2 },
-  { key: 'step2', icon: Building },
-  { key: 'step3', icon: Clock },
-  { key: 'step4', icon: Briefcase },
-  { key: 'step5', icon: Users },
-]
+const SETUP: Record<RequirementId, { icon: LucideIcon; permission: Permission }> = {
+  depreciation: { icon: Wrench, permission: 'assets.view' },
+  fixed_costs: { icon: DollarSign, permission: 'fixed_costs.view' },
+  cost_per_min: { icon: Clock, permission: 'settings.view' },
+  supplies: { icon: Package, permission: 'supplies.view' },
+  service_recipe: { icon: Briefcase, permission: 'services.view' },
+}
+
+interface Step {
+  key: string
+  icon: LucideIcon
+  title: string
+  content: string
+  link?: { href: string; label: string }
+}
 
 export default function GettingStartedPage() {
   const t = useTranslations('helpPage.guides.gettingStarted')
+  const tSetup = useTranslations('setupWizard.steps')
+  const { allowed } = useAccess()
+
+  const own = (key: string, icon: LucideIcon): Step => ({
+    key, icon, title: t(`${key}.title`), content: t(`${key}.content`),
+  })
+  const steps = [
+    own('workspace', Building2),
+    own('clinic', Building),
+    // The ones of the initial setup, with the same names
+    ...STEP_IDS.map((id): Step => ({
+      key: id,
+      icon: SETUP[id].icon,
+      title: tSetup(`${id}.title`),
+      content: tSetup(`${id}.description`),
+      link: allowed(SETUP[id].permission) ? { href: STEP_ROUTES[id], label: tSetup(`${id}.action`) } : undefined,
+    })),
+    own('patient', Users),
+  ]
 
   return (
     <div className="container max-w-3xl py-8 px-4 md:px-6">
@@ -41,7 +76,7 @@ export default function GettingStartedPage() {
 
         {/* Steps */}
         <div className="space-y-4">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <Card key={step.key}>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-4">
@@ -50,14 +85,15 @@ export default function GettingStartedPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <step.icon className="h-5 w-5 text-muted-foreground" />
-                    <CardTitle className="text-lg">{t(`${step.key}.title`)}</CardTitle>
+                    <CardTitle className="text-lg">{step.title}</CardTitle>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="sm:pl-[4.5rem]">
                 <p className="text-muted-foreground">
-                  {t(`${step.key}.content`)}
+                  {step.content}
                 </p>
+                {step.link && <NoteLink href={step.link.href} className="mt-3">{step.link.label}</NoteLink>}
               </CardContent>
             </Card>
           ))}

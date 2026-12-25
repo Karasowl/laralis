@@ -84,7 +84,7 @@
         "price_pesos": "Purchase price",
         "portions": "Portions it gives",
         "purchase_price_pesos": "Purchase price",
-        "depreciation_months": "Useful life in months",
+        "depreciation_months": "How many months it will last",
         "purchase_date": "Purchase date",
         "concept": "Concept",
         "frequency": "How often it is paid",
@@ -245,7 +245,7 @@
       "expense": "Expense",
       "service": "Service",
       "supply": "Supply",
-      "asset": "Asset",
+      "asset": "Equipment or furniture",
       "fixedCost": "Fixed cost",
       "campaign": "Campaign",
       "platform": "Platform",
@@ -255,7 +255,7 @@
       "timeSetting": "Time setting",
       "equilibrium": "Break-even",
       "patientSource": "Patient source",
-      "serviceSupply": "Service recipe",
+      "serviceSupply": "Supply of a service",
       "tariff": "Tariff",
       "preference": "Preference"
     },
@@ -349,13 +349,13 @@
       "less": "See less",
       "names": {
         "update_service_price": "Change price",
-        "adjust_service_margin": "Adjust markup over cost",
+        "adjust_service_margin": "Adjust profit over the cost",
         "bulk_update_prices": "Change several prices",
         "create_expense": "Record expense",
         "update_time_settings": "Change work schedule",
         "simulate_price_change": "Simulate a price change",
         "forecast_revenue": "Project income",
-        "identify_underperforming_services": "Find services with a low markup",
+        "identify_underperforming_services": "Find services with a low profit over the cost",
         "analyze_patient_retention": "See how many patients come back",
         "optimize_inventory": "See which supplies to buy",
         "compare_periods": "Compare two periods"
@@ -363,7 +363,7 @@
       "fields": {
         "price": "Price",
         "discount": "Promotion",
-        "markup": "Markup over cost",
+        "markup": "Profit over the cost",
         "cost": "Cost of the service",
         "amount": "Amount",
         "category": "Category",
@@ -406,7 +406,7 @@
         "title": "Price change simulation",
         "impact": "From {from} to {to} there were {count, plural, one {# treatment} other {# treatments}} for {before}. With the new prices it would have been {after} ({change}).",
         "noSales": "From {from} to {to} there were no completed treatments of these services, so there are no sales to estimate the effect.",
-        "markup": "Markup over cost: {before} → {after}"
+        "markup": "Profit over the cost: {before} → {after}"
       },
       "forecast": {
         "empty": "There is no income recorded from {from} to {to}, so it cannot be projected.",
@@ -441,7 +441,7 @@
         "title": "{first} against {second}",
         "income": "Income",
         "expenses": "Expenses",
-        "profit": "Profit",
+        "profit": "Real profit",
         "treatments": "Completed treatments",
         "patients_attended": "Patients attended",
         "patients_new": "New patients"

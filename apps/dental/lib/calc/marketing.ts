@@ -10,7 +10,7 @@
  *
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
-import { calculatePercentageChange, normalizeCostCategory } from './metrics'
+import { calculatePercentageChange, isUnchosenCategory, normalizeCostCategory } from './metrics'
 import { ALL_TIME_START } from './period'
 
 /**
@@ -285,7 +285,10 @@ interface ExpenseCategory {
 interface CategorizedExpense {
   category_id?: string | null
   category?: string | null
+  description?: string | null
 }
+
+const SAYS_ADVERTISING = /\b(marketing|publicidad|anuncios?|advertising|ads)\b/
 
 /**
  * Tells which expenses are marketing. Every marketing number must use this same rule:
@@ -293,6 +296,9 @@ interface CategorizedExpense {
  *
  * Editing an expense can change the category that the person reads and leave the id of
  * the old one, so the text wins when it names another known category.
+ *
+ * An expense left in "Others" says nothing with its category, so its concept decides: "Marketing" there is
+ * advertising all the same.
  */
 export function createMarketingExpenseFilter(
   categories: ExpenseCategory[]
@@ -325,6 +331,8 @@ export function createMarketingExpenseFilter(
   return expense => {
     const text = plain(expense.category)
     const category = expense.category_id ? byId.get(String(expense.category_id)) : undefined
+    const chosen = expense.category || category?.display_name || category?.name
+    if (isUnchosenCategory(chosen) && SAYS_ADVERTISING.test(plain(expense.description))) return true
     if (category && (!text || namesOf(category).includes(text))) return isMarketing(category)
     const named = byName.get(text)
     if (named) return isMarketing(named)

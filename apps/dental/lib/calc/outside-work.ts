@@ -55,11 +55,20 @@ const COMMON_WORDS = new Set([
 ])
 const wordsOf = (text: string) => text.split(/[^a-z]+/).filter(word => word.length >= 4 && !COMMON_WORDS.has(word))
 
-/** Whether an expense pays a lab or a specialist: it says so, or it names somebody of the recipes. */
+const isOtherPurchase = (description: string) => OTHER_EXPENSE.test(description) || BOUGHT.test(description)
+
+/** Whether an expense says that it pays a lab or a specialist. */
+export function isOutsidePayment(expense: object): boolean {
+  const { description, vendor, category, subcategory, expense_category } = expense as Row
+  return !isOtherPurchase(plain(description).trim())
+    && OUTSIDE_PAYMENT.test(plain(description, vendor, category, subcategory, expense_category))
+}
+
+/** The same, and also the ones that name the work or somebody of the recipes. */
 function paysOutsideWork(expense: Row, people: Set<string>): boolean {
   const description = plain(expense.description).trim()
-  if (OTHER_EXPENSE.test(description) || BOUGHT.test(description)) return false
-  return OUTSIDE_PAYMENT.test(plain(description, expense.vendor, expense.category, expense.subcategory, expense.expense_category))
+  if (isOtherPurchase(description)) return false
+  return isOutsidePayment(expense)
     || LAB.test(description)
     || wordsOf(plain(description, expense.vendor)).some(word => people.has(word))
 }

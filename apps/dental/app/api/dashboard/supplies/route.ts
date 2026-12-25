@@ -10,7 +10,8 @@ import { stockStatus } from '@/app/supplies/components/supply-row';
 export const dynamic = 'force-dynamic'
 
 function summarizeSupplies(supplies: Record<string, any>[]) {
-  const lowStock = supplies.filter((supply) => stockStatus(supply) !== 'ok').length
+  const low = supplies.filter((supply) => stockStatus(supply) !== 'ok')
+  const lowStock = low.length
   // The stock is counted in portions, and price_cents buys all the portions of one presentation
   const inventoryValue = supplies.reduce((sum, supply) => {
     const portions = Number(supply.portions) || 0
@@ -21,6 +22,8 @@ function summarizeSupplies(supplies: Record<string, any>[]) {
   return {
     total: supplies.length,
     lowStock,
+    // With only one the notice says which one it is
+    onlyLow: lowStock === 1 ? { name: String(low[0].name ?? '').trim(), stock: Number(low[0].stock_quantity) || 0 } : null,
     inventoryValue: Math.round(inventoryValue),
     trend: lowStock > 0 ? 'warning' : 'good',
     trendValue: lowStock,

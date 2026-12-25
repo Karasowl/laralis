@@ -62,8 +62,8 @@ describe('priceFigures', () => {
   })
 
   it('keeps a configured markup of zero and leaves out one that nobody configured', () => {
-    expect(priceFigures({ ...cleaning, margin_pct: 0 })).toMatchObject({ configuredMarkup: 0, suggestedPriceCents: 19840 })
-    expect(priceFigures(cleaning)).toMatchObject({ configuredMarkup: 60, suggestedPriceCents: 31744 })
+    expect(priceFigures({ ...cleaning, margin_pct: 0 })).toMatchObject({ configuredMarkup: 0 })
+    expect(priceFigures(cleaning)).toMatchObject({ configuredMarkup: 60 })
     expect(priceFigures({ ...cleaning, margin_pct: null })).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
     expect(priceFigures({ ...cleaning, margin_pct: '' })).toMatchObject({ configuredMarkup: null })
     expect(priceFigures({ ...cleaning, margin_pct: -5 })).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
@@ -74,12 +74,62 @@ describe('priceFigures', () => {
     expect(priceFigures(quickLook)).toMatchObject({ configuredMarkup: null, suggestedPriceCents: null })
   })
 
-  it('suggests a price that still leaves the markup once the discount is taken', () => {
-    const with60 = (discount_type: string, discount_value: number) =>
-      priceFigures({ ...cleaning, discount_type, discount_value }).suggestedPriceCents
-    expect(with60('fixed', 500)).toBe(31744 + 50000)
-    expect(with60('percentage', 50)).toBe(63488)
-    expect(with60('percentage', 100)).toBeNull()
+  describe('the price to earn again what was saved', () => {
+    const suggested = (change: object) => priceFigures({ ...cleaning, ...change }).suggestedPriceCents
+
+    it('comes when the cost went up and the price does not reach the saved markup any more', () => {
+      expect(suggested({ total_cost_cents: 45000 })).toBe(70000)
+      expect(suggested({ original_price_cents: 10000, price_cents: 10000 })).toBe(30000)
+    })
+
+    it('does not come while the price reaches it', () => {
+      expect(suggested({})).toBeNull()
+      expect(suggested({ original_price_cents: 31744, price_cents: 31744 })).toBeNull()
+      expect(suggested({ margin_pct: null, original_price_cents: 10000, price_cents: 10000 })).toBeNull()
+      expect(suggested({ total_cost_cents: 0 })).toBeNull()
+    })
+
+    it('does not ask for more than the proposed price that a new service already has', () => {
+      // 40% on 480.48 is 672.67, which a new service gets as 650
+      expect(suggested({ total_cost_cents: 48048, margin_pct: 40 })).toBeNull()
+      expect(suggested({ total_cost_cents: 48048, margin_pct: 40, original_price_cents: 60000, price_cents: 60000 })).toBe(65000)
+    })
+
+    it('compares the price before the discount, because the markup was saved for that one', () => {
+      const half = { discount_type: 'percentage', discount_value: 50 }
+      expect(suggested({ ...half, original_price_cents: 65000, price_cents: 32500 })).toBeNull()
+      expect(suggested({ ...half, original_price_cents: 28000, price_cents: 14000 })).toBe(30000)
+    })
+
+    it('never asks for less than the service costs', () => {
+      // The nearest 50 pesos to 221.10 would be 200
+      expect(suggested({ total_cost_cents: 22000, margin_pct: 0.5, original_price_cents: 20000, price_cents: 20000 })).toBe(22110)
+    })
+  })
+
+  it('has no price, no markup and no warning until somebody writes a price, and a free service does have one', () => {
+    expect(priceFigures({ ...cleaning, price_cents: null, original_price_cents: null })).toMatchObject({
+      hasPrice: false,
+      markup: null,
+      status: 'ok',
+      suggestedPriceCents: null,
+    })
+    expect(priceFigures({ ...cleaning, price_cents: 0, original_price_cents: 0 })).toMatchObject({ hasPrice: true, status: 'loss' })
+  })
+
+  it('knows that nobody added supplies only when the list came empty', () => {
+    expect(priceFigures({ ...cleaning, service_supplies: [] }).withoutSupplies).toBe(true)
+    expect(priceFigures({ ...cleaning, service_supplies: [{ supply_id: 'gloves' }] }).withoutSupplies).toBe(false)
+    expect(priceFigures(cleaning).withoutSupplies).toBe(false)
+  })
+
+  it('finds two percentages different only when the person would read them different', () => {
+    const differs = (margin_pct: number | null) =>
+      priceFigures({ ...cleaning, total_cost_cents: 50000, margin_pct }).configuredMarkupDiffers
+    expect(differs(30)).toBe(false)
+    expect(differs(30.04)).toBe(false)
+    expect(differs(40)).toBe(true)
+    expect(differs(null)).toBe(false)
   })
 
   it('writes a markup that rounds to zero without a minus sign', () => {

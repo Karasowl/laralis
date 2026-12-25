@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -20,8 +20,10 @@ import { DollarSign, CreditCard, Loader2 } from 'lucide-react'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
 import { usableCredit } from '@/lib/calc/treatment-money'
 import { getTreatmentOutstandingBalanceCents } from '@/lib/calc/treatment-payment'
+import { isCalendarDate } from '@/lib/calendar/clinic-time'
+import { parseLocalDate } from '@/lib/date-utils'
 import { usePatientCredit } from '@/lib/patients/use-patient-credit'
-import { cn } from '@/lib/utils'
+import { cn, getLocalDateISO } from '@/lib/utils'
 import { hasWholeCents } from '../form-money'
 import { CreditFields } from './CreditFields'
 import { keepNumber, useReturnFocus } from './window-helpers'
@@ -35,6 +37,8 @@ interface PaymentDialogProps {
     price_cents: number
     amount_paid_cents: number
     pending_balance_cents?: number | null
+    treatment_date?: string
+    status?: string
     service?: { name: string }
     patient?: { first_name: string; last_name: string }
   } | null
@@ -48,6 +52,17 @@ interface PaymentDialogProps {
 const toCents = (typed: string | undefined) => pesosToCents(Number(typed) || 0)
 const toText = (cents: number) => String(centsToPesos(cents))
 
+/** The month a payment counts in when it is not this one: the reports use the day the treatment was done */
+function findOtherMonth({ treatment_date, status }: NonNullable<PaymentDialogProps['treatment']>, locale: string) {
+  const day = treatment_date?.slice(0, 10)
+  const today = getLocalDateISO()
+  if (status !== 'completed' || !isCalendarDate(day) || day.slice(0, 7) >= today.slice(0, 7)) return null
+  return new Intl.DateTimeFormat(locale === 'es' ? 'es-MX' : 'en-US', {
+    month: 'long',
+    ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+  }).format(parseLocalDate(day))
+}
+
 export function PaymentDialog({
   open,
   onOpenChange,
@@ -59,6 +74,7 @@ export function PaymentDialog({
   const t = useTranslations('treatments.payment')
   const tComplete = useTranslations('treatments.complete')
   const tErrors = useTranslations('treatments.errors')
+  const locale = useLocale()
   /** What the person typed. Nothing while it is the amount that the window writes */
   const [typed, setTyped] = useState<string>()
   /** What is used of the credit, as it is typed. Nothing while they do not use it */
@@ -155,6 +171,7 @@ export function PaymentDialog({
   const patientName = treatment.patient
     ? `${treatment.patient.first_name} ${treatment.patient.last_name ?? ''}`.trim()
     : ''
+  const otherMonth = findOtherMonth(treatment, locale)
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
@@ -195,7 +212,7 @@ export function PaymentDialog({
             <div className="rounded-lg bg-muted p-4">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-muted-foreground">
-                  {t('remainingBalance')}
+                  {t('owes')}
                 </span>
                 <span className="text-lg font-semibold text-orange-700 dark:text-orange-400">
                   {formatCurrency(balanceCents)}
@@ -267,6 +284,10 @@ export function PaymentDialog({
                 </p>
               )}
             </div>
+
+            {otherMonth && (
+              <p className="rounded-lg border p-3 text-sm text-muted-foreground">{t('countsInMonth', { month: otherMonth })}</p>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">

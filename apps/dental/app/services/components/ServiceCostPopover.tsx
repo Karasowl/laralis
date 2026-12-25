@@ -18,6 +18,7 @@ export function ServiceCostPopover({ figures, large = false }: ServiceCostPopove
   return (
     <BreakdownPopover
       title={t('cost_breakdown')}
+      label={t('base_cost')}
       amount={cost}
       align="end"
       className={cn(
@@ -35,14 +36,20 @@ export function ServiceCostPopover({ figures, large = false }: ServiceCostPopove
         <BreakdownLine className="mb-1" label={t('fixed_cost_label')} value={formatCurrency(figures.fixedCostCents)} />
         <div className="text-xs text-muted-foreground space-y-0.5">
           <div>
-            {t('minutesCount', { count: figures.minutes })} x {formatCurrency(figures.costPerMinuteCents)}/min
+            {t('fixedPerMinute')}: {formatCurrency(figures.costPerMinuteCents)} x {t('minutesCount', { count: figures.minutes })}
           </div>
           <div className="italic">{t('fixed_cost_includes')}</div>
         </div>
       </div>
-      <BreakdownLine label={t('variable_cost_label')} value={formatCurrency(figures.variableCostCents)} />
+      <div>
+        <BreakdownLine
+          label={t('variable_cost_label')}
+          value={figures.withoutSupplies ? t('no_supplies_added') : formatCurrency(figures.variableCostCents)}
+        />
+        {figures.withoutSupplies && <p className="mt-1 text-xs text-muted-foreground">{t('no_supplies_added_hint')}</p>}
+      </div>
       <div className="border-t pt-2 mt-2 flex justify-between gap-4 font-bold text-base">
-        <span>{t('total_cost')}:</span>
+        <span>{t('base_cost')}:</span>
         <span>{cost}</span>
       </div>
     </BreakdownPopover>

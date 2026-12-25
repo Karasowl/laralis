@@ -57,7 +57,7 @@ function chooseCategory(categories: CategoryRow[], pattern: RegExp, fallback: Ca
 /** With the five steps ready, the way out is in view whatever step is open. */
 function finishSetupFromCurrentPage() {
   const nextPattern = /^\s*(Paso siguiente|Next)\s*$/i
-  const completePattern = /Listo, ir al panel|Done, go to dashboard/i
+  const completePattern = /Ir al Panel|Go to the Dashboard/i
 
   Cypress._.times(5, (index) => {
     cy.contains('button', new RegExp(`(Paso|Step) ${index + 1}`, 'i'), { timeout: 30000 }).should('be.enabled').click()

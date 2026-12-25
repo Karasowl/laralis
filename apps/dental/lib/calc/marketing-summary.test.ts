@@ -56,6 +56,20 @@ describe('marketing summary of a period', () => {
     expect(summary.totalRevenueCents).toBe(100000)
   })
 
+  it('adds what each patient paid, without what they still owe', () => {
+    const summary = summarizeMarketing({
+      ...base,
+      treatments: [
+        treatment('p-1', '2025-03-10', 500000, { amount_paid_cents: 200000 }),
+        treatment('p-2', '2026-11-10', 100000),
+        treatment('p-3', '2026-11-11', 300000, { amount_paid_cents: 0, is_paid: false }),
+      ],
+    })
+    expect(summary).toMatchObject({ lifetimeRevenueCents: 300000, lifetimePatients: 3 })
+    // The price of November stays as it was
+    expect(summary.totalRevenueCents).toBe(400000)
+  })
+
   it('counts someone who wrote and came as a converted lead, with or without country code', () => {
     const summary = summarizeMarketing({
       ...base,

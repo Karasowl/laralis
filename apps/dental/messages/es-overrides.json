@@ -1,6 +1,38 @@
 {
   "settings": {
-    "backup": "Respaldo y Restauración"
+    "clinics": {
+      "entity": "Clínica",
+      "emptyTitle": "No hay clínicas",
+      "selectWorkspaceDesc": "Selecciona un espacio de trabajo para administrar clínicas",
+      "selectWorkspaceTitle": "Selecciona espacio de trabajo",
+      "workspace": "Espacio de trabajo",
+      "goToWorkspaces": "Ir a Espacios de trabajo",
+      "movedDesc": "Esta sección se movió a Configuración > Clínicas",
+      "movedTitle": "Clínicas movidas",
+      "nameRequired": "El nombre de la clínica es obligatorio",
+      "selectedAsCurrent": "Seleccionada como clínica actual",
+      "useAsCurrent": "Usar como clínica actual"
+    },
+    "no_clinic_selected": "No hay una clínica elegida",
+    "saved_successfully": "Configuración guardada",
+    "save_error": "Error al guardar la configuración",
+    "marketing": {
+      "platforms": "Plataformas",
+      "campaigns": "Campañas",
+      "patients": "Pacientes",
+      "archiveError": "No se pudo archivar la campaña",
+      "restoreError": "No se pudo restaurar la campaña",
+      "campaignArchived": "Campaña archivada",
+      "campaignRestored": "Campaña restaurada",
+      "cannotDeleteCampaignWithPatients": "No se puede eliminar una campaña con pacientes asignados"
+    },
+    "workspaces": {
+      "emptyTitle": "No hay espacios de trabajo",
+      "nameRequired": "El nombre del espacio es obligatorio",
+      "slugHelp": "Minusculas, letras y guiones",
+      "slugInvalid": "Identificador inválido",
+      "validationError": "Corrige los errores e inténtalo de nuevo"
+    }
   },
   "common": {
     "selected": "Seleccionado"
@@ -52,45 +84,10 @@
     "title": "Nota:",
     "addMoreClinics": "Podrás agregar más clínicas después desde el panel de configuración."
   },
-  "settings": {
-    "clinics": {
-      "entity": "Clínica",
-      "emptyTitle": "No hay clínicas",
-      "selectWorkspaceDesc": "Selecciona un espacio de trabajo para administrar clínicas",
-      "selectWorkspaceTitle": "Selecciona espacio de trabajo",
-      "workspace": "Espacio de trabajo",
-      "goToWorkspaces": "Ir a Espacios de trabajo",
-      "movedDesc": "Esta sección se movió a Configuración > Clínicas",
-      "movedTitle": "Clínicas movidas",
-      "nameRequired": "El nombre de la clínica es obligatorio",
-      "selectedAsCurrent": "Seleccionada como clínica actual",
-      "useAsCurrent": "Usar como clínica actual"
-    },
-    "no_clinic_selected": "No hay una clínica elegida",
-    "saved_successfully": "Configuración guardada",
-    "save_error": "Error al guardar la configuración",
-    "marketing": {
-      "platforms": "Plataformas",
-      "campaigns": "Campañas",
-      "patients": "Pacientes",
-      "archiveError": "No se pudo archivar la campaña",
-      "restoreError": "No se pudo restaurar la campaña",
-      "campaignArchived": "Campaña archivada",
-      "campaignRestored": "Campaña restaurada",
-      "cannotDeleteCampaignWithPatients": "No se puede eliminar una campaña con pacientes asignados"
-    },
-    "workspaces": {
-      "emptyTitle": "No hay espacios de trabajo",
-      "nameRequired": "El nombre del espacio es obligatorio",
-      "slugHelp": "Minusculas, letras y guiones",
-      "slugInvalid": "Identificador inválido",
-      "validationError": "Corrige los errores e inténtalo de nuevo"
-    }
-  },
   "assets": {
-    "editAssetDialogTitle": "Editar Activo",
-    "emptyDescription": "Agrega tus equipos e inversiones para calcular la depreciación",
-    "emptyTitle": "No hay activos registrados",
+    "editAssetDialogTitle": "Editar aparato o mueble",
+    "emptyDescription": "Agrega tu sillón, tu compresor y lo que un día vas a tener que reponer. Así tus precios ya incluyen lo del siguiente.",
+    "emptyTitle": "Todavía no agregas ningún aparato",
     "formUpdateButton": "Actualizar"
   },
   "supplies": {
@@ -99,9 +96,7 @@
     "entity": "Insumo"
   },
   "fixedCosts": {
-    "summary": {
-      "concepts": "Conceptos"
-    }
+    "summary": {}
   },
   "tariffs": {
     "saved_successfully": "Tarifas guardadas correctamente"
@@ -318,9 +313,7 @@
   "recent_activity": "Actividad reciente",
   "record_expense": "Registrar gasto",
   "equilibrium": {
-    "settings": "Configuración",
-    "with_safety_margin": "con margen de seguridad",
-    "real_time": "Tiempo real"
+    "with_safety_margin": "Lo necesario para no perder más el extra que estás probando"
   },
   "acquisition_information": "Información de Adquisición",
   "acquisition_source_help": "Ayuda sobre el Origen del Paciente",

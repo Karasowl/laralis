@@ -21,8 +21,11 @@ describe('buildBreakEven', () => {
       variableCostSource: 'fallback',
       contributionMargin: 65,
       breakEvenCents: 7_507_692,
-      suggestedTargetCents: 9_009_230,
+      // Nobody asked for more, so the app does not add anything on top
+      suggestedTargetCents: 7_507_692,
+      safetyMarginPercentage: 0,
       workDays: 26,
+      workDaysSource: 'monthly',
       workedDays: 17,
       remainingWorkDays: 9,
     })
@@ -60,7 +63,24 @@ describe('buildBreakEven', () => {
     }
     const time = { data: { work_days: 26, working_days_config: { useHistorical: false, manual: weekdays } } }
     // Monday to Friday in May 2026
-    expect(buildBreakEven(answers({ time: time as BreakEvenAnswers['time'] }), MAY, MAY_20).workDays).toBe(21)
+    expect(buildBreakEven(answers({ time: time as BreakEvenAnswers['time'] }), MAY, MAY_20)).toMatchObject({
+      workDays: 21,
+      workDaysSource: 'weekdays',
+    })
+  })
+
+  it('says when the days are the ones that the clinic usually opens, not the ones it marked', () => {
+    const manual = {
+      monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: false, sunday: false,
+    }
+    const pattern = { monday: 1, tuesday: 1, wednesday: 1, thursday: 1, friday: 1, saturday: 1, sunday: 0 }
+    const week = (confidence: number) => answers({
+      time: {
+        data: { working_days_config: { useHistorical: true, manual, detected: { pattern, confidence } } },
+      } as unknown as BreakEvenAnswers['time'],
+    })
+    expect(buildBreakEven(week(90), MAY, MAY_20)).toMatchObject({ workDays: 26, workDaysSource: 'detected' })
+    expect(buildBreakEven(week(20), MAY, MAY_20)).toMatchObject({ workDays: 21, workDaysSource: 'weekdays' })
   })
 
   it('has nothing to cover in a clinic that has not set anything', () => {
@@ -75,6 +95,7 @@ describe('buildBreakEven', () => {
       breakEvenCents: 0,
       suggestedTargetCents: 0,
       workDays: 20,
+      workDaysSource: 'assumed',
     })
   })
 

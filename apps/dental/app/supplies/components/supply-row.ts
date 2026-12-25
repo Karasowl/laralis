@@ -12,13 +12,18 @@ export type StockStatus = 'out' | 'low' | 'ok'
 export const isStockCounted = ({ stock_quantity, stock_counted, last_purchase_date }: Partial<Supply>): boolean =>
   Boolean(Number(stock_quantity) || stock_counted || last_purchase_date)
 
+/** How many portions left give a warning. */
+export const minStock = ({ min_stock_alert }: Partial<Supply>): number => min_stock_alert ?? DEFAULT_MIN_STOCK
+
+/** Without them nobody knows what one portion costs, and that is not a cost of zero. */
+export const hasPortions = ({ portions }: Partial<Supply>): boolean => Number(portions) > 0
+
 /** The stock is counted in portions, the same as its minimum. What nobody counted gives no warning. */
 export function stockStatus(supply: Partial<Supply>): StockStatus {
   if (!isStockCounted(supply)) return 'ok'
-  const { stock_quantity, min_stock_alert } = supply
-  const stock = stock_quantity ?? 0
+  const stock = supply.stock_quantity ?? 0
   if (stock <= 0) return 'out'
-  return stock <= (min_stock_alert ?? DEFAULT_MIN_STOCK) ? 'low' : 'ok'
+  return stock <= minStock(supply) ? 'low' : 'ok'
 }
 
 /** A supply with the values that the list shows, sorts and filters by. */

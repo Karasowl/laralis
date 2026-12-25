@@ -30,6 +30,12 @@ describe('completing an appointment', () => {
     expect(withChanges({ treatment: appointment, changes: { status: 'completed', price_cents: 300000, pending_balance_cents: 100000 } }))
       .toMatchObject({ amount_paid_cents: 200000, pending_balance_cents: 100000 })
   })
+
+  it('charges it on the day that is about to be saved', () => {
+    const changes = { status: 'completed', treatment_date: '2026-06-30' } as const
+    expect(withChanges({ treatment: appointment, changes }).treatment_date).toBe('2026-06-30')
+    expect(withChanges({ treatment: appointment, changes: { status: 'completed' } }).treatment_date).toBe(appointment.treatment_date)
+  })
 })
 
 describe('cancelling', () => {

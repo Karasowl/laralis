@@ -75,6 +75,22 @@ describe('FixedCostFormModal', () => {
     ))
   })
 
+  it('says what an amount that is not paid every month counts for', () => {
+    const yearly = { ...RENT, concept: 'Seguro', amount_cents: 100000, frequency: 'yearly' as const, payment_cents: 1200000 }
+    const { rerender } = render(<FixedCostFormModal open cost={yearly} nameOf={String} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect((screen.getByLabelText(/amount/) as HTMLInputElement).value).toBe('12000')
+    screen.getByText('fixedCosts.countsAs {"amount":"$1,000.00"}')
+    screen.getByText('fixedCosts.formHelp')
+
+    fireEvent.change(screen.getByLabelText(/amount/), { target: { value: '' } })
+    expect(screen.queryByText(/countsAs/)).toBeNull()
+
+    // With a payment of every month it would only repeat the amount
+    rerender(<FixedCostFormModal open={false} cost={RENT} nameOf={String} onClose={vi.fn()} onSave={vi.fn()} />)
+    rerender(<FixedCostFormModal open cost={RENT} nameOf={String} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect(screen.queryByText(/countsAs/)).toBeNull()
+  })
+
   // The keyboard of a phone leaves room for one field, and the message of this one stayed above it
   it.each([
     ['its button', false, () => screen.getByRole('button', { name: 'selector' })],

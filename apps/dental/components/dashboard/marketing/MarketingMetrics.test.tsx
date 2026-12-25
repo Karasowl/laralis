@@ -26,19 +26,34 @@ describe('MarketingMetrics', () => {
     expect(screen.getByText(note)).toBeTruthy()
   })
 
-  it('does not judge the ads by patients who were not billed yet', () => {
+  it('gives the percentage of the people who came without calling it high or low', () => {
+    const data = answer(660_000, 20)
+    render(
+      <MarketingMetrics
+        data={{
+          ...data,
+          metrics: { ...data.metrics, conversionRate: { value: 6, formatted: '' } },
+          rawData: { ...data.rawData, conversionSource: 'leads' },
+        }}
+      />
+    )
+    expect(screen.getByText('6.0%')).toBeTruthy()
+    for (const word of ['high', 'average', 'low']) expect(screen.queryByText(word)).toBeNull()
+  })
+
+  it('does not judge the ads by patients who have not paid yet', () => {
     const data = answer(660_000, 20)
     const critical = { value: 0, formatted: '', quality: { label: 'critical', color: 'red', message: '' } } as const
-    const billed = (cents: number, value: number) => ({
+    const paid = (cents: number, value: number) => ({
       ...data,
       metrics: { ...data.metrics, ltv: { cents, formatted: '' }, ltvCacRatio: { ...critical, value } },
     }) as MarketingMetricsData
 
-    const { rerender } = render(<MarketingMetrics data={billed(0, 0)} />)
+    const { rerender } = render(<MarketingMetrics data={paid(0, 0)} />)
     expect(screen.getByText('ratio_no_data')).toBeTruthy()
     expect(screen.queryByText('critical')).toBeNull()
 
-    rerender(<MarketingMetrics data={billed(16_500, 0.5)} />)
+    rerender(<MarketingMetrics data={paid(16_500, 0.5)} />)
     expect(screen.getByText('times')).toBeTruthy()
     expect(screen.getByText('critical')).toBeTruthy()
   })

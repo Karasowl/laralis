@@ -7,12 +7,13 @@ import { Badge } from '@/components/ui/badge'
 import { createDeleteAction, createEditAction, ActionDropdown, type ActionItem } from '@/components/ui/ActionDropdown'
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { cn } from '@/lib/utils'
 import { Briefcase, Clock, Package, Percent, Search, X } from 'lucide-react'
 import { withExistingOptions } from './existing-options'
 import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
 import { ServiceMobileCard } from './ServiceMobileCard'
-import { ServicePricePopover } from './ServicePricePopover'
+import { PRICE_COLOR, ProfitText, ServicePricePopover } from './ServicePricePopover'
 import { serviceRow, type CategoryOption, type ListedService, type ServiceRow } from './service-row'
 import { useCategoryLabeler } from './use-category-labeler'
 
@@ -157,9 +158,18 @@ export function ServicesTable<T extends ListedService>({
     },
     {
       key: 'price',
-      label: t('price_with_margin'),
+      label: t('price_label'),
       className: 'min-w-[120px] lg:px-3',
-      render: (_value, { figures }) => <ServicePricePopover figures={figures} />,
+      render: (_value, { figures }) => (
+        <>
+          <ServicePricePopover figures={figures} />
+          {figures.hasPrice && (
+            <p className={cn('mt-1 text-xs', figures.status === 'ok' ? 'text-muted-foreground' : PRICE_COLOR[figures.status])}>
+              <ProfitText figures={figures} />
+            </p>
+          )}
+        </>
+      ),
     },
     {
       key: 'takenOff',

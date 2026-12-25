@@ -84,7 +84,7 @@ export function PatientOriginFields({ form, patients, origins, patient, campaign
   return (
     <>
       <TouchRadioGroup
-        label={t('patients.fields.acquisition_source')}
+        label={t('patients.origin')}
         value={type ?? ''}
         onChange={changeType}
         options={[

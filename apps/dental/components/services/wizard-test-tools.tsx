@@ -43,7 +43,7 @@ export async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup 
   await screen.findByRole('button', { name: 'Siguiente' })
   type('Nombre del Servicio', name)
   type('Duración (minutos)', minutes)
-  type('Recargo sobre costo (%)', markup)
+  type('Ganancia sobre el costo (%)', markup)
   press('Siguiente')
   await screen.findByRole('button', { name: 'Atrás' })
 }
@@ -52,7 +52,7 @@ export async function fillBasics({ name = 'Pulpotomía', minutes = '30', markup 
 export function writeSupply({ name = 'Eyector', price = '1234.50', portions = '100' } = {}) {
   type('Nombre del Insumo', name)
   type('Precio por Presentación', price)
-  type('Porciones por presentación', portions)
+  type('¿Para cuántas porciones alcanza?', portions)
 }
 
 /** An owner in a clinic with one service and two supplies */

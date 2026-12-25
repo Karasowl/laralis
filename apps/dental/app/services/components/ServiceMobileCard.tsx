@@ -2,10 +2,9 @@ import { Clock, Percent, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ActionDropdown, type ActionItem } from '@/components/ui/ActionDropdown'
 import { Badge } from '@/components/ui/badge'
-import { formatCurrency } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { ServiceCostPopover } from './ServiceCostPopover'
-import { PROFIT_STRIP, ServicePricePopover } from './ServicePricePopover'
+import { PROFIT_STRIP, ProfitText, ServicePricePopover } from './ServicePricePopover'
 import { markupText, type ListedService, type ProfitStatus, type ServiceRow } from './service-row'
 
 const MARKUP_BADGE: Record<ProfitStatus, string> = {
@@ -79,15 +78,14 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
         </div>
       </div>
 
-      <div className={cn('flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg', PROFIT_STRIP[status])}>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">{t('profit_label')}:</span>
-          <span className="font-bold text-base">{formatCurrency(figures.profitCents)}</span>
+      {figures.hasPrice && (
+        <div className={cn('flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg', PROFIT_STRIP[status])}>
+          <span className="font-bold text-base"><ProfitText figures={figures} /></span>
+          <Badge variant="outline" className={cn('text-xs', MARKUP_BADGE[status])}>
+            {markup === null ? tCommon('notAvailable') : `${markupText(markup, 0)} ${t('margin_label_short')}`}
+          </Badge>
         </div>
-        <Badge variant="outline" className={cn('text-xs', MARKUP_BADGE[status])}>
-          {markup === null ? tCommon('notAvailable') : `${markupText(markup, 0)} ${t('margin_label_short')}`}
-        </Badge>
-      </div>
+      )}
     </div>
   )
 }

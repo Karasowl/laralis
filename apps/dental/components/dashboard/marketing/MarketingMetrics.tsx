@@ -59,7 +59,7 @@ export function MarketingMetrics({ data }: MarketingMetricsProps) {
   const { metrics, rawData } = data
   const cacCents = costPerNewPatient(rawData.marketingExpensesCents, rawData.newPatientsCount)
   const hasSpend = rawData.marketingExpensesCents > 0
-  // With nothing billed yet the value of a patient is still unknown, not zero
+  // With nothing paid yet the value of a patient is still unknown, not zero
   const hasRatio = hasSpend && cacCents !== null && metrics.ltv.cents > 0
   const quality = metrics.ltvCacRatio.quality.label
   // Without leads the route sends another number: patients seen out of every one registered
@@ -98,11 +98,6 @@ export function MarketingMetrics({ data }: MarketingMetricsProps) {
         label={t('conversion_rate')}
         help={t('conversion_tooltip')}
         value={conversion === null ? tCommon('notAvailable') : `${conversion.toFixed(1)}%`}
-        badge={conversion === null
-          ? undefined
-          : conversion >= 15
-            ? { label: t('high'), tone: 'good' }
-            : conversion >= 8 ? { label: t('average'), tone: 'info' } : { label: t('low'), tone: 'warning' }}
         note={conversion === null ? t('conversion_no_leads') : t('conversion_description')}
       />
     </div>

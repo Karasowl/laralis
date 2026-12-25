@@ -65,7 +65,8 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
     const spent: Column<ListedPatient> = {
       key: 'spent',
       label: t('patients.activity.spent'),
-      className: `${CELL} text-right`,
+      // Its title takes two lines, or it would push the last columns out of a laptop
+      className: `${CELL} whitespace-normal text-right md:min-w-[116px]`,
       render: (_value, { activity }) => activity === undefined ? null : (
         <span className="whitespace-nowrap">{formatCurrency(activity?.spent_cents ?? 0)}</span>
       ),
@@ -91,7 +92,7 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
 
     const origin: Column<ListedPatient> = {
       key: 'origin',
-      label: t('fields.source'),
+      label: t('patients.origin'),
       className: `${CELL} hidden lg:table-cell`,
       render: (_value, patient) => <PatientOriginBadge patient={patient} />,
     }
@@ -138,7 +139,7 @@ export function usePatientColumns({ onView, onViewTreatments, onEdit, onDelete }
       render: (_value, { activity }) => activity === undefined ? null : (
         <div className="flex flex-wrap items-center justify-end gap-x-3">
           <span className="text-muted-foreground">
-            {`${activity?.treatments ?? 0} ${t('patients.activity.treatments')}`}
+            {t('patients.activity.treatments', { count: activity?.treatments ?? 0 })}
           </span>
           <span className="font-medium">{formatCurrency(activity?.spent_cents ?? 0)}</span>
         </div>

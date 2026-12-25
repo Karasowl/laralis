@@ -17,7 +17,6 @@ interface EquilibriumCalculation {
   contribution_margin_percentage: number;
   break_even_revenue_cents: number;
   daily_target_cents: number;
-  safety_margin_cents: number;
   work_days: number;
 }
 
@@ -47,7 +46,6 @@ function computeEquilibrium(
     : 0;
 
   const dailyTargetCents = workDays > 0 ? Math.round(breakEvenRevenueCents / workDays) : 0;
-  const safetyMarginCents = Math.round(breakEvenRevenueCents * 0.2);
 
   return {
     fixed_costs_cents: totalFixedCostsCents,
@@ -55,7 +53,6 @@ function computeEquilibrium(
     contribution_margin_percentage: contributionMarginPercentage,
     break_even_revenue_cents: breakEvenRevenueCents,
     daily_target_cents: dailyTargetCents,
-    safety_margin_cents: safetyMarginCents,
     work_days: workDays,
   };
 }

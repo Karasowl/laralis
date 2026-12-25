@@ -6,6 +6,7 @@ import { Activity, Calendar, Clock, List } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Patient } from '@/hooks/use-treatments'
 import { cn } from '@/lib/utils'
+import { useBookingRequests } from '../calendar/use-booking-requests'
 import type { TreatmentTypeFilter } from '../list-query'
 
 /** Lower only for who has a mouse: a tablet is as wide as a laptop, and is used with the finger */
@@ -14,9 +15,9 @@ const TAB_ON = 'bg-background font-medium text-foreground shadow-sm'
 const TAB_OFF = 'text-muted-foreground hover:bg-background/50 hover:text-foreground'
 
 const TYPE_TABS = [
-  { type: 'all', label: 'settings.calendar.filterAll', icon: null },
-  { type: 'appointments', label: 'settings.calendar.filterAppointments', icon: Clock },
-  { type: 'treatments', label: 'settings.calendar.filterTreatments', icon: Activity },
+  { type: 'all', label: 'treatments.tabs.all', icon: null },
+  { type: 'appointments', label: 'treatments.tabs.appointments', icon: Clock },
+  { type: 'treatments', label: 'treatments.tabs.treatments', icon: Activity },
 ] as const
 
 interface TreatmentTabsProps {
@@ -27,6 +28,8 @@ interface TreatmentTabsProps {
 /** List or calendar, and what the list shows */
 export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
   const t = useTranslations()
+  // Whoever asked on the public page waits for an answer, and only the calendar has the requests
+  const waiting = useBookingRequests().requests?.length ?? 0
 
   return (
     <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -36,26 +39,40 @@ export function TreatmentTabs({ type, onTypeChange }: TreatmentTabsProps) {
           <span className="sr-only sm:not-sr-only">{t('treatments.views.list')}</span>
         </span>
         <Link href="/treatments/calendar" className={cn(TAB, TAB_OFF, 'px-4')}>
-          <Calendar className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">{t('treatments.views.calendar')}</span>
+          <Calendar className="h-4 w-4 shrink-0" />
+          <span className={cn(waiting === 0 && 'sr-only sm:not-sr-only')}>
+            {waiting === 0 ? t('treatments.views.calendar') : t('treatments.views.calendarWaiting', { count: waiting })}
+          </span>
         </Link>
       </div>
 
-      <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+      <div className="flex max-w-full items-center gap-1 rounded-lg bg-muted p-1">
         {TYPE_TABS.map(({ type: option, label, icon: Icon }) => (
           <button
             key={option}
             type="button"
             aria-pressed={type === option}
             onClick={() => onTypeChange(option)}
-            className={cn(TAB, type === option ? TAB_ON : TAB_OFF)}
+            // On a phone the three names only fit without their signs
+            className={cn(TAB, 'px-2 sm:px-3', type === option ? TAB_ON : TAB_OFF)}
           >
-            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {Icon && <Icon className="hidden h-3.5 w-3.5 sm:block" />}
             <span>{t(label)}</span>
           </button>
         ))}
       </div>
     </div>
+  )
+}
+
+/** What to do with the appointments that nobody closed, for who comes from the Panel or from the card to do it */
+export function UnclosedGuide() {
+  const t = useTranslations('treatments')
+
+  return (
+    <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+      {t('unclosedGuide')}
+    </p>
   )
 }
 

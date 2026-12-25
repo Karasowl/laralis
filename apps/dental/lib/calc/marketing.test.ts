@@ -356,6 +356,17 @@ describe('Marketing expenses', () => {
     expect(isMarketing({ category_id: 'cat-publicidad', category: 'Volantes de mayo' })).toBe(true)
   })
 
+  it('counts the advertising that was left in "Others", where only its concept says what it is', () => {
+    const others = createMarketingExpenseFilter([...categories, { id: 'cat-otros', name: 'otros', display_name: 'Otros', entity_type: 'expense', parent_id: null }])
+    expect(others({ category_id: 'cat-otros', category: 'Otros', description: 'Marketing ' })).toBe(true)
+    expect(others({ category_id: 'cat-otros', category: null, description: 'Anuncios de mayo' })).toBe(true)
+    expect(others({ category_id: null, category: null, description: 'Publicidad' })).toBe(true)
+    expect(others({ category_id: 'cat-otros', category: 'Otros', description: 'Contador' })).toBe(false)
+    // A chosen category says more than the concept
+    expect(others({ category_id: 'cat-insumos', category: 'Insumos', description: 'Lona para publicidad' })).toBe(false)
+    expect(others({ category_id: 'cat-insumos', category: null, description: 'Publicidad' })).toBe(false)
+  })
+
   it('falls back to the written category when the expense has no category id', () => {
     expect(isMarketing({ category_id: null, category: 'Marketing' })).toBe(true)
     expect(isMarketing({ category_id: 'deleted', category: 'Publicidad' })).toBe(true)

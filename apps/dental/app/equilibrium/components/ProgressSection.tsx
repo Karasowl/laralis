@@ -17,9 +17,10 @@ import { SectionTitle } from './SectionTitle'
 interface ProgressSectionProps {
   currentRevenueCents: number
   result: ReturnType<typeof evaluateScenario>
+  canSeeServices?: boolean
 }
 
-export function ProgressSection({ currentRevenueCents, result }: ProgressSectionProps) {
+export function ProgressSection({ currentRevenueCents, result, canSeeServices }: ProgressSectionProps) {
   const t = useTranslations('equilibrium')
   const tGoal = useTranslations('dashboardComponents.breakEvenProgress')
   const { format } = usePanelCurrency()
@@ -36,7 +37,8 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
               <span className="text-muted-foreground">{t('current_revenue')}: </span>
               <span className="font-medium tabular-nums">{format(currentRevenueCents)}</span>
             </p>
-            <ScenarioNote status={status} className="text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">{t('sections.onlyCompleted')}</p>
+            <ScenarioNote status={status} canSeeServices={canSeeServices} className="text-muted-foreground" />
           </CardContent>
         </Card>
       </section>
@@ -44,13 +46,21 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
   }
 
   const isGoalReached = status === 'reached'
+  // Without a goal the month is measured against its costs, and the texts say so
+  const aim = result.targetSource === 'goal' || result.targetSource === 'margin' ? 'goal' : 'costs'
+  // A clinic can have a goal without having typed its costs
+  const hasCosts = result.breakEvenRevenueCents > 0
+  const isCovered = hasCosts && result.breakEvenGapCents === 0
+  const costsText = isCovered
+    ? t('sections.costsCovered')
+    : t('sections.costsMissing', { gap: format(result.breakEvenGapCents) })
   const isAtRisk = !isGoalReached && days !== null && days > remaining
   const badge = isGoalReached
-    ? { tone: BADGE_TONES.good, text: t('summary.goalBadge') }
+    ? { tone: BADGE_TONES.good, text: t('summary.goalBadge', { aim }) }
     : days === null
       ? { tone: BADGE_TONES.neutral, text: t('summary.noIncomeBadge') }
       : isAtRisk
-        ? { tone: BADGE_TONES.bad, text: t('summary.gapBadgeAtRisk', { days, remaining }) }
+        ? { tone: isCovered ? BADGE_TONES.warning : BADGE_TONES.bad, text: t('summary.gapBadgeAtRisk', { days, remaining }) }
         : { tone: BADGE_TONES.neutral, text: t('summary.gapBadge', { days }) }
 
   return (
@@ -58,7 +68,22 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
       {title}
 
       <Card>
-        <CardHeader className="p-4 pb-4 sm:p-6 sm:pb-4">
+        <CardHeader className="space-y-4 p-4 pb-4 sm:p-6 sm:pb-4">
+          <div className="space-y-1">
+            {hasCosts && (
+              <p className={cn('flex items-start gap-2 text-base font-medium', isCovered && TEXT_TONES.good)}>
+                {isCovered
+                  ? <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  : <AlertTriangle className={cn('mt-0.5 h-5 w-5 shrink-0', TEXT_TONES.warning)} aria-hidden="true" />}
+                {costsText}
+              </p>
+            )}
+            {aim === 'goal' && !isGoalReached && (
+              <p className="text-sm text-muted-foreground">
+                {t('sections.goalMissing', { gap: format(result.revenueGapCents) })}
+              </p>
+            )}
+          </div>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-2 text-base font-medium">
@@ -66,7 +91,7 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
                 {t('monthly_progress')}
               </CardTitle>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <CardDescription>{t('current_vs_target')}</CardDescription>
+                <CardDescription>{t('current_vs_target', { aim })}</CardDescription>
                 <Badge variant="outline" className={cn('whitespace-normal text-xs', badge.tone)}>{badge.text}</Badge>
               </div>
             </div>
@@ -80,32 +105,29 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
           <div className="space-y-2">
             <Progress value={Math.min(100, result.progressPercentage)} className="h-4" aria-hidden="true" />
             <dl className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-x-1">
                 <dt className="text-muted-foreground">{t('current_revenue')}:</dt>
                 <dd className="font-medium tabular-nums">{format(currentRevenueCents)}</dd>
               </div>
-              <div className="flex gap-1">
-                <dt className="text-muted-foreground">{t('target')}:</dt>
+              <div className="flex flex-wrap gap-x-1">
+                <dt className="text-muted-foreground">{t('target', { aim })}:</dt>
                 <dd className="font-medium tabular-nums">{format(result.monthlyTargetCents)}</dd>
               </div>
             </dl>
+            <p className="text-xs text-muted-foreground">{t('sections.onlyCompleted')}</p>
           </div>
 
           {isGoalReached ? (
             <div className={cn('flex items-center gap-3 rounded-lg border p-4', NOTE_TONES.good)}>
               <CheckCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <p className="text-sm">{t('summary.goalMessage')}</p>
+              <p className="text-sm">{t('summary.goalMessage', { aim })}</p>
             </div>
           ) : (
             <div className="space-y-3 rounded-lg bg-muted/50 p-4">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <AlertTriangle className={cn('h-4 w-4 shrink-0', TEXT_TONES.warning)} aria-hidden="true" />
-                {t('revenue_gap')}
-              </p>
               {remaining <= 0 ? (
                 // Nobody can go faster on days that are over
                 <p className="text-sm text-muted-foreground">
-                  {tGoal('suggestion.noDaysLeft', { gap: format(result.revenueGapCents) })}
+                  {tGoal('suggestion.noDaysLeft', { gap: format(result.revenueGapCents), aim })}
                 </p>
               ) : (
                 <>
@@ -117,13 +139,9 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
                       </dd>
                     </div>
                     <div className="flex min-w-0 flex-col justify-between">
-                      <dt className="text-xs text-muted-foreground">
-                        {days === null ? t('summary.neededPerDay') : t('days_to_achieve')}
-                      </dt>
+                      <dt className="text-xs text-muted-foreground">{t('summary.neededPerDay')}</dt>
                       <dd className="break-words text-lg font-semibold tabular-nums">
-                        {days === null
-                          ? <FitAmount amount={format(result.dailyNeededCents)} />
-                          : t('summary.daysLabel', { days })}
+                        <FitAmount amount={format(result.dailyNeededCents)} />
                       </dd>
                     </div>
                   </dl>
@@ -131,8 +149,8 @@ export function ProgressSection({ currentRevenueCents, result }: ProgressSection
                     <p className="text-sm text-muted-foreground">{t('summary.noIncomeHelp', { remaining })}</p>
                   )}
                   {isAtRisk && (
-                    <p className={cn('rounded-lg border p-3 text-sm', NOTE_TONES.bad)}>
-                      {t('summary.atRiskWarning', { days, remaining })}
+                    <p className={cn('rounded-lg border p-3 text-sm', isCovered ? NOTE_TONES.warning : NOTE_TONES.bad)}>
+                      {t('summary.atRiskWarning', { days, remaining, daily: format(result.dailyNeededCents) })}
                     </p>
                   )}
                 </>

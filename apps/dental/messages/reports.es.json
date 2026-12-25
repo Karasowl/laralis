@@ -49,7 +49,7 @@
     "tabs": {
       "overview": "Resumen",
       "advanced": "Avanzado",
-      "marketing": "Marketing"
+      "marketing": "Publicidad"
     },
     "marketing": {
       "noData": "Aún no hay datos de campañas o fuentes de marketing. Agrega campañas para comenzar a medir resultados.",
@@ -94,47 +94,25 @@
       }
     },
     "advanced": {
-      "noData": "Sin datos disponibles",
       "revenuePredictions": {
-        "title": "Predicciones de ingresos",
+        "title": "Si todo sigue como tus últimos meses",
         "nextMonth": "Próximo mes",
         "nextQuarter": "Próximo trimestre",
-        "yearEnd": "Al cierre del año",
-        "range": "Rango esperado"
-      },
-      "confidence": {
-        "high": "Alta confianza",
-        "medium": "Confianza media",
-        "low": "Baja confianza"
+        "yearEnd": "Total de este año",
+        "range": "Puede quedar entre {min} y {max}",
+        "note": "Es el promedio de lo que cobraste en tus últimos meses completos. No cuenta las citas agendadas ni cambia con las fechas que elijas.",
+        "alike": "Tus meses se parecen",
+        "someChange": "Tus meses cambian algo",
+        "different": "Tus meses cambian mucho o hay pocos",
+        "insufficientData": "Todavía no se puede calcular. {months, plural, =0 {No hay meses completos con ingresos} one {Hay # mes completo con ingresos} other {Hay # meses completos con ingresos}} y se necesitan al menos 3."
       },
       "services": {
-        "mostProfitable": "Servicios más rentables",
-        "growthOpportunities": "Servicios que más dejan por tratamiento",
-        "highPotential": "Alto potencial",
-        "treatments": "tratamientos",
-        "potential": "ganancia promedio por tratamiento",
         "serviceId": "Servicio {id}",
-        "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}",
-        "empty": "No hay servicios que mostrar en este período"
-      },
-      "patients": {
-        "title": "Pacientes",
-        "lifetimeValue": "Valor de vida",
-        "retentionRate": "Tasa de retención",
-        "newPerMonth": "Nuevos por mes",
-        "capacityUtilization": "Uso de capacidad"
+        "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}"
       },
       "alerts": {
-        "decliningServices": "Servicios en declive",
-        "requiresAttention": "Requiere atención",
-        "monthlyDecline": "Caída mensual"
-      },
-      "kpis": {
-        "title": "Indicadores clave",
-        "avgTreatmentValue": "Valor prom. por tratamiento",
-        "avgMargin": "Margen promedio",
-        "patientsPerDay": "Pacientes por día",
-        "treatmentsLast30": "Tratamientos (últimos 30d)"
+        "decliningServices": "Servicios que se están haciendo menos",
+        "periodDecline": "Se hizo {rate}% menos en la segunda mitad de estas fechas que en la primera."
       }
     }
   }

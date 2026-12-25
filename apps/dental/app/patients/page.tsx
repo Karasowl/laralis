@@ -201,7 +201,7 @@ function useFilterConfigs(): FilterConfig[] {
       Object.entries(labels).map(([value, label]) => ({ value, label }))
 
     return [
-      { key: 'origin', label: t('fields.source'), type: 'multi-select', options: toOptions(originLabels) },
+      { key: 'origin', label: t('patients.origin'), type: 'multi-select', options: toOptions(originLabels) },
       {
         key: 'gender',
         label: t('filters.sex'),
@@ -209,8 +209,8 @@ function useFilterConfigs(): FilterConfig[] {
         options: SEXES.map((value) => ({ value, label: t(`patients.gender.${value}`) })),
       },
       { key: 'age_range', label: t('filters.ageRange'), type: 'select', options: toOptions(ageLabels) },
-      { key: 'first_visit_date', label: t('fields.first_visit'), type: 'date-range' },
-      { key: 'has_debt', label: t('filters.hasDebt'), type: 'boolean' },
+      { key: 'first_visit_date', label: t('patients.first_visit_on_record'), type: 'date-range' },
+      { key: 'has_debt', label: t('patients.only_who_owe'), type: 'boolean' },
     ]
   }, [t])
 }

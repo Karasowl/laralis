@@ -4,6 +4,11 @@ import type { ListedPatient } from '@/hooks/use-patients'
 import { translatePage } from '@/lib/patients/translated-page'
 import { usePatientColumns } from './patient-columns'
 
+// The shared setup leaves out the amount that goes inside the text
+vi.mock('next-intl', () => ({
+  useLocale: () => 'es',
+  useTranslations: () => (key: string, values?: { amount?: string }) => (values?.amount ? `${key}: ${values.amount}` : key),
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 const actions = { onView: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onViewTreatments: vi.fn() }
@@ -42,10 +47,10 @@ const nameOf = (activity: object) => {
 
 it('says what a patient owes, and apart what the appointments will be', () => {
   const { container, rerender } = render(nameOf({ balance_cents: 30000, booked_cents: 200000 }))
-  expect(container.textContent).toBe('Ana PruebapendingBalance.label: $300.00inAppointments')
+  expect(container.textContent).toBe('Ana Pruebaowes: $300.00inAppointments: $2,000.00')
 
   rerender(nameOf({ balance_cents: 0, booked_cents: 200000 }))
-  expect(container.textContent).toBe('Ana PruebainAppointments')
+  expect(container.textContent).toBe('Ana PruebainAppointments: $2,000.00')
 
   rerender(nameOf({ balance_cents: 0, booked_cents: 0 }))
   expect(container.textContent).toBe('Ana Prueba')
@@ -64,8 +69,8 @@ it('shows what a patient owes now with the page translated by the browser', asyn
     await act(async () => {})
     rerender(nameOwing(30000))
 
-    expect(screen.getByText('$300.00')).toBeDefined()
-    expect(screen.queryByText('$800.00')).toBeNull()
+    expect(screen.getByText('owes: $300.00')).toBeDefined()
+    expect(screen.queryByText('owes: $800.00')).toBeNull()
   } finally {
     stopTranslating()
   }

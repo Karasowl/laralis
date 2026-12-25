@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
 import { getNavigationSections, type NavigationOptions } from './NavigationConfig'
 
 const links = (options?: NavigationOptions) =>
@@ -24,6 +26,29 @@ describe('getNavigationSections', () => {
 
     expect(found).toContain('/fixed-costs')
     expect(found).not.toContain('/assets')
+  })
+
+  it('keeps the screens of the costs together, and the settings on their own', () => {
+    const sections = getNavigationSections((key: string) => key)
+    const costs = sections.find((section) => section.title === 'navigation.yourCosts')
+
+    expect(costs?.items.map((item) => item.href)).toEqual(['/time', '/assets', '/fixed-costs'])
+    expect(sections.at(-1)).toMatchObject({ items: [{ href: '/settings' }] })
+    expect(sections.at(-1)?.title).toBeUndefined()
+  })
+
+  it.each([
+    ['es', es.navigation, ['Tus costos', 'Aparatos y mobiliario', 'Campañas', 'Configuración']],
+    ['en', en.navigation, ['Your costs', 'Equipment and furniture', 'Campaigns', 'Settings']],
+  ])('never uses the same name twice in the menu: %s', (_locale, texts, expected) => {
+    const text = (key: string) => (texts as Record<string, unknown>)[key.replace('navigation.', '')]
+    const names = getNavigationSections((key: string) => String(text(key)))
+      .flatMap((section) => [section.title, ...section.items.map((item) => item.label)])
+      .filter(Boolean)
+
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).toEqual(expect.arrayContaining(expected))
+    expect(names).not.toContain('undefined')
   })
 
   it('shows every link while the permissions are not known', () => {

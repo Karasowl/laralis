@@ -266,7 +266,7 @@ describe('what each day says', () => {
     const signs = rows.map(({ id }) => editLinks(id)[0].querySelector('svg')?.getAttribute('class')?.match(/lucide-(\S+)/)?.[1])
 
     expect(new Set(signs).size).toBe(4)
-    expect(editLinks('1')[0].textContent).toContain('status.pending')
+    expect(editLinks('1')[0].textContent).toContain('states.unclosed')
     expect(editLinks('4')[0].textContent).toContain('status.refunded')
   })
 

@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
-import { Calendar, DollarSign, Package, TrendingDown } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { DollarSign, Package, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { assetMonthlyDepreciation, summarizeAssets } from '@/app/api/assets/asset-record';
 import { ManageCategories } from '@/app/services/components/ManageCategories';
@@ -19,7 +19,6 @@ import { SummaryCards } from '@/components/ui/summary-cards';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useSwrCrud } from '@/hooks/use-swr-crud';
 import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
-import { formatNumber } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import type { Asset } from '@/lib/types';
 import { AssetFormModal, type AssetChanges } from './components/AssetFormModal';
@@ -35,7 +34,6 @@ const NO_VALUE = '-';
 export default function AssetsPage() {
   const t = useTranslations();
   const setupT = useTranslations('setupWizard');
-  const locale = useLocale() === 'en' ? 'en' : 'es';
   const { currentClinic } = useWorkspace();
   const { allowed, loading: permissionsLoading } = useAccess();
   const canCreate = allowed('assets.create');
@@ -60,7 +58,6 @@ export default function AssetsPage() {
   const firstLoad = crud.loading && assets.length === 0;
   const failed = !crud.loading && crud.response === undefined;
   const summary = useMemo(() => summarizeAssets(assets), [assets]);
-  const averageYears = Math.round((summary.average_depreciation_months / 12) * 10) / 10;
 
   const handleSave = async (changes: Partial<AssetChanges>, newId?: string) => {
     if (formDialog.item) {
@@ -137,19 +134,17 @@ export default function AssetsPage() {
     },
     {
       key: 'purchase_price_cents',
-      label: t('assets.table.value'),
+      label: t('assets.table.purchasePrice'),
       render: (_value: unknown, asset: Asset) => (
         <span className="font-semibold text-foreground">{formatCurrency(asset.purchase_price_cents)}</span>
       ),
     },
     {
       key: 'monthly_dep',
-      label: t('assets.table.depreciation'),
+      label: t('assets.table.monthlyDep'),
       sortable: false,
       render: (_value: unknown, asset: Asset) => (
-        <span className="text-muted-foreground">
-          {formatCurrency(assetMonthlyDepreciation(asset))}<wbr />/{t('businessSetup.assets.month')}
-        </span>
+        <span className="text-muted-foreground">{formatCurrency(assetMonthlyDepreciation(asset))}</span>
       ),
     },
     ...withActions,
@@ -160,54 +155,35 @@ export default function AssetsPage() {
     <SummaryCards
       cards={[
         {
-          label: t('businessSetup.assets.totalInvestment'),
+          label: t('assets.summary.cost'),
           value: firstLoad ? NO_VALUE : formatCurrency(summary.total_investment_cents),
           subtitle: firstLoad ? undefined : t('assets.count', { count: summary.asset_count }),
           icon: DollarSign,
           color: 'primary'
         },
         {
-          label: t('assets.averageLife'),
-          value: firstLoad
-            ? NO_VALUE
-            : t('assets.yearsCount', { count: averageYears, years: formatNumber(averageYears, locale) }),
-          subtitle: firstLoad ? undefined : t('assets.monthsCount', { count: summary.average_depreciation_months }),
-          icon: Calendar,
-          color: 'info'
-        },
-        {
-          label: t('assets.monthlyDepreciationTotal'),
+          label: t('assets.summary.setAside'),
           value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents),
-          subtitle: t('businessSetup.assets.perMonth'),
+          subtitle: t('assets.summary.setAsideHelp'),
           icon: TrendingDown,
           color: 'success'
-        },
-        {
-          label: t('businessSetup.assets.yearlyDepreciation'),
-          value: firstLoad ? NO_VALUE : formatCurrency(summary.monthly_depreciation_cents * 12),
-          subtitle: t('businessSetup.assets.perYear'),
-          icon: TrendingDown,
-          color: 'warning'
         }
       ]}
-      columns={4}
-      // Next to the side menu, four cards at 1024 px cut the amounts over a million
-      className="lg:grid-cols-2 xl:grid-cols-4"
+      columns={2}
     />
   );
 
-  // Additional content - depreciation explanation
-  const additionalContent = assets.length > 0 && (
-    <Card className="p-6">
-      <h3 className="text-lg font-semibold mb-4">{t('businessSetup.assets.depreciationExplanation')}</h3>
-      <div className="bg-primary/10 dark:bg-primary/20/30 p-4 rounded-lg space-y-2">
-        <p className="text-sm text-blue-700 dark:text-blue-300">
-          <strong>{t('businessSetup.assets.formula')}:</strong> {t('businessSetup.assets.formulaExplanation')}
-        </p>
-        <p className="text-xs text-blue-700 dark:text-blue-300">
-          {t('businessSetup.assets.exampleCalculation')} {formatCurrency(EXAMPLE_PRICE_CENTS)} ÷ {t('assets.monthsCount', { count: EXAMPLE_MONTHS })} = {formatCurrency(calculateMonthlyDepreciation(EXAMPLE_PRICE_CENTS, EXAMPLE_MONTHS))}/{t('businessSetup.assets.month')}
-        </p>
-      </div>
+  const purpose = (
+    <Card className="space-y-2 p-6">
+      <h3 className="text-lg font-semibold">{t('assets.purpose.title')}</h3>
+      <p className="text-sm text-muted-foreground">{t('assets.purpose.text')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t('assets.purpose.example', {
+          price: formatCurrency(EXAMPLE_PRICE_CENTS),
+          months: EXAMPLE_MONTHS,
+          amount: formatCurrency(calculateMonthlyDepreciation(EXAMPLE_PRICE_CENTS, EXAMPLE_MONTHS)),
+        })}
+      </p>
     </Card>
   );
 
@@ -252,7 +228,7 @@ export default function AssetsPage() {
       emptyTitle={t('assets.emptyTitle')}
       emptyDescription={t('assets.emptyDescription')}
       summaryCards={summaryCards}
-      additionalContent={additionalContent}
+      additionalContent={purpose}
     >
       <AssetFormModal
         open={formDialog.open}

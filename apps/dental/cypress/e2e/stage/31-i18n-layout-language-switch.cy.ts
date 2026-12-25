@@ -87,7 +87,7 @@ const privateRoutes: RouteExpectation[] = [
   { path: '/treatments', en: /Treatments/i, es: /Tratamientos/i },
   { path: '/services', en: /Services/i, es: /Servicios/i },
   // The reports live in the tabs of the panel
-  { path: '/reports', landsOn: '/', en: /Profitability|Marketing/i, es: /Rentabilidad|Marketing/i },
+  { path: '/reports', landsOn: '/', en: /Profitability|Advertising/i, es: /Rentabilidad|Publicidad/i },
   { path: '/settings/notifications', en: /Notifications|SMS|WhatsApp/i, es: /Notificaciones|SMS|WhatsApp/i },
 ]
 

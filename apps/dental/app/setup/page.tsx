@@ -7,21 +7,16 @@ import { AppLayout } from '@/components/layouts/AppLayout'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { PageSkeleton } from '@/components/ui/page-skeleton'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { ApiError, requestErrorMessage, sendJson } from '@/lib/api/browser'
 import { evaluateRequirements } from '@/lib/requirements'
 import { toast } from 'sonner'
+import { SetupComplete } from './components/SetupComplete'
+import { SetupProgress } from './components/SetupProgress'
 import { StepPanel } from './components/StepPanel'
-
-type RequirementId =
-  | 'depreciation'
-  | 'fixed_costs'
-  | 'cost_per_min'
-  | 'supplies'
-  | 'service_recipe'
+import { STEP_IDS, STEP_ROUTES, SUGGESTED_STEP, type RequirementId } from './steps'
 
 /** Whether each step of the clinic is complete. The ones that could never be checked are not here. */
 type CheckedSteps = { clinicId?: string; done: Partial<Record<RequirementId, boolean>> }
@@ -33,25 +28,6 @@ type StepDefinition = {
   description: string
   action: { href: string; label: string }
 }
-
-const STEP_IDS: RequirementId[] = [
-  'depreciation',
-  'fixed_costs',
-  'cost_per_min',
-  'supplies',
-  'service_recipe'
-]
-
-const STEP_ROUTES: Record<RequirementId, string> = {
-  depreciation: '/assets',
-  fixed_costs: '/fixed-costs',
-  cost_per_min: '/time',
-  supplies: '/supplies',
-  service_recipe: '/services'
-}
-
-/** A service may use no material, so the guide suggests its supplies and does not wait for them */
-const SUGGESTED_STEP: RequirementId = 'supplies'
 
 export default function SetupPage() {
   const router = useRouter()
@@ -73,6 +49,7 @@ export default function SetupPage() {
   )
 
   const [activeStepId, setActiveStepId] = useState<RequirementId>(steps[0]?.id ?? 'depreciation')
+  const [reopened, setReopened] = useState(false)
   const [ready, setReady] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -91,10 +68,14 @@ export default function SetupPage() {
   const maxAccessibleIndex = firstPendingIndex === -1 ? steps.length - 1 : firstPendingIndex
   const canAdvance = activeStepId === SUGGESTED_STEP || isStepDone(activeStepId)
 
-  const completedSteps = steps.filter((step) => isStepDone(step.id)).length
   const allChecked = steps.every((step) => checked.done[step.id] !== undefined)
-  const progressValue = steps.length ? Math.round((completedSteps / steps.length) * 100) : 0
-  const allDone = steps.length > 0 && completedSteps === steps.length
+  const allDone = steps.every((step) => isStepDone(step.id))
+  // Nothing else is asked once everything is ready, unless the person opens a step to change it
+  const showComplete = allDone && !reopened
+  const openStep = useCallback((id: RequirementId) => {
+    setReopened(true)
+    setActiveStepId(id)
+  }, [])
 
   const clinicId = useMemo(() => {
     if (currentClinic?.id) return currentClinic.id
@@ -277,6 +258,7 @@ export default function SetupPage() {
   // Each check leads to the first pending step. After that the person can open a finished one to adjust it.
   useEffect(() => {
     if (!ready || !checked.clinicId) return
+    setReopened(false)
     const [firstPending, secondPending] = steps.filter((step) => !checked.done[step.id])
     setActiveStepId((active) =>
       // Whoever already went past the suggested one stays where they are
@@ -299,120 +281,58 @@ export default function SetupPage() {
       <div className="mx-auto max-w-6xl space-y-6 p-4 pb-32 lg:p-8 lg:pb-8" data-testid="setup-page">
         <PageHeader title={t('header.title')} subtitle={t('header.subtitle')} />
 
-        <Card className="space-y-6 p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-2">
-              {allChecked && (
-                <Badge variant={allDone ? 'default' : 'secondary'} className="w-fit">
-                  {allDone ? t('progress.badge.complete') : t('progress.badge.incomplete')}
-                </Badge>
-              )}
-              <h2 className="text-2xl font-semibold">
-                {allChecked
-                  ? t('progress.count', { completed: completedSteps, total: steps.length })
-                  : t(checking || loading ? 'progress.refreshing' : 'toasts.checkError')}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t('progress.description')}</p>
-            </div>
-            <div className="md:w-64">
-              {allChecked && <Progress value={progressValue} className="h-2" />}
-              {allChecked && (
-                <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{t('progress.label')}</span>
-                  <span>{t('progress.percent', { value: progressValue })}</span>
-                </div>
-              )}
-              <div className="mt-3 flex items-center justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => refreshStatus()}
-                  disabled={checking}
-                >
-                  {checking ? t('progress.refreshing') : t('progress.refresh')}
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div className="border-t pt-4">
-            <div className="flex flex-col gap-2 md:flex-row md:gap-3 md:overflow-x-auto md:pb-1">
-              {steps.map((step, index) => {
-                const done = isStepDone(step.id)
-                const isActive = step.id === activeStepId
-                const locked = firstPendingIndex !== -1 && index > maxAccessibleIndex
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => {
-                      if (locked) {
-                        toast.info(t('navigation.locked'))
-                        return
-                      }
-                      setActiveStepId(step.id)
-                    }}
-                    disabled={locked}
-                    aria-current={isActive ? 'step' : undefined}
-                    className={`rounded-xl border px-4 py-2 text-left transition md:min-w-[170px] md:py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      locked
-                        ? 'cursor-not-allowed opacity-50'
-                        : isActive
-                          ? 'border-primary bg-primary/10 shadow-sm'
-                          : done
-                            ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40'
-                            : 'border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40'
-                    }`}
-                  >
-                    <span className="text-xs font-semibold uppercase text-muted-foreground">
-                      {t('stepper.step', { index: index + 1 })}
-                    </span>
-                    <p className="text-sm font-semibold leading-tight">{step.title}</p>
-                    <p className="hidden text-xs text-muted-foreground md:block">{step.caption}</p>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </Card>
+        <SetupProgress
+          steps={steps}
+          activeStepId={showComplete ? null : activeStepId}
+          isStepDone={isStepDone}
+          maxAccessibleIndex={maxAccessibleIndex}
+          known={allChecked}
+          checking={checking}
+          loading={loading}
+          onRefresh={refreshStatus}
+          onOpen={openStep}
+        />
 
-        <div className="space-y-6">
-            <Card className="space-y-6 p-6">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">
-                    {t('currentStep.label', { index: activeIndex + 1, total: steps.length })}
-                  </span>
-                  <h2 className="text-xl font-semibold md:text-2xl">{activeStep?.title}</h2>
-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                    {activeStep?.description}
-                  </p>
-                </div>
-                <Badge variant={isStepDone(activeStepId) ? 'default' : 'secondary'}>
-                  {isStepDone(activeStepId) ? t('currentStep.validated') : t('currentStep.inProgress')}
-                </Badge>
+        {showComplete ? (
+          <SetupComplete finishing={finishing} onFinish={finishSetup} />
+        ) : (
+          <Card className="space-y-6 p-6">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <span className="text-xs font-semibold uppercase text-muted-foreground">
+                  {t('currentStep.label', { index: activeIndex + 1, total: steps.length })}
+                </span>
+                <h2 className="text-xl font-semibold md:text-2xl">{activeStep?.title}</h2>
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                  {activeStep?.description}
+                </p>
               </div>
+              <Badge variant={isStepDone(activeStepId) ? 'default' : 'secondary'}>
+                {isStepDone(activeStepId) ? t('currentStep.validated') : t('currentStep.inProgress')}
+              </Badge>
+            </div>
 
-              <StepPanel
-                step={activeStep}
-                missing={checked.done[activeStepId] === false}
-                clinicId={clinicId}
-                checking={checking}
-                onRefresh={refreshStatus}
-              />
+            <StepPanel
+              step={activeStep}
+              missing={checked.done[activeStepId] === false}
+              clinicId={clinicId}
+              checking={checking}
+              onRefresh={refreshStatus}
+            />
 
-              <div className="flex justify-end gap-2 pt-2">
-                {/* With every step ready the way out is always in view, whatever step is open */}
-                <Button
-                  onClick={allDone ? finishSetup : handleNextStep}
-                  disabled={finishing || (!nextStep && !allDone)}
-                >
-                  {allDone
-                    ? t(finishing ? 'navigation.completing' : 'navigation.completeReady')
-                    : t(nextStep ? 'navigation.nextShort' : 'navigation.completeDisabled')}
-                </Button>
-              </div>
-            </Card>
-        </div>
+            <div className="flex justify-end gap-2 pt-2">
+              {/* With every step ready the way out is always in view, whatever step is open */}
+              <Button
+                onClick={allDone ? finishSetup : handleNextStep}
+                disabled={finishing || (!nextStep && !allDone)}
+              >
+                {allDone
+                  ? t(finishing ? 'navigation.completing' : 'navigation.completeReady')
+                  : t(nextStep ? 'navigation.nextShort' : 'navigation.completeDisabled')}
+              </Button>
+            </div>
+          </Card>
+        )}
       </div>
     </AppLayout>
   )
