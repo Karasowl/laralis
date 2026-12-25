@@ -8,6 +8,8 @@ interface ListSearchProps {
   search: string
   onSearch: (search: string) => void
   placeholder: string
+  /** The whole sentence for a screen reader, when the box shows less */
+  label?: string
   /** How many were found. Undefined while the list has not arrived */
   total?: number
   /** What the list is made of, for that many */
@@ -15,7 +17,7 @@ interface ListSearchProps {
   className?: string
 }
 
-export function ListSearch({ search, onSearch, placeholder, total, noun, className }: ListSearchProps) {
+export function ListSearch({ search, onSearch, placeholder, label, total, noun, className }: ListSearchProps) {
   // Kept here so that typing repaints this box and not the whole table
   const [text, setText] = useState(search)
 
@@ -42,6 +44,7 @@ export function ListSearch({ search, onSearch, placeholder, total, noun, classNa
         onChange={setText}
         onSearch={send}
         placeholder={placeholder}
+        label={label}
         containerClassName="max-w-md flex-1"
       />
       <p className="shrink-0 text-sm text-muted-foreground" aria-live="polite">
