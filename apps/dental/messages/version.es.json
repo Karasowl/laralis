@@ -15,6 +15,13 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_9_1": {
+        "date": "2026-12-24",
+        "title": "Respaldos por 30 días",
+        "fixed": [
+          "Los respaldos de más de 30 días se borran cada noche, como dice la pantalla de Respaldos. Antes se quedaban para siempre."
+        ]
+      },
       "v0_9_0": {
         "date": "2026-12-24",
         "title": "Cuentas correctas, más rápida y sin tropiezos en el teléfono",

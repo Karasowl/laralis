@@ -111,13 +111,12 @@ Ismael contestó lo que tenía dos respuestas razonables (`tasks/2026-12-24-debu
 
 - Antes de publicar se probó con una copia privada de los datos reales: abre bien, nadie pierde acceso, la 0.8.1 funciona con el Convex nuevo y las
   tareas de la noche no cambian nada por sorpresa. Lo único irreversible era borrar de golpe los respaldos de más de 30 días, que ninguna versión
-  había borrado, y se quitó.
+  había borrado, y se quitó. Vuelve en la 0.9.1, ya aceptado por Ismael: [respaldos viejos](2026-12-25-old-backups.md).
 
 ## Publicación
 
-Convex se publicó en producción el 2026-12-25 a las 02:25 UTC: 67 índices nuevos y ninguno borrado. La app sale con la unión a `main`.
+Convex se publicó en producción el 2026-12-25 a las 02:25 UTC: 67 índices nuevos y ninguno borrado. La app se publicó a las 02:29 UTC con la unión a `main`.
 
 ## Falta
 
-- Decidir si se borran esos respaldos (TASK-20261225-old-backups).
 - Los avisos, en espera por orden de Ismael. De ellos dependen los otros 5 archivos de Cypress (TASK-20261223-convex-only-gaps).

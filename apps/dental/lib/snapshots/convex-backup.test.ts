@@ -192,4 +192,19 @@ describe('backups on Convex', () => {
     expect(fakeConvex.rows('clinic_snapshots')).toEqual([])
     expect(fileOf(snapshotId)).toBeUndefined()
   })
+
+  it('deletes hundreds of old backups, and keeps the recent ones and those of another clinic', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+    const row = (clinic_id: string, id: string, days: number, type = 'scheduled') => ({ id, clinic_id, type, created_at: daysAgo(days) })
+    const old = Array.from({ length: 204 }, (_, index) => row('a', `old-${index}`, 31 + index, index === 7 ? 'manual' : 'scheduled'))
+    const kept = [row('a', 'today', 0), row('a', 'day-29', 29), row('b', 'of-another', 200)]
+    const undated = { id: 'undated', clinic_id: 'a', type: 'manual', created_at: null }
+    fakeConvex.seed('clinic_snapshots', [...old, ...kept, undated])
+    for (const { id, clinic_id } of [...old, ...kept]) fakeConvex.files.set(`clinic-snapshots/${clinic_id}/snapshots/${id}.json.gz`, new Uint8Array([1]))
+
+    expect(await deleteExpiredBackups('a')).toBe(204)
+    expect(fakeConvex.rows('clinic_snapshots').map((snapshot) => snapshot.id).sort()).toEqual(['day-29', 'of-another', 'today', 'undated'])
+    expect(Array.from(fakeConvex.files.keys()).filter((path) => path.includes('/old-'))).toEqual([])
+    expect(fakeConvex.files.size).toBe(3)
+  })
 })

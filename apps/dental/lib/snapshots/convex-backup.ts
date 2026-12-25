@@ -245,6 +245,9 @@ export async function deleteExpiredBackups(clinicId: string, now = Date.now()): 
     const createdAt = Date.parse(String(snapshot.created_at))
     return Number.isFinite(createdAt) && now - createdAt > retentionDays * DAY_MS
   })
-  for (const snapshot of expired) await deleteBackup(snapshot)
+  // Ten at a time: hundreds of them, one by one, do not fit in the time of the nightly job.
+  for (let start = 0; start < expired.length; start += 10) {
+    await Promise.all(expired.slice(start, start + 10).map(deleteBackup))
+  }
   return expired.length
 }
