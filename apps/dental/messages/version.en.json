@@ -15,6 +15,13 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_9_1": {
+        "date": "2026-12-24",
+        "title": "Backups for 30 days",
+        "fixed": [
+          "The automatic backups older than 30 days are deleted every night. Before, they stayed forever. The ones you create are not touched."
+        ]
+      },
       "v0_9_0": {
         "date": "2026-12-24",
         "title": "Correct numbers, faster, and smooth on the phone",

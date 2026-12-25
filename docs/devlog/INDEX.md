@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-12-25
+
+- **[2026-12-25-old-backups.md](2026-12-25-old-backups.md)** - Los respaldos de más de 30 días se borran cada noche, después de guardar los del día de todas las clínicas. Bump 0.9.1.
+
 ### 2026-12-24
 
 - **[2026-12-24-cypress-union.md](2026-12-24-cypress-union.md)** - Los 43 archivos de Cypress con las ocho zonas juntas y la corrida final de la 0.9.0: pasan 38 y los 5 que faltan esperan los avisos. Arregla entrar y cerrar sesión sin internet, una acción de Lara sin sesión, las cajas disparejas de dos formularios y el texto cortado del buscador. Trae capturas a 360 y 1280.

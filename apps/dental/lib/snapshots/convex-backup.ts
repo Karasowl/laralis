@@ -231,20 +231,27 @@ export async function restoreBackup(
   return result(safetyCopy?.snapshotId)
 }
 
-/** Deletes a backup and its file. The row goes first: what is listed must be restorable. */
+/**
+ * Deletes a backup and its file. The file goes first: if this stops halfway, the row is still there
+ * to finish the job. A file without its row, with the data of the patients, would never be found again.
+ */
 export async function deleteBackup(snapshot: StoredRow) {
   const clinicId = String(snapshot.clinic_id)
-  await deleteConvexDocumentByLegacyId('clinic_snapshots', snapshot.id)
   await deleteConvexStorageObject(bucketName, backupPath(clinicId, snapshot.id))
+  await deleteConvexDocumentByLegacyId('clinic_snapshots', snapshot.id)
 }
 
-/** Deletes the backups past their 30 days. Returns how many. */
+/**
+ * Deletes the backups past their 30 days. Returns how many. The ones that a person made by hand
+ * stay until somebody deletes them on the screen.
+ */
 export async function deleteExpiredBackups(clinicId: string, now = Date.now()): Promise<number> {
   const snapshots = (await listConvexDocumentsByClinic('clinic_snapshots', clinicId)) as Array<Record<string, unknown>>
   const expired = snapshots.map(toStoredRow).filter((snapshot) => {
     const createdAt = Date.parse(String(snapshot.created_at))
-    return Number.isFinite(createdAt) && now - createdAt > retentionDays * DAY_MS
+    return snapshot.type !== 'manual' && Number.isFinite(createdAt) && now - createdAt > retentionDays * DAY_MS
   })
+  // The Convex client sends the writes one by one, so there is nothing to win by asking for several at once.
   for (const snapshot of expired) await deleteBackup(snapshot)
   return expired.length
 }

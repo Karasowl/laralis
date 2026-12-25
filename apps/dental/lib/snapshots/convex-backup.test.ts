@@ -184,12 +184,41 @@ describe('backups on Convex', () => {
   })
 
   it('deletes the backups older than 30 days with their files', async () => {
-    const { snapshotId } = await createBackup('a', manual)
+    const { snapshotId } = await createBackup('a', { ...manual, type: 'scheduled' })
     const inDays = (days: number) => Date.now() + days * 24 * 60 * 60 * 1000
 
     expect(await deleteExpiredBackups('a', inDays(29))).toBe(0)
     expect(await deleteExpiredBackups('a', inDays(31))).toBe(1)
     expect(fakeConvex.rows('clinic_snapshots')).toEqual([])
     expect(fileOf(snapshotId)).toBeUndefined()
+  })
+
+  it('finishes the next night what stopped halfway, and leaves no file behind', async () => {
+    const { snapshotId } = await createBackup('a', { ...manual, type: 'scheduled' })
+    const later = Date.now() + 31 * 24 * 60 * 60 * 1000
+    const remove = vi.spyOn(fakeConvexServer, 'deleteConvexDocumentByLegacyId').mockRejectedValueOnce(new Error('no answer'))
+
+    await expect(deleteExpiredBackups('a', later)).rejects.toThrow('no answer')
+    expect(fakeConvex.rows('clinic_snapshots')).toHaveLength(1)
+    expect(fileOf(snapshotId)).toBeUndefined()
+
+    expect(await deleteExpiredBackups('a', later)).toBe(1)
+    expect(fakeConvex.rows('clinic_snapshots')).toEqual([])
+    remove.mockRestore()
+  })
+
+  it('deletes hundreds of old backups, and keeps the recent ones, the ones made by hand and those of another clinic', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+    const row = (clinic_id: string, id: string, days: number, type = 'scheduled') => ({ id, clinic_id, type, created_at: daysAgo(days) })
+    const old = Array.from({ length: 204 }, (_, index) => row('a', `old-${index}`, 31 + index))
+    const kept = [row('a', 'today', 0), row('a', 'day-29', 29), row('a', 'by-hand', 200, 'manual'), row('b', 'of-another', 200)]
+    const undated = { id: 'undated', clinic_id: 'a', type: 'scheduled', created_at: null }
+    fakeConvex.seed('clinic_snapshots', [...old, ...kept, undated])
+    for (const { id, clinic_id } of [...old, ...kept]) fakeConvex.files.set(`clinic-snapshots/${clinic_id}/snapshots/${id}.json.gz`, new Uint8Array([1]))
+
+    expect(await deleteExpiredBackups('a')).toBe(204)
+    expect(fakeConvex.rows('clinic_snapshots').map((snapshot) => snapshot.id).sort()).toEqual(['by-hand', 'day-29', 'of-another', 'today', 'undated'])
+    expect(Array.from(fakeConvex.files.keys()).filter((path) => path.includes('/old-'))).toEqual([])
+    expect(fakeConvex.files.size).toBe(4)
   })
 })

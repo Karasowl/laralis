@@ -5847,7 +5847,7 @@
       "title": "Cómo funcionan",
       "point1": "Cada noche se guarda uno de forma automática. También puedes crear uno cuando quieras.",
       "point2": "Antes de restaurar se guarda otro con los datos de hoy, para que puedas deshacerlo.",
-      "point3": "Se conservan 30 días y luego se eliminan."
+      "point3": "Los de cada noche se conservan 30 días y luego se eliminan. Los que creas tú se quedan hasta que los borres."
     },
     "empty": {
       "title": "Aún no hay respaldos",

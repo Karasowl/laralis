@@ -1,15 +1,11 @@
 /**
- * GET /api/cron/snapshots - Daily backup of every active clinic. Runs from vercel.json every
- * day at 3:00 UTC.
- *
- * It does not delete the ones older than 30 days. No version before did it either, so the first
- * run would delete months of them at once, and the owner decides that first
- * (TASK-20261225-old-backups). deleteExpiredBackups is ready for that day.
+ * GET /api/cron/snapshots - Daily backup of every active clinic, and cleanup of the ones
+ * older than 30 days. Runs from vercel.json every day at 3:00 UTC.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server'
-import { createBackup, toStoredRow } from '@/lib/snapshots'
+import { createBackup, deleteExpiredBackups, toStoredRow } from '@/lib/snapshots'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,8 +39,29 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const failed = results.filter((result) => !result.success).length
-    return NextResponse.json({ success: failed === 0, created: results.length - failed, failed, results })
+    // After every backup of today: deleting may run out of time, and what is left goes the next day.
+    // A clinic without its backup of today keeps the old ones.
+    const saved = results.filter((result) => result.success)
+    let cleanedUp = 0
+    let cleanupFailed = 0
+    for (const { clinicId } of saved) {
+      try {
+        cleanedUp += await deleteExpiredBackups(clinicId)
+      } catch (error) {
+        cleanupFailed += 1
+        console.error(`[cron/snapshots] Old backups of clinic ${clinicId} not deleted:`, error)
+      }
+    }
+
+    const failed = results.length - saved.length
+    return NextResponse.json({
+      success: failed === 0 && cleanupFailed === 0,
+      created: saved.length,
+      failed,
+      cleanedUp,
+      cleanupFailed,
+      results,
+    })
   } catch (error) {
     console.error('[cron/snapshots] Unexpected error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
