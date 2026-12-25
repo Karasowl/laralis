@@ -5833,7 +5833,7 @@
       "title": "How they work",
       "point1": "One is saved automatically every night. You can also create one whenever you want.",
       "point2": "Before restoring, another one is saved with today's data so you can undo it.",
-      "point3": "They are kept for 30 days and then deleted."
+      "point3": "The nightly ones are kept for 30 days and then deleted. The ones you create stay until you delete them."
     },
     "empty": {
       "title": "No backups yet",

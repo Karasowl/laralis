@@ -17,15 +17,17 @@ Hasta la 0.8.1, la limpieza buscaba los respaldos vencidos en Supabase, que ya n
 - `app/api/cron/snapshots/route.ts` guarda primero el respaldo del día de todas las clínicas y después borra los viejos. Si se acaba
   el tiempo, ninguna se queda sin su respaldo y lo que falte se borra la noche siguiente.
 - Una clínica cuyo respaldo del día falló conserva los viejos.
-- `deleteExpiredBackups` borra de diez en diez. Uno por uno, cientos no cabían en los 5 minutos de la tarea.
+- Se borra primero el archivo y después su fila. Al revés, un corte a la mitad dejaba un archivo con datos de pacientes que nadie
+  volvía a encontrar. Lo encontró la revisión de este cambio.
+- Los que una persona hizo a mano se quedan, porque a Ismael solo se le preguntó por los de cada noche.
 - La respuesta de la tarea dice cuántos borró (`cleanedUp`) y en cuántas clínicas no pudo (`cleanupFailed`).
 
 ## Antes y ahora
 
 | | 0.9.0 | 0.9.1 |
 | --- | --- | --- |
-| Respaldos de más de 30 días | Se quedan | Se borran cada noche, con su archivo |
-| Respaldos hechos a mano | Se quedan | Siguen la misma regla de 30 días |
+| Respaldos automáticos de más de 30 días | Se quedan | Se borran cada noche, con su archivo |
+| Respaldos hechos a mano | Se quedan | Se quedan, y la pantalla ya lo dice |
 | Respaldo sin fecha | Se queda | Se queda |
 
 ## Cómo probar

@@ -19,7 +19,7 @@
         "date": "2026-12-24",
         "title": "Respaldos por 30 días",
         "fixed": [
-          "Los respaldos de más de 30 días se borran cada noche, como dice la pantalla de Respaldos. Antes se quedaban para siempre."
+          "Los respaldos automáticos de más de 30 días se borran cada noche. Antes se quedaban para siempre. Los que creas tú no se tocan."
         ]
       },
       "v0_9_0": {

@@ -19,7 +19,7 @@
         "date": "2026-12-24",
         "title": "Backups for 30 days",
         "fixed": [
-          "Backups older than 30 days are deleted every night, as the Backups screen says. Before, they stayed forever."
+          "The automatic backups older than 30 days are deleted every night. Before, they stayed forever. The ones you create are not touched."
         ]
       },
       "v0_9_0": {
