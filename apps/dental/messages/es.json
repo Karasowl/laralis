@@ -3545,7 +3545,7 @@
       "emptyToday": "No hay citas para hoy",
       "requests": {
         "toConfirm": "{count, plural, one {# solicitud por confirmar} other {# solicitudes por confirmar}}",
-        "fromPage": "Llegaron desde tu página de reservas",
+        "fromPage": "{count, plural, one {Llegó} other {Llegaron}} desde tu página de reservas",
         "panelTitle": "Solicitudes por confirmar",
         "panelDescription": "Llegaron desde tu página de reservas y nadie las ha contestado",
         "allAnswered": "Ya no queda ninguna por contestar",

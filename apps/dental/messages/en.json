@@ -3351,7 +3351,7 @@
       "emptyToday": "No appointments for today",
       "requests": {
         "toConfirm": "{count, plural, one {# request to confirm} other {# requests to confirm}}",
-        "fromPage": "They came from your booking page",
+        "fromPage": "{count, plural, one {It came} other {They came}} from your booking page",
         "panelTitle": "Requests to confirm",
         "panelDescription": "They came from your booking page and nobody has answered them",
         "allAnswered": "There are none left to answer",
