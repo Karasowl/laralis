@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SaveResult, Treatment } from '@/hooks/use-treatments'
@@ -527,7 +527,7 @@ describe('a new treatment', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: 'common.save' }))
 
-    const links = await screen.findAllByRole('link')
+    const links = within((await screen.findByRole('link', { name: 'time.title' })).closest<HTMLElement>('#missing-setup')!).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/time', '/fixed-costs'])
     expect(links.map((link) => link.getAttribute('target'))).toEqual(['_blank', '_blank'])
     expect(shown).toEqual(['missing-setup'])

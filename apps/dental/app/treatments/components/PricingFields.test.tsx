@@ -13,16 +13,17 @@ vi.unmock('next-intl')
 interface FieldsProps {
   values: Partial<TreatmentFormData>
   error?: string
+  costCents?: number
 }
 
-function Fields({ values, error }: FieldsProps) {
+function Fields({ values, error, costCents = 30050 }: FieldsProps) {
   const form = useForm<TreatmentFormData>({
     defaultValues: { ...emptyTreatmentForm('2026-03-10'), sale_price: 850.75, pending_balance: 552.25, ...values },
   })
   return (
     <>
       <button onClick={() => form.setValue('quantity', 3)}>three</button>
-      <PriceFields form={form} errorText={() => error} costCents={30050} disabled={false} />
+      <PriceFields form={form} errorText={() => error} costCents={costCents} disabled={false} />
       <PendingBalanceFields form={form} errorText={() => error} />
     </>
   )
@@ -80,6 +81,36 @@ describe('the price and the balance of several treatments that are the same', ()
   it('leave their place to what is wrong', () => {
     show({ values: { quantity: 3 }, error: 'wrong' })
     expect(helps()).toEqual(['wrong', 'wrong'])
+  })
+})
+
+describe('what is earned over the cost', () => {
+  const box = () => document.getElementById('treatment-margin_pct') as HTMLInputElement
+
+  it('says with their own cost what a hundred per cent is', () => {
+    show({ values: { service_id: 's1' } })
+    expect(screen.getByText('Hacerlo te cuesta $300.50. Con 100% cobras el doble.')).toBeDefined()
+  })
+
+  it('is empty before choosing a service, so nobody has to wonder who wrote it', () => {
+    show({ values: {}, costCents: 0 })
+    expect(box().value).toBe('')
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('says that the service has no cost, and where to write it', () => {
+    show({ values: { service_id: 's1' }, costCents: 0 })
+    expect(box().value).toBe('')
+    expect(screen.getByText(es.treatments.serviceWithoutCost)).toBeDefined()
+    const link = screen.getByRole('link', { name: /Abrir Servicios/ })
+    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual(['/services', '_blank'])
+  })
+
+  // Its cost stays as it was saved, whatever is written now in the service
+  it('says it of the treatment itself when it was already saved without a cost', () => {
+    show({ values: { service_id: 's1', quantity: undefined }, costCents: 0 })
+    expect(screen.getByText(es.treatments.savedWithoutCost)).toBeDefined()
+    expect(screen.queryByText(es.treatments.serviceWithoutCost)).toBeNull()
   })
 })
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { format } from 'date-fns'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { summarizeTreatments } from '@/convex/treatmentList'
 import type { Patient, Treatment, useTreatments } from '@/hooks/use-treatments'
@@ -175,14 +176,58 @@ it('says the price to filter by in pesos, and asks for it in cents', () => {
 })
 
 describe('the cards on top', () => {
-  const REPORTS = ['totalRevenue', 'totalTreatments', 'finishedRate', 'averagePrice']
-  const cards = () => [...REPORTS, 'accountsReceivable'].filter((name) => screen.queryByText(`treatments.summary.${name}`) !== null)
+  const REPORTS = ['doneValue', 'totalTreatments', 'averagePrice', 'unclosed']
+  const cards = () => [...REPORTS, 'owedToYou'].filter((name) => screen.queryByText(`treatments.summary.${name}`) !== null)
   const summary = { ...noTotals, treatmentsWithBalance: 2, pendingBalanceCents: 45000 }
 
+  const withDone = { ...noTotals, totalTreatments: 5, successfulTreatments: 3, totalRevenue: 90000, averagePrice: 30000 }
+
   it('are all there for who sees the reports', () => {
-    list = listWith({ summary })
+    list = listWith({ summary: { ...summary, openPastAppointments: 4 }, filteredSummary: withDone })
     open()
-    expect(cards()).toEqual([...REPORTS, 'accountsReceivable'])
+    expect(cards()).toEqual([...REPORTS, 'owedToYou'])
+  })
+
+  // A price of zero and an average of zero read as a loss in a list full of appointments
+  it('say nothing of price nor average while nothing is done', () => {
+    list = listWith({ summary: { ...summary, openPastAppointments: 4 }, filteredSummary: { ...noTotals, totalTreatments: 5 } })
+    open()
+
+    expect(cards()).toEqual(['totalTreatments', 'unclosed', 'owedToYou'])
+  })
+
+  it('call the appointments by their name in their tab', () => {
+    list = listWith({ summary: { ...summary, openPastAppointments: 4 }, filteredSummary: withDone })
+    open('?type=appointments')
+
+    expect(screen.getByText('treatments.summary.upcoming')).toBeTruthy()
+    expect(cards()).toEqual(['unclosed', 'owedToYou'])
+  })
+
+  // The app is published a moment before the function of the server that counts them
+  it('do not talk of the appointments that nobody closed while the server does not count them', () => {
+    list = listWith({ summary, filteredSummary: withDone })
+    open()
+
+    expect(cards()).toEqual(['doneValue', 'totalTreatments', 'averagePrice', 'owedToYou'])
+  })
+
+  it('take to the appointments that nobody closed, and say there what to do with them', () => {
+    list = listWith({
+      treatments: [{ ...treatmentOf(ana), treatment_date: '2020-01-10', status: 'pending' }],
+      summary: { ...summary, openPastAppointments: 1 }, filteredSummary: withDone,
+    })
+    const { rerender } = open('?q=limpieza&type=appointments')
+    expect(screen.queryByText('treatments.unclosedGuide')).toBeNull()
+    fireEvent.click(screen.getByText('treatments.summary.unclosed'))
+    rerender(<TreatmentsPage />)
+
+    expect(asked).toMatchObject({ typeFilter: 'all', statuses: ['pending'], hasBalance: false })
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    expect(new URLSearchParams(window.location.search).get('to')).toBe(format(yesterday, 'yyyy-MM-dd'))
+    expect(new URLSearchParams(window.location.search).get('q')).toBeNull()
+    expect(screen.getByText('treatments.unclosedGuide')).toBeTruthy()
   })
 
   // The answer of the server says it too, for the moment in which the permissions are not here yet
@@ -194,9 +239,9 @@ describe('the cards on top', () => {
     list = listWith({ summary, filteredSummary })
     open()
 
-    expect(cards()).toEqual(['accountsReceivable'])
+    expect(cards()).toEqual(['owedToYou'])
     expect(screen.getByText('$450.00')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'treatments.payment.pendingPayments 2' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'treatments.payment.whoOwes 2' })).toBeTruthy()
   })
 })
 
@@ -205,7 +250,7 @@ it('takes the person to the pending payments, which are not among the appointmen
   open('?type=appointments')
   expect(asked).toMatchObject({ typeFilter: 'appointments', hasBalance: false })
 
-  fireEvent.click(screen.getByRole('button', { name: /pendingPayments/ }))
+  fireEvent.click(screen.getByRole('button', { name: /whoOwes/ }))
   expect(window.location.search).toBe('?balance=1')
 })
 
@@ -216,11 +261,11 @@ it('counts the pending payments again with the page translated by the browser', 
   try {
     list = owing(361)
     const { rerender } = open()
-    await screen.findByRole('button', { name: 'treatments.payment.pendingPayments 361' })
+    await screen.findByRole('button', { name: 'treatments.payment.whoOwes 361' })
 
     list = owing(360)
     await act(async () => rerender(<TreatmentsPage />))
-    expect(screen.getByRole('button', { name: /pendingPayments/ }).textContent).toBe('treatments.payment.pendingPayments 360')
+    expect(screen.getByRole('button', { name: /whoOwes/ }).textContent).toBe('treatments.payment.whoOwes 360')
   } finally {
     stopTranslating()
   }

@@ -57,6 +57,21 @@ describe('toCalendarDay', () => {
     expect(appointments.map(({ id, time }) => [id, time])).toEqual([['no hour', ''], ['early', '07:00'], ['late', '21:15']])
   })
 
+  it('says which ones nobody closed, and what is owed for what was done', () => {
+    const past = { treatment_date: '2027-01-10', pending_balance_cents: 20000 }
+    const appointments = dayOf([
+      treatment({ id: 'open', treatment_time: '08:00', ...past }),
+      treatment({ id: 'done', treatment_time: '09:00', ...past, status: 'completed' }),
+      treatment({ id: 'cancelled', treatment_time: '10:00', ...past, status: 'cancelled' }),
+    ], '2027-01-10')
+
+    expect(appointments.map(({ id, isUnclosed, owed }) => [id, isUnclosed, owed.doneCents])).toEqual([
+      ['open', true, 0], ['done', false, 20000], ['cancelled', false, 0],
+    ])
+    // The one of today can still be attended
+    expect(dayOf([treatment({ id: 'today' })])[0].isUnclosed).toBe(false)
+  })
+
   it('gives every status its own name', () => {
     const appointments = dayOf([
       treatment({ id: '1', status: 'pending' }),

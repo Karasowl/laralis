@@ -32,6 +32,7 @@ const treatment = {
 
 const validForm: TreatmentFormData = {
   ...emptyTreatmentForm('2026-03-10'),
+  margin_pct: 60,
   patient_id: 'p1',
   service_id: 's1',
   sale_price: 850,
@@ -92,12 +93,9 @@ describe('getServiceDefaults', () => {
     expect(getServiceDefaults(service)).toEqual({ minutes: 30, sale_price: 850.5, margin_pct: 400.3 })
   })
 
-  it('works out a price from the cost when the service has none yet', () => {
-    expect(getServiceDefaults({ ...service, price_cents: null })).toEqual({
-      minutes: 30,
-      sale_price: 272,
-      margin_pct: 60,
-    })
+  // It costs 170. With 40% it is 238, and the nearest price of a counter is 250
+  it('proposes the same price as Services when the service has none yet', () => {
+    expect(getServiceDefaults({ ...service, price_cents: null })).toEqual({ minutes: 30, sale_price: 250, margin_pct: 40 })
   })
 
   it('does not make up a price for a service that is free', () => {

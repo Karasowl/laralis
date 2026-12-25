@@ -24,16 +24,16 @@ import { withMoneyOfNow } from './change-questions'
 import { ChangeWindows } from './components/ChangeWindows'
 import { DeleteDialog } from './components/DeleteDialog'
 import { KeepPlace } from './components/KeepPlace'
-import { PatientBanner, TreatmentTabs } from './components/ListControls'
+import { PatientBanner, TreatmentTabs, UnclosedGuide } from './components/ListControls'
 import { ListSearch } from './components/ListSearch'
 import { PaymentDialog } from './components/PaymentDialog'
-import { useTreatmentColumns } from './components/treatment-columns'
+import { isUnclosed, useTreatmentColumns } from './components/treatment-columns'
 import { TreatmentDialog, type TreatmentDialogTarget } from './components/TreatmentDialog'
 import { TreatmentSummary } from './components/TreatmentSummary'
 import { useDialogFromAddress } from './components/use-dialog-from-address'
 import { useStatusChange } from './components/use-status-change'
 import { useLastShown } from './components/window-helpers'
-import { isInList, toServerQuery, useTreatmentListState, writeListState } from './list-query'
+import { isInList, readListState, toServerQuery, useTreatmentListState, writeListState } from './list-query'
 import type { NewTreatment } from './treatment-form-values'
 
 const PAGE_SIZE = 50
@@ -148,6 +148,15 @@ export default function TreatmentsPage() {
     if (current) setRefundTarget((target) => target && withMoneyOfNow(target, current))
     return ok || isFinal === true
   }
+  /** Every one of the clinic, as the card counts them, whatever was chosen before */
+  const showUnclosed = () => {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const { filters: none, type, search } = readListState('')
+    const dates = { from: '', to: getLocalDateISO(yesterday) }
+    updateList({ filters: { ...none, status: ['pending'], treatment_date: dates }, type, search })
+  }
+  const isClosing = canEdit && filters.status.join() === 'pending' && treatments.some(isUnclosed)
   const { columns, mobileColumns } = useTreatmentColumns({
     onEdit: canEdit ? openEdit : undefined,
     onStatusChange: canEdit ? changeStatus : undefined,
@@ -214,9 +223,11 @@ export default function TreatmentsPage() {
           <TreatmentSummary
             filtered={isAllowed('financial_reports.view') ? filteredSummary : undefined}
             overall={summary}
+            type={listState.type}
             dates={filters.treatment_date}
             hasFilters={hasFilters}
             loading={!paginationReady || (loading && shownTotals !== totalsOf)}
+            onShowUnclosed={showUnclosed}
           />
         )}
 
@@ -241,7 +252,7 @@ export default function TreatmentsPage() {
             >
               <Wallet className="mr-2 h-4 w-4" />
               {/* In its own element, or the page translated by the browser would keep the count of before */}
-              <span>{t('treatments.payment.pendingPayments', { count: summary.treatmentsWithBalance })}</span>
+              <span>{t('treatments.payment.whoOwes', { count: summary.treatmentsWithBalance })}</span>
             </Button>
           </div>
         )}
@@ -254,6 +265,13 @@ export default function TreatmentsPage() {
           total={paginationReady && !loadFailed ? pagination.total : undefined}
           noun={t('treatments.listed', { count: pagination.total })}
         />
+
+        {isClosing && !loadFailed && <UnclosedGuide />}
+
+        {/* Only on the screens that have that column, and when it says something */}
+        {!loadFailed && treatments.some(({ status }) => status === 'completed') && (
+          <p className="hidden text-xs text-muted-foreground xl:block">{t('treatments.calculatedProfitHelp')}</p>
+        )}
 
         {loadFailed ? (
           <EmptyState

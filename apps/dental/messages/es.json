@@ -193,7 +193,6 @@
       "mature": "Maduros (46-60)",
       "seniors": "Mayores (61+)"
     },
-    "hasDebt": "Con deuda pendiente",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
     "minOverMax": "El mínimo es mayor que el máximo"
@@ -267,9 +266,9 @@
       "unassigned": "Nadie la atiende todavía"
     },
     "status": {
-      "bot": "Bot",
-      "pending": "Pendiente",
-      "in_progress": "En curso",
+      "bot": "Contesta el bot",
+      "pending": "Falta contestarle",
+      "in_progress": "La atiende alguien",
       "closed": "Cerrada"
     },
     "leadStatus": {
@@ -283,9 +282,9 @@
       "back": "Volver a las conversaciones",
       "more": "Opciones de la conversación",
       "assign": "Atender yo",
-      "takeOver": "Quitar el bot",
+      "takeOver": "Contestar yo, sin bot",
       "resumeBot": "Poner el bot",
-      "transfer": "Dejar al equipo",
+      "transfer": "Que la tome otra persona",
       "close": "Cerrar",
       "reply": "Enviar",
       "convert": "Crear paciente"
@@ -2656,9 +2655,6 @@
       "newAppointment": "Nueva Cita",
       "newTreatment": "Nuevo Tratamiento",
       "timeRequired": "La hora es requerida para citas futuras",
-      "filterAll": "Todas",
-      "filterAppointments": "Citas",
-      "filterTreatments": "Tratamientos",
       "disconnectTitle": "¿Desconectar Google Calendar?",
       "disconnectWarning": "Laralis deja de guardar el acceso a esa cuenta de Google. Las citas que ya están en tu calendario no se borran.",
       "retry": "Reintentar",
@@ -3025,7 +3021,6 @@
     "subtitle": "Gestiona tus registros de pacientes",
     "listed": "{count, plural, one {paciente} other {pacientes}}",
     "patient": "Paciente",
-    "totalSpent": "Facturado",
     "patientsDescription": "Gestiona registros de pacientes",
     "create_title": "Crear Paciente",
     "create_quick_description": "Ingresa nombre y datos básicos para registrar un nuevo paciente",
@@ -3078,11 +3073,7 @@
     "noPatients": "No hay pacientes registrados",
     "noPatientDescription": "Agrega tu primer paciente para comenzar",
     "confirmDelete": "¿Estás seguro de que deseas eliminar este paciente?",
-    "source": "Vía de llegada",
     "selectSource": "Selecciona una vía",
-    "acquisition_source": "¿Cómo conoció la clínica?",
-    "select_acquisition_source": "Selecciona el origen",
-    "acquisition_source_help": "Identifica el canal principal por el cual el paciente conoció tu clínica",
     "campaign_help": "Selecciona la campaña publicitaria que trajo a este paciente",
     "referral_help": "Selecciona el paciente que recomendó tu clínica",
     "organic_platform_help": "¿En qué red social o sitio web te encontró?",
@@ -3112,16 +3103,12 @@
     "patient_details": "Detalles del Paciente",
     "view": "Ver",
     "entities": {
-      "source": "vía de llegada",
       "campaign": "campaña"
     },
-    "create_source_title": "Crear Nueva Vía de Llegada",
-    "create_source_description": "Ingresa la información de la nueva vía de llegada",
     "source_name_placeholder": "Ej: Recomendación, Google, Facebook",
     "create_campaign_title": "Crear Nueva Campaña",
     "create_campaign_description": "Ingresa la información de la nueva campaña de marketing",
     "campaign_name_placeholder": "Ej: Campaña Navidad 2024",
-    "source_description_placeholder": "Descripción opcional de esta vía de llegada",
     "add_patient": "Agregar Paciente",
     "actions": "Acciones",
     "personal_information": "Información Personal",
@@ -3150,7 +3137,6 @@
       "address": "Dirección",
       "city": "Ciudad",
       "postal_code": "Código Postal",
-      "source": "Vía de llegada",
       "referred_by": "Referido por",
       "campaign": "Campaña",
       "notes": "Notas",
@@ -3158,7 +3144,6 @@
       "dates": "Fechas",
       "description": "Descripción",
       "platform": "Plataforma",
-      "acquisition_source": "Origen del Paciente",
       "select_referrer": "Selecciona quién lo refirió",
       "start_date": "Fecha de inicio",
       "budget": "Presupuesto",
@@ -3204,8 +3189,10 @@
     "activity": {
       "visits": "Visitas",
       "treatments": "Trat.",
-      "spent": "Facturado",
-      "booked": "Por cobrar en citas"
+      "spent": "Total de sus tratamientos",
+      "booked": "Por cobrar en citas",
+      "paid": "Ha pagado",
+      "owes": "Debe"
     },
     "whatsapp": {
       "label": "Escribir por WhatsApp",
@@ -3213,25 +3200,20 @@
       "greeting_short": "Hola {name}"
     },
     "select_gender": "Seleccionar género",
-    "select_source": "Seleccionar vía de llegada",
     "select_campaign": "Seleccionar campaña",
     "campaign_required": "Debes seleccionar una campaña",
-    "create_new_source": "Nueva vía de llegada",
     "create_new_campaign": "Crear nueva campaña",
-    "acquisition_information": "Información de Origen",
+    "acquisition_information": "Primera visita y cómo llegó",
     "acquisition": {
-      "campaigns": "Campañas Publicitarias",
-      "referrals": "Referencias",
-      "organic": "Redes orgánicas",
-      "not_recorded": "Sin registrar",
-      "direct": "Directo",
-      "came_directly": "Directo",
-      "other": "Otros",
-      "direct_visit": "Visita Directa",
-      "referred_by_patient": "Referido por Paciente",
-      "campaign_selected": "Paciente viene de campaña publicitaria",
-      "referral_selected": "Paciente referido por otro paciente",
-      "organic_selected": "Paciente llegó por medios orgánicos"
+      "campaigns": "Por un anuncio",
+      "referrals": "Lo recomendó un paciente",
+      "organic": "Vio tus redes o tu página, sin anuncio",
+      "not_recorded": "No se sabe",
+      "came_directly": "Llegó por su cuenta",
+      "campaign_selected": "Llegó por un anuncio que pagaste",
+      "referral_selected": "Otro paciente le habló de tu consultorio",
+      "organic_selected": "Te encontró en internet sin que pagaras un anuncio",
+      "referred_by": "Lo recomendó {name}"
     },
     "no_active_campaigns": "No hay campañas activas",
     "select_referrer_patient": "Selecciona el paciente que lo refirió",
@@ -3241,25 +3223,31 @@
     "no_treatments_title": "Sin tratamientos registrados",
     "no_treatments_description": "Este paciente aún no tiene tratamientos",
     "stats": {
-      "total_revenue": "Facturado",
-      "avg_treatment_price": "Precio Promedio",
-      "per_treatment": "por tratamiento",
-      "total_treatments": "Tratamientos Totales",
+      "total_treatments": "Tratamientos y citas",
       "different_services": "{count, plural, one {# servicio diferente} other {# servicios diferentes}}",
-      "completion_rate": "Tasa de Finalización",
-      "finished": "{done}/{total}{cancelled, plural, =0 {} one {, sin contar # cancelado} other {, sin contar # cancelados}}",
-      "completed_treatments": "{count, plural, one {# completado sin reembolso} other {# completados sin reembolso}}"
-    }
+      "done_value": "Total de sus tratamientos",
+      "done_value_note": "Completados, pagados o no",
+      "paid": "Ha pagado",
+      "deposit_note": "Más {amount} de anticipo en citas",
+      "owes": "Debe",
+      "owes_note": "Por lo que ya se le hizo"
+    },
+    "origin": "Cómo llegó",
+    "charge": "Cobrar",
+    "owes_for": "Lo que debe:",
+    "only_who_owe": "Solo los que deben",
+    "first_visit_on_record": "Primera visita según su ficha"
   },
   "treatments": {
     "title": "Tratamientos",
     "subtitle": "Gestiona los tratamientos de tus pacientes",
     "listed": "{count, plural, one {tratamiento} other {tratamientos}}",
     "owes": "Debe {amount}",
-    "inAppointments": "{amount} en citas",
+    "inAppointments": "{amount} por cobrar en citas",
     "views": {
       "list": "Lista",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "calendarWaiting": "Calendario ({count} por confirmar)"
     },
     "calendar": {
       "previous": {
@@ -3361,26 +3349,25 @@
       "duration": "Duración",
       "multiplier": "Cantidad",
       "price": "Precio",
-      "profit": "Ganancia",
       "status": "Estado",
-      "margin": "Recargo sobre costo (%)",
-      "markup": "Recargo sobre el costo",
+      "markup": "Ganancia sobre el costo",
       "sale_price": "Precio de Venta",
       "notes": "Notas",
       "paymentStatus": "Estado de Pago",
-      "amountPaid": "Monto Pagado"
+      "amountPaid": "Monto Pagado",
+      "calculatedProfit": "Ganancia calculada"
     },
     "filters": {
       "patient": "Paciente",
-      "hasBalance": "Con saldo pendiente"
+      "hasBalance": "Solo los que deben"
     },
-    "sale_price_helper": "Lo que paga el paciente. El recargo se ajusta solo.",
+    "sale_price_helper": "Lo que paga el paciente. La ganancia se ajusta sola.",
     "sale_price_helper_each": "Es el precio de cada uno. Los {count} suman {total}.",
     "timeHelp": "Hora de la cita (opcional)",
     "checkingSchedule": "Revisando el horario...",
     "onlineRequest": "Solicitud de la página de reservas, sin confirmar",
     "serviceLockedTitle": "No se puede cambiar el servicio",
-    "serviceLockedMessage": "No puedes cambiar el servicio de un tratamiento existente. Servicio: {service}",
+    "serviceLockedMessage": "Este tratamiento ya guardó el precio y los costos de {service}. Si te equivocaste, elimínalo desde la lista y crea otro con el servicio correcto.",
     "patientAndService": "Paciente y Servicio",
     "treatmentDetails": "Detalles del Tratamiento",
     "additionalInfo": "Información Adicional",
@@ -3392,7 +3379,7 @@
     "minutesHelp": "Duración estimada, en minutos",
     "multiplierHelp": "Crea varios tratamientos iguales en un solo guardado",
     "marginHelp": "Porcentaje que se suma al costo base. No es margen sobre el precio de venta.",
-    "markupHelp": "Porcentaje que se suma a lo que cuesta. Con 100% se cobra el doble del costo.",
+    "markupHelp": "Con 100% cobras el doble de lo que te cuesta.",
     "notesPlaceholder": "Notas adicionales sobre el tratamiento...",
     "addTreatment": "Agregar Tratamiento",
     "newTreatment": "Nuevo Tratamiento",
@@ -3414,20 +3401,18 @@
     "openFailed": "No se pudo abrir el tratamiento. Es posible que ya no exista.",
     "noNotes": "Sin notas",
     "summary": {
-      "totalRevenue": "Facturado",
-      "allTreatments": "Todos los tratamientos",
-      "completedNotRefunded": "Completados, sin reembolsos",
-      "totalTreatments": "Total de Tratamientos",
-      "registered": "Registrados",
-      "excludingCancelled": "Sin contar los cancelados",
-      "completionRate": "Tasa de Finalización",
-      "finishedRate": "Tasa de finalización",
-      "averagePrice": "Precio Promedio",
-      "perTreatment": "Por tratamiento",
-      "accountsReceivable": "Cuentas por Cobrar",
+      "totalTreatments": "Tratamientos y citas",
+      "averagePrice": "Precio promedio por tratamiento",
       "ignoresFilters": "sin aplicar los filtros",
-      "treatmentsWithBalance": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}",
-      "owedAndBooked": "{count, plural, one {# tratamiento con saldo} other {# tratamientos con saldo}}. Aparte, {amount} en citas"
+      "owedAndBooked": "{count, plural, =0 {Por tratamientos ya hechos} one {Por # tratamiento ya hecho} other {Por # tratamientos ya hechos}}. Aparte, {amount} por cobrar en citas",
+      "doneValue": "Precio de los tratamientos hechos",
+      "doneValueNote": "Aunque todavía no te lo paguen. Sin reembolsos",
+      "doneAndAhead": "Hechos y por hacer, sin los cancelados",
+      "upcoming": "Próximas citas",
+      "unclosed": "Citas sin cerrar",
+      "unclosedNote": "{count, plural, =0 {Ninguna cita pasada sigue como Pendiente} one {Ya pasó y sigue como Pendiente. No cuenta en tu ganancia hasta que la marques} other {Ya pasaron y siguen como Pendiente. No cuentan en tu ganancia hasta que las marques}}",
+      "owedToYou": "Te deben",
+      "owedFor": "{count, plural, =0 {Por tratamientos ya hechos} one {Por # tratamiento ya hecho} other {Por # tratamientos ya hechos}}"
     },
     "payment": {
       "paid": "Pagado",
@@ -3435,21 +3420,22 @@
       "balance": "Saldo",
       "registerPayment": "Registrar Pago",
       "paymentAmount": "Monto del Pago",
-      "remainingBalance": "Saldo Restante",
       "payFull": "Pagar Total",
       "paymentSuccess": "Pago registrado exitosamente",
       "paymentError": "Error al registrar pago",
       "cancel": "Cancelar",
       "total": "Total",
       "amountPlaceholder": "0.00",
-      "amountExceedsBalance": "El monto excede el saldo pendiente",
+      "amountExceedsBalance": "Es más de lo que debe",
       "useCredit": "Usar su saldo a favor ({amount})",
       "creditAmount": "Cuánto usar del saldo a favor",
       "paysNow": "Lo que paga ahora",
       "creditExceedsAvailable": "Solo tiene {amount} a favor",
       "afterCredit": "Quedará debiendo {owed} y le quedarán {credit} a favor.",
       "saving": "Guardando...",
-      "pendingPayments": "Pagos pendientes ({count})"
+      "owes": "Debe",
+      "whoOwes": "Ver quién debe ({count})",
+      "countsInMonth": "Este pago va a contar en {month}, que es cuando se hizo el tratamiento, no en este mes."
     },
     "complete": {
       "title": "Completar y cobrar",
@@ -3497,13 +3483,12 @@
       "owedEach": "Es el anticipo de cada uno. De cada uno quedan {amount} por cobrar, y de los {count} quedan {total}."
     },
     "pendingBalance": {
-      "title": "Saldo Pendiente",
-      "hasPending": "Tiene saldo pendiente",
-      "amount": "Monto pendiente",
+      "title": "Lo que debe",
+      "hasPending": "Todavía debe",
+      "amount": "¿Cuánto debe?",
       "helperText": "Monto que el paciente debe por este tratamiento",
       "helperTextEach": "Es lo que debe de cada uno. Por los {count} debe {total}.",
-      "label": "Saldo pendiente",
-      "description": "Si el paciente todavía debe una parte, márcalo aquí. Al guardar aparecerá Registrar pago directamente en la lista."
+      "description": "Si no marcas nada, se guarda como pagado completo. Márcalo si el paciente todavía debe algo."
     },
     "status": {
       "completed": "Completado",
@@ -3516,14 +3501,15 @@
       "pending": "Pendiente",
       "completed": "Completado",
       "cancelled": "Cancelado",
-      "refunded": "Reembolsado"
+      "refunded": "Reembolsado",
+      "unclosed": "Sin cerrar"
     },
     "refund": {
       "title": "Reembolsar Tratamiento",
       "button": "Reembolsar",
       "confirm": "¿Estás seguro de que deseas reembolsar este tratamiento?",
-      "confirmDescription": "El reembolso es irreversible. El paciente recibirá la devolución del pago, pero los costos de materiales y tiempo ya incurridos se registrarán como pérdida.",
-      "returned": "Se devuelven {amount}.",
+      "confirmDescription": "Regístralo solo si ya le regresaste el dinero, la app no lo devuelve por ti. El tratamiento deja de contar como ingreso, pero lo que gastaste en materiales y tiempo sí se resta. No se puede deshacer.",
+      "returned": "Son {amount}.",
       "reason": "Motivo del reembolso",
       "reasonPlaceholder": "Describe por qué se reembolsa este tratamiento...",
       "reasonRequired": "Debes indicar un motivo para el reembolso",
@@ -3561,10 +3547,10 @@
       "depositExceedsPrice": "El anticipo no puede ser mayor que el precio.",
       "minutesInvalid": "La duración debe ser de 1 a 1440 minutos, sin decimales",
       "quantityInvalid": "La cantidad debe ser de 1 a 100, sin decimales",
-      "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de saldo pendiente",
-      "balanceExceedsPrice": "El saldo no puede ser mayor que el precio de venta",
+      "balanceRequired": "Pon cuánto debe el paciente, o quita la marca de \"Todavía debe\"",
+      "balanceExceedsPrice": "No puede deber más que el precio",
       "tooManyDecimals": "Escribe el monto con dos decimales como máximo",
-      "balanceChanged": "El saldo cambió y ahora se deben {amount}. Revísalo antes de continuar.",
+      "balanceChanged": "Lo que debe cambió y ahora son {amount}. Revísalo antes de continuar.",
       "paidChanged": "Lo que pagó el paciente cambió y ahora se devuelven {amount}. Revísalo antes de reembolsar.",
       "changedMeanwhile": "Cambió mientras lo corregías. Mira lo que dice ahora antes de guardar otra vez.",
       "changedState": "Este tratamiento se canceló o se reactivó mientras tanto, así que esto no se guardó. Vuelve a abrirlo para ver cómo quedó.",
@@ -3602,7 +3588,21 @@
       "empty": "Nada, quedó vacío.",
       "checkPatient": "Antes de guardar otra vez, revisa abajo que el paciente sea el correcto y que lo que escribiste sea para esa persona.",
       "keep": "Lo que tú escribiste sigue abajo. Al guardar otra vez queda solo lo tuyo, así que agrega ahí lo que haya que conservar."
-    }
+    },
+    "toCollect": "Por cobrar {amount}",
+    "tabs": {
+      "all": "Todo",
+      "appointments": "Próximas citas",
+      "treatments": "Hechos y pasados"
+    },
+    "markupHelpCost": "Hacerlo te cuesta {cost}. Con 100% cobras el doble.",
+    "serviceWithoutCost": "Este servicio no tiene costo registrado. Agrégalo en Servicios para saber cuánto ganas.",
+    "savedWithoutCost": "Este tratamiento se guardó sin costo, así que no se sabe cuánto ganas con él. Agrégalo en Servicios para los próximos.",
+    "openServices": "Abrir Servicios",
+    "calculatedProfitHelp": "Ganancia calculada: precio menos materiales y tiempo de sillón. No es lo que ya cobraste.",
+    "noCostRecorded": "Sin costo registrado",
+    "markDone": "Ya se hizo",
+    "unclosedGuide": "Las que dicen \"Sin cerrar\" ya pasaron y todavía no cuentan en tu ganancia. Si se hicieron, toca sus tres puntos y elige \"Ya se hizo\". Si el paciente no vino, toca \"Sin cerrar\" y elige \"Cancelado\"."
   },
   "reports": {
     "title": "Reportes",
@@ -3999,7 +3999,6 @@
     "address": "Dirección",
     "city": "Ciudad",
     "postal_code": "Código Postal",
-    "source": "Vía de llegada",
     "referred_by": "Referido por",
     "campaign": "Campaña",
     "notes": "Notas",
@@ -5972,19 +5971,19 @@
         "intro": "Laralis te permite mantener un expediente completo de cada paciente con su historial de tratamientos, pagos y notas clínicas.",
         "addPatient": {
           "title": "Agregar un Paciente",
-          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y apellido. Puedes agregar teléfono, correo, fecha de nacimiento, notas y la vía de llegada."
+          "content": "Ve a Pacientes > Agregar Paciente. Los campos obligatorios son nombre y apellido. Puedes agregar teléfono, correo, fecha de nacimiento, notas y cómo llegó."
         },
         "patientHistory": {
           "title": "Ver Historial",
           "content": "En la lista de pacientes, abre el menú de tres puntos de la persona y elige Ver para abrir su ficha, o Historial de Tratamientos para ver lo que se le ha hecho. Desde el mismo menú puedes editar sus datos."
         },
         "pendingBalance": {
-          "title": "Balance Pendiente",
-          "content": "Cuando un tratamiento no está pagado completamente, aparece como balance pendiente. Puedes ver el total pendiente de cada paciente y del consultorio en general."
+          "title": "Lo que te deben",
+          "content": "Cuando un tratamiento ya hecho no se pagó completo, el paciente te debe lo que falta. En su ficha ves cuánto debe y de qué tratamientos, y en Tratamientos ves cuánto te deben entre todos."
         },
         "acquisitionSource": {
-          "title": "Vía de llegada",
-          "content": "Registrar cómo llegó cada paciente te ayuda a medir cuánto te deja tu publicidad. Al agregarlo eliges entre campañas, referencias, redes o si llegó directo."
+          "title": "Cómo llegó",
+          "content": "Registrar cómo llegó cada paciente te ayuda a saber si tu publicidad sirvió. Al agregarlo eliges si fue por un anuncio, si lo recomendó un paciente, si vio tus redes o tu página, o si llegó por su cuenta."
         },
         "export": {
           "title": "Exportar Datos",
@@ -6036,7 +6035,7 @@
       },
       "howToCreateTreatment": {
         "question": "¿Cómo registro un tratamiento?",
-        "answer": "Ve a Tratamientos > Agregar tratamiento. Selecciona paciente, servicio y fecha. Puedes agregar notas y marcar si queda saldo pendiente."
+        "answer": "Ve a Tratamientos > Agregar tratamiento. Selecciona paciente, servicio y fecha. Puedes agregar notas y marcar si el paciente todavía debe algo."
       },
       "whatIsBreakEven": {
         "question": "¿Qué es el Punto de Equilibrio?",

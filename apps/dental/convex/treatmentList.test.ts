@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createTreatmentListPage } from './treatmentList'
+import { createTreatmentListPage, summarizeTreatments } from './treatmentList'
 
 function treatment(index: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -101,6 +101,25 @@ describe('createTreatmentListPage', () => {
     })
 
     expect(data.map(({ id }) => id)).toEqual(found)
+  })
+
+  it('counts the appointments whose day passed and that are still open, whatever the filters are', () => {
+    const rows = [
+      treatment(1, { status: 'pending', treatment_date: '2026-08-11' }),
+      treatment(2, { status: 'scheduled', treatment_date: '2025-01-05' }),
+      treatment(3, { status: 'pending', treatment_date: '2026-08-12' }),
+      treatment(4, { status: 'pending', treatment_date: '2026-08-13' }),
+      treatment(5, { status: 'cancelled', treatment_date: '2026-08-01' }),
+      treatment(6, { status: 'completed', treatment_date: '2026-08-01' }),
+      treatment(7, { status: 'pending', is_refunded: true, treatment_date: '2026-08-01' }),
+    ]
+    const { overallSummary } = createTreatmentListPage({
+      rows, filters: { today: '2026-08-12', statuses: ['completed'] }, page: 0, pageSize: 50,
+    })
+
+    expect(overallSummary.openPastAppointments).toBe(2)
+    // Without the day of the clinic there is nothing to compare with, and a zero would say that all is closed
+    expect(summarizeTreatments(rows).openPastAppointments).toBeUndefined()
   })
 
   describe('the order', () => {

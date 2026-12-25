@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { mutate, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Charge, SaveResult } from '@/hooks/use-treatments'
+import { getLocalDateISO } from '@/lib/utils'
 import { PaymentDialog } from './PaymentDialog'
 
 const toast = vi.hoisted(() => ({ success: vi.fn() }))
@@ -29,6 +30,17 @@ describe('PaymentDialog', () => {
     await waitFor(() => expect(amountInput.value).toBe('25'))
     const submitButton = screen.getByRole('button', { name: 'registerPayment' }) as HTMLButtonElement
     expect(submitButton.disabled).toBe(false)
+  })
+
+  // The money counts on the day of the treatment, and whoever charges looks for it in this month
+  it.each([
+    ['of another month, already done', { treatment_date: '2020-01-10', status: 'completed' }, true],
+    ['of this month', { treatment_date: getLocalDateISO(), status: 'completed' }, false],
+    ['that is still an appointment', { treatment_date: '2020-01-10', status: 'pending' }, false],
+  ])('says in which month it is going to count, for a treatment %s', (_name, changes, says) => {
+    render(<PaymentDialog open onOpenChange={vi.fn()} treatment={{ ...treatment, ...changes }} onSubmit={vi.fn(async () => ({ ok: true }))} />)
+
+    expect(screen.queryByText('countsInMonth') !== null).toBe(says)
   })
 
   it('does not take an amount typed behind the one that was there', async () => {
